@@ -408,14 +408,20 @@ fn bosses(meter: &Value) -> Value {
         .take(2)
         .filter(|x| matches!(x, Value::Dict(_)))
         .map(|x| {
-            dict([
+            let mut d = dict([
                 ("id", Value::Str(x.get("id").py_str())),
                 ("name", cut(x.get("name"), 40)),
                 ("maxHp", x.get("max_hp").clone()),
                 ("damage", x.get("damage").clone()),
                 ("defeated", Value::Bool(x.get("defeated").truthy())),
                 ("seconds", x.get("seconds").clone()),
-            ])
+            ]);
+            // how many times the boss was broken (the meter's break gauge reading, for the run viewer's break
+            // counter); only a boss the meter saw has one
+            if let (Value::Dict(m), b @ Value::Int(_)) = (&mut d, x.get("breaks")) {
+                m.insert("breaks".into(), b.clone());
+            }
+            d
         })
         .collect();
     dict([("bosses", Value::List(list))])
