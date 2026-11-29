@@ -373,3 +373,19 @@ fn season_and_best_records_say_submitted_then_updated() {
     assert_eq!(shown(&notice(best, r#"{"updated": true, "standing": {"best": true, "position": 1}}"#, None)).0, "Interlink best updated");
     assert_eq!(notice(r#"{"kind": "interlink_presence", "clientRunId": "r1"}"#, "{}", None).show, None);
 }
+
+/// A boss the meter saw sends how many times it was broken (the run viewer's break counter); one it never saw (the
+/// first of a two-boss fight it joined late) sends none.
+#[test]
+fn bosses_carry_their_break_count() {
+    let g: J = serde_json::from_str(&std::fs::read_to_string(dir().join("payload_goldens.json")).unwrap()).unwrap();
+    let clock = FixedClock(g["now"].as_f64().unwrap());
+    let sched = Schedule::new(dir().join("cycles.json"));
+    let mut rec = g["runs"][0]["summary"].clone();
+    rec["meter"]["bosses"][0]["breaks"] = serde_json::json!(3);
+    rec["meter"]["bosses"][1]["breaks"] = serde_json::Value::Null;
+    let p = pl::run_payload(&pv(&rec), &Value::Str("100000000009".into()), &sched, &clock);
+    let bosses = p.get("extra").get("bosses").as_list().unwrap().clone();
+    assert_eq!(bosses[0].get("breaks").repr(), "3");
+    assert!(bosses[1].as_dict().unwrap().get_str("breaks").is_none());
+}
