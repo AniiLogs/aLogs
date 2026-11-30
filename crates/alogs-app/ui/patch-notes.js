@@ -46,6 +46,7 @@ window.PATCH_NOTES = [
    {
     "heading": "Fixed",
     "items": [
+     "**The leader's Special Offering is read on the controller layout:** on the Party screen's controller layout, aLogs often never read the Special Offering the leader picked, so your Interlink run was sent without it. It now reads it on both layouts, and a moment when something covers the icon no longer clears a pick it already read.",
      "**Your controls come back sooner after an Egg Heist rank screen:** aLogs held your keyboard, mouse and controller until the match's update with its pictures had been sent as well as your rank, about 3.5 s. Now your rank goes first and you get your controls back as soon as it is sent; the match's pictures follow on their own.",
      "**Sanctum Helper's map shows the egg steadily while you're twined with an egg:** your marker kept switching between the arrow and the egg, sometimes several times a second. It now stays an egg until the arrow is really back, or no egg has been seen for 2 s.",
      "**Screens are read in your homeland too:** aLogs stopped reading the game altogether in a homeland, so after an Egg Heist match queued from home, the rank screen the game shows there was never read and your rank and Egg Emperor stars on the leaderboards stayed as they were. A homeland is now read like anywhere else, at the usual pace, and the overlay button follows the game's icons there too; aLogs only skips looking for boss bars, since there are no fights there.",
