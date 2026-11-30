@@ -408,7 +408,10 @@ impl Meter {
         true
     }
 
-    /// The Special Offering's circle, looked at twice a second while the Party screen is up: read when it changes.
+    /// The Special Offering's circle, looked at twice a second while the Party screen is up: read when it changes, once
+    /// two looks in a row show it the same (the panel has stopped moving). Not gated on the panel's blue: the panel is
+    /// see-through, and on the controller layout its spot holds the LS prompt, so that check never passed there and
+    /// the leader's pick was never read (the owner, 30 Nov). A look that reads nothing keeps the last sure read.
     pub fn party_circle(&mut self, im: &Image, now: f64, u: f64, ux: f64, h: f64) {
         if self.party.is_none() || self.ps.egg_party || self.icons_state.as_deref() != Some("ready") || now - self.icon.circle_at < CIRCLE_EVERY_S {
             return;
@@ -428,9 +431,6 @@ impl Meter {
             return;
         }
         self.icon.circle_tried = now;
-        if !self.panel_at_rest(im, u, ux, h) {
-            return;
-        }
         let cycle = self.env.schedule.active_cycle_id(now);
         let ic = self.icons.as_ref().unwrap();
         let mut read = read_offering(ic, im, b, cycle.as_deref());
@@ -454,7 +454,7 @@ impl Meter {
         let Some(Value::Dict(party)) = &mut self.party else { return };
         let last = party.at("buff_reads").clone();
         let season = last.get("season").as_list().cloned().unwrap_or_else(|| vec![Value::None; SEASON_BUFFS.len()]);
-        let off = offering.unwrap_or(Value::None);
+        let off = offering.unwrap_or_else(|| last.get("offering").clone());
         set_buffs(party, season, off.clone());
         self.icon.circle_read = Some(th);
         if !off.py_eq(last.get("offering")) {
