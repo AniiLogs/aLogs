@@ -468,11 +468,72 @@ impl Submitter {
             None => log::info!(target: "meter", "leaderboard submissions: off (opt in from the app)"),
         }
         s.retry_big_proofs();
+        s.queue_past_breaks();
         Arc::new(s)
     }
 
     fn wake(&self) {
         let _ = self.wake_tx.send(());
+    }
+
+    /// Once per install (logs/past_breaks_sent marks it done): the break counts of the Interlink runs sent before aLogs
+    /// sent them with the run, from the saved fight logs (logs/fights/*.json: the meter's total, and each boss's count
+    /// when it kept one), queued for the site to add to those runs (submissions/breaks, 100 runs an item). The site
+    /// only adds a count a run of this account doesn't have.
+    fn queue_past_breaks(&self) {
+        let done = self.data.join("logs").join("past_breaks_sent");
+        if done.exists() {
+            return;
+        }
+        let mut runs: Vec<Value> = vec![];
+        let mut files: Vec<PathBuf> = std::fs::read_dir(self.data.join("logs").join("fights"))
+            .map(|rd| rd.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "json")).collect())
+            .unwrap_or_default();
+        files.sort();
+        for path in files {
+            let Some(log) = read_json(&path) else { continue };
+            if !log.get("sent").truthy() || !(log.get("cycle").truthy() || log.get("puppetId").truthy()) {
+                continue;
+            }
+            let meter = log.get("meter");
+            let csv = meter.get("csv").py_str();
+            let Some(run_id) = csv.strip_suffix(".csv").filter(|s| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || "_.:-".contains(c))) else { continue };
+            let bosses: Vec<Value> = meter
+                .get("bosses")
+                .as_list()
+                .cloned()
+                .unwrap_or_default()
+                .iter()
+                .filter(|b| matches!(b.get("breaks"), Value::Int(_)))
+                .map(|b| dict([("id", Value::Str(b.get("id").py_str())), ("breaks", b.get("breaks").clone())]))
+                .collect();
+            let total = meter.get("breaks").clone();
+            if bosses.is_empty() && !matches!(total, Value::Int(_)) {
+                continue;
+            }
+            let mut run = dict([("clientRunId", Value::Str(run_id.into()))]);
+            if let Value::Dict(d) = &mut run {
+                if matches!(total, Value::Int(_)) {
+                    d.insert("breaks".into(), total);
+                }
+                if !bosses.is_empty() {
+                    d.insert("bosses".into(), Value::List(bosses));
+                }
+            }
+            runs.push(run);
+        }
+        for (i, chunk) in runs.chunks(100).enumerate() {
+            let item = dict([
+                ("endpoint", Value::Str("submissions/breaks".into())),
+                ("payload", dict([("runs", Value::List(chunk.to_vec()))])),
+                ("queued_at", Value::Float(now())),
+            ]);
+            let _ = write_json(&self.queue.join(format!("past_breaks__{i}.json")), &item, None);
+        }
+        let _ = std::fs::write(&done, b"");
+        if !runs.is_empty() {
+            log::info!(target: "meter", "leaderboard: queued the break counts of {} past Interlink runs from their fight logs", runs.len());
+        }
     }
 
     /// Character links turned down for their proof's size (over the site's old 512 KB) go again, once.
@@ -803,7 +864,7 @@ impl Submitter {
         } else {
             (payload.json_dumps().into_bytes(), "application/json".to_string())
         };
-        let ep = if ["characters", "characters/stats", "disputes"].contains(&endpoint.as_str()) { endpoint.as_str() } else { "submissions" };
+        let ep = if ["characters", "characters/stats", "disputes", "submissions/breaks"].contains(&endpoint.as_str()) { endpoint.as_str() } else { "submissions" };
         self.post(acct, ep, body, &ctype)
     }
 
@@ -1007,8 +1068,15 @@ impl Submitter {
                             let _ = std::fs::write(self.data.join("character_dispute.json"), d.json_dumps());
                             *self.dispute.lock().unwrap() = Some(d);
                         }
-                        // an "I was in this run" note an older site doesn't know (or turns down): dropped quietly
-                        if kind == "interlink_presence" && [400, 404, 409, 413, 422].contains(&code) {
+                        // past runs' break counts on a site that doesn't take them yet (404): kept for a later try,
+                        // without holding up the rest of the queue
+                        if ep == "submissions/breaks" && code == 404 {
+                            log::info!(target: "meter", "leaderboard: {name} waits: the site doesn't take break counts yet");
+                            continue;
+                        }
+                        // an "I was in this run" note an older site doesn't know (or turns down), or break counts it
+                        // turns down: dropped quietly
+                        if (kind == "interlink_presence" || ep == "submissions/breaks") && [400, 404, 409, 413, 422].contains(&code) {
                             log::info!(target: "meter", "leaderboard: {name} not taken by the site ({code}), dropped");
                             let _ = std::fs::remove_file(&path);
                             continue;

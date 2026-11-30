@@ -727,6 +727,10 @@ pub fn run_payload(summary: &Value, uid: &Value, sched: &Schedule, clock: &dyn C
         extra.insert("timeLimitS".into(), meter.get("time_limit_s").clone());
     }
     extend(&mut extra, bosses(&meter));
+    // the fight's break count: the meter often keeps only this total, no count per boss (the run viewer shows it)
+    if let b @ Value::Int(_) = meter.get("breaks") {
+        extra.insert("breaks".into(), b.clone());
+    }
     extend(&mut extra, game_of(summary));
     extend(&mut extra, fight_evidence_of(summary));
     out.insert("extra".into(), Value::Dict(extra));

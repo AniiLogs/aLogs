@@ -203,3 +203,36 @@ fn pictures_made_side_by_side_all_go() {
     }
     s.stop.store(true, std::sync::atomic::Ordering::Relaxed);
 }
+
+/// Once per install, the break counts of past Interlink runs (the saved fight logs' total, and each boss's count when
+/// kept) go to submissions/breaks; a fight never sent, or one with no count, is left out; a second start sends none.
+#[test]
+fn past_runs_break_counts_go_once() {
+    let (api, seen) = server(vec![200]);
+    let d = setup(&api, "breaks");
+    let fights = d.join("logs/fights");
+    std::fs::create_dir_all(&fights).unwrap();
+    let log = |name: &str, sent: bool, meter: &str| {
+        std::fs::write(fights.join(format!("{name}.json")), format!(r#"{{"sent": {sent}, "cycle": "4002", "puppetId": "80000111", "meter": {meter}}}"#)).unwrap();
+    };
+    log("20261105_212534_OmegaJeburst", true, r#"{"csv": "20261105_212534_OmegaJeburst.csv", "breaks": 7, "bosses": []}"#);
+    log("20261128_101010_AlphaGlameep", true, r#"{"csv": "20261128_101010_AlphaGlameep.csv", "breaks": 5, "bosses": [{"id": 80000120, "breaks": 2}, {"id": 80000121, "breaks": null}]}"#);
+    log("20261128_111111_AlphaGlameep", false, r#"{"csv": "20261128_111111_AlphaGlameep.csv", "breaks": 3}"#);
+    log("20261128_121212_AlphaGlameep", true, r#"{"csv": "20261128_121212_AlphaGlameep.csv"}"#);
+    let s = Submitter::new(d.clone());
+    assert!(d.join("logs/past_breaks_sent").exists());
+    let runner = s.clone();
+    std::thread::spawn(move || runner.run());
+    wait_for(|| seen.lock().unwrap().len() >= 1 && s.pending() == 0);
+    let got = seen.lock().unwrap().clone();
+    assert_eq!(got.len(), 1);
+    assert!(got[0].0.starts_with("POST /leaderboard/submissions/breaks "), "{}", got[0].0);
+    let body = Value::json_loads(&String::from_utf8_lossy(&got[0].1)).unwrap();
+    assert_eq!(
+        body.json_dumps(),
+        r#"{"runs": [{"clientRunId": "20261105_212534_OmegaJeburst", "breaks": 7}, {"clientRunId": "20261128_101010_AlphaGlameep", "breaks": 5, "bosses": [{"id": "80000120", "breaks": 2}]}]}"#
+    );
+    // the next start: nothing queued again
+    let _again = Submitter::new(d.clone());
+    assert_eq!(std::fs::read_dir(d.join("logs/submit_queue")).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().starts_with("past_breaks")).count(), 0);
+}
