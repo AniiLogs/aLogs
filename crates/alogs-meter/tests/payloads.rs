@@ -384,8 +384,11 @@ fn bosses_carry_their_break_count() {
     let mut rec = g["runs"][0]["summary"].clone();
     rec["meter"]["bosses"][0]["breaks"] = serde_json::json!(3);
     rec["meter"]["bosses"][1]["breaks"] = serde_json::Value::Null;
+    rec["meter"]["breaks"] = serde_json::json!(4);
     let p = pl::run_payload(&pv(&rec), &Value::Str("100000000009".into()), &sched, &clock);
     let bosses = p.get("extra").get("bosses").as_list().unwrap().clone();
     assert_eq!(bosses[0].get("breaks").repr(), "3");
     assert!(bosses[1].as_dict().unwrap().get_str("breaks").is_none());
+    // and the fight's total, which the meter keeps even when it has no count per boss
+    assert_eq!(p.get("extra").get("breaks").repr(), "4");
 }
