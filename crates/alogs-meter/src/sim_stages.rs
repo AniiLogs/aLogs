@@ -8,6 +8,7 @@
 //! visit continues the kept record when its first level read carries on from it (the same N, n not lower, not 1/N);
 //! otherwise it starts a new record. Times are unix seconds with one decimal.
 
+use crate::fight_shots::{self, SIM_MAX_LOGS, SIM_MAX_SHOTS, Shot, SimEvidence, SimFightEv};
 use crate::fights::Fight;
 use crate::meter::Meter;
 use alogs_pil::Image;
@@ -53,6 +54,9 @@ pub struct SimFight {
     pub id: String,
     pub defeated: bool,
     pub breaks: i64,
+    /// Its pictures and log for the run's fight evidence (fight_shots.rs): kept on disk with the record, never sent
+    /// in `extra.stages`.
+    pub ev: Option<SimFightEv>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -112,8 +116,53 @@ impl Record {
         self.visits.last().map_or(0.0, Visit::last_t)
     }
 
-    /// The record as sent (`extra.stages`) and as kept on disk.
+    /// The record as sent (`extra.stages`).
     pub fn to_json(&self) -> J {
+        self.json(false)
+    }
+
+    /// The record as kept on disk: as sent, with each fight's evidence files.
+    pub fn to_disk_json(&self) -> J {
+        self.json(true)
+    }
+
+    fn fights_all(&self) -> impl Iterator<Item = &SimFight> {
+        self.visits.iter().flat_map(|v| v.fights.iter())
+    }
+
+    /// Every fight evidence file the record names.
+    pub fn ev_files(&self) -> std::collections::BTreeSet<String> {
+        self.fights_all().filter_map(|f| f.ev.as_ref()).flat_map(|e| e.files().cloned()).collect()
+    }
+
+    /// The pictures and logs its fights keep for the fight evidence.
+    pub fn ev_counts(&self) -> (usize, usize) {
+        self.fights_all().filter_map(|f| f.ev.as_ref()).fold((0, 0), |(s, l), e| (s + e.shots.len(), l + usize::from(e.log.is_some())))
+    }
+
+    /// The run's fight evidence to send: what of it is on disk, in fight order, at most SIM_MAX_SHOTS pictures and
+    /// SIM_MAX_LOGS logs; a fight's number is its place in the record's fights (as in `extra.stages`).
+    pub fn evidence(&self, data: &Path) -> SimEvidence {
+        let on_disk = |rel: &str| !rel.is_empty() && data.join(rel).is_file();
+        let mut out = SimEvidence::default();
+        for (i, f) in self.fights_all().enumerate() {
+            let Some(e) = &f.ev else { continue };
+            for (t, file) in &e.shots {
+                if out.shots.len() < SIM_MAX_SHOTS && on_disk(file) {
+                    out.shots.push((i + 1, *t, file.clone()));
+                }
+            }
+            if let Some((file, rows)) = &e.log
+                && out.logs.len() < SIM_MAX_LOGS
+                && on_disk(file)
+            {
+                out.logs.push((i + 1, file.clone(), *rows));
+            }
+        }
+        out
+    }
+
+    fn json(&self, disk: bool) -> J {
         let visits: Vec<J> = self
             .visits
             .iter()
@@ -131,7 +180,18 @@ impl Record {
                     J::Array(
                         v.fights
                             .iter()
-                            .map(|f| json!({"t": r1(f.t), "s": r1(f.s), "damage": f.damage, "id": f.id, "defeated": f.defeated, "breaks": f.breaks}))
+                            .map(|f| {
+                                let mut o = json!({"t": r1(f.t), "s": r1(f.s), "damage": f.damage, "id": f.id, "defeated": f.defeated, "breaks": f.breaks});
+                                if let (true, Some(e)) = (disk, &f.ev) {
+                                    let mut ev = Map::new();
+                                    ev.insert("shots".into(), J::Array(e.shots.iter().map(|(t, file)| json!({"t": t, "file": file})).collect()));
+                                    if let Some((file, rows)) = &e.log {
+                                        ev.insert("log".into(), json!({"file": file, "rows": rows}));
+                                    }
+                                    o["ev"] = J::Object(ev);
+                                }
+                                o
+                            })
                             .collect(),
                     ),
                 );
@@ -171,6 +231,10 @@ impl Record {
                             id: x.get("id").and_then(J::as_str).unwrap_or("").to_string(),
                             defeated: x.get("defeated").and_then(J::as_bool).unwrap_or(false),
                             breaks: i(x, "breaks").unwrap_or(0),
+                            ev: x.get("ev").map(|e| SimFightEv {
+                                shots: list(e, "shots").iter().filter_map(|s| Some((f(s, "t")?, s.get("file")?.as_str()?.to_string()))).collect(),
+                                log: e.get("log").and_then(|l| Some((l.get("file")?.as_str()?.to_string(), i(l, "rows").unwrap_or(0)))),
+                            }),
                         })
                     })
                     .collect(),
@@ -225,6 +289,12 @@ pub struct Stages {
     dirty: bool,
     reads_dirty: bool,
     saved_at: f64,
+    /// The last fight's kept pictures (its CSV's name, the pictures, its data rows), from the picker once the fight
+    /// was over, for that fight's entry (stages_fight).
+    pub shots_waiting: Option<(String, Vec<Shot>, u64)>,
+    /// The fight evidence files the record on disk names: one it no longer names (dropped with its record or fight)
+    /// is removed as it is saved.
+    files_saved: std::collections::BTreeSet<String>,
 }
 
 impl Stages {
@@ -288,14 +358,17 @@ impl Stages {
         self.dirty = true;
     }
 
-    pub fn fight(&mut self, f: SimFight) {
-        let Some(v) = self.visit() else { return };
-        if v.fights.len() < MAX_FIGHTS {
+    /// A fight followed to its end: true when the record took it.
+    pub fn fight(&mut self, f: SimFight) -> bool {
+        let Some(v) = self.visit() else { return false };
+        let took = v.fights.len() < MAX_FIGHTS;
+        if took {
             v.fights.push(f);
         } else if let Some(r) = self.rec.as_mut() {
             r.cut = true;
         }
         self.dirty = true;
+        took
     }
 
     /// One level read (the OCR's text, None when nothing came back). Returns the log line of a level change.
@@ -417,8 +490,23 @@ fn read_file(path: &Path) -> Map<String, J> {
 
 /// A character's kept record, None when there is none or it is older than KEEP_S.
 pub fn load(path: &Path, uid: &str, now: f64) -> Option<Record> {
-    let rec = Record::from_json(read_file(path).get(uid)?)?;
-    (now - rec.last_t() <= KEEP_S && !rec.visits.is_empty()).then_some(rec)
+    load_any(path, uid).filter(|rec| fresh(rec, now))
+}
+
+/// A character's kept record as it is on disk, however old.
+pub fn load_any(path: &Path, uid: &str) -> Option<Record> {
+    Record::from_json(read_file(path).get(uid)?)
+}
+
+/// A kept record still to be used (and sent): not older than KEEP_S.
+pub fn fresh(rec: &Record, now: f64) -> bool {
+    now - rec.last_t() <= KEEP_S && !rec.visits.is_empty()
+}
+
+/// The fight evidence files every character's record on disk names while it can still be sent (housekeeping keeps
+/// them).
+pub fn kept_files(path: &Path, now: f64) -> Vec<String> {
+    read_file(path).values().filter_map(Record::from_json).filter(|r| fresh(r, now)).flat_map(|r| r.ev_files()).collect()
 }
 
 /// Writes a character's record (None: removes it), the whole file at once.
@@ -426,7 +514,7 @@ pub fn save(path: &Path, uid: &str, rec: Option<&Record>) {
     let mut all = read_file(path);
     match rec {
         Some(r) => {
-            all.insert(uid.to_string(), r.to_json());
+            all.insert(uid.to_string(), r.to_disk_json());
         }
         None => {
             if all.remove(uid).is_none() {
@@ -457,7 +545,11 @@ impl Meter {
         if had_uid {
             self.stages_save(true);
         }
-        let kept = load(&path, &uid, self.env.now());
+        // (a kept record past KEEP_S is dropped: the save below removes it and its fight evidence files)
+        let raw = load_any(&path, &uid);
+        self.stages.files_saved = raw.as_ref().map(Record::ev_files).unwrap_or_default();
+        let now = self.env.now();
+        let kept = raw.filter(|r| fresh(r, now));
         let mem = self.stages.rec.take().filter(|_| !had_uid);
         self.stages.uid = Some(uid);
         self.stages.rec = match (kept, mem) {
@@ -492,7 +584,13 @@ impl Meter {
             return;
         }
         let Some(uid) = self.stages.uid.clone() else { return };
-        save(&self.stages_path(), &uid, self.stages.rec.as_ref().filter(|r| !r.visits.is_empty()));
+        let rec = self.stages.rec.as_ref().filter(|r| !r.visits.is_empty());
+        save(&self.stages_path(), &uid, rec);
+        // fight evidence the record no longer names (its record or fight dropped) goes with it
+        let named = rec.map(Record::ev_files).unwrap_or_default();
+        let gone: Vec<String> = self.stages.files_saved.difference(&named).cloned().collect();
+        fight_shots::drop_files(&self.env.data, &gone);
+        self.stages.files_saved = named;
         self.stages.dirty = false;
         self.stages.reads_dirty = false;
         self.stages.saved_at = now;
@@ -542,20 +640,45 @@ impl Meter {
         self.stages_save(false);
     }
 
-    /// A fight followed to its end in a Sim room.
+    /// A fight followed to its end in a Sim room. Its kept pictures (Meter::fight_evidence_done) join its entry while
+    /// the run has room for them (SIM_MAX_SHOTS pictures, SIM_MAX_LOGS logs), and are written then, off the loop.
     pub fn stages_fight(&mut self, f: &Fight, now: f64) {
+        let waiting = self.stages.shots_waiting.take().filter(|w| w.0 == f.csv_name);
         if !self.holosim_space || self.args.replay {
             return;
         }
         self.stages_sync();
-        self.stages.fight(SimFight {
+        let (shots_kept, logs_kept) = self.stages.rec.as_ref().map_or((0, 0), Record::ev_counts);
+        let mut write = None;
+        let ev = waiting.and_then(|(name, mut shots, rows)| {
+            shots.truncate(SIM_MAX_SHOTS.saturating_sub(shots_kept));
+            let log = logs_kept < SIM_MAX_LOGS;
+            let ev = SimFightEv {
+                shots: shots.iter().map(|s| (s.t, fight_shots::shot_rel(&name, s.n))).collect(),
+                log: log.then(|| (fight_shots::log_rel(&name), rows as i64)),
+            };
+            if ev.shots.is_empty() && ev.log.is_none() {
+                return None;
+            }
+            write = Some((name, shots, log));
+            Some(ev)
+        });
+        let took = self.stages.fight(SimFight {
             t: now,
             s: f.elapsed,
             damage: f.damage,
             id: f.row.get("puppetId").cloned().unwrap_or_default(),
             defeated: f.defeated,
             breaks: f.brk.breaks,
+            ev,
         });
+        if took && let Some((name, shots, log)) = write {
+            log::info!(target: "meter", "fight evidence (Holo-Battle Sim): {} pictures{} kept for the run ({} pictures, {} logs before it)",
+                shots.len(), if log { " and its log" } else { "" }, shots_kept, logs_kept);
+            let data = self.env.data.clone();
+            let csv = log.then(|| data.join("logs").join(format!("{name}.csv")));
+            self.fight_evidence_job = Some(std::thread::spawn(move || fight_shots::write_evidence_of(&data, &name, shots, csv)));
+        }
         self.stages_save(false);
     }
 
@@ -628,13 +751,25 @@ impl Meter {
         Some(prep::prep_bright(im, b, u / 2000.0, 2.0))
     }
 
-    /// The record for the win being sent (`extra.stages`), cleared. None when nothing was seen.
+    /// The record for the win being sent (`extra.stages`), cleared. None when nothing was seen. Its fight evidence
+    /// is removed (stages_take_evidence keeps it to send).
     pub fn stages_take(&mut self) -> Option<alogs_pyval::Value> {
+        let (stages, ev) = self.stages_take_evidence();
+        fight_shots::drop_files(&self.env.data, &ev.files());
+        stages
+    }
+
+    /// The record for the win being sent (`extra.stages`), cleared, and its fight evidence to send: its files are
+    /// the caller's from now on (the rest of the record's go as it is cleared).
+    pub fn stages_take_evidence(&mut self) -> (Option<alogs_pyval::Value>, SimEvidence) {
         self.stages_sync();
+        let ev = self.stages.rec.as_ref().map(|r| r.evidence(&self.env.data)).unwrap_or_default();
+        let taken = ev.files();
+        self.stages.files_saved.retain(|f| !taken.contains(f));
         let got = self.stages.take();
         self.stages_save(true);
-        let (j, line) = got?;
+        let Some((j, line)) = got else { return (None, ev) };
         log::info!(target: "meter", "{line}");
-        Some(alogs_pyval::Value::from_json(&j))
+        (Some(alogs_pyval::Value::from_json(&j)), ev)
     }
 }

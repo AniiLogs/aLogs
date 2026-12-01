@@ -112,7 +112,7 @@ fn a_run_in_one_visit_goes_out_with_the_win_and_is_cleared() {
         }
         level(&mut m, t, n, 16);
         at(&m, t + 50.0);
-        m.stages.fight(SimFight { t: T0 + t + 50.0, s: 40.0, damage: 1_000_000 + n, id: "p1".into(), defeated: true, breaks: 1 });
+        m.stages.fight(SimFight { t: T0 + t + 50.0, s: 40.0, damage: 1_000_000 + n, id: "p1".into(), defeated: true, breaks: 1, ev: None });
     }
     assert_eq!(levels(&m).len(), 16);
     assert!(kept(&data).get("1").is_some(), "kept on disk while the run goes on");
@@ -307,7 +307,7 @@ fn the_kept_file_reads_back_the_same() {
     s.area(T0 + 1.25);
     s.read(Some("2/16"), T0 + 2.0);
     s.read(Some("2/16"), T0 + 3.0);
-    s.fight(SimFight { t: T0 + 9.0, s: 5.5, damage: 12, id: "p".into(), defeated: false, breaks: 0 });
+    s.fight(SimFight { t: T0 + 9.0, s: 5.5, damage: 12, id: "p".into(), defeated: false, breaks: 0, ev: None });
     s.visit_end(T0 + 20.0);
     let rec = s.rec.clone().unwrap();
     let back = sim_stages::Record::from_json(&rec.to_json()).unwrap();

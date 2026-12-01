@@ -6,8 +6,8 @@ changed for them, not how it was done. Group under the headings that apply: **Ne
 ## 0.1.38
 
 ### Improved
-- **aLogs rests completely while Aniimo isn't running:** no keyboard or mouse watching, no overlays, no button over the game; the meter and Sanctum Helper start with the game and stop a minute after it closes. Anything waiting to be sent goes the next time you play.
-- **Controller blocking is gone** (it couldn't stop a running game; aLogs holds the game's controller another way). aLogs removes its driver once, with one Windows prompt; if you say not now, General Settings keeps a button for it.
+- **aLogs rests completely while Aniimo isn't running:** no keyboard or mouse watching and nothing over your screen; the meter and Sanctum Helper start with the game and stop a minute after it closes. Anything not yet sent goes the next time you play.
+- **Controller blocking is gone:** it couldn't stop a running game, and aLogs holds the game's controller another way. aLogs removes its old driver once, with one Windows prompt; if you say Not now, General Settings keeps a button for it.
 
 ## 0.1.37
 

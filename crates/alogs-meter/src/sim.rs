@@ -355,8 +355,9 @@ impl Meter {
             sim.insert(s("setup"), Value::Dict(setup));
         }
         let shot_rel = shot.as_ref().map(|p| rel(&self.env.data, p));
-        // the run's levels as seen (sim_stages.rs): sent with it, then cleared
-        let stages = self.stages_take();
+        // the run's levels as seen (sim_stages.rs): sent with it, then cleared; its fights' evidence follows it
+        let (stages, fights) = self.stages_take_evidence();
+        let mut fights = Some(fights);
         if self.env.write_files {
             let path = self.env.data.join("logs").join("sim_runs.csv");
             let _ = std::fs::create_dir_all(self.env.data.join("logs"));
@@ -383,6 +384,11 @@ impl Meter {
             }
             let p = payloads::sim_payload(&Value::Dict(run), &Value::Str(uid), None, &clock);
             self.send_result(&p, shot_rel.as_deref(), None, None, Some(&shots));
+            self.send_sim_fights(&p, shot_rel.as_deref(), fights.take().unwrap_or_default());
+        }
+        if let Some(ev) = fights.filter(|e| !e.is_empty()) {
+            log::info!(target: "meter", "Holo-Battle Sim: the fights' evidence is not sent: the run isn't sent");
+            crate::fight_shots::drop_files(&self.env.data, &ev.files());
         }
         let msg = format!("Holo-Battle Sim recorded: {} - {} in {} s{}", sim.at("trial").py_str(), sim.at("difficulty").py_str(), sim.at("time_s").py_str(),
             note.map_or(String::new(), |n| format!(" ({n})")));
