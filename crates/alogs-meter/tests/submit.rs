@@ -126,6 +126,65 @@ fn fight_evidence_goes_with_the_result_screen() {
     s.stop.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// A Holo-Battle Sim run's fights' evidence: queued apart from the run's own copy (which it doesn't replace) and sent
+/// after it, its pictures as fight1..N (JPEG) and its logs as fightlog1..M (application/gzip), beside the result
+/// screen; once sent, their files are gone with the other proof.
+#[test]
+fn sim_fights_go_after_the_run_as_parts_of_their_own() {
+    let (api, seen) = server(vec![200, 200]);
+    let d = setup(&api, "simfights");
+    std::fs::create_dir_all(d.join("logs/screens")).unwrap();
+    let jpg = |n: u8| {
+        let mut out = Vec::new();
+        jpeg_encoder::Encoder::new(&mut out, 80).encode(&[n; 16 * 8 * 3], 16, 8, jpeg_encoder::ColorType::Rgb).unwrap();
+        out
+    };
+    let pics: Vec<(i64, String)> = (1..=8).map(|n| (n, format!("logs/screens/fight_s{}_{}.jpg", (n + 1) / 2, 2 - n % 2))).collect();
+    for (n, f) in &pics {
+        std::fs::write(d.join(f), jpg(*n as u8)).unwrap();
+    }
+    let logs: Vec<(i64, String)> = (1..=2).map(|n| (n, format!("logs/screens/fightlog_s{n}.csv.gz"))).collect();
+    for (n, f) in &logs {
+        std::fs::write(d.join(f), [b"\x1f\x8bmade-up ".as_slice(), n.to_string().as_bytes()].concat()).unwrap();
+    }
+    std::fs::copy(d.join("shot.png"), d.join("logs/screens/simfights_shot.png")).unwrap();
+    let run = dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str("sim-1-5".into())), ("server", Value::Str("x".into()))]);
+    let s = Submitter::new(d.clone());
+    s.enqueue(&run, Some("shot.png"), None, None, None);
+    let mut upd = run.clone();
+    if let Value::Dict(m) = &mut upd {
+        m.insert("extra".into(), Value::json_loads(r#"{"fightShots": [{"n": 1, "t": 3.1, "fight": 1}], "fightLogs": [{"n": 1, "fight": 1, "rows": 11}]}"#).unwrap());
+    }
+    s.enqueue_sim_fights(&upd, "logs/screens/simfights_shot.png", &pics, &logs);
+    assert!(d.join("logs/submit_queue/sim_run__sim-1-5.json").exists(), "the run's own copy stays queued");
+    assert!(d.join("logs/submit_queue/sim_run__sim-1-5__fights.json").exists());
+    let runner = s.clone();
+    std::thread::spawn(move || runner.run());
+    wait_for(|| seen.lock().unwrap().len() >= 2 && s.pending() == 0);
+    {
+        let got = seen.lock().unwrap();
+        let first = String::from_utf8_lossy(&got[0].1);
+        assert!(!first.contains("name=\"fight1\"") && !first.contains("fightShots"), "the run's copy first, without them");
+        let body = &got[1].1;
+        let text = String::from_utf8_lossy(body);
+        assert!(text.contains("\"fightShots\": [{\"n\": 1, \"t\": 3.1, \"fight\": 1}]") && text.contains("\"fightLogs\""));
+        assert!(text.contains("name=\"evidence\""));
+        for n in 1..=8 {
+            assert!(text.contains(&format!("name=\"fight{n}\"; filename=\"fight{n}.jpg\"\r\nContent-Type: image/jpeg")), "fight{n}");
+        }
+        assert!(!text.contains("name=\"fight9\"") && !text.contains("name=\"fightlog\";"));
+        for n in 1..=2 {
+            assert!(text.contains(&format!("name=\"fightlog{n}\"; filename=\"fightlog{n}.csv.gz\"\r\nContent-Type: application/gzip\r\n\r\n\u{1f}\u{fffd}made-up {n}")), "fightlog{n}");
+        }
+        let want = jpg(7);
+        assert!(body.windows(want.len()).any(|w| w == want.as_slice()), "the pictures go as they are");
+    }
+    for f in pics.iter().chain(&logs).map(|p| &p.1).chain([&"logs/screens/simfights_shot.png".to_string()]) {
+        assert!(!d.join(f).exists(), "{f} removed once sent");
+    }
+    s.stop.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
 #[test]
 fn sends_and_sets_aside() {
     let (api, seen) = server(vec![200, 400, 500]);

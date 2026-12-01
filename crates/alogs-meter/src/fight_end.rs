@@ -43,8 +43,6 @@ pub struct FightEndState {
     pub armed: Option<(f64, String)>,
     /// The fade's hold: when it started.
     pub held: Option<f64>,
-    /// The fade's hold hid the controller.
-    pub hid: bool,
     /// Black looks in a row.
     pub blacks: u32,
     /// The darkest look while open: (median, 95th percentile) of its brightness.
@@ -78,7 +76,7 @@ impl Meter {
     /// meter, and something to hold.
     fn fight_end_gates(&self) -> bool {
         let r = self.args.cfg.get("results");
-        !self.args.replay && !self.args.no_auto_click && (r.get("hold_inputs").truthy() || r.get("hold_controller").truthy())
+        !self.args.replay && !self.args.no_auto_click && r.get("hold_inputs").truthy()
     }
 
     /// Why the fight is about to end, if it is: its countdown's last seconds, or the boss on its last bar and nearly
@@ -155,10 +153,6 @@ impl Meter {
         if r.get("hold_inputs").truthy() {
             self.hold.start(FADE_HOLD_S);
         }
-        self.fight_end.hid = false;
-        if r.get("hold_controller").truthy() && !alogs_capture::input::controllers_hidden() && alogs_capture::input::hidhide_available() {
-            self.fight_end.hid = alogs_capture::input::hide_controllers(true);
-        }
         self.fight_end.held = Some(now);
         log::info!(target: "meter", "fade to black at the fight's end: holding inputs until the result is read (at most {FADE_HOLD_S} s)");
     }
@@ -177,7 +171,6 @@ impl Meter {
         }
         self.fight_end.held = None;
         self.fight_end.armed = None;
-        self.fight_end.hid = false;
         log::info!(target: "meter", "the result screen is up: its own hold carries on from the fade's");
     }
 
@@ -190,11 +183,7 @@ impl Meter {
         };
         if !self.auto_active() {
             self.hold.stop();
-            if self.fight_end.hid && alogs_capture::input::controllers_hidden() {
-                alogs_capture::input::hide_controllers(false);
-            }
         }
-        self.fight_end.hid = false;
         self.fight_end.armed = None;
         self.fight_end.blacks = 0;
         log::info!(target: "meter", "fight-end input hold ended after {:.1} s: {why}", self.env.now() - at);

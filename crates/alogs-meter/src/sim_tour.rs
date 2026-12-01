@@ -317,9 +317,6 @@ impl Meter {
                 self.told_inactive.take(h, seconds);
             }
         }
-        if r.get("hold_controller").truthy() && alogs_capture::input::hidhide_available() {
-            alogs_capture::input::hide_controllers(true);
-        }
         log::info!(target: "meter", "Holo-Battle Sim: aLogs has control ({why}), for at most {seconds} s");
         self.sim.ctl = Some(SimCtl { until: now + seconds, why: why.to_string(), held, space: self.space.clone(), rewasd, stage: None, done: None });
     }
@@ -331,9 +328,6 @@ impl Meter {
         self.told_inactive.stop();
         if ctl.rewasd {
             alogs_capture::rewasd::hold(alogs_capture::rewasd::config(&self.env.data).as_ref(), false);
-        }
-        if alogs_capture::input::controllers_hidden() {
-            alogs_capture::input::hide_controllers(false);
         }
         log::info!(target: "meter", "Holo-Battle Sim: control given back ({why})");
     }

@@ -862,11 +862,14 @@ impl Overlay {
         }
     }
 
+    /// The game's window is the one in front (or one of ours, or the player is dragging one of ours). No game window:
+    /// not in front, so nothing of the meter's shows over whatever else is on the screen (1 Dec: it counted as in
+    /// front, so a notice could show with Aniimo closed).
     fn game_in_front(&self, v: &View) -> bool {
-        let Some(game) = v.hwnd else { return true };
         if self.dragging.is_some() || self.toast.drag.is_some() {
             return true;
         }
+        let Some(game) = v.hwnd else { return false };
         let fg = layered::foreground();
         fg == game || self.wins().iter().any(|w| w.hwnd == fg)
     }

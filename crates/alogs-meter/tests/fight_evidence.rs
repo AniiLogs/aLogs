@@ -751,3 +751,296 @@ fn the_cleanup_keeps_a_queued_runs_evidence() {
     assert!(!data.join("logs/screens/fight_b_1.jpg").exists() && !data.join("logs/screens/fightlog_b.csv.gz").exists());
     assert!(data.join("logs/other.csv.gz").exists(), "only a compressed log beside the pictures counts");
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Holo-Battle Sim: each fight's pictures and log, collected over the run, sent in an update of their own
+
+use alogs_meter::fight_shots::{SIM_LIMIT_S, SIM_MAX_LOGS, SIM_MAX_SHOTS, Shot};
+use alogs_meter::meter::Out;
+
+const SIM: &str = "1-2-3";
+
+struct Quiet;
+impl Out for Quiet {
+    fn out(&mut self, _: &str, _: Value) {}
+}
+
+#[test]
+fn a_sim_fight_is_split_in_six_parts_of_six_seconds() {
+    assert_eq!(SIM_LIMIT_S, 36.0);
+    assert_eq!(part_of(5.9, SIM_LIMIT_S), 0);
+    assert_eq!(part_of(6.0, SIM_LIMIT_S), 1);
+    assert_eq!(part_of(35.9, SIM_LIMIT_S), 5);
+    assert_eq!(part_of(58.0, SIM_LIMIT_S), 5, "a fight past 36 s: its last part");
+    static BURSTS: [(f64, i64); 6] = [(3.0, 500), (8.0, 500), (14.0, 500), (20.0, 500), (26.0, 500), (33.0, 500)];
+    let mut p = ShotPicker::default();
+    p.start(true);
+    fight(&mut p, 36.0, 0.1, SIM_LIMIT_S, damage_with(&BURSTS, None));
+    let got: Vec<(usize, f64)> = p.finish().iter().map(|s| (s.n, s.t)).collect();
+    assert_eq!(got, vec![(1, 3.1), (2, 8.1), (3, 14.1), (4, 20.1), (5, 26.1), (6, 33.1)]);
+    // the same fight split as an Interlink one's 180 s: parts of 30 s, two pictures (an equal rise doesn't win)
+    p.start(true);
+    fight(&mut p, 36.0, 0.1, 180.0, damage_with(&BURSTS, None));
+    assert_eq!(p.finish().iter().map(|s| (s.n, s.t)).collect::<Vec<_>>(), vec![(1, 3.1), (2, 33.1)]);
+}
+
+/// A meter on `data` as it is (a restart keeps the folder), live, submissions on, knowing the Sim's space.
+fn sim_meter_on(data: &std::path::Path, screenshots: bool) -> Meter {
+    std::fs::create_dir_all(data.join("logs").join("fights")).unwrap();
+    let env = Env::new(data.join("res"), data.to_path_buf());
+    env.fixed_now.set(Some(T));
+    let args = Args { cfg: alogs_protocol::settings::defaults(), duration: 180.0, level: None, boss_id: None, replay: true,
+                      no_submit: true, no_debug_frames: true, no_overlay: true, no_auto_click: true, player_log: PathBuf::new() };
+    let mut m = Meter::new(env, args, Box::new(NoOcr), None);
+    m.args.replay = false; // (made as a replay so nothing live starts)
+    m.uid = Some("1".into());
+    std::fs::write(data.join("settings.json"),
+        format!(r#"{{"leaderboard": {{"submit": true, "token": "alb_test", "api_url": "http://127.0.0.1:9", "include_screenshots": {screenshots}}}}}"#)).unwrap();
+    m.submitter = Some(alogs_meter::submit::Submitter::new(data.to_path_buf()));
+    m.sim_spaces.insert(SIM.into());
+    m
+}
+
+fn enter_sim(m: &mut Meter) {
+    let was = m.holosim_space;
+    m.holosim_space = true;
+    m.stages_enter(SIM, Some(0.0), was);
+    m.space = Some(SIM.into());
+}
+
+fn sim_csv(k: usize) -> String {
+    format!("2027011508{k:02}00_SimBoss")
+}
+
+fn sim_row() -> alogs_reader::boss::Row {
+    let mut row = alogs_reader::boss::Row::new();
+    for (k, v) in [("puppetId", "9001"), ("table", "puppet_data"), ("bossTitle_en", "Made-up Sim Boss")] {
+        row.insert(k.into(), v.into());
+    }
+    row
+}
+
+/// Sim fight number `k` over with `pictures` of it picked: its entry in the record, its files written.
+fn sim_fight(m: &mut Meter, k: usize, pictures: usize) {
+    let name = sim_csv(k);
+    std::fs::write(m.env.data.join("logs").join(format!("{name}.csv")), made_up_csv(10 + k)).unwrap();
+    let shots = (1..=pictures).map(|n| Shot { n, t: alogs_pil::resample::round_digits(n as f64 * 6.0 - 3.0 + k as f64 / 10.0, 1), im: look_pic(n) }).collect();
+    m.stages.shots_waiting = Some((name.clone(), shots, 10 + k as u64));
+    let mut f = Fight::new(&m.env, "Made-up Sim Boss", 50, sim_row(), 100_000, false, false, None, None);
+    f.csv_name = name;
+    f.rows = 10 + k as u64;
+    f.elapsed = 20.0;
+    let now = T + k as f64 * 60.0;
+    m.env.fixed_now.set(Some(now));
+    m.stages_fight(&f, now);
+    if let Some(j) = m.fight_evidence_job.take() {
+        j.join().unwrap();
+    }
+}
+
+fn kept_record(m: &Meter) -> serde_json::Value {
+    let all: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(m.env.data.join("logs").join(alogs_meter::sim_stages::FILE)).unwrap_or("{}".into())).unwrap();
+    all.get("1").cloned().unwrap_or(serde_json::Value::Null)
+}
+
+#[test]
+fn the_picker_is_on_for_sim_fights_with_a_36_second_length() {
+    let mut m = sim_meter_on(&tmp("fe-sim-start"), true);
+    m.holosim_space = true;
+    m.start_fight(&mut Quiet, sim_row(), 50, "Made-up Sim Boss", false, "test");
+    assert!(m.shots.on && m.shots.sim);
+    assert_eq!(m.shots.limit_s, SIM_LIMIT_S);
+    // out of the Sim: an open-world boss gets none
+    m.holosim_space = false;
+    m.start_fight(&mut Quiet, sim_row(), 50, "Made-up Sim Boss", false, "test");
+    assert!(!m.shots.on && !m.shots.sim);
+    // an Interlink fight as before: its time limit, not 36 s
+    m.start_fight(&mut Quiet, sim_row(), 50, "Made-up Sim Boss", true, "test");
+    assert!(m.shots.on && !m.shots.sim);
+    assert_eq!(m.shots.limit_s, 180.0);
+    // a replay: none
+    m.args.replay = true;
+    m.holosim_space = true;
+    m.start_fight(&mut Quiet, sim_row(), 50, "Made-up Sim Boss", false, "test");
+    assert!(!m.shots.on);
+}
+
+/// Eight fights of six pictures each: the first four fill the run's 24 pictures, the next two add only their log, the
+/// last two nothing; the record keeps the files (never sent in extra.stages), and what it sends counts fights 1-6.
+#[test]
+fn a_run_collects_its_fights_up_to_24_pictures_and_6_logs() {
+    let mut m = sim_meter_on(&tmp("fe-sim-collect"), true);
+    enter_sim(&mut m);
+    for k in 1..=8 {
+        sim_fight(&mut m, k, 6);
+    }
+    let fights = kept_record(&m)["visits"][0]["fights"].as_array().unwrap().clone();
+    assert_eq!(fights.len(), 8);
+    let shots: Vec<usize> = fights.iter().map(|f| f["ev"]["shots"].as_array().map_or(0, Vec::len)).collect();
+    assert_eq!(shots, vec![6, 6, 6, 6, 0, 0, 0, 0]);
+    let logs: Vec<bool> = fights.iter().map(|f| f["ev"].get("log").is_some()).collect();
+    assert_eq!(logs, vec![true, true, true, true, true, true, false, false]);
+    assert!(fights[6].get("ev").is_none() && fights[7].get("ev").is_none(), "nothing kept: no entry");
+    assert_eq!(fights[0]["ev"]["shots"][1], serde_json::json!({"t": 9.1, "file": fight_shots::shot_rel(&sim_csv(1), 2)}));
+    assert_eq!(fights[2]["ev"]["log"], serde_json::json!({"file": fight_shots::log_rel(&sim_csv(3)), "rows": 13}));
+    for k in 1..=4 {
+        assert!(on_disk(&m, &fight_shots::shot_rel(&sim_csv(k), 6)));
+    }
+    assert!(!on_disk(&m, &fight_shots::shot_rel(&sim_csv(5), 1)), "past 24 pictures none is written");
+    assert!(on_disk(&m, &fight_shots::log_rel(&sim_csv(6))));
+    assert!(!on_disk(&m, &fight_shots::log_rel(&sim_csv(7))), "past 6 logs none is written");
+    assert_eq!(gunzip(&std::fs::read(m.env.data.join(fight_shots::log_rel(&sim_csv(2)))).unwrap()), made_up_csv(12).as_bytes());
+
+    let (stages, ev) = m.stages_take_evidence();
+    let stages = stages.unwrap().json_dumps();
+    assert!(!stages.contains("\"ev\"") && !stages.contains("fight_"), "extra.stages carries none of it: {stages}");
+    assert_eq!(ev.shots.len(), SIM_MAX_SHOTS);
+    assert_eq!(ev.logs.len(), SIM_MAX_LOGS);
+    assert_eq!(ev.shots.iter().map(|s| s.0).collect::<std::collections::BTreeSet<_>>().into_iter().collect::<Vec<_>>(), vec![1, 2, 3, 4]);
+    assert_eq!(ev.logs.iter().map(|l| l.0).collect::<Vec<_>>(), vec![1, 2, 3, 4, 5, 6]);
+    assert_eq!(ev.shots[7], (2, 9.2, fight_shots::shot_rel(&sim_csv(2), 2)));
+    assert!(kept_record(&m).is_null(), "the record is cleared");
+    for f in ev.files() {
+        assert!(on_disk(&m, &f), "{f} stays for the run's update");
+    }
+}
+
+/// The record's evidence survives a restart with it (left the Sim, aLogs closed, back in the Sim), and the next
+/// fights add to it; their numbers run on over the visits.
+#[test]
+fn the_evidence_is_kept_across_a_restart_with_the_record() {
+    let data = tmp("fe-sim-restart");
+    {
+        let mut m = sim_meter_on(&data, true);
+        enter_sim(&mut m);
+        sim_fight(&mut m, 1, 2);
+        sim_fight(&mut m, 2, 1);
+        m.holosim_space = false;
+        m.stages_enter("lobby", Some(0.0), true); // left the Sim
+    }
+    let mut m = sim_meter_on(&data, true);
+    m.env.fixed_now.set(Some(T + 600.0));
+    enter_sim(&mut m);
+    sim_fight(&mut m, 3, 3);
+    assert_eq!(kept_record(&m)["visits"].as_array().unwrap().len(), 2, "one record over both visits");
+    // the cleanup keeps them while the run can still be sent
+    alogs_meter::housekeeping::clean_old_screenshots(&m.env.data, Some(0));
+    for f in [fight_shots::shot_rel(&sim_csv(1), 2), fight_shots::log_rel(&sim_csv(2)), fight_shots::shot_rel(&sim_csv(3), 3)] {
+        assert!(on_disk(&m, &f), "{f}");
+    }
+    let (_, ev) = m.stages_take_evidence();
+    assert_eq!(ev.shots.iter().map(|s| (s.0, s.1)).collect::<Vec<_>>(), vec![(1, 3.1), (1, 9.1), (2, 3.2), (3, 3.3), (3, 9.3), (3, 15.3)]);
+    assert_eq!(ev.logs.iter().map(|l| (l.0, l.2)).collect::<Vec<_>>(), vec![(1, 11), (2, 12), (3, 13)]);
+}
+
+/// A new run in the same visit (the counter starts over at 1/N) drops the fights before it, and their files.
+#[test]
+fn a_new_record_drops_the_old_ones_evidence() {
+    let mut m = sim_meter_on(&tmp("fe-sim-new"), true);
+    enter_sim(&mut m);
+    for (t, text) in [(1.0, "5/16"), (2.0, "5/16")] {
+        m.stages_feed(Some(text), T + t);
+    }
+    sim_fight(&mut m, 1, 2);
+    assert!(on_disk(&m, &fight_shots::shot_rel(&sim_csv(1), 1)));
+    for (t, text) in [(100.0, "6/16"), (101.0, "6/16"), (200.0, "1/16"), (201.0, "1/16")] {
+        m.env.fixed_now.set(Some(T + t));
+        m.stages_feed(Some(text), T + t);
+    }
+    assert!(kept_record(&m)["visits"][0]["fights"].as_array().unwrap().is_empty(), "a new record");
+    for f in [fight_shots::shot_rel(&sim_csv(1), 1), fight_shots::shot_rel(&sim_csv(1), 2), fight_shots::log_rel(&sim_csv(1))] {
+        assert!(!on_disk(&m, &f), "{f} removed with its record");
+    }
+}
+
+const SIM_RESULT: &str = "logs/screens/sim_20270115_090000.png";
+
+fn sim_win(m: &mut Meter, shot: bool) {
+    let sim = Value::json_loads(r#"{"trial": "Earth Training", "difficulty": "Hard", "time_s": 325, "element": "Earth"}"#).unwrap();
+    if shot {
+        pic(m, SIM_RESULT);
+    }
+    m.env.fixed_now.set(Some(T));
+    m.sim.pending = Some((sim, shot.then(|| m.env.data.join(SIM_RESULT))));
+    m.sim_send(&mut Quiet, None);
+}
+
+fn sim_queue(m: &Meter, fights: bool) -> Option<Value> {
+    let name = format!("sim_run__sim-1-{}{}.json", T as i64, if fights { "__fights" } else { "" });
+    std::fs::read_to_string(m.env.data.join("logs").join("submit_queue").join(name)).ok().and_then(|t| Value::json_loads(&t))
+}
+
+/// The run goes as it did, its fights' evidence in an update of its own after it: parts fight1..N and fightlog1..M,
+/// extra.fightShots [{n, t, fight}] and extra.fightLogs [{n, fight, rows}], with a copy of the result screen, holding
+/// nothing and with no notice of its own.
+#[test]
+fn a_sim_run_sends_its_fights_in_an_update_of_their_own() {
+    let mut m = sim_meter_on(&tmp("fe-sim-send"), true);
+    m.hold = alogs_capture::input::InputBlock::dry();
+    if let Value::Dict(d) = &mut m.args.cfg {
+        d.insert("leaderboard".into(), alogs_pyval::dict([("submit", Value::Bool(true)), ("automation", Value::Bool(true))]));
+        d.insert("results".into(), alogs_pyval::dict([("hold_inputs", Value::Bool(true))]));
+    }
+    assert!(m.holding_for_send());
+    enter_sim(&mut m);
+    sim_fight(&mut m, 1, 2);
+    sim_fight(&mut m, 2, 0);
+    sim_fight(&mut m, 3, 1);
+    m.env.fixed_now.set(Some(T));
+    sim_win(&mut m, true);
+
+    let first = sim_queue(&m, false).expect("the run's own copy");
+    assert!(fight_parts(&first).is_empty() && !first.get("fightlogs").truthy() && !first.get("fightlog").truthy(), "{}", first.json_dumps());
+    let e = extra(&first).as_dict().unwrap();
+    assert!(e.get_str("fightShots").is_none() && e.get_str("fightLogs").is_none(), "never in the first request");
+    assert_eq!(first.get("evidence").py_str().replace('\\', "/"), SIM_RESULT);
+    assert_eq!(m.send_waiting_copy.as_ref().map(Value::json_dumps), Some(first.get("payload").json_dumps()), "the run's copy is the one inputs wait for");
+
+    let upd = sim_queue(&m, true).expect("the fights' own update");
+    println!("Sim follow-up as queued: {}", upd.json_dumps());
+    assert_eq!(upd.get("payload").get("clientRunId").py_str(), first.get("payload").get("clientRunId").py_str());
+    assert_eq!(fight_parts(&upd), vec![1, 2, 3]);
+    assert_eq!(upd.get("fight").as_list().unwrap()[2].get("file").py_str(), fight_shots::shot_rel(&sim_csv(3), 1));
+    let logs: Vec<(i64, String)> = upd.get("fightlogs").as_list().unwrap().iter().map(|e| (e.get("n").as_i64().unwrap(), e.get("file").py_str())).collect();
+    assert_eq!(logs, vec![(1, fight_shots::log_rel(&sim_csv(1))), (2, fight_shots::log_rel(&sim_csv(2))), (3, fight_shots::log_rel(&sim_csv(3)))]);
+    assert_eq!(upd.get("evidence").py_str(), "logs/screens/simfights_sim_20270115_090000.png", "a copy of the result screen");
+    assert!(on_disk(&m, &upd.get("evidence").py_str()));
+    assert!(!upd.get("gizmos").truthy() && !upd.get("battle").truthy() && !upd.get("party").truthy());
+    assert_eq!(extra(&upd).get("fightShots").json_dumps(), r#"[{"n": 1, "t": 3.1, "fight": 1}, {"n": 2, "t": 9.1, "fight": 1}, {"n": 3, "t": 3.3, "fight": 3}]"#);
+    assert_eq!(extra(&upd).get("fightLogs").json_dumps(), r#"[{"n": 1, "fight": 1, "rows": 11}, {"n": 2, "fight": 2, "rows": 12}, {"n": 3, "fight": 3, "rows": 13}]"#);
+    assert_eq!(extra(&upd).get("stages").json_dumps(), extra(&first).get("stages").json_dumps(), "the run as it was sent");
+    assert!(m.quiet_sends.iter().any(|q| *q == upd.get("payload").json_dumps()), "no notice of its own");
+    assert_ne!(m.send_waiting_copy.as_ref().map(Value::json_dumps), Some(upd.get("payload").json_dumps()), "it holds nothing");
+    assert!(kept_record(&m).is_null(), "the record is cleared");
+
+    // the run's copy goes up first (its result screen removed then): the update's files are all still there
+    let mut names: Vec<String> = std::fs::read_dir(m.env.data.join("logs/submit_queue")).unwrap().flatten()
+        .map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.starts_with("sim_run")).collect();
+    names.sort();
+    assert!(names[0].ends_with(&format!("{}.json", T as i64)) && names[1].ends_with("__fights.json"), "{names:?}");
+    let _ = std::fs::remove_file(m.env.data.join(SIM_RESULT));
+    for f in alogs_meter::submit::fight_files(&upd).iter().chain([&upd.get("evidence").py_str()]) {
+        assert!(on_disk(&m, f), "{f}");
+    }
+    // and the cleanup leaves them while it is queued
+    alogs_meter::housekeeping::clean_old_screenshots(&m.env.data, Some(0));
+    assert!(on_disk(&m, &fight_shots::shot_rel(&sim_csv(1), 2)));
+}
+
+/// Without "Attach the screenshots as proof", or with no result screen kept, it is given up on, once: no update, the
+/// files removed.
+#[test]
+fn without_a_result_screen_to_send_it_with_the_sim_evidence_is_given_up() {
+    for (name, screenshots, shot) in [("fe-sim-noshots", false, true), ("fe-sim-nopic", true, false)] {
+        let mut m = sim_meter_on(&tmp(name), screenshots);
+        enter_sim(&mut m);
+        sim_fight(&mut m, 1, 2);
+        sim_win(&mut m, shot);
+        assert!(sim_queue(&m, false).is_some(), "{name}: the run goes");
+        assert!(sim_queue(&m, true).is_none(), "{name}: its fights' evidence doesn't");
+        for f in [fight_shots::shot_rel(&sim_csv(1), 1), fight_shots::shot_rel(&sim_csv(1), 2), fight_shots::log_rel(&sim_csv(1))] {
+            assert!(!on_disk(&m, &f), "{name}: {f} removed");
+        }
+        assert!(kept_record(&m).is_null());
+    }
+}

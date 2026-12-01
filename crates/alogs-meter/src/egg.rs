@@ -727,17 +727,16 @@ impl Meter {
     }
 
     /// Does an Egg Heist screen spotted now get held? The leaderboards' Automation on, something to hold (keyboard and
-    /// mouse buttons, or the controller), a live meter and the game in front: the gates of a send's hold
+    /// mouse buttons, and with them the controller), a live meter and the game in front: the gates of a send's hold
     /// (holding_for_send).
     fn egg_hold_allowed(&self, foreground: bool) -> bool {
         let r = self.args.cfg.get("results");
-        let something = !matches!(r.get("hold_inputs"), Value::Bool(false)) || r.get("hold_controller").truthy();
+        let something = !matches!(r.get("hold_inputs"), Value::Bool(false));
         !self.args.replay && alogs_protocol::settings::automation(&self.args.cfg, None) && something && (self.hwnd.is_none() || foreground)
     }
 
     /// Hold now (again: for the whole time limit from now), as the Sim's end does (sim_control): keyboard and mouse
-    /// buttons, and the controller, by telling the game it is inactive (it stays in front); HidHide's too when "Block
-    /// the controller too" is on.
+    /// buttons, and the controller, by telling the game it is inactive (it stays in front).
     fn egg_hold_take(&mut self, now: f64, screen: &'static str, on_to_rank: bool) -> f64 {
         let seconds = crate::leaderboards::hold_limit(&self.args.cfg);
         let r = self.args.cfg.get("results").clone();
@@ -751,9 +750,6 @@ impl Meter {
                 self.told_inactive.take(h, seconds);
             }
         }
-        if r.get("hold_controller").truthy() && !alogs_capture::input::controllers_hidden() && alogs_capture::input::hidhide_available() {
-            alogs_capture::input::hide_controllers(true);
-        }
         self.egg.hold = Some(EggHold { until: now + seconds, screen, on_to_rank, held });
         seconds
     }
@@ -765,9 +761,6 @@ impl Meter {
         }
         self.hold.stop();
         self.told_inactive.stop();
-        if alogs_capture::input::controllers_hidden() {
-            alogs_capture::input::hide_controllers(false);
-        }
         log::info!(target: "meter", "Egg Heist input hold ended: {why}");
     }
 

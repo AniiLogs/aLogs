@@ -4,7 +4,6 @@
 //! - InputBlock: briefly holds back keyboard keys and mouse buttons (Windows' low-level hooks, no admin, nothing
 //!   installed). Mouse movement still works except around one of our clicks (freeze_moves); our own clicks (marked
 //!   injected) pass; it removes itself after `seconds` whatever happens; Ctrl+Shift+F12 or Ctrl+Alt+F12 releases it.
-//! - hide_controllers: HidHide's driver hides the gamepads on its block list (installed by the desktop app).
 //! - pad_buttons / PressWatch: reading presses (XInput, and the keyboard's F), nothing blocked.
 
 use std::sync::Arc;
@@ -84,26 +83,6 @@ impl InputBlock {
     }
 }
 
-/// Is HidHide's driver there?
-pub fn hidhide_available() -> bool {
-    imp::hidhide(None)
-}
-
-static HIDDEN: AtomicBool = AtomicBool::new(false);
-
-/// Are the controllers hidden now (by us)?
-pub fn controllers_hidden() -> bool {
-    HIDDEN.load(Ordering::SeqCst)
-}
-
-/// Turn HidHide's hiding on (the block list's controllers disappear for apps) or off.
-pub fn hide_controllers(on: bool) -> bool {
-    let ok = imp::hidhide(Some(on));
-    HIDDEN.store(on && ok, Ordering::SeqCst);
-    log::info!(target: "meter", "controller {}{}", if on { "hidden" } else { "visible again" }, if ok { String::new() } else { format!(" - HidHide error {}", std::io::Error::last_os_error().raw_os_error().unwrap_or(0)) });
-    ok
-}
-
 pub const XINPUT_Y: u16 = 0x8000;
 
 /// The buttons held on any connected controller (XInput bits), 0 without one.
@@ -156,9 +135,7 @@ impl PressWatch {
 mod imp {
     use super::{MOVES_UNTIL, STOP_AT, SWALLOWED, now_ms};
     use std::sync::atomic::Ordering;
-    use windows_sys::Win32::Foundation::{CloseHandle, GENERIC_READ, INVALID_HANDLE_VALUE, LPARAM, LRESULT, WPARAM};
-    use windows_sys::Win32::Storage::FileSystem::{CreateFileW, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING};
-    use windows_sys::Win32::System::IO::DeviceIoControl;
+    use windows_sys::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
     use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
     use windows_sys::Win32::UI::Input::XboxController::{XINPUT_STATE, XInputGetState};
@@ -169,7 +146,6 @@ mod imp {
     const VK_F12: u32 = 0x7B;
     const KEY_UPS: [usize; 2] = [0x101, 0x105];
     const BUTTON_UPS: [usize; 4] = [0x202, 0x205, 0x208, 0x20C];
-    const IOCTL_SET_ACTIVE: u32 = (32769 << 16) | (1 << 14) | (2053 << 2);
 
     pub fn key_down(vk: i32) -> bool {
         unsafe { GetAsyncKeyState(vk) as u16 & 0x8000 != 0 }
@@ -226,25 +202,6 @@ mod imp {
         log::info!(target: "meter", "input hold off ({} presses held back)", SWALLOWED.load(Ordering::SeqCst));
     }
 
-    /// None: is the driver there; Some(on): set hiding.
-    pub fn hidhide(set: Option<bool>) -> bool {
-        let name: Vec<u16> = r"\\.\HidHide".encode_utf16().chain([0]).collect();
-        let h = unsafe { CreateFileW(name.as_ptr(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, std::ptr::null(), OPEN_EXISTING, 0, std::ptr::null_mut()) };
-        if h.is_null() || h == INVALID_HANDLE_VALUE {
-            return false;
-        }
-        let ok = match set {
-            None => true,
-            Some(on) => {
-                let flag: u8 = u8::from(on);
-                let mut got = 0u32;
-                unsafe { DeviceIoControl(h, IOCTL_SET_ACTIVE, (&raw const flag).cast(), 1, std::ptr::null_mut(), 0, &mut got, std::ptr::null_mut()) != 0 }
-            }
-        };
-        unsafe { CloseHandle(h) };
-        ok
-    }
-
     pub fn pad_buttons() -> u16 {
         let mut held = 0u16;
         for i in 0..4 {
@@ -263,9 +220,6 @@ mod imp {
         false
     }
     pub fn run() {}
-    pub fn hidhide(_: Option<bool>) -> bool {
-        false
-    }
     pub fn pad_buttons() -> u16 {
         0
     }

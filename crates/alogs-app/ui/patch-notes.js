@@ -1,6 +1,19 @@
 // Generated from CHANGELOG.md by patch-notes.mjs - edit the changelog, not this file.
 window.PATCH_NOTES = [
  {
+  "version": "0.1.38",
+  "intro": "",
+  "sections": [
+   {
+    "heading": "Improved",
+    "items": [
+     "**aLogs rests completely while Aniimo isn't running:** no keyboard or mouse watching and nothing over your screen; the meter and Sanctum Helper start with the game and stop a minute after it closes. Anything not yet sent goes the next time you play.",
+     "**Controller blocking is gone:** it couldn't stop a running game, and aLogs holds the game's controller another way. aLogs removes its old driver once, with one Windows prompt; if you say Not now, General Settings keeps a button for it."
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.1.37",
   "intro": "",
   "sections": [
@@ -134,24 +147,6 @@ window.PATCH_NOTES = [
     "heading": "Fixed",
     "items": [
      "**Holo-Battle Sim wins** are sent again when the last boss's bar vanishes on the kill: the Victory screen is read even while the meter is still waiting for that bar, so leaving it quickly no longer loses the run."
-    ]
-   }
-  ]
- },
- {
-  "version": "0.1.33",
-  "intro": "",
-  "sections": [
-   {
-    "heading": "New",
-    "items": [
-     "**A notice when a record is sent:** each time a run, a Holo-Battle Sim win or your Egg Heist rank reaches the leaderboards, a small notice over the game says what was sent and to which board (\"Interlink run sent · Alpha Scorchhowl · 17 stars · 17,061\"). Set it up in General Settings › **Notifications**: where it shows (top right, top middle, middle right, middle left, or anywhere you drag it), how it comes in (fade, slide or drop), or turn it off. Sanctum Helper's notices (\"Chaos Mode found\") show the same way and wait their turn, so two never overlap."
-    ]
-   },
-   {
-    "heading": "Fixed",
-    "items": [
-     "**Beta Menu bug reports** say which aLogs you're on, not an old test list's build."
     ]
    }
   ]

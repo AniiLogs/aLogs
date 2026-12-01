@@ -7,7 +7,8 @@
 //   crates/alogs-app/resources/sanctumhelper  SanctumHelper.exe and its Assets (the game's map art: from the Sanctum
 //                                             Helper checkout, SanctumHelper/ at the top of the repository, never
 //                                             committed)
-//   crates/alogs-app/resources/vendor         HidHide's signed driver (crates/alogs-app/vendor)
+// (resources/vendor, HidHide's driver for the controller blocking earlier versions had, is gone: its folder is
+// removed so an older build's copy never ships)
 // The UI's pictures are tracked where the UI uses them (crates/alogs-app/ui/img): nothing to copy.
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
@@ -16,7 +17,6 @@ import * as paths from "./paths.mjs";
 
 const meterRes = join(paths.root, "crates", "alogs-meter", "res");
 const pluginList = join(paths.root, "crates", "alogs-protocol", "plugins.json");
-const vendorDir = join(paths.crate, "vendor");
 const resources = join(paths.crate, "resources");
 const ocrHelper = join(paths.appDir, "ocr-helper");
 const DATA_FILES = ["boss_catalog.csv", "boss_rush_grades.csv", "boss_rush_cycles.json", "xn_templates.json", "boss_break.json"];
@@ -66,10 +66,8 @@ empty(sanctum);
 copy(sanctumExe, join(sanctum, "SanctumHelper.exe"));
 copy(assets, join(sanctum, "Assets"));
 
-const vendor = join(resources, "vendor");
-empty(vendor);
-for (const name of readdirSync(need(vendorDir, "it comes with crates/alogs-app"))) copy(join(vendorDir, name), join(vendor, name));
+rmSync(join(resources, "vendor"), { recursive: true, force: true });
 
 const size = (dir) => readdirSync(dir, { withFileTypes: true }).reduce((sum, d) => sum + (d.isDirectory() ? size(join(dir, d.name)) : statSync(join(dir, d.name)).size), 0);
 const mb = (dir) => `${(size(dir) / 1048576).toFixed(1)} MB`;
-console.log(`resources: meter ${mb(meter)}, sanctumhelper ${mb(sanctum)} (Assets from ${assets}), vendor ${mb(vendor)}`);
+console.log(`resources: meter ${mb(meter)}, sanctumhelper ${mb(sanctum)} (Assets from ${assets})`);
