@@ -8,6 +8,11 @@
 //! of the team's damage seen in that part so far. A rise larger than its part's best asks for the next look to be a
 //! top-part look (a band look otherwise), at most one such forced look a second. The kept pictures stay in memory as
 //! RGB (halved when the source is wider than 1920 px) and are written as JPEGs once the fight is over, off the loop.
+//!
+//! A Holo-Battle Sim run gets the same for each of its boss fights, with a fight length of 36 s (six parts of 6 s: Sim
+//! fights last 6-60 s). The run collects them (sim_stages.rs keeps them with its stage record, per character, across
+//! pauses and restarts): up to SIM_MAX_SHOTS pictures in all, in fight order, and up to SIM_MAX_LOGS fight logs. They
+//! go in an update of the sim_run of their own, after its first copy (Meter::send_sim_fights).
 
 use alogs_pil::{Image, Mode};
 use alogs_pyval::{Value, dict};
@@ -25,6 +30,12 @@ pub const FIGHT_LOG_MAX: usize = 400_000;
 /// The time limit when the meter knows none.
 pub const DEFAULT_LIMIT_S: f64 = 180.0;
 
+/// A Holo-Battle Sim fight's expected length, split into PARTS parts like an Interlink fight's time limit.
+pub const SIM_LIMIT_S: f64 = 36.0;
+/// A Holo-Battle Sim run sends at most this many pictures (all its fights together) and this many fight logs.
+pub const SIM_MAX_SHOTS: usize = 24;
+pub const SIM_MAX_LOGS: usize = 6;
+
 /// One kept picture: its part (1..PARTS), its time into the fight and the picture.
 pub struct Shot {
     pub n: usize,
@@ -35,8 +46,10 @@ pub struct Shot {
 /// The picker's state during one fight.
 #[derive(Default)]
 pub struct ShotPicker {
-    /// Collecting for this fight (an Interlink fight, live, with submissions on).
+    /// Collecting for this fight (an Interlink fight or a Holo-Battle Sim one, live, with submissions on).
     pub on: bool,
+    /// A Holo-Battle Sim fight: its length is SIM_LIMIT_S whatever its timer reads.
+    pub sim: bool,
     /// The fight's expected length as known at its start (its time limit: 240 s with Overtime, else 180 s).
     pub limit_s: f64,
     /// The largest rise seen in each part so far.
@@ -215,6 +228,11 @@ pub fn gzip_file(path: &Path, max: usize) -> Result<Vec<u8>, String> {
 /// After the fight, off the meter's loop: each kept picture as a JPEG (quality SHOT_QUALITY) and the fight's CSV
 /// gzip-compressed beside them (skipped, with one line, when missing or over FIGHT_LOG_MAX).
 pub fn write_evidence(data: &Path, csv_name: &str, shots: Vec<Shot>, csv: PathBuf) {
+    write_evidence_of(data, csv_name, shots, Some(csv));
+}
+
+/// write_evidence, with the log left out when `csv` is None (a Holo-Battle Sim run that has its SIM_MAX_LOGS).
+pub fn write_evidence_of(data: &Path, csv_name: &str, shots: Vec<Shot>, csv: Option<PathBuf>) {
     let t0 = std::time::Instant::now();
     let mut bytes = 0;
     for s in &shots {
@@ -224,15 +242,76 @@ pub fn write_evidence(data: &Path, csv_name: &str, shots: Vec<Shot>, csv: PathBu
             log::info!(target: "meter", "fight evidence: picture {} not kept: {e}", s.n);
         }
     }
-    let log = match gzip_file(&csv, FIGHT_LOG_MAX) {
-        Ok(gz) => match write_whole(&data.join(log_rel(csv_name)), &gz) {
+    let log = match csv.as_deref().map(|c| gzip_file(c, FIGHT_LOG_MAX)) {
+        None => "no log (the run has its fight logs)".into(),
+        Some(Ok(gz)) => match write_whole(&data.join(log_rel(csv_name)), &gz) {
             Ok(()) => format!("its log {} KB compressed", gz.len() / 1024),
             Err(e) => format!("its log not kept: {e}"),
         },
-        Err(why) => {
+        Some(Err(why)) => {
             log::info!(target: "meter", "fight evidence: the fight's log is not sent: {why}");
             "no log".into()
         }
     };
     log::info!(target: "meter", "fight evidence: {} pictures ({} KB) and {log}, written in {:.0} ms", shots.len(), bytes / 1024, t0.elapsed().as_secs_f64() * 1000.0);
+}
+
+/// A Holo-Battle Sim fight's kept evidence, as its stage record keeps it: its pictures (time into the fight, file) in
+/// part order and its compressed log (file, the CSV's data rows). Paths relative to the data folder.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SimFightEv {
+    pub shots: Vec<(f64, String)>,
+    pub log: Option<(String, i64)>,
+}
+
+impl SimFightEv {
+    pub fn files(&self) -> impl Iterator<Item = &String> {
+        self.shots.iter().map(|s| &s.1).chain(self.log.as_ref().map(|l| &l.0))
+    }
+}
+
+/// What a Holo-Battle Sim run's fight evidence sends: its pictures as (fight, t, file) and its logs as (fight, file,
+/// rows), in fight order; `fight` is the fight's 1-based number in the run (the order of the fights in extra.stages).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SimEvidence {
+    pub shots: Vec<(usize, f64, String)>,
+    pub logs: Vec<(usize, String, i64)>,
+}
+
+impl SimEvidence {
+    pub fn is_empty(&self) -> bool {
+        self.shots.is_empty() && self.logs.is_empty()
+    }
+
+    pub fn files(&self) -> Vec<String> {
+        self.shots.iter().map(|s| s.2.clone()).chain(self.logs.iter().map(|l| l.1.clone())).collect()
+    }
+
+    /// The follow-up's `extra.fightShots` [{n, t, fight}] and `extra.fightLogs` [{n, fight, rows}]: n is the part's
+    /// number (fight1.., fightlog1..).
+    pub fn extra(&self) -> (Value, Value) {
+        let shots = self
+            .shots
+            .iter()
+            .enumerate()
+            .map(|(i, (fight, t, _))| dict([("n", Value::Int(i as i64 + 1)), ("t", Value::Float(*t)), ("fight", Value::Int(*fight as i64))]))
+            .collect();
+        let logs = self
+            .logs
+            .iter()
+            .enumerate()
+            .map(|(i, (fight, _, rows))| dict([("n", Value::Int(i as i64 + 1)), ("fight", Value::Int(*fight as i64)), ("rows", Value::Int(*rows))]))
+            .collect();
+        (Value::List(shots), Value::List(logs))
+    }
+}
+
+/// Fight evidence files that aren't going to be sent, removed (unless Keep screenshots is on).
+pub fn drop_files(data: &Path, files: &[String]) {
+    if files.is_empty() || alogs_pyval::py_int(alogs_protocol::settings::load(data).get("capture").get("keep_hours")).unwrap_or(0) != 0 {
+        return;
+    }
+    for f in files {
+        let _ = std::fs::remove_file(data.join(f));
+    }
 }

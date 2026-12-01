@@ -790,11 +790,19 @@ impl Meter {
             if f.column != GRADE_BASE { format!(", HP bars {}", f.column) } else { String::new() },
             partner.as_ref().map_or(String::new(), |p| format!(", two-boss fight: {} ({}) comes next", get(p, "bossTitle_en"), partner_id.clone().unwrap_or_default())));
         self.fight = Some(f);
-        // an Interlink fight followed live with submissions on: its evidence pictures are picked as it goes
+        // an Interlink fight (or a Holo-Battle Sim one) followed live with submissions on: its evidence pictures are
+        // picked as it goes; a Sim fight's length is taken as 36 s
         let submits = self.submitter.as_ref().is_some_and(|s| s.config.lock().unwrap().is_some());
-        self.shots.start(bossrush && submits && !self.args.replay);
+        let sim = !bossrush && self.holosim_space;
+        self.shots.start((bossrush || sim) && submits && !self.args.replay);
         self.seat_note_start(bossrush, submits);
-        self.shots.limit_s = self.overtime_limit(now).map_or(if self.args.duration > 0.0 { self.args.duration } else { crate::fight_shots::DEFAULT_LIMIT_S }, |l| l as f64);
+        self.shots.sim = sim;
+        self.stages.shots_waiting = None;
+        self.shots.limit_s = if sim {
+            crate::fight_shots::SIM_LIMIT_S
+        } else {
+            self.overtime_limit(now).map_or(if self.args.duration > 0.0 { self.args.duration } else { crate::fight_shots::DEFAULT_LIMIT_S }, |l| l as f64)
+        };
         self.status(out, msg);
     }
 
@@ -806,6 +814,13 @@ impl Meter {
         }
         let (forced, ms) = (self.shots.forced, self.shots.copy_ms);
         let shots = self.shots.finish();
+        if self.shots.sim {
+            // a Holo-Battle Sim fight's: they join its entry in the run's stage record (stages_fight), written then
+            log::info!(target: "meter", "fight evidence (Holo-Battle Sim): {} pictures picked ({forced} looks made top-part looks for them, copies {ms:.1} ms in all), {} log rows",
+                shots.len(), f.rows);
+            self.stages.shots_waiting = Some((f.csv_name.clone(), shots, f.rows));
+            return;
+        }
         let ev = crate::fight_shots::evidence_of(&f.csv_name, &shots, f.rows);
         log::info!(target: "meter", "fight evidence: {} pictures kept ({forced} looks made top-part looks for them, copies {ms:.1} ms in all), {} log rows",
             shots.len(), f.rows);
@@ -1513,8 +1528,8 @@ impl Meter {
                     self.shots.look(&im, rows, elapsed);
                 }
                 // the fight's expected length: its time limit as read off its timer, else as known at its start
-                // (240 s with Overtime picked, else 180 s)
-                let limit = limit.map_or(self.shots.limit_s, |l| l as f64);
+                // (240 s with Overtime picked, else 180 s); a Holo-Battle Sim fight's is 36 s whatever its timer says
+                let limit = if self.shots.sim { self.shots.limit_s } else { limit.map_or(self.shots.limit_s, |l| l as f64) };
                 self.shots.damage(damage, elapsed, limit, !handed);
             }
             if partial.is_none() {

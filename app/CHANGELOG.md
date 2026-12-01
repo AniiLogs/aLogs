@@ -3,6 +3,11 @@
 Each `## x.y.z` section becomes that version's GitHub Release notes (`npm run release`). Write for players: what
 changed for them, not how it was done. Group under the headings that apply: **New**, **Improved**, **Fixed**.
 
+## 0.1.38
+
+### New
+- **Holo-Battle Sim runs carry pictures of their fights:** with each Sim run aLogs sends to the leaderboards, it now also sends pictures of the run's boss fights (the top of the screen right after the team's biggest hits, up to 24 in all) and the meter's own log of up to six of them, so the site's staff can check a run that looks wrong. They go on their own just after the run, never in the send that holds your keys and controller, and only with the run's result screen, so not while Attach the screenshots as proof is off. A run you pause and finish later keeps them until it is sent; once sent they are removed from your PC unless Keep screenshots is on.
+
 ## 0.1.37
 
 ### New

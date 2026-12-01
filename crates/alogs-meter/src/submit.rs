@@ -383,8 +383,9 @@ pub fn multipart(payload: &Value, files: &IndexMap<String, Vec<u8>>) -> (Vec<u8>
         if data.is_empty() {
             continue;
         }
-        // the fight's log (fight evidence) is the CSV gzip-compressed; every other part is a JPEG
-        let (filename, ctype) = if field == "fightlog" { (format!("{field}.csv.gz"), "application/gzip") } else { (format!("{field}.jpg"), "image/jpeg") };
+        // the fight's log (fight evidence: fightlog, or a Holo-Battle Sim run's fightlog1..) is the CSV
+        // gzip-compressed; every other part is a JPEG
+        let (filename, ctype) = if field.starts_with("fightlog") { (format!("{field}.csv.gz"), "application/gzip") } else { (format!("{field}.jpg"), "image/jpeg") };
         out.extend(format!("--{b}\r\nContent-Disposition: form-data; name=\"{field}\"; filename=\"{filename}\"\r\nContent-Type: {ctype}\r\n\r\n").as_bytes());
         out.extend(data);
         out.extend(b"\r\n");
@@ -401,13 +402,23 @@ enum Sent {
 }
 
 /// A queued record's fight evidence files (fight_shots.rs), relative to the data folder: its pictures ("fight":
-/// [{n, file}]) and its compressed log ("fightlog").
+/// [{n, file}]) and its compressed log ("fightlog"), or a Holo-Battle Sim run's logs ("fightlogs": [{n, file}]).
 pub fn fight_files(item: &Value) -> Vec<String> {
-    let mut out: Vec<String> = item.get("fight").as_list().map(|l| l.iter().map(|e| e.get("file").py_str()).filter(|f| !f.is_empty() && f != "None").collect()).unwrap_or_default();
+    let files = |k: &str| -> Vec<String> {
+        item.get(k).as_list().map(|l| l.iter().map(|e| e.get("file").py_str()).filter(|f| !f.is_empty() && f != "None").collect()).unwrap_or_default()
+    };
+    let mut out = files("fight");
     if item.get("fightlog").truthy() {
         out.push(item.get("fightlog").py_str());
     }
+    out.extend(files("fightlogs"));
     out
+}
+
+/// The queue file of a Holo-Battle Sim run's fight evidence: apart from the run's own copy (which it must not
+/// replace), and after it in the sender's order ('.' sorts before '_').
+pub fn sim_fights_name(payload: &Value) -> String {
+    safe(&format!("{}__{}__fights", payload.get("kind").py_str(), payload.get("clientRunId").py_str())) + ".json"
 }
 
 /// The background sender and the meter's calls into it.
@@ -581,6 +592,23 @@ impl Submitter {
     #[allow(clippy::too_many_arguments)]
     pub fn enqueue_with_fight(&self, payload: &Value, evidence: Option<&str>, battle: Option<&str>, party: Option<&str>, gizmos: Option<&[String]>,
                               fight: &[(i64, String)], fightlog: Option<&str>) -> Option<Value> {
+        self.enqueue_item(payload, evidence, battle, party, gizmos, fight, fightlog, &[], None)
+    }
+
+    /// A Holo-Battle Sim run's fight evidence, queued as an update of the run of its own (sim_fights_name), after its
+    /// first copy: the result screen as "evidence" (the site takes the rest only so), its pictures as (part number,
+    /// file) and its logs as (part number, file). Nothing while off, or without "Attach the screenshots as proof".
+    pub fn enqueue_sim_fights(&self, payload: &Value, evidence: &str, fight: &[(i64, String)], fightlogs: &[(i64, String)]) -> Option<Value> {
+        self.refresh();
+        if !self.config.lock().unwrap().as_ref().is_some_and(|c| c.screenshots) {
+            return None;
+        }
+        self.enqueue_item(payload, Some(evidence), None, None, None, fight, None, fightlogs, Some(sim_fights_name(payload)))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn enqueue_item(&self, payload: &Value, evidence: Option<&str>, battle: Option<&str>, party: Option<&str>, gizmos: Option<&[String]>,
+                    fight: &[(i64, String)], fightlog: Option<&str>, fightlogs: &[(i64, String)], name: Option<String>) -> Option<Value> {
         self.refresh();
         let Some(cfg) = self.config.lock().unwrap().clone() else { return None };
         let species = species_names(&self.data.join("icons").join("icons.json"));
@@ -591,7 +619,7 @@ impl Submitter {
                 d.insert("server".into(), game_server().map_or(Value::None, Value::Str));
             }
         }
-        let name = safe(&format!("{}__{}", p.get("kind").py_str(), p.get("clientRunId").py_str())) + ".json";
+        let name = name.unwrap_or_else(|| safe(&format!("{}__{}", p.get("kind").py_str(), p.get("clientRunId").py_str())) + ".json");
         let s = |o: Option<&str>| if cfg.screenshots { o.map_or(Value::None, |x| Value::Str(x.into())) } else { Value::None };
         let g = if cfg.screenshots {
             gizmos.filter(|g| !g.is_empty()).map_or(Value::None, |g| Value::List(g.iter().map(|x| Value::Str(x.clone())).collect()))
@@ -615,9 +643,14 @@ impl Submitter {
             if let Some(g) = fightlog {
                 d.insert("fightlog".into(), Value::Str(g.into()));
             }
+            if !fightlogs.is_empty() {
+                let l = fightlogs.iter().map(|(n, f)| dict([("n", Value::Int(*n)), ("file", Value::Str(f.clone()))])).collect();
+                d.insert("fightlogs".into(), Value::List(l));
+            }
         }
         let _ = write_json(&self.queue.join(&name), &item, Some(1));
-        log::info!(target: "meter", "leaderboard: queued {} {}", p.get("kind").py_str(), p.get("clientRunId").py_str());
+        log::info!(target: "meter", "leaderboard: queued {} {}{}", p.get("kind").py_str(), p.get("clientRunId").py_str(),
+            if fightlogs.is_empty() && !name.ends_with("__fights.json") { "" } else { " (its fights' evidence)" });
         self.wake();
         Some(p)
     }
@@ -825,10 +858,12 @@ impl Submitter {
         }
         if files.contains_key("evidence") {
             // fight evidence (fight_shots.rs): its pictures are JPEGs already and its log is gzip, both sent as they are
+            // (an Interlink fight's fight1..6 and fightlog; a Holo-Battle Sim run's fight1..24 and fightlog1..6)
+            let most = if kind == "sim_run" { crate::fight_shots::SIM_MAX_SHOTS } else { crate::fight_shots::PARTS } as i64;
             for e in item.get("fight").as_list().cloned().unwrap_or_default() {
                 let n = e.get("n").as_i64().unwrap_or(0);
                 let path = self.data.join(e.get("file").py_str());
-                if (1..=crate::fight_shots::PARTS as i64).contains(&n)
+                if (1..=most).contains(&n)
                     && let Some(b) = proofs.get("as is", &path, || std::fs::read(&path).ok())
                 {
                     files.insert(format!("fight{n}"), b);
@@ -841,6 +876,18 @@ impl Submitter {
                         files.insert("fightlog".into(), b);
                     }
                     None => log::info!(target: "meter", "leaderboard: the fight's log is not sent: {} is missing", item.get("fightlog").py_str()),
+                }
+            }
+            for e in item.get("fightlogs").as_list().cloned().unwrap_or_default() {
+                let n = e.get("n").as_i64().unwrap_or(0);
+                let path = self.data.join(e.get("file").py_str());
+                if (1..=crate::fight_shots::SIM_MAX_LOGS as i64).contains(&n) {
+                    match proofs.get("as is", &path, || std::fs::read(&path).ok()) {
+                        Some(b) => {
+                            files.insert(format!("fightlog{n}"), b);
+                        }
+                        None => log::info!(target: "meter", "leaderboard: a fight's log is not sent: {} is missing", e.get("file").py_str()),
+                    }
                 }
             }
         }

@@ -409,6 +409,66 @@ impl Meter {
         true
     }
 
+    /// A Holo-Battle Sim run just queued (`p`, its first copy, with `shot` as its result screen): its fights' evidence
+    /// (sim_stages.rs) goes in an update of the run of its own, queued apart from the first copy and sent after it,
+    /// that holds nothing: the run as sent, with `extra.fightShots` [{n, t, fight}] and `extra.fightLogs` [{n, fight,
+    /// rows}], parts fight1..N and fightlog1..M, and a copy of the result screen (the first copy's is removed once
+    /// that is sent). Without the result screen to send it with ("Attach the screenshots as proof" off, or no picture
+    /// kept) it is given up on, and its files removed.
+    pub fn send_sim_fights(&mut self, p: &Value, shot: Option<&str>, ev: crate::fight_shots::SimEvidence) {
+        if ev.is_empty() {
+            return;
+        }
+        let data = self.env.data.clone();
+        let why = if !self.sends_screenshots() {
+            Some("\"Attach the screenshots as proof\" is off")
+        } else if !shot.is_some_and(|r| !r.is_empty() && data.join(r).is_file()) {
+            Some("no result screen kept to send it with")
+        } else {
+            None
+        };
+        let copy = shot.filter(|_| why.is_none()).and_then(|r| {
+            let name = Path::new(r).file_name()?.to_string_lossy().into_owned();
+            let copy = format!("logs/screens/simfights_{name}");
+            std::fs::copy(data.join(r), data.join(&copy)).is_ok().then_some(copy)
+        });
+        let why = why.or(if copy.is_none() { Some("its result screen could not be copied") } else { None });
+        let queued = match (why, &copy, self.submitter.clone()) {
+            (None, Some(copy), Some(sub)) => {
+                let (shots, logs) = ev.extra();
+                let mut q = p.clone();
+                if let Value::Dict(d) = &mut q {
+                    let mut extra = d.at("extra").as_dict().cloned().unwrap_or_default();
+                    extra.insert("fightShots".into(), shots);
+                    extra.insert("fightLogs".into(), logs);
+                    d.insert("extra".into(), Value::Dict(extra));
+                }
+                let fight: Vec<(i64, String)> = ev.shots.iter().enumerate().map(|(i, s)| (i as i64 + 1, s.2.clone())).collect();
+                let fightlogs: Vec<(i64, String)> = ev.logs.iter().enumerate().map(|(i, l)| (i as i64 + 1, l.1.clone())).collect();
+                sub.enqueue_sim_fights(&q, copy, &fight, &fightlogs)
+            }
+            _ => None,
+        };
+        match queued {
+            Some(q) => {
+                log::info!(target: "meter", "leaderboard: the Sim run's fights' evidence ({} pictures, {} logs, from {} fights) goes in a request of its own after the run, holding nothing",
+                    ev.shots.len(), ev.logs.len(), ev.shots.iter().map(|s| s.0).chain(ev.logs.iter().map(|l| l.0)).collect::<std::collections::BTreeSet<_>>().len());
+                // (its reply gets no notice: the run's own copy has it)
+                self.quiet_sends.push_back(q.json_dumps());
+                while self.quiet_sends.len() > NOTICED_RUNS {
+                    self.quiet_sends.pop_front();
+                }
+            }
+            None => {
+                log::info!(target: "meter", "leaderboard: the Sim run's fights' evidence is not sent: {}", why.unwrap_or("submissions are off"));
+                crate::fight_shots::drop_files(&data, &ev.files());
+                if let Some(c) = copy {
+                    let _ = std::fs::remove_file(data.join(c));
+                }
+            }
+        }
+    }
+
     /// Is "Attach the screenshots as proof" on (with submissions on)?
     fn sends_screenshots(&self) -> bool {
         self.submitter.as_ref().is_some_and(|x| x.config.lock().unwrap().as_ref().is_some_and(|c| c.screenshots))

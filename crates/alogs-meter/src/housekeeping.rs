@@ -51,10 +51,15 @@ fn norm(p: &Path) -> String {
 }
 
 /// Every file a record in the queue still names (made whole, normalised): its result screen, Battle Data, Party
-/// screen, character or dispute proof, Holo-Battle Sim gizmo screens and Interlink fight evidence. Kept until the
-/// record is sent or set aside (Submitter::enqueue_with_fight, link_character, the app's disputes).
+/// screen, character or dispute proof, Holo-Battle Sim gizmo screens and fight evidence. Kept until the record is
+/// sent or set aside (Submitter::enqueue_with_fight, link_character, the app's disputes). Also the fight evidence a
+/// Holo-Battle Sim run's stage record keeps while the run can still be sent (sim_stages.rs: until it is sent, or
+/// the record is dropped).
 fn queued_files(data: &Path) -> std::collections::HashSet<String> {
     let mut needed = std::collections::HashSet::new();
+    for p in crate::sim_stages::kept_files(&data.join("logs").join(crate::sim_stages::FILE), now()) {
+        needed.insert(norm(&data.join(p)));
+    }
     let Ok(rd) = std::fs::read_dir(data.join("logs").join("submit_queue")) else { return needed };
     for e in rd.flatten() {
         let Some(item) = std::fs::read_to_string(e.path()).ok().and_then(|s| serde_json::from_str::<J>(&s).ok()) else { continue };
@@ -67,9 +72,9 @@ fn queued_files(data: &Path) -> std::collections::HashSet<String> {
         for p in item.get("gizmos").and_then(J::as_array).into_iter().flatten().filter_map(J::as_str).filter(|p| !p.is_empty()) {
             needed.insert(norm(&data.join(p)));
         }
-        // an Interlink run's fight evidence: its pictures and its compressed log (fight_shots.rs)
-        let fight = item.get("fight").and_then(J::as_array).into_iter().flatten().filter_map(|e| e.get("file").and_then(J::as_str));
-        for p in fight.chain(item.get("fightlog").and_then(J::as_str)).filter(|p| !p.is_empty()) {
+        // a run's fight evidence: its pictures and its compressed log(s) (fight_shots.rs)
+        let listed = |k: &'static str| item.get(k).and_then(J::as_array).into_iter().flatten().filter_map(|e| e.get("file").and_then(J::as_str));
+        for p in listed("fight").chain(item.get("fightlog").and_then(J::as_str)).chain(listed("fightlogs")).filter(|p| !p.is_empty()) {
             needed.insert(norm(&data.join(p)));
         }
     }
