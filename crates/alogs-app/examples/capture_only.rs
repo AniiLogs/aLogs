@@ -9,6 +9,8 @@
 mod capture;
 #[path = "../src/gpu_capture.rs"]
 mod gpu_capture;
+#[path = "../src/game_gate.rs"]
+mod game_gate;
 
 use std::sync::OnceLock;
 
@@ -40,6 +42,6 @@ mod overlay_button {
 
 fn main() {
     let _ = TITLE.set(std::env::args().nth(1).unwrap_or_else(|| "Aniimo".into()));
-    capture::start();
+    capture::set_running(true); // (in the app: with the game, game_gate)
     std::thread::sleep(std::time::Duration::from_secs(std::env::args().nth(2).and_then(|s| s.parse().ok()).unwrap_or(60)));
 }

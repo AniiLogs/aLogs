@@ -81,7 +81,7 @@ use windows_sys::Win32::Graphics::Gdi::{
 };
 use windows_sys::Win32::Storage::Xps::PrintWindow;
 use windows_sys::Win32::UI::HiDpi::{SetThreadDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2};
-use windows_sys::Win32::System::Memory::{CreateFileMappingW, MapViewOfFile, FILE_MAP_ALL_ACCESS, PAGE_READWRITE};
+use windows_sys::Win32::System::Memory::{CreateFileMappingW, MapViewOfFile, UnmapViewOfFile, FILE_MAP_ALL_ACCESS, MEMORY_MAPPED_VIEW_ADDRESS, PAGE_READWRITE};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GetClassNameW, GetClientRect, GetForegroundWindow, GetTopWindow, GetWindow, GetWindowDisplayAffinity,
     GetWindowLongW, GetWindowRect, GetWindowTextW, IsIconic, IsWindow, IsWindowVisible, GWL_EXSTYLE, GW_HWNDNEXT,
@@ -162,6 +162,20 @@ fn now_ms() -> u64 {
 
 struct Shared {
     base: *mut u8,
+    handle: windows_sys::Win32::Foundation::HANDLE,
+}
+
+/// The view and the handle go with it (1 Dec: they lived as long as the app; now the capture thread ends a minute
+/// after the game has gone, and the mapping goes once every view of it has).
+impl Drop for Shared {
+    fn drop(&mut self) {
+        unsafe {
+            UnmapViewOfFile(MEMORY_MAPPED_VIEW_ADDRESS { Value: self.base as _ });
+            if !self.handle.is_null() {
+                CloseHandle(self.handle);
+            }
+        }
+    }
 }
 
 impl Shared {
@@ -184,8 +198,7 @@ impl Shared {
                 CloseHandle(handle);
                 return None;
             }
-            // The mapping lives as long as the app: the handle is never closed on purpose.
-            let shared = Shared { base: view.Value as *mut u8 };
+            let shared = Shared { base: view.Value as *mut u8, handle };
             shared.put_u32(0, MAGIC);
             shared.put_u32(4, VERSION);
             Some(shared)
@@ -1293,11 +1306,23 @@ impl AppReader {
     }
 }
 
-/// Starts the capture thread. `title` is the game window's title (matched case-insensitively).
-pub fn start() {
-    std::thread::Builder::new()
-        .name("shared-capture".into())
-        .spawn(move || {
+static WORKER: crate::game_gate::Worker = crate::game_gate::Worker::new();
+
+/// The capture thread and its mapping (Local\aLogs.Capture.v2), with the game: started when the game's window is found,
+/// ended (the mapping freed) a minute after it has gone (game_gate). Readers open the mapping by name and cope when
+/// it isn't there.
+pub fn set_running(on: bool) {
+    WORKER.set(on, "shared-capture", run);
+}
+
+#[cfg(test)]
+pub(crate) fn running() -> bool {
+    WORKER.running()
+}
+
+fn run() {
+    {
+        {
             // Real pixels on scaled displays (150% etc.), the same frame size the game renders.
             unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
             let _ = unsafe { windows::Win32::System::WinRT::RoInitialize(windows::Win32::System::WinRT::RO_INIT_MULTITHREADED) };
@@ -1334,6 +1359,11 @@ pub fn start() {
             let mut copy_black_since = 0u64; // since when the window copy is black while the screen shows a picture
             let mut served_by_copy = false; // the readers' pictures are the window copy's (not the screen copy's)
             loop {
+                if !WORKER.wanted() {
+                    shared.mark_invalid(); // (a reader still holding a view sees no picture, not an old one)
+                    crate::app_log("shared capture: ended (no game)");
+                    break;
+                }
                 let now = now_ms();
                 shared.put_u64(HEARTBEAT, now); // alive (readers notice when the app is gone)
                 // the player switched "Capture only the game window": start again the chosen way
@@ -1635,8 +1665,8 @@ pub fn start() {
                     }
                 }
             }
-        })
-        .ok();
+        }
+    }
 }
 
 #[cfg(test)]
@@ -1753,7 +1783,7 @@ mod tests {
                 assert!(!handle.is_null(), "a private mapping");
                 let view = MapViewOfFile(handle, FILE_MAP_ALL_ACCESS, 0, 0, SIZE);
                 assert!(!view.Value.is_null(), "its view");
-                Shared { base: view.Value as *mut u8 }
+                Shared { base: view.Value as *mut u8, handle }
             }
         }
     }

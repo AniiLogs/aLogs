@@ -4,6 +4,8 @@
 //! - Left click: on / off. Hold Alt and drag it anywhere (unless locked). Locking, your own picture and hiding it
 //!   are in General Settings › Screen capture.
 //! - It shows only while the game is in front, and never takes the focus from the game when clicked.
+//! - It exists only while the game's window is there (game_gate): its window, its mouse hook, its hotkey and its timers
+//!   are made when the game is found and gone within a look (2 s) of the game going.
 //! - By default it sits in the game's own icon row at the bottom left (one step left of Chat), sized like those
 //!   icons, with its hotkey (or controller combo) under it in the game's key label style (no label without one).
 //!   Wherever it is, dragged or not, it hides whenever the game hides those icons (menus, the map, cutscenes,
@@ -19,7 +21,7 @@
 
 use serde_json::{json, Value};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 
 use tauri::{AppHandle, Emitter};
@@ -233,6 +235,12 @@ static CAPTURE_ON: AtomicBool = AtomicBool::new(true);
 /// Any plug-in on (the DPS meter, Sanctum Helper, sending to the leaderboards): the button is lit; all off: grey.
 static ANY_ON: AtomicBool = AtomicBool::new(true);
 static WINDOW: AtomicIsize = AtomicIsize::new(0);
+/// The button's thread is up (its window and hook with it), and whether it's still wanted (game_gate: the game's window
+/// is there). Not wanted, the thread takes its hook off, destroys its window and ends.
+static RUNNING: AtomicBool = AtomicBool::new(false);
+static WANTED: AtomicBool = AtomicBool::new(false);
+/// Low-level hooks set right now (the mouse hook): none without the game.
+static HOOKS: AtomicU32 = AtomicU32::new(0);
 // Clicks the game takes: while the game holds the mouse (in combat, turning the camera) Windows gives it every click,
 // even one on this button over it, so the window never hears it. A low-level mouse hook sees them anyway: a left press
 // and release over the shown button that the window didn't get are a click all the same (seen in the 33 ms timer).
@@ -560,13 +568,45 @@ fn use_icon(file: &std::path::Path) {
     }
 }
 
-/// Starts the button's thread.
+/// Keeps the app's handle for the button. Nothing else: the button comes with the game (set_game).
 pub fn start(app: AppHandle) {
     let _ = APP.set(app);
-    std::thread::Builder::new()
-        .name("overlay-button".into())
-        .spawn(move || unsafe { run() })
-        .ok();
+}
+
+/// The game's window is there (or not), from the app's look every 2 s (game_gate): the button's thread (its window,
+/// mouse hook, hotkey and timers) starts with the game and ends when it goes.
+pub fn set_game(found: bool) {
+    WANTED.store(found, Ordering::SeqCst);
+    if found {
+        if !RUNNING.swap(true, Ordering::SeqCst) {
+            let started = std::thread::Builder::new().name("overlay-button".into()).spawn(|| {
+                unsafe { run() };
+                RUNNING.store(false, Ordering::SeqCst);
+            });
+            if started.is_err() {
+                RUNNING.store(false, Ordering::SeqCst);
+            }
+        }
+    } else {
+        let hwnd = WINDOW.load(Ordering::SeqCst);
+        if hwnd != 0 {
+            unsafe {
+                let _ = PostMessageW(Some(HWND(hwnd as _)), WM_REFRESH, WPARAM(0), LPARAM(0)); // wakes it to go
+            }
+        }
+    }
+}
+
+/// The button's thread is up (tests: never without the game).
+#[cfg(test)]
+pub fn running() -> bool {
+    RUNNING.load(Ordering::SeqCst)
+}
+
+/// Low-level hooks the button has set right now.
+#[cfg(test)]
+pub fn hooks() -> u32 {
+    HOOKS.load(Ordering::SeqCst)
 }
 
 /// An image file's pixels (premultiplied BGRA), shrunk to fit `size` x `size` with its shape kept, centred.
@@ -1044,6 +1084,9 @@ unsafe fn run() {
     let class = w!("aLogsCaptureButton");
     let wc = WNDCLASSW { lpfnWndProc: Some(proc), hInstance: module.into(), lpszClassName: class, ..Default::default() };
     RegisterClassW(&wc);
+    if !WANTED.load(Ordering::SeqCst) {
+        return; // the game went before the button was made
+    }
     let Ok(hwnd) = CreateWindowExW(
         WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
         class,
@@ -1068,15 +1111,24 @@ unsafe fn run() {
     let _ = SetTimer(Some(hwnd), TIMER_FOLLOW, ROW_CHECK_MS, None);
     let _ = SetTimer(Some(hwnd), TIMER_PAD, 33, None);
     // the hook on a thread of its own that does nothing else: Windows waits for it on every mouse event, and this
-    // thread is sometimes busy (the icon-row check), which would make the whole PC's mouse lag
-    std::thread::spawn(|| unsafe {
-        if SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_hook), None, 0).is_err() {
+    // thread is sometimes busy (the icon-row check), which would make the whole PC's mouse lag. It ends (the hook off)
+    // when this thread asks, as the game goes.
+    let (hook_tx, hook_rx) = std::sync::mpsc::channel();
+    let hook_thread = std::thread::spawn(move || unsafe {
+        use windows_sys::Win32::System::Threading::GetCurrentThreadId;
+        let mut msg = MSG::default();
+        let _ = PeekMessageW(&mut msg, None, WM_USER, WM_USER, PM_NOREMOVE); // its message queue, for the WM_QUIT
+        let _ = hook_tx.send(GetCurrentThreadId());
+        let Ok(hook) = SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_hook), None, 0) else {
             crate::app_log("button: the mouse hook didn't start (clicks the game takes won't reach the button)");
             return;
-        }
-        let mut msg = MSG::default();
+        };
+        HOOKS.fetch_add(1, Ordering::SeqCst);
         while GetMessageW(&mut msg, None, 0, 0).as_bool() {}
+        let _ = UnhookWindowsHookEx(hook);
+        HOOKS.fetch_sub(1, Ordering::SeqCst);
     });
+    let hook_tid = hook_rx.recv().ok();
     let mut pad_was = false; // the controller hotkey's buttons were all held at the last check
     let mut game_in_front = false; // from the last 250 ms check (finding the game window is too slow for 30/s)
     let mut shown = false;
@@ -1091,6 +1143,9 @@ unsafe fn run() {
     let mut pace = RowPace::default(); // Dev switch button-row-steady: how often the row is looked at
     let mut msg = MSG::default();
     while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+        if !WANTED.load(Ordering::SeqCst) {
+            break; // the game has gone: everything below goes with it
+        }
         if msg.message == WM_TIMER && msg.hwnd == hwnd && msg.wParam.0 == TIMER_PAD {
             let click = HOOK_CLICK_AT.load(Ordering::SeqCst);
             if click != 0 && now_ms().saturating_sub(click) >= 50 {
@@ -1216,6 +1271,27 @@ unsafe fn run() {
         let _ = TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
+    // the game has gone: the hook off (its thread ends), the hotkey given back, the timers and the window gone
+    if let Some(tid) = hook_tid {
+        let _ = PostThreadMessageW(tid, WM_QUIT, WPARAM(0), LPARAM(0));
+    }
+    let _ = hook_thread.join();
+    if hotkey.is_some() {
+        let _ = UnregisterHotKey(Some(hwnd), HOTKEY_ID);
+    }
+    let _ = KillTimer(Some(hwnd), TIMER_FOLLOW);
+    let _ = KillTimer(Some(hwnd), TIMER_PAD);
+    if let Some(r) = reader.as_ref() {
+        r.publish_overlays(crate::capture::OWNER_APP, &[]);
+    }
+    if press().is_some() {
+        set_press(None);
+        let _ = ReleaseCapture();
+    }
+    WINDOW.store(0, Ordering::SeqCst);
+    let _ = DestroyWindow(hwnd);
+    *LAST_LAYOUT.lock().unwrap() = None;
+    crate::app_log("button: gone with the game (its window, mouse hook, hotkey and timers)");
 }
 
 #[cfg(test)]

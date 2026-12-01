@@ -11,7 +11,7 @@
     overlay: { show: true, dps_window: true, hp_labels: true, in_recordings: true, backdrop: 0, world_position: "map", dps_locked: true, dps_example: false, dps_reset: 0,
       rush_position: "corner", result_seconds: 10 },
     capture: { game_window_only: false, look_interval: 0.05, fight_rate: 30, gpu_priority: "normal", test_frames: false, damage_numbers: false, debug_frames: false, end_screens: false, nobar_frames: false, keep_hours: 0 },
-    results: { auto_open_battle_data: true, sim_gizmos: true, sim_gate: false, hold_inputs: true, hold_controller: false, hold_seconds: 60, egg_auto_next: true },
+    results: { auto_open_battle_data: true, sim_gizmos: true, sim_gate: false, hold_inputs: true, hold_seconds: 60, egg_auto_next: true },
     leaderboard: { submit: false, automation: false, api_url: "https://aniilogs-api.pages.dev/api", token: "", link_character: true, include_screenshots: true, notify_sent: true },
     // every plug-in's notices over the game: where and how (each plug-in's own on/off is on its page), and the button's
     notifications: { place: "top-right", motion: "fade", locked: true, button: true },
@@ -519,7 +519,6 @@
     $('[data-guide-k="leaderboard.automation"]').disabled = !sending;   // the setup guide's copy (fill() runs on its changes)
     for (const key of ["results.auto_open_battle_data", "results.sim_gizmos", "results.sim_gate", "results.egg_auto_next",
       "results.hold_inputs", "results.hold_seconds"]) $(`[data-k="${key}"]`).disabled = !auto;
-    $('[data-k="results.hold_controller"]').disabled = !auto || !status.hidhide_installed;
   }
   // DPS Meter › Overlay: the background slider's preview follows the slider while it moves (saved on release)
   function backdropPreview(value = get("overlay.backdrop") || 0) {
@@ -1504,91 +1503,43 @@
       toast(String(error), true);
     }
   });
-  $("[data-hidhide-setup]").addEventListener("click", async () => {
+  // aLogs' old controller driver (HidHide, from the controller blocking earlier versions had): asked once whether to
+  // remove it (hidhide.rs; never for Nefarius' own HidHide); declined, General Settings keeps the button
+  async function driverState() {
+    try { return (await invoke("controller_driver_state")).state; } catch { return "none"; }
+  }
+  function showDriverOffer(state) {
+    for (const node of $$("[data-driver-offer]")) node.hidden = state !== "offer";
+  }
+  async function removeDriver(button) {
+    if (button) button.disabled = true;
     try {
-      const found = await invoke("setup_controller_blocking");
-      void showPads();
-      toast(found ? `Set up: ${found === 1 ? "1 controller device" : `${found} controller devices`} will be blocked. If it doesn't block yet, unplug and replug the controller once.`
-        : "Controller blocking is installed, but no controller is connected. Connect it and press the button again.", !found);
+      toast(await invoke("remove_controller_driver"));
     } catch (error) {
       toast(String(error), true);
     }
-  });
-
-  $("[data-hidhide-test]").addEventListener("click", async (event) => {
-    const button = event.currentTarget; const out = $("[data-hidhide-result]");
-    button.disabled = true; out.hidden = false; out.dataset.from = "test"; out.textContent = "Testing: your controller disappears for a second…";
-    try {
-      out.textContent = (await invoke("test_controller_blocking")).join(" · ");
-    } catch (error) {
-      out.textContent = String(error);
-    }
-    button.disabled = false; void showPads();
-  });
-  // What controller blocking sees: each connected controller by name and whether it is on the block list
-  async function showPads() {
-    let info;
-    try { info = await invoke("controller_status"); } catch { return; }
-    const list = $("[data-pads]");
-    const rows = (info.controllers || []).map((pad) => {
-      const li = document.createElement("li");
-      // lights up while you press a button on this controller, so you can tell which one it is
-      const light = document.createElement("span"); light.className = "pad-light" + (pad.pressedMsAgo != null && pad.pressedMsAgo < 700 ? " on" : "");
-      light.title = "Lights up while you press a button on this controller";
-      const name = document.createElement("strong"); name.textContent = pad.name;
-      const kind = document.createElement("span"); kind.className = "tag"; kind.textContent = pad.xinput ? "XInput" : "DirectInput";
-      const state = document.createElement("span");
-      const ready = info.installed && info.filters && pad.attached && pad.blocked;
-      state.className = "tag " + (!info.installed ? "" : ready ? "ok" : "warn");
-      state.textContent = !info.installed ? "detected"
-        : !info.filters ? "detected · driver not attached: press Set up"
-        : !pad.hidAttached ? "detected · turn it off and on (or press Set up)"
-        : !pad.attached ? "detected · XInput side not attached yet: re-apply it in reWASD, turn it off and on, or restart Windows"
-        : pad.blocked ? "detected · ready to block" : "detected · not set up yet";
-      li.append(light, name, kind, state);
-      if (info.installed && info.filters) {
-        // its own Block switch: with several controllers, block only the ones you play with
-        const toggle = document.createElement("label"); toggle.className = "pad-block";
-        const box = document.createElement("input"); box.type = "checkbox"; box.checked = Boolean(pad.blocked);
-        box.addEventListener("change", async () => {
-          try { await invoke("set_controller_blocked", { id: pad.id, on: box.checked }); } catch (error) { toast(String(error), true); }
-          void showPads();
-        });
-        toggle.append(box, document.createTextNode(" Block"));
-        li.append(toggle);
-      }
-      return li;
-    });
-    if (!rows.length) {
-      const li = document.createElement("li"); li.className = "none";
-      li.textContent = "No controller connected. Plug it in (or turn it on) and it shows up here.";
-      rows.push(li);
-    }
-    list.replaceChildren(...rows);
-    const pads = info.controllers || [];
-    const testable = info.installed && pads.some((pad) => pad.blocked && pad.attached);
-    const test = $("[data-hidhide-test]");
-    test.disabled = !testable;
-    // a greyed-out button says why
-    test.title = testable ? "Hides your controller for a second to prove the game would lose it"
-      : !info.installed || !info.filters ? "Press Set up controller blocking first"
-      : !pads.length ? "Connect your controller first"
-      : pads.some((pad) => !pad.attached) ? "Turn the controller off and on (re-apply it in reWASD for a virtual one), or restart Windows once"
-      : "Press Set up controller blocking first";
-    const why = $("[data-hidhide-result]");
-    if (!testable && why.dataset.from !== "test") { why.hidden = false; why.textContent = "Test blocking: " + test.title.charAt(0).toLowerCase() + test.title.slice(1) + "."; why.dataset.from = "hint"; }
-    if (testable && why.dataset.from === "hint") { why.hidden = true; why.dataset.from = ""; }
-    if (info.hiding) $("[data-hidhide-state]").textContent = "Your controller is hidden from the game right now (the meter is holding inputs).";
+    if (button) button.disabled = false;
+    showDriverOffer(await driverState());
   }
-  // refreshed while Leaderboards › Automation is open (often, so the "which one is it" light follows your presses)
-  // 14 Nov: also only while the window is shown and Leaderboards › Automation is the open page and tab (offsetParent
-  // stays set while the window is hidden in the tray), so the app's controller readers can stop (hidhide.rs watch)
-  setInterval(() => {
-    const test = $('[data-hidhide-test]');
-    if (document.hidden || !test.offsetParent || !test.closest("[data-panel]")?.classList.contains("is-active")
-      || !test.closest("[data-page-body]")?.classList.contains("is-active")) return;
-    void showPads();
-  }, 400);
+  async function askDriver() {
+    const state = await driverState();
+    showDriverOffer(state);
+    if (state !== "ask") return;
+    if (!guide.hidden) { setTimeout(askDriver, 5000); return; }     // after the setup guide, not over it
+    $("[data-driver-ask]").hidden = false;
+  }
+  $("[data-driver-yes]").addEventListener("click", async (event) => {
+    $("[data-driver-note]").textContent = "Approve Windows' admin prompt…";
+    await removeDriver(event.currentTarget);
+    $("[data-driver-note]").textContent = "";
+    $("[data-driver-ask]").hidden = true;
+  });
+  $("[data-driver-later]").addEventListener("click", async () => {
+    $("[data-driver-ask]").hidden = true;
+    try { await invoke("decline_controller_driver_removal"); } catch {}
+    showDriverOffer(await driverState());
+  });
+  $("[data-driver-remove]").addEventListener("click", (event) => removeDriver(event.currentTarget));
 
   // ---------------------------------------------------------------- status
   const n = (value) => (value === null || value === undefined ? "—" : Number(value).toLocaleString());
@@ -1603,11 +1554,14 @@
     }
     const running = Boolean(status.running);
     $("[data-meter-dot]").classList.toggle("on", running);
-    // the meter always runs while aLogs is open; a gap only means it is (re)starting
+    // the meter runs with the game (1 Dec: aLogs rests while Aniimo isn't running); otherwise a gap only means it is
+    // (re)starting
     const meterOn = captureOn;                               // the button over the game is the meter's switch
-    $("[data-meter-state]").textContent = !meterOn ? "Meter off" : running ? "Meter running" : "Meter starting…";
+    const waiting = meterOn && !running && Boolean(status.waiting_for_game);
+    $("[data-meter-state]").textContent = !meterOn ? "Meter off" : running ? "Meter running" : waiting ? "Waiting for Aniimo" : "Meter starting…";
     const fresh = running && status.time && Date.now() / 1000 - status.time < 5;
-    text("game", !meterOn ? "Meter off (the button over the game, or DPS Meter › Meter)" : !running ? "Meter starting…" : !fresh ? "Starting…"
+    text("game", !meterOn ? "Meter off (the button over the game, or DPS Meter › Meter)"
+      : waiting ? "Waiting for Aniimo: the meter starts with the game" : !running ? "Meter starting…" : !fresh ? "Starting…"
       : status.game_window ? "Game window found" : "Waiting for the game");
     text("capture", fresh && status.frame ? `${status.frame[0]}×${status.frame[1]} via ${status.capture}` : "");
     text("bar", fresh ? (status.boss_bar ? "Boss bar on screen" : "No boss bar") : "—");
@@ -1635,10 +1589,6 @@
     text("lb", !get("leaderboard.submit") ? "Off." : !get("leaderboard.token") ? "On, but not signed in: use the Discord button in the sidebar." : lb.on ? "On" : "On (starts with the meter).");
     text("lb-detail", lb.on ? `· ${lb.pending || 0} waiting to send${lb.last ? ` · last: ${lb.last[1]}` : ""}` : "");
     text("data-dir", status.data_dir || "…");
-    $("[data-hidhide-state]").textContent = status.hidhide_installed
-      ? "Controller blocking is installed. Press the setup button again whenever you use a different controller."
-      : "Setting it up installs a small driver (Windows asks for admin approval once). Without it, only the keyboard and mouse can be blocked.";
-    $('[data-k="results.hold_controller"]').disabled = !status.hidhide_installed || !get("leaderboard.submit") || !get("leaderboard.automation");
     // Windows 10 can't capture the game window without a yellow border: About explains what that means for streams
     document.querySelectorAll("[data-win10-capture]").forEach((el) => { el.hidden = status.borderless_capture !== false; });
     renderOcr();
@@ -2035,6 +1985,7 @@
       }
     });
     if (settings.app.show_guide !== false) openGuide();
+    void askDriver();
     // once a second while the window is up; nothing while it sits in the tray, and fresh the moment it's shown
     setInterval(() => { if (!document.hidden) void refresh(); }, 1000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) void refresh(); });

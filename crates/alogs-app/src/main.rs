@@ -1,7 +1,9 @@
 // Desktop app for the aLogs suite. It owns the settings window, starts and stops the boss DPS meter (a packaged
-// helper process), shows the meter's live status, and handles start-with-Windows, the tray and HidHide.
+// helper process), shows the meter's live status, and handles start-with-Windows and the tray.
 // The meter and this app share one settings.json in the meter's data folder. The app also runs the shared game
 // capture (capture.rs) that the meter and Sanctum Helper read frames from.
+// With Aniimo not running, aLogs rests (game_gate.rs): only its window, the tray, one look for the game every 2 s,
+// the updater and the sign-in.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use serde_json::{json, Value};
@@ -18,6 +20,7 @@ mod audio;
 mod auth;
 mod capture;
 mod dev;
+mod game_gate;
 mod gamepad;
 mod gpu_capture;
 mod photos;
@@ -34,11 +37,18 @@ const FULL_NAME: &str = "aLogs: Aniiloger's Companion App";
 const NO_WINDOW: u32 = 0x0800_0000;
 const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
 
-/// The meter process. It always runs while the app is open; a watchdog restarts it if it ever stops.
+/// The meter process. It runs with the game (game_gate: from the game's window being found until a minute after it
+/// has gone) while "Run the DPS meter" is on; the app's look every 2 s starts it, and brings it back if it stops.
 struct Meter {
     child: Mutex<Option<Child>>,
     quitting: AtomicBool,
+    /// A meter asked to stop is still finishing (a record on its way to the leaderboards): the next one waits for it.
+    stopping: std::sync::Arc<AtomicBool>,
 }
+
+/// How long a meter told to stop (the game gone a minute, or switched off) may take to finish before it is ended: its
+/// last record's send has 40 s (each request has a 30 s limit), and a few seconds to close.
+const METER_FINISH_S: u64 = 45;
 
 /// "Stop now" for the meter: a named Windows event it checks on every look (ALOGS_STOP_EVENT), so it saves an open
 /// fight and exits in a fraction of a second. The meter also stops by itself when this app's process is gone
@@ -224,7 +234,6 @@ fn stop_meter_inner(meter: &State<Meter>) {
         let pid = child.id().to_string();
         for _ in 0..30 {
             if let Ok(Some(_)) = child.try_wait() {
-                release_controllers();
                 return;
             }
             std::thread::sleep(std::time::Duration::from_millis(100));
@@ -232,33 +241,67 @@ fn stop_meter_inner(meter: &State<Meter>) {
         let _ = Command::new("taskkill").args(["/PID", &pid, "/T", "/F"]).creation_flags(NO_WINDOW).status();
         let _ = child.wait();
     }
-    release_controllers();
 }
 
-/// Starts the meter unless it is already running. Check and start happen under one lock, so the watchdog and a
-/// settings restart can never start two.
+/// Tells the meter to stop and lets it finish on its own (it saves an open fight, and a record on its way to the
+/// leaderboards goes through: alogs-meter's finish_sending), ending it only after METER_FINISH_S. Waited for on a
+/// thread of its own; until it has gone no new meter starts (ensure_meter).
+fn stop_meter_later(meter: &Meter, mut child: Child) {
+    signal_meter_stop(true);
+    meter.stopping.store(true, Ordering::SeqCst);
+    let stopping = meter.stopping.clone();
+    std::thread::spawn(move || {
+        let started = std::time::Instant::now();
+        let ended = loop {
+            if let Ok(Some(_)) = child.try_wait() {
+                break true;
+            }
+            if started.elapsed() >= std::time::Duration::from_secs(METER_FINISH_S) {
+                break false;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        };
+        if !ended {
+            let pid = child.id().to_string();
+            let _ = Command::new("taskkill").args(["/PID", &pid, "/T", "/F"]).creation_flags(NO_WINDOW).status();
+            let _ = child.wait();
+            app_log(&format!("meter: still running {METER_FINISH_S} s after it was told to stop: ended"));
+        } else if started.elapsed().as_secs() >= 2 {
+            app_log(&format!("meter: stopped after {:.0} s (it finished sending first)", started.elapsed().as_secs_f64()));
+        }
+        stopping.store(false, Ordering::SeqCst);
+    });
+}
+
+/// Whether the meter should run now: "Run the DPS meter" on, and the game's window there or gone less than a minute
+/// (game_gate). Why not, for app.log, when it shouldn't.
+fn meter_wanted(enabled: bool, phase: game_gate::Phase) -> Result<(), &'static str> {
+    if !enabled {
+        Err("it was switched off")
+    } else if !phase.helpers() {
+        Err("no game: it starts with Aniimo")
+    } else {
+        Ok(())
+    }
+}
+
+/// Starts the meter unless it is already running, or stops it when it shouldn't run (meter_wanted). Check and start
+/// happen under one lock, so the app's look and a settings restart can never start two.
 fn ensure_meter(app: &AppHandle) -> Result<(), String> {
     let meter = app.state::<Meter>();
     if meter.quitting.load(Ordering::SeqCst) {
         return Ok(());
     }
     let mut guard = meter.child.lock().unwrap();
-    // DPS Meter > Meter > "Run the DPS meter": off means no meter at all (no overlay, records or submissions)
-    if !read_settings().pointer("/meter/enabled").and_then(Value::as_bool).unwrap_or(true) {
+    // DPS Meter > Meter > "Run the DPS meter": off means no meter at all (no overlay, records or submissions); and
+    // with no game none either (1 Dec)
+    let enabled = read_settings().pointer("/meter/enabled").and_then(Value::as_bool).unwrap_or(true);
+    if let Err(why) = meter_wanted(enabled, game_gate::phase()) {
         if let Some(mut child) = guard.take() {
-            // asked to stop like on quit (it saves an open fight), forced only if it hangs (was killed outright)
-            signal_meter_stop(true);
-            for _ in 0..30 {
-                if let Ok(Some(_)) = child.try_wait() {
-                    break;
-                }
-                std::thread::sleep(std::time::Duration::from_millis(100));
-            }
             if let Ok(None) = child.try_wait() {
-                let _ = child.kill();
-                let _ = child.wait();
+                app_log(&format!("meter: stopping ({why})"));
+                stop_meter_later(&meter, child);
             }
-            release_controllers();
         }
         return Ok(());
     }
@@ -266,7 +309,9 @@ fn ensure_meter(app: &AppHandle) -> Result<(), String> {
         if let Ok(None) = child.try_wait() {
             return Ok(());
         }
-        release_controllers(); // it stopped on its own (a crash): it may have been holding the controller hidden
+    }
+    if meter.stopping.load(Ordering::SeqCst) {
+        return Ok(()); // the last one is still finishing: this one starts at the next look, once it has gone
     }
     let mut cmd = meter_command(app).ok_or("The meter program was not found in this installation.")?;
     signal_meter_stop(false);
@@ -280,22 +325,44 @@ fn ensure_meter(app: &AppHandle) -> Result<(), String> {
     let child = cmd.spawn().map_err(|e| format!("Could not start the meter: {e}"))?;
     set_priority(Some(&child), &read_settings());
     *guard = Some(child);
+    app_log("meter: started (the game's window is there)");
     Ok(())
+}
+
+/// What runs in each phase of the game (game_gate), besides the meter and Sanctum Helper (which also follow their
+/// switches): the button over the game (its window, mouse hook, hotkey and timers) only with the game's window there;
+/// the shared capture and the audio cues (threads and their mappings) with the game and through the minute after it.
+#[derive(Debug, PartialEq)]
+struct Plan {
+    button: bool,
+    capture: bool,
+    audio: bool,
+}
+
+fn plan(phase: game_gate::Phase) -> Plan {
+    Plan { button: phase.hooks(), capture: phase.helpers(), audio: phase.helpers() }
+}
+
+fn apply_plan(p: &Plan) {
+    overlay_button::set_game(p.button);
+    capture::set_running(p.capture);
+    audio::set_running(p.audio);
+}
+
+/// The app's one look for the game (every game_gate::CHECK_MS): what runs follows it.
+fn look_for_game(app: &AppHandle) {
+    let found = !capture::find_game().is_null();
+    let phase = game_gate::look(found);
+    apply_plan(&plan(phase));
+    let _ = ensure_meter(app);
+    sanctum::ensure(app, &read_settings());
+    overlay_button::refresh();
 }
 
 /// Quits at once: the window goes away, the meter is told to stop, and the app exits without waiting. The meter
 /// (stop event, parent gone) and Sanctum Helper (--parent) each notice within a fraction of a second, save and exit.
-/// Controllers visible to the game again: called whenever the meter stops, in case it stopped during an input hold
-/// with the controller hidden (HidHide stays switched on otherwise until the next start).
-fn release_controllers() {
-    if hidhide::installed() {
-        let _ = hidhide::set_active(false);
-    }
-}
-
 fn quit_app(app: &AppHandle) {
     app.state::<Meter>().quitting.store(true, Ordering::SeqCst);
-    release_controllers();
     app_log("window: aLogs quit");
     for (_, window) in app.webview_windows() {
         let _ = window.hide();
@@ -532,9 +599,28 @@ fn get_status(meter: State<Meter>) -> Value {
     }
     status["running"] = json!(running);
     status["data_dir"] = json!(data_dir().to_string_lossy());
-    status["hidhide_installed"] = json!(hidhide::installed_lately()); // 14 Nov: checked at most every 10 s (hidhide.rs)
     status["borderless_capture"] = json!(capture::borderless_capture());
+    let enabled = read_settings().pointer("/meter/enabled").and_then(Value::as_bool).unwrap_or(true);
+    resting_status(&mut status, running, enabled, game_gate::phase());
     status
+}
+
+/// The status the pages show while the meter rests because Aniimo isn't running (1 Dec): "waiting_for_game", and the
+/// plug-ins the meter runs that are on say they wait for the game, not what the last meter wrote before it stopped.
+fn resting_status(status: &mut Value, running: bool, enabled: bool, phase: game_gate::Phase) {
+    let waiting = !running && enabled && !phase.helpers();
+    status["game_found"] = json!(phase == game_gate::Phase::Playing);
+    status["waiting_for_game"] = json!(waiting);
+    if waiting {
+        if let Some(plugins) = status.get_mut("plugins").and_then(Value::as_object_mut) {
+            for p in plugins.values_mut() {
+                if p.get("on").and_then(Value::as_bool) == Some(true) && p.get("state").and_then(Value::as_str) != Some("failed") {
+                    p["state"] = json!("waiting");
+                    p["why"] = json!("waiting for Aniimo: it starts with the game");
+                }
+            }
+        }
+    }
 }
 
 /// Does this status.json (the meter's, written about once a second) say a fight is on? A boss fight being followed, or the
@@ -879,40 +965,23 @@ fn character_link(action: String, uid: Option<String>, name: Option<String>) -> 
     }
 }
 
-/// Controller blocking: installs the HidHide driver if needed and attaches it to the controller classes (Windows asks
-/// for admin; also repairs an install that never attached), then puts every connected game controller on its block
-/// list. Returns how many controllers were found.
+/// aLogs' old controller driver (hidhide.rs): whether it's there and ours, for the one-time ask and General Settings'
+/// button: {"state": "none" | "theirs" | "ask" | "offer" | "done"}.
 #[tauri::command]
-async fn setup_controller_blocking(app: AppHandle) -> Result<usize, String> {
-    if !hidhide::installed() || !hidhide::filters_registered() || !hidhide::service_ok() {
-        let dir = app.path().resource_dir().map_err(|e| e.to_string())?.join("resources").join("vendor").join("hidhide");
-        if !dir.join("HidHide.inf").exists() {
-            return Err("The HidHide driver isn't included in this build.".into());
-        }
-        hidhide::run_elevated(&format!("--hidhide install \"{}\"", dir.display()))?;
-        if !hidhide::installed() {
-            return Err("The HidHide driver was installed but isn't running yet. Restart Windows, then try again.".into());
-        }
-    }
-    hidhide::block_connected_controllers()
+async fn controller_driver_state() -> Value {
+    hidhide::state()
 }
 
-/// The Controller section: driver installed, hiding on right now, and each connected controller by name.
+/// Removes aLogs' old controller driver: Windows' admin prompt, once. What the page then says.
 #[tauri::command]
-async fn controller_status() -> Value {
-    hidhide::status()
+async fn remove_controller_driver() -> Result<String, String> {
+    hidhide::remove_now()
 }
 
-/// Block one controller, or stop blocking it.
+/// The player said not now to removing it: never asked again (General Settings keeps the button).
 #[tauri::command]
-async fn set_controller_blocked(id: String, on: bool) -> Result<(), String> {
-    hidhide::set_blocked(&id, on)
-}
-
-/// Hides the blocked controllers for a moment and checks they really disappear for apps.
-#[tauri::command]
-async fn test_controller_blocking() -> Result<Vec<String>, String> {
-    hidhide::test_blocking()
+fn decline_controller_driver_removal() {
+    hidhide::decline();
 }
 
 /// Windows' English OCR (Windows.Media.Ocr, en-US) added the way Microsoft documents adding an OCR language
@@ -1048,14 +1117,11 @@ fn show_main(app: &AppHandle, why: &str) {
 }
 
 fn main() {
-    // the one admin step of controller blocking (the app runs itself elevated for it; so does the uninstaller)
+    // the one admin step left of controller blocking: removing the old driver (the app runs itself elevated for it,
+    // once; so does the uninstaller)
     let args: Vec<String> = std::env::args().collect();
     if let Some(at) = args.iter().position(|a| a == "--hidhide") {
         std::process::exit(hidhide::admin_task(&args[at + 1..]));
-    }
-    // never leave controllers hidden after a crash
-    if hidhide::installed() {
-        let _ = hidhide::set_active(false);
     }
     let mut context = tauri::generate_context!();
     // an update installing: only the small "Updating aLogs" window (run from a copy outside the install folder)
@@ -1074,14 +1140,14 @@ fn main() {
         // opening aLogs while it runs (hidden in the tray, say) shows that window instead of nothing happening (1 Nov:
         // "I can't get aLogs to appear again even though it's running"); registered first, as the plugin asks
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app, "aLogs started again")))
-        .manage(Meter { child: Mutex::new(None), quitting: AtomicBool::new(false) })
+        .manage(Meter { child: Mutex::new(None), quitting: AtomicBool::new(false), stopping: Default::default() })
         .manage(sanctum::Sanctum::new())
         .manage(update::Pending::default())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler({
             let handler: Box<dyn Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync> = Box::new(tauri::generate_handler![
             get_settings, save_settings, get_status, open_target, capture_switch, set_capture_switch, capture_pad_held, capture_choose_icon,
-            auth::auth_listen_start, auth::auth_listen_wait, auth::auth_listen_cancel, auth::auth_window_open, auth::auth_window_close, setup_controller_blocking, controller_status, test_controller_blocking, set_controller_blocked, send_character_dispute, character_link, collect_logs, photos::game_photos, photos::photos_stamp, photos::photos_wait, site::site_view,
+            auth::auth_listen_start, auth::auth_listen_wait, auth::auth_listen_cancel, auth::auth_window_open, auth::auth_window_close, controller_driver_state, remove_controller_driver, decline_controller_driver_removal, send_character_dispute, character_link, collect_logs, photos::game_photos, photos::photos_stamp, photos::photos_wait, site::site_view,
             install_english_ocr,
             plugins::plugins,
             dev::dev_state, dev::dev_set, dev::dev_persistent, dev::dev_feedback_set, dev::dev_feedback_sent,
@@ -1119,28 +1185,25 @@ fn main() {
                 })
                 .build(app)?;
             dev::start();       // before anything a Dev switch guards, and before the meter reads them
-            audio::start();     // listens only while the meter asks (Boss Kill audio cue)
             set_priority(None, &read_settings());
-            overlay_button::start(app.handle().clone());   // the on/off button over the game
-            capture::start();
-            // The meter runs whenever the app is open; the watchdog brings it back if it ever stops.
-            // Sanctum Helper (when enabled) likewise.
+            overlay_button::start(app.handle().clone());   // the on/off button over the game: made when the game is found
+            // 1 Dec: everything that watches the game comes with it (game_gate): the button (its window, mouse hook and
+            // hotkey), the shared capture and audio cues, the meter and Sanctum Helper all start at the first look that
+            // finds the game's window; with no game, nothing of them runs.
             update::at_start(app.handle());      // an update set for "next time aLogs opens" installs before the meter starts
-            let _ = ensure_meter(app.handle());
             sanctum::share_settings(&read_settings());
             gpu_capture::apply_settings(&read_settings());
-            sanctum::ensure(app.handle(), &read_settings());
             update::start(app.handle());
+            // aLogs' old controller driver (hidhide.rs): looked for once, off the window's thread; the page asks
+            std::thread::spawn(hidhide::at_start);
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 loop {
-                    std::thread::sleep(std::time::Duration::from_secs(3));
                     if handle.state::<Meter>().quitting.load(Ordering::SeqCst) {
                         break;
                     }
-                    let _ = ensure_meter(&handle);
-                    sanctum::ensure(&handle, &read_settings());
-                    overlay_button::refresh();
+                    look_for_game(&handle);
+                    std::thread::sleep(std::time::Duration::from_millis(game_gate::CHECK_MS));
                 }
             });
             if minimized {
@@ -1429,5 +1492,82 @@ mod fight_wait_tests {
     fn the_clock_it_runs_on_does_not_go_back() {
         let (a, b) = (super::steady_secs(), super::steady_secs());
         assert!(b >= a && a < 3600, "seconds since the first call, not Windows' time: {a} {b}");
+    }
+}
+
+/// aLogs rests while Aniimo isn't running (1 Dec): what runs in each phase, the meter's start and stop, and what the
+/// pages are told meanwhile.
+#[cfg(test)]
+mod rest_tests {
+    use super::game_gate::{Gate, Phase, GAME_GONE_GRACE_MS};
+    use super::{apply_plan, meter_wanted, plan, resting_status, Plan};
+    use serde_json::json;
+
+    #[test]
+    fn each_phase_runs_what_it_should() {
+        assert_eq!(plan(Phase::Resting), Plan { button: false, capture: false, audio: false });
+        assert_eq!(plan(Phase::Playing), Plan { button: true, capture: true, audio: true });
+        // the game just went: the button and its hooks at once, the capture and audio after the grace
+        assert_eq!(plan(Phase::Grace), Plan { button: false, capture: true, audio: true });
+    }
+
+    /// aLogs started without the game: its first look finds nothing, and nothing that watches the PC is set up (no
+    /// button window, no mouse hook, no capture or audio thread, so no shared mappings).
+    #[test]
+    fn starting_without_the_game_sets_up_nothing() {
+        let mut gate = Gate::new();
+        let phase = gate.observe(false, 0);
+        assert_eq!(phase, Phase::Resting);
+        apply_plan(&plan(phase));
+        assert!(!super::overlay_button::running(), "no button thread (window, timers, hotkey)");
+        assert_eq!(super::overlay_button::hooks(), 0, "no mouse hook");
+        assert!(!super::capture::running(), "no capture thread or mapping");
+        assert!(!super::audio::running(), "no audio thread or mapping");
+        assert_eq!(meter_wanted(true, phase), Err("no game: it starts with Aniimo"));
+    }
+
+    #[test]
+    fn the_meter_runs_with_the_game_and_its_switch() {
+        assert_eq!(meter_wanted(true, Phase::Playing), Ok(()));
+        assert_eq!(meter_wanted(true, Phase::Grace), Ok(()), "a quick restart of the game loses nothing");
+        assert!(meter_wanted(true, Phase::Resting).is_err());
+        assert_eq!(meter_wanted(false, Phase::Playing), Err("it was switched off"));
+        // found, gone, back within the minute: never stopped; gone a whole minute: stopped
+        let mut gate = Gate::new();
+        let wanted = |gate: &mut Gate, found, at| meter_wanted(true, gate.observe(found, at)).is_ok();
+        assert!(!wanted(&mut gate, false, 0));
+        assert!(wanted(&mut gate, true, 2_000));
+        assert!(wanted(&mut gate, false, 4_000));
+        assert!(wanted(&mut gate, true, 40_000));
+        assert!(wanted(&mut gate, false, 42_000));
+        assert!(wanted(&mut gate, false, 42_000 + GAME_GONE_GRACE_MS - 1));
+        assert!(!wanted(&mut gate, false, 42_000 + GAME_GONE_GRACE_MS));
+    }
+
+    #[test]
+    fn the_pages_hear_waiting_for_aniimo() {
+        // what the last meter wrote before it stopped: its plug-ins on
+        let left = json!({ "time": 1.0, "plugins": {
+            "dps": { "on": true, "state": "on", "why": "" },
+            "leaderboards": { "on": false, "state": "off", "why": "" },
+            "broken": { "on": true, "state": "failed", "why": "stopped after repeated errors" } } });
+        let mut status = left.clone();
+        resting_status(&mut status, false, true, Phase::Resting);
+        assert_eq!(status["waiting_for_game"], true);
+        assert_eq!(status["game_found"], false);
+        assert_eq!(status["plugins"]["dps"]["state"], "waiting");
+        assert!(status["plugins"]["dps"]["why"].as_str().unwrap().contains("Aniimo"));
+        assert_eq!(status["plugins"]["leaderboards"]["state"], "off", "an off one stays off");
+        assert_eq!(status["plugins"]["broken"]["state"], "failed", "a failure is still said");
+        // running, switched off, or the game there: not waiting for it
+        for (running, enabled, phase) in [(true, true, Phase::Playing), (false, false, Phase::Resting), (false, true, Phase::Playing), (false, true, Phase::Grace)] {
+            let mut status = left.clone();
+            resting_status(&mut status, running, enabled, phase);
+            assert_eq!(status["waiting_for_game"], false, "{running} {enabled} {phase:?}");
+            assert_eq!(status["plugins"], left["plugins"]);
+        }
+        let mut status = json!({});
+        resting_status(&mut status, false, true, Phase::Playing);
+        assert_eq!(status["game_found"], true);
     }
 }

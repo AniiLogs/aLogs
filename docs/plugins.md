@@ -84,6 +84,9 @@ from Player.log's version line (`scm[...]`), and the patch the game was offered 
 
 ## Rules every plug-in follows
 
+- **Nothing without the game.** While Aniimo's window isn't there, aLogs rests (`crates/alogs-app/src/game_gate.rs`):
+  no button over the game and no hooks; the meter, the shared capture and audio and Sanctum Helper's process start
+  with the game and stop a minute after it has gone, and Sanctum Helper takes its key hook off as soon as it goes.
 - **Its own switch only.** Whether it runs depends on its switch, nothing else. The meter reads the game while any
   plug-in that `needs` the `reader` is on (`plugins.meter_mode`):
   - DPS meter on: the meter reads and shows.

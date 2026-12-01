@@ -1,6 +1,6 @@
 //! The leaderboards plug-in's run handling: deciding and sending runs, late Battle Data, your bests, and the automatic
 //! "View Battle Data" click. Port of those parts of `LeaderboardsMixin` in aLogs B16 `bossbar/leaderboards.py`.
-//! Holding the player's inputs meanwhile: alogs-capture's input module (InputBlock, HidHide).
+//! Holding the player's inputs meanwhile: alogs-capture's input module (InputBlock) and the game told it is inactive.
 
 use crate::meter::{Meter, Out};
 use crate::payloads;
@@ -680,10 +680,6 @@ impl Meter {
         if r.get("results").get("hold_inputs").truthy() {
             self.hold.start(until - now);
         }
-        // (already hidden by the fight's fade: fight_end.rs)
-        if r.get("results").get("hold_controller").truthy() && !alogs_capture::input::controllers_hidden() && alogs_capture::input::hidhide_available() {
-            alogs_capture::input::hide_controllers(true);
-        }
     }
 
     pub fn auto_active(&mut self) -> bool {
@@ -699,9 +695,6 @@ impl Meter {
         }
         self.auto.auto_until = 0.0;
         self.hold.stop();
-        if alogs_capture::input::controllers_hidden() {
-            alogs_capture::input::hide_controllers(false);
-        }
         log::info!(target: "meter", "automatic Battle Data ended: {why}");
     }
 

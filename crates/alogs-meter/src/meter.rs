@@ -1108,9 +1108,6 @@ impl Meter {
                 self.fight_end_off("the DPS meter and the leaderboards were switched off");
                 self.hold.stop();
                 self.told_inactive.stop();
-                if alogs_capture::input::controllers_hidden() {
-                    alogs_capture::input::hide_controllers(false);
-                }
                 if self.fight.is_some() {
                     self.end_fight(out, "the DPS meter was switched off");
                 }

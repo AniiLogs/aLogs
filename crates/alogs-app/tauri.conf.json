@@ -48,8 +48,7 @@
     ],
     "resources": {
       "resources/meter/": "resources/meter/",
-      "resources/sanctumhelper/": "resources/sanctumhelper/",
-      "resources/vendor/": "resources/vendor/"
+      "resources/sanctumhelper/": "resources/sanctumhelper/"
     },
     "windows": {
       "nsis": {

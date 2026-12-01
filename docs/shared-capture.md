@@ -6,6 +6,10 @@ pictures through the named shared memory `Local\aLogs.Capture.v2`. Writer: `crat
 `crates/alogs-sanctum/src/shared_capture.rs` (ports of B16's `bossbar/wincapture.py` and Sanctum Helper's
 `SharedCapture.cs`).
 
+The mapping exists only with the game (since 0.1.38, `crates/alogs-app/src/game_gate.rs`): the app makes it when the
+game's window is found and frees it a minute after the window has gone (the audio cues' `Local\aLogs.Audio.v1` the
+same). Readers open it by name and treat a missing mapping like no picture.
+
 ## How pictures are taken
 Both ways keep the picture on the graphics card and copy into memory only the areas readers ask for:
 

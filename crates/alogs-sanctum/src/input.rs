@@ -17,6 +17,9 @@ type KeyFn = Box<dyn Fn(i32) + Send>;
 struct Shared {
     key: AtomicI32,
     capturing: AtomicBool,
+    /// The game's window is there (minimized counts): the hooks are only set while it is (1 Dec, the owner's call:
+    /// with Aniimo closed nothing watches the keyboard or mouse). Picking a new key sets them anyway.
+    active: AtomicBool,
     down: AtomicBool,
     thread: AtomicU32,
     on_state: Mutex<Vec<StateFn>>,
@@ -31,6 +34,13 @@ fn shared() -> &'static Arc<Shared> {
 
 fn is_mouse(vk: i32) -> bool {
     matches!(vk, VK_MBUTTON | VK_XBUTTON1 | VK_XBUTTON2)
+}
+
+/// Which hooks are wanted: (keyboard, mouse). Only with the game there (`active`) or while a new key is being picked;
+/// the mouse only when a mouse button is the key or a key is being picked.
+pub fn hooks_wanted(active: bool, capturing: bool, key: i32) -> (bool, bool) {
+    let on = active || capturing;
+    (on, on && (is_mouse(key) || capturing))
 }
 
 /// Left/right variants arrive as their own codes; the generic key accepts them.
@@ -114,34 +124,45 @@ mod imp {
         unsafe { CallNextHookEx(std::ptr::null_mut(), code, wp, lp) }
     }
 
-    /// The hook thread: the keyboard hook always, the mouse hook while a mouse button is the key or a key is being
-    /// picked (every mouse move of the PC went through the process all day otherwise).
+    /// The hook thread: the keyboard hook while the game's window is there, the mouse hook while a mouse button is the
+    /// key or a key is being picked (every mouse move of the PC went through the process all day otherwise); none
+    /// without the game (hooks_wanted).
     pub fn run(s: Arc<Shared>) {
         unsafe {
+            // the thread's message queue before its id is known, so an update posted at once isn't lost
+            let mut msg: MSG = std::mem::zeroed();
+            PeekMessageW(&mut msg, std::ptr::null_mut(), WM_USER, WM_USER, PM_NOREMOVE);
             s.thread.store(GetCurrentThreadId(), Ordering::SeqCst);
             let module = GetModuleHandleW(std::ptr::null());
-            let kb = SetWindowsHookExW(WH_KEYBOARD_LL, Some(kb_proc), module, 0);
-            if kb.is_null() {
-                crate::log::write(&format!("keyboard hook failed: {}", std::io::Error::last_os_error()));
-            }
+            let mut kb: HHOOK = std::ptr::null_mut();
             let mut ms: HHOOK = std::ptr::null_mut();
-            let update = |ms: &mut HHOOK| {
-                let want = is_mouse(s.key.load(Ordering::Relaxed)) || s.capturing.load(Ordering::Relaxed);
-                if want && ms.is_null() {
+            let update = |kb: &mut HHOOK, ms: &mut HHOOK| {
+                let (want_kb, want_ms) =
+                    hooks_wanted(s.active.load(Ordering::Relaxed), s.capturing.load(Ordering::Relaxed), s.key.load(Ordering::Relaxed));
+                if want_kb && kb.is_null() {
+                    *kb = SetWindowsHookExW(WH_KEYBOARD_LL, Some(kb_proc), module, 0);
+                    if kb.is_null() {
+                        crate::log::write(&format!("keyboard hook failed: {}", std::io::Error::last_os_error()));
+                    }
+                } else if !want_kb && !kb.is_null() {
+                    UnhookWindowsHookEx(*kb);
+                    *kb = std::ptr::null_mut();
+                    set(&s, false); // a key held as the game went: not held any more
+                }
+                if want_ms && ms.is_null() {
                     *ms = SetWindowsHookExW(WH_MOUSE_LL, Some(ms_proc), module, 0);
                     if ms.is_null() {
                         crate::log::write(&format!("mouse hook failed: {}", std::io::Error::last_os_error()));
                     }
-                } else if !want && !ms.is_null() {
+                } else if !want_ms && !ms.is_null() {
                     UnhookWindowsHookEx(*ms);
                     *ms = std::ptr::null_mut();
                 }
             };
-            update(&mut ms);
-            let mut msg: MSG = std::mem::zeroed();
+            update(&mut kb, &mut ms);
             while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {
                 if msg.message == WM_UPDATE && msg.hwnd.is_null() {
-                    update(&mut ms);
+                    update(&mut kb, &mut ms);
                     continue;
                 }
                 TranslateMessage(&msg);
@@ -190,6 +211,16 @@ impl KeyHook {
         self.s.key.store(key, Ordering::SeqCst);
         #[cfg(windows)]
         imp::post(&self.s, imp::WM_UPDATE);
+    }
+
+    /// The game's window is there (or not): the hooks come on (or off) with it. Off at the start, until the engine
+    /// has found the game.
+    pub fn set_active(&self, on: bool) {
+        if self.s.active.swap(on, Ordering::SeqCst) != on {
+            crate::log::write(if on { "key hook on (the game's window is there)" } else { "key hook off (the game's window is gone)" });
+            #[cfg(windows)]
+            imp::post(&self.s, imp::WM_UPDATE);
+        }
     }
 
     /// A new key is being picked (a mouse button can be one): the mouse is watched meanwhile.
@@ -354,5 +385,24 @@ mod tests {
         let mut p = Gamepad::default();
         p.poll();
         assert!(!p.is_down(0));
+    }
+
+    /// No hook at all without the game (1 Dec): only with its window there, or while a new key is being picked.
+    #[test]
+    fn hooks_only_with_the_game() {
+        assert_eq!(hooks_wanted(false, false, 0x14), (false, false), "no game: no keyboard hook");
+        assert_eq!(hooks_wanted(false, false, VK_XBUTTON1), (false, false), "no game: no mouse hook either");
+        assert_eq!(hooks_wanted(true, false, 0x14), (true, false), "the game: the keyboard, the mouse only for a mouse key");
+        assert_eq!(hooks_wanted(true, false, VK_MBUTTON), (true, true));
+        assert_eq!(hooks_wanted(false, true, 0x14), (true, true), "picking a key: both, game or not");
+    }
+
+    /// A new hook thread sets nothing until the game is there (the engine's set_active).
+    #[cfg(windows)]
+    #[test]
+    fn starts_without_hooks() {
+        let hook = KeyHook::new(0x14);
+        assert!(!hook.s.active.load(Ordering::SeqCst));
+        assert_eq!(hooks_wanted(hook.s.active.load(Ordering::SeqCst), hook.s.capturing.load(Ordering::SeqCst), hook.key()), (false, false));
     }
 }

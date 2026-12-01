@@ -160,18 +160,6 @@ button.capturing { border-color: var(--gold); color: var(--gold-text); }
 .notice li + li { margin-top: 6px; }
 .hint.warn { color: var(--gold-text); }
 .hint.faint { opacity: 0.7; }
-/* Controller: what controller blocking sees */
-.pads { list-style: none; margin: 10px 0 12px; padding: 0; display: grid; gap: 6px; }
-.pads li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; }
-.pads li strong { flex: 1; font-weight: 600; }
-.pads .tag { font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
-.pads .tag.ok { color: var(--accent); border-color: var(--accent); }
-.pads .tag.warn { color: var(--gold-text); border-color: var(--gold); }
-.pads li.none { color: var(--muted); }
-.pad-light { width: 10px; height: 10px; border-radius: 50%; background: var(--line); flex: none; transition: background 0.15s, box-shadow 0.15s; }
-.pad-light.on { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
-.pad-block { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
-
 /* DPS Meter: one page, its sections as tabs (same tab row as Sanctum Helper) */
 .dps-panel { display: none; }
 .dps-panel.is-active { display: block; }

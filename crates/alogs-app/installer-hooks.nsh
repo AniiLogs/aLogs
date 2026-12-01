@@ -1,6 +1,6 @@
 ; Extra installer steps for aLogs (Tauri NSIS hooks).
-; Controller blocking uses HidHide's signed driver (Nefarius, MIT). The installer doesn't touch it: the app installs
-; just the driver when you set up controller blocking (Results > Controller), and the uninstaller removes it again.
+; Controller blocking (HidHide's signed driver, Nefarius, MIT) is gone: earlier versions installed just the driver when
+; it was set up, and the app now removes it once, after asking; the uninstaller still removes it here too.
 ; Nothing else to install: the meter and Sanctum Helper are plain programs (no .NET or Python runtime).
 
 !macro NSIS_HOOK_PREINSTALL
@@ -29,7 +29,7 @@
   nsExec::Exec 'taskkill /IM SanctumHelper.exe /T /F'
   ; remove the start-with-Windows entry if the user had turned it on
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "aLogs"
-  ; the HidHide driver, if aLogs installed it (not on an update; Windows asks for admin approval)
+  ; the HidHide driver, if an earlier aLogs installed it (not on an update; Windows asks for admin approval)
   ${If} $UpdateMode <> 1
     ReadEnvStr $0 PROGRAMDATA
     IfFileExists "$0\aLogs\hidhide-driver" 0 hidhide_kept

@@ -234,7 +234,7 @@
         <p class="lead">Some proof is only one click away: an Interlink run's Battle Data, a Holo-Battle Sim's gizmos. Mashing buttons on those screens skips them, and then the run goes in without them.</p>
         <div class="group">
           <label class="toggle"><input type="checkbox" data-k="leaderboard.automation"><span></span>
-            <div><strong>Let aLogs take control of the game to collect proof</strong><small>Opt-in. When a run ends, aLogs takes control of the game for a short while (at most the time set below): it clicks and presses the game's buttons for you, blocks your keyboard and mouse buttons (and your controller, if set below) so nothing skips a screen, and takes the screenshots it sends to the leaderboards. It all happens on this PC, done by aLogs itself: the game is never controlled over the network or by the server. Ctrl+Shift+F12 (or Ctrl+Alt+F12) gives you control back at once. Needs "Send my records" on.</small></div></label>
+            <div><strong>Let aLogs take control of the game to collect proof</strong><small>Opt-in. When a run ends, aLogs takes control of the game for a short while (at most the time set below): it clicks and presses the game's buttons for you, blocks your keyboard and mouse buttons (and, in Egg Heist and the Holo-Battle Sim, your controller) so nothing skips a screen, and takes the screenshots it sends to the leaderboards. It all happens on this PC, done by aLogs itself: the game is never controlled over the network or by the server. Ctrl+Shift+F12 (or Ctrl+Alt+F12) gives you control back at once. Needs "Send my records" on.</small></div></label>
         </div>
         <div class="group">
           <h2>What it does</h2>
@@ -252,19 +252,7 @@
             <div><strong>Block keyboard and mouse buttons</strong><small>While aLogs has control, so mashing can't skip a screen. You can still move the mouse. Stops when it's done or the screen changes; Ctrl+Shift+F12, Ctrl+Alt+F12 or Ctrl+Alt+Del stops it right away.</small></div></label>
           <label class="field"><span>Take control for at most (seconds)</span><input type="number" min="10" max="120" step="5" data-k="results.hold_seconds" data-type="number"></label>
           <p class="hint">Each time aLogs takes control, you get it back after this long whatever happens, even if it isn't done.</p>
-        </div>
-        <div class="group">
-          <h2>Controller</h2>
-          <p class="hint" data-hidhide-state>Checking controller blocking…</p>
-          <p class="hint">Press a button on a controller: its row lights up, so you can tell which one is which.</p>
-          <ul class="pads" data-pads></ul>
-          <label class="toggle"><input type="checkbox" data-k="results.hold_controller"><span></span>
-            <div><strong>Block the controller too</strong><small>Hides your controller from the game while aLogs has control (HidHide's driver by Nefarius, built in). Needs a one-time setup below. Off by default; experimental.</small></div></label>
-          <div class="row">
-            <button type="button" data-hidhide-setup>Set up controller blocking…</button>
-            <button type="button" data-hidhide-test>Test blocking</button>
-          </div>
-          <p class="hint" data-hidhide-result hidden></p>
+          <p class="hint">Your controller: in Egg Heist and the Holo-Battle Sim the game ignores it while aLogs has control (Windows tells the game it isn't the active window for that moment; nothing is installed). Blocking it works with Block keyboard and mouse buttons on.</p>
         </div>
       </div>
 
@@ -407,6 +395,8 @@
           <h2>Game</h2>
           <label class="field"><span>Game window title (used by the meter and Sanctum Helper)</span><input type="text" data-k="game.window_title"></label>
           <label class="field"><span>Game log (Player.log): leave empty to use the usual location</span><input type="text" data-k="game.player_log" placeholder="%USERPROFILE%\AppData\LocalLow\Aniimo\Aniimo\Player.log"></label>
+          <div class="row" data-driver-offer hidden><button type="button" data-driver-remove>Remove aLogs' old controller driver…</button></div>
+          <p class="hint" data-driver-offer hidden>Earlier versions installed a small driver (HidHide) to block your controller. aLogs no longer uses it. Removing it takes one Windows admin prompt; uninstalling aLogs removes it too.</p>
           <label class="toggle" data-win10-capture hidden><input type="checkbox" data-k="capture.game_window_only"><span></span>
             <div><strong>Capture only the game window</strong><small>Keeps other programs' overlays (Discord, Steam, notifications, windows on top) out of what aLogs reads and out of your proof pictures. Windows 10 then draws a yellow border round the game, only while aLogs is capturing. Off: aLogs copies the whole screen the game is on, with no border while you play. Result, Party, menu and Battle Data screens are still read from the game window alone. The border only shows for the few seconds aLogs takes control to record a leaderboard run. More in About.</small></div></label>
         </div>
@@ -519,7 +509,6 @@
             <p>While you're tabbed out with it off, aLogs copies the game window itself a few times a second instead (not while the game is minimized). Where a Sanctum Helper map sits on what it reads (the game's minimap, or labels on the in-game map), Sanctum Helper reads that part without the map in it.</p>
           </div>
           <p class="hint">Data folder: <code data-s="data-dir">…</code></p>
-          <p class="hint">Includes HidHide's driver by Nefarius Software Solutions (MIT License), installed only if you set up controller blocking.</p>
           <p class="hint">Reads player names with PaddleOCR's text models (Latin and Korean) by the PaddlePaddle Authors (Apache License 2.0).</p>
           <p class="hint" data-sanctum-credit>Includes Sanctum Helper by sargeeva (MIT License): an Egg Heist companion. Like the meter, it only looks at screen pixels. Map art, icons and game terms come from the game's own files and belong to their owners.</p>
         </div>
@@ -539,7 +528,6 @@
             <button type="button" data-open="https://github.com/AniiLogs/aLogs">aLogs</button>
             <button type="button" data-open="https://github.com/AniiLogs/aniilogs.github.io">AniiLogs site</button>
             <button type="button" data-open="https://github.com/sargeeva/SanctumHelper">Sanctum Helper</button>
-            <button type="button" data-open="https://github.com/nefarius/HidHide">HidHide</button>
           </div>
         </div>
         </div>
@@ -589,6 +577,20 @@
       </section>
     </div>
 
+    <!-- aLogs' old controller driver: asked once (hidhide.rs) -->
+    <div class="modal" data-driver-ask hidden>
+      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="driverTitle">
+        <h1 id="driverTitle">Remove the controller driver</h1>
+        <p>aLogs no longer blocks your controller with a driver: it couldn't stop a game that was already running, and aLogs now holds the game's controller another way, with nothing installed.</p>
+        <p>The driver an earlier version installed (HidHide) is still on this PC. aLogs removes it now: Windows asks for admin approval once.</p>
+        <p class="hint" data-driver-note></p>
+        <div class="row end">
+          <button type="button" data-driver-later>Not now</button>
+          <button type="button" class="primary" data-driver-yes>Remove it</button>
+        </div>
+      </section>
+    </div>
+
     <!-- First run -->
     <div class="modal" data-guide hidden>
       <section class="modal-card guide" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
@@ -618,7 +620,7 @@
           <h1>Proof for the leaderboards</h1>
           <label class="toggle"><input type="checkbox" data-guide-k="leaderboard.automation"><span></span>
             <div><strong>Let aLogs take control of the game to collect proof</strong><small>Opt-in. When a run ends, aLogs clicks and presses the game's buttons for you for a short while (opening Battle Data, reading a Holo-Battle Sim's gizmos) and blocks your buttons so nothing skips a screen, then sends the screenshots as proof. It all happens on this PC: the game is never controlled over the network. Ctrl+Shift+F12 (or Ctrl+Alt+F12) gives you control back at once.</small></div></label>
-          <small class="hint">What it does, how long it may take control and controller blocking are in Leaderboards › Automation.</small>
+          <small class="hint">What it does and how long it may take control are in Leaderboards › Automation.</small>
         </div>
         <div class="guide-step" data-step="5" hidden>
           <h1>You're set</h1>

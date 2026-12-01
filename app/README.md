@@ -51,6 +51,6 @@ npm run release                # publish companion-v<version> as the latest GitH
 The Companion page on the site downloads `releases/latest/download/AniiLogs-Companion-Setup.exe`, so the newest
 release is what players get. `npm run release -- --notes-only` rewrites an existing release's notes.
 
-The installer is per-user (no admin). Controller blocking uses HidHide's signed driver (Nefarius, MIT; the driver
-files are bundled from `../crates/alogs-app/vendor/hidhide/`): the app installs just the driver when you press Results > Controller >
-Set up (one admin prompt; no HidHide program, shortcut or Programs entry) and the uninstaller removes it again.
+The installer is per-user (no admin). Controller blocking (HidHide's driver) is gone since 0.1.38: the app removes the
+driver an earlier version installed, once, after asking (one admin prompt; General Settings keeps a button if the
+player says not now), and the uninstaller still removes it.

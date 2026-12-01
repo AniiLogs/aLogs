@@ -429,6 +429,8 @@ pub struct Submitter {
     wake_tx: Sender<()>,
     wake_rx: Mutex<Option<Receiver<()>>>,
     pub stop: AtomicBool,
+    /// A round of sending is under way (finish waits for it).
+    busy: AtomicBool,
     /// The last try to reach the leaderboards failed (the site down or unreachable: 5xx, 429, no connection); cleared
     /// by the next record that goes through. What waits stays queued and goes then.
     pub unreachable: AtomicBool,
@@ -458,6 +460,7 @@ impl Submitter {
             wake_tx: tx,
             wake_rx: Mutex::new(Some(rx)),
             stop: AtomicBool::new(false),
+            busy: AtomicBool::new(false),
             unreachable: AtomicBool::new(false),
             dev: Mutex::new(DevFlags::from_env()),
             queue,
@@ -961,6 +964,10 @@ impl Submitter {
                 Err(RecvTimeoutError::Timeout) => false,
                 Err(RecvTimeoutError::Disconnected) => return,
             };
+            if self.stop.load(Ordering::SeqCst) {
+                break;
+            }
+            let _busy = Busy::on(&self.busy);
             // Dev switch queue-wait-fight: a retry waits while a fight is on (never a new record)
             let t = now();
             let wait_on = self.dev.lock().unwrap().on("queue-wait-fight");
@@ -1003,6 +1010,10 @@ impl Submitter {
             for name in names {
                 if !name.ends_with(".json") {
                     continue;
+                }
+                // the meter is closing (finish): the record being sent goes through, the rest wait in the queue
+                if self.stop.load(Ordering::SeqCst) {
+                    break;
                 }
                 let path = self.queue.join(&name);
                 let Ok(raw) = std::fs::read_to_string(&path) else { break };
@@ -1111,8 +1122,100 @@ impl Submitter {
     }
 }
 
+/// Marks a round of sending as under way while it lives.
+struct Busy<'a>(&'a AtomicBool);
+
+impl<'a> Busy<'a> {
+    fn on(flag: &'a AtomicBool) -> Busy<'a> {
+        flag.store(true, Ordering::SeqCst);
+        Busy(flag)
+    }
+}
+
+impl Drop for Busy<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
+
+impl Submitter {
+    /// The meter is closing: no new record is started, and the one being sent (if any) is waited for, for at most
+    /// `limit` (each request has its own time limit, 30 s). What hasn't gone stays in logs/submit_queue and goes the
+    /// next time the meter runs. True when nothing was left half sent.
+    pub fn finish(&self, limit: Duration) -> bool {
+        self.stop.store(true, Ordering::SeqCst);
+        let _ = self.wake_tx.send(());
+        let until = std::time::Instant::now() + limit;
+        while self.busy.load(Ordering::SeqCst) {
+            if std::time::Instant::now() >= until {
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        true
+    }
+}
+
 fn urlencode(s: &str) -> String {
     s.bytes()
         .map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") })
         .collect()
+}
+
+/// The meter closing (Submitter::finish): it waits for a record on its way, never longer than it was given, and what
+/// waits in the queue stays there.
+#[cfg(test)]
+mod finish_tests {
+    use super::*;
+
+    fn fresh(name: &str) -> (PathBuf, Arc<Submitter>) {
+        let dir = std::env::temp_dir().join(format!("alogs-finish-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::create_dir_all(&dir);
+        let s = Submitter::new(dir.clone());
+        (dir, s)
+    }
+
+    #[test]
+    fn nothing_being_sent_is_done_at_once() {
+        let (dir, s) = fresh("idle");
+        let started = std::time::Instant::now();
+        assert!(s.finish(Duration::from_secs(5)));
+        assert!(started.elapsed() < Duration::from_secs(1));
+        assert!(s.stop.load(Ordering::SeqCst), "no new round starts");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_send_under_way_is_waited_for_within_the_limit() {
+        let (dir, s) = fresh("busy");
+        s.busy.store(true, Ordering::SeqCst);
+        let r = s.clone();
+        let sender = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(300));
+            r.busy.store(false, Ordering::SeqCst);
+        });
+        let started = std::time::Instant::now();
+        assert!(s.finish(Duration::from_secs(5)), "waited for it");
+        assert!(started.elapsed() >= Duration::from_millis(250));
+        sender.join().unwrap();
+        // one that never ends: given up at the limit
+        s.busy.store(true, Ordering::SeqCst);
+        let started = std::time::Instant::now();
+        assert!(!s.finish(Duration::from_millis(200)));
+        assert!(started.elapsed() < Duration::from_secs(2));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_closing_sender_leaves_the_queue_alone() {
+        let (dir, s) = fresh("queue");
+        let item = s.queue.join("x__1.json");
+        std::fs::write(&item, r#"{"endpoint": "runs", "payload": {}}"#).unwrap();
+        s.finish(Duration::from_secs(1));
+        let r = s.clone();
+        std::thread::spawn(move || r.run()).join().unwrap();
+        assert!(item.exists(), "still queued for the next start");
+        let _ = std::fs::remove_dir_all(dir);
+    }
 }

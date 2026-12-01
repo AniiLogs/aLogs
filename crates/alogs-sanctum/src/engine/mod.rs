@@ -648,6 +648,9 @@ impl Core {
                 crate::log::write(&if found { format!("game window found: {}x{} at {},{}", c.2, c.3, c.0, c.1) } else { "game window lost".into() });
                 self.sh.emit_status();
             }
+            // the overlay key's hooks only while the game's window is there, minimized too (1 Dec): off within a
+            // second or so of the game closing, not when this process stops a minute later
+            self.hook.set_active(found || self.game.is_minimized());
         }
         self.update_window_share();
         if !self.game_found {

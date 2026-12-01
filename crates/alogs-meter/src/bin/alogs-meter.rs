@@ -589,9 +589,12 @@ fn main() {
     if let Some(u) = &m.uid {
         log::info!("player uid {u} (from the game log)");
     }
+    // closing: a record being sent goes through first (finish_sending)
+    let sending = submitter.clone();
     let hide = !m.args.cfg.get("overlay").get("in_recordings").truthy() && !matches!(m.args.cfg.get("overlay").get("in_recordings"), Value::None);
     if m.args.no_overlay {
         run_meter(m, title, game_data, sent, submitter, interval, None, None);
+        finish_sending(sending.as_deref());
         return;
     }
     // the overlay's windows live on this thread (their messages); the meter reads the game on its own
@@ -609,6 +612,22 @@ fn main() {
         None => log::warn!("overlay windows could not be made: console output only"),
     }
     let _ = meter.join();
+    finish_sending(sending.as_deref());
+}
+
+/// The meter is closing (the app stops it a minute after the game has gone, or it was switched off): a record on its
+/// way to the leaderboards finishes going (each request has a 30 s limit; the app waits 45 s before it ends the
+/// meter); nothing else starts. What waits stays in logs/submit_queue for the next start.
+fn finish_sending(sub: Option<&Submitter>) {
+    let Some(s) = sub else { return };
+    let started = std::time::Instant::now();
+    let done = s.finish(std::time::Duration::from_secs(40));
+    let waited = started.elapsed().as_secs_f64();
+    if !done {
+        log::warn!("closing: a record was still being sent after {waited:.0} s; it stays queued for the next start");
+    } else if waited >= 0.5 {
+        log::info!("closing: waited {waited:.1} s for a record being sent");
+    }
 }
 
 /// Both the console and the overlay get the meter's messages.
@@ -700,9 +719,6 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
     m.egg_hold_end("meter closed");
     m.hold.stop();
     m.told_inactive.stop(); // (a game left told it is inactive would read no controller until it's clicked away from and back)
-    if alogs_capture::input::controllers_hidden() {
-        alogs_capture::input::hide_controllers(false);
-    }
     m.end_fight(&mut console, "meter closed");
     m.send_waiting_run();
     if let (Some(s), Some((uid, state, _))) = (&submitter, m.presence_sent.clone())

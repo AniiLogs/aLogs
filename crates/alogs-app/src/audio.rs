@@ -26,7 +26,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use rustfft::{num_complex::Complex, Fft, FftPlanner};
 use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
-use windows_sys::Win32::System::Memory::{CreateFileMappingW, MapViewOfFile, FILE_MAP_ALL_ACCESS, PAGE_READWRITE};
+use windows_sys::Win32::System::Memory::{CreateFileMappingW, MapViewOfFile, UnmapViewOfFile, FILE_MAP_ALL_ACCESS, MEMORY_MAPPED_VIEW_ADDRESS, PAGE_READWRITE};
 use windows_sys::Win32::UI::WindowsAndMessaging::{GetWindowThreadProcessId, IsWindow};
 
 pub const NAME: &str = "Local\\aLogs.Audio.v1";
@@ -49,6 +49,19 @@ fn now_ms() -> u64 {
 
 struct Shared {
     base: *mut u8,
+    handle: windows_sys::Win32::Foundation::HANDLE,
+}
+
+/// The view and the handle go with it: the audio thread ends a minute after the game has gone (game_gate).
+impl Drop for Shared {
+    fn drop(&mut self) {
+        unsafe {
+            UnmapViewOfFile(MEMORY_MAPPED_VIEW_ADDRESS { Value: self.base as _ });
+            if !self.handle.is_null() {
+                CloseHandle(self.handle);
+            }
+        }
+    }
 }
 
 impl Shared {
@@ -64,8 +77,7 @@ impl Shared {
                 CloseHandle(handle);
                 return None;
             }
-            // The mapping lives as long as the app: the handle is never closed on purpose.
-            let shared = Shared { base: view.Value as *mut u8 };
+            let shared = Shared { base: view.Value as *mut u8, handle };
             shared.put_u32(0, MAGIC);
             shared.put_u32(4, 1);
             Some(shared)
@@ -251,7 +263,7 @@ fn listen(shared: &Shared, listener: &mut Listener, pid: u32) -> Result<(), Box<
     let mut last_check = now_ms();
     loop {
         let now = now_ms();
-        if !shared.wanted(now) {
+        if !shared.wanted(now) || !WORKER.wanted() {
             break;
         }
         if now > last_check + 2000 {
@@ -305,11 +317,22 @@ fn game_pid_alive(pid: u32) -> Option<()> {
     }
 }
 
-/// Starts the audio cue thread (the game window is found like the shared capture's, capture::find_game).
-pub fn start() {
-    std::thread::Builder::new()
-        .name("audio-cues".into())
-        .spawn(move || {
+static WORKER: crate::game_gate::Worker = crate::game_gate::Worker::new();
+
+/// The audio cue thread and its mapping (Local\aLogs.Audio.v1), with the game like the shared capture (game_gate):
+/// the game window is found like the shared capture's, capture::find_game.
+pub fn set_running(on: bool) {
+    WORKER.set(on, "audio-cues", run);
+}
+
+#[cfg(test)]
+pub(crate) fn running() -> bool {
+    WORKER.running()
+}
+
+fn run() {
+    {
+        {
             let Some(shared) = Shared::create() else {
                 eprintln!("audio cues: could not create {NAME}");
                 return;
@@ -320,6 +343,10 @@ pub fn start() {
             }
             let mut listener = Listener::new();
             loop {
+                if !WORKER.wanted() {
+                    shared.put_u32(32, 0);
+                    break;
+                }
                 if !shared.wanted(now_ms()) {
                     shared.put_u32(32, 0);
                     std::thread::sleep(Duration::from_millis(250));
@@ -342,8 +369,8 @@ pub fn start() {
                     std::thread::sleep(Duration::from_millis(2000));
                 }
             }
-        })
-        .ok();
+        }
+    }
 }
 
 #[cfg(test)]

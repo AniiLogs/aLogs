@@ -16,23 +16,21 @@ use tauri::{AppHandle, Manager, State};
 const NO_WINDOW: u32 = 0x0800_0000;
 /// Exit code Sanctum Helper uses when a standalone copy is already running.
 const EXIT_STANDALONE_RUNNING: i32 = 3;
-/// 14 Nov, the owner's call: Sanctum Helper runs with the game, not whenever aLogs does. It starts once the game's
-/// window is there (the watchdog's ensure, every 3 s) and stops this long after it's gone: room for an alt-tab, a
-/// crash or a restart of the game (a minimized game still has its window, so that never counts as gone).
-const GAME_GONE_GRACE_MS: u64 = 60_000;
+// 14 Nov, the owner's call: Sanctum Helper runs with the game, not whenever aLogs does. It starts once the game's
+// window is there (the app's look, every 2 s) and stops game_gate::GAME_GONE_GRACE_MS after it's gone: room for an
+// alt-tab, a crash or a restart of the game (a minimized game still has its window, so that never counts as gone).
+// 1 Dec: its keyboard (and mouse) hook comes off as soon as the game's window goes; Sanctum Helper does that itself.
 
 pub struct Sanctum {
     child: Mutex<Option<Child>>,
     /// A standalone Sanctum Helper holds its single-instance lock; retried every so often.
     blocked_until: AtomicU64,
     blocked: AtomicBool,
-    /// When the game's window was first seen missing (ms since 1970), 0 while it's there (GAME_GONE_GRACE_MS).
-    game_gone_at: AtomicU64,
 }
 
 impl Sanctum {
     pub fn new() -> Sanctum {
-        Sanctum { child: Mutex::new(None), blocked_until: AtomicU64::new(0), blocked: AtomicBool::new(false), game_gone_at: AtomicU64::new(0) }
+        Sanctum { child: Mutex::new(None), blocked_until: AtomicU64::new(0), blocked: AtomicBool::new(false) }
     }
 }
 
@@ -118,41 +116,20 @@ pub fn set_priority(app: &AppHandle, settings: &Value) {
     }
 }
 
-/// How long the game's window has been gone (ms), 0 while it's there; the first time it's missed counts from now.
-fn game_gone_for(state: &Sanctum, now: u64) -> u64 {
-    gone_for(game_open(), &state.game_gone_at, now)
-}
-
-fn gone_for(open: bool, gone_at: &AtomicU64, now: u64) -> u64 {
-    if open {
-        gone_at.store(0, Ordering::SeqCst);
-        return 0;
-    }
-    match gone_at.load(Ordering::SeqCst) {
-        0 => {
-            gone_at.store(now, Ordering::SeqCst);
-            1
-        }
-        at => now.saturating_sub(at).max(1),
-    }
-}
-
 /// Starts Sanctum Helper if it is enabled, the game's window is there and it isn't running; stops it when it was
 /// turned off, or GAME_GONE_GRACE_MS after the game's window went (14 Nov, the owner's call: it used to run whenever
-/// aLogs did). app.log says why each time it starts or stops.
+/// aLogs did), by the app's last look at the game (game_gate). app.log says why each time it starts or stops.
 pub fn ensure(app: &AppHandle, settings: &Value) {
     let state = app.state::<Sanctum>();
-    // looked for before the lock is taken: nothing that may wait on another thread happens while it's held (the
-    // window's thread takes it too, for the page's sanctum_state)
-    let gone_for = game_gone_for(&state, now_ms());
+    let phase = crate::game_gate::phase();
     let mut guard = state.child.lock().unwrap();
     if let Some(child) = guard.as_mut() {
         match child.try_wait() {
             Ok(None) => {
                 let why = if !enabled(settings) {
                     Some("it was turned off".to_string())
-                } else if gone_for >= GAME_GONE_GRACE_MS {
-                    Some(format!("the game's window has been gone for {} s", gone_for / 1000))
+                } else if !phase.helpers() {
+                    Some(format!("the game's window has been gone for {} s", crate::game_gate::gone_for() / 1000))
                 } else {
                     None
                 };
@@ -178,7 +155,7 @@ pub fn ensure(app: &AppHandle, settings: &Value) {
         }
     }
     // not until the game's window is there: within the watchdog's 3 s of it appearing
-    if !enabled(settings) || gone_for > 0 || now_ms() < state.blocked_until.load(Ordering::SeqCst) {
+    if !enabled(settings) || phase != crate::game_gate::Phase::Playing || now_ms() < state.blocked_until.load(Ordering::SeqCst) {
         return;
     }
     let Some((path, assets)) = exe(app) else { return };
@@ -369,23 +346,4 @@ pub fn sanctum_icon(app: AppHandle, name: String) -> Option<String> {
     let (path, assets) = exe(&app)?;
     let dir = assets.unwrap_or_else(|| path.with_file_name("Assets")).join("icons");
     data_url(&dir.join(format!("{name}.png")))
-}
-
-/// 14 Nov: Sanctum Helper with the game: never started while the game's window is missing, stopped only once it has
-/// been gone for GAME_GONE_GRACE_MS, and a window back in time starts the count again.
-#[cfg(test)]
-mod game_tests {
-    use super::{gone_for, GAME_GONE_GRACE_MS};
-    use std::sync::atomic::AtomicU64;
-
-    #[test]
-    fn the_grace_counts_from_the_first_miss() {
-        let at = AtomicU64::new(0);
-        assert_eq!(gone_for(true, &at, 1_000), 0, "open: not gone");
-        assert!(gone_for(false, &at, 2_000) > 0, "missed once: gone (nothing starts)");
-        assert!(gone_for(false, &at, 2_000 + GAME_GONE_GRACE_MS - 1) < GAME_GONE_GRACE_MS, "an alt-tab or restart: kept");
-        assert!(gone_for(false, &at, 2_000 + GAME_GONE_GRACE_MS) >= GAME_GONE_GRACE_MS, "a minute: stopped");
-        assert_eq!(gone_for(true, &at, 70_000), 0, "back: not gone");
-        assert!(gone_for(false, &at, 80_000) < GAME_GONE_GRACE_MS, "gone again: counted afresh");
-    }
 }

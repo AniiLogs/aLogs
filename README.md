@@ -12,7 +12,7 @@ it never touches the game's memory or files.
 
 | Folder | What it is |
 |---|---|
-| [`crates/`](crates) | The app, the meter and Sanctum Helper in Rust, one Cargo workspace (see [The Rust rewrite](#the-rust-rewrite)): betas and releases are built from it. With them: the data files the meter ships (boss list, Interlink tables, xN digits: `alogs-meter/res/`), the list of plug-ins (`alogs-protocol/plugins.json`), the app's UI and its pictures (`alogs-app/ui/`) and HidHide's driver (`alogs-app/vendor/`) |
+| [`crates/`](crates) | The app, the meter and Sanctum Helper in Rust, one Cargo workspace (see [The Rust rewrite](#the-rust-rewrite)): betas and releases are built from it. With them: the data files the meter ships (boss list, Interlink tables, xN digits: `alogs-meter/res/`), the list of plug-ins (`alogs-protocol/plugins.json`) and the app's UI and its pictures (`alogs-app/ui/`) |
 | [`app/`](app) | The build and publish scripts, the patch notes (`CHANGELOG.md`) and the native OCR helper (`ocr-helper/`) |
 | [`tools/`](tools) | Log reports, preview builds, and the generators of the Rust tests' goldens (they run against the reference checkouts) |
 
