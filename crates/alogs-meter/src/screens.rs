@@ -17,7 +17,7 @@ pub const FULL_HOLD_S: f64 = 3.0;
 pub const PARTY_KEEP_S: f64 = 30.0;
 
 /// (name, preparation: true = text, false = bright, box as shares of the 16:9 UI area).
-pub const SCREEN_BOXES: [(&str, bool, (f64, f64, f64, f64)); 17] = [
+pub const SCREEN_BOXES: [(&str, bool, (f64, f64, f64, f64)); 18] = [
     ("h", true, (0.065, 0.035, 0.17, 0.08)),
     ("cs", true, (0.35, 0.075, 0.65, 0.155)),
     ("ph", true, (0.39, 0.005, 0.60, 0.045)),
@@ -35,15 +35,17 @@ pub const SCREEN_BOXES: [(&str, bool, (f64, f64, f64, f64)); 17] = [
     ("et", true, (0.36, 0.885, 0.64, 0.955)),
     ("es", true, (0.465, 0.73, 0.55, 0.80)),
     ("sv", false, (0.36, 0.198, 0.65, 0.233)),
+    // Holo-Battle Sim's Training Details: its "Start Training" button (white on dark)
+    ("td", true, (0.80, 0.893, 0.93, 0.94)),
 ];
 pub const QUICK_BOXES: [&str; 4] = ["h", "cs", "lbl", "cc"];
 
 /// The boxes that can't show where the game log has you.
 pub fn place_skip(place: Option<&str>) -> &'static [&'static str] {
     match place {
-        Some("interlink") => &["ph", "cc", "pl", "pe", "pc", "pb", "eh", "ep", "es", "et", "sv"],
+        Some("interlink") => &["ph", "cc", "pl", "pe", "pc", "pb", "eh", "ep", "es", "et", "sv", "td"],
         Some("holo-sim") => &["ph", "cs", "lbl", "bs", "cc", "pc", "pb", "eh", "ep", "es", "et"],
-        Some("egg heist") => &["ph", "cs", "lbl", "bs", "cc", "sv", "pc", "pb"],
+        Some("egg heist") => &["ph", "cs", "lbl", "bs", "cc", "sv", "pc", "pb", "td"],
         Some("world") => &["cs", "lbl", "sv"],
         _ => &[],
     }
@@ -81,9 +83,10 @@ pub fn screen_spotted(h: &Heads) -> Option<&'static str> {
     let head = g(h, "h");
     let hl = letters(&head);
     let pb = regex::Regex::new(r"view|close").unwrap();
-    let tests: [(&str, bool); 14] = [
+    let tests: [(&str, bool); 15] = [
         ("result", g(h, "lbl").contains("score") && g(h, "lbl").contains("time")),
         ("Holo-Battle Sim result", g(h, "sv").contains("battle time")),
+        ("Training Details", crate::sim_details::training_details(h)),
         ("challenge", g(h, "cs").contains("challenge")),
         ("battle prep", g(h, "bs").contains("score")),
         ("Catch Countdown", g(h, "cc").contains("catch")),
@@ -323,6 +326,11 @@ impl Meter {
         if g(heads, "sv").contains("battle time") {
             self.test_frame(im, "sim_result", now);
             self.sim_result(frames, out, im, now, u, ux, h);
+            return;
+        }
+        if crate::sim_details::training_details(heads) && self.fight.is_none() {
+            self.test_frame(im, "sim_details", now);
+            self.sim_training_details(im, now, u, ux, h);
             return;
         }
         if g(heads, "cs").contains("challenge") {

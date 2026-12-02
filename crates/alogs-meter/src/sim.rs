@@ -39,6 +39,10 @@ pub struct SimState {
     pub test_down: bool,
     /// The test key asks for the open fight to end (step does it).
     pub test_pending_end: bool,
+    /// The last Training Details read (sim_details.rs), with "seen"; sent with the next Victory, then dropped.
+    pub details: Option<Dict>,
+    pub details_tried: f64,
+    pub details_said: f64,
 }
 
 /// A card whose own line names an Aniimo is that Aniimo when its art fits the card this well. Above SIM_CARD_SCORE
@@ -339,6 +343,7 @@ impl Meter {
         if self.sim.test {
             self.sim.test = false;
             self.sim_species_team(&mut sim);
+            self.sim_details_into(&mut sim);
             out.out("toast", alogs_pyval::dict([("head", s("Holo-Battle Sim test done")),
                 ("detail", s(&format!("{} · nothing sent", note.unwrap_or("no Gizmo screen read")))),
                 ("accent", s("#9be27a")), ("screen", Value::None), ("kind", s("notice"))]));
@@ -346,6 +351,7 @@ impl Meter {
             return;
         }
         self.sim_species_team(&mut sim);
+        self.sim_details_into(&mut sim);
         let shots: Vec<String> = sim.pop("gizmo_shots").and_then(|v| v.as_list().cloned()).unwrap_or_default().iter()
             .filter(|p| p.truthy()).map(|p| rel(&self.env.data, std::path::Path::new(&p.py_str()))).collect();
         let mut setup = sim.at("setup").as_dict().cloned().unwrap_or_default();
