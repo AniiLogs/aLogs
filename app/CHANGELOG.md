@@ -3,6 +3,11 @@
 Each `## x.y.z` section becomes that version's GitHub Release notes (`npm run release`). Write for players: what
 changed for them, not how it was done. Group under the headings that apply: **New**, **Improved**, **Fixed**.
 
+## 0.1.39
+
+### Fixed
+- **The leader's Special Offering is read even while the characters behind the Party screen move,** and read again after the seats change.
+
 ## 0.1.38
 
 ### Improved

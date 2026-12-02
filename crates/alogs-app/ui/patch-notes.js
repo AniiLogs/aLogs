@@ -1,6 +1,18 @@
 // Generated from CHANGELOG.md by patch-notes.mjs - edit the changelog, not this file.
 window.PATCH_NOTES = [
  {
+  "version": "0.1.39",
+  "intro": "",
+  "sections": [
+   {
+    "heading": "Fixed",
+    "items": [
+     "**The leader's Special Offering is read even while the characters behind the Party screen move,** and read again after the seats change."
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.1.38",
   "intro": "",
   "sections": [
@@ -135,18 +147,6 @@ window.PATCH_NOTES = [
     "items": [
      "**Holo-Battle Sim's Gizmo screen** is read again after a win without a first clear: that Victory screen has no Rewards Earned row, so its coins, gizmo counts and gizmo row sit lower, and aLogs read none of them and gave control back at once. It reads both layouts now, and opens the Gizmo screen at the right spot.",
      "**Holo-Battle Sim's gizmos** are recognised when aLogs starts while you're already in a Sim run."
-    ]
-   }
-  ]
- },
- {
-  "version": "0.1.34",
-  "intro": "",
-  "sections": [
-   {
-    "heading": "Fixed",
-    "items": [
-     "**Holo-Battle Sim wins** are sent again when the last boss's bar vanishes on the kill: the Victory screen is read even while the meter is still waiting for that bar, so leaving it quickly no longer loses the run."
     ]
    }
   ]

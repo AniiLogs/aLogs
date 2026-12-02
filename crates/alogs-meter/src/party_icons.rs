@@ -35,6 +35,12 @@ pub const TILE_THUMB: usize = 24;
 pub const TILE_SAME: f64 = 2.0;
 pub const CIRCLE_EVERY_S: f64 = 0.5;
 pub const CIRCLE_RETRY_S: f64 = 3.0;
+/// How far the circle's picture must move from the last read one (mean difference, the most-changed band) before a
+/// lobby whose offering is already sure looks again: another pick, not the characters moving behind the panel.
+pub const CIRCLE_CHANGED: f64 = 12.0;
+/// The party's key for this lobby's last look at the circle: `{offering}`, the read still waiting for the next look
+/// to agree (None when that look read nothing). Carried with `buff_reads` and dropped with it on a seat change.
+pub const OFFERING_LOOK: &str = "offering_look";
 pub const PANEL_SPOT: BoxF = (0.405, 0.885, 0.43, 0.90);
 pub const PANEL_BLUE: f64 = 170.0;
 
@@ -46,7 +52,7 @@ pub struct IconState {
     hud_votes: HashMap<(usize, String), i64>,
     circle_on: bool,
     circle_at: f64,
-    circle_prev: Option<Image>,
+    /// The circle's picture at the last read.
     circle_read: Option<Image>,
     circle_tried: f64,
     panel_sy: f64,
@@ -68,8 +74,12 @@ fn thumb(im: &Image, b: BoxF) -> Image {
     im.crop_i(w.0, w.1, w.2, w.3).convert(Mode::Rgb).resize(TILE_THUMB, TILE_THUMB, Some(Filter::Bilinear))
 }
 
+fn near(a: Option<&Image>, b: &Image, most: f64) -> bool {
+    a.is_some_and(|a| a.width == b.width && a.height == b.height && Stat::new(&difference(a, b), None).mean().iter().cloned().fold(0.0, f64::max) <= most)
+}
+
 fn same(a: Option<&Image>, b: &Image) -> bool {
-    a.is_some_and(|a| a.width == b.width && a.height == b.height && Stat::new(&difference(a, b), None).mean().iter().cloned().fold(0.0, f64::max) <= TILE_SAME)
+    near(a, b, TILE_SAME)
 }
 
 fn opt_s(v: &Option<String>) -> Value {
@@ -408,10 +418,15 @@ impl Meter {
         true
     }
 
-    /// The Special Offering's circle, looked at twice a second while the Party screen is up: read when it changes, once
-    /// two looks in a row show it the same (the panel has stopped moving). Not gated on the panel's blue: the panel is
-    /// see-through, and on the controller layout its spot holds the LS prompt, so that check never passed there and
-    /// the leader's pick was never read (the owner, 30 Nov). A look that reads nothing keeps the last sure read.
+    /// The Special Offering's circle, looked at at most twice a second while the Party screen is up. An offering is
+    /// taken once two reads in a row give it (a look that reads nothing breaks no row, another offering does), not
+    /// once two looks show the same picture: the panel is see-through and the leader's character and Aniimo move
+    /// behind it, so in some lobbies two looks never matched and the pick was never read (29 Nov, RC55). Once this
+    /// lobby's pick is sure the circle is read again only when its picture changed a lot, at most every
+    /// CIRCLE_RETRY_S. A seat change drops the sure read and the waiting one (party.rs), so the circle is read again at
+    /// once, even when its picture is the one read last. Not gated on the panel's blue: on the controller layout its
+    /// spot holds the LS prompt, so that check never passed there (the owner, 30 Nov). A look that reads nothing, or
+    /// an icon off the week's pick list, keeps the last sure read.
     pub fn party_circle(&mut self, im: &Image, now: f64, u: f64, ux: f64, h: f64) {
         if self.party.is_none() || self.ps.egg_party || self.icons_state.as_deref() != Some("ready") || now - self.icon.circle_at < CIRCLE_EVERY_S {
             return;
@@ -422,13 +437,21 @@ impl Meter {
         let sy = self.icon.panel_sy;
         let b = (ux + u * x0, h * y0 + sy, ux + u * x1, h * y1 + sy);
         let th = thumb(im, b);
-        let prev = self.icon.circle_prev.replace(th.clone());
-        if !same(prev.as_ref(), &th) {
-            return;
-        }
-        let known = self.party.as_ref().unwrap().get("buff_reads").get("offering").truthy();
-        if same(self.icon.circle_read.as_ref(), &th) && (known || now - self.icon.circle_tried < CIRCLE_RETRY_S) {
-            return;
+        let p = self.party.as_ref().unwrap();
+        let known = p.get("buff_reads").get("offering").clone();
+        let look = p.get(OFFERING_LOOK);
+        let looked = look.as_dict().is_some();
+        let waiting = look.get("offering").clone();
+        let lately = now - self.icon.circle_tried < CIRCLE_RETRY_S;
+        if !waiting.truthy() {
+            // sure for this lobby: only another pick (a much changed circle) is worth a read
+            if known.truthy() && (lately || near(self.icon.circle_read.as_ref(), &th, CIRCLE_CHANGED)) {
+                return;
+            }
+            // this lobby's last read of this very picture gave nothing a moment ago
+            if !known.truthy() && looked && lately && same(self.icon.circle_read.as_ref(), &th) {
+                return;
+            }
         }
         self.icon.circle_tried = now;
         let cycle = self.env.schedule.active_cycle_id(now);
@@ -451,15 +474,23 @@ impl Meter {
             }
         }
         let offering = self.offering_taken(read, cycle.as_deref());
+        self.icon.circle_read = Some(th);
         let Some(Value::Dict(party)) = &mut self.party else { return };
+        let wait = |o: Value| dict([("offering", o)]);
+        let Some(seen) = offering else {
+            party.insert(OFFERING_LOOK.into(), wait(waiting));
+            return;
+        };
+        if seen.py_eq(&known) || !seen.py_eq(&waiting) {
+            // the sure read again (nothing waits any more), or a first read of this one: the next read must agree
+            party.insert(OFFERING_LOOK.into(), wait(if seen.py_eq(&known) { Value::None } else { seen }));
+            return;
+        }
+        party.insert(OFFERING_LOOK.into(), wait(Value::None));
         let last = party.at("buff_reads").clone();
         let season = last.get("season").as_list().cloned().unwrap_or_else(|| vec![Value::None; SEASON_BUFFS.len()]);
-        let off = offering.unwrap_or_else(|| last.get("offering").clone());
-        set_buffs(party, season, off.clone());
-        self.icon.circle_read = Some(th);
-        if !off.py_eq(last.get("offering")) {
-            log::info!(target: "meter", "Special Offering: {} (was {})", off.get("name").py_str(), last.get("offering").get("name").py_str());
-        }
+        set_buffs(party, season, seen.clone());
+        log::info!(target: "meter", "Special Offering: {} (was {})", seen.get("name").py_str(), last.get("offering").get("name").py_str());
     }
 
     /// A look at the fight's right side while your own team has a blank slot.
