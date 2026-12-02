@@ -683,7 +683,8 @@ impl Meter {
         if let Some(p) = &party
             && (same || keep_buffs)
         {
-            for k in ["buffs", "buff_reads"] {
+            // (a seat or leader change drops them all: the circle is read again from scratch, party_circle)
+            for k in ["buffs", "buff_reads", crate::party_icons::OFFERING_LOOK] {
                 if let Some(v) = p.get_str(k) {
                     np.insert(k.into(), v.clone());
                 }
