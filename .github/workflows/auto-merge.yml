@@ -5,6 +5,10 @@ name: Auto-merge
 # Only for branches in this repository (pushing one takes write access): a PR from a stranger's fork is never set to
 # merge itself. Draft PRs wait until they're marked ready. Nothing from the PR is checked out or run.
 
+# A merge enabled with the workflow's own GITHUB_TOKEN is pushed as github-actions, and GitHub starts no workflows for
+# that push. With an AUTO_MERGE_TOKEN secret (a maintainer's fine-grained token: Contents + Pull requests, read and
+# write) the merge counts as that maintainer's and main's push workflows run as usual.
+
 # The trigger is pull_request (not pull_request_target, which GitHub blocks on public repositories by default since
 # Dec 2026): a PR from a branch in this repository gets a token with the permissions below, a fork's gets read only.
 on:
@@ -24,7 +28,13 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Enable auto-merge
+        # The maintainer's AUTO_MERGE_TOKEN first, so the merge counts as theirs and main's push workflows (Tests, the
+        # deploy) run; if it's missing, expired or can't reach this repository, the workflow's own token instead.
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER_TOKEN: ${{ secrets.AUTO_MERGE_TOKEN }}
+          BOT_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR: ${{ github.event.pull_request.html_url }}
-        run: gh pr merge --auto --squash "$PR" || echo "Auto-merge could not be turned on; use the PR's button."
+        run: |
+          if [ -n "$OWNER_TOKEN" ] && GH_TOKEN="$OWNER_TOKEN" gh pr merge --auto --squash "$PR"; then exit 0; fi
+          echo "AUTO_MERGE_TOKEN missing or refused: using the workflow's token (main's push workflows won't start by themselves)."
+          GH_TOKEN="$BOT_TOKEN" gh pr merge --auto --squash "$PR" || echo "Auto-merge could not be turned on; use the PR's button."
