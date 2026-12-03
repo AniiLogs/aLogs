@@ -335,9 +335,12 @@ impl Meter {
         let on_disk = |rel: &str| !rel.is_empty() && data.join(rel).is_file();
         let mut fight = vec![];
         let mut shots = vec![];
+        // numbered 1, 2, 3... in the fight's order, whatever parts they are of: the site reads "fight1", "fight2"...
+        // up to the first gap (a part with no picture left one), and labels each by its time
         for e in s.at("fight_shots").as_list().cloned().unwrap_or_default() {
-            let (Some(n), Some(file)) = (e.get("n").as_i64(), e.get("file").as_str().map(String::from)) else { continue };
+            let (Some(_), Some(file)) = (e.get("n").as_i64(), e.get("file").as_str().map(String::from)) else { continue };
             if on_disk(&file) {
+                let n = fight.len() as i64 + 1;
                 shots.push(alogs_pyval::dict([("n", Value::Int(n)), ("t", e.get("t").clone())]));
                 fight.push((n, file));
             }

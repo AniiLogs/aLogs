@@ -1,9 +1,9 @@
-//! Fight evidence for Interlink runs (fight_shots.rs): six pictures of the fight picked from the looks the meter makes
+//! Fight evidence for Interlink runs (fight_shots.rs): twelve whole-window pictures of the fight picked from the looks the meter makes
 //! anyway, written after the fight, and sent with the fight's log as an update of the run, never in its first request.
 //! Synthetic pictures and made-up values only.
 
 use alogs_meter::env::Env;
-use alogs_meter::fight_shots::{self, FIGHT_LOG_MAX, ShotPicker, part_of, top_copy};
+use alogs_meter::fight_shots::{self, FIGHT_LOG_MAX, PARTS, SIM_PARTS, ShotPicker, part_of, shot_copy, top_copy};
 use alogs_meter::fights::Fight;
 use alogs_meter::leaderboards::{FIGHT_EVIDENCE_RECHECK_S, FIGHT_EVIDENCE_WAIT_S, LATE_BATTLE_DATA_S, MAX_FOLLOWUPS};
 use alogs_meter::meter::{Args, Meter};
@@ -29,23 +29,17 @@ fn look_of(im: &Image) -> usize {
     im.data[0] as usize + 256 * im.data[1] as usize
 }
 
-/// Looks every `step` s for `secs` s (the text read's top-part look once a second, band looks otherwise, a forced
-/// top-part look when the picker asks), with the team's damage from `damage(t)`. What was forced, and when.
+/// Looks every `step` s for `secs` s (band or top-part looks, a forced whole-window look when the picker asks), with
+/// the team's damage from `damage(t)`. What was forced, and when.
 fn fight(p: &mut ShotPicker, secs: f64, step: f64, limit: f64, damage: impl Fn(f64) -> i64) -> Vec<f64> {
     let mut forced = vec![];
-    let per_s = (1.0 / step).round() as usize;
     let n = (secs / step).round() as usize;
     for i in 0..=n {
         let t = i as f64 * step;
-        let text_look = i % per_s == 0;
-        let mut top = text_look;
-        if !text_look && p.force_due(t) {
+        if p.force_due(t) {
             p.forced_at(t);
             forced.push(t);
-            top = true;
-        }
-        if top {
-            p.look(&look_pic(i), 10, t);
+            p.look(&look_pic(i), t);
         }
         p.damage(damage(t), t, limit, true);
     }
@@ -69,17 +63,17 @@ fn damage_with(bursts: &'static [(f64, i64)], quiet: Option<(f64, f64)>) -> impl
 }
 
 #[test]
-fn six_parts_and_the_biggest_rise_of_each_wins() {
+fn twelve_parts_and_the_biggest_rise_of_each_wins() {
     let mut p = ShotPicker::default();
     p.start(true);
     static BURSTS: [(f64, i64); 6] = [(5.0, 500), (12.0, 800), (40.0, 300), (70.0, 900), (75.0, 100), (170.0, 700)];
-    // part 5 (120-150 s) is quiet: nobody hit the boss
+    // parts 9 and 10 (120-150 s) are quiet: nobody hit the boss
     let forced = fight(&mut p, 180.0, 0.1, 180.0, damage_with(&BURSTS, Some((120.0, 150.0))));
     let kept = p.finish();
     let got: Vec<(usize, f64)> = kept.iter().map(|s| (s.n, s.t)).collect();
-    // each part's picture is the look right after its largest rise; part 4 had only the steady rises (its first one
-    // wins), part 5 had none; part 6's first rise came at 150.0 s and was beaten at 170 s
-    assert_eq!(got, vec![(1, 12.1), (2, 40.1), (3, 70.1), (4, 90.1), (6, 170.1)]);
+    // each part's picture is the look right after its largest rise; a part with only the steady rises keeps its first
+    // one, parts 9 and 10 had none; part 12's first rise came at 165.0 s and was beaten at 170 s
+    assert_eq!(got, vec![(1, 12.1), (2, 15.1), (3, 40.1), (4, 45.1), (5, 70.1), (6, 75.1), (7, 90.1), (8, 105.1), (11, 150.1), (12, 170.1)]);
     for s in &kept {
         assert_eq!(look_of(&s.im), (s.t * 10.0).round() as usize, "the picture is the look at {} s", s.t);
     }
@@ -100,7 +94,7 @@ fn at_most_one_forced_look_a_second() {
         if p.force_due(t) {
             p.forced_at(t);
             forced.push(t);
-            p.look(&look_pic(i), 10, t);
+            p.look(&look_pic(i), t);
         }
         p.damage((i * i) as i64, t, 180.0, true);
     }
@@ -118,26 +112,27 @@ fn a_short_fight_has_fewer_pictures() {
     static BURSTS: [(f64, i64); 1] = [(33.0, 400)];
     fight(&mut p, 50.0, 0.1, 180.0, damage_with(&BURSTS, None));
     let got: Vec<(usize, f64)> = p.finish().iter().map(|s| (s.n, s.t)).collect();
-    assert_eq!(got, vec![(1, 0.2), (2, 33.1)], "a fight over at 50 s fills parts 1 and 2 only");
+    assert_eq!(got, vec![(1, 0.2), (2, 15.1), (3, 33.1), (4, 45.1)], "a fight over at 50 s fills parts 1 to 4 only");
 }
 
 #[test]
 fn overtime_splits_240_seconds() {
-    assert_eq!(part_of(0.0, 180.0), 0);
-    assert_eq!(part_of(29.9, 180.0), 0);
-    assert_eq!(part_of(30.0, 180.0), 1);
-    assert_eq!(part_of(179.9, 180.0), 5);
-    assert_eq!(part_of(200.0, 180.0), 5, "past the limit: the last part");
-    assert_eq!(part_of(39.9, 240.0), 0);
-    assert_eq!(part_of(170.0, 240.0), 4);
-    assert_eq!(part_of(239.0, 240.0), 5);
-    assert_eq!(part_of(50.0, 0.0), 1, "no limit known: 180 s");
+    assert_eq!(PARTS, 12);
+    assert_eq!(part_of(0.0, 180.0, PARTS), 0);
+    assert_eq!(part_of(14.9, 180.0, PARTS), 0);
+    assert_eq!(part_of(15.0, 180.0, PARTS), 1);
+    assert_eq!(part_of(179.9, 180.0, PARTS), 11);
+    assert_eq!(part_of(200.0, 180.0, PARTS), 11, "past the limit: the last part");
+    assert_eq!(part_of(19.9, 240.0, PARTS), 0);
+    assert_eq!(part_of(170.0, 240.0, PARTS), 8);
+    assert_eq!(part_of(239.0, 240.0, PARTS), 11);
+    assert_eq!(part_of(50.0, 0.0, PARTS), 3, "no limit known: 180 s");
     let mut p = ShotPicker::default();
     p.start(true);
     static BURSTS: [(f64, i64); 2] = [(170.0, 900), (230.0, 900)];
     fight(&mut p, 240.0, 0.1, 240.0, damage_with(&BURSTS, None));
     let got: Vec<(usize, f64)> = p.finish().iter().map(|s| (s.n, s.t)).collect();
-    assert_eq!(got, vec![(1, 0.2), (2, 40.1), (3, 80.1), (4, 120.1), (5, 170.1), (6, 230.1)]);
+    assert_eq!(got, vec![(1, 0.2), (2, 20.1), (3, 40.1), (4, 60.1), (5, 80.1), (6, 100.1), (7, 120.1), (8, 140.1), (9, 170.1), (10, 180.1), (11, 200.1), (12, 230.1)]);
 }
 
 #[test]
@@ -171,42 +166,61 @@ fn gradient(w: usize, h: usize) -> Image {
 
 #[test]
 fn the_copy_is_halved_only_above_1920() {
-    let rows = |h: usize| (h as f64 * alogs_meter::meter::TOP_PART) as usize;
-    for (w, h, want) in [(3840, 2160, (1920, rows(2160) / 2)), (2560, 1440, (1280, rows(1440) / 2)), (1920, 1080, (1920, rows(1080))), (1280, 720, (1280, rows(720)))] {
-        let c = top_copy(&gradient(w, h), rows(h));
+    for (w, h, want) in [(3840, 2160, (1920, 1080)), (2560, 1440, (1280, 720)), (1920, 1080, (1920, 1080)), (1280, 720, (1280, 720)), (3440, 1440, (1720, 720))] {
+        let c = shot_copy(&gradient(w, h));
         assert_eq!(c.size(), want, "{w}x{h}");
         assert_eq!(c.mode, Mode::Rgb);
     }
-    // a top-part look (only the top rows) gives the same copy as a whole frame cropped
+    // the whole picture's top rows are the top part's copy
     let whole = gradient(2560, 1440);
-    let top = top_copy(&whole, 604);
+    let c = shot_copy(&whole);
     let part = Image::from_raw(Mode::Rgb, 2560, 604, whole.data[..2560 * 604 * 3].to_vec());
-    assert_eq!(top_copy(&part, 604), top);
+    assert_eq!(top_copy(&part, 604).data, c.data[..1280 * 302 * 3]);
     // the halving is a 2x2 average: pixel (x, y) of the copy is the mean of (2x..2x+1, 2y..2y+1)
-    assert_eq!(&top.data[..3], &[1, 1, 1]); // (0+1+0+1)/4 rounded, (0+0+1+1)/4, (0+1+1+2)/4
+    assert_eq!(&c.data[..3], &[1, 1, 1]); // (0+1+0+1)/4 rounded, (0+0+1+1)/4, (0+1+1+2)/4
     let (x, y) = (100, 50);
-    let px = &top.data[(y * 1280 + x) * 3..][..3];
+    let px = &c.data[(y * 1280 + x) * 3..][..3];
     assert_eq!(px, &[201, 101, 45]); // (300 + 301 + 301 + 302) mod 256 each: 44, 45, 45, 46
-    // 1080p: the top rows as they are
+    // 1080p: as it is
     let small = gradient(1920, 1080);
-    let c = top_copy(&small, 453);
-    assert_eq!(c.data, small.data[..1920 * 453 * 3]);
+    assert_eq!(shot_copy(&small).data, small.data);
+    // an RGBA look (a whole frame) gives the same copy as its RGB
+    assert_eq!(shot_copy(&whole.convert(Mode::Rgba)), c);
 }
 
-/// The cost a picture adds to its look: copying (and halving) a 4K top part. Printed, not asserted (the time depends
-/// on the PC and on the build); run with --release for the shipped meter's number.
+/// The cost a picture adds: copying (and halving) a whole look on the loop, then its JPEG after the fight. Printed, not
+/// asserted (the time depends on the PC and on the build); run with --release for the shipped meter's numbers. A
+/// gradient compresses far better than a fight: ALOGS_SHOT_FRAMES (a folder of game screenshots, .png) measures those.
 #[test]
-fn copy_cost_of_a_4k_top_part() {
-    let look = gradient(3840, 907);
-    let n = 20;
-    let t0 = std::time::Instant::now();
-    let mut out = 0;
-    for _ in 0..n {
-        out += top_copy(&look, 907).data.len();
+fn copy_and_encode_cost_of_a_whole_look() {
+    let mut looks: Vec<(String, Image)> = [(3840, 2160), (2560, 1440), (1920, 1080)].iter().map(|&(w, h)| (format!("gradient {w}x{h}"), gradient(w, h))).collect();
+    if let Some(dir) = std::env::var_os("ALOGS_SHOT_FRAMES") {
+        let mut files: Vec<PathBuf> = std::fs::read_dir(dir).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "png")).collect();
+        files.sort();
+        looks.extend(files.iter().filter_map(|p| Image::open_png(p).map(|im| (p.file_name().unwrap().to_string_lossy().into_owned(), im))));
     }
-    let ms = t0.elapsed().as_secs_f64() * 1000.0 / n as f64;
-    assert_eq!(out, n * 1920 * 453 * 3);
-    println!("copy + halve of a 3840x907 top part: {ms:.2} ms a picture ({} build)", if cfg!(debug_assertions) { "debug" } else { "release" });
+    for (name, im) in looks {
+        // RGB, as the shared capture gives it
+        let look = im.convert(Mode::Rgb);
+        // the look's top part, cropped for the meter's own reading
+        let t0 = std::time::Instant::now();
+        let top = look.crop_i(0, 0, look.width as i64, (look.height as f64 * alogs_meter::meter::TOP_PART) as i64);
+        let crop_ms = t0.elapsed().as_secs_f64() * 1000.0;
+        assert!(top.height > 0);
+        let n = 5;
+        let t0 = std::time::Instant::now();
+        let mut shot = None;
+        for _ in 0..n {
+            shot = Some(shot_copy(&look));
+        }
+        let copy_ms = t0.elapsed().as_secs_f64() * 1000.0 / n as f64;
+        let shot = shot.unwrap();
+        let t0 = std::time::Instant::now();
+        let jpg = alogs_meter::submit::jpeg(&shot, fight_shots::SHOT_QUALITY);
+        let enc_ms = t0.elapsed().as_secs_f64() * 1000.0;
+        println!("{name} ({}x{}): top crop {crop_ms:.1} ms, copy + halve {copy_ms:.1} ms, JPEG {enc_ms:.1} ms, {} KB ({} build)", look.width, look.height, jpg.len() / 1024,
+            if cfg!(debug_assertions) { "debug" } else { "release" });
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -310,21 +324,22 @@ fn after_the_fight_the_pictures_are_written_and_the_summary_names_them() {
     let look = gradient(2560, 1440);
     m.shots.damage(0, 0.0, 180.0, true);
     m.shots.damage(500, 12.38, 180.0, true);
-    assert!(m.shots.look(&look, 604, 12.44));
+    assert!(m.shots.look(&look, 12.44));
     m.shots.damage(1500, 70.1, 180.0, true);
-    assert!(m.shots.look(&look, 604, 70.13));
+    assert!(m.shots.look(&look, 70.13));
     let mut f = f;
     f.rows = 42;
     m.fight_evidence_done(&f);
     m.fight_evidence_job.take().unwrap().join().unwrap();
-    for n in [1, 3] {
+    for n in [1, 5] {
         let p = m.env.data.join(fight_shots::shot_rel("fight_x", n));
         let mut d = jpeg_decoder::Decoder::new(std::io::Cursor::new(std::fs::read(&p).unwrap()));
         d.decode().unwrap();
         let info = d.info().unwrap();
-        assert_eq!((info.width, info.height), (1280, 302), "{}", p.display());
+        assert_eq!((info.width, info.height), (1280, 720), "{}", p.display());
     }
     assert!(!m.env.data.join(fight_shots::shot_rel("fight_x", 2)).exists());
+    assert!(!m.env.data.join(fight_shots::shot_rel("fight_x", 3)).exists());
     let gz = std::fs::read(m.env.data.join(fight_shots::log_rel("fight_x"))).unwrap();
     assert_eq!(gunzip(&gz), made_up_csv(42).as_bytes());
 
@@ -332,7 +347,7 @@ fn after_the_fight_the_pictures_are_written_and_the_summary_names_them() {
     m.fight_summary(&f, vec![("result", Value::json_loads(r#"{"rating_stars": 3, "score": 1000, "time_s": 90, "cleared": true, "screenshot": null, "players": []}"#).unwrap())]);
     let s = read(&m.run_path("fight_x"));
     assert_eq!(s.get("fight_shots").json_dumps(),
-        r#"[{"n": 1, "t": 12.4, "file": "logs/screens/fight_fight_x_1.jpg"}, {"n": 3, "t": 70.1, "file": "logs/screens/fight_fight_x_3.jpg"}]"#);
+        r#"[{"n": 1, "t": 12.4, "file": "logs/screens/fight_fight_x_1.jpg"}, {"n": 5, "t": 70.1, "file": "logs/screens/fight_fight_x_5.jpg"}]"#);
     assert_eq!(s.get("fight_log").json_dumps(), r#"{"file": "logs/screens/fightlog_fight_x.csv.gz", "rows": 42}"#);
     // not another fight's
     let g = interlink_fight(&m, "fight_y");
@@ -452,7 +467,8 @@ fn fight_parts(item: &Value) -> Vec<i64> {
     item.get("fight").as_list().map(|l| l.iter().filter_map(|e| e.get("n").as_i64()).collect()).unwrap_or_default()
 }
 
-const SHOTS: &str = r#"[{"n": 1, "t": 12.4}, {"n": 3, "t": 70.1}]"#;
+/// The pictures of parts 1 and 3, sent as "fight1" and "fight2" (the site reads them up to the first gap)
+const SHOTS: &str = r#"[{"n": 1, "t": 12.4}, {"n": 2, "t": 70.1}]"#;
 
 #[test]
 fn never_in_the_first_request() {
@@ -477,7 +493,7 @@ fn never_in_the_first_request() {
     uploaded(&m, "fight_a");
     at(&mut m, T + FIGHT_EVIDENCE_WAIT_S + 0.5 + FIGHT_EVIDENCE_RECHECK_S + 0.1);
     let upd = queued(&m, "fight_a").expect("once the first copy is up, the evidence goes");
-    assert_eq!(fight_parts(&upd), vec![1, 3]);
+    assert_eq!(fight_parts(&upd), vec![1, 2]);
 }
 
 /// A live meter whose sends hold the player's inputs (Automation and "hold inputs" on, the game in front); the hold
@@ -524,7 +540,7 @@ fn with_battle_data_it_goes_after_it_alone() {
     at(&mut m, T + FIGHT_EVIDENCE_WAIT_S + 0.1 + FIGHT_EVIDENCE_RECHECK_S + 0.1);
     let ev = queued(&m, "fight_a").expect("the evidence's own request");
     assert_eq!(m.send_waiting, None, "it holds nothing");
-    assert_eq!(fight_parts(&ev), vec![1, 3]);
+    assert_eq!(fight_parts(&ev), vec![1, 2]);
     assert_eq!(ev.get("fight").as_list().unwrap()[1].get("file").py_str(), fight_shots::shot_rel("fight_a", 3));
     assert_eq!(ev.get("fightlog").py_str(), fight_shots::log_rel("fight_a"));
     assert!(ev.get("evidence").py_str().starts_with("logs/screens/resend_"), "with the result screen");
@@ -555,7 +571,7 @@ fn a_holding_update_never_takes_the_evidence_over() {
     uploaded(&m, "fight_a");
     m.send_waiting = None;
     at(&mut m, T + FIGHT_EVIDENCE_WAIT_S + 0.1);
-    assert_eq!(fight_parts(&queued(&m, "fight_a").unwrap()), vec![1, 3], "the evidence's request, not sent yet");
+    assert_eq!(fight_parts(&queued(&m, "fight_a").unwrap()), vec![1, 2], "the evidence's request, not sent yet");
     m.env.fixed_now.set(Some(T + 30.0));
     battle_data(&m, &path, 500, Some(BD_PIC));
     m.send_late_battle_data("fight_a");
@@ -569,7 +585,7 @@ fn a_holding_update_never_takes_the_evidence_over() {
     m.send_waiting = None;
     at(&mut m, T + 40.0);
     let ev = queued(&m, "fight_a").expect("the evidence again, on its own");
-    assert_eq!(fight_parts(&ev), vec![1, 3]);
+    assert_eq!(fight_parts(&ev), vec![1, 2]);
     assert_eq!(m.send_waiting, None);
 }
 
@@ -594,7 +610,7 @@ fn the_evidence_is_counted_apart_from_the_updates() {
     // (that reading can't go as an update any more, so it doesn't keep the evidence waiting)
     at(&mut m, T + FIGHT_EVIDENCE_WAIT_S + 0.1);
     let ev = queued(&m, "fight_a").expect("the evidence still goes");
-    assert_eq!(fight_parts(&ev), vec![1, 3]);
+    assert_eq!(fight_parts(&ev), vec![1, 2]);
     assert_eq!(read(&path).get("followups").as_i64(), Some(MAX_FOLLOWUPS));
     uploaded(&m, "fight_a");
     at(&mut m, T + 60.0);
@@ -615,7 +631,7 @@ fn it_goes_alone_when_no_battle_data_comes() {
     assert!(queued(&m, "fight_a").is_none());
     at(&mut m, T + FIGHT_EVIDENCE_WAIT_S + 0.1);
     let upd = queued(&m, "fight_a").expect("the evidence's own update");
-    assert_eq!(fight_parts(&upd), vec![1, 3]);
+    assert_eq!(fight_parts(&upd), vec![1, 2]);
     assert!(upd.get("fightlog").truthy());
     assert!(upd.get("evidence").py_str().starts_with("logs/screens/resend_"), "the result screen goes with it");
     assert!(!upd.get("battle").truthy() && !upd.get("party").truthy());
@@ -641,7 +657,7 @@ fn it_waits_while_battle_data_is_on_its_way() {
     assert!(queued(&m, "fight_a").is_none(), "the session runs: Battle Data will bring it");
     m.auto.auto_until = 0.0; // the session ended without Battle Data
     at(&mut m, T + FIGHT_EVIDENCE_WAIT_S + 0.1 + FIGHT_EVIDENCE_RECHECK_S + 0.1);
-    assert_eq!(fight_parts(&queued(&m, "fight_a").expect("then it goes alone")), vec![1, 3]);
+    assert_eq!(fight_parts(&queued(&m, "fight_a").expect("then it goes alone")), vec![1, 2]);
 }
 
 /// Another run's window opening (or the meter closing) settles this one: the evidence goes then, on its own.
@@ -653,7 +669,7 @@ fn it_goes_when_the_window_is_settled() {
     uploaded(&m, "fight_a");
     m.env.fixed_now.set(Some(T + 8.0));
     m.settle_followup();
-    assert_eq!(fight_parts(&queued(&m, "fight_a").expect("sent as the window closes")), vec![1, 3]);
+    assert_eq!(fight_parts(&queued(&m, "fight_a").expect("sent as the window closes")), vec![1, 2]);
     assert!(m.rs.followup.is_none());
 }
 
@@ -717,13 +733,13 @@ fn a_replacing_update_carries_the_evidence() {
     m.decide_run(&path);
     uploaded(&m, "fight_a");
     at(&mut m, T + FIGHT_EVIDENCE_WAIT_S + 0.1);
-    assert_eq!(fight_parts(&queued(&m, "fight_a").unwrap()), vec![1, 3]);
+    assert_eq!(fight_parts(&queued(&m, "fight_a").unwrap()), vec![1, 2]);
     m.env.fixed_now.set(Some(T + 30.0));
     battle_data(&m, &path, 500, Some(BD_PIC));
     m.send_late_battle_data("fight_a");
     let upd = queued(&m, "fight_a").unwrap();
     assert_eq!(upd.get("battle").py_str(), BD_PIC);
-    assert_eq!(fight_parts(&upd), vec![1, 3], "the replaced copy's evidence goes with this one");
+    assert_eq!(fight_parts(&upd), vec![1, 2], "the replaced copy's evidence goes with this one");
     assert!(upd.get("fightlog").truthy());
     assert_eq!(extra(&upd).get("fightShots").json_dumps(), SHOTS);
 }
@@ -768,20 +784,23 @@ impl Out for Quiet {
 #[test]
 fn a_sim_fight_is_split_in_six_parts_of_six_seconds() {
     assert_eq!(SIM_LIMIT_S, 36.0);
-    assert_eq!(part_of(5.9, SIM_LIMIT_S), 0);
-    assert_eq!(part_of(6.0, SIM_LIMIT_S), 1);
-    assert_eq!(part_of(35.9, SIM_LIMIT_S), 5);
-    assert_eq!(part_of(58.0, SIM_LIMIT_S), 5, "a fight past 36 s: its last part");
+    assert_eq!(SIM_PARTS, 6);
+    assert_eq!(SIM_MAX_SHOTS, 4 * SIM_PARTS, "four fights' pictures in a run");
+    assert_eq!(part_of(5.9, SIM_LIMIT_S, SIM_PARTS), 0);
+    assert_eq!(part_of(6.0, SIM_LIMIT_S, SIM_PARTS), 1);
+    assert_eq!(part_of(35.9, SIM_LIMIT_S, SIM_PARTS), 5);
+    assert_eq!(part_of(58.0, SIM_LIMIT_S, SIM_PARTS), 5, "a fight past 36 s: its last part");
     static BURSTS: [(f64, i64); 6] = [(3.0, 500), (8.0, 500), (14.0, 500), (20.0, 500), (26.0, 500), (33.0, 500)];
     let mut p = ShotPicker::default();
     p.start(true);
+    p.sim = true;
     fight(&mut p, 36.0, 0.1, SIM_LIMIT_S, damage_with(&BURSTS, None));
     let got: Vec<(usize, f64)> = p.finish().iter().map(|s| (s.n, s.t)).collect();
     assert_eq!(got, vec![(1, 3.1), (2, 8.1), (3, 14.1), (4, 20.1), (5, 26.1), (6, 33.1)]);
-    // the same fight split as an Interlink one's 180 s: parts of 30 s, two pictures (an equal rise doesn't win)
+    // the same fight split as an Interlink one's 180 s: parts of 15 s, three pictures (an equal rise doesn't win)
     p.start(true);
     fight(&mut p, 36.0, 0.1, 180.0, damage_with(&BURSTS, None));
-    assert_eq!(p.finish().iter().map(|s| (s.n, s.t)).collect::<Vec<_>>(), vec![(1, 3.1), (2, 33.1)]);
+    assert_eq!(p.finish().iter().map(|s| (s.n, s.t)).collect::<Vec<_>>(), vec![(1, 3.1), (2, 20.1), (3, 33.1)]);
 }
 
 /// A meter on `data` as it is (a restart keeps the folder), live, submissions on, knowing the Sim's space.
