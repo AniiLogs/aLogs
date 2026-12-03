@@ -934,6 +934,18 @@ impl Submitter {
         }
     }
 
+    /// Whether the site counts this account's menu scores (GET /leaderboard/menu-scores); None when it couldn't be asked.
+    fn menu_scores_count(&self, acct: &Account) -> Option<bool> {
+        let url = format!("{}/leaderboard/menu-scores", acct.api_url);
+        let r = ureq::get(&url).set("authorization", &format!("Bearer {}", acct.token)).set("user-agent", &self.client_version).timeout(Duration::from_secs(10)).call();
+        match r {
+            Ok(resp) => resp.into_string().ok().and_then(|t| Value::json_loads(&t)).map(|v| v.get("menuScores").truthy()),
+            // a site without the question yet (404) counts nobody's
+            Err(ureq::Error::Status(404, _)) => Some(false),
+            Err(_) => None,
+        }
+    }
+
     /// The site's Interlink board already shows this player at this best or better (then it isn't sent).
     fn board_has(&self, acct: &Account, payload: &Value) -> bool {
         let (cycle, boss, uid) = (payload.get("cycle"), payload.get("boss").get("id"), payload.get("gameUid"));
@@ -1087,6 +1099,20 @@ impl Submitter {
                     let _ = std::fs::remove_file(&path);
                     self.drop_proof(&item);
                     continue;
+                }
+                // a menu best goes only for an account whose menu scores the site counts (the owner picks them);
+                // unknown (the site not reached): it waits for a later round
+                if kind == "interlink_best" {
+                    match self.menu_scores_count(&acct) {
+                        Some(true) => {}
+                        Some(false) => {
+                            log::info!(target: "meter", "leaderboard: {name} not sent - menu scores don't count for this account");
+                            let _ = std::fs::remove_file(&path);
+                            self.drop_proof(&item);
+                            continue;
+                        }
+                        None => continue,
+                    }
                 }
                 if kind == "interlink_best" && self.board_has(&acct, item.get("payload")) {
                     log::info!(target: "meter", "leaderboard: {name} not sent - the board already has this score for this boss and week");
