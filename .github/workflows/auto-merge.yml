@@ -5,8 +5,10 @@ name: Auto-merge
 # Only for branches in this repository (pushing one takes write access): a PR from a stranger's fork is never set to
 # merge itself. Draft PRs wait until they're marked ready. Nothing from the PR is checked out or run.
 
+# The trigger is pull_request (not pull_request_target, which GitHub blocks on public repositories by default since
+# Dec 2026): a PR from a branch in this repository gets a token with the permissions below, a fork's gets read only.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, ready_for_review]
 
 permissions:
