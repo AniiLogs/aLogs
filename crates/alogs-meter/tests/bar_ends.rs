@@ -304,3 +304,54 @@ fn an_uncentred_place_is_not_used() {
     let im = frame((623, 1317), 0.6);
     assert!(bar::bar_at(&im, std::slice::from_ref(&spot)).is_none());
 }
+
+/// A reader that gives the top part it is asked for (as the shared capture does), and what each grab asked for.
+struct Cropping {
+    frame: Image,
+    asked: Vec<Option<f64>>,
+}
+impl Frames for Cropping {
+    fn grab(&mut self, _: usize, top: Option<f64>) -> Option<Image> {
+        self.asked.push(top);
+        Some(match top {
+            Some(f) => self.frame.crop_i(0, 0, W as i64, (H as f64 * f) as i64),
+            None => self.frame.clone(),
+        })
+    }
+    fn window(&mut self) -> Option<usize> {
+        Some(1)
+    }
+}
+
+/// A fight evidence picture: the look a rise asks for grabs the whole window (at most once a second) and keeps it,
+/// whole, as the picture; the bar is read on from that look's top part as from any other look.
+#[test]
+fn a_fight_picture_look_is_the_whole_window_and_the_bar_reads_on() {
+    let mut m = meter("ends-shot");
+    let mut frames = Cropping { frame: frame(RUSH, 0.95), asked: vec![] };
+    let mut t = T0;
+    m.frame_size = (W, H);
+    m.bar = bar::find_bar(&frames.frame, false, 8);
+    m.bar_seen = t;
+    let mut f = Fight::new(&m.env, "Test Boss", 50, row(true), 1_000_000, true, false, None, None);
+    f.hit = true;
+    m.fight = Some(f);
+    m.shots.start(true);
+    m.shots.limit_s = 180.0;
+    let mut fill = 0.95;
+    for _ in 0..30 {
+        fill -= 0.01;
+        frames.frame = frame(RUSH, fill);
+        t += 0.1;
+        m.env.fixed_now.set(Some(t));
+        m.step(&mut frames, &mut Quiet);
+    }
+    let whole: Vec<usize> = frames.asked.iter().enumerate().filter(|a| a.1.is_none()).map(|a| a.0).collect();
+    assert!(!whole.is_empty() && whole.len() <= 3, "whole looks at most once a second: {:?}", frames.asked);
+    assert!(whole.windows(2).all(|w| w[1] - w[0] >= 10), "{whole:?}");
+    assert_eq!(m.shots.kept.len(), 1, "one part of the fight so far");
+    assert_eq!(m.shots.kept[0].im.size(), (W, H), "the picture is the whole window");
+    assert_eq!(m.shots.forced as usize, whole.len());
+    let f = m.fight.as_ref().unwrap();
+    assert!((f.seg_fill - fill).abs() < 0.01, "the fall was read on every look: {} vs {fill}", f.seg_fill);
+}

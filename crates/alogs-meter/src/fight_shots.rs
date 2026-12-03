@@ -1,26 +1,31 @@
-//! Fight evidence for an Interlink run the meter followed and submits: up to six pictures of the fight and the fight's
+//! Fight evidence for an Interlink run the meter followed and submits: up to twelve pictures of the fight and the fight's
 //! own log, sent to the leaderboards as an update of the run (never in its first request), for the site's staff to
 //! judge. Nothing is judged here, and there is no switch: it goes whenever the run is submitted.
 //!
-//! The pictures are the top part of the screen the meter already reads about once a second in a fight (TOP_PART):
-//! no new capture request, no second reader, no window copy. The fight's expected length (its time limit: 180 s, 240 s
-//! with Overtime) is split into six equal parts, and each part keeps one picture: the look right after the largest rise
-//! of the team's damage seen in that part so far. A rise larger than its part's best asks for the next look to be a
-//! top-part look (a band look otherwise), at most one such forced look a second. The kept pictures stay in memory as
-//! RGB (halved when the source is wider than 1920 px) and are written as JPEGs once the fight is over, off the loop.
+//! The pictures are whole-window looks of the meter's own capture: no new capture request, no second reader. The
+//! fight's expected length (its time limit: 180 s, 240 s with Overtime) is split into twelve equal parts, and each part
+//! keeps one picture: the look right after the largest rise of the team's damage seen in that part so far. A rise
+//! larger than its part's best asks for the next look to be a whole-window look (a band or top-part look otherwise),
+//! at most one such forced look a second; the meter reads that look's top part as usual (it is cropped to it). Whole,
+//! because damage numbers spawn on the boss and float up: a top-part strip cut them off at its bottom edge. The kept
+//! pictures stay in memory as RGB (halved when the source is wider than 1920 px) and are written as JPEGs once the
+//! fight is over, off the loop.
 //!
-//! A Holo-Battle Sim run gets the same for each of its boss fights, with a fight length of 36 s (six parts of 6 s: Sim
-//! fights last 6-60 s). The run collects them (sim_stages.rs keeps them with its stage record, per character, across
-//! pauses and restarts): up to SIM_MAX_SHOTS pictures in all, in fight order, and up to SIM_MAX_LOGS fight logs. They
-//! go in an update of the sim_run of their own, after its first copy (Meter::send_sim_fights).
+//! A Holo-Battle Sim run gets the same for each of its boss fights, with a fight length of 36 s split into six parts
+//! of 6 s (SIM_PARTS: Sim fights last 6-60 s, and six a fight keeps four fights' pictures within SIM_MAX_SHOTS). The
+//! run collects them (sim_stages.rs keeps them with its stage record, per character, across pauses and restarts): up
+//! to SIM_MAX_SHOTS pictures in all, in fight order, and up to SIM_MAX_LOGS fight logs. They go in an update of the
+//! sim_run of their own, after its first copy (Meter::send_sim_fights).
 
 use alogs_pil::{Image, Mode};
 use alogs_pyval::{Value, dict};
 use std::path::{Path, PathBuf};
 
-/// The fight's expected length is split into this many parts, one picture each at most.
-pub const PARTS: usize = 6;
-/// At most one forced top-part look this often.
+/// An Interlink fight's expected length is split into this many parts, one picture each at most.
+pub const PARTS: usize = 12;
+/// A Holo-Battle Sim fight's (SIM_LIMIT_S) is split into this many.
+pub const SIM_PARTS: usize = 6;
+/// At most one forced whole-window look this often.
 pub const FORCE_GAP_S: f64 = 1.0;
 /// A picture wider than this is halved.
 pub const SHOT_WIDTH: usize = 1920;
@@ -30,13 +35,13 @@ pub const FIGHT_LOG_MAX: usize = 400_000;
 /// The time limit when the meter knows none.
 pub const DEFAULT_LIMIT_S: f64 = 180.0;
 
-/// A Holo-Battle Sim fight's expected length, split into PARTS parts like an Interlink fight's time limit.
+/// A Holo-Battle Sim fight's expected length, split into SIM_PARTS parts.
 pub const SIM_LIMIT_S: f64 = 36.0;
 /// A Holo-Battle Sim run sends at most this many pictures (all its fights together) and this many fight logs.
 pub const SIM_MAX_SHOTS: usize = 24;
 pub const SIM_MAX_LOGS: usize = 6;
 
-/// One kept picture: its part (1..PARTS), its time into the fight and the picture.
+/// One kept picture: its part (1..PARTS, 1..SIM_PARTS in a Sim fight), its time into the fight and the picture.
 pub struct Shot {
     pub n: usize,
     pub t: f64,
@@ -48,32 +53,37 @@ pub struct Shot {
 pub struct ShotPicker {
     /// Collecting for this fight (an Interlink fight or a Holo-Battle Sim one, live, with submissions on).
     pub on: bool,
-    /// A Holo-Battle Sim fight: its length is SIM_LIMIT_S whatever its timer reads.
+    /// A Holo-Battle Sim fight: its length is SIM_LIMIT_S whatever its timer reads, in SIM_PARTS parts.
     pub sim: bool,
     /// The fight's expected length as known at its start (its time limit: 240 s with Overtime, else 180 s).
     pub limit_s: f64,
     /// The largest rise seen in each part so far.
     best: [i64; PARTS],
     last_damage: Option<i64>,
-    /// The part the next top-part look is a picture for.
+    /// The part the next whole-window look is a picture for.
     want: Option<usize>,
     last_forced: Option<f64>,
     /// At most one per part, in the order they were taken.
     pub kept: Vec<Shot>,
-    /// How many looks were made top-part looks for a picture.
+    /// How many looks were made whole-window looks for a picture.
     pub forced: u64,
     /// Time spent copying pictures, in ms (for the fight's log line).
     pub copy_ms: f64,
 }
 
-/// Which part of the fight `elapsed` falls in (0-based), for a fight `limit_s` long.
-pub fn part_of(elapsed: f64, limit_s: f64) -> usize {
+/// Which of `parts` parts of the fight `elapsed` falls in (0-based), for a fight `limit_s` long.
+pub fn part_of(elapsed: f64, limit_s: f64, parts: usize) -> usize {
     let limit = if limit_s > 0.0 { limit_s } else { DEFAULT_LIMIT_S };
-    ((elapsed.max(0.0) / (limit / PARTS as f64)).floor() as usize).min(PARTS - 1)
+    ((elapsed.max(0.0) / (limit / parts as f64)).floor() as usize).min(parts - 1)
 }
 
-/// The top `rows` of a look as RGB, halved when wider than SHOT_WIDTH (a 4K top part becomes 1920 wide, 1440p's
-/// 1280; 1080p's stays as it is). The halving is a 2x2 average.
+/// A whole look as RGB, halved when wider than SHOT_WIDTH (4K becomes 1920x1080, 1440p 1280x720; 1080p stays as it
+/// is). The halving is a 2x2 average.
+pub fn shot_copy(im: &Image) -> Image {
+    top_copy(im, im.height)
+}
+
+/// The top `rows` of a look as RGB, halved like shot_copy.
 pub fn top_copy(im: &Image, rows: usize) -> Image {
     let rgb;
     let im = if im.mode == Mode::Rgb {
@@ -108,32 +118,37 @@ impl ShotPicker {
         *self = ShotPicker { on, ..Default::default() };
     }
 
-    /// Should this look (a band look otherwise) be a top-part look for a picture?
+    /// The parts this fight is split into.
+    pub fn parts(&self) -> usize {
+        if self.sim { SIM_PARTS } else { PARTS }
+    }
+
+    /// Should this look (a band or top-part look otherwise) be a whole-window look for a picture?
     pub fn force_due(&self, now: f64) -> bool {
         self.on && self.want.is_some() && self.last_forced.is_none_or(|t| now - t >= FORCE_GAP_S)
     }
 
-    /// This look was made a top-part look for a picture.
+    /// This look was made a whole-window look for a picture.
     pub fn forced_at(&mut self, now: f64) {
         self.last_forced = Some(now);
         self.forced += 1;
     }
 
-    /// Is a picture wanted from the next look that holds the top part?
+    /// Is a picture wanted from the next whole-window look?
     pub fn wants(&self) -> Option<usize> {
         if self.on { self.want } else { None }
     }
 
-    /// A look that holds the top part (`rows` of it), `t` seconds into the fight: kept when a picture is wanted, in
-    /// place of its part's earlier one.
-    pub fn look(&mut self, im: &Image, rows: usize, t: f64) -> bool {
+    /// A whole-window look, `t` seconds into the fight: kept when a picture is wanted, in place of its part's earlier
+    /// one.
+    pub fn look(&mut self, im: &Image, t: f64) -> bool {
         let Some(part) = self.wants() else { return false };
-        if rows == 0 || im.width == 0 {
+        if im.height == 0 || im.width == 0 {
             return false;
         }
         self.want = None;
         let t0 = std::time::Instant::now();
-        let shot = Shot { n: part + 1, t: alogs_pil::resample::round_digits(t, 1), im: top_copy(im, rows) };
+        let shot = Shot { n: part + 1, t: alogs_pil::resample::round_digits(t, 1), im: shot_copy(im) };
         self.copy_ms += t0.elapsed().as_secs_f64() * 1000.0;
         self.kept.retain(|s| s.n != shot.n);
         self.kept.push(shot);
@@ -141,7 +156,7 @@ impl ShotPicker {
     }
 
     /// The team's damage after a look, `elapsed` seconds into a fight `limit_s` long: a rise larger than its part's
-    /// best asks for a picture from the next top-part look. `counts`: false on a look whose damage jumped for another
+    /// best asks for a picture from the next whole-window look. `counts`: false on a look whose damage jumped for another
     /// reason (a two-boss fight's hand-over), which only moves the baseline.
     pub fn damage(&mut self, damage: i64, elapsed: f64, limit_s: f64, counts: bool) {
         if !self.on {
@@ -152,7 +167,7 @@ impl ShotPicker {
         if !counts || rise <= 0 {
             return;
         }
-        let part = part_of(elapsed, limit_s);
+        let part = part_of(elapsed, limit_s, self.parts());
         if rise > self.best[part] {
             self.best[part] = rise;
             self.want = Some(part);

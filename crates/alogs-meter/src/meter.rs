@@ -816,13 +816,13 @@ impl Meter {
         let shots = self.shots.finish();
         if self.shots.sim {
             // a Holo-Battle Sim fight's: they join its entry in the run's stage record (stages_fight), written then
-            log::info!(target: "meter", "fight evidence (Holo-Battle Sim): {} pictures picked ({forced} looks made top-part looks for them, copies {ms:.1} ms in all), {} log rows",
+            log::info!(target: "meter", "fight evidence (Holo-Battle Sim): {} pictures picked ({forced} looks made whole-window looks for them, copies {ms:.1} ms in all), {} log rows",
                 shots.len(), f.rows);
             self.stages.shots_waiting = Some((f.csv_name.clone(), shots, f.rows));
             return;
         }
         let ev = crate::fight_shots::evidence_of(&f.csv_name, &shots, f.rows);
-        log::info!(target: "meter", "fight evidence: {} pictures kept ({forced} looks made top-part looks for them, copies {ms:.1} ms in all), {} log rows",
+        log::info!(target: "meter", "fight evidence: {} pictures kept ({forced} looks made whole-window looks for them, copies {ms:.1} ms in all), {} log rows",
             shots.len(), f.rows);
         self.fight_evidence = Some(ev);
         let (data, name) = (self.env.data.clone(), f.csv_name.clone());
@@ -1164,17 +1164,17 @@ impl Meter {
             && !self.fight_end.watching())
         .then_some(TOP_PART);
         self.band_frame = false;
-        if partial.is_some() && !self.text_due(now) && self.frame_size.1 != 0 {
+        // a fight evidence picture is wanted: this look is a whole-window one (once a second at most), read below as
+        // the top-part look it would have been (fight_shots.rs)
+        let shot_look = partial.is_some() && self.frame_size.1 != 0 && self.shots.force_due(now);
+        if shot_look {
+            self.shots.forced_at(now);
+        } else if partial.is_some() && !self.text_due(now) && self.frame_size.1 != 0 {
             let b = self.bar.as_ref().unwrap();
             let band = (b.yc as f64 + 0.06 * b.span + 4.0) / self.frame_size.1 as f64;
             if band < TOP_PART {
-                if self.shots.force_due(now) {
-                    // a fight evidence picture is wanted: this look is a top-part one (once a second at most)
-                    self.shots.forced_at(now);
-                } else {
-                    partial = Some(band);
-                    self.band_frame = true;
-                }
+                partial = Some(band);
+                self.band_frame = true;
             }
         }
         self.hwnd = frames.window();
@@ -1213,7 +1213,7 @@ impl Meter {
                 canvas.paste(&top, 0, 0);
                 canvas
             }),
-            _ => frames.grab(hwnd, partial),
+            _ => frames.grab(hwnd, if shot_look { None } else { partial }),
         };
         let Some(mut im) = grabbed else {
             self.status(out, "can't see the game window".into());
@@ -1224,6 +1224,13 @@ impl Meter {
         }
         if !self.args.replay && frames.screen_copy() {
             self.mask_own(frames, &mut im); // our overlays can be in a picture of the screen
+        }
+        // the whole window kept for the fight evidence picture; the rest of this look reads its top part only
+        let mut shot_whole = None;
+        if shot_look {
+            let rows = im.height.min((im.height as f64 * TOP_PART) as usize);
+            let top = im.crop_i(0, 0, im.width as i64, rows as i64);
+            shot_whole = Some(std::mem::replace(&mut im, top));
         }
         self.frames += 1;
         if let Some(f) = &mut self.fight
@@ -1518,11 +1525,14 @@ impl Meter {
                 self.boss_handed_over(out, &format!("its bar came back at x{}", seg.map_or("None".into(), |s| s.to_string())));
             }
             if self.shots.on {
-                // a look holding the top part (a whole frame is cropped to it) is the picture a rise asked for; then
-                // this look's own rise is weighed (fight_shots.rs)
-                if !self.band_frame && self.shots.wants().is_some() {
-                    let rows = ((self.frame_size.1 as f64 * TOP_PART) as usize).min(im.height);
-                    self.shots.look(&im, rows, elapsed);
+                // a whole-window look (one made for it, or a whole frame) is the picture a rise asked for; then this
+                // look's own rise is weighed (fight_shots.rs)
+                if self.shots.wants().is_some() {
+                    if let Some(whole) = shot_whole.take() {
+                        self.shots.look(&whole, elapsed);
+                    } else if self.frame_full {
+                        self.shots.look(&im, elapsed);
+                    }
                 }
                 // the fight's expected length: its time limit as read off its timer, else as known at its start
                 // (240 s with Overtime picked, else 180 s); a Holo-Battle Sim fight's is 36 s whatever its timer says
