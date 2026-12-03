@@ -5,6 +5,12 @@ window.PATCH_NOTES = [
   "intro": "",
   "sections": [
    {
+    "heading": "Improved",
+    "items": [
+     "**Only runs go to the Interlink leaderboards:** your best from the game's menu stays in your own score log, and is sent only when the site counts menu scores for your account."
+    ]
+   },
+   {
     "heading": "Fixed",
     "items": [
      "**The leader's Special Offering is read even while the characters behind the Party screen move,** and read again after the seats change."
