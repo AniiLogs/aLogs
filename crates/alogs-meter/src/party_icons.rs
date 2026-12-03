@@ -210,7 +210,7 @@ impl Meter {
         if best.0 >= 0.4 { (best.1, best.2) } else { (0.0, 0.0) }
     }
 
-    fn portrait_read(&mut self, im: &Image, window: BoxF, square: (f64, f64, f64), fade: &str, memo: (usize, String)) -> Option<Match> {
+    pub(crate) fn portrait_read(&mut self, im: &Image, window: BoxF, square: (f64, f64, f64), fade: &str, memo: (usize, String)) -> Option<Match> {
         let th = thumb(im, window);
         if let Some(last) = self.icon.tile_memo.get(&memo)
             && last.0 == ibox(window)

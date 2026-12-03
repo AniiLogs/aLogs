@@ -28,6 +28,7 @@ need new wiring there:
 | DPS window, HP labels, end-screen notes, "You're being attacked" | DPS meter | `crates/alogs-meter/src/overlay.rs` |
 | Deciding and sending runs, proof automation, character link, online status | Leaderboards | `crates/alogs-meter/src/leaderboards.rs`, `submit.rs` |
 | A Holo-Battle Sim run's levels (`extra.stages`, below) | core (the leaderboards send it with the win) | `crates/alogs-meter/src/sim_stages.rs` |
+| A Holo-Battle Sim run's Training Details (`extra.setup.prep`, below) | core (the leaderboards send it with the win) | `crates/alogs-meter/src/sim_details.rs` |
 | The Lost Sanctum layout, nests, key rooms | Sanctum Helper | its own program, ported to Rust in `crates/alogs-sanctum` (its map art from the `SanctumHelper/` checkout) |
 
 ## A Holo-Battle Sim run's levels (`extra.stages`)
@@ -60,6 +61,28 @@ stages: {
   new record. A record whose last visit is over 14 days old is dropped when loaded, and it is cleared once its win is
   sent.
 - Whether area starts are levels or levels + 1 isn't settled: they are sent as they came.
+
+## A Holo-Battle Sim run's Training Details (`extra.setup.prep`)
+
+The Training Details screen (the last one before "Start Training") is read while it is up: the trial, its level, the
+Training Style and the five slots. The last read is sent with the next win as `extra.setup.prep`, then dropped (a read
+over 2 hours old is no run's). No key when the screen wasn't read.
+
+```
+prep: {
+  trial: "Earth Training" | null,
+  level: 73 | null,
+  difficulty: "Trial" | null,   // from the level: Easy 50, Normal 55, Hard 60, Challenge 65 (63 in Season 1), Trial 73
+  style: "Energy" | null,
+  party: [{slot: 1-5, name: "Irisalis" | null, cp: 4234 | null, swap?: true}],  // always five; names from the head art
+  mismatch?: ["trial", "difficulty"]   // what disagreed with the Victory screen (the run keeps the Victory's)
+}
+```
+
+- `swap: true` marks the one Aniimo of the five that isn't in the Victory screen's `setup.team`, only when all five
+  are named and exactly one is missing from the team.
+- When the Victory screen's art gave no `setup.style`, the prep's style (and its `core`) stands in, unless there is a
+  `mismatch`.
 
 ## The game's build (`extra.game`)
 

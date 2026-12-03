@@ -11,7 +11,7 @@ use crate::screens::SCREEN_BOXES;
 /// After a match's end screen: whole frames, and pictures of what comes next, to see the rank screen.
 pub const EGG_AFTER_S: f64 = 45.0;
 /// The screens read only from the game window alone when the picture is a copy of the screen.
-pub const GAME_ONLY_SCREENS: [&str; 10] = ["result", "Holo-Battle Sim result", "challenge", "battle prep", "Egg Heist rank", "profile", "party", "Egg Heist", "menu", "Battle Data"];
+pub const GAME_ONLY_SCREENS: [&str; 11] = ["result", "Holo-Battle Sim result", "Training Details", "challenge", "battle prep", "Egg Heist rank", "profile", "party", "Egg Heist", "menu", "Battle Data"];
 pub const GAME_ONLY_HOLD_S: f64 = 3.0;
 pub const GAME_ONLY_WAIT_S: f64 = 1.5;
 /// How long after a screen is spotted in a copy of the screen the game window's pictures can still say it's gone.
