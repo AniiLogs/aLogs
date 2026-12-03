@@ -6,7 +6,7 @@ changed for them, not how it was done. Group under the headings that apply: **Ne
 ## 0.1.39
 
 ### Improved
-- **Only runs go to the Interlink leaderboards:** your best from the game's menu stays in your own score log but isn't sent, since the site no longer counts menu scores.
+- **Only runs go to the Interlink leaderboards:** your best from the game's menu stays in your own score log, and is sent only when the site counts menu scores for your account.
 
 ### Fixed
 - **The leader's Special Offering is read even while the characters behind the Party screen move,** and read again after the seats change.

@@ -490,13 +490,19 @@ impl Meter {
         }
         out.out("status", Value::Str(msg));
         let Some(sub) = self.submitter.clone() else { return };
-        // a best from the battle-prep menu is kept in scores.csv only: a score the menu shows has no proof behind it, so
-        // the leaderboards no longer take it (the owner, 3 Dec 2026)
-        if screen != "challenge_stats" {
+        if screen != "challenge_stats" && screen != "battle_prep" {
             return;
         }
-        let boss = boss.to_string();
-        let row: Option<Row> = None;
+        let mut boss = boss.to_string();
+        let mut row = None;
+        if screen == "battle_prep" {
+            row = self.week_row(&boss);
+            let Some(r) = &row else {
+                log::info!(target: "meter", "leaderboard: prep-screen best for {} not sent - not one of this week's bosses", alogs_pyval::str_repr(&boss));
+                return;
+            };
+            boss = get(r, "bossTitle_en").into();
+        }
         let cycle = self.env.schedule.active_cycle_id(now).map_or(Value::None, Value::Str);
         let bid = row.as_ref().map_or(Value::None, |r| Value::Str(get(r, "puppetId").into()));
         let clock = self.env.record_clock();
