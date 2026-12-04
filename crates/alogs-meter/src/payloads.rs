@@ -731,6 +731,10 @@ pub fn run_payload(summary: &Value, uid: &Value, sched: &Schedule, clock: &dyn C
     if let b @ Value::Int(_) = meter.get("breaks") {
         extra.insert("breaks".into(), b.clone());
     }
+    // how often the player used their support Aniimo's Core skills and their own Ultimate (skill_uses.rs)
+    if meter.get("skill_uses").truthy() {
+        extra.insert("skillUses".into(), meter.get("skill_uses").clone());
+    }
     extend(&mut extra, game_of(summary));
     extend(&mut extra, fight_evidence_of(summary));
     out.insert("extra".into(), Value::Dict(extra));

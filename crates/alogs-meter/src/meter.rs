@@ -783,6 +783,7 @@ impl Meter {
             f.bar_geom = Some((b.span, b.yc as f64));
         }
         f.low_confirm = LOW_CONFIRM_S;
+        f.uses.on = bossrush && !self.args.replay;
         self.replay_early(&mut f);
         let msg = format!("fight started: {} Lv {level}, max HP {}{}", f.title, thousands(hp), if bossrush { " (Interlink)" } else { "" });
         log::info!(target: "meter", "fight details: puppetId {}, {how}, bossrush space {}{}{}", get(&row, "puppetId"),
@@ -804,6 +805,15 @@ impl Meter {
             self.overtime_limit(now).map_or(if self.args.duration > 0.0 { self.args.duration } else { crate::fight_shots::DEFAULT_LIMIT_S }, |l| l as f64)
         };
         self.status(out, msg);
+    }
+
+    /// The player's three support Aniimo and their lead, as the Party screen showed them (skill_uses.rs's order).
+    fn own_aniimo(&self) -> [Option<String>; 4] {
+        let Some(p) = &self.party else { return Default::default() };
+        let team = p.get("team").as_list().cloned().unwrap_or_default();
+        let lead = p.get("members").as_list().and_then(|l| l.iter().find(|m| m.get("self").truthy()).map(|m| m.get("aniimo").clone()));
+        let text = |v: Option<&Value>| v.and_then(Value::as_str).map(str::to_string);
+        [text(team.first()), text(team.get(1)), text(team.get(2)), text(lead.as_ref())]
     }
 
     /// The fight is over: its kept pictures are written (JPEG) and its log compressed, off the meter's loop; what its
@@ -1004,6 +1014,13 @@ impl Meter {
             }
             self.status(out, msg);
             f.ended = Some(now);
+            if f.uses.looks > 0 {
+                f.skill_uses = f.uses.summary(self.icons.as_ref(), &self.own_aniimo());
+                let used = f.skill_uses.get("skills").as_list().map_or(String::new(), |l| {
+                    l.iter().map(|s| format!("{} {}x", s.get("name").as_str().unwrap_or("?"), s.get("uses").as_i64().unwrap_or(0))).collect::<Vec<_>>().join(", ")
+                });
+                log::info!(target: "meter", "skills used: {used} ({} looks, {:.2} ms each)", f.uses.looks, f.uses.ms / f.uses.looks as f64);
+            }
             f.close(&self.env);
             self.fight_evidence_done(&f);
             if why != "meter closed" {
@@ -1167,8 +1184,13 @@ impl Meter {
         // a fight evidence picture is wanted: this look is a whole-window one (once a second at most), read below as
         // the top-part look it would have been (fight_shots.rs)
         let shot_look = partial.is_some() && self.frame_size.1 != 0 && self.shots.force_due(now);
+        // an Interlink fight's support skills: once a second, the top part with their small circles (skill_uses.rs)
+        let uses_due = partial.is_some() && self.frame_size.1 != 0 && self.fight.as_ref().is_some_and(|f| f.uses.due(now));
+        let uses_look = uses_due && !shot_look;
         if shot_look {
             self.shots.forced_at(now);
+        } else if uses_look {
+            // (its top part is read like any top-part look)
         } else if partial.is_some() && !self.text_due(now) && self.frame_size.1 != 0 {
             let b = self.bar.as_ref().unwrap();
             let band = (b.yc as f64 + 0.06 * b.span + 4.0) / self.frame_size.1 as f64;
@@ -1213,6 +1235,10 @@ impl Meter {
                 canvas.paste(&top, 0, 0);
                 canvas
             }),
+            _ if uses_look => {
+                let boxes = crate::skill_uses::SkillUses::parts(self.frame_size, TOP_PART);
+                frames.grab_parts(hwnd, &boxes).or_else(|| frames.grab(hwnd, partial))
+            }
             _ => frames.grab(hwnd, if shot_look { None } else { partial }),
         };
         let Some(mut im) = grabbed else {
@@ -1227,6 +1253,14 @@ impl Meter {
         }
         // the whole window kept for the fight evidence picture; the rest of this look reads its top part only
         let mut shot_whole = None;
+        let all = im.height == self.frame_size.1; // (a parts look is frame-sized too)
+        if uses_due && let Some(f) = &mut self.fight {
+            f.uses.look(&im, all, now, &self.env.data, self.icons.as_ref());
+        }
+        if uses_look && all {
+            let rows = im.height.min((im.height as f64 * TOP_PART) as usize);
+            im = im.crop_i(0, 0, im.width as i64, rows as i64);
+        }
         if shot_look {
             let rows = im.height.min((im.height as f64 * TOP_PART) as usize);
             let top = im.crop_i(0, 0, im.width as i64, rows as i64);

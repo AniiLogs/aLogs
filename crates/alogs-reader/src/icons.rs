@@ -11,10 +11,11 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::Path;
 
-pub const CACHE_VERSION: i64 = 11;
+pub const CACHE_VERSION: i64 = 12;
 pub const HEAD_SIZE: usize = 96;
 pub const BUFF_SIZE: usize = 64;
 pub const SIM_SIZE: usize = 96;
+pub const SKILL_SIZE: usize = 64;
 
 type BoxF = (f64, f64, f64, f64);
 
@@ -103,6 +104,16 @@ fn desc_keys(mut v: Vec<(f64, String)>) -> Vec<(f64, String)> {
     v
 }
 
+/// An Aniimo's Core skill or Ultimate, as the game's tables name it.
+pub struct Skill {
+    pub aniimo: String,
+    /// "core" or "ultimate"
+    pub kind: String,
+    pub id: String,
+    pub name: String,
+    pub icon: String,
+}
+
 pub struct Icons {
     pub build: J,
     pub heads: IndexMap<String, (String, Image)>,
@@ -113,6 +124,8 @@ pub struct Icons {
     pub sim_gizmos: J,
     /// Interlink week -> the Special Offering ids a player can pick that week (the game's own pick list).
     pub offer_pools: HashMap<String, Vec<String>>,
+    pub skills: Vec<Skill>,
+    skill_art: IndexMap<String, Image>,
     sim_art: IndexMap<(String, String), Image>,
     fades: HashMap<String, Image>,
     sized: RefCell<HashMap<(String, usize), Image>>,
@@ -120,6 +133,7 @@ pub struct Icons {
     cuts: RefCell<HashMap<(String, usize, (i64, i64, i64, i64), String), Option<(Image, Option<Image>, Image)>>>,
     card_sized: RefCell<HashMap<(String, usize, usize), Image>>,
     digits: RefCell<Option<IndexMap<char, Vec<Image>>>>,
+    skill_sized: RefCell<HashMap<(String, usize), Vec<f32>>>,
 }
 
 /// What shows in one card's window, made small, and where the whole art lies over it at that size.
@@ -199,6 +213,16 @@ impl Icons {
                 buff_art.insert(icon.clone(), alpha(&png(cache_dir.join("buffs").join(format!("{icon}.png")))?));
             }
         }
+        let mut skills = Vec::new();
+        let mut skill_art = IndexMap::new();
+        for s in meta.get("skills").and_then(J::as_array).into_iter().flatten() {
+            let g = |k: &str| s[k].as_str().unwrap_or("").to_string();
+            let icon = g("icon");
+            if !skill_art.contains_key(&icon) {
+                skill_art.insert(icon.clone(), png(cache_dir.join("skills").join(format!("{icon}.png")))?);
+            }
+            skills.push(Skill { aniimo: g("aniimo"), kind: g("kind"), id: g("id"), name: g("name"), icon });
+        }
         let sim = meta.get("sim").cloned().unwrap_or(J::Object(Default::default()));
         let mut sim_art = IndexMap::new();
         if let Some(s) = sim.as_object() {
@@ -224,6 +248,8 @@ impl Icons {
             buff_art,
             sim_gizmos: meta.get("sim_gizmos").cloned().unwrap_or(J::Object(Default::default())),
             offer_pools: meta.get("offer_pools").and_then(J::as_object).map(|m| m.iter().map(|(k, v)| (k.clone(), v.as_array().map(|a| a.iter().map(|x| x.as_i64().map_or_else(|| x.as_str().unwrap_or("").to_string(), |i| i.to_string())).collect()).unwrap_or_default())).collect()).unwrap_or_default(),
+            skills,
+            skill_art,
             sim,
             sim_art,
             fades,
@@ -231,6 +257,7 @@ impl Icons {
             faded: RefCell::new(HashMap::new()),
             cuts: RefCell::new(HashMap::new()),
             card_sized: RefCell::new(HashMap::new()),
+            skill_sized: RefCell::new(HashMap::new()),
             digits: RefCell::new(None),
         })
     }
@@ -626,6 +653,61 @@ impl Icons {
         let Some(pool) = cycle.and_then(|c| self.offer_pools.get(c)) else { return Some(ids) };
         let on: Vec<String> = ids.iter().filter(|k| pool.contains(k)).cloned().collect();
         (!on.is_empty()).then_some(on)
+    }
+
+    /// Which Aniimo's Core skill (or Ultimate) a ready skill's circle shows, centred at (x, y) with radius `r` (pixels):
+    /// (its place in `skills`, how well its icon fits, how far ahead of the next). A skill on cooldown or that can't be
+    /// used fits none of them.
+    pub fn skill(&self, im: &Image, (x, y, r): (f64, f64, f64), kind: &str) -> Option<(usize, f64, f64)> {
+        const N: usize = 44;
+        let inside = |i: usize| {
+            let (a, b) = ((i % N) as f64 - 21.5, (i / N) as f64 - 21.5);
+            a * a + b * b < (0.8 * 22.0) * (0.8 * 22.0)
+        };
+        // the pixels inside the circle, each channel about its mean, the whole at length 1
+        let norm = |im: &Image| {
+            let mut v: Vec<f32> = im.data.chunks_exact(3).enumerate().filter(|(i, _)| inside(*i)).flat_map(|(_, p)| [p[0], p[1], p[2]]).map(f32::from).collect();
+            for c in 0..3 {
+                let m = v.iter().skip(c).step_by(3).sum::<f32>() / (v.len() / 3) as f32;
+                v.iter_mut().skip(c).step_by(3).for_each(|x| *x -= m);
+            }
+            let len = v.iter().map(|x| x * x).sum::<f32>().sqrt().max(1e-6);
+            v.iter_mut().for_each(|x| *x /= len);
+            v
+        };
+        let side = if kind == "core" { 40 } else { 35 };
+        let mut sized = self.skill_sized.borrow_mut();
+        // the look, shifted by up to one of its 44 pixels
+        let px = 2.0 * r / N as f64;
+        let looks: Vec<Vec<f32>> = (-1..=1)
+            .flat_map(|dy| (-1..=1).map(move |dx| (f64::from(dx) * px, f64::from(dy) * px)))
+            .map(|(dx, dy)| norm(&crop_int(im, (x - r + dx, y - r + dy, x + r + dx, y + r + dy)).convert(Mode::Rgb).resize(N, N, Some(Filter::Bilinear))))
+            .collect();
+        let mut best: Vec<(f64, usize)> = Vec::new();
+        let mut seen: Vec<&str> = Vec::new();
+        for (i, s) in self.skills.iter().enumerate().filter(|(_, s)| s.kind == kind) {
+            if seen.contains(&s.icon.as_str()) {
+                continue;
+            }
+            seen.push(&s.icon);
+            let t = sized.entry((s.icon.clone(), side)).or_insert_with(|| {
+                let art = self.skill_art[&s.icon].resize(side, side, Some(Filter::Bilinear));
+                let mut on = Image::new(Mode::Rgb, N, N, &[0, 0, 0]);
+                let at = (N - side) / 2;
+                for (k, p) in art.data.chunks_exact(4).enumerate() {
+                    let o = 3 * ((k / side + at) * N + k % side + at);
+                    for c in 0..3 {
+                        on.data[o + c] = (u16::from(p[c]) * u16::from(p[3]) / 255) as u8;
+                    }
+                }
+                norm(&on)
+            });
+            let fit = looks.iter().map(|l| l.iter().zip(t.iter()).map(|(a, b)| a * b).sum::<f32>()).fold(f32::MIN, f32::max);
+            best.push((f64::from(fit), i));
+        }
+        best.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let (s, i) = *best.first()?;
+        Some((i, s, s - best.get(1).map_or(-1.0, |b| b.0)))
     }
 
     /// A lone white digit in `box` (a Season Buff's "Lv. N"): (digit, distance, margin) or None.

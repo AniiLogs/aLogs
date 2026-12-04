@@ -334,6 +334,9 @@ impl Meter {
                 ] {
                     meter.insert(k.into(), v);
                 }
+                if f.skill_uses.truthy() {
+                    meter.insert("skill_uses".into(), f.skill_uses.clone());
+                }
                 if let Some(b) = &run.bosses {
                     meter.insert("bosses".into(), Value::List(b.clone()));
                 }

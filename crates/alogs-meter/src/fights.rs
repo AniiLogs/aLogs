@@ -490,6 +490,10 @@ pub struct Fight {
     pub low_confirm: f64,
     pub rise_at: Option<f64>,
     pub away: f64,
+    /// An Interlink fight's support skills (skill_uses.rs).
+    pub uses: crate::skill_uses::SkillUses,
+    /// What they came to, once the fight is over.
+    pub skill_uses: alogs_pyval::Value,
     pub seg: Option<i64>,
     pub seg_fill: f64,
     pub seg_guess: bool,
@@ -600,6 +604,8 @@ impl Fight {
             low_confirm: CONFIRM_GAP,
             rise_at: None,
             away: 0.0,
+            uses: Default::default(),
+            skill_uses: alogs_pyval::Value::None,
             seg: None,
             seg_fill: 1.0,
             seg_guess: false,

@@ -21,6 +21,7 @@ pub mod party;
 pub mod party_icons;
 pub mod payloads;
 pub mod results;
+pub mod skill_uses;
 pub mod submit;
 pub mod results_parse;
 pub mod screens;
