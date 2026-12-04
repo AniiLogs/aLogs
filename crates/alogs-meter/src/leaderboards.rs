@@ -446,7 +446,7 @@ impl Meter {
                     extra.insert("fightLogs".into(), logs);
                     d.insert("extra".into(), Value::Dict(extra));
                 }
-                let fight: Vec<(i64, String)> = ev.shots.iter().enumerate().map(|(i, s)| (i as i64 + 1, s.2.clone())).collect();
+                let fight: Vec<(i64, String)> = ev.pictures().enumerate().map(|(i, f)| (i as i64 + 1, f)).collect();
                 let fightlogs: Vec<(i64, String)> = ev.logs.iter().enumerate().map(|(i, l)| (i as i64 + 1, l.1.clone())).collect();
                 sub.enqueue_sim_fights(&q, copy, &fight, &fightlogs)
             }
@@ -454,8 +454,8 @@ impl Meter {
         };
         match queued {
             Some(q) => {
-                log::info!(target: "meter", "leaderboard: the Sim run's fights' evidence ({} pictures, {} logs, from {} fights) goes in a request of its own after the run, holding nothing",
-                    ev.shots.len(), ev.logs.len(), ev.shots.iter().map(|s| s.0).chain(ev.logs.iter().map(|l| l.0)).collect::<std::collections::BTreeSet<_>>().len());
+                log::info!(target: "meter", "leaderboard: the Sim run's fights' evidence ({} pictures, {} of levels without a boss, {} logs, from {} fights) goes in a request of its own after the run, holding nothing",
+                    ev.shots.len(), ev.levels.len(), ev.logs.len(), ev.shots.iter().map(|s| s.0).chain(ev.logs.iter().map(|l| l.0)).collect::<std::collections::BTreeSet<_>>().len());
                 // (its reply gets no notice: the run's own copy has it)
                 self.quiet_sends.push_back(q.json_dumps());
                 while self.quiet_sends.len() > NOTICED_RUNS {

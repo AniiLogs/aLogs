@@ -460,3 +460,59 @@ fn a_stray_read_still_needs_its_second_look() {
     read(&mut m, 503.0, "13/16");
     assert_eq!(levels(&m).len(), 6, "the area start's witness is spent");
 }
+
+fn submitting(m: &mut Meter, data: &std::path::Path) {
+    std::fs::create_dir_all(data.join("logs")).unwrap();
+    let s = alogs_meter::submit::Submitter::new(data.to_path_buf());
+    *s.config.lock().unwrap() = Some(alogs_meter::submit::Account { api_url: "http://127.0.0.1:9".into(), token: "alb_x".into(), screenshots: true,
+                                                                    link_character: true, submit: true });
+    m.submitter = Some(s);
+}
+
+/// Waits for a picture to be written off the loop.
+fn written(p: &std::path::Path) -> bool {
+    (0..200).any(|_| p.is_file() || { std::thread::sleep(std::time::Duration::from_millis(10)); false })
+}
+
+#[test]
+fn a_level_without_a_boss_keeps_one_picture_for_the_run() {
+    let data = dir("stages-picture");
+    let mut m = meter(&data, 0.0, Some("1"));
+    let im = Image::new(alogs_pil::Mode::Rgb, 1920, 1080, &[40, 40, 40]);
+    enter(&mut m, SIM, Some(0.0));
+    level(&mut m, 2.0, 1, 4);
+    m.stages_picture(&im, T0 + 4.0, true, false);
+    assert!(m.stages.rec.as_ref().unwrap().ev_files().is_empty(), "submissions off: none");
+    submitting(&mut m, &data);
+    let pic = |m: &Meter| m.stages.rec.as_ref().unwrap().visits[0].levels.last().unwrap().pic.clone();
+    m.stages_picture(&im, T0 + 4.0, false, true);
+    assert_eq!(pic(&m), None, "the game behind another window: none");
+    // one at once, one 10 s into the level in its place, then no more
+    m.stages_picture(&im, T0 + 4.0, true, false);
+    m.stages_picture(&im, T0 + 9.0, true, false);
+    assert_eq!(pic(&m).unwrap().0, 2.0);
+    m.stages_picture(&im, T0 + 13.0, true, false);
+    m.stages_picture(&im, T0 + 30.0, true, false);
+    assert_eq!(pic(&m).unwrap().0, 11.0);
+    // level 2 has a boss fight with pictures: its own picture isn't sent; level 3, a short one, keeps its first
+    level(&mut m, 40.0, 2, 4);
+    m.stages_picture(&im, T0 + 42.0, true, false);
+    std::fs::write(data.join("boss.jpg"), b"x").unwrap();
+    let ev = alogs_meter::fight_shots::SimFightEv { shots: vec![(1.0, "boss.jpg".into())], log: None };
+    m.stages.fight(SimFight { t: T0 + 80.5, s: 30.0, damage: 9, id: "p".into(), defeated: true, breaks: 0, ev: Some(ev) });
+    level(&mut m, 80.0, 3, 4);
+    m.stages_picture(&im, T0 + 82.0, true, false);
+    let files: Vec<_> = m.stages.rec.as_ref().unwrap().visits[0].levels.iter().map(|l| data.join(&l.pic.as_ref().unwrap().1)).collect();
+    assert!(files.iter().all(|f| written(f)));
+    // never in what the run sends of its levels; kept on disk across a restart
+    assert!(!m.stages.rec.as_ref().unwrap().to_json().to_string().contains("pic"));
+    assert_eq!(kept(&data)["1"]["visits"][0]["levels"][0]["pic"]["t"], 11.0);
+    let mut m = meter(&data, 90.0, Some("1"));
+    enter(&mut m, SIM, Some(0.0));
+    let (_, ev) = m.stages_take_evidence();
+    assert_eq!(ev.levels.iter().map(|l| (l.0, l.1)).collect::<Vec<_>>(), vec![(1, 11.0), (3, 2.0)]);
+    assert_eq!(ev.extra().0.json_dumps(), r#"[{"n": 1, "t": 1.0, "fight": 1}, {"n": 2, "t": 11.0, "level": 1}, {"n": 3, "t": 2.0, "level": 3}]"#);
+    assert_eq!(ev.files().len(), 3);
+    assert!(!files[1].is_file(), "the boss level's own picture goes with the record");
+    assert!(files[0].is_file() && files[2].is_file());
+}

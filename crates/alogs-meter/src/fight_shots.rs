@@ -15,7 +15,8 @@
 //! of 6 s (SIM_PARTS: Sim fights last 6-60 s, and six a fight keeps four fights' pictures within SIM_MAX_SHOTS). The
 //! run collects them (sim_stages.rs keeps them with its stage record, per character, across pauses and restarts): up
 //! to SIM_MAX_SHOTS pictures in all, in fight order, and up to SIM_MAX_LOGS fight logs. They go in an update of the
-//! sim_run of their own, after its first copy (Meter::send_sim_fights).
+//! sim_run of their own, after its first copy (Meter::send_sim_fights). Each level without a boss fight adds one picture
+//! of its own (Meter::stages_picture), at most SIM_MAX_LEVEL_SHOTS.
 
 use alogs_pil::{Image, Mode};
 use alogs_pyval::{Value, dict};
@@ -40,6 +41,8 @@ pub const SIM_LIMIT_S: f64 = 36.0;
 /// A Holo-Battle Sim run sends at most this many pictures (all its fights together) and this many fight logs.
 pub const SIM_MAX_SHOTS: usize = 24;
 pub const SIM_MAX_LOGS: usize = 6;
+/// And at most this many pictures of levels without a boss fight, one a level.
+pub const SIM_MAX_LEVEL_SHOTS: usize = 16;
 
 /// One kept picture: its part (1..PARTS, 1..SIM_PARTS in a Sim fight), its time into the fight and the picture.
 pub struct Shot {
@@ -204,6 +207,16 @@ pub fn log_rel(csv_name: &str) -> String {
     format!("logs/screens/fightlog_{csv_name}.csv.gz")
 }
 
+/// A Holo-Battle Sim level's own picture, relative to the data folder: named by when the level was read.
+pub fn level_rel(level: i64, at: f64) -> String {
+    format!("logs/screens/fight_simlevel_{}_{level}.jpg", at as i64)
+}
+
+/// A picture written as a JPEG (quality SHOT_QUALITY), off the meter's loop.
+pub fn write_picture(path: &Path, im: &Image) -> std::io::Result<()> {
+    write_whole(path, &crate::submit::jpeg(im, SHOT_QUALITY))
+}
+
 /// What the summary records of a finished fight's kept pictures and log.
 pub fn evidence_of(csv_name: &str, shots: &[Shot], rows: u64) -> FightEvidence {
     let list = shots
@@ -291,25 +304,35 @@ impl SimFightEv {
 pub struct SimEvidence {
     pub shots: Vec<(usize, f64, String)>,
     pub logs: Vec<(usize, String, i64)>,
+    /// The levels without a boss fight: (level, seconds into it, file), in level order.
+    pub levels: Vec<(i64, f64, String)>,
 }
 
 impl SimEvidence {
     pub fn is_empty(&self) -> bool {
-        self.shots.is_empty() && self.logs.is_empty()
+        self.shots.is_empty() && self.logs.is_empty() && self.levels.is_empty()
     }
 
     pub fn files(&self) -> Vec<String> {
-        self.shots.iter().map(|s| s.2.clone()).chain(self.logs.iter().map(|l| l.1.clone())).collect()
+        self.pictures().chain(self.logs.iter().map(|l| l.1.clone())).collect()
     }
 
-    /// The follow-up's `extra.fightShots` [{n, t, fight}] and `extra.fightLogs` [{n, fight, rows}]: n is the part's
-    /// number (fight1.., fightlog1..).
+    /// Every picture in part order (fight1..): the fights', then the levels'.
+    pub fn pictures(&self) -> impl Iterator<Item = String> + '_ {
+        self.shots.iter().map(|s| s.2.clone()).chain(self.levels.iter().map(|l| l.2.clone()))
+    }
+
+    /// The follow-up's `extra.fightShots` [{n, t, fight}], a level's own picture [{n, t, level}], and `extra.fightLogs`
+    /// [{n, fight, rows}]: n is the part's number (fight1.., fightlog1..).
     pub fn extra(&self) -> (Value, Value) {
         let shots = self
             .shots
             .iter()
             .enumerate()
             .map(|(i, (fight, t, _))| dict([("n", Value::Int(i as i64 + 1)), ("t", Value::Float(*t)), ("fight", Value::Int(*fight as i64))]))
+            .chain(self.levels.iter().enumerate().map(|(i, (level, t, _))| {
+                dict([("n", Value::Int((self.shots.len() + i) as i64 + 1)), ("t", Value::Float(*t)), ("level", Value::Int(*level))])
+            }))
             .collect();
         let logs = self
             .logs

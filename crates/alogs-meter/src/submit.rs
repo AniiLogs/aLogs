@@ -861,8 +861,8 @@ impl Submitter {
         }
         if files.contains_key("evidence") {
             // fight evidence (fight_shots.rs): its pictures are JPEGs already and its log is gzip, both sent as they are
-            // (an Interlink fight's fight1..12 and fightlog; a Holo-Battle Sim run's fight1..24 and fightlog1..6)
-            let most = if kind == "sim_run" { crate::fight_shots::SIM_MAX_SHOTS } else { crate::fight_shots::PARTS } as i64;
+            // (an Interlink fight's fight1..12 and fightlog; a Holo-Battle Sim run's fight1..40 and fightlog1..6)
+            let most = if kind == "sim_run" { crate::fight_shots::SIM_MAX_SHOTS + crate::fight_shots::SIM_MAX_LEVEL_SHOTS } else { crate::fight_shots::PARTS } as i64;
             for e in item.get("fight").as_list().cloned().unwrap_or_default() {
                 let n = e.get("n").as_i64().unwrap_or(0);
                 let path = self.data.join(e.get("file").py_str());

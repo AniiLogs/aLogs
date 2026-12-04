@@ -8,7 +8,7 @@
 //! visit continues the kept record when its first level read carries on from it (the same N, n not lower, not 1/N);
 //! otherwise it starts a new record. Times are unix seconds with one decimal.
 
-use crate::fight_shots::{self, SIM_MAX_LOGS, SIM_MAX_SHOTS, Shot, SimEvidence, SimFightEv};
+use crate::fight_shots::{self, SIM_MAX_LEVEL_SHOTS, SIM_MAX_LOGS, SIM_MAX_SHOTS, Shot, SimEvidence, SimFightEv};
 use crate::fights::Fight;
 use crate::meter::Meter;
 use alogs_pil::Image;
@@ -30,6 +30,9 @@ pub const READ_EVERY_S: f64 = 1.0;
 /// One read of the level after the last one is that level when it comes this soon after an area start (the area
 /// start is its second witness): a level that is a fight almost from its first second gets few reads.
 pub const AREA_WITNESS_S: f64 = 10.0;
+/// A level's own picture is taken as soon as it can be, and once more this long into the level (in its place): a level
+/// over before that keeps the first.
+pub const PICTURE_S: f64 = 10.0;
 /// The key of the counter's crop when it rides along with the boss bar's text read (in a fight, or a bar up).
 pub const BAR_KEY: &str = "sim_level";
 /// Read counts alone are written this often at most (levels, areas, fights and visits are written at once).
@@ -41,6 +44,9 @@ pub struct Level {
     pub n: i64,
     pub of: i64,
     pub t: f64,
+    /// Its own picture for the run's fight evidence (seconds into the level, file): kept on disk with the record, never
+    /// sent in `extra.stages`.
+    pub pic: Option<(f64, String)>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -132,7 +138,8 @@ impl Record {
 
     /// Every fight evidence file the record names.
     pub fn ev_files(&self) -> std::collections::BTreeSet<String> {
-        self.fights_all().filter_map(|f| f.ev.as_ref()).flat_map(|e| e.files().cloned()).collect()
+        let pics = self.visits.iter().flat_map(|v| v.levels.iter()).filter_map(|l| l.pic.as_ref()).map(|p| p.1.clone());
+        self.fights_all().filter_map(|f| f.ev.as_ref()).flat_map(|e| e.files().cloned()).chain(pics).collect()
     }
 
     /// The pictures and logs its fights keep for the fight evidence.
@@ -159,6 +166,19 @@ impl Record {
                 out.logs.push((i + 1, file.clone(), *rows));
             }
         }
+        // each level's own picture; a level a pictured boss fight started on (a level is read up to 2 s late) has that
+        // fight's
+        for v in &self.visits {
+            for (i, l) in v.levels.iter().enumerate() {
+                let Some((t, file)) = &l.pic else { continue };
+                let until = v.levels.get(i + 1).map_or(f64::INFINITY, |n| n.t);
+                let fought = v.fights.iter().map(|f| (f.t - f.s + 2.0, f)).any(|(from, f)| from >= l.t && from < until && f.ev.as_ref().is_some_and(|e| !e.shots.is_empty()));
+                if !fought && out.levels.len() < SIM_MAX_LEVEL_SHOTS && !out.levels.iter().any(|o| o.0 == l.n) && on_disk(file) {
+                    out.levels.push((l.n, *t, file.clone()));
+                }
+            }
+        }
+        out.levels.sort_by_key(|l| l.0);
         out
     }
 
@@ -173,7 +193,18 @@ impl Record {
                     o.insert("leftAt".into(), json!(r1(l)));
                 }
                 o.insert("fromStart".into(), json!(v.from_start));
-                o.insert("levels".into(), J::Array(v.levels.iter().map(|l| json!({"n": l.n, "of": l.of, "t": r1(l.t)})).collect()));
+                o.insert("levels".into(), J::Array(
+                    v.levels
+                        .iter()
+                        .map(|l| {
+                            let mut o = json!({"n": l.n, "of": l.of, "t": r1(l.t)});
+                            if let (true, Some((t, file))) = (disk, &l.pic) {
+                                o["pic"] = json!({"t": t, "file": file});
+                            }
+                            o
+                        })
+                        .collect(),
+                ));
                 o.insert("areas".into(), J::Array(v.areas.iter().map(|t| json!({"t": r1(*t)})).collect()));
                 o.insert(
                     "fights".into(),
@@ -219,7 +250,10 @@ impl Record {
                 entered_at: f(v, "enteredAt")?,
                 left_at: f(v, "leftAt"),
                 from_start: v.get("fromStart").and_then(J::as_bool).unwrap_or(true),
-                levels: list(v, "levels").iter().filter_map(|l| Some(Level { n: i(l, "n")?, of: i(l, "of")?, t: f(l, "t")? })).collect(),
+                levels: list(v, "levels").iter().filter_map(|l| {
+                    let pic = l.get("pic").and_then(|p| Some((f(p, "t")?, p.get("file")?.as_str()?.to_string())));
+                    Some(Level { n: i(l, "n")?, of: i(l, "of")?, t: f(l, "t")?, pic })
+                }).collect(),
                 areas: list(v, "areas").iter().filter_map(|a| f(a, "t")).collect(),
                 fights: list(v, "fights")
                     .iter()
@@ -452,7 +486,7 @@ impl Stages {
         let areas = rec.areas();
         let v = rec.visits.last_mut().unwrap();
         if v.levels.len() < MAX_LEVELS {
-            v.levels.push(Level { n, of, t });
+            v.levels.push(Level { n, of, t, pic: None });
         } else {
             rec.cut = true;
         }
@@ -713,6 +747,34 @@ impl Meter {
         c.insert("l".to_string(), crop);
         let text = self.ocr.read(&c, &IndexMap::new(), &IndexMap::new()).get("l").cloned().unwrap_or_default();
         self.stages_feed(Some(&text), now);
+    }
+
+    /// The level's own picture for the run's fight evidence, from a whole look the meter made anyway, in a Sim room with
+    /// no boss bar or fight on: one as soon as the level was read, and the one PICTURE_S into it in its place. Only with
+    /// submissions on, as the fights' pictures (Meter::send_sim_fights).
+    pub fn stages_picture(&mut self, im: &Image, now: f64, foreground: bool, screen_copy: bool) {
+        if !self.holosim_space || self.args.replay || !self.stages.open || self.fight.is_some() || self.bar.is_some() || self.sim.tour.is_some() || self.sim.ctl.is_some() {
+            return;
+        }
+        // the whole frame, and a picture of the game
+        if !self.frame_full || (screen_copy && !foreground) || !self.submitter.as_ref().is_some_and(|s| s.config.lock().unwrap().is_some()) {
+            return;
+        }
+        let Some(l) = self.stages.visit().and_then(|v| v.levels.last_mut()) else { return };
+        let into = r1(now - l.t).max(0.0);
+        if l.pic.as_ref().is_some_and(|p| p.0 >= PICTURE_S || into < PICTURE_S) {
+            return;
+        }
+        let file = fight_shots::level_rel(l.n, l.t);
+        l.pic = Some((into, file.clone()));
+        self.stages.dirty = true;
+        let (copy, path) = (fight_shots::shot_copy(im), self.env.data.join(&file));
+        std::thread::spawn(move || {
+            if let Err(e) = fight_shots::write_picture(&path, &copy) {
+                log::info!(target: "meter", "Holo-Battle Sim: a level's picture not kept: {e}");
+            }
+        });
+        self.stages_save(false);
     }
 
     /// In a fight or with a boss bar up, on a look whose boss bar text is read: the counter's crop to read along with
