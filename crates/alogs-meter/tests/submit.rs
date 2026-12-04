@@ -179,6 +179,7 @@ fn sim_fights_go_after_the_run_as_parts_of_their_own() {
         let want = jpg(7);
         assert!(body.windows(want.len()).any(|w| w == want.as_slice()), "the pictures go as they are");
     }
+    wait_for(|| pics.iter().chain(&logs).all(|(_, f)| !d.join(f).exists()) && !d.join("logs/screens/simfights_shot.png").exists());
     for f in pics.iter().chain(&logs).map(|p| &p.1).chain([&"logs/screens/simfights_shot.png".to_string()]) {
         assert!(!d.join(f).exists(), "{f} removed once sent");
     }
