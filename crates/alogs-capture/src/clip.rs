@@ -72,7 +72,8 @@ pub fn shrink_for(w: usize, _h: usize) -> u8 {
 /// `stop`. Written beside `path` first: a reader never sees half a clip.
 pub fn record(path: &Path, seconds: f64, stop: &AtomicBool, mut look: impl FnMut() -> Option<(f64, Image)>) -> Result<Clip, String> {
     let step = Duration::from_secs(1) / FPS;
-    let begun = Instant::now();
+    // (the time starts over once the encoder is ready: getting it can take a second on a slow PC)
+    let mut begun = Instant::now();
     let part = path.with_extension("part.mp4");
     if let Some(d) = path.parent() {
         std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
@@ -86,6 +87,8 @@ pub fn record(path: &Path, seconds: f64, stop: &AtomicBool, mut look: impl FnMut
         {
             if out.is_none() {
                 out = Some(enc::Writer::new(&part, im.width & !1, im.height & !1)?);
+                begun = Instant::now();
+                next = begun;
                 first = t;
             }
             // (a picture of another size, the window resized: left out)
