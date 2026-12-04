@@ -5,6 +5,10 @@ changed for them, not how it was done. Group under the headings that apply: **Ne
 
 ## 0.1.39
 
+### New
+- **Your support skill uses are counted:** aLogs counts how often you use your three support Aniimo's Core skills and your Ultimate in an Interlink fight, and sends the counts with the run.
+- **Open Player.log folder:** a button on the Dashboard that opens the folder of the game's own log.
+
 ### Improved
 - **Only runs go to the Interlink leaderboards:** your best from the game's menu stays in your own score log, and is sent only when the site counts menu scores for your account.
 
