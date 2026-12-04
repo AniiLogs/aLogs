@@ -6,7 +6,7 @@
 //! whichever its (randomly seeded) set gives first; this takes the first of them in table order.
 
 use crate::bundles;
-use crate::icons::{BUFF_SIZE, CACHE_VERSION, HEAD_SIZE, SIM_SIZE};
+use crate::icons::{BUFF_SIZE, CACHE_VERSION, HEAD_SIZE, SIM_SIZE, SKILL_SIZE};
 use alogs_gamedata::gamedata::EnglishText;
 use alogs_gamedata::pmdata::PmData;
 use alogs_pil::{Filter, Image, Mode};
@@ -139,6 +139,29 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
             }
         }
     }
+    // every Aniimo's Core skill (its one skill of rarity 1) and Ultimate: (Aniimo, core or ultimate, skill id, name, icon)
+    let params: std::collections::HashMap<String, Value> = table(&mut pm, "ability_param_data")?.into_iter().map(|(k, v)| (k.py_str(), v)).collect();
+    let pets: std::collections::HashMap<String, Value> = table(&mut pm, "pet_data")?.into_iter().map(|(k, v)| (k.py_str(), v)).collect();
+    let mut skills: Vec<(String, &str, String, String, String)> = Vec::new();
+    for (form, row) in table(&mut pm, "pet_skill_data")? {
+        let Some(pet) = pets.get(&form.py_str()) else { continue };
+        let who = en(pet.get("name"))?;
+        for (id, s) in row.as_dict().iter().flat_map(|d| d.iter()) {
+            let kind = match s.get("abilityType").as_str() {
+                Some("ultimate") => "ultimate",
+                Some("skill") if s.get("rarity").as_f64() == Some(1.0) => "core",
+                _ => continue,
+            };
+            let Some(p) = params.get(&id.py_str()) else { continue };
+            let icon = icon_of(p.get("icon")).to_lowercase();
+            if who.is_empty() || icon.is_empty() || skills.iter().any(|x| x.0 == who && x.1 == kind) {
+                continue; // (its forms share both)
+            }
+            wanted.insert(icon.clone());
+            skills.push((who.clone(), kind, id.py_str(), en(p.get("name"))?, icon));
+        }
+    }
+    let skill_icons: IndexSet<String> = skills.iter().map(|s| s.4.clone()).collect();
     // every Holo-gizmo by name: series id and rarity
     let mut sim_gizmos = serde_json::Map::new();
     for (_, r) in table(&mut pm, "random_buff_data")? {
@@ -183,7 +206,7 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
             }
             let Ok(s) = env.read(o) else { continue };
             let Ok(img) = env.sprite_from(o, &s) else { continue };
-            let img = if head || fade || card || buff_icons.contains(&low) { whole(&s, img) } else { img.convert(Mode::Rgba) };
+            let img = if head || fade || card || buff_icons.contains(&low) || skill_icons.contains(&low) { whole(&s, img) } else { img.convert(Mode::Rgba) };
             art.insert(low, (img, stamp));
         }
     }
@@ -245,6 +268,17 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
         }
         buffs.insert(k.py_str(), J::Object(b));
     }
+    std::fs::create_dir_all(cache_dir.join("skills")).map_err(|e| e.to_string())?;
+    for low in &skill_icons {
+        if let Some((img, _)) = art.get(low) {
+            save(&img.resize(SKILL_SIZE, SKILL_SIZE, Some(Filter::Lanczos)), cache_dir.join("skills").join(format!("{low}.png")))?;
+        }
+    }
+    let skills: Vec<J> = skills
+        .iter()
+        .filter(|s| art.contains_key(&s.4))
+        .map(|(who, kind, id, name, icon)| json!({ "aniimo": who, "kind": kind, "id": id, "name": name, "icon": icon }))
+        .collect();
     for (kind, low) in FADES {
         if let Some((img, _)) = art.get(low) {
             save(&img.split().swap_remove(3), cache_dir.join(format!("{kind}_fade.png")))?;
@@ -277,7 +311,7 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
     let meta = json!({
         "version": CACHE_VERSION, "build": bundles::build(&game), "heads": heads, "cards": cards, "buffs": buffs, "sim": sim_out,
         "team_fade": art.contains_key(TEAM_FADE), "lead_fade": art.contains_key(LEAD_FADE), "sim_gizmos": sim_gizmos,
-        "offer_pools": offer_pools,
+        "offer_pools": offer_pools, "skills": skills,
     });
     std::fs::write(cache_dir.join("icons.json"), meta.to_string()).map_err(|e| e.to_string())?;
     Ok(ok)
