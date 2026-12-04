@@ -16,7 +16,8 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager};
 
-fn player_log_dirs(settings: &Value) -> Vec<PathBuf> {
+/// Where the game may keep its Player.log: the folder set by hand first, then the usual one.
+pub(crate) fn player_log_dirs(settings: &Value) -> Vec<PathBuf> {
     let mut out = Vec::new();
     if let Some(custom) = settings.pointer("/game/player_log").and_then(Value::as_str).filter(|p| !p.trim().is_empty()) {
         if let Some(dir) = Path::new(custom.trim()).parent() {
