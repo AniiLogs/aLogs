@@ -68,6 +68,10 @@ fn queued_files(data: &Path) -> std::collections::HashSet<String> {
                 needed.insert(norm(&data.join(p)));
             }
         }
+        // a run's clip
+        if let Some(p) = item.get("clip").and_then(J::as_str) {
+            needed.insert(norm(&data.join(p)));
+        }
         // a Holo-Battle Sim run's gizmo screens
         for p in item.get("gizmos").and_then(J::as_array).into_iter().flatten().filter_map(J::as_str).filter(|p| !p.is_empty()) {
             needed.insert(norm(&data.join(p)));
@@ -97,7 +101,7 @@ fn removable(data: &Path) -> Vec<(PathBuf, f64, u64)> {
         for p in names {
             let n = p.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
             // (a fight's compressed log kept to send beside its pictures goes with them)
-            if !(IMAGE_TYPES.iter().any(|t| n.ends_with(t)) || (n.ends_with(".txt") && TEXT_DIAGNOSTICS.contains(&base.as_str())) || (n.ends_with(".csv.gz") && base == "screens")) {
+            if !(IMAGE_TYPES.iter().any(|t| n.ends_with(t)) || (n.ends_with(".txt") && TEXT_DIAGNOSTICS.contains(&base.as_str())) || ((n.ends_with(".csv.gz") || n.ends_with(".mp4")) && base == "screens")) {
                 continue;
             }
             if needed.contains(&norm(p)) {

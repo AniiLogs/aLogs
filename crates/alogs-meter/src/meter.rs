@@ -193,6 +193,8 @@ pub struct Meter {
     pub fight_end: crate::fight_end::FightEndState,
     /// An Interlink fight's pictures for its evidence, picked as it goes (fight_shots.rs).
     pub shots: crate::fight_shots::ShotPicker,
+    /// The run's clips (clips.rs).
+    pub clips: crate::clips::Clips,
     /// The last such fight's evidence once it was over, for its summary.
     pub fight_evidence: Option<crate::fight_shots::FightEvidence>,
     /// Its pictures and log being written (tests wait for it).
@@ -366,6 +368,7 @@ impl Meter {
             shots: Default::default(),
             fight_evidence: None,
             fight_evidence_job: None,
+            clips: Default::default(),
             seat_note: Default::default(),
             ps: Default::default(),
             menu: Default::default(),
@@ -797,6 +800,8 @@ impl Meter {
         let sim = !bossrush && self.holosim_space;
         self.shots.start((bossrush || sim) && submits && !self.args.replay);
         self.seat_note_start(bossrush, submits);
+        let csv = self.fight.as_ref().map_or(String::new(), |f| f.csv_name.clone());
+        self.clips_fight(&csv, bossrush, now);
         self.shots.sim = sim;
         self.stages.shots_waiting = None;
         self.shots.limit_s = if sim {
@@ -1023,6 +1028,7 @@ impl Meter {
             }
             f.close(&self.env);
             self.fight_evidence_done(&f);
+            self.clips_fight_over();
             if why != "meter closed" {
                 self.seat_note_end(&f, ending, now);
             }
@@ -1282,6 +1288,7 @@ impl Meter {
             self.fight_end_look(&im, now, fg); // (nothing unless the watch is open)
         }
         self.away_note(Some(&im), fg);
+        self.clips_tick(now);
         if !self.quiet {
             self.hit_watch(frames, now);
         }

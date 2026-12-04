@@ -384,8 +384,9 @@ pub fn multipart(payload: &Value, files: &IndexMap<String, Vec<u8>>) -> (Vec<u8>
             continue;
         }
         // the fight's log (fight evidence: fightlog, or a Holo-Battle Sim run's fightlog1..) is the CSV
-        // gzip-compressed; every other part is a JPEG
-        let (filename, ctype) = if field.starts_with("fightlog") { (format!("{field}.csv.gz"), "application/gzip") } else { (format!("{field}.jpg"), "image/jpeg") };
+        // gzip-compressed; a run's clip is an MP4; every other
+        // part is a JPEG
+        let (filename, ctype) = if field == "clip" { ("clip.mp4".to_string(), "video/mp4") } else if field.starts_with("fightlog") { (format!("{field}.csv.gz"), "application/gzip") } else { (format!("{field}.jpg"), "image/jpeg") };
         out.extend(format!("--{b}\r\nContent-Disposition: form-data; name=\"{field}\"; filename=\"{filename}\"\r\nContent-Type: {ctype}\r\n\r\n").as_bytes());
         out.extend(data);
         out.extend(b"\r\n");
@@ -393,6 +394,9 @@ pub fn multipart(payload: &Value, files: &IndexMap<String, Vec<u8>>) -> (Vec<u8>
     out.extend(format!("--{b}--\r\n").as_bytes());
     (out, format!("multipart/form-data; boundary={b}"))
 }
+
+/// The longest a clip's upload may take.
+const CLIP_TIMEOUT_S: u64 = 180;
 
 /// How a send went.
 enum Sent {
@@ -609,6 +613,18 @@ impl Submitter {
         self.enqueue_item(payload, Some(evidence), None, None, None, fight, None, fightlogs, Some(sim_fights_name(payload)))
     }
 
+    /// One of a run's clips (clips.rs), in a request of its own after the run's first copy ('_' sorts after '.' in the
+    /// sender's order), added to the stored run (submissions/clips): `n` of `of`, recorded at
+    /// `at` (unix seconds), `t` seconds into its fight or match.
+    #[allow(clippy::too_many_arguments)]
+    pub fn enqueue_clip(&self, kind: &str, run_id: &str, n: i64, of: i64, at: f64, t: f64, file: &str) {
+        let p = dict([("kind", Value::Str(kind.into())), ("clientRunId", Value::Str(run_id.into())), ("n", Value::Int(n)), ("of", Value::Int(of)),
+                      ("at", Value::Float(at)), ("t", Value::Float(t))]);
+        let item = dict([("endpoint", Value::Str("submissions/clips".into())), ("payload", p), ("clip", Value::Str(file.into())), ("queued_at", Value::Float(now()))]);
+        let _ = write_json(&self.queue.join(safe(&format!("{kind}__{run_id}__clip{n}")) + ".json"), &item, Some(1));
+        self.wake();
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn enqueue_item(&self, payload: &Value, evidence: Option<&str>, battle: Option<&str>, party: Option<&str>, gizmos: Option<&[String]>,
                     fight: &[(i64, String)], fightlog: Option<&str>, fightlogs: &[(i64, String)], name: Option<String>) -> Option<Value> {
@@ -755,7 +771,7 @@ impl Submitter {
         if keep != 0 {
             return;
         }
-        for k in ["evidence", "battle", "party"] {
+        for k in ["evidence", "battle", "party", "clip"] {
             if item.get(k).truthy() {
                 let _ = std::fs::remove_file(self.data.join(item.get(k).py_str()));
             }
@@ -775,11 +791,15 @@ impl Submitter {
     }
 
     fn post(&self, acct: &Account, path: &str, body: Vec<u8>, ctype: &str) -> Sent {
+        self.post_for(acct, path, body, ctype, 30)
+    }
+
+    fn post_for(&self, acct: &Account, path: &str, body: Vec<u8>, ctype: &str, seconds: u64) -> Sent {
         let r = ureq::post(&format!("{}/leaderboard/{path}", acct.api_url))
             .set("authorization", &format!("Bearer {}", acct.token))
             .set("content-type", ctype)
             .set("user-agent", &self.client_version)
-            .timeout(Duration::from_secs(30))
+            .timeout(Duration::from_secs(seconds))
             .send_bytes(&body);
         match r {
             Ok(resp) => {
@@ -804,6 +824,17 @@ impl Submitter {
                 let path = if endpoint == "disputes" { "characters/disputes" } else { "characters" };
                 return self.post(acct, path, body, &ctype);
             }
+        }
+        // a run's clip: a few megabytes, given the time a slow line needs
+        if endpoint == "submissions/clips" {
+            return match std::fs::read(self.data.join(item.get("clip").py_str())) {
+                Ok(clip) => {
+                    let (body, ctype) = multipart(item.get("payload"), &IndexMap::from([("clip".to_string(), clip)]));
+                    self.post_for(acct, &endpoint, body, &ctype, CLIP_TIMEOUT_S)
+                }
+                // (gone: nothing to send; the queue drops it)
+                Err(_) => Sent::Http(400, "the clip's file is missing".into()),
+            };
         }
         let mut payload = item.get("payload").clone();
         let kind = payload.get("kind").py_str();
@@ -1156,6 +1187,13 @@ impl Submitter {
                         // without holding up the rest of the queue
                         if ep == "submissions/breaks" && code == 404 {
                             log::info!(target: "meter", "leaderboard: {name} waits: the site doesn't take break counts yet");
+                            continue;
+                        }
+                        // a clip the site doesn't take (an older site, a run it doesn't have): dropped quietly
+                        if ep == "submissions/clips" && [400, 404, 409, 413, 422].contains(&code) {
+                            log::warn!(target: "meter", "leaderboard: {name} not taken by the site ({code} {msg}), dropped");
+                            let _ = std::fs::remove_file(&path);
+                            self.drop_proof(&item);
                             continue;
                         }
                         // an "I was in this run" note an older site doesn't know (or turns down), or break counts it
