@@ -701,7 +701,7 @@ fn set_autostart(on: bool) -> Result<(), String> {
     Ok(())
 }
 
-/// Opens one of the meter's folders/files, or a web page (https only) in the default browser.
+/// Opens one of the meter's folders/files, the folder of the game's Player.log, or a web page (https only) in the default browser.
 #[tauri::command]
 fn open_target(target: String) -> Result<(), String> {
     let data = data_dir();
@@ -710,6 +710,10 @@ fn open_target(target: String) -> Result<(), String> {
         "logs" => data.join("logs"),
         "test_frames" => data.join("logs").join("test_frames"),
         "meter_log" => data.join("logs").join("meter.log"),
+        "player_log" => photos::player_log_dirs(&read_settings())
+            .into_iter()
+            .find(|dir| dir.is_dir())
+            .ok_or("The game's Player.log folder wasn't found. Start the game once, or set its place in the settings.")?,
         url if url.starts_with("https://") => {
             Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).creation_flags(NO_WINDOW).spawn().map_err(|e| e.to_string())?;
             return Ok(());
