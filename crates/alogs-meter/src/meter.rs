@@ -1304,6 +1304,7 @@ impl Meter {
         if self.bar.is_none() && self.holosim_space {
             self.sim_gate(&im, now, fg);
             self.stages_look(&im, now, fg, !self.args.replay && frames.screen_copy()); // the run's level, once a second
+            self.stages_picture(&im, now, fg, !self.args.replay && frames.screen_copy()); // and a picture of it
         }
         // In a fight: its held ends (a new fight or frame size starts them over), this look's sight of them, and a
         // reading at them when their bracket check failed while the track still shows the fill's colour. A
