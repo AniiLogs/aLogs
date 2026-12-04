@@ -87,6 +87,7 @@ dependencies = [
  "alogs-pil",
  "log",
  "serde_json",
+ "windows",
  "windows-sys 0.61.2",
 ]
 

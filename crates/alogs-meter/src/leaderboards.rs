@@ -163,6 +163,9 @@ impl Meter {
                                    hold: bool, fight: &[(i64, String)], fightlog: Option<&str>) -> Option<Value> {
         let s = self.submitter.clone()?;
         let queued = s.enqueue_with_fight(payload, evidence, battle, party, gizmos, fight, fightlog);
+        if queued.is_some() {
+            self.clips_send(payload);
+        }
         let egg = self.egg.hold.is_some();
         if !hold || !(egg || self.holding_for_send()) {
             return queued;
