@@ -139,7 +139,7 @@ fn sim_fights_go_after_the_run_as_parts_of_their_own() {
         jpeg_encoder::Encoder::new(&mut out, 80).encode(&[n; 16 * 8 * 3], 16, 8, jpeg_encoder::ColorType::Rgb).unwrap();
         out
     };
-    let pics: Vec<(i64, String)> = (1..=8).map(|n| (n, format!("logs/screens/fight_s{}_{}.jpg", (n + 1) / 2, 2 - n % 2))).collect();
+    let pics: Vec<(i64, String)> = (1..=40).map(|n| (n, format!("logs/screens/fight_s{}_{}.jpg", (n + 1) / 2, 2 - n % 2))).collect();
     for (n, f) in &pics {
         std::fs::write(d.join(f), jpg(*n as u8)).unwrap();
     }
@@ -169,10 +169,10 @@ fn sim_fights_go_after_the_run_as_parts_of_their_own() {
         let text = String::from_utf8_lossy(body);
         assert!(text.contains("\"fightShots\": [{\"n\": 1, \"t\": 3.1, \"fight\": 1}]") && text.contains("\"fightLogs\""));
         assert!(text.contains("name=\"evidence\""));
-        for n in 1..=8 {
+        for n in 1..=40 {
             assert!(text.contains(&format!("name=\"fight{n}\"; filename=\"fight{n}.jpg\"\r\nContent-Type: image/jpeg")), "fight{n}");
         }
-        assert!(!text.contains("name=\"fight9\"") && !text.contains("name=\"fightlog\";"));
+        assert!(!text.contains("name=\"fight41\"") && !text.contains("name=\"fightlog\";"));
         for n in 1..=2 {
             assert!(text.contains(&format!("name=\"fightlog{n}\"; filename=\"fightlog{n}.csv.gz\"\r\nContent-Type: application/gzip\r\n\r\n\u{1f}\u{fffd}made-up {n}")), "fightlog{n}");
         }
