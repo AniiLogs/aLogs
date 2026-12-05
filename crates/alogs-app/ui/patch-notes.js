@@ -10,7 +10,7 @@ window.PATCH_NOTES = [
      "**Your support skill uses are counted:** aLogs counts how often you use your three support Aniimo's Core skills and your Ultimate in an Interlink fight, and sends the counts with the run.",
      "**Open Player.log folder:** a button on the Dashboard that opens the folder of the game's own log.",
      "**Your ping, in General Settings › Network:** aLogs measures your ping to the game's server every few seconds while the tab is open, and shows how long the game took to connect to each area's own server (shared world, your own world, dungeons).",
-     "**Your ping on the game (Network › Show my ping on the game, off by default):** bottom left, drawn the way the game draws your UID bottom right. The Network tab also names the server region and the servers being pinged."
+     "**Your ping on the game (Network › Show my ping on the game, on by default):** bottom left, drawn the way the game draws your UID bottom right. The Network tab also names the server region and the servers being pinged."
     ]
    },
    {
