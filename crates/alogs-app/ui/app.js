@@ -16,7 +16,7 @@
     // every plug-in's notices over the game: where and how (each plug-in's own on/off is on its page), and the button's
     notifications: { place: "top-right", motion: "fade", locked: true, button: true },
     // General Settings › Network: the ping bottom left of the game (the meter draws it, overlay.rs)
-    network: { overlay_ping: false },
+    network: { overlay_ping: true },
     // General Settings › Performance (perf.js): the main switch (off) and each option's choice
     perf: window.alogsPerf?.defaults() || { on: false },
     // the settings the player changed themselves ("capture.keep_hours", ...): a default that changes in a later version

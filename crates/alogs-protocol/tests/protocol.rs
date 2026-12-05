@@ -138,3 +138,11 @@ fn notice_files_round_trip() {
     assert_eq!(got, vec![n]);
     assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0, "all taken, junk too");
 }
+
+/// 5 Dec: `network` was missing from the defaults, so load() dropped it and the meter never saw the ping switch.
+#[test]
+fn settings_keep_the_network_switch() {
+    assert!(settings::load_from(None).get("network").get("overlay_ping").truthy(), "on by default");
+    let off = settings::load_from(Some(r#"{"network": {"overlay_ping": false}}"#));
+    assert!(!off.get("network").get("overlay_ping").truthy(), "the player's choice is kept");
+}

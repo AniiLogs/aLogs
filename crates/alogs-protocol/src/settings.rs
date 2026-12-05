@@ -55,6 +55,7 @@ const DEFAULTS_JSON: &str = r#"{
  "leaderboard": {"submit": false, "automation": false, "api_url": "https://aniilogs-api.pages.dev/api", "token": "",
                  "link_character": true, "include_screenshots": true, "notify_sent": true},
  "notifications": {"place": "top-right", "motion": "fade", "locked": true, "button": true},
+ "network": {"overlay_ping": true},
  "user_set": []
 }"#;
 
