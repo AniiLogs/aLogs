@@ -23,7 +23,7 @@ window.PATCH_NOTES = [
     "heading": "Fixed",
     "items": [
      "**The leader's Special Offering is read even while the characters behind the Party screen move,** and read again after the seats change.",
-     "**Egg Heist loot of a million or more is read:** a seven-digit loot was cut off at its last digit, so the match was sent without its loot and didn't show on the loot board."
+     "**Egg Heist loot of a million or more is read (up to 999,999,999):** a seven-digit loot was cut off at its last digit, so the match was sent without its loot and didn't show on the loot board."
     ]
    }
   ]
