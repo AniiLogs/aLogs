@@ -236,3 +236,29 @@ fn a_rank_screen_is_due_after_a_match_so_the_homeland_does_not_rest() {
     m.egg.hold = Some(alogs_meter::egg::EggHold { until: t + 200.0, screen: "end screen", on_to_rank: true, held: true });
     assert!(m.egg_rank_due(t + 150.0), "a hold that is on always reads on");
 }
+
+/// By hand, on a real end screen (a 16:9 PNG) and the game's font (<aLogs data>\gamefont):
+/// `ALOGS_FONT=... ALOGS_EGG_SHOT=... [ALOGS_EGG_LOOT=...] cargo test -p alogs-meter --release --test egg -- --ignored --nocapture`.
+/// The loot box must hold the whole number: one that stopped at 0.15 of the width cut 1,359,195's last digit (5 Dec).
+#[test]
+#[ignore = "needs a real Egg Heist end screen and the game's font"]
+fn a_real_end_screen_with_seven_digit_loot() {
+    let var = |k: &str| std::env::var(k).unwrap_or_else(|_| panic!("set {k}"));
+    let font = alogs_reader::gamefont::GameFont::load(std::path::Path::new(&var("ALOGS_FONT")), None, alogs_reader::gamefont::FONT_NAME).expect("the font");
+    let reader = alogs_reader::names::NameReader::new(font);
+    let im = Image::open_png(std::path::Path::new(&var("ALOGS_EGG_SHOT"))).expect("the picture");
+    let (w, h) = (im.width as f64, im.height as f64);
+    let u = w.min(h * 16.0 / 9.0);
+    let ux = (w - u) / 2.0;
+    let bx = |b: (f64, f64, f64, f64)| (ux + u * b.0, h * b.1, ux + u * b.2, h * b.3);
+    let (x0, y0, x1, y1) = alogs_meter::egg::EGG_LOOT_BOX;
+    let loot = reader.number(&im, bx((x0, y0, x1, y1)), 0.05, false, false, false);
+    let cut = reader.number(&im, bx((x0, y0, 0.15, y1)), 0.05, false, false, false);
+    println!("loot {loot:?}, with the old box {cut:?}");
+    // ALOGS_EGG_LOOT: the loot the picture shows (default: the 5 Dec report's)
+    let want: i64 = std::env::var("ALOGS_EGG_LOOT").ok().and_then(|v| v.parse().ok()).unwrap_or(1_359_195);
+    assert_eq!(loot, Some(want));
+    if want >= 1_000_000 {
+        assert_eq!(cut, None, "the old box cut the last digit");
+    }
+}
