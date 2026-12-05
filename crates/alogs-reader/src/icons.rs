@@ -447,12 +447,21 @@ impl Icons {
     /// winner), or None when the game has no card art under that name. One Aniimo's art is tried, not all of them: for
     /// a card whose name is already read, this says in a few ms whether the art agrees.
     pub fn card_of(&self, im: &Image, window: BoxF, art: BoxF, n: usize, name: &str) -> Option<f64> {
+        self.card_form_of(im, window, art, n, name).map(|(score, _)| score)
+    }
+
+    /// `card_of` with the art that fits best: its key, the form of that Aniimo whose card it is (the game has a card
+    /// art for each form: Jabster's are 10403, 1040301, 1040302 and 1040303). The first key wins a tie.
+    pub fn card_form_of(&self, im: &Image, window: BoxF, art: BoxF, n: usize, name: &str) -> Option<(f64, String)> {
         let keys: Vec<&String> = self.cards.iter().filter(|(_, (called, _))| called == name).map(|(key, _)| key).collect();
         if keys.is_empty() {
             return None;
         }
         let look = CardLook::new(im, window, art, n);
-        Some(keys.into_iter().map(|key| self.card_fit(&look, key)).fold(f64::NEG_INFINITY, f64::max))
+        keys.into_iter().map(|key| (self.card_fit(&look, key), key.clone())).fold(None, |best: Option<(f64, String)>, x| match best {
+            Some(b) if b.0 >= x.0 => Some(b),
+            _ => Some(x),
+        })
     }
 
     fn badge_look(rad: f64) -> (Image, Image, i64) {
