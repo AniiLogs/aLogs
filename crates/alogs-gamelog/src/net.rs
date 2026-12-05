@@ -14,7 +14,9 @@
 
 use regex::Regex;
 use std::collections::{HashMap, VecDeque};
+use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
+use std::time::{Duration, Instant};
 
 static RX_CONNECT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"client 0x[0-9a-fA-F]+ connect to (\S+) (\d{1,5})\]").unwrap());
 static RX_TCP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"TcpClient\(0x[0-9a-fA-F]+\) tryConnect endpoint=\[?([0-9a-fA-F.:]+?)\]?:(\d{1,5}) ").unwrap());
@@ -22,6 +24,7 @@ static RX_KCP: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"KcpClient\((0x[0-9a-fA-F]+)\) (onResolve ok|syncf success), address=([0-9a-fA-F.:]+) port=(\d{1,5})").unwrap()
 });
 static RX_TIME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[\d{4}-\d\d-\d\d (\d\d):(\d\d):(\d\d(?:\.\d+)?)\]").unwrap());
+static RX_REGION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?:^|[-.])([a-z]{2,4})-prod[-.]").unwrap());
 static RX_KIND: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"-(line|singleworld|dungeon)-(\d+)-gate").unwrap());
 
 /// What an area's server is for, from its name.
@@ -57,6 +60,13 @@ pub struct Server {
     pub port: u16,
     /// When, as the log's clock says it (`HH:MM:SS`).
     pub at: String,
+}
+
+impl Server {
+    /// The region in the server's name, upper case ("US" for `worldx-us-prod-..`, "EU" for `eu-prod-ms..`), if it has one.
+    pub fn region(&self) -> Option<String> {
+        RX_REGION.captures(&self.host).map(|c| c[1].to_uppercase())
+    }
 }
 
 /// The server of one area you entered.
@@ -190,6 +200,88 @@ impl NetLog {
     }
 }
 
+/// Follows one Player.log: reads only what it gained since the last look, and starts over when the game begins a
+/// new log (the file got shorter) or the path changed.
+pub struct Follower {
+    path: PathBuf,
+    pos: u64,
+    pub log: NetLog,
+}
+
+impl Follower {
+    pub fn new(path: PathBuf) -> Follower {
+        Follower { path, pos: 0, log: NetLog::new() }
+    }
+
+    /// Reads what's new; false when the log can't be read.
+    pub fn refresh(&mut self, path: &Path) -> bool {
+        use std::io::{Read, Seek, SeekFrom};
+        let Ok(len) = std::fs::metadata(path).map(|m| m.len()) else { return false };
+        if self.path != path || len < self.pos {
+            *self = Follower::new(path.to_path_buf());
+        }
+        if len > self.pos {
+            let Ok(mut file) = std::fs::File::open(path) else { return false };
+            if file.seek(SeekFrom::Start(self.pos)).is_err() {
+                return false;
+            }
+            let mut buf = vec![0; 8 << 20];
+            loop {
+                match file.read(&mut buf) {
+                    Ok(0) => break,
+                    Ok(n) => {
+                        self.log.feed(&buf[..n]);
+                        self.pos += n as u64;
+                    }
+                    Err(_) => return false,
+                }
+            }
+        }
+        true
+    }
+}
+
+/// How long a ping may take before it counts as no answer.
+pub const PING_TIMEOUT: Duration = Duration::from_secs(2);
+
+/// Why a ping got no number.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PingError {
+    BadAddress,
+    NoAnswer,
+    Refused,
+}
+
+impl PingError {
+    pub fn text(self) -> &'static str {
+        match self {
+            PingError::BadAddress => "the log's address can't be read",
+            PingError::NoAnswer => "no answer within 2 s",
+            PingError::Refused => "the server refused the connection",
+        }
+    }
+}
+
+/// One ping to a server: the time a TCP connect to it takes (ms, to 0.1), closed at once. The way the game's own
+/// network check measures (`NetworkDiagHelper.testTcpConnect` in its scripts).
+pub fn ping(server: &Server) -> Result<f64, PingError> {
+    use std::net::{SocketAddr, TcpStream};
+    let addr: SocketAddr = format!("{}:{}", server.ip, server.port)
+        .parse()
+        .or_else(|_| format!("[{}]:{}", server.ip, server.port).parse())
+        .map_err(|_| PingError::BadAddress)?;
+    let start = Instant::now();
+    match TcpStream::connect_timeout(&addr, PING_TIMEOUT) {
+        Ok(stream) => {
+            let ms = start.elapsed().as_secs_f64() * 1000.0;
+            drop(stream);
+            Ok((ms * 10.0).round() / 10.0)
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::TimedOut => Err(PingError::NoAnswer),
+        Err(_) => Err(PingError::Refused),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -224,6 +316,11 @@ mod tests {
         let m = log.message.clone().expect("message server");
         assert_eq!((m.host.as_str(), m.ip.as_str(), m.port), ("worldx-us-prod-ms-gate-close.example.com", "203.0.113.7", 10000));
         assert_eq!(m.at, "21:29:17");
+        assert_eq!(m.region().as_deref(), Some("US"));
+        let probe = Server { host: "eu-prod-ms.worldx-gate.example.com".into(), ip: String::new(), port: 0, at: String::new() };
+        assert_eq!(probe.region().as_deref(), Some("EU"));
+        let bare = Server { host: "203.0.113.5".into(), ip: String::new(), port: 0, at: String::new() };
+        assert_eq!(bare.region(), None);
     }
 
     #[test]
