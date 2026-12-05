@@ -150,6 +150,57 @@
   }
   $$("[data-tab]").forEach((tab) => tab.addEventListener("click", () => showTab(tab.closest("[data-page-body]").dataset.pageBody, tab.dataset.tab)));
 
+  // ---------------------------------------------------------------- network
+  // General Settings › Network (network.rs): one ping to the game's message server every 3 s, only while the tab is
+  // open and the window shows; the area servers' connection times come from the game's log.
+  const netPings = [];
+  const netOpen = () => !document.hidden && $('[data-page-body="general"]').classList.contains("is-active")
+    && $('[data-page-body="general"] [data-panel="network"]').classList.contains("is-active");
+  const AREA_NAMES = { line: (n) => `Shared world, line ${n}`, singleworld: () => "Your own world", dungeon: (n) => `Dungeon server ${n}` };
+  let netBusy = false;
+  async function refreshNetwork() {
+    if (netBusy || !netOpen()) return;
+    netBusy = true;
+    try {
+      const net = await invoke("network_state");
+      const ping = $("[data-net-ping]"), note = $("[data-net-ping-note]");
+      const now = Date.now();
+      if (typeof net.ping_ms === "number") netPings.push({ t: now, ms: net.ping_ms });
+      while (netPings.length && now - netPings[0].t > 60_000) netPings.shift();
+      ping.textContent = typeof net.ping_ms === "number" ? `${Math.round(net.ping_ms)} ms` : "–";
+      note.textContent = !net.playing ? "Start Aniimo to measure it."
+        : !net.log ? "The game's log wasn't found (General › Game)."
+        : !net.message ? "Waiting for the game to connect."
+        : net.ping_error ? `No answer: ${net.ping_error}.` : "";
+      const ms = netPings.map((p) => p.ms);
+      $("[data-net-stats]").textContent = ms.length > 1
+        ? `Last minute: lowest ${Math.round(Math.min(...ms))} ms, average ${Math.round(ms.reduce((a, b) => a + b, 0) / ms.length)} ms, highest ${Math.round(Math.max(...ms))} ms.` : "";
+      $("[data-net-server]").textContent = net.message ? ` (${net.message.ip})` : "";
+      const list = $("[data-net-areas]");
+      list.replaceChildren(...(net.areas || []).map((a, i) => {
+        const li = document.createElement("li");
+        const name = document.createElement("span");
+        name.textContent = (AREA_NAMES[a.kind] || (() => a.server.host))(a.number) + (i === 0 ? " (now)" : "");
+        const where = document.createElement("small");
+        where.textContent = `${a.server.ip} · ${a.server.at}`;
+        const took = document.createElement("strong");
+        took.textContent = typeof a.handshake_ms === "number" ? `${Math.round(a.handshake_ms)} ms` : "–";
+        li.append(name, where, took);
+        return li;
+      }));
+      if (!list.children.length) {
+        const li = document.createElement("li");
+        li.textContent = "None yet: they show once the game enters an area.";
+        list.append(li);
+      }
+    } catch (error) {
+      $("[data-net-ping-note]").textContent = String(error);
+    } finally { netBusy = false; }
+  }
+  setInterval(refreshNetwork, 3000);
+  $('[data-page-body="general"] [data-tab="network"]').addEventListener("click", () => void refreshNetwork());
+  document.addEventListener("visibilitychange", () => void refreshNetwork());
+
   // ---------------------------------------------------------------- themes
   // The AniiLogs site's themes (public/theme-shell.js): same presets, same colours, plus Custom. Only this window's
   // look changes, never the overlay. Kept in this window's own storage, not settings.json: it's this window's
