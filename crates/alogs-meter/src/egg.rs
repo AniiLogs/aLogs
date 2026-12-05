@@ -25,6 +25,10 @@ use std::path::Path;
 use std::sync::LazyLock;
 
 pub const EGG_MAX_READS: i64 = 6;
+/// The end screen's "Loot This Match" number (x0, y0, x1, y1; x as a share of the 16:9 width, y of the height, before the
+/// shift for a goal line). Wide enough for seven digits and more: 1,359,195 runs to 0.159 of the width, and a box that
+/// stopped at 0.15 cut its last digit, so every read failed and the match went without its loot (5 Dec report).
+pub const EGG_LOOT_BOX: (f64, f64, f64, f64) = (0.03, 0.285, 0.21, 0.345);
 pub const EGG_GONE_S: f64 = 4.0;
 pub const EGG_SENT_S: f64 = 60.0;
 pub const EGG_PARTY_S: f64 = 1800.0;
@@ -218,13 +222,14 @@ impl Meter {
         let goal = t.get("goal").map_or("", |s| s.trim()).to_string();
         let (loot, defeats) = if let Some(reader) = self.name_reader() {
             let dy = if goal.is_empty() { 0.0 } else { 0.04 };
-            (reader.number(im, bx(0.03, 0.285 + dy, 0.15, 0.345 + dy), 0.05, false, false, false),
+            let (x0, y0, x1, y1) = EGG_LOOT_BOX;
+            (reader.number(im, bx(x0, y0 + dy, x1, y1 + dy), 0.05, false, false, false),
              reader.number(im, bx(0.03, 0.39 + dy, 0.075, 0.45 + dy), 0.05, false, false, false))
         } else {
             let numbers = |m: &Self, dy: f64| {
                 let b = bx(0.03, 0.465 + dy, 0.075, 0.535 + dy);
                 let mut c = IndexMap::new();
-                c.insert("loot".to_string(), prep::prep_text(im, bx(0.03, 0.345 + dy, 0.15, 0.42 + dy), k, 190, 3.0, 24));
+                c.insert("loot".to_string(), prep::prep_text(im, bx(0.03, 0.345 + dy, EGG_LOOT_BOX.2, 0.42 + dy), k, 190, 3.0, 24));
                 c.insert("defeats".to_string(), prep::prep_labelled(im, b, k, "Defeats:", 2.0));
                 c.insert("defeats2".to_string(), prep::prep_labelled(im, b, k, "Defeats:", 3.0));
                 c.insert("defeats3".to_string(), prep::prep_labelled(im, b, k, "Defeats:", 5.0));
