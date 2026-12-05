@@ -350,6 +350,7 @@
           <button type="button" role="tab" data-tab="general" aria-selected="true">General</button>
           <button type="button" role="tab" data-tab="performance" aria-selected="false">Performance</button>
           <button type="button" role="tab" data-tab="notifications" aria-selected="false">Notifications</button>
+          <button type="button" role="tab" data-tab="network" aria-selected="false">Network</button>
           <button type="button" role="tab" data-tab="themes" aria-selected="false">Themes</button>
         </div>
       <div class="dps-panel is-active" data-panel="general">
@@ -434,6 +435,20 @@
           <h2>The button over the game</h2>
           <label class="toggle"><input type="checkbox" data-k="notifications.button"><span></span>
             <div><strong>Tell me when the button turns aLogs off or on</strong><small>"aLogs off" with the plug-ins it turned off, "aLogs on" with the ones it turned back on.</small></div></label>
+        </div>
+      </div>
+      <div class="dps-panel" data-panel="network">
+        <p class="lead">How fast your connection to Aniimo's servers is. aLogs measures it itself, only while this tab is open and the game is running. It never reads the game's memory or its traffic.</p>
+        <div class="group">
+          <h2>Ping</h2>
+          <div class="net-ping"><strong data-net-ping>–</strong><span data-net-ping-note></span></div>
+          <p class="hint" data-net-stats></p>
+          <p class="hint">To the game's message server<span data-net-server></span>, every 3 seconds. The game doesn't share the number behind its own signal bars, so they can differ a little.</p>
+        </div>
+        <div class="group">
+          <h2>Area servers</h2>
+          <p class="hint">Each area (the shared world's lines, your own world, dungeons) can have its own server. They don't answer a ping, so this is how long the game took to connect to each one when you entered it.</p>
+          <ul class="net-areas" data-net-areas></ul>
         </div>
       </div>
       <div class="dps-panel" data-panel="themes">

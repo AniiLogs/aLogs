@@ -2,6 +2,7 @@
 //! B16 `bossbar/core.py`, plus the small text helpers next to them (`interlink_score`, `same_name`).
 
 pub mod difflib;
+pub mod net;
 mod score;
 
 pub use score::{interlink_score, same_name};

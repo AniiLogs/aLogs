@@ -422,3 +422,13 @@ button.capturing { border-color: var(--gold); color: var(--gold-text); }
 .perf-section .field { min-width: 0; }
 .perf-section .field select { width: 100%; min-width: 0; text-overflow: ellipsis; }
 .perf-section .field .hint { margin: 0; }
+
+/* General Settings › Network */
+.net-ping { display: flex; align-items: baseline; gap: 10px; }
+.net-ping strong { font-size: 34px; font-variant-numeric: tabular-nums; }
+.net-ping span { color: var(--muted); }
+.net-areas { list-style: none; margin: 10px 0 0; padding: 0; }
+.net-areas li { display: flex; gap: 12px; padding: 6px 0; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.net-areas li:first-child { border-top: 0; }
+.net-areas li > :first-child { flex: 1; }
+.net-areas small { color: var(--muted); }
