@@ -61,7 +61,7 @@ pub struct SimCards {
     at: (f64, f64, f64),
     text: IndexMap<String, String>,
     names: Vec<String>,
-    known: Vec<Option<String>>,
+    known: Vec<Option<(String, String)>>,
 }
 
 fn s(v: &str) -> Value {
@@ -70,6 +70,30 @@ fn s(v: &str) -> Value {
 
 fn jstr(j: &serde_json::Value, a: &str, b: &str) -> Value {
     j.get(a).and_then(|x| x.get(b)).and_then(serde_json::Value::as_str).map_or(Value::None, s)
+}
+
+/// A card named among the party's Aniimo: (name, art key, score, margin over the next of them), when the best is sure
+/// by the same rule as the search over every Aniimo (SIM_CARD_SCORE, SIM_CARD_MARGIN). None without a party, or when
+/// it's not clear.
+pub fn party_card(ic: &alogs_reader::icons::Icons, im: &Image, window: (f64, f64, f64, f64), art: (f64, f64, f64, f64), party: &[String]) -> Option<(String, String, f64, f64)> {
+    let mut v: Vec<(f64, String, String)> = party.iter().filter_map(|n| ic.card_form_of(im, window, art, 36, n).map(|(s, k)| (s, n.clone(), k))).collect();
+    v.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let (score, name, key) = v.first()?.clone();
+    let margin = score - v.get(1).map_or(-1.0, |x| x.0);
+    (score >= SIM_CARD_SCORE && margin >= SIM_CARD_MARGIN).then_some((name, key, score, margin))
+}
+
+/// The team as `parse_sim_team` made it, each Aniimo named from its card's art given that art's key as "form" (the
+/// cards in order; a name used once).
+pub fn with_forms(team: Value, species: &[Option<(String, String)>]) -> Value {
+    let Some(list) = team.as_list() else { return team };
+    let mut used = vec![false; species.len()];
+    Value::List(list.iter().map(|m| {
+        let Some(name) = m.get("name").as_str().map(str::to_string) else { return m.clone() };
+        let Some(i) = species.iter().enumerate().position(|(i, x)| !used[i] && x.as_ref().is_some_and(|x| x.0 == name)) else { return m.clone() };
+        used[i] = true;
+        set(m, "form", s(&species[i].as_ref().unwrap().1))
+    }).collect())
 }
 
 fn set(d: &Value, k: &str, v: Value) -> Value {
@@ -88,20 +112,28 @@ impl Meter {
 
     /// Each team card's Aniimo where the card's own line names it and that Aniimo's art is on the card: one art
     /// tried a card, a few ms, where trying every Aniimo's took 0.56 s with the player's inputs not yet held (17 Nov).
-    /// None where the line isn't one of the game's names (a nickname, or not read) or the art disagrees.
-    pub fn sim_species_named(&self, im: &Image, u: f64, ux: f64, h: f64, text: &IndexMap<String, String>, names: &[String]) -> Vec<Option<String>> {
+    /// None where the line isn't one of the game's names (a nickname, or not read) or the art disagrees. With the
+    /// Aniimo, the key of its art that fits: the form (`card_form_of`).
+    pub fn sim_species_named(&self, im: &Image, u: f64, ux: f64, h: f64, text: &IndexMap<String, String>, names: &[String]) -> Vec<Option<(String, String)>> {
         let Some(ic) = self.icons.as_ref().filter(|i| !i.cards.is_empty()) else { return vec![] };
         let named = sim_card_names(text, names);
         sim_card_boxes(u, ux, h)
             .into_iter()
             .zip(named)
-            .map(|((window, art), name)| name.filter(|n| ic.card_of(im, window, art, 36, n).is_some_and(|score| score >= SIM_CARD_NAMED)))
+            .map(|((window, art), name)| {
+                let name = name?;
+                let (score, key) = ic.card_form_of(im, window, art, 36, &name)?;
+                (score >= SIM_CARD_NAMED).then_some((name, key))
+            })
             .collect()
     }
 
-    /// Each team card's Aniimo by its art, None where it isn't clear: the cards in `known` as they are, every Aniimo's
-    /// art tried for the others.
-    pub fn sim_species(&self, im: &Image, u: f64, ux: f64, h: f64, known: &[Option<String>]) -> Vec<Option<String>> {
+    /// Each team card's Aniimo by its art (with the key of the art: its form), None where it isn't clear: the cards in
+    /// `known` as they are; for the others, the Aniimo of the run's party (`party`, its Training Details screen) first,
+    /// then every Aniimo's art. Only the party can be on the cards, so their arts are ranked among themselves: the MVP
+    /// card shows its Aniimo larger, and there another Aniimo's art could fit as well as its own (5 Dec: Hummin 0.78,
+    /// Jabster 0.72 on a Jabster), when among the party's it stood out.
+    pub fn sim_species(&self, im: &Image, u: f64, ux: f64, h: f64, known: &[Option<(String, String)>], party: &[String]) -> Vec<Option<(String, String)>> {
         let Some(ic) = &self.icons else { return vec![] };
         if ic.cards.is_empty() {
             return vec![];
@@ -109,14 +141,19 @@ impl Meter {
         let mut out = vec![];
         let mut got = vec![];
         for (i, (window, art)) in sim_card_boxes(u, ux, h).into_iter().enumerate() {
-            if let Some(name) = known.get(i).cloned().flatten() {
-                got.push(format!("'{name}' (its name and its art)"));
-                out.push(Some(name));
+            if let Some((name, key)) = known.get(i).cloned().flatten() {
+                got.push(format!("'{name}' {key} (its name and its art)"));
+                out.push(Some((name, key)));
+                continue;
+            }
+            if let Some((name, key, score, margin)) = party_card(ic, im, window, art, party) {
+                got.push(format!("'{name}' {key} (the party's arts: {score:.2}, by {margin:.2})"));
+                out.push(Some((name, key)));
                 continue;
             }
             let r = ic.card(im, window, art, 36);
             let sure = r.as_ref().is_some_and(|r| r.1 >= SIM_CARD_SCORE && r.2 >= SIM_CARD_MARGIN);
-            out.push(if sure { r.as_ref().map(|r| r.0.clone()) } else { None });
+            out.push(if sure { r.as_ref().map(|r| (r.0.clone(), r.3.clone())) } else { None });
             got.push(r.map_or("None".to_string(), |r| format!("('{}', {}, {})", r.0, Value::Float(alogs_pil::resample::round_digits(r.1, 2)).repr(), Value::Float(alogs_pil::resample::round_digits(r.2, 2)).repr())));
         }
         log::info!(target: "meter", "Holo-Battle Sim team by card art: [{}]", got.join(", "));
@@ -147,8 +184,22 @@ impl Meter {
     pub fn sim_cards_finish(&mut self) {
         let Some(c) = self.sim.cards.take() else { return };
         let (u, ux, h) = c.at;
-        let species = self.sim_species(&c.frame, u, ux, h, &c.known);
-        self.sim.species_team = Some(parse_sim_team(&c.text, &c.names, &species).get("team").clone());
+        let party = self.sim_details_party();
+        let species = self.sim_species(&c.frame, u, ux, h, &c.known, &party);
+        let names: Vec<Option<String>> = species.iter().map(|x| x.as_ref().map(|x| x.0.clone())).collect();
+        let team = parse_sim_team(&c.text, &c.names, &names).get("team").clone();
+        self.sim.species_team = Some(with_forms(team, &species));
+    }
+
+    /// The Aniimo the run's Training Details screen showed (`sim.details`), while that read can be this run's.
+    fn sim_details_party(&self) -> Vec<String> {
+        let Some(d) = self.sim.details.as_ref() else { return vec![] };
+        if self.env.now() - d.at("seen").as_f64().unwrap_or(0.0) > crate::sim_details::TD_KEEP_S {
+            return vec![];
+        }
+        let mut out: Vec<String> = d.at("party").as_list().into_iter().flatten().filter_map(|p| p.get("name").as_str().map(str::to_string)).collect();
+        out.dedup();
+        out
     }
 
     /// The Victory screen's pictures matched to the game's own: the Training Style (Core gizmo), the Alpha

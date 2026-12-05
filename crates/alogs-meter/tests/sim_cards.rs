@@ -75,3 +75,38 @@ fn the_named_art_on_a_real_victory_screen() {
         }
     }
 }
+
+/// Each Aniimo named from its card's art gets that art's key as its form; a name the cards don't have gets none.
+#[test]
+fn the_team_gets_each_cards_form() {
+    use alogs_pyval::Value;
+    let m = |n: &str| alogs_pyval::dict([("name", Value::Str(n.into())), ("level", Value::Int(70))]);
+    let team = Value::List(vec![m("Jabster"), m("Glacy"), m("Glacy"), m("Leafy")]);
+    let species = [Some(("Jabster".to_string(), "1040303".to_string())), None, Some(("Glacy".to_string(), "10405".to_string())),
+        Some(("Glacy".to_string(), "1040501".to_string()))];
+    let got = alogs_meter::sim::with_forms(team, &species);
+    let forms: Vec<String> = got.as_list().unwrap().iter().map(|m| m.get("form").py_str()).collect();
+    assert_eq!(forms, ["1040303", "10405", "1040501", "None"]);
+}
+
+/// By hand, on a real Victory screen whose MVP card another Aniimo's art fits about as well as its own (5 Dec:
+/// Hummin 0.78, Jabster 0.72): among the run's party (ALOGS_SIM_PARTY, its Training Details screen, comma-separated)
+/// the MVP card is named, with its form (ALOGS_SIM_MVP: "Jabster 1040303").
+/// `ALOGS_ICONS=... ALOGS_SIM_SHOT=... ALOGS_SIM_PARTY=... ALOGS_SIM_MVP=... cargo test -p alogs-meter --release --test sim_cards -- --ignored --nocapture`
+#[test]
+#[ignore = "needs a real Victory screen and the game's icons"]
+fn the_mvp_card_among_the_party() {
+    let var = |k: &str| std::env::var(k).unwrap_or_else(|_| panic!("set {k}"));
+    let ic = alogs_reader::icons::Icons::open(std::path::Path::new(&var("ALOGS_ICONS"))).expect("the icon cache");
+    let im = alogs_pil::Image::open_png(std::path::Path::new(&var("ALOGS_SIM_SHOT"))).expect("the picture");
+    let (w, h) = (im.width as f64, im.height as f64);
+    let u = w.min(h * 16.0 / 9.0);
+    let boxes = sim_card_boxes(u, (w - u) / 2.0, h);
+    let party: Vec<String> = var("ALOGS_SIM_PARTY").split(',').map(|x| x.trim().to_string()).collect();
+    for (i, (window, art)) in boxes.iter().enumerate() {
+        let any = ic.card(&im, *window, *art, 36).map(|r| format!("{} {:.2} by {:.2}", r.0, r.1, r.2));
+        println!("card {i}: among the party {:?}; every Aniimo {:?}", alogs_meter::sim::party_card(&ic, &im, *window, *art, &party), any);
+    }
+    let (name, key, _, _) = alogs_meter::sim::party_card(&ic, &im, boxes[0].0, boxes[0].1, &party).expect("the MVP card is named");
+    assert_eq!(format!("{name} {key}"), var("ALOGS_SIM_MVP"));
+}

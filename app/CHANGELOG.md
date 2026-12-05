@@ -12,11 +12,13 @@ changed for them, not how it was done. Group under the headings that apply: **Ne
 - **Your ping on the game (Network › Show my ping on the game, on by default):** bottom left, drawn the way the game draws your UID bottom right. The Network tab also names the server region and the servers being pinged.
 
 ### Improved
+- **Holo-Battle Sim runs say which form each Aniimo was in,** read from its card on the Victory screen.
 - **Only runs go to the Interlink leaderboards:** your best from the game's menu stays in your own score log, and is sent only when the site counts menu scores for your account.
 
 ### Fixed
 - **The leader's Special Offering is read even while the characters behind the Party screen move,** and read again after the seats change.
 - **Egg Heist loot of a million or more is read (up to 999,999,999):** a seven-digit loot was cut off at its last digit, so the match was sent without its loot and didn't show on the loot board.
+- **Holo-Battle Sim: the MVP is never left out of the team,** even when another Aniimo looks a lot like it: the MVP card is matched against the party from the Training Details screen.
 
 ## 0.1.38
 
