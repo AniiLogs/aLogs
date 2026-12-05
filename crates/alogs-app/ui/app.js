@@ -15,6 +15,8 @@
     leaderboard: { submit: false, automation: false, api_url: "https://aniilogs-api.pages.dev/api", token: "", link_character: true, include_screenshots: true, notify_sent: true },
     // every plug-in's notices over the game: where and how (each plug-in's own on/off is on its page), and the button's
     notifications: { place: "top-right", motion: "fade", locked: true, button: true },
+    // General Settings › Network: the ping bottom left of the game (the meter draws it, overlay.rs)
+    network: { overlay_ping: false },
     // General Settings › Performance (perf.js): the main switch (off) and each option's choice
     perf: window.alogsPerf?.defaults() || { on: false },
     // the settings the player changed themselves ("capture.keep_hours", ...): a default that changes in a later version
@@ -175,14 +177,15 @@
       const ms = netPings.map((p) => p.ms);
       $("[data-net-stats]").textContent = ms.length > 1
         ? `Last minute: lowest ${Math.round(Math.min(...ms))} ms, average ${Math.round(ms.reduce((a, b) => a + b, 0) / ms.length)} ms, highest ${Math.round(Math.max(...ms))} ms.` : "";
-      $("[data-net-server]").textContent = net.message ? ` (${net.message.ip})` : "";
+      const m = net.message;
+      $("[data-net-server]").textContent = m ? `${m.region ? `${m.region} · ` : ""}${m.host}${m.host !== m.ip ? ` (${m.ip})` : ""}` : "Not known yet: the game names it when it connects.";
       const list = $("[data-net-areas]");
       list.replaceChildren(...(net.areas || []).map((a, i) => {
         const li = document.createElement("li");
         const name = document.createElement("span");
         name.textContent = (AREA_NAMES[a.kind] || (() => a.server.host))(a.number) + (i === 0 ? " (now)" : "");
         const where = document.createElement("small");
-        where.textContent = `${a.server.ip} · ${a.server.at}`;
+        where.textContent = `${a.server.region ? `${a.server.region} · ` : ""}${a.server.host !== a.server.ip ? `${a.server.host} · ` : ""}${a.server.ip} · since ${a.server.at}`;
         const took = document.createElement("strong");
         took.textContent = typeof a.handshake_ms === "number" ? `${Math.round(a.handshake_ms)} ms` : "–";
         li.append(name, where, took);

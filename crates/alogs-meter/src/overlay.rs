@@ -275,6 +275,111 @@ struct Toast {
     control: Option<(f64, bool)>,
 }
 
+/// The ping is drawn as the game draws your UID, mirrored to the bottom left (game build 3989635, 4 Dec 2026):
+/// - the text: `HudV2Ctrl:showUIDAndVersion` writes "UID: <uid>" into `uIDUSDFText`;
+/// - its layout, `UI_Pb_Hud/UI/UID` in the HUD prefab: anchored bottom right, 114 units in from the right edge, at the
+///   bottom; a box 40 units tall; font size 36; white at 80% opacity; right-aligned; vertical alignment Capline (the
+///   cap height centred in the box);
+/// - its font, `UI_Font_Chinese`, has no Latin letters or digits, so they come from its fallback
+///   `UI_Font_Chinese_Other`: the HYZhengYuan face, as the `UI_Font_Europe` the overlay draws with. Cap line 30 at
+///   point size 43 (`UI_Font_Chinese`'s face info);
+/// - units: the game's UI canvas is 4800 x 2700 and scales by height (CanvasScaler, match 1), so a unit is the
+///   game's height / 2700 pixels.
+const PING_UI_HEIGHT: f64 = 2700.0;
+const PING_SIZE: f64 = 36.0;
+const PING_LEFT: f64 = 114.0;
+const PING_BOX: f64 = 40.0;
+const PING_CAP: f64 = 30.0 / 43.0;
+const PING_OPACITY: f64 = 0.8;
+/// How often the ping is measured while it shows.
+const PING_EVERY: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// The ping on the game: one thread, only while the switch is on, times a TCP connect to the game's message server
+/// every PING_EVERY (alogs_gamelog::net::ping, as General Settings › Network does).
+struct Ping {
+    player_log: Option<PathBuf>,
+    /// The last result: Some(ms), or None for no answer; outer None before the first.
+    now: Arc<Mutex<Option<Option<f64>>>>,
+    stop: Option<Arc<std::sync::atomic::AtomicBool>>,
+    /// What's drawn: the text and the game's screen.
+    drawn: Option<(String, (i32, i32, i32, i32))>,
+}
+
+impl Ping {
+    fn new(player_log: Option<PathBuf>) -> Ping {
+        Ping { player_log, now: Arc::new(Mutex::new(None)), stop: None, drawn: None }
+    }
+
+    /// Starts or stops the measuring thread.
+    fn run(&mut self, on: bool) {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        match (on, &self.stop) {
+            (true, None) => {
+                let Some(path) = self.player_log.clone() else { return };
+                let stop = Arc::new(AtomicBool::new(false));
+                let (flag, now) = (stop.clone(), self.now.clone());
+                let started = std::thread::Builder::new().name("ping".into()).spawn(move || {
+                    let mut follow = alogs_gamelog::net::Follower::new(path.clone());
+                    while !flag.load(Ordering::Relaxed) {
+                        let result = (follow.refresh(&path)).then(|| follow.log.message.clone()).flatten()
+                            .map(|server| alogs_gamelog::net::ping(&server).ok());
+                        *now.lock().unwrap_or_else(|e| e.into_inner()) = result;
+                        let until = std::time::Instant::now() + PING_EVERY;
+                        while !flag.load(Ordering::Relaxed) && std::time::Instant::now() < until {
+                            std::thread::sleep(std::time::Duration::from_millis(100));
+                        }
+                    }
+                });
+                if started.is_ok() {
+                    self.stop = Some(stop);
+                }
+            }
+            (false, Some(stop)) => {
+                stop.store(true, Ordering::Relaxed);
+                self.stop = None;
+                *self.now.lock().unwrap_or_else(|e| e.into_inner()) = None;
+            }
+            _ => {}
+        }
+    }
+
+    /// "Ping: 34 ms", "Ping: no answer", or None before the game has connected.
+    fn text(&self) -> Option<String> {
+        let now = *self.now.lock().unwrap_or_else(|e| e.into_inner());
+        now.map(|r| ping_text(r))
+    }
+}
+
+/// The ping drawn as the game draws the UID (PING_*), and where its picture goes on the screen (x, y of its top left).
+fn ping_picture(font: &Text, text: &str, screen: (i32, i32, i32, i32)) -> (Image, i32, i32) {
+    let unit = f64::from(screen.3) / PING_UI_HEIGHT;
+    let px = (PING_SIZE * unit).max(9.0);
+    let (mut img, base) = font.render(text, px, [255, 255, 255], false, false, false, None);
+    let alpha = img.split().pop().unwrap().point(|v| (f64::from(v) * PING_OPACITY).round());
+    img.putalpha(&alpha);
+    let (left, _) = ink(&img, false);
+    let (x, y) = ping_spot(screen, left, base);
+    (img, x, y)
+}
+
+/// Where a ping picture goes: its letters' left edge PING_LEFT units in from the game's left edge, its baseline where
+/// Capline alignment puts it in a PING_BOX box on the game's bottom edge. `left`: where the letters start in the
+/// picture; `base`: the baseline's row in it.
+pub fn ping_spot(screen: (i32, i32, i32, i32), left: i64, base: i64) -> (i32, i32) {
+    let unit = f64::from(screen.3) / PING_UI_HEIGHT;
+    let baseline = (PING_BOX / 2.0 - PING_SIZE * PING_CAP / 2.0) * unit;
+    let x = f64::from(screen.0) + PING_LEFT * unit - left as f64;
+    let y = f64::from(screen.1 + screen.3) - baseline - base as f64;
+    (x.round() as i32, y.round() as i32)
+}
+
+pub fn ping_text(ms: Option<f64>) -> String {
+    match ms {
+        Some(ms) => format!("Ping: {} ms", ms.round().max(1.0) as i64),
+        None => "Ping: no answer".into(),
+    }
+}
+
 pub struct Overlay {
     data: PathBuf,
     view: Arc<Mutex<View>>,
@@ -287,6 +392,9 @@ pub struct Overlay {
     aw: Win,
     ew: Win,
     tw: Win,
+    /// The ping, bottom left (General Settings › Network › "Show my ping on the game").
+    pw: Win,
+    ping: Ping,
     away: bool,
     // the DPS window
     dps_base: Option<(f64, f64)>,
@@ -389,7 +497,7 @@ impl Overlay {
             hp.insert(name, (Win::new()?, None, 1.0));
         }
         let o = Overlay {
-            data, view, rx, hide, text: Text { game, plain }, pos, dw: Win::new()?, hp, aw: Win::new()?, ew: Win::new()?, tw: Win::new()?, away: false,
+            data, view, rx, hide, text: Text { game, plain }, pos, dw: Win::new()?, hp, aw: Win::new()?, ew: Win::new()?, tw: Win::new()?, pw: Win::new()?, ping: Ping::new(player_log.clone()), away: false,
             dps_base: None, dps_h: 1.0, dps_key: String::new(), dps_shown: false, hide_at: None, dps_lines: None, dps_img: None, dps_scale: 1.0,
             dps_locked: None, dps_end: false, dps_quiet: false, hp_up: false, bar_only: None, pct_at: None, pct_inset: 0.0, bar_left: None, example: false, example_at: 0.0, dragging: None,
             pending: None, drawn_at: 0.0, alert_screen: None, alert_shown: false, alert_since: None, alert_alpha: -1,
@@ -408,11 +516,12 @@ impl Overlay {
         }
         o.ew.w.click_through(true);
         o.tw.w.click_through(true);
+        o.pw.w.click_through(true);
         Some(o)
     }
 
     fn wins(&self) -> Vec<&Layered> {
-        let mut v = vec![&self.dw.w, &self.aw.w, &self.ew.w, &self.tw.w];
+        let mut v = vec![&self.dw.w, &self.aw.w, &self.ew.w, &self.tw.w, &self.pw.w];
         v.extend(self.hp.values().map(|h| &h.0.w));
         v
     }
@@ -490,6 +599,7 @@ impl Overlay {
             "alert" => &mut self.aw,
             "edge" => &mut self.ew,
             "toast" => &mut self.tw,
+            "ping" => &mut self.pw,
             n => &mut self.hp.get_mut(n).unwrap().0,
         }
     }
@@ -862,6 +972,35 @@ impl Overlay {
         }
     }
 
+    /// The ping, bottom left of the game, like the game's UID bottom right: shown while its switch is on
+    /// (`network.overlay_ping`), measured on its own thread only then.
+    fn ping_tick(&mut self, v: &View) {
+        let on = v.cfg.get("network").get("overlay_ping").truthy() && v.hwnd.is_some();
+        self.ping.run(on);
+        let text = if on { self.ping.text() } else { None };
+        let screen = game_screen(v.last_screen, v.origin, v.frame_size);
+        let want = text.map(|t| (t, screen));
+        if want == self.ping.drawn {
+            return;
+        }
+        match &want {
+            Some((t, screen)) => {
+                let (img, x, y) = self.ping_image(t, *screen);
+                self.present("ping", img, x, y);
+                if self.away {
+                    self.pw.w.park();
+                }
+            }
+            None => self.park("ping"),
+        }
+        self.ping.drawn = want;
+    }
+
+    /// The ping's picture and where it goes: the game's UID text mirrored to the left edge (PING_*).
+    fn ping_image(&self, text: &str, screen: (i32, i32, i32, i32)) -> (Image, i32, i32) {
+        ping_picture(&self.text, text, screen)
+    }
+
     /// The game's window is the one in front (or one of ours, or the player is dragging one of ours). No game window:
     /// not in front, so nothing of the meter's shows over whatever else is on the screen (1 Dec: it counted as in
     /// front, so a notice could show with Aniimo closed).
@@ -1012,7 +1151,7 @@ impl Overlay {
         let front = self.game_in_front(&v);
         if self.away != !front {
             self.away = !front;
-            for which in ["dps", "toast", "pct", "bar", "total", "break"] {
+            for which in ["dps", "toast", "ping", "pct", "bar", "total", "break"] {
                 let away = self.away;
                 let win = self.win_mut(which);
                 if away {
@@ -1022,6 +1161,7 @@ impl Overlay {
                 }
             }
         }
+        self.ping_tick(&v);
         let mut msgs = vec![];
         while let Ok(m) = self.rx.try_recv() {
             msgs.push(m);
@@ -1545,5 +1685,40 @@ impl crate::meter::Meter {
             notice_owners: self.manifest.notice_owners(&self.args.cfg, !self.capture_off, &self.health),
             running: true,
         }
+    }
+}
+
+#[cfg(test)]
+mod ping_tests {
+    use super::*;
+
+    #[test]
+    fn the_ping_sits_where_the_uid_sits_mirrored() {
+        // 4K: a unit is 0.8 px; 114 units in = 91.2 px; the baseline 7.44 units up = 5.95 px
+        assert_eq!(ping_spot((0, 0, 3840, 2160), 0, 0), (91, 2154));
+        // 1080p, a window at (100, 50), letters 3 px into their picture, baseline row 20
+        assert_eq!(ping_spot((100, 50, 1920, 1080), 3, 20), (143, 1107));
+    }
+
+    #[test]
+    fn the_text() {
+        assert_eq!(ping_text(Some(33.6)), "Ping: 34 ms");
+        assert_eq!(ping_text(Some(0.2)), "Ping: 1 ms");
+        assert_eq!(ping_text(None), "Ping: no answer");
+    }
+
+    /// By hand, to see it: `ALOGS_FRAME=<a game screenshot .png> ALOGS_GAMEFONT=<aLogs data>\gamefont cargo test -p
+    /// alogs-meter ping_tests::picture -- --ignored`: writes <frame>.ping.png with the ping drawn on it.
+    #[test]
+    #[ignore]
+    fn picture() {
+        let frame = std::path::PathBuf::from(std::env::var("ALOGS_FRAME").expect("ALOGS_FRAME"));
+        let mut im = Image::open_png(&frame).expect("frame").convert(Mode::Rgba);
+        let game = GameFont::load(std::path::Path::new(&std::env::var("ALOGS_GAMEFONT").expect("ALOGS_GAMEFONT")), None, FONT_NAME).ok();
+        assert!(game.is_some(), "game font");
+        let text = Text { game, plain: None };
+        let (img, x, y) = ping_picture(&text, &ping_text(Some(34.0)), (0, 0, im.width as i32, im.height as i32));
+        im.alpha_composite(&img, i64::from(x), i64::from(y));
+        im.save_png(&frame.with_extension("ping.png")).expect("save");
     }
 }
