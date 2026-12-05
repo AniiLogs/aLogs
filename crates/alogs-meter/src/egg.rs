@@ -26,9 +26,10 @@ use std::sync::LazyLock;
 
 pub const EGG_MAX_READS: i64 = 6;
 /// The end screen's "Loot This Match" number (x0, y0, x1, y1; x as a share of the 16:9 width, y of the height, before the
-/// shift for a goal line). Wide enough for seven digits and more: 1,359,195 runs to 0.159 of the width, and a box that
-/// stopped at 0.15 cut its last digit, so every read failed and the match went without its loot (5 Dec report).
-pub const EGG_LOOT_BOX: (f64, f64, f64, f64) = (0.03, 0.285, 0.21, 0.345);
+/// shift for a goal line). Wide enough for nine digits (999,999,999, the most the reader takes): the digits sit about
+/// 0.0175 of the width apart from 0.041, so nine end near 0.198. 1,359,195 runs to 0.159, and a box that stopped at
+/// 0.15 cut its last digit, so every read failed and the match went without its loot (5 Dec report).
+pub const EGG_LOOT_BOX: (f64, f64, f64, f64) = (0.03, 0.285, 0.23, 0.345);
 pub const EGG_GONE_S: f64 = 4.0;
 pub const EGG_SENT_S: f64 = 60.0;
 pub const EGG_PARTY_S: f64 = 1800.0;

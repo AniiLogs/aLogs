@@ -703,7 +703,8 @@ impl NameReader {
         }
     }
 
-    /// The number in `box` read digit by digit against the game's own digits, or None unless every digit is clear.
+    /// The number in `box` read digit by digit against the game's own digits (at most nine: Egg Heist loot up to
+    /// 999,999,999), or None unless every digit is clear.
     pub fn number(&self, img: &Image, b: BoxF, margin: f64, dark: bool, right: bool, unit: bool) -> Option<i64> {
         let mask = if dark {
             let (ink, bg) = ink_colour(img, b, 80, true);
@@ -734,7 +735,7 @@ impl NameReader {
                 piece.getbbox().map(|bb| piece.crop_i(bb.0 as i64, bb.1 as i64, bb.2 as i64, bb.3 as i64))
             })
             .collect();
-        if parts.is_empty() || parts.len() > 7 {
+        if parts.is_empty() || parts.len() > 9 {
             return None;
         }
         let mut out = String::new();

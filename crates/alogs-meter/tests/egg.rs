@@ -239,10 +239,11 @@ fn a_rank_screen_is_due_after_a_match_so_the_homeland_does_not_rest() {
 
 /// By hand, on a real end screen (a 16:9 PNG) and the game's font (<aLogs data>\gamefont):
 /// `ALOGS_FONT=... ALOGS_EGG_SHOT=... [ALOGS_EGG_LOOT=...] cargo test -p alogs-meter --release --test egg -- --ignored --nocapture`.
-/// The loot box must hold the whole number: one that stopped at 0.15 of the width cut 1,359,195's last digit (5 Dec).
+/// The loot box must hold the whole number, up to nine digits: one that stopped at 0.15 of the width cut 1,359,195's
+/// last digit (5 Dec).
 #[test]
 #[ignore = "needs a real Egg Heist end screen and the game's font"]
-fn a_real_end_screen_with_seven_digit_loot() {
+fn a_real_end_screen_with_long_loot() {
     let var = |k: &str| std::env::var(k).unwrap_or_else(|_| panic!("set {k}"));
     let font = alogs_reader::gamefont::GameFont::load(std::path::Path::new(&var("ALOGS_FONT")), None, alogs_reader::gamefont::FONT_NAME).expect("the font");
     let reader = alogs_reader::names::NameReader::new(font);
