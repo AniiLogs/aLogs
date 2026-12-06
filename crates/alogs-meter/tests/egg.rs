@@ -63,7 +63,7 @@ fn an_egg_heist_match_is_noted_once_two_reads_agree() {
     let csv = std::fs::read_to_string(&path).unwrap();
     assert_eq!(csv.lines().count(), 2, "{csv}");
     assert!(csv.contains(",1,success,Hard,Egg Heist,710,,40939,12,2/3,"), "{csv}");
-    assert!(log.0.iter().any(|(k, v)| k == "status" && v.py_str() == "Egg Heist match recorded: escaped, 40,939 loot (Hard)"), "{:?}", log.0);
+    assert!(log.0.iter().any(|(k, v)| k == "status" && v.py_str() == "Egg Heist match recorded: extracted, 40,939 loot (Hard)"), "{:?}", log.0);
     // still up: the same match, not noted again
     m.egg_result(&mut NoFrames, &mut log, &im, t + 5.0, 1920.0, 0.0, 1080.0, "Adventure Successful");
     m.egg_result(&mut NoFrames, &mut log, &im, t + 5.5, 1920.0, 0.0, 1080.0, "Adventure Successful");
