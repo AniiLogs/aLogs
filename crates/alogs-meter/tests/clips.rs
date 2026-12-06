@@ -1,7 +1,7 @@
 //! The clips a run sends (clips.rs): when they start, which are a run's own, and their way to the site. No recording:
 //! the files are made up (the recorder itself: alogs-capture's clip test).
 
-use alogs_meter::clips::{self, CLIP_S, MAX_CLIPS, Of, start_of};
+use alogs_meter::clips::{self, CLIP_S, EGG_MAX_CLIPS, MAX_CLIPS, Of, max_clips, start_of};
 use alogs_meter::env::Env;
 use alogs_meter::meter::{Args, Meter};
 use alogs_meter::submit::{Account, Submitter};
@@ -47,15 +47,20 @@ fn queued(data: &Path) -> Vec<Value> {
 #[test]
 fn the_moments_are_random_inside_each_window_and_never_overlap() {
     for of in [Of::Interlink, Of::Egg] {
-        for k in 0..MAX_CLIPS {
+        for k in 0..max_clips(of) {
             let (first, last) = (start_of(of, k, 0.0).unwrap(), start_of(of, k, 1.0).unwrap());
             assert!(last > first + 20.0, "{of:?} {k}: not a moment anyone can wait for");
             if let Some(next) = start_of(of, k + 1, 0.0) {
                 assert!(last + CLIP_S < next, "{of:?} {k}");
             }
         }
-        assert_eq!(start_of(of, MAX_CLIPS, 0.5), None);
+        assert_eq!(start_of(of, max_clips(of), 0.5), None);
+        // one in every minute
+        for k in 0..max_clips(of) {
+            assert!(start_of(of, k, 1.0).unwrap() + CLIP_S <= 60.0 * (k as f64 + 1.0), "{of:?} {k}: inside its minute");
+        }
     }
+    assert_eq!((MAX_CLIPS, EGG_MAX_CLIPS), (6, 20));
     // a kill in a minute has one; a Sim boss has its one from its first seconds
     assert!(start_of(Of::Interlink, 0, 1.0).unwrap() + CLIP_S < 45.0);
     assert!(start_of(Of::Sim, 0, 1.0).unwrap() <= 3.0);
