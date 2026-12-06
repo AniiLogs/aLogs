@@ -1,7 +1,7 @@
 //! A short silent clip of the game, as an MP4: the app's shared picture read by a reader of its own (its own slot, so
-//! the meter's looks don't wait for it), averaged down on the graphics card, about 960 pixels wide and FPS pictures a
-//! second, encoded by Windows itself (Media Foundation's H.264) as it goes. Nothing is held in memory but the picture
-//! being encoded.
+//! the meter's looks don't wait for it), at the screen's own size (a 4K screen's averaged down to 1920 on the graphics
+//! card), FPS pictures a second, encoded by Windows itself (Media Foundation's H.264, on the graphics card's own encoder
+//! where there is one) as it goes. Nothing is held in memory but the picture being encoded.
 
 use crate::shared::SharedCapture;
 use alogs_pil::Image;
@@ -10,9 +10,14 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-pub const FPS: u32 = 10;
-/// Bits a second: damage numbers are readable at 960x540 (4 Dec), and 10 s is about 2 MB.
-pub const BITRATE: u32 = 1_500_000;
+/// Pictures a second: 20, so a hit's numbers show in more than a picture or two (the owner, 5 Dec: 960x540 at 10 a
+/// second, 1.5 Mbit/s, was too blurred to see what goes on).
+pub const FPS: u32 = 20;
+/// Bits a second for a clip of `w` x `h`: about 0.15 bits a pixel, 6.2 Mbit/s at 1080p (10 s about 7.7 MB), at most
+/// 8 Mbit/s (10 MB, the site's limit), at least 3.
+pub fn bitrate(w: usize, h: usize) -> u32 {
+    ((w * h) as f64 * f64::from(FPS) * 0.15).clamp(3_000_000.0, 8_000_000.0) as u32
+}
 /// The shared capture's reader tag of the clips (0 the meter, 2 its hit watch, 3 its overlay).
 const TAG: u32 = 4;
 
@@ -63,9 +68,10 @@ impl Drop for Recording {
     }
 }
 
-/// How much the card averages the picture down (1, 2 or 4): 1080p and 4K give 960x540, 1440p 1280x720.
+/// How much the card averages the picture down (1 or 2): the screen's own size up to 2560 wide (1080p 1920x1080,
+/// 1440p 2560x1440), halved above (4K 1920x1080, 3440x1440 1720x720).
 pub fn shrink_for(w: usize, _h: usize) -> u8 {
-    if w >= 3600 { 4 } else if w >= 1600 { 2 } else { 1 }
+    if w >= 2800 { 2 } else { 1 }
 }
 
 /// Records pictures (`look`: the picture's time and the picture, None when there is none yet) for `seconds`, or until
@@ -140,7 +146,7 @@ pub fn nv12(im: &Image, w: usize, h: usize) -> Vec<u8> {
 
 #[cfg(windows)]
 mod enc {
-    use super::{BITRATE, FPS, nv12};
+    use super::{FPS, bitrate, nv12};
     use alogs_pil::Image;
     use std::path::Path;
     use windows::Win32::Media::MediaFoundation::*;
@@ -175,7 +181,12 @@ mod enc {
             // (dropped from here on, it shuts Media Foundation down again)
             let mut me = Writer { sink: None, stream: 0, w, h };
             unsafe {
-                let sink = MFCreateSinkWriterFromURL(&HSTRING::from(path.as_os_str()), None, None).map_err(says("the clip's file"))?;
+                // the graphics card's encoder where Windows has one (no CPU, and better at the same size), else Windows' own
+                let mut attrs: Option<IMFAttributes> = None;
+                MFCreateAttributes(&mut attrs, 1).map_err(says("the clip's settings"))?;
+                let attrs = attrs.ok_or("the clip's settings")?;
+                attrs.SetUINT32(&MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, 1).map_err(says("the clip's settings"))?;
+                let sink = MFCreateSinkWriterFromURL(&HSTRING::from(path.as_os_str()), None, &attrs).map_err(says("the clip's file"))?;
                 let kind = |sub: &windows::core::GUID| -> windows::core::Result<IMFMediaType> {
                     let t = MFCreateMediaType()?;
                     t.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)?;
@@ -187,7 +198,9 @@ mod enc {
                     Ok(t)
                 };
                 let out = kind(&MFVideoFormat_H264).map_err(says("the clip's format"))?;
-                out.SetUINT32(&MF_MT_AVG_BITRATE, BITRATE).map_err(says("the clip's format"))?;
+                out.SetUINT32(&MF_MT_AVG_BITRATE, bitrate(w, h)).map_err(says("the clip's format"))?;
+                // High profile: the same bits give a sharper picture than the default (Baseline)
+                out.SetUINT32(&MF_MT_MPEG2_PROFILE, eAVEncH264VProfile_High.0 as u32).map_err(says("the clip's format"))?;
                 me.stream = sink.AddStream(&out).map_err(says("the H.264 encoder"))?;
                 let input = kind(&MFVideoFormat_NV12).map_err(says("the clip's format"))?;
                 sink.SetInputMediaType(me.stream, &input, None).map_err(says("the H.264 encoder"))?;

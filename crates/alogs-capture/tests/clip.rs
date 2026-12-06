@@ -27,7 +27,7 @@ fn a_clip_is_an_mp4_of_the_pictures_it_was_given() {
     .unwrap();
     eprintln!("{got:?}, {} KB, {:?}", std::fs::metadata(&path).unwrap().len() / 1024, t0.elapsed());
     // (a slow PC makes fewer of them in the same time)
-    assert!((4..=17).contains(&got.frames), "{got:?}");
+    assert!((4..=(FPS * 17 / 10)).contains(&got.frames), "{got:?}");
     assert!((0.3..1.7).contains(&got.seconds));
     let mp4 = std::fs::read(&path).unwrap();
     assert_eq!(&mp4[4..8], b"ftyp");
@@ -46,8 +46,11 @@ fn no_picture_no_clip_and_stop_ends_it() {
 }
 
 #[test]
-fn every_screen_comes_out_about_960_wide() {
-    assert_eq!([(1920, 1080), (2560, 1440), (3840, 2160), (1280, 720), (3440, 1440)].map(|(w, h)| w / clip::shrink_for(w, h) as usize), [960, 1280, 960, 1280, 1720]);
+fn every_screen_comes_out_at_least_1080p_class_and_at_most_2560_wide() {
+    assert_eq!([(1920, 1080), (2560, 1440), (3840, 2160), (1280, 720), (3440, 1440)].map(|(w, h)| w / clip::shrink_for(w, h) as usize), [1920, 2560, 1920, 1280, 1720]);
+    // 10 s fit the site's 10 MB a clip
+    assert_eq!(clip::bitrate(1920, 1080), 6_220_800);
+    assert_eq!([clip::bitrate(2560, 1440), clip::bitrate(1280, 720)], [8_000_000, 3_000_000]);
 }
 
 /// What recording costs (by hand: cargo test --release -p alogs-capture --test clip -- --ignored --nocapture).
