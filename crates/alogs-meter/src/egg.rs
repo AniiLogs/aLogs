@@ -399,7 +399,7 @@ impl Meter {
         self.screen_settled("egg_result", self.env.now());
         let (outcome, loot, difficulty) = (m.at("outcome").clone(), m.at("loot").as_i64(), m.at("difficulty").clone());
         let msg = format!("Egg Heist match recorded: {}{}{}",
-            if outcome.as_str() == Some("success") { "escaped".to_string() } else { outcome.py_str() },
+            if outcome.as_str() == Some("success") { "extracted".to_string() } else { outcome.py_str() },
             loot.map_or(String::new(), |l| format!(", {} loot", thousands(l))),
             if difficulty.truthy() { format!(" ({})", difficulty.py_str()) } else { String::new() });
         out.out("status", Value::Str(msg));
