@@ -1,7 +1,8 @@
 //! Every run sends short clips of its fight (clip.rs records them): 10 s each, started at a random moment of each
 //! minute, so nobody knows when. There is no switch: they are recorded whenever runs are sent, and go whether or not the
 //! screenshots do. An Interlink fight has one a minute, a Holo-Battle Sim boss fight one, and an Egg Heist match (an
-//! instance that is neither of the two) one every few minutes.
+//! instance that is neither of the two) one a minute too (the owner, 5 Dec: the Matches ladder; its other ladders have
+//! their screenshots).
 //!
 //! A clip's file says what it is of, so a restart changes nothing: `clip_<what>_<when it started>_<seconds in>.mp4`, what
 //! being the fight's own name (the Interlink run's id), `sim` or `egg`. They are queued right after the run's first copy,
@@ -14,8 +15,15 @@ use std::path::Path;
 
 /// A clip's length.
 pub const CLIP_S: f64 = 10.0;
-/// The most clips a run sends.
+/// The most clips a run sends (an Interlink fight, a Sim run of many fights).
 pub const MAX_CLIPS: usize = 6;
+/// The most an Egg Heist match sends: one a minute for 20 minutes (a match ran 10:53 on 5 Dec).
+pub const EGG_MAX_CLIPS: usize = 20;
+
+/// The most clips of `of` a run records and sends.
+pub fn max_clips(of: Of) -> usize {
+    if of == Of::Egg { EGG_MAX_CLIPS } else { MAX_CLIPS }
+}
 const DIR: &str = "logs/screens";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -33,7 +41,7 @@ pub fn start_of(of: Of, k: usize, r: f64) -> Option<f64> {
         Of::Interlink => (k < MAX_CLIPS).then(|| if k == 0 { 5.0 + 25.0 * r } else { 60.0 * k_f + 5.0 + 40.0 * r }),
         // a Sim boss can be down in 6 s
         Of::Sim => (k == 0).then(|| 1.0 + 2.0 * r),
-        Of::Egg => (k < MAX_CLIPS).then(|| 180.0 * k_f + 30.0 + 120.0 * r),
+        Of::Egg => (k < EGG_MAX_CLIPS).then(|| 60.0 * k_f + 5.0 + 40.0 * r),
     }
 }
 
@@ -195,7 +203,7 @@ impl Meter {
         self.clips.settle();
         // the newest ones when there are more (a Sim run of many fights)
         let mut clips = on_disk(&self.env.data, &what, since);
-        let over = clips.len().saturating_sub(MAX_CLIPS);
+        let over = clips.len().saturating_sub(if kind == "eggheist_match" { EGG_MAX_CLIPS } else { MAX_CLIPS });
         clips.drain(..over);
         if clips.is_empty() {
             log::warn!(target: "meter", "clip: none to send with {kind} {id}");
