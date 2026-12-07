@@ -246,6 +246,11 @@ impl Meter {
     /// Victory screen once its last level is reached or its gate pressed, Egg Heist's rank screen, Link character.
     pub fn idle(&mut self) -> bool {
         let now = self.env.now();
+        self.idle_but_for_a_run(now) && !self.sanctum_in_run(now)
+    }
+
+    /// Everything `idle` asks but the Sanctum run: nothing else on screen to keep up with (pacing.rs `run_quiet`).
+    pub fn idle_but_for_a_run(&mut self, now: f64) -> bool {
         !self.args.replay
             && self.fight.is_none()
             && self.bar.is_none()
@@ -259,7 +264,6 @@ impl Meter {
             && self.egg.points.is_none()
             && !self.menu.link.as_ref().is_some_and(|l| l.state == "waiting")
             && !self.after_fight.as_ref().is_some_and(|a| now < a.1)
-            && !self.sanctum_in_run(now)
             && !self.result_waiting(now)
     }
 }

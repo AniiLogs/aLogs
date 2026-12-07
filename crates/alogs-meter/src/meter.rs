@@ -463,7 +463,7 @@ impl Meter {
             self.mask_own(frames, &mut im);
         }
         self.frame_size = im.size();
-        self.frame_full = true;
+        (self.frame_full, self.parts_frame) = (true, false);
         Some(im)
     }
 
@@ -1247,7 +1247,7 @@ impl Meter {
         // gets just its boxes. The Gizmo tour reads whole frames.
         let live = !self.args.replay && self.sim.tour.is_none();
         let idle_look = live && partial.is_none() && self.fight.is_none() && self.bar.is_none();
-        self.pacing.run_top = false; // (set by full_frame_due, for this look only)
+        (self.pacing.run_top, self.pacing.run_quiet) = (false, false); // (set by full_frame_due, for this look only)
         let due = if idle_look { self.full_frame_due(now) } else { crate::pacing::Due::Whole };
         let top_only = idle_look && due == crate::pacing::Due::No;
         let parts = if idle_look && due == crate::pacing::Due::Screen { self.screen_parts(now) } else { None };

@@ -4,6 +4,10 @@
 //! `full_frame_due`, `screen_parts`, `screen_read_due`, `game_only` and `game_only_gone` in aLogs B16
 //! `bossbar/live.py` (Dev switches off: no calm pacing, no quiet-top-only, no egg-top-only). Its `names_waiting` is
 //! left out: the Rust meter reads new names in place (no `names_first`), so no screen ever waits for them.
+//!
+//! A Sanctum run is not the Python's any more (7 Dec): there every look copied the whole window. A quiet run
+//! (`run_quiet`) copies the top part and reads from it, the end screen's title each time and the other boxes once a
+//! second; with a screen up, the whole window on the looks that read it (`full_frame_due`).
 
 use crate::meter::{Frames, Meter, TOP_PART};
 use crate::screens::SCREEN_BOXES;
@@ -21,6 +25,12 @@ pub const GAME_ONLY_GONE_S: f64 = 5.0;
 pub const GAME_FAST_HOLD_S: f64 = 1.0;
 /// After the Sim's last fight, how long its Victory screen is expected (the game window alone asked for meanwhile).
 pub const SIM_VICTORY_SOON_S: f64 = 6.0;
+/// A quiet Sanctum run looks at the end screen's title this often at most: 6 to 7 times a second, as a run's reads
+/// of every box came (5 to 8 a second on a lag report, 7 Dec). That box is the biggest of the nine: about 0.5 of the
+/// 0.7 to 1.9 megapixels a read handed the text reader (the same at any screen size). Read 10 times a second, as
+/// fast as the reader answers for one box, it alone would give the reader more than the boxes did where the text
+/// boxes were empty. At the old pace one box is back sooner than nine were, so the end screen is seen no later.
+pub const RUN_READ_GAP_S: f64 = 0.15;
 
 /// The pace between looks while no fight is on, kept up with "How often the meter looks for a boss bar"
 /// (capture.look_interval). `seen` is the setting as last looked at: once it changes (the app saved the settings, and
@@ -62,9 +72,13 @@ pub struct Pacing {
     pub gone_misses: u32,
     /// How often game_only_gone said its line.
     pub gone_said: u32,
-    /// This look copied only the top part in a Sanctum run, where every screen read is made from the whole window: a
-    /// read that turns out to be due on it copies the whole window itself (Meter::check_battle_data).
+    /// This look copied only the top part under a Sanctum run's rule (full_frame_due): a screen read that comes due
+    /// on it is still made on it (Meter::check_battle_data), from the top part in a quiet run, else from the whole
+    /// window, copied there and then.
     pub run_top: bool,
+    /// This look is one of a quiet Sanctum run (run_quiet): its screen reads are made from the top part, and only
+    /// the end screen's title is read back to back (screens.rs screen_crops).
+    pub run_quiet: bool,
 }
 
 impl Meter {
@@ -92,6 +106,11 @@ impl Meter {
         if !quick && self.idle() {
             gap = gap.max(1.0);
         }
+        // a quiet Sanctum run (run_quiet), where only the end screen's title is read each time: as often as a run's
+        // reads came before (RUN_READ_GAP_S), not as fast as the reader answers
+        if self.pacing.run_quiet && now >= self.ss.full_until {
+            gap = gap.max(RUN_READ_GAP_S);
+        }
         // a result screen up and not read yet (two looks in a row must agree): the next look soon, with or without
         // Automation; once it is read, as before
         if self.result_waiting(now) {
@@ -112,10 +131,17 @@ impl Meter {
         !self.screen_bg.as_ref().is_some_and(|w| w.busy()) && self.screen_read_due(now, false)
     }
 
+    /// A quiet Sanctum run: the game's log has you in a run, no screen is up, no rank screen is still to come, and
+    /// nothing else is going on (anywhere else the meter would be idle). All a run adds then is its end screen, which
+    /// can come at any moment and whose title shows in the top part.
+    pub fn run_quiet(&mut self, now: f64) -> bool {
+        now >= self.ss.full_until && !self.egg_rank_due(now) && self.idle_but_for_a_run(now) && self.place(now) == Some("egg heist")
+    }
+
     /// Between fights, whether this look needs the whole frame: a screen read, the end-screen note, Egg Heist, the
     /// Sim's end, diagnostic frames.
     pub fn full_frame_due(&mut self, now: f64) -> Due {
-        self.pacing.run_top = false;
+        (self.pacing.run_top, self.pacing.run_quiet) = (false, false);
         if self.frame_size.0 == 0 || self.frame_size.1 == 0 {
             return Due::Whole; // (the frame's size comes from a whole one)
         }
@@ -140,13 +166,27 @@ impl Meter {
         if cap.get("nobar_frames").truthy() && self.bossrush_space && now - self.bars.last_nobar >= 5.0 && self.bars.nobar_count < 30 {
             return Due::Whole;
         }
-        // A Sanctum run: its screens are read from the whole window, the end screen from its first sight (the inputs
-        // are held from then until it is sent). So a look that makes a screen read copies the whole window, and any
-        // other look only the top part, where a boss bar shows, as anywhere else. A read that comes due during such a
-        // look (the helper got free meanwhile) copies the whole window itself, so every read is made on the same look
-        // and from the same picture as when every look of a run copied the whole window: 17 to 18 pictures of
-        // 3840x2160 a second for 5 to 8 reads, through every minute of a run (a lag report, 7 Dec).
+        // A Sanctum run. Every look of one copied the whole window, and every read looked at every box: 17 to 18
+        // pictures of 3840x2160 a second and 5 to 8 reads of up to nine boxes, through every minute of a run (a lag
+        // report, 7 Dec). The app copies one box around all that a round asks for off the graphics card, so the whole
+        // window on every look was the whole window off the card on every look.
         if self.sanctum_in_run(now) {
+            // Quiet (run_quiet): the top part, where a boss bar and the end screen's title show. Its reads are made
+            // from that; a screen spotted in one is read again from the whole window at once (check_battle_data), so
+            // its numbers come one read later than when every look was whole, with the inputs held from the same
+            // moment. The read that looks at every box again (every FULL_READ_S) gets the boxes under the top part.
+            if self.run_quiet(now) {
+                self.pacing.run_quiet = true;
+                if now - self.ss.full_read_at >= crate::screens::FULL_READ_S && self.screen_read_now(now) {
+                    return Due::Screen;
+                }
+                self.pacing.run_top = true;
+                return Due::No;
+            }
+            // Anything else going on in a run (a screen up, a rank screen still to come, a fight just over): its
+            // reads are made from the whole window, as before, so a look that makes one copies the whole window and
+            // any other look the top part. A read that comes due during such a look (the helper got free meanwhile)
+            // copies the whole window itself: every read on the same look and from the same picture as before.
             if self.screen_read_now(now) {
                 return Due::Whole;
             }

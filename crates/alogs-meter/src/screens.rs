@@ -15,6 +15,11 @@ pub const INK_MIN: u64 = 40;
 pub const FULL_READ_S: f64 = 5.0;
 pub const FULL_HOLD_S: f64 = 3.0;
 pub const PARTY_KEEP_S: f64 = 30.0;
+/// In a quiet Sanctum run (pacing.rs run_quiet) only these boxes are read back to back: the end screen's title, the
+/// one screen of a run that has to be seen at once (the inputs are held from its first sight).
+pub const RUN_FAST_BOXES: [&str; 1] = ["eh"];
+/// ...and the place's other boxes this often, as anywhere the meter is idle (pacing.rs screen_read_due).
+pub const RUN_BOXES_S: f64 = 1.0;
 
 /// (name, preparation: true = text, false = bright, box as shares of the 16:9 UI area).
 pub const SCREEN_BOXES: [(&str, bool, (f64, f64, f64, f64)); 18] = [
@@ -107,6 +112,8 @@ pub fn screen_spotted(h: &Heads) -> Option<&'static str> {
 #[derive(Default)]
 pub struct ScreensState {
     pub full_read_at: f64,
+    /// When a quiet Sanctum run's read last looked at more than the end screen's title (RUN_BOXES_S).
+    pub run_boxes_at: f64,
     pub full_until: f64,
     pub party_title_at: f64,
     pub party_kept_said: f64,
@@ -148,10 +155,23 @@ impl Meter {
         let ux = (w - u) / 2.0;
         let now = self.env.now();
         let mut skip: &[&str] = &[];
-        if !quick && now - self.ss.full_read_at < FULL_READ_S {
-            skip = place_skip(self.place(now));
+        // The read that looks at every box, every FULL_READ_S. (A quiet Sanctum run's look that copied only the top
+        // part has no boxes under it: that read waits for the look that has them, pacing.rs full_frame_due.)
+        let full = !quick && now - self.ss.full_read_at >= FULL_READ_S && (self.frame_full || !self.pacing.run_top);
+        // A quiet Sanctum run, no screen up: back to back only the end screen's title, the place's other boxes every
+        // RUN_BOXES_S. A run's reads looked at up to nine boxes 5 to 8 times a second (a lag report, 7 Dec).
+        let mut only: Option<&[&str]> = None;
+        if full {
+            (self.ss.full_read_at, self.ss.run_boxes_at) = (now, now);
         } else if !quick {
-            self.ss.full_read_at = now;
+            skip = place_skip(self.place(now));
+            if self.pacing.run_quiet && now >= self.ss.full_until {
+                if now - self.ss.run_boxes_at < RUN_BOXES_S {
+                    only = Some(&RUN_FAST_BOXES);
+                } else {
+                    self.ss.run_boxes_at = now;
+                }
+            }
         }
         let mut quick_boxes: Vec<&str> = QUICK_BOXES.to_vec();
         if self.holosim_space {
@@ -159,7 +179,7 @@ impl Meter {
         }
         let mut out = IndexMap::new();
         for (name, text, (x0, y0, x1, y1)) in SCREEN_BOXES {
-            if (quick && !quick_boxes.contains(&name)) || skip.contains(&name) {
+            if (quick && !quick_boxes.contains(&name)) || skip.contains(&name) || only.is_some_and(|o| !o.contains(&name)) {
                 continue;
             }
             let b = (ux + u * x0, h * y0, ux + u * x1, h * y1);
@@ -217,8 +237,8 @@ impl Meter {
         if let Some((text, (frame, at))) = self.screen_bg.as_ref().and_then(|w| w.take()) {
             self.ss.read_parts = self.ss.submitted_parts;
             self.ss.read_copy = self.ss.submitted_copy;
-            // (in a Sanctum run a read's frame is the whole window, whatever the look that handles it copied: what
-            // goes by a whole frame, a test picture, goes by the read's)
+            // (in a Sanctum run the look that handles a read may have copied only the top part: what goes by a whole
+            // frame, a test picture, goes by the read's own frame, which read_parts tells apart)
             let look_full = self.frame_full;
             self.frame_full |= self.pacing.run_top;
             self.read_screen(frames, out, &frame, at, &text);
@@ -227,17 +247,21 @@ impl Meter {
         if self.screen_bg.as_ref().is_some_and(|w| w.busy()) || !(self.frame_full || self.pacing.run_top) || !self.screen_read_due(now, quick) {
             return;
         }
-        // A Sanctum run's look that copied only the top part (when it began no read was due, or the helper was still
-        // reading the last one) and the read is due now: the whole window is copied for it here, so the read is made on
-        // this look, as it was when every look of a run copied the whole window (pacing.rs full_frame_due).
+        // A Sanctum run's look (pacing.rs full_frame_due) whose frame is not the whole window, and a read is due on
+        // it. A quiet run's read is made from what the look copied, the top part; but with a screen up (one was
+        // spotted just now, in the read handled above), or in a run that isn't quiet, the read is of the whole
+        // window, which is copied for it here and now: no read waits for the next look.
+        let part = !self.frame_full || self.parts_frame;
         let whole;
-        let im = if self.frame_full {
-            im
-        } else {
+        let im = if (self.pacing.run_top || self.pacing.run_quiet) && part && (!self.pacing.run_quiet || now < self.ss.full_until) {
             let Some(w) = self.grab_whole(frames) else { return };
             whole = w;
             &whole
+        } else {
+            im
         };
+        // (the read's frame holds only part of the window: a screen spotted in it is read again from the whole one)
+        let part = !self.frame_full || self.parts_frame;
         let sig = self.top_sig.clone().unwrap_or_else(|| crate::team::top_sig_direct(im, im.height as f64 * crate::meter::TOP_PART));
         self.rs.last_results = now;
         self.diag.load.reads += 1;
@@ -246,19 +270,19 @@ impl Meter {
         // (this look's frame: the capture's source now is the one it came from)
         let copy = frames.screen_copy();
         if crops.is_empty() {
-            self.ss.read_parts = self.parts_frame;
+            self.ss.read_parts = part;
             self.ss.read_copy = copy;
             self.read_screen(frames, out, im, now, &IndexMap::new()); // nothing on screen to read
             return;
         }
         if let Some(w) = &self.screen_bg {
-            self.ss.submitted_parts = self.parts_frame;
+            self.ss.submitted_parts = part;
             self.ss.submitted_copy = copy;
             w.submit(crops, (im.clone(), now));
             return;
         }
         let heads = self.ocr.read(&crops, &IndexMap::new(), &IndexMap::new());
-        self.ss.read_parts = self.parts_frame;
+        self.ss.read_parts = part;
         self.ss.read_copy = copy;
         self.read_screen(frames, out, im, now, &heads);
     }
