@@ -81,6 +81,6 @@ Which parts of aLogs belong to which plug-in: [plugins.md](plugins.md).
 - Run the tests for the crate you changed (`cargo test -p alogs-meter`), not the whole workspace. GitHub runs all of
   them (`cargo test --workspace`) and lists in the run's summary what skipped itself and why.
   Skipped there, so run them yourself when you touch their part: the parity tests that need the reference checkouts
-  (`reference/`, see the top [README](../README.md#the-rust-rewrite)), and the shared-capture tests, which need aLogs
-  not running. The `#[ignore]` tests are run by hand (each says how; some need the game open).
+  (`reference/`, see [rewrite-plan.md](rewrite-plan.md)), and the shared-capture tests, which need aLogs not
+  running. The `#[ignore]` tests are run by hand (each says how; some need the game open).
 - Answer briefly: what changed, the commit, and whether the tests pass.

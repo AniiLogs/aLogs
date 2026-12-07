@@ -1,6 +1,6 @@
 # aLogs — patch notes
 
-Each `## x.y.z` section becomes that version's GitHub Release notes (`npm run release`). Write for players: what
+Each `## x.y.z` section becomes that version's GitHub Release notes (`cargo xtask release`). Write for players: what
 changed for them, not how it was done. Group under the headings that apply: **New**, **Improved**, **Fixed**.
 
 ## 0.1.39
