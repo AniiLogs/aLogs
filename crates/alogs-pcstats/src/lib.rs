@@ -71,6 +71,15 @@ pub fn parts_text(groups: &Groups, used: &BTreeMap<&'static str, Option<f64>>, p
     )
 }
 
+/// The load line's " | all of aLogs N% (M programs)", when the shares by part aren't asked for: every aLogs program
+/// together (the meter and its text readers, the app and its windows, Sanctum Helper, leftovers), as a share of the
+/// whole PC. "?" the first minute.
+pub fn all_text(groups: &Groups, used: &BTreeMap<&'static str, Option<f64>>) -> String {
+    let programs: usize = groups.values().map(BTreeSet::len).sum();
+    let all = if used.values().all(Option::is_some) { format!("{}%", r1(used.values().flatten().sum::<f64>())) } else { "?".to_string() };
+    format!(" | all of aLogs {all} ({programs} programs)")
+}
+
 /// Sanctum Helper's process id from its status file (hosted by the aLogs app), or 0.
 pub fn sanctum_pid() -> u32 {
     let p = std::path::PathBuf::from(std::env::var("LOCALAPPDATA").unwrap_or_default()).join("SanctumHelper").join("hosted").join("status.json");
@@ -517,5 +526,14 @@ mod parts_tests {
             parts_text(&groups(&[1], &[11], &[]), &unknown, Some(34.6), Some(18.3)),
             " | aLogs by part: meter ?, app ?, its windows ?, Sanctum Helper ?; other programs ?"
         );
+    }
+
+    /// Without the shares by part the line still says what all of aLogs took: every one of its programs together.
+    #[test]
+    fn the_line_always_says_what_all_of_alogs_took() {
+        let used = BTreeMap::from([("meter", Some(1.4)), ("app", Some(0.1)), ("windows", Some(2.0)), ("sanctum", Some(5.5)), ("leftover", Some(0.0))]);
+        assert_eq!(all_text(&groups(&[1, 2, 3, 4], &[11, 12], &[]), &used), " | all of aLogs 9% (8 programs)");
+        let unknown: BTreeMap<&'static str, Option<f64>> = used.keys().map(|k| (*k, None)).collect();
+        assert_eq!(all_text(&groups(&[1], &[11], &[]), &unknown), " | all of aLogs ? (4 programs)");
     }
 }

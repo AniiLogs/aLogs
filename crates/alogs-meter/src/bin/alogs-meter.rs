@@ -331,8 +331,10 @@ fn load_line(load: &mut Load, m: &mut Meter, t: f64) {
     // General Settings › Performance › "What each part of aLogs uses": every aLogs process by part (its WebView2
     // windows, Sanctum Helper's CPU and a leftover updating window were counted nowhere), and the rest of the PC as one
     // share
-    let mut parts = String::new();
-    if m.args.cfg.get("app").get("load_details").truthy() {
+    // Without it the line still says what all of aLogs took: "CPU meter" and "aLogs app" are those two programs alone,
+    // and a player's lag reports (7 Dec) showed 6% for them with the PC at 65-82% and nothing to tell Sanctum Helper,
+    // the text readers and the windows from other programs.
+    let parts = {
         let mut times: HashMap<u32, Option<(f64, f64)>> = HashMap::new();
         let groups = {
             let cpu_times = &load.cpu;
@@ -341,11 +343,13 @@ fn load_line(load: &mut Load, m: &mut Meter, t: f64) {
         };
         let known: HashMap<u32, (f64, f64)> = times.into_iter().filter_map(|(q, t)| Some((q, t?))).collect();
         let used = load.cpu.groups(&groups, &known);
-        ours.extend(groups.values().flatten().copied());
-        parts = alogs_pcstats::parts_text(&groups, &used, cpu.as_ref().and_then(|c| c.pc), cpu.as_ref().and_then(|c| c.game));
-    } else {
-        load.cpu.forget_parts(); // switched on again later: starts afresh
-    }
+        if m.args.cfg.get("app").get("load_details").truthy() {
+            ours.extend(groups.values().flatten().copied());
+            alogs_pcstats::parts_text(&groups, &used, cpu.as_ref().and_then(|c| c.pc), cpu.as_ref().and_then(|c| c.game))
+        } else {
+            alogs_pcstats::all_text(&groups, &used)
+        }
+    };
     let gpu = load.gpu.sample();
     let gpu_text = gpu.map_or("GPU ?".to_string(), |g| format!("GPU game {:.0}%, aLogs {:.0}%, whole card {:.0}%",
         g.by_pid.get(&pid).copied().unwrap_or(0.0), ours.iter().map(|q| g.by_pid.get(q).copied().unwrap_or(0.0)).sum::<f64>(), g.total));

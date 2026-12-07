@@ -13,11 +13,16 @@ use std::time::{Duration, Instant};
 /// Pictures a second: 20, so a hit's numbers show in more than a picture or two (the owner, 5 Dec: 960x540 at 10 a
 /// second, 1.5 Mbit/s, was too blurred to see what goes on).
 pub const FPS: u32 = 20;
-/// Bits a second for a clip of `w` x `h`: about 0.15 bits a pixel, 6.2 Mbit/s at 1080p (10 s about 7.7 MB), at most
-/// 8 Mbit/s (10 MB, the site's limit), at least 3.
+/// Bits a second for a clip of `w` x `h`: about 0.15 bits a pixel, 6.2 Mbit/s at 1080p (10 s about 7.9 MB), at most
+/// 7 Mbit/s, at least 3. The encoder goes over what it is asked for: a real fight came out 11% over (7 Dec, the
+/// graphics card's encoder), and at 8 Mbit/s a 2560x1440 clip of made-up pictures at 10.46 MB, a hair under what the
+/// site takes (SITE_MAX_BYTES), so a busy 1440p clip was turned down and its run had no clip. At 7 a fight's 10 s are
+/// about 9.7 MB (tests/clip.rs, cost_of_ten_seconds; a clip that still comes out too big is not kept: record).
 pub fn bitrate(w: usize, h: usize) -> u32 {
-    ((w * h) as f64 * f64::from(FPS) * 0.15).clamp(3_000_000.0, 8_000_000.0) as u32
+    ((w * h) as f64 * f64::from(FPS) * 0.15).clamp(3_000_000.0, 7_000_000.0) as u32
 }
+/// The most the site takes for one clip (its CLIP.bytes): a bigger one is turned down, and its run has no clip.
+pub const SITE_MAX_BYTES: u64 = 10 * 1024 * 1024;
 /// The shared capture's reader tag of the clips (0 the meter, 2 its hit watch, 3 its overlay).
 const TAG: u32 = 4;
 
@@ -27,6 +32,8 @@ pub struct Clip {
     pub frames: u32,
     /// From its first picture to its last.
     pub seconds: f64,
+    /// Its file's size.
+    pub bytes: u64,
 }
 
 /// A clip being recorded: `stop` ends it early (what there is by then is kept), `done` gives its result once.
@@ -74,31 +81,78 @@ pub fn shrink_for(w: usize, _h: usize) -> u8 {
     if w >= 2800 { 2 } else { 1 }
 }
 
+/// The encoder clips are recorded with: the graphics card's. Measured on 7 Dec on the same 9 s of a real fight at
+/// 1920x1080 (tests/clip.rs, real_footage_both_encoders and cost_of_ten_seconds):
+/// - the card's: 7.8 MB, 1.6 s of processor time, 3-6% of the card's video encoder (a part of its own: none of the
+///   part the game draws with), and a picture close to the footage;
+/// - the processor's (Windows' own): 7.6 MB, 4.9 s of processor time, and a blocky, smeared picture; on its best
+///   setting 13 s of processor time (one and a half cores while a clip records) and still clearly worse.
+///
+/// The owner, 7 Dec: the processor's only if its video is one "i can properlly see numbers" in, "not a compressed
+/// mess". It isn't, at the size the site takes.
+pub const ENCODER: Encoder = Encoder::Card;
+
+/// What turns the pictures into H.264.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Encoder {
+    /// Windows' own, on the processor.
+    Cpu,
+    /// The graphics card's (NVENC, AMF, Quick Sync) where Windows has one, else Windows' own.
+    Card,
+}
+
 /// Records pictures (`look`: the picture's time and the picture, None when there is none yet) for `seconds`, or until
 /// `stop`. Written beside `path` first: a reader never sees half a clip.
-pub fn record(path: &Path, seconds: f64, stop: &AtomicBool, mut look: impl FnMut() -> Option<(f64, Image)>) -> Result<Clip, String> {
-    let step = Duration::from_secs(1) / FPS;
-    // (the time starts over once the encoder is ready: getting it can take a second on a slow PC)
-    let mut begun = Instant::now();
+pub fn record(path: &Path, seconds: f64, stop: &AtomicBool, look: impl FnMut() -> Option<(f64, Image)>) -> Result<Clip, String> {
+    record_with(ENCODER, path, seconds, stop, look)
+}
+
+/// `record`, with the encoder named (the cost test compares them).
+pub fn record_with(encoder: Encoder, path: &Path, seconds: f64, stop: &AtomicBool, look: impl FnMut() -> Option<(f64, Image)>) -> Result<Clip, String> {
     let part = path.with_extension("part.mp4");
     if let Some(d) = path.parent() {
         std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
     }
+    // whatever goes wrong, no half clip is left behind
+    let done = record_to(encoder, &part, seconds, stop, look).and_then(|(frames, seconds)| {
+        let bytes = std::fs::metadata(&part).map_err(|e| e.to_string())?.len();
+        // (the site would turn it down after the whole upload: not worth sending)
+        if bytes > SITE_MAX_BYTES {
+            return Err(format!("it came out at {:.1} MB, more than the site takes", bytes as f64 / 1e6));
+        }
+        std::fs::rename(&part, path).map_err(|e| e.to_string())?;
+        Ok(Clip { frames, seconds, bytes })
+    });
+    if done.is_err() {
+        let _ = std::fs::remove_file(&part);
+    }
+    done
+}
+
+/// The recording itself, into `part`: (pictures, seconds from the first to the last).
+fn record_to(encoder: Encoder, part: &Path, seconds: f64, stop: &AtomicBool, mut look: impl FnMut() -> Option<(f64, Image)>) -> Result<(u32, f64), String> {
+    let step = Duration::from_secs(1) / FPS;
+    let mut begun = Instant::now();
     let mut out: Option<enc::Writer> = None;
-    let (mut first, mut last, mut frames) = (0.0, f64::NEG_INFINITY, 0u32);
+    let (mut first, mut last, mut frames) = (None::<f64>, f64::NEG_INFINITY, 0u32);
     let mut next = begun;
     while !stop.load(Ordering::Relaxed) && begun.elapsed().as_secs_f64() < seconds {
         if let Some((t, im)) = look()
             && t > last
         {
             if out.is_none() {
-                out = Some(enc::Writer::new(&part, im.width & !1, im.height & !1)?);
+                // The first picture only says the clip's size. Getting the encoder takes a while (1.2-1.8 s with a
+                // graphics card's on a player's PC, 7 Dec), and written as the clip's first it stood still for that
+                // long before the clip's own seconds began. The clip and its time start with the next picture.
+                out = Some(enc::Writer::new(encoder, part, im.width & !1, im.height & !1)?);
                 begun = Instant::now();
                 next = begun;
-                first = t;
+                last = t;
+                continue;
             }
+            let from = *first.get_or_insert(t);
             // (a picture of another size, the window resized: left out)
-            if out.as_mut().unwrap().write(&im, t - first)? {
+            if out.as_mut().unwrap().write(&im, t - from)? {
                 last = t;
                 frames += 1;
             }
@@ -111,13 +165,12 @@ pub fn record(path: &Path, seconds: f64, stop: &AtomicBool, mut look: impl FnMut
             next = now;
         }
     }
-    let Some(out) = out else { return Err("no picture of the game came".into()) };
-    if let Err(e) = out.finish() {
-        let _ = std::fs::remove_file(&part);
-        return Err(e);
+    let (Some(out), Some(first)) = (out, first) else { return Err("no picture of the game came".into()) };
+    if frames == 0 {
+        return Err("no picture of the game came".into());
     }
-    std::fs::rename(&part, path).map_err(|e| e.to_string())?;
-    Ok(Clip { frames, seconds: last - first })
+    out.finish()?;
+    Ok((frames, last - first))
 }
 
 /// An RGB image's `w` x `h` (both even) as NV12 (BT.601, limited range).
@@ -146,7 +199,7 @@ pub fn nv12(im: &Image, w: usize, h: usize) -> Vec<u8> {
 
 #[cfg(windows)]
 mod enc {
-    use super::{FPS, bitrate, nv12};
+    use super::{Encoder, FPS, bitrate, nv12};
     use alogs_pil::Image;
     use std::path::Path;
     use windows::Win32::Media::MediaFoundation::*;
@@ -170,7 +223,7 @@ mod enc {
     }
 
     impl Writer {
-        pub fn new(path: &Path, w: usize, h: usize) -> Result<Writer, String> {
+        pub fn new(encoder: Encoder, path: &Path, w: usize, h: usize) -> Result<Writer, String> {
             unsafe {
                 let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
                 if let Err(e) = MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET) {
@@ -181,11 +234,10 @@ mod enc {
             // (dropped from here on, it shuts Media Foundation down again)
             let mut me = Writer { sink: None, stream: 0, w, h };
             unsafe {
-                // the graphics card's encoder where Windows has one (no CPU, and better at the same size), else Windows' own
                 let mut attrs: Option<IMFAttributes> = None;
                 MFCreateAttributes(&mut attrs, 1).map_err(says("the clip's settings"))?;
                 let attrs = attrs.ok_or("the clip's settings")?;
-                attrs.SetUINT32(&MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, 1).map_err(says("the clip's settings"))?;
+                attrs.SetUINT32(&MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, u32::from(encoder == Encoder::Card)).map_err(says("the clip's settings"))?;
                 let sink = MFCreateSinkWriterFromURL(&HSTRING::from(path.as_os_str()), None, &attrs).map_err(says("the clip's file"))?;
                 let kind = |sub: &windows::core::GUID| -> windows::core::Result<IMFMediaType> {
                     let t = MFCreateMediaType()?;
@@ -256,7 +308,7 @@ mod enc {
     use alogs_pil::Image;
     pub struct Writer;
     impl Writer {
-        pub fn new(_: &std::path::Path, _: usize, _: usize) -> Result<Writer, String> {
+        pub fn new(_: super::Encoder, _: &std::path::Path, _: usize, _: usize) -> Result<Writer, String> {
             Err("only on Windows".into())
         }
         pub fn write(&mut self, _: &Image, _: f64) -> Result<bool, String> {
