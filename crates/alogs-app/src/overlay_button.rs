@@ -1112,10 +1112,14 @@ unsafe fn run() {
     let _ = SetTimer(Some(hwnd), TIMER_PAD, 33, None);
     // the hook on a thread of its own that does nothing else: Windows waits for it on every mouse event, and this
     // thread is sometimes busy (the icon-row check), which would make the whole PC's mouse lag. It ends (the hook off)
-    // when this thread asks, as the game goes.
+    // when this thread asks, as the game goes. And it goes first on the processor: the app runs below normal priority
+    // by default, so with the processor full (a player's PC at 70-82% in a match, 7 Dec) this thread waited its turn
+    // behind every other program, and every mouse movement of the PC waited with it.
     let (hook_tx, hook_rx) = std::sync::mpsc::channel();
     let hook_thread = std::thread::spawn(move || unsafe {
         use windows_sys::Win32::System::Threading::GetCurrentThreadId;
+        let first = alogs_capture::input::hook_thread_first();
+        crate::app_log(&format!("button: the mouse hook's thread goes first on the processor: {}", if first { "yes" } else { "no (Windows refused)" }));
         let mut msg = MSG::default();
         let _ = PeekMessageW(&mut msg, None, WM_USER, WM_USER, PM_NOREMOVE); // its message queue, for the WM_QUIT
         let _ = hook_tx.send(GetCurrentThreadId());

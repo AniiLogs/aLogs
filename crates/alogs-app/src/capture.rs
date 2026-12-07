@@ -412,44 +412,108 @@ fn note_write_mark(held: u64, cpu: u64) {
 /// still for a moment). The longest this minute, how many were GAP_MS or longer, and how many were looked at. A
 /// player's lag reports (7 Dec) had the PC's and the card's use by the minute and nothing that says whether the game
 /// itself stalled, or when.
+///
+/// Each wait of STILL_MS or more also gets a line of its own in app.log as it ends (at most SAID_A_MINUTE a minute).
+/// By the minute, a clip's ten seconds can't be told from the fifty around them (a match records one every minute),
+/// and a stand-still can't be set beside the moment the button over the game was shown or hidden. The line says which
+/// of two things it was: the game showed nothing new while the capture kept looking (the game, or the whole PC, stood
+/// still), or the capture itself didn't look for most of that time (its own turn on the processor came late: the app
+/// runs below normal priority, so that is a full processor showing).
 struct ImageGaps {
-    /// When the last new image came while asked for fast (ms; 0: none, or not asked fast then).
+    /// When the last new image was captured while asked for fast (ms; 0: none, or not asked fast then).
     at: u64,
     max: u64,
     long: u64,
     all: u64,
+    /// The capture's last round (ms; 0: none yet), and the longest time between two rounds since the last new image.
+    round: u64,
+    round_gap: u64,
+    /// This minute: waits of STILL_MS or more with the capture looking all along, such waits with the capture late,
+    /// and how many were said.
+    still: u64,
+    late: u64,
+    said: u64,
 }
 const FAST_MS: u64 = 34;
 const GAP_MS: u64 = 100;
-static IMAGE_GAPS: std::sync::Mutex<ImageGaps> = std::sync::Mutex::new(ImageGaps { at: 0, max: 0, long: 0, all: 0 });
+/// Three of the game's images missing at 60 a second, twelve at 240: seen as a hitch.
+const STILL_MS: u64 = 50;
+const SAID_A_MINUTE: u64 = 30;
+static IMAGE_GAPS: std::sync::Mutex<ImageGaps> = std::sync::Mutex::new(ImageGaps::new());
 
 impl ImageGaps {
-    /// A new game image came at `now` (ms), with the fastest reader asking every `fastest` ms (None: no reader).
-    fn note(&mut self, now: u64, fastest: Option<u64>) {
-        let fast = fastest.is_some_and(|ms| ms <= FAST_MS);
-        // (the image before this one must have been asked for fast too: the wait after a slow stretch says nothing)
-        let last = std::mem::replace(&mut self.at, if fast { now } else { 0 });
-        if !fast || last == 0 || now < last {
-            return;
+    const fn new() -> ImageGaps {
+        ImageGaps { at: 0, max: 0, long: 0, all: 0, round: 0, round_gap: 0, still: 0, late: 0, said: 0 }
+    }
+
+    /// The capture looks at the game now (`now` ms): every round, new image or not.
+    fn round(&mut self, now: u64) {
+        if self.round != 0 && now > self.round {
+            self.round_gap = self.round_gap.max(now - self.round);
         }
-        let gap = now - last;
+        self.round = now;
+    }
+
+    /// A new game image, captured at `image` (ms; when Windows took it where the source says, else when the capture
+    /// saw it), with the fastest reader asking every `fastest` ms (None: no reader). Some: a line for app.log.
+    fn note(&mut self, image: u64, fastest: Option<u64>) -> Option<String> {
+        let fast = fastest.is_some_and(|ms| ms <= FAST_MS);
+        let unlooked = std::mem::take(&mut self.round_gap);
+        // (the image before this one must have been asked for fast too: the wait after a slow stretch says nothing)
+        let last = std::mem::replace(&mut self.at, if fast { image } else { 0 });
+        if !fast || last == 0 || image < last {
+            return None;
+        }
+        let gap = image - last;
         self.all += 1;
         self.max = self.max.max(gap);
         self.long += u64::from(gap >= GAP_MS);
+        if gap < STILL_MS {
+            return None;
+        }
+        // the capture wasn't looking for half of it or more: its own turn came late, and what the game did meanwhile
+        // isn't known
+        let late = unlooked * 2 >= gap;
+        if late {
+            self.late += 1;
+        } else {
+            self.still += 1;
+        }
+        self.said += 1;
+        (self.said <= SAID_A_MINUTE).then(|| {
+            if late {
+                format!("capture: {gap} ms between two game images; the capture didn't look at the game for {unlooked} ms (its own turn came late)")
+            } else {
+                format!("capture: the game's picture stood still for {gap} ms")
+            }
+        })
     }
 
     /// The capture line's part about them ("" when no reader asked fast this minute), and they start over.
     fn text(&mut self) -> String {
         let (max, long, all) = (std::mem::take(&mut self.max), std::mem::take(&mut self.long), std::mem::take(&mut self.all));
+        let (still, late) = (std::mem::take(&mut self.still), std::mem::take(&mut self.late));
+        self.said = 0;
         if all == 0 {
             return String::new();
         }
-        format!("; game images asked fast: {all}, the longest wait for one {max} ms, {long} waits of {GAP_MS} ms or more")
+        format!(
+            "; game images asked fast: {all}, the longest wait for one {max} ms, {long} waits of {GAP_MS} ms or more; of {STILL_MS} ms or more: {still} with the game's picture standing still, {late} with the capture's own turn late"
+        )
     }
 }
 
-fn note_image_gap(now: u64, fastest: Option<u64>) {
-    IMAGE_GAPS.lock().unwrap_or_else(|e| e.into_inner()).note(now, fastest);
+/// A round of the capture (serve_client), at `now` ms.
+fn note_round(now: u64) {
+    IMAGE_GAPS.lock().unwrap_or_else(|e| e.into_inner()).round(now);
+}
+
+/// A new game image captured at `image` ms: counted, and a stand-still said in app.log (ImageGaps).
+fn note_image_gap(image: u64, fastest: Option<u64>) {
+    let line = IMAGE_GAPS.lock().unwrap_or_else(|e| e.into_inner()).note(image, fastest);
+    if let Some(line) = line {
+        crate::app_log(&line);
+    }
 }
 
 fn image_gaps_text() -> String {
@@ -460,24 +524,84 @@ fn image_gaps_text() -> String {
 mod image_gaps_tests {
     use super::ImageGaps;
 
+    const NONE: &str = "; of 50 ms or more: 0 with the game's picture standing still, 0 with the capture's own turn late";
+
+    /// The capture looks every 16 ms from `from` on, and at `image` a new image has come.
+    fn looked(g: &mut ImageGaps, from: u64, image: u64, fastest: Option<u64>) -> Option<String> {
+        for now in (from..image).step_by(16) {
+            g.round(now);
+        }
+        g.round(image);
+        g.note(image, fastest)
+    }
+
     #[test]
     fn the_waits_between_new_game_images_count_only_while_asked_fast() {
-        let mut g = ImageGaps { at: 0, max: 0, long: 0, all: 0 };
+        let mut g = ImageGaps::new();
         // a reader every 16 ms (Sanctum Helper in a run): images 17 ms apart, then the game stands still for 240 ms
-        for (now, fastest) in [(1_000, Some(16)), (1_017, Some(16)), (1_034, Some(16)), (1_274, Some(16)), (1_291, Some(16))] {
-            g.note(now, fastest);
+        // while the capture goes on looking every 16 ms
+        let mut said = vec![];
+        for (from, image) in [(1_000, 1_000), (1_000, 1_017), (1_017, 1_034), (1_034, 1_274), (1_274, 1_291)] {
+            said.extend(looked(&mut g, from, image, Some(16)));
         }
-        assert_eq!(g.text(), "; game images asked fast: 4, the longest wait for one 240 ms, 1 waits of 100 ms or more");
+        assert_eq!(said, ["capture: the game's picture stood still for 240 ms"]);
+        assert_eq!(
+            g.text(),
+            "; game images asked fast: 4, the longest wait for one 240 ms, 1 waits of 100 ms or more; of 50 ms or more: 1 with the game's picture standing still, 0 with the capture's own turn late"
+        );
         assert_eq!(g.text(), "", "they start over each minute");
         // asked slowly (4 a second, idle in the world), a quarter of a second between images is the asking, not a stall
         for (now, fastest) in [(2_000, Some(250)), (2_250, Some(250)), (2_500, None)] {
-            g.note(now, fastest);
+            g.round(now);
+            assert_eq!(g.note(now, fastest), None);
         }
         assert_eq!(g.text(), "");
         // nor the first image after a slow stretch
-        g.note(3_000, Some(16));
-        g.note(3_020, Some(16));
-        assert_eq!(g.text(), "; game images asked fast: 1, the longest wait for one 20 ms, 0 waits of 100 ms or more");
+        g.round(3_000);
+        assert_eq!(g.note(3_000, Some(16)), None);
+        g.round(3_020);
+        assert_eq!(g.note(3_020, Some(16)), None);
+        assert_eq!(g.text(), format!("; game images asked fast: 1, the longest wait for one 20 ms, 0 waits of 100 ms or more{NONE}"));
+    }
+
+    #[test]
+    fn a_wait_the_capture_slept_through_is_the_captures_not_the_games() {
+        let mut g = ImageGaps::new();
+        g.round(1_000);
+        assert_eq!(g.note(1_000, Some(16)), None);
+        // the capture's thread doesn't get the processor for 90 ms (a full PC, the app below normal priority); the
+        // image it then finds was captured 6 ms before: the game may have gone on drawing all along
+        g.round(1_090);
+        assert_eq!(
+            g.note(1_084, Some(16)).as_deref(),
+            Some("capture: 84 ms between two game images; the capture didn't look at the game for 90 ms (its own turn came late)")
+        );
+        // looked at every 16 ms and nothing new for 60 ms: the game's
+        for now in [1_106, 1_122, 1_138, 1_150] {
+            g.round(now);
+        }
+        assert_eq!(g.note(1_144, Some(16)).as_deref(), Some("capture: the game's picture stood still for 60 ms"));
+        // a wait under 50 ms is counted with the rest and not said
+        g.round(1_190);
+        assert_eq!(g.note(1_184, Some(16)), None);
+        assert_eq!(
+            g.text(),
+            "; game images asked fast: 3, the longest wait for one 84 ms, 0 waits of 100 ms or more; of 50 ms or more: 1 with the game's picture standing still, 1 with the capture's own turn late"
+        );
+    }
+
+    #[test]
+    fn at_most_thirty_lines_a_minute_and_every_one_counted() {
+        let mut g = ImageGaps::new();
+        let mut said = 0;
+        for i in 0..41u64 {
+            let image = 10_000 + i * 60;
+            said += looked(&mut g, image.saturating_sub(60).max(10_000), image, Some(16)).is_some() as u32;
+        }
+        assert_eq!(said, 30);
+        assert!(g.text().ends_with("of 50 ms or more: 40 with the game's picture standing still, 0 with the capture's own turn late"));
+        // the next minute says them again
+        assert_eq!(looked(&mut g, 12_400, 12_460, Some(16)).as_deref(), Some("capture: the game's picture stood still for 60 ms"));
     }
 }
 static STAT_SAID: AtomicU64 = AtomicU64::new(0);
@@ -1061,11 +1185,15 @@ fn serve_client(
     let (cx, cy) = (origin.x - image_origin.0, origin.y - image_origin.1); // the client area inside the image
     let generation = gpu.generation();
     STAT_ROUNDS.fetch_add(1, Ordering::Relaxed);
+    note_round(now);
     let active: [bool; SLOTS] = std::array::from_fn(|i| shared.active(i, now));
     if GEN_SEEN.swap(generation, Ordering::Relaxed) != generation {
         STAT_NEW_IMAGE.fetch_add(1, Ordering::Relaxed);
         let fastest = (0..SLOTS).filter(|&i| active[i]).map(|i| shared.interval(i)).min();
-        note_image_gap(now, fastest);
+        // when Windows captured it, where the source says (window capture): the wait between two images is then the
+        // game's own, whenever the capture got round to looking
+        let image = gpu.captured_at().map_or(now, |at| now.saturating_sub(at.elapsed().as_millis() as u64));
+        note_image_gap(image, fastest);
     }
     // a reader that stopped asking gives up its part of the pool, and its picture is no longer current: when it
     // comes back, its picture is written again first (its old part may hold someone else's by then)
