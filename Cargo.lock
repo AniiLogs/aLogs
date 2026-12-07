@@ -61,7 +61,9 @@ dependencies = [
 name = "alogs-app"
 version = "0.1.39"
 dependencies = [
+ "alogs-capture",
  "alogs-gamelog",
+ "alogs-pil",
  "backtrace",
  "base64 0.22.1",
  "minisign-verify",

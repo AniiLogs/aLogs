@@ -40,3 +40,8 @@ windows-sys = { version = "0.61", features = [
   "Win32_System_Diagnostics_ToolHelp",   # the meter's OCR helpers follow the Priority setting (main.rs, 14 Nov)
 ] }
 backtrace = "0.3"   # names for the addresses in a stuck window's stack (watchdog.rs)
+
+[dev-dependencies]
+# the meter's own reader of the shared picture, for the hand-run capture tests (capture.rs: meter_reads_*)
+alogs-capture = { path = "../alogs-capture" }
+alogs-pil = { path = "../alogs-pil" }
