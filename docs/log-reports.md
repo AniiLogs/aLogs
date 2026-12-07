@@ -24,17 +24,17 @@ Testers' Beta Menu sends (test results and bug reports from aLogs) are reports t
 
 Never commit the token or paste it into a chat, issue or PR. Revoke it on the same page if it leaks.
 
-## Commands (Node 18+, nothing to install)
+## Commands (Rust: `cargo xtask`, from any folder of the repository)
 
 ```
-node tools/log-reports.mjs list                 # open reports, newest first: id, UID, time (UTC), size, app build,
-                                                # screenshots, the player's note and every developer's notes
-node tools/log-reports.mjs list --all           # cleared reports too (their notes stay; their logs are gone)
-node tools/log-reports.mjs list --beta          # testers' Beta Menu sends only: what didn't work, notes, bug titles
-node tools/log-reports.mjs get <id> [folder]    # download and unzip (default ./log-reports/<id>, which git ignores),
-                                                # with the player's screenshots (screenshot-1.png, ...)
-node tools/log-reports.mjs note <id> "<text>"   # leave a note on it (see below)
-node tools/log-reports.mjs clear <id>           # maintainer only: delete its logs once the fix is in
+cargo xtask log-reports list                 # open reports, newest first: id, UID, time (UTC), size, app build,
+                                             # screenshots, the player's note and every developer's notes
+cargo xtask log-reports list --all           # cleared reports too (their notes stay; their logs are gone)
+cargo xtask log-reports list --beta          # testers' Beta Menu sends only: what didn't work, notes, bug titles
+cargo xtask log-reports get <id> [folder]    # download and unzip (default log-reports/<id> at the top of the repository, which git ignores),
+                                             # with the player's screenshots (screenshot-1.png, ...)
+cargo xtask log-reports note <id> "<text>"   # leave a note on it (see below)
+cargo xtask log-reports clear <id>           # maintainer only: delete its logs once the fix is in
 ```
 
 A report's logs are deleted automatically after 30 days; its line and notes stay.
@@ -71,7 +71,7 @@ reference in [rewrite-plan.md](rewrite-plan.md)) or in the history.
 - Fix the cause in a branch and open a PR. Describe the problem and the fix in your own words.
 - **Always leave a note** on every report you worked on, even if you found nothing or didn't finish, so the
   maintainer has the record:
-  `node tools/log-reports.mjs note <id> "Found: … Changed: … PR: <link> Verified: how / not yet"`.
+  `cargo xtask log-reports note <id> "Found: … Changed: … PR: <link> Verified: how / not yet"`.
   One report, one or more notes; a report you only looked at gets a note saying what you ruled out.
 - **Don't clear reports.** The maintainer reads the notes and clears a report once its fix is in.
 - **Never put report contents in the repository, an issue or a PR:** no log excerpts with UIDs or names, no

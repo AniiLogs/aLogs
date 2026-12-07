@@ -14,7 +14,8 @@ it never touches the game's memory or files.
 |---|---|
 | [`crates/`](crates) | The app, the meter and Sanctum Helper in Rust, one Cargo workspace (see [The Rust rewrite](#the-rust-rewrite)): betas and releases are built from it. With them: the data files the meter ships (boss list, Interlink tables, xN digits: `alogs-meter/res/`), the list of plug-ins (`alogs-protocol/plugins.json`) and the app's UI and its pictures (`alogs-app/ui/`) |
 | [`app/`](app) | The build and publish scripts, the patch notes (`CHANGELOG.md`) and the native OCR helper (`ocr-helper/`) |
-| [`tools/`](tools) | Log reports and preview builds |
+| [`crates/xtask`](crates/xtask) | The build and developer commands in Rust (`cargo xtask`): patch notes, RC numbers, log reports |
+| [`tools/`](tools) | Preview builds |
 
 Sanctum Helper is a separate project, [sargeeva/SanctumHelper](https://github.com/sargeeva/SanctumHelper). aLogs ships
 its Rust port (`crates/alogs-sanctum`), but its map art comes from the project itself: to build the full app, check it
@@ -58,7 +59,7 @@ left the repository on 7 Dec 2026 (see [docs/rewrite-plan.md](docs/rewrite-plan.
 ## Fixing reported problems
 
 Players send their logs from the app (DPS Meter › Captures & logs › Send logs). Developers read them with
-`node tools/log-reports.mjs` and fix the cause in a pull request: see [docs/log-reports.md](docs/log-reports.md),
+`cargo xtask log-reports` and fix the cause in a pull request: see [docs/log-reports.md](docs/log-reports.md),
 including the rules that report contents never go into the repository, issues or PRs, and that every report you work
 on gets a note.
 

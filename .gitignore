@@ -30,7 +30,7 @@ __pycache__/
 # helper scripts for one PC
 /*.cmd
 
-# log reports downloaded with tools/log-reports.mjs (players' logs: never committed)
+# log reports downloaded with `cargo xtask log-reports get` (players' logs: never committed)
 /log-reports/
 
 # the Rust rewrite (crates/, docs/rewrite-plan.md): its build output, the reference checkouts it is compared with,

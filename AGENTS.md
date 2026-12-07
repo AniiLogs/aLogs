@@ -8,8 +8,8 @@
   `gh pr list --author @me` and fix your own red or conflicted PRs first. Follow its "keep it cheap" rules
   for agents.
 - **Fixing a problem a player reported:** follow docs/log-reports.md. In short: download the report with
-  `node tools/log-reports.mjs get <id>`, fix the cause in a branch and open a PR, then **always** leave a note on the
-  report with `node tools/log-reports.mjs note <id> "Found: … Changed: … PR: … Verified: …"`. Don't clear reports;
+  `cargo xtask log-reports get <id>`, fix the cause in a branch and open a PR, then **always** leave a note on the
+  report with `cargo xtask log-reports note <id> "Found: … Changed: … PR: … Verified: …"`. Don't clear reports;
   the maintainer does.
 - **Players' logs are private.** Never commit them (`/log-reports/` is git-ignored) or copy their contents, UIDs or
   in-game names into code, commits, issues or PRs. Quote numbers and timings only.

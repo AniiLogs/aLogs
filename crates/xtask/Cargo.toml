@@ -10,4 +10,5 @@ publish = false
 serde = { workspace = true }
 serde_json = { workspace = true }
 regex = "1"
-ureq = "2"                                                         # the beta feed's RC number (rc.rs)
+ureq = "2"                                                         # the beta feed's RC number (rc.rs), log reports
+zip = { version = "2", default-features = false, features = ["deflate"] }   # unzipping a log report (log_reports.rs)
