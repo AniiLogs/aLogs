@@ -53,6 +53,17 @@ fn primary_screen() -> Rect {
     (0, 0, 1920, 1080)
 }
 
+/// The map is drawn at most 30 times a second: 33 ms steps (up to 60 a second while you moved or turned, until
+/// 7 Dec 2026). The main loop looks every 16 ms, so a drawing at least 25 ms after the last one began is every
+/// second look; 33 here would be every third on a PC whose sleeps end a little early (31 ms for two looks).
+const REDRAW_GAP_MS: u64 = 25;
+
+/// Whether a changed map is drawn at this look. `placing`: the player is dragging it into place (every look, as
+/// before); `visible`: it shows (a hide is drawn at once); `since_last`: since the last drawing began.
+fn redraw_now(placing: bool, visible: bool, since_last: Duration) -> bool {
+    placing || !visible || since_last >= Duration::from_millis(REDRAW_GAP_MS)
+}
+
 struct Placement {
     old: (Option<f64>, Option<f64>, f64),
     dragging: Option<(P2, R)>,
@@ -205,14 +216,15 @@ impl OverlayWindow {
         self.dirty = true;
     }
 
-    /// One display-rate step: the glide and turns, input while placing, a redraw when anything changed, messages.
+    /// One look of the main loop (every 16 ms): the glide and turns, input while placing, a redraw when anything
+    /// changed (a moving map at most 30 times a second, redraw_now), messages.
     pub fn tick(&mut self, heading: HeadingOut) {
         layered::pump();
         if self.placement.is_some() {
             self.placement_input();
         }
         self.animate(heading);
-        if self.dirty {
+        if self.dirty && redraw_now(self.placement.is_some(), self.live.as_ref().is_some_and(|f| f.visible), self.last_redraw.elapsed()) {
             self.dirty = false;
             self.redraw();
         }
@@ -249,7 +261,7 @@ impl OverlayWindow {
         }
         self.view.egg = heading.egg_now();
         let live = heading.stamp.is_some_and(|t| t.elapsed() < Duration::from_millis(1500));
-        // ~15 ms: readings come ~60 a second already smoothed, this only bridges display frames
+        // ~15 ms: readings come 30 a second already smoothed, this only bridges display frames
         let ta = 1.0 - (-dt / 0.015).exp();
         let mut moved = turn(&mut self.shown_heading, if live { heading.current_heading() } else { fr.heading }, ta);
         moved |= turn(&mut self.shown_camera, if live { heading.current_camera() } else { fr.camera }, ta);
@@ -297,12 +309,15 @@ impl OverlayWindow {
         if want.2 <= 0 || want.3 <= 0 {
             return;
         }
+        let began = Instant::now();
+        self.last_redraw = began;
         let Some(mut cv) = Canvas::new(want.2 as u32, want.3 as u32) else { return };
         self.view.render(&mut cv, &s, &f, self.shown_at, self.shown_heading, self.shown_camera);
         let pix = cv.finish();
         self.win.show_premultiplied(pix.data(), want.2, want.3, want.0, want.1);
         self.parked = false;
-        self.last_redraw = Instant::now();
+        // for the perf line: how many times the map was drawn, and how long one drawing took
+        crate::engine::REDRAW_PERF.lock().unwrap().add(began.elapsed());
     }
 
     // ---- Placement: the player drags the on-screen map where they want it. The window takes the mouse only where it
@@ -445,5 +460,41 @@ mod tests {
         assert!(!turn(&mut a, Some(0.1), 0.5));
         assert!(turn(&mut a, None, 0.5) && a.is_none());
         assert!(contains((0.0, 0.0, 10.0, 10.0), (5.0, 10.0)));
+    }
+
+    /// Ten seconds of the main loop with the map changing at every look (walking): how many drawings, and the
+    /// shortest and longest time between two (ms). `look_tenths`: a look every so many tenths of a millisecond.
+    fn drawings_in_10_s(look_tenths: u64, placing: bool) -> (u32, u64, u64) {
+        let (mut n, mut last, mut shortest, mut longest) = (0u32, None::<u64>, u64::MAX, 0u64);
+        let mut t = 0u64;
+        while t < 100_000 {
+            let since = last.map_or(Duration::from_secs(9), |l| Duration::from_micros((t - l) * 100));
+            if redraw_now(placing, true, since) {
+                if let Some(l) = last {
+                    shortest = shortest.min((t - l) / 10);
+                    longest = longest.max((t - l) / 10);
+                }
+                last = Some(t);
+                n += 1;
+            }
+            t += look_tenths;
+        }
+        (n, shortest, longest)
+    }
+
+    #[test]
+    fn a_moving_map_is_drawn_30_times_a_second() {
+        // the loop's 16 ms, and what Windows makes of a 16 ms sleep on different PCs (15.6 to 17 ms): every second look
+        for look in [156, 160, 165, 170] {
+            let (n, shortest, longest) = drawings_in_10_s(look, false);
+            assert!((294..=321).contains(&n), "a look every {} ms: {n} drawings in 10 s", look as f64 / 10.0);
+            assert!(shortest >= 31 && longest <= 34, "a look every {} ms: {shortest}-{longest} ms apart", look as f64 / 10.0);
+        }
+        // dragging the map into place is drawn at every look, as before
+        assert_eq!(drawings_in_10_s(160, true).0, 625);
+        // a hide is never held back, nor the first drawing after a pause
+        assert!(redraw_now(false, false, Duration::ZERO));
+        assert!(!redraw_now(false, true, Duration::from_millis(16)));
+        assert!(redraw_now(false, true, Duration::from_millis(32)));
     }
 }

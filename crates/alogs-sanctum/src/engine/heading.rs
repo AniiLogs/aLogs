@@ -1,6 +1,6 @@
-//! Facing and camera, read from the minimap on a loop of their own once per displayed frame (~60 a second), so
-//! turning shows up at once; the overlay glides between readings. Port of Engine.cs's AngleFilter, HeadingSmoother,
-//! HeadingFeed, HeadingLoop and UpdateHeading (Dev switches off).
+//! Facing and camera, read from the minimap on a loop of their own 30 times a second (PERIOD_MS), so turning shows up
+//! at once; the overlay glides between readings. Port of Engine.cs's AngleFilter, HeadingSmoother, HeadingFeed,
+//! HeadingLoop and UpdateHeading (Dev switches off).
 
 use super::Shared;
 use crate::cv::Mat;
@@ -263,8 +263,11 @@ pub fn in_corner(rc: (usize, usize, usize, usize), corner: (i32, i32, i32, i32))
     (rc.0 - corner.0 as usize, rc.1 - corner.1 as usize, rc.2, rc.3)
 }
 
-/// 16 ms: one copy of the HUD corner per desktop frame at 60 Hz.
-const PERIOD_MS: u64 = 16;
+/// 33 ms: 30 copies of the HUD corner a second; the arrow and the view cone step every 33 ms. It was 16 ms (one per
+/// desktop frame at 60 Hz) until 7 Dec 2026. In a run nothing else of aLogs asks for the game's picture that fast,
+/// and Windows' capture follows the fastest reader: for these copies it handed over about 52 game pictures a second
+/// on a player's 4K PC, where the rest of aLogs needs 20.
+pub const PERIOD_MS: u64 = 33;
 
 /// The heading loop: one corner copy per cycle, for the arrow and cone here and for the position tracking.
 pub fn run(sh: Arc<Shared>, icons: std::path::PathBuf) {
@@ -292,6 +295,8 @@ pub fn run(sh: Arc<Shared>, icons: std::path::PathBuf) {
             let corner = corner_rect(rc, cw, ch);
             let grabbed = Instant::now();
             let top = if crate::shared_capture::app_present() {
+                // 30 pictures a second asked of the app while this loop reads, also when a turn of it comes late
+                crate::shared_capture::keep_pace();
                 crate::shared_capture::try_grab(handle, cw as i32, ch as i32, corner, false, false)
             } else {
                 magnified = true;
@@ -317,7 +322,10 @@ pub fn run(sh: Arc<Shared>, icons: std::path::PathBuf) {
             }
             Some(())
         })();
-        let _ = step;
+        // for the perf line: how many corners were read, and how long one took (the copy, and the arrow and cone)
+        if step.is_some() {
+            super::CORNER_PERF.lock().unwrap().add(t0.elapsed());
+        }
         // a corner read without our map over it (magnifier) costs about a screen copy: at most 25 a second
         let period = if magnified { 40 } else { PERIOD_MS };
         let spent = t0.elapsed().as_millis() as u64;
