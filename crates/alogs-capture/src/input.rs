@@ -29,6 +29,21 @@ pub fn key_down(vk: i32) -> bool {
     imp::key_down(vk)
 }
 
+/// The calling thread, one that answers a low-level keyboard or mouse hook, goes first on the processor from now on
+/// (time critical); false when Windows refused. Windows hands every key and every mouse movement of the whole PC to
+/// each hook's thread and waits for its answer before the game gets that input. aLogs' programs run below normal
+/// priority (the app's Priority setting), so on a PC whose processor is full a hook's thread waited its turn behind
+/// every other program, and the mouse and keys of the whole PC waited with it (a player's PC at 70-82% in a match,
+/// 7 Dec). The answer itself is a few instructions, so going first takes nothing from the game.
+pub fn hook_thread_first() -> bool {
+    imp::thread_first()
+}
+
+/// The calling thread's priority as Windows counts it (15: time critical, 0: normal).
+pub fn thread_priority() -> i32 {
+    imp::thread_priority()
+}
+
 #[derive(Default)]
 pub struct InputBlock {
     /// A stand-in that holds nothing (tests): when its hold would end (ms), 0 for none.
@@ -147,6 +162,17 @@ mod imp {
     const KEY_UPS: [usize; 2] = [0x101, 0x105];
     const BUTTON_UPS: [usize; 4] = [0x202, 0x205, 0x208, 0x20C];
 
+    /// hook_thread_first: this thread at time critical.
+    pub fn thread_first() -> bool {
+        use windows_sys::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_TIME_CRITICAL};
+        unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL) != 0 }
+    }
+
+    pub fn thread_priority() -> i32 {
+        use windows_sys::Win32::System::Threading::{GetCurrentThread, GetThreadPriority};
+        unsafe { GetThreadPriority(GetCurrentThread()) }
+    }
+
     pub fn key_down(vk: i32) -> bool {
         unsafe { GetAsyncKeyState(vk) as u16 & 0x8000 != 0 }
     }
@@ -180,6 +206,8 @@ mod imp {
     }
 
     pub fn run() {
+        // (a thread of its own, for this hold only: it answers the hooks and does nothing else)
+        thread_first();
         unsafe {
             let module = GetModuleHandleW(std::ptr::null());
             let hk = SetWindowsHookExW(WH_KEYBOARD_LL, Some(kb), module, 0);
@@ -220,6 +248,12 @@ mod imp {
         false
     }
     pub fn run() {}
+    pub fn thread_first() -> bool {
+        false
+    }
+    pub fn thread_priority() -> i32 {
+        0
+    }
     pub fn pad_buttons() -> u16 {
         0
     }

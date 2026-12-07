@@ -128,6 +128,11 @@ mod imp {
     /// key or a key is being picked (every mouse move of the PC went through the process all day otherwise); none
     /// without the game (hooks_wanted).
     pub fn run(s: Arc<Shared>) {
+        // Windows waits for this thread on every key of the whole PC: it goes first on the processor, whatever the
+        // program's own priority (below normal by default) and however full the processor is
+        if !alogs_capture::input::hook_thread_first() {
+            crate::log::write("key hook: its thread could not be put first (Windows refused)");
+        }
         unsafe {
             // the thread's message queue before its id is known, so an update posted at once isn't lost
             let mut msg: MSG = std::mem::zeroed();
