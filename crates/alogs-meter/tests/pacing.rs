@@ -360,3 +360,411 @@ fn control_at_the_first_sight_of_the_victory_screen() {
     m.sim_check(t + SIM_SPOT_WAIT + 0.1);
     assert!(m.sim.ctl.is_none(), "no Victory read from it: control given back");
 }
+
+/// The capture as a look sees it: how often the whole window was copied, how often only its top part, and how often
+/// a set of boxes. Each picture is another grey, as a game being played changes from look to look.
+#[derive(Default)]
+struct Counted {
+    whole: u32,
+    top: u32,
+    parts: u32,
+}
+impl Frames for Counted {
+    fn grab(&mut self, _: usize, top: Option<f64>) -> Option<Image> {
+        let (w, h) = (320usize, 180usize);
+        let grey = [(40 * (self.whole + self.top + self.parts) % 200) as u8; 3];
+        match top {
+            None => {
+                self.whole += 1;
+                Some(Image::new(alogs_pil::Mode::Rgb, w, h, &grey))
+            }
+            Some(f) => {
+                self.top += 1;
+                Some(Image::new(alogs_pil::Mode::Rgb, w, (h as f64 * f) as usize, &grey))
+            }
+        }
+    }
+    fn grab_parts(&mut self, _: usize, _: &[(f64, f64, f64, f64)]) -> Option<Image> {
+        let grey = [(40 * (self.whole + self.top + self.parts) % 200) as u8; 3];
+        self.parts += 1;
+        Some(Image::new(alogs_pil::Mode::Rgb, 320, 180, &grey))
+    }
+    fn window(&mut self) -> Option<usize> { Some(1) }
+}
+
+/// A text helper that goes on reading for as long as the test holds it.
+struct Held(std::sync::Arc<std::sync::atomic::AtomicBool>);
+impl alogs_reader::ocr::Reader for Held {
+    fn read(&self, images: &indexmap::IndexMap<String, Image>, _: &indexmap::IndexMap<String, usize>, _: &indexmap::IndexMap<String, Image>) -> indexmap::IndexMap<String, String> {
+        while self.0.load(std::sync::atomic::Ordering::SeqCst) {
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+        images.keys().map(|k| (k.clone(), String::new())).collect()
+    }
+    fn cached(&self, _: &indexmap::IndexMap<String, Image>, _: &indexmap::IndexMap<String, usize>) -> bool { false }
+    fn language(&self) -> Option<String> { None }
+    fn started(&self) -> bool { true }
+}
+
+/// A live meter in a Sanctum run (Sanctum Helper said so a moment ago), on a 320x180 game. Not a quiet run: the
+/// game's log hasn't said where you are, so its screens are read from the whole window.
+fn in_a_run(name: &str, t: f64) -> Meter {
+    let mut m = meter(name);
+    m.args.replay = false;
+    m.frame_size = (320, 180);
+    (m.rs.sh_checked, m.rs.sh_run_seen) = (t, t);
+    m
+}
+
+/// The screens' helper with a read it is held on, and the switch that lets it finish.
+fn a_helper_still_reading(m: &mut Meter) -> std::sync::Arc<std::sync::atomic::AtomicBool> {
+    let hold = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let h2 = hold.clone();
+    let w = alogs_meter::ocr_worker::OcrWorker::new("test-run-reads", move || Some(Box::new(Held(h2)) as Box<dyn alogs_reader::ocr::Reader>));
+    let crops = [("h".to_string(), Image::new(alogs_pil::Mode::L, 4, 2, &[0]))].into_iter().collect();
+    w.submit(crops, (Image::new(alogs_pil::Mode::Rgb, 320, 180, &[0, 0, 0]), 0.0));
+    assert!(w.busy());
+    m.screen_bg = Some(w);
+    hold
+}
+
+/// In a Sanctum run that isn't quiet the whole window is copied only by a look that reads a screen; every other
+/// look copies the top part, as anywhere else. Every look of a run copied the whole window before: 17 to 18 pictures
+/// of 3840x2160 a second for 5 to 8 reads (a lag report, 7 Dec).
+#[test]
+fn in_a_sanctum_run_only_a_look_that_reads_a_screen_needs_the_whole_window() {
+    let t = 1_800_000_000.0;
+    let mut m = in_a_run("pacing-run-due", t);
+    // a read is due and nothing is reading: the whole window, for the read
+    assert_eq!(m.full_frame_due(t), Due::Whole);
+    assert!(!m.pacing.run_top);
+    // read a moment ago (the gap between two reads is 0.1 s at least): the top part
+    m.rs.last_results = t - 0.05;
+    assert_eq!(m.full_frame_due(t), Due::No);
+    assert!(m.pacing.run_top, "a read that comes due on this look copies the whole window itself");
+    // due again, but the helper is still on the last read: no read can be made, so the top part
+    m.rs.last_results = t - 0.5;
+    let hold = a_helper_still_reading(&mut m);
+    assert_eq!(m.full_frame_due(t), Due::No);
+    assert!(m.pacing.run_top);
+    // the helper is done (its result waits to be taken): this look takes it and makes the next read, whole
+    hold.store(false, std::sync::atomic::Ordering::SeqCst);
+    let since = std::time::Instant::now();
+    while m.screen_bg.as_ref().unwrap().busy() {
+        assert!(since.elapsed() < std::time::Duration::from_secs(5));
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    assert_eq!(m.full_frame_due(t), Due::Whole);
+    // what needed whole frames on every look still gets them in a run: the seconds after a match's end screen
+    m.rs.last_results = t - 0.05;
+    m.egg.sent_at = t - 10.0;
+    assert_eq!(m.full_frame_due(t), Due::Whole);
+    assert!(!m.pacing.run_top);
+    // out of a run nothing changed: a due read gets its boxes
+    let mut w = meter("pacing-run-due-world");
+    w.args.replay = false;
+    assert_eq!(w.full_frame_due(t), Due::Screen);
+    assert!(!w.pacing.run_top);
+}
+
+/// A run's read that comes due on a look that copied only the top part (the helper got free during the look) is made
+/// on that look, from the whole window copied there and then: no read waits for the next look.
+#[test]
+fn a_run_read_that_comes_due_during_a_top_part_look_copies_the_whole_window_itself() {
+    let t = 1_800_000_000.0;
+    let mut m = in_a_run("pacing-run-read", t);
+    let top = Image::new(alogs_pil::Mode::Rgb, 320, 180, &[0, 0, 0]);
+    let mut f = Counted::default();
+    // the look copied the top part (nothing was due when it began)
+    (m.frame_full, m.pacing.run_top, m.rs.last_results) = (false, true, t - 0.5);
+    m.check_battle_data(&mut f, &mut Quiet, &top, t);
+    assert_eq!((f.whole, f.top), (1, 0), "the whole window, once");
+    assert_eq!(m.rs.last_results, t, "the read was made on this look");
+    assert_eq!(m.diag.load.reads, 1);
+    assert_eq!(m.diag.load.whole, 1, "counted as a whole picture in the load line");
+    assert!(m.frame_full);
+    // nothing due: nothing more is copied
+    (m.frame_full, m.pacing.run_top) = (false, true);
+    m.check_battle_data(&mut f, &mut Quiet, &top, t + 0.01);
+    assert_eq!((f.whole, f.top), (1, 0));
+    assert_eq!(m.diag.load.reads, 1);
+    // due, but the helper is still reading: nothing is copied, and no read is made
+    m.rs.last_results = t - 0.5;
+    let hold = a_helper_still_reading(&mut m);
+    (m.frame_full, m.pacing.run_top) = (false, true);
+    m.check_battle_data(&mut f, &mut Quiet, &top, t + 0.02);
+    assert_eq!((f.whole, f.top), (1, 0));
+    assert_eq!(m.diag.load.reads, 1);
+    hold.store(false, std::sync::atomic::Ordering::SeqCst);
+    // a top-part look anywhere else reads no screen, as before
+    let mut w = meter("pacing-run-read-world");
+    w.args.replay = false;
+    w.frame_size = (320, 180);
+    (w.frame_full, w.pacing.run_top, w.rs.last_results) = (false, false, t - 5.0);
+    w.check_battle_data(&mut f, &mut Quiet, &top, t);
+    assert_eq!((f.whole, f.top), (1, 0));
+    assert_eq!(w.diag.load.reads, 0);
+}
+
+/// A run, look by look: the look that reads copies the whole window and nothing else; the looks between two reads
+/// copy the top part and nothing else.
+#[test]
+fn a_runs_looks_copy_the_whole_window_once_per_read() {
+    let t = 1_800_000_000.0;
+    let mut m = in_a_run("pacing-run-looks", t);
+    let mut f = Counted::default();
+    // the first look: a read is due
+    m.step(&mut f, &mut Quiet);
+    assert_eq!((f.whole, f.top), (1, 0));
+    assert_eq!(m.diag.load.reads, 1);
+    // three looks in the next 0.09 s: no read is due yet
+    for k in 1..=3 {
+        m.env.fixed_now.set(Some(t + 0.03 * f64::from(k)));
+        m.step(&mut f, &mut Quiet);
+    }
+    assert_eq!((f.whole, f.top), (1, 3));
+    assert_eq!(m.diag.load.reads, 1);
+    // 0.12 s after the read: the next one, whole again
+    m.env.fixed_now.set(Some(t + 0.12));
+    m.step(&mut f, &mut Quiet);
+    assert_eq!((f.whole, f.top), (2, 3));
+    assert_eq!(m.diag.load.reads, 2);
+    assert_eq!((m.diag.load.whole, m.diag.load.part), (2, 3));
+}
+
+/// A live meter in a quiet Sanctum run: Sanctum Helper says a run is on, the game's log has you in an area that is
+/// neither Interlink nor the Sim, and nothing else is going on. Its input hold holds nothing (a test).
+fn in_a_quiet_run(name: &str, t: f64) -> Meter {
+    let mut m = in_a_run(name, t);
+    m.space = Some("a-run".into());
+    m.hold = alogs_capture::input::InputBlock::dry();
+    m
+}
+
+/// The test's clock moves on (Sanctum Helper's word is taken as just read, so its file is never looked for).
+fn at(m: &mut Meter, t: f64) {
+    m.env.fixed_now.set(Some(t));
+    m.rs.sh_checked = t;
+}
+
+/// A quiet Sanctum run copies the top part on every look, with or without a screen read: the end screen's title
+/// shows there, and so does a boss bar. Only the read that looks at every box again gets the boxes under it. As soon
+/// as anything else is going on, the run's reads are of the whole window again.
+#[test]
+fn a_quiet_sanctum_run_copies_the_top_part_and_reads_from_it() {
+    let t = 1_800_000_000.0;
+    let mut m = in_a_quiet_run("pacing-quiet-due", t);
+    assert!(m.run_quiet(t));
+    // the read that looks at every box (none made yet): the boxes under the top part come with it
+    assert_eq!(m.full_frame_due(t), Due::Screen);
+    assert!(m.pacing.run_quiet && !m.pacing.run_top);
+    // any other look: the top part, whether a read is due on it...
+    m.ss.full_read_at = t - 1.0;
+    assert_eq!(m.full_frame_due(t), Due::No);
+    assert!(m.pacing.run_quiet && m.pacing.run_top);
+    // ...or not
+    m.rs.last_results = t - 0.05;
+    assert_eq!(m.full_frame_due(t), Due::No);
+    assert!(m.pacing.run_quiet && m.pacing.run_top);
+    m.rs.last_results = t - 0.5;
+    // a screen is up: not quiet, its reads are of the whole window
+    m.ss.full_until = t + 1.0;
+    assert!(!m.run_quiet(t));
+    assert_eq!(m.full_frame_due(t), Due::Whole);
+    assert!(!m.pacing.run_quiet);
+    m.ss.full_until = 0.0;
+    // a match's end screen was seen a minute ago and its rank screen not yet: it can still come
+    m.egg.end_seen = t - 60.0;
+    assert!(!m.run_quiet(t));
+    assert_eq!(m.full_frame_due(t), Due::Whole);
+    m.egg.end_seen = 0.0;
+    // the game's log has you in Interlink (Sanctum Helper's word can be 30 s old)
+    m.bossrush_space = true;
+    assert!(!m.run_quiet(t));
+    assert_eq!(m.full_frame_due(t), Due::Whole);
+    m.bossrush_space = false;
+    // the game's log hasn't said where you are
+    m.space = None;
+    assert!(!m.run_quiet(t));
+    assert_eq!(m.full_frame_due(t), Due::Whole);
+    // and quiet again
+    m.space = Some("a-run".into());
+    assert_eq!(m.full_frame_due(t), Due::No);
+    assert!(m.pacing.run_quiet);
+}
+
+/// In a quiet Sanctum run only the end screen's title is read back to back; the place's other boxes are read once a
+/// second, as anywhere the meter is idle, and every box every 5 s as before. A run's reads looked at up to nine boxes
+/// 5 to 8 times a second (a lag report, 7 Dec).
+#[test]
+fn a_quiet_run_reads_only_the_end_screens_title_back_to_back() {
+    let t = 1_800_000_000.0;
+    let mut m = in_a_quiet_run("pacing-quiet-boxes", t);
+    let im = Image::new(alogs_pil::Mode::Rgb, 320, 180, &[90, 90, 90]);
+    let boxes = |m: &mut Meter| m.screen_crops(&im, false).keys().cloned().collect::<Vec<_>>();
+    // (a look of a quiet run, as full_frame_due leaves it: the top part copied; every box was read just now)
+    (m.pacing.run_quiet, m.pacing.run_top, m.frame_full) = (true, true, false);
+    m.ss.full_read_at = t;
+    // the first read: the place's boxes (of a grey picture the bright ones are left; a text box with no ink is not read)
+    assert_eq!(boxes(&mut m), ["eh", "pl", "pe"]);
+    // for a second after it: the end screen's title alone
+    for dt in [0.1, 0.5, 0.95] {
+        at(&mut m, t + dt);
+        assert_eq!(boxes(&mut m), ["eh"], "{dt} s after the place's boxes were read");
+    }
+    // then the place's boxes once more, and the title alone again
+    at(&mut m, t + 1.0);
+    assert_eq!(boxes(&mut m), ["eh", "pl", "pe"]);
+    at(&mut m, t + 1.1);
+    assert_eq!(boxes(&mut m), ["eh"]);
+    // every box is due, but this look copied only the top part: that read waits for a look that has the boxes
+    at(&mut m, t + 5.5);
+    assert_eq!(boxes(&mut m), ["eh", "pl", "pe"]);
+    assert_eq!(m.ss.full_read_at, t, "counted as the read of every box");
+    // ...which reads them all
+    (m.pacing.run_top, m.frame_full) = (false, true);
+    at(&mut m, t + 5.6);
+    assert_eq!(boxes(&mut m), ["eh", "pl", "pe", "pc", "pb", "sv"]);
+    assert_eq!(m.ss.full_read_at, t + 5.6);
+    // a screen is up (spotted in the read just handled): every read looks at all the place's boxes again
+    (m.pacing.run_top, m.frame_full) = (true, false);
+    at(&mut m, t + 5.7);
+    assert_eq!(boxes(&mut m), ["eh"]);
+    m.ss.full_until = t + 8.0;
+    assert_eq!(boxes(&mut m), ["eh", "pl", "pe"]);
+    // out of a quiet run nothing changed: every read looks at the place's boxes
+    m.ss.full_until = 0.0;
+    (m.pacing.run_quiet, m.pacing.run_top, m.frame_full) = (false, false, true);
+    for dt in [5.8, 5.9] {
+        at(&mut m, t + dt);
+        assert_eq!(boxes(&mut m), ["eh", "pl", "pe"]);
+    }
+}
+
+/// The end screen spotted in a read made from the top part: the inputs are held from that moment, as they were when
+/// the read was made from the whole window, and the screen is read again, whole, at once. Its numbers are not read
+/// from the part.
+#[test]
+fn an_end_screen_spotted_in_a_top_part_read_is_held_at_once_and_read_again_whole() {
+    use alogs_pyval::{Value, dict};
+    let t = 1_800_000_000.0;
+    let mut m = in_a_quiet_run("pacing-quiet-hold", t);
+    m.hwnd = None; // (no game window: nothing is told to one)
+    if let Value::Dict(c) = &mut m.args.cfg {
+        c.insert("leaderboard".into(), dict([("submit", Value::Bool(true)), ("automation", Value::Bool(true))]));
+        c.insert("results".into(), dict([("hold_inputs", Value::Bool(true))]));
+    }
+    let im = Image::new(alogs_pil::Mode::Rgb, 320, 180, &[0, 0, 0]);
+    let heads: alogs_meter::screens::Heads = [("eh".to_string(), "Adventure Successful".to_string())].into_iter().collect();
+    (m.ss.read_parts, m.rs.last_results) = (true, 123.0);
+    m.read_screen(&mut Placed, &mut Quiet, &im, t, &heads);
+    assert!(m.egg.hold.is_some() && m.hold.active(), "held from the end screen's first sight");
+    assert_eq!(m.rs.last_results, 0.0, "read again at once");
+    assert!(m.ss.full_until > t, "a screen is up");
+    assert_eq!(m.egg.end_seen, 0.0, "its numbers were read from the top part");
+    // and from here the run isn't quiet: whole window
+    assert!(!m.run_quiet(t));
+    m.hwnd = Some(1);
+    assert_eq!(m.full_frame_due(t), Due::Whole);
+    m.egg_hold_end("the test is over");
+}
+
+/// A text helper that reads the end screen's title box as these words, and nothing in any other box.
+struct Says(&'static str);
+impl alogs_reader::ocr::Reader for Says {
+    fn read(&self, images: &indexmap::IndexMap<String, Image>, _: &indexmap::IndexMap<String, usize>, _: &indexmap::IndexMap<String, Image>) -> indexmap::IndexMap<String, String> {
+        images.keys().map(|k| (k.clone(), if k == "eh" { self.0.to_string() } else { String::new() })).collect()
+    }
+    fn cached(&self, _: &indexmap::IndexMap<String, Image>, _: &indexmap::IndexMap<String, usize>) -> bool { false }
+    fn language(&self) -> Option<String> { None }
+    fn started(&self) -> bool { true }
+}
+
+/// A quiet run's read comes back with a screen in it: on that same look the whole window is copied and the screen is
+/// read again from it (all the place's boxes), so its numbers come one read after its first sight, not two.
+#[test]
+fn a_screen_spotted_in_a_quiet_runs_read_is_read_again_whole_on_the_same_look() {
+    let t = 1_800_000_000.0;
+    let mut m = in_a_quiet_run("pacing-quiet-spot", t);
+    m.args.cfg = set(&m.args.cfg, "results", "hold_inputs", false); // (the hold has its own test)
+    m.screen_bg = Some(alogs_meter::ocr_worker::OcrWorker::new("test-quiet-spot", || {
+        Some(Box::new(Says("Adventure Successful")) as Box<dyn alogs_reader::ocr::Reader>)
+    }));
+    let top = Image::new(alogs_pil::Mode::Rgb, 320, 180, &[90, 90, 90]);
+    let mut f = Counted::default();
+    (m.ss.full_read_at, m.ss.run_boxes_at) = (t, t);
+    // a quiet look: its read is made from the top part it copied, of the title alone
+    (m.frame_full, m.pacing.run_top, m.pacing.run_quiet) = (false, true, true);
+    m.check_battle_data(&mut f, &mut Quiet, &top, t);
+    assert_eq!((f.whole, f.top, f.parts), (0, 0, 0), "nothing more is copied for a quiet run's read");
+    assert_eq!(m.diag.load.reads, 1);
+    assert!(m.ss.submitted_parts, "marked as made from a part of the window");
+    let since = std::time::Instant::now();
+    while m.screen_bg.as_ref().unwrap().busy() {
+        assert!(since.elapsed() < std::time::Duration::from_secs(5));
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    // the next quiet look takes that read: the end screen. The whole window, now, and the read made again from it
+    at(&mut m, t + 0.15);
+    (m.frame_full, m.pacing.run_top, m.pacing.run_quiet) = (false, true, true);
+    m.check_battle_data(&mut f, &mut Quiet, &top, t + 0.15);
+    assert!(m.ss.full_until > t + 0.15, "a screen is up");
+    assert_eq!((f.whole, f.top, f.parts), (1, 0, 0), "the whole window, on the look that saw the screen");
+    assert_eq!(m.diag.load.reads, 2);
+    assert!(!m.ss.submitted_parts, "the second read is of the whole window");
+    assert!(m.frame_full && !m.parts_frame);
+    assert!(!m.run_quiet(t + 0.15), "and the run isn't quiet while the screen is up");
+}
+
+/// A quiet run, look by look: the first look reads every box (the boxes under the top part come with it); after it
+/// every look copies the top part and nothing else, and reads from it. Never the whole window.
+#[test]
+fn a_quiet_runs_looks_never_copy_the_whole_window() {
+    let t = 1_800_000_000.0;
+    let mut m = in_a_quiet_run("pacing-quiet-looks", t);
+    m.args.cfg = set(&m.args.cfg, "results", "hold_inputs", false);
+    let mut f = Counted::default();
+    m.step(&mut f, &mut Quiet);
+    assert_eq!((f.whole, f.top, f.parts), (0, 0, 1));
+    assert_eq!(m.diag.load.reads, 1);
+    assert_eq!(m.ss.full_read_at, t);
+    // ten looks over the next 0.8 s, the picture changing each time: the top part on every one, and a read from it
+    // on every second one (a quiet run's reads come RUN_READ_GAP_S apart, not on every look)
+    for k in 1..=10 {
+        at(&mut m, t + 0.08 * f64::from(k));
+        m.step(&mut f, &mut Quiet);
+    }
+    assert_eq!((f.whole, f.top, f.parts), (0, 10, 1));
+    assert_eq!(m.diag.load.reads, 6);
+    assert_eq!((m.diag.load.whole, m.diag.load.part, m.diag.load.parts), (0, 10, 1));
+    assert!(m.ss.read_parts, "each read is marked as made from a part of the window");
+    // out of a quiet run the pace between reads is as it was: 0.1 s after the picture changed
+    let mut w = in_a_run("pacing-quiet-looks-not", t);
+    w.rs.last_results = t - 0.12;
+    assert!(w.screen_read_due(t, false));
+    // (the quiet run's meter, its picture taken as changed since the last read)
+    (m.pacing.run_quiet, m.rs.last_results, m.top_sig) = (true, t - 0.12, None);
+    assert!(!m.screen_read_due(t, false), "a quiet run's read came sooner than RUN_READ_GAP_S after the last");
+    m.rs.last_results = t - 0.16;
+    assert!(m.screen_read_due(t, false));
+}
+
+/// The end screen in a quiet run, look by look: its title is seen in a read of the top part; the very next look
+/// copies the whole window and the end screen's own reader runs on that.
+#[test]
+fn a_quiet_runs_end_screen_is_read_from_the_whole_window_right_after_its_first_sight() {
+    let t = 1_800_000_000.0;
+    let mut m = in_a_quiet_run("pacing-quiet-end", t);
+    m.args.cfg = set(&m.args.cfg, "results", "hold_inputs", false); // (the hold has its own test)
+    m.ocr = Box::new(Says("Adventure Successful"));
+    (m.ss.full_read_at, m.ss.run_boxes_at) = (t, t);
+    let mut f = Counted::default();
+    m.step(&mut f, &mut Quiet);
+    assert_eq!((f.whole, f.top, f.parts), (0, 1, 0), "seen in the top part");
+    assert!(m.ss.full_until > t, "a screen is up");
+    assert_eq!(m.egg.end_seen, 0.0, "its numbers were read from the top part");
+    at(&mut m, t + 0.05);
+    m.step(&mut f, &mut Quiet);
+    assert_eq!((f.whole, f.top, f.parts), (1, 1, 0), "the whole window on the next look");
+    assert_eq!(m.egg.end_seen, t + 0.05, "the end screen's reader ran on it");
+}

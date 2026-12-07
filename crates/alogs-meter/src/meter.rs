@@ -453,6 +453,20 @@ impl Meter {
         (need_title || now - self.last_text >= 1.0) && !self.ocr_bg.as_ref().is_some_and(|w| w.busy())
     }
 
+    /// The whole window, for a look that copied less of it and needs it after all: counted, our own overlays covered
+    /// in a copy of the screen, and the look's frame from now on, as with any whole picture.
+    pub fn grab_whole(&mut self, frames: &mut dyn Frames) -> Option<Image> {
+        let hwnd = self.hwnd?;
+        self.diag.load.whole += 1;
+        let mut im = frames.grab(hwnd, None)?;
+        if !self.args.replay && frames.screen_copy() {
+            self.mask_own(frames, &mut im);
+        }
+        self.frame_size = im.size();
+        (self.frame_full, self.parts_frame) = (true, false);
+        Some(im)
+    }
+
     /// A boss bar spans at least ~28% of the 16:9 width; during a fight only the fight's own bar counts.
     pub fn plausible_bar(&mut self, found: &Bar, im: &Image) -> bool {
         let (w, h) = (im.width as f64, im.height as f64);
@@ -1233,6 +1247,7 @@ impl Meter {
         // gets just its boxes. The Gizmo tour reads whole frames.
         let live = !self.args.replay && self.sim.tour.is_none();
         let idle_look = live && partial.is_none() && self.fight.is_none() && self.bar.is_none();
+        (self.pacing.run_top, self.pacing.run_quiet) = (false, false); // (set by full_frame_due, for this look only)
         let due = if idle_look { self.full_frame_due(now) } else { crate::pacing::Due::Whole };
         let top_only = idle_look && due == crate::pacing::Due::No;
         let parts = if idle_look && due == crate::pacing::Due::Screen { self.screen_parts(now) } else { None };
