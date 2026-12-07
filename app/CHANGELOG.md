@@ -16,6 +16,7 @@ changed for them, not how it was done. Group under the headings that apply: **Ne
 - **Only runs go to the Interlink leaderboards:** your best from the game's menu stays in your own score log, and is sent only when the site counts menu scores for your account.
 
 ### Fixed
+- **The game no longer stutters in the open world while aLogs runs:** the earlier 0.1.39 betas did work everywhere you played that belongs only in Egg Heist matches, Interlink fights and the Holo-Battle Sim.
 - **The leader's Special Offering is read even while the characters behind the Party screen move,** and read again after the seats change.
 - **Egg Heist loot of a million or more is read (up to 999,999,999):** a seven-digit loot was cut off at its last digit, so the match was sent without its loot and didn't show on the loot board.
 - **Holo-Battle Sim: the MVP is never left out of the team,** even when another Aniimo looks a lot like it: the MVP card is matched against the party from the Training Details screen.
