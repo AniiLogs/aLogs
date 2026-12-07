@@ -140,6 +140,10 @@ pub struct Meter {
     pub holosim_space: bool,
     pub rush_spaces: std::collections::BTreeSet<String>,
     pub sim_spaces: std::collections::BTreeSet<String>,
+    /// The space entered last is served by a dungeon server (instanced content), not the open world (game log)...
+    pub dungeon_space: bool,
+    /// ...as are these (the game log says so right before the space's Enter).
+    pub dungeon_spaces: std::collections::BTreeSet<String>,
     pub duds: Vec<Dud>,
     pub dud_cand: Option<Dud>,
     pub hidden_drop: Option<(f64, i64, f64)>,
@@ -324,6 +328,8 @@ impl Meter {
             holosim_space: false,
             rush_spaces: Default::default(),
             sim_spaces: Default::default(),
+            dungeon_space: false,
+            dungeon_spaces: Default::default(),
             duds: vec![],
             dud_cand: None,
             hidden_drop: None,
@@ -1072,6 +1078,7 @@ impl Meter {
                     let was_sim = self.holosim_space;
                     self.holosim_space = self.sim_spaces.contains(&space);
                     self.stages_enter(&space, delay, was_sim);
+                    self.dungeon_space = self.dungeon_spaces.contains(&space);
                     self.space = Some(space);
                     self.fight_end_off("the game entered another scene");
                     self.duds.clear();
@@ -1100,6 +1107,12 @@ impl Meter {
                             f.scene_ok = true;
                         }
                     }
+                }
+                Event::Dungeon(sid, _) => {
+                    if self.dungeon_spaces.len() > 500 {
+                        self.dungeon_spaces.clear();
+                    }
+                    self.dungeon_spaces.insert(sid);
                 }
                 Event::HoloSim(sid, delay) => {
                     said("holosim", sid.as_deref(), delay);

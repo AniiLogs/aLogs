@@ -1,7 +1,7 @@
 //! Every run sends short clips of its fight (clip.rs records them): 10 s each, started at a random moment of each
 //! minute, so nobody knows when. There is no switch: they are recorded whenever runs are sent, and go whether or not the
 //! screenshots do. An Interlink fight has one a minute, a Holo-Battle Sim boss fight one, and an Egg Heist match (an
-//! instance that is neither of the two) one a minute too (the owner, 5 Dec: the Matches ladder; its other ladders have
+//! instance on a dungeon server that is neither of the two; never the open world) one a minute too (the owner, 5 Dec: the Matches ladder; its other ladders have
 //! their screenshots).
 //!
 //! A clip's file says what it is of, so a restart changes nothing: `clip_<what>_<when it started>_<seconds in>.mp4`, what
@@ -67,6 +67,8 @@ pub struct Clips {
     /// The last instance played that was neither Interlink nor the Sim, and when it was entered (kept after it's left:
     /// a match can be sent then).
     egg_since: Option<(String, f64)>,
+    /// The last look was in an Egg Heist match's area.
+    egg_in: bool,
     /// The runs whose clips were queued.
     queued: Vec<String>,
 }
@@ -96,6 +98,16 @@ pub fn on_disk(data: &Path, what: &str, since: f64) -> Vec<(f64, f64, String)> {
 }
 
 impl Clips {
+    /// Is an Egg Heist match being recorded?
+    pub fn egg_match(&self) -> bool {
+        self.session.as_ref().is_some_and(|s| s.of == Of::Egg)
+    }
+
+    /// The last Egg Heist match entered, and when.
+    pub fn egg_since(&self) -> Option<&(String, f64)> {
+        self.egg_since.as_ref()
+    }
+
     fn begin(&mut self, of: Of, what: &str, began: f64) {
         self.session = Some(Session { of, what: what.into(), began, next: start_of(of, 0, random()), count: 0 });
     }
@@ -160,20 +172,31 @@ impl Meter {
         }
     }
 
-    /// Every look: an Egg Heist match is an instance that is neither an Interlink fight nor the Sim; a clip that is due
-    /// is started.
+    /// Every look: an Egg Heist match is an instance on a dungeon server that is neither an Interlink fight nor the Sim;
+    /// a clip that is due is started. The open world is never recorded: its areas have random ids like a match's, and
+    /// taken for one (until 7 Dec) it recorded a 1080p clip every minute for as long as anyone played.
     pub fn clips_tick(&mut self, now: f64) {
-        let instance = self.space.clone().filter(|s| alogs_gamelog::scene_of(Some(s)).is_none() && !self.bossrush_space && !self.holosim_space);
-        let same = instance.is_some() && self.clips.egg_since.as_ref().map(|e| &e.0) == instance.as_ref();
-        if !same && self.clips.session.as_ref().is_some_and(|s| s.of == Of::Egg) {
+        let instance = self
+            .space
+            .clone()
+            .filter(|s| alogs_gamelog::scene_of(Some(s)).is_none() && self.dungeon_space && !self.bossrush_space && !self.holosim_space);
+        // one match from its first area on: the island and the Sanctum are two areas of the same match, with ids of
+        // their own, and the clips recorded on the island go with it too
+        let same = instance.is_some() && self.clips.egg_in;
+        self.clips.egg_in = instance.is_some();
+        if instance.is_none() && self.clips.session.as_ref().is_some_and(|s| s.of == Of::Egg) {
             self.clips.end();
         }
-        if let Some(space) = instance
-            && !same
-        {
-            self.clips.egg_since = Some((space, now));
-            if self.clips_on() && self.clips.session.is_none() {
-                self.clips.begin(Of::Egg, "egg", now);
+        if let Some(space) = instance {
+            if same {
+                if let Some(e) = self.clips.egg_since.as_mut() {
+                    e.0 = space;
+                }
+            } else {
+                self.clips.egg_since = Some((space, now));
+                if self.clips_on() && self.clips.session.is_none() {
+                    self.clips.begin(Of::Egg, "egg", now);
+                }
             }
         }
         let Some(hwnd) = self.hwnd else { return };

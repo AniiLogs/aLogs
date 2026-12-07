@@ -132,3 +132,44 @@ fn a_clip_is_sent_as_an_mp4_and_its_file_removed() {
     assert!(!data.join("logs/screens/clip_sim_1_2.mp4").exists());
     s.stop.store(true, std::sync::atomic::Ordering::Relaxed);
 }
+
+/// Egg Heist clips are recorded in a match only: an area on a dungeon server. The open world's areas have random ids
+/// like a match's, and recording them (until 7 Dec) meant a 1080p clip every minute for as long as anyone played.
+#[test]
+fn the_open_world_records_no_clips_an_egg_heist_match_does() {
+    use alogs_gamelog::Event;
+    let (mut m, _data) = meter("clips-open-world");
+    let (tx, rx) = std::sync::mpsc::channel();
+    m.events = Some(rx);
+    struct Sink;
+    impl alogs_meter::meter::Out for Sink {
+        fn out(&mut self, _: &str, _: Value) {}
+    }
+    let mut log = Sink;
+    // the open world: no Dungeon event after its Enter
+    tx.send(Event::Enter("axOpenWorld1".into(), None)).unwrap();
+    m.game_events(&mut log);
+    m.clips_tick(1_000.0);
+    assert!(!m.clips.egg_match(), "the open world is not a match");
+    assert!(m.clips.egg_since().is_none());
+    // an Egg Heist match: an area on a dungeon server
+    tx.send(Event::Dungeon("axMatch".into(), None)).unwrap();
+    tx.send(Event::Enter("axMatch".into(), None)).unwrap();
+    m.game_events(&mut log);
+    m.clips_tick(2_000.0);
+    assert!(m.clips.egg_match());
+    assert_eq!(m.clips.egg_since().map(|e| e.1), Some(2_000.0));
+    // on from the island to the Sanctum: the same match, its clips and count go on
+    tx.send(Event::Dungeon("axSanctum".into(), None)).unwrap();
+    tx.send(Event::Enter("axSanctum".into(), None)).unwrap();
+    m.game_events(&mut log);
+    m.clips_tick(2_400.0);
+    assert!(m.clips.egg_match());
+    assert_eq!(m.clips.egg_since().map(|e| e.1), Some(2_000.0), "one match, island and Sanctum");
+    // back in the open world before the match is sent: recording stops, but the match's clips stay its own
+    tx.send(Event::Enter("axOpenWorld2".into(), None)).unwrap();
+    m.game_events(&mut log);
+    m.clips_tick(2_700.0);
+    assert!(!m.clips.egg_match());
+    assert_eq!(m.clips.egg_since().map(|e| e.1), Some(2_000.0), "kept for the match's send");
+}
