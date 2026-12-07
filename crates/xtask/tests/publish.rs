@@ -304,7 +304,10 @@ fn outcome(github: &Arc<Mutex<GitHub>>, dir: &Path, base: &str, out: &std::proce
 }
 
 fn scratch(name: &str) -> PathBuf {
-    std::env::temp_dir().join(format!("alogs-xtask-publish-{name}-{}", std::process::id()))
+    // the temp folder by its long name, as the commands print paths (GitHub's runners give it as C:\Users\RUNNER~1\...)
+    let temp = std::env::temp_dir();
+    let long = temp.canonicalize().ok().and_then(|path| path.to_str().map(|text| PathBuf::from(text.trim_start_matches(r"\\?\"))));
+    long.unwrap_or(temp).join(format!("alogs-xtask-publish-{name}-{}", std::process::id()))
 }
 
 /// Every case, as the Rust commands do it, against what the Node scripts did.
