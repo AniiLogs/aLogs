@@ -14,7 +14,7 @@ it never touches the game's memory or files.
 |---|---|
 | [`crates/`](crates) | The app, the meter and Sanctum Helper in Rust, one Cargo workspace (see [The Rust rewrite](#the-rust-rewrite)): betas and releases are built from it. With them: the data files the meter ships (boss list, Interlink tables, xN digits: `alogs-meter/res/`), the list of plug-ins (`alogs-protocol/plugins.json`) and the app's UI and its pictures (`alogs-app/ui/`) |
 | [`app/`](app) | The build and publish scripts, the patch notes (`CHANGELOG.md`) and the native OCR helper (`ocr-helper/`) |
-| [`tools/`](tools) | Log reports, preview builds, and the generators of the Rust tests' goldens (they run against the reference checkouts) |
+| [`tools/`](tools) | Log reports and preview builds |
 
 Sanctum Helper is a separate project, [sargeeva/SanctumHelper](https://github.com/sargeeva/SanctumHelper). aLogs ships
 its Rust port (`crates/alogs-sanctum`), but its map art comes from the project itself: to build the full app, check it
@@ -22,8 +22,7 @@ out next to `app/` and `crates/` as `SanctumHelper/` (git-ignored; the game's ar
 
 ## Building
 
-Windows, with Node.js and Rust (stable, MSVC). No Python or .NET SDK: everything shipped is built by Cargo (Python
-only runs the golden generators in `tools/`).
+Windows, with Node.js and Rust (stable, MSVC). No Python or .NET SDK: everything shipped is built by Cargo.
 
 ```
 cd app
@@ -51,8 +50,10 @@ checkout below. The plan, the reference refs and how parity is checked are in [d
 git clone https://github.com/AniiLogs/aLogs reference/aLogs && git -C reference/aLogs checkout e340b39
 git clone https://github.com/AniiLogs/SanctumHelper reference/SanctumHelper && git -C reference/SanctumHelper checkout 8cd1c6a
 cargo test --workspace                    # what GitHub runs; without reference/ the parity tests skip themselves
-python -I tools/gen_hpcalc_goldens.py     # rewrites the hpcalc goldens from the reference
 ```
+
+The tests' reference answers (`crates/*/tests/data`) were written by the B16 Python itself; the scripts that did it
+left the repository on 7 Dec 2026 (see [docs/rewrite-plan.md](docs/rewrite-plan.md), Checking parity).
 
 ## Fixing reported problems
 

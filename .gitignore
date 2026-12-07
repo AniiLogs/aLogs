@@ -39,5 +39,3 @@ __pycache__/
 /reference/
 *.exe
 dev-token
-/tools/cv-goldens/bin/
-/tools/cv-goldens/obj/
