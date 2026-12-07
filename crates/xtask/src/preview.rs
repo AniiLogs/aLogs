@@ -2,23 +2,18 @@
 //! the Rust workspace without the update-signing key (a developer's PC, or a build for testers that published
 //! builds of the same version mustn't replace). tools/package-preview.ps1 until Dec 2026.
 //!
-//! The same steps as `npm run build:rc` in app/ (patch notes, the game-data check, the OCR helper, meter and Sanctum
+//! The same steps as `cargo xtask build-rc` (patch notes, the OCR helper, the game-data check, meter and Sanctum
 //! Helper, then `cargo xtask resources` laying out what the installer carries), then build.json with a high RC
 //! number, so the app's updater doesn't replace this build with a published one of the same version (a newer version
 //! still does), and `tauri build` without update artifacts: nothing is signed, and no RC counter or betas.json is
-//! touched. Needs `npm install` in app/ and Sanctum Helper's checkout as SanctumHelper/ (see resources.rs).
+//! touched. Needs the Tauri CLI (tauri_cli.rs) and Sanctum Helper's checkout as SanctumHelper/ (see resources.rs).
 //! The installer lands in target/release/bundle/nsis/ as aLogs_<version>_preview-RC<n>_x64-setup.exe, a name the
 //! publish scripts never pick up.
 //! `--bundle-only`: the programs are built and laid out already; only build the app and its installer.
 //! `--dry-run`: say what would be done, change nothing.
 
-use std::process::Command;
-
 use crate::paths::Paths;
-use crate::{build_app, Result};
-
-/// The steps before the app's own build, as package.json names them.
-const STEPS: [&str; 4] = ["notes", "meter:build", "sanctum:build", "resources"];
+use crate::{build_app, tauri_cli, Result};
 
 /// What `tauri build` is told on top of tauri.conf.json: no update artifacts, so nothing is signed.
 const NO_UPDATE_ARTIFACTS: &str = r#"{"bundle":{"createUpdaterArtifacts":false}}"#;
@@ -56,43 +51,32 @@ fn preview_name(version: &str, rc: u64) -> String {
     format!("aLogs_{version}_preview-RC{rc}_x64-setup.exe")
 }
 
-/// `npm run <step>` in app/.
-fn npm_run(paths: &Paths, step: &str) -> Result<()> {
-    let mut npm = if cfg!(windows) { let mut cmd = Command::new("cmd"); cmd.args(["/C", "npm"]); cmd } else { Command::new("npm") };
-    let status = npm.args(["run", step]).current_dir(paths.app_dir()).status().map_err(|e| format!("npm didn't start: {e}"))?;
-    if status.success() { Ok(()) } else { Err(format!("npm run {step} failed")) }
-}
-
 pub fn run(paths: &Paths, args: &[String]) -> Result<()> {
     let options = options(args)?;
-    let cli = build_app::tauri_cli(paths);
+    let cli = tauri_cli::find(paths);
     let version = paths.version()?;
     let built = paths.nsis().join(format!("aLogs_{version}_x64-setup.exe"));
     let preview = paths.nsis().join(preview_name(&version, options.rc));
+    let arguments = ["build", "--config", NO_UPDATE_ARTIFACTS];
     if options.dry_run {
-        if !cli.exists() {
-            println!("[dry run] a preview would stop here: No Tauri CLI in app\\node_modules: run npm install in app\\ first.");
-        }
-        for step in STEPS.iter().filter(|_| !options.bundle_only) {
-            println!("[dry run] would run: npm run {step} (in {})", paths.app_dir().display());
+        if !options.bundle_only {
+            build_app::prepare(paths, true)?;
         }
         println!("[dry run] build.json would be {}", build_json(&version, options.rc, options.beta));
-        println!("[dry run] would run: node {} build --config {NO_UPDATE_ARTIFACTS} (in {})", cli.display(), paths.krate().display());
+        match &cli {
+            Ok(cli) => println!("[dry run] {}\n[dry run] would run: {} (in {})", cli.says(), cli.words(&arguments), paths.krate().display()),
+            Err(none) => println!("[dry run] a preview would stop here: {none}"),
+        }
         println!("[dry run] the installer would be {}", preview.display());
         return Ok(());
     }
-    if !cli.exists() {
-        return Err("No Tauri CLI in app\\node_modules: run npm install in app\\ first.".into());
-    }
+    let cli = cli?;
     if !options.bundle_only {
-        for step in STEPS {
-            npm_run(paths, step)?;
-        }
+        build_app::prepare(paths, false)?;
     }
     crate::write(&paths.build_json(), &build_json(&version, options.rc, options.beta))?;
-    let mut tauri = build_app::tauri_build(paths);
-    tauri.args(["--config", NO_UPDATE_ARTIFACTS]);
-    build_app::finish(tauri)?;
+    println!("{}", cli.says());
+    tauri_cli::finish(cli.command(paths, &arguments), "the Tauri build")?;
     std::fs::rename(&built, &preview).map_err(|e| format!("{}: {e}", built.display()))?;
     let size = std::fs::metadata(&preview).map_or(0, |m| m.len());
     println!("installer: {} ({})", preview.display(), crate::resources::megabytes(size));

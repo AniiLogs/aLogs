@@ -59,8 +59,7 @@ Which parts of aLogs belong to which plug-in: [plugins.md](plugins.md).
 ## Files that conflict often
 
 - `app/CHANGELOG.md`: add your own line to the right section. On a conflict, keep both sides' lines.
-- `crates/alogs-app/ui/patch-notes.js` is generated. On a conflict, take either side, then run `npm run notes` in
-  `app/`.
+- `crates/alogs-app/ui/patch-notes.js` is generated. On a conflict, take either side, then run `cargo xtask notes`.
 - `app/betas.json`: the maintainer's only. Don't edit it.
 
 ## For AI agents: keep it cheap
