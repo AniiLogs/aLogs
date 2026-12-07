@@ -20,6 +20,7 @@ mod audio;
 mod auth;
 mod capture;
 mod dev;
+mod elevate;
 mod game_gate;
 mod gamepad;
 mod gpu_capture;
@@ -989,84 +990,59 @@ fn decline_controller_driver_removal() {
     hidhide::decline();
 }
 
-/// Windows' English OCR (Windows.Media.Ocr, en-US) added the way Microsoft documents adding an OCR language
-/// (PowerToys Text Extractor, "Install an OCR language pack"), in Windows PowerShell as administrator. The meter reads
-/// the game's text with it: without it boss names, result screens and Battle Data aren't read, so runs aren't
-/// recorded or sent (status.json's ocr; the DPS Meter page and the Dashboard warn). Fixed: nothing from the player
-/// or the PC goes in it. Exits 0 when it's in, 3010 when Windows wants a restart to finish, 2 when Windows offers no
-/// en-US OCR, else with the error's HRESULT (0x800F0954...).
-const OCR_INSTALL_SCRIPT: &str = "$ErrorActionPreference = 'Stop'; try { \
-$Capability = Get-WindowsCapability -Online | Where-Object { $_.Name -Like 'Language.OCR*en-US*' }; \
-if (-not $Capability) { exit 2 }; \
-$Result = $Capability | Add-WindowsCapability -Online; \
-if ($Result.RestartNeeded) { exit 3010 }; exit 0 \
-} catch { $Code = $_.Exception.HResult; if ($Code -eq 0) { $Code = 1 }; exit $Code }";
+/// Windows' English OCR (Windows.Media.Ocr, en-US), by the name Windows' features on demand give an OCR language
+/// (Microsoft's "Language and region Features on Demand": Language.OCR~~~<language>~0.0.1.0). It is what the lines
+/// Microsoft documents for adding an OCR language pick too (PowerToys Text Extractor, "Install an OCR language pack":
+/// Get-WindowsCapability's 'Language.OCR*en-US*'). The meter reads the game's text with it: without it boss names,
+/// result screens and Battle Data aren't read, so runs aren't recorded or sent (status.json's ocr; the DPS Meter page
+/// and the Dashboard warn).
+const OCR_CAPABILITY: &str = "Language.OCR~~~en-US~0.0.1.0";
 
-/// The command that installs English OCR: PowerShell has Windows run OCR_INSTALL_SCRIPT as administrator (Windows'
-/// own admin prompt: ShellExecute's "runas", from PowerShell as hidhide::run_elevated does), waits for it and exits
-/// with its code; 1223 (ERROR_CANCELLED) only when the prompt is declined. Not Start-Process -Verb RunAs: it turns
-/// every failure to start into the same InvalidOperationException, with no inner exception and a message in the PC's
-/// own language, so any of them read as declined (a verb Windows lacks gave 1223) and the button said "press it
-/// again" for good. Process.Start throws the Win32Exception itself: 1223 is declined, any other code exits as its
-/// HRESULT (0x80070002: no Windows PowerShell). The script goes in encoded, so no quoting can change it.
-/// Except in ConstrainedLanguage mode (WDAC or AppLocker script rules, on managed PCs), which refuses
-/// ProcessStartInfo and Process.Start: that failed at once (0x80131501), and "Try again" with it, for good. There it's
-/// Start-Process -Verb RunAs, which that mode allows; as that can't tell a declined prompt from another failure to
-/// start, either exits 4 (ocr_install_outcome says both). In FullLanguage, as on most PCs, nothing changes.
-fn ocr_install_command() -> Command {
-    use base64::Engine;
-    let script: Vec<u8> = OCR_INSTALL_SCRIPT.encode_utf16().flat_map(u16::to_le_bytes).collect();
-    let encoded = base64::engine::general_purpose::STANDARD.encode(script);
-    // Windows PowerShell itself (the docs': not PowerShell 7), from the Windows folder
-    let locked = format!(
-        "if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') {{ try {{ $p = Start-Process \
-         -FilePath (Join-Path $env:SystemRoot 'System32\\WindowsPowerShell\\v1.0\\powershell.exe') \
-         -ArgumentList '-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand {encoded}' \
-         -Verb RunAs -WindowStyle Hidden -Wait -PassThru; exit $p.ExitCode }} catch {{ exit 4 }} }}; ");
-    let outer = format!(
-        "{locked}try {{ $i = [System.Diagnostics.ProcessStartInfo]::new((Join-Path $env:SystemRoot 'System32\\WindowsPowerShell\\v1.0\\powershell.exe'), \
-         '-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand {encoded}'); \
-         $i.Verb = 'RunAs'; $i.UseShellExecute = $true; $i.WindowStyle = 'Hidden'; \
-         $p = [System.Diagnostics.Process]::Start($i); $p.WaitForExit(); exit $p.ExitCode }} \
-         catch {{ $e = $_.Exception; while ($e.InnerException) {{ $e = $e.InnerException }}; \
-         if ($e -is [System.ComponentModel.Win32Exception]) {{ if ($e.NativeErrorCode -eq 1223) {{ exit 1223 }}; exit (0x80070000 -bor $e.NativeErrorCode) }}; \
-         if ($e.HResult) {{ exit $e.HResult }}; exit 1 }}");
-    let mut cmd = Command::new("powershell");
-    cmd.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", &outer]).creation_flags(NO_WINDOW);
-    cmd
+/// What installs English OCR, run as administrator (elevate.rs: Windows' own admin prompt, asked from Rust): Windows'
+/// Dism.exe, by its full path in System32, adding OCR_CAPABILITY to the running Windows. Fixed: nothing from the
+/// player or the PC goes in it. /NoRestart: Dism never restarts the PC and never asks to (its question would wait for
+/// ever in a window nobody sees); it exits 3010 when Windows wants a restart to finish, 0 when it's in, else with the
+/// error (ocr_install_outcome). No /Quiet, with which a forgotten /NoRestart would restart the PC unasked.
+/// Until 7 Dec 2026 this was a PowerShell script (Add-WindowsCapability) started by more PowerShell; no script is
+/// left, so neither is the case of a managed PC whose PowerShell refuses to start a program (ConstrainedLanguage).
+fn ocr_install_command() -> (PathBuf, String) {
+    (elevate::system_program("Dism.exe"), format!("/Online /Add-Capability /CapabilityName:{OCR_CAPABILITY} /NoRestart"))
 }
 
-/// What the install's exit code means, for the warning: {"state": "installed", "restart": bool}, {"state":
-/// "declined", "message"} or {"state": "failed", "message"} (the page adds where to add it by hand).
-fn ocr_install_outcome(code: Option<i32>) -> Value {
+/// What the install's outcome means, for the warning: {"state": "installed", "restart": bool}, {"state":
+/// "declined", "message"} or {"state": "failed", "message"} (the page adds where to add it by hand). `run` is
+/// elevate::run_as_admin's answer: Dism.exe's exit code, or why it never ran (a declined prompt is told apart from
+/// every other failure to start, which says its own error).
+fn ocr_install_outcome(run: Result<u32, elevate::Failure>) -> Value {
     let failed = |why: &str| json!({ "state": "failed", "message": format!("Windows couldn't install English OCR ({why}).") });
-    match code {
-        Some(0) => json!({ "state": "installed", "restart": false }),
-        Some(3010) => json!({ "state": "installed", "restart": true }),
-        Some(1223) => json!({ "state": "declined",
+    // Dism.exe exits with the error itself: a Windows error number (740, 87 ...) or an HRESULT (0x800F0954 ...). Shown
+    // as an HRESULT either way (740 is 0x800702E4), the form Microsoft's pages list them in
+    let hresult = |code: u32| if code > 0xFFFF { code } else { 0x8007_0000 | code };
+    let code = match run {
+        Ok(0) => return json!({ "state": "installed", "restart": false }),
+        Ok(3010) => return json!({ "state": "installed", "restart": true }),
+        Err(elevate::Failure::Declined) => return json!({ "state": "declined",
             "message": "Windows' admin prompt was declined, so English OCR wasn't installed. Press the button again to retry." }),
-        // ConstrainedLanguage's Start-Process (ocr_install_command): declined and not started can't be told apart.
-        // Failed, so the page offers Try again and the Settings path under it
-        Some(4) => json!({ "state": "failed",
-            "message": "Windows' admin prompt was declined, or Windows couldn't start the installer, so English OCR wasn't installed. Press Try again to retry." }),
-        Some(2) => failed("Windows Update doesn't offer it for this PC"),
-        Some(code) => {
-            let hex = format!("0x{:08X}", code as u32);
-            match code as u32 {
-                0x800F_0954 => failed(&format!("error {hex}: this PC gets its updates from an organisation's server, which doesn't have it")),
-                0x8024_402C | 0x8024_0438 | 0x8024_401C | 0x8007_2EE7 | 0x8007_2EFD | 0x8007_2EE2 =>
-                    failed(&format!("error {hex}: Windows Update couldn't be reached; check the internet connection")),
-                0x800F_081F | 0x800F_0950 => failed(&format!("error {hex}: Windows couldn't find the files for it")),
-                // Microsoft's "Common Windows Update errors": the Windows Update service stopped or isn't running
-                0x8007_0422 => failed(&format!("error {hex}: the Windows Update service is turned off, and adding it needs it")),
-                // ERROR_ELEVATION_REQUIRED: the script ran, but not as administrator
-                0x8007_02E4 => failed(&format!("error {hex}: Windows didn't run it as administrator")),
-                // ERROR_FAIL_REBOOT_REQUIRED ("Restart the system to roll back changes made")
-                0x8007_0BC9 => failed(&format!("error {hex}: Windows has to restart first; restart it, then try again")),
-                _ => failed(&format!("error {hex}")),
-            }
-        }
-        None => failed("the installer stopped without an exit code"),
+        // not a declined prompt: failed, so the page offers Try again and the Settings path under it
+        Err(elevate::Failure::NotStarted(code)) =>
+            return failed(&format!("error 0x{:08X}: Windows couldn't start its installer, Dism.exe", hresult(code))),
+        Ok(code) => hresult(code),
+    };
+    let hex = format!("0x{code:08X}");
+    match code {
+        0x800F_0954 => failed(&format!("error {hex}: this PC gets its updates from an organisation's server, which doesn't have it")),
+        0x8024_402C | 0x8024_0438 | 0x8024_401C | 0x8007_2EE7 | 0x8007_2EFD | 0x8007_2EE2 =>
+            failed(&format!("error {hex}: Windows Update couldn't be reached; check the internet connection")),
+        0x800F_081F | 0x800F_0950 => failed(&format!("error {hex}: Windows couldn't find the files for it")),
+        // CBS_E_UNKNOWN_UPDATE: a feature name this Windows doesn't have (the PowerShell script's "exit 2")
+        0x800F_080C => failed(&format!("error {hex}: this Windows doesn't list English OCR among the features it can add")),
+        // Microsoft's "Common Windows Update errors": the Windows Update service stopped or isn't running
+        0x8007_0422 => failed(&format!("error {hex}: the Windows Update service is turned off, and adding it needs it")),
+        // ERROR_ELEVATION_REQUIRED (Dism's 740): it ran, but not as administrator
+        0x8007_02E4 => failed(&format!("error {hex}: Windows didn't run it as administrator")),
+        // ERROR_FAIL_REBOOT_REQUIRED ("Restart the system to roll back changes made")
+        0x8007_0BC9 => failed(&format!("error {hex}: Windows has to restart first; restart it, then try again")),
+        _ => failed(&format!("error {hex}")),
     }
 }
 
@@ -1090,10 +1066,8 @@ fn ocr_install_log(outcome: &Value) -> String {
 #[tauri::command(async)]
 fn install_english_ocr(app: AppHandle) -> Value {
     app_log("English OCR: install pressed (Windows asks for admin approval)");
-    let outcome = match ocr_install_command().status() {
-        Ok(status) => ocr_install_outcome(status.code()),
-        Err(e) => json!({ "state": "failed", "message": format!("Windows couldn't install English OCR (PowerShell didn't start: {e}).") }),
-    };
+    let (program, arguments) = ocr_install_command();
+    let outcome = ocr_install_outcome(elevate::run_as_admin(&program, &arguments));
     app_log(&ocr_install_log(&outcome));
     if outcome["state"] == "installed" {
         stop_meter_inner(&app.state::<Meter>());
@@ -1270,99 +1244,80 @@ mod scrub_tests {
     }
 }
 
-/// The English OCR install, built but never run (running it changes Windows): the exact command, the script Windows
-/// runs elevated, and what each outcome tells the player.
+/// The English OCR install, built but never run (running it changes Windows): the exact program and arguments Windows
+/// runs as administrator, and what each outcome tells the player. (The admin prompt itself: elevate.rs's tests.)
 #[cfg(test)]
 mod ocr_install_tests {
-    use super::{ocr_install_command, ocr_install_log, ocr_install_outcome, OCR_INSTALL_SCRIPT};
-    use base64::Engine;
+    use super::elevate::Failure;
+    use super::{ocr_install_command, ocr_install_log, ocr_install_outcome};
 
     #[test]
-    fn command_is_the_fixed_elevated_script() {
-        let cmd = ocr_install_command();
-        assert_eq!(cmd.get_program(), "powershell");
-        let args: Vec<String> = cmd.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
-        assert_eq!(args[..5], ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command"]);
-        assert_eq!(args.len(), 6);
-        let outer = &args[5];
-        // ConstrainedLanguage (a managed PC's WDAC or AppLocker), which refuses ProcessStartInfo and Process.Start:
-        // Start-Process, which it allows, first; a declined prompt and any other failure to start both exit 4
-        let (locked, full) = outer.split_at(outer.find("}; try { $i = ").expect(outer) + 3);
-        assert!(locked.starts_with("if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') { try { \
-            $p = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\\WindowsPowerShell\\v1.0\\powershell.exe') \
-            -ArgumentList '-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand "), "{locked}");
-        assert!(locked.ends_with("' -Verb RunAs -WindowStyle Hidden -Wait -PassThru; exit $p.ExitCode } catch { exit 4 } }; "),
-            "{locked}");
-        assert_eq!(outer.matches("exit 4 ").count(), 1);
-        assert!(!locked.contains("1223"));
-        // FullLanguage: as before
-        assert!(full.starts_with("try { $i = [System.Diagnostics.ProcessStartInfo]::new((Join-Path $env:SystemRoot \
-            'System32\\WindowsPowerShell\\v1.0\\powershell.exe'), '-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand "), "{full}");
-        assert!(full.ends_with("'); $i.Verb = 'RunAs'; $i.UseShellExecute = $true; $i.WindowStyle = 'Hidden'; \
-            $p = [System.Diagnostics.Process]::Start($i); $p.WaitForExit(); exit $p.ExitCode } \
-            catch { $e = $_.Exception; while ($e.InnerException) { $e = $e.InnerException }; \
-            if ($e -is [System.ComponentModel.Win32Exception]) { if ($e.NativeErrorCode -eq 1223) { exit 1223 }; \
-            exit (0x80070000 -bor $e.NativeErrorCode) }; if ($e.HResult) { exit $e.HResult }; exit 1 }"), "{full}");
-        // declined (the Win32Exception's 1223) is told apart from any other failure to start: nothing else exits 1223
-        assert_eq!(outer.matches("exit 1223").count(), 1);
-        assert!(!full.contains("Start-Process"));
-        // what runs elevated, either way, is exactly the script, and the script is Microsoft's two documented lines
-        let scripts: Vec<String> = outer.split("-EncodedCommand ").skip(1).map(|rest| {
-            let bytes = base64::engine::general_purpose::STANDARD.decode(rest.split('\'').next().unwrap()).unwrap();
-            let utf16: Vec<u16> = bytes.chunks(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect();
-            String::from_utf16(&utf16).unwrap()
-        }).collect();
-        assert_eq!(scripts, [OCR_INSTALL_SCRIPT, OCR_INSTALL_SCRIPT]);
-        assert!(OCR_INSTALL_SCRIPT.contains("$Capability = Get-WindowsCapability -Online | Where-Object { $_.Name -Like 'Language.OCR*en-US*' }"));
-        assert!(OCR_INSTALL_SCRIPT.contains("$Capability | Add-WindowsCapability -Online"));
-        assert!(!OCR_INSTALL_SCRIPT.contains("Remove-WindowsCapability"));
-        println!("{} {}", cmd.get_program().to_string_lossy(), args.join(" "));
-        println!("elevated: {OCR_INSTALL_SCRIPT}");
+    fn command_is_windows_own_installer_adding_english_ocr() {
+        let (program, arguments) = ocr_install_command();
+        // Windows' own Dism.exe by its full path: nothing looked up along PATH runs as administrator, and no script
+        assert!(program.is_absolute() && program.is_file(), "{program:?}");
+        assert_eq!(program.file_name().unwrap(), "Dism.exe");
+        assert!(program.parent().unwrap().file_name().unwrap().eq_ignore_ascii_case("System32"), "{program:?}");
+        // the running Windows, one feature added: English OCR, by the name Microsoft's pages give an OCR language
+        assert_eq!(arguments, "/Online /Add-Capability /CapabilityName:Language.OCR~~~en-US~0.0.1.0 /NoRestart");
+        // never a restart of the PC, asked or unasked: /NoRestart is there, and /Quiet (which restarts without it) isn't
+        assert!(arguments.split(' ').any(|a| a == "/NoRestart"));
+        assert!(!arguments.to_ascii_lowercase().contains("/quiet"));
+        assert!(!arguments.to_ascii_lowercase().contains("remove"));
+        println!("as administrator: {} {arguments}", program.display());
     }
 
     #[test]
     fn outcomes() {
-        assert_eq!(ocr_install_outcome(Some(0))["state"], "installed");
-        assert_eq!(ocr_install_outcome(Some(0))["restart"], false);
-        assert_eq!(ocr_install_outcome(Some(3010))["restart"], true);
-        let declined = ocr_install_outcome(Some(1223));
+        assert_eq!(ocr_install_outcome(Ok(0))["state"], "installed");
+        assert_eq!(ocr_install_outcome(Ok(0))["restart"], false);
+        assert_eq!(ocr_install_outcome(Ok(3010))["restart"], true);
+        let declined = ocr_install_outcome(Err(Failure::Declined));
         assert_eq!(declined["state"], "declined");
         assert!(declined["message"].as_str().unwrap().contains("declined"));
-        assert_eq!(ocr_install_outcome(Some(2))["state"], "failed");
         // a managed PC's update server, offline: the error code, and in plain words what it means
-        let managed = ocr_install_outcome(Some(0x800F_0954u32 as i32));
+        let managed = ocr_install_outcome(Ok(0x800F_0954));
         assert_eq!(managed["state"], "failed");
         assert!(managed["message"].as_str().unwrap().contains("0x800F0954"), "{managed}");
-        assert!(ocr_install_outcome(Some(0x8024_402Cu32 as i32))["message"].as_str().unwrap().contains("internet"));
-        assert!(ocr_install_outcome(Some(0x8000_4005u32 as i32))["message"].as_str().unwrap().contains("0x80004005"));
-        // in plain words: Windows Update's service off, not run as administrator, a restart Windows needs first
-        let message = |code: u32| ocr_install_outcome(Some(code as i32))["message"].as_str().unwrap().to_string();
+        assert!(ocr_install_outcome(Ok(0x8024_402C))["message"].as_str().unwrap().contains("internet"));
+        assert!(ocr_install_outcome(Ok(0x8000_4005))["message"].as_str().unwrap().contains("0x80004005"));
+        // in plain words: Windows Update's service off, a restart Windows needs first, no such feature on this Windows
+        let message = |code: u32| ocr_install_outcome(Ok(code))["message"].as_str().unwrap().to_string();
         assert!(message(0x8007_0422).contains("0x80070422") && message(0x8007_0422).contains("Windows Update service is turned off"));
-        assert!(message(0x8007_02E4).contains("administrator"));
         assert!(message(0x8007_0BC9).contains("restart"));
-        // failing to start the elevated PowerShell for another reason than a declined prompt: failed, with its code
-        // (ERROR_NO_ASSOCIATION, as a verb Windows lacks gives)
-        assert_eq!(ocr_install_outcome(Some(0x8007_0483u32 as i32))["state"], "failed");
-        assert!(message(0x8007_0483).contains("0x80070483"));
-        assert_eq!(ocr_install_outcome(None)["state"], "failed");
-        // ConstrainedLanguage's Start-Process didn't start it: declined or not started, it can't say which. Failed (the
-        // page's Try again, and the Settings path under it), and the message says both
-        let locked = ocr_install_outcome(Some(4));
-        assert_eq!(locked["state"], "failed");
-        assert_eq!(locked["message"], "Windows' admin prompt was declined, or Windows couldn't start the installer, so English OCR \
-            wasn't installed. Press Try again to retry.");
+        assert!(message(0x800F_080C).contains("0x800F080C") && message(0x800F_080C).contains("doesn't list English OCR"));
+        // Dism.exe's own small error numbers read as the same errors: 740 (it wasn't run as administrator) is
+        // 0x800702E4, 87 (a wrong argument) 0x80070057. An exit code of 2 is no longer "Windows Update doesn't offer it"
+        assert!(message(740).contains("0x800702E4") && message(740).contains("administrator"));
+        assert_eq!(message(740), message(0x8007_02E4));
+        assert!(message(87).contains("0x80070057"));
+        assert!(message(2).contains("0x80070002") && !message(2).contains("offer"));
+        assert_eq!(ocr_install_outcome(Ok(1223))["state"], "failed", "only the prompt's own answer is 'declined'");
+    }
+
+    /// The cases the PowerShell version got wrong before it was fixed, and the one it needed a second path for: a
+    /// failure to start is never "declined" (the button then said "press it again" for good), and it says its error.
+    #[test]
+    fn not_started_is_failed_with_its_error() {
+        // ERROR_NO_ASSOCIATION, as a verb Windows lacks gives; ERROR_FILE_NOT_FOUND, no Dism.exe
+        for (code, hex) in [(1155, "0x80070483"), (2, "0x80070002")] {
+            let outcome = ocr_install_outcome(Err(Failure::NotStarted(code)));
+            assert_eq!(outcome["state"], "failed", "{outcome}");
+            let message = outcome["message"].as_str().unwrap();
+            assert!(message.contains(hex) && message.contains("couldn't start its installer") && !message.contains("declined"), "{message}");
+        }
     }
 
     #[test]
     fn log_line_has_the_error() {
         // app.log (in Report a problem's logs): the error code a failure gives, not only "failed"
-        let managed = ocr_install_log(&ocr_install_outcome(Some(0x800F_0954u32 as i32)));
+        let managed = ocr_install_log(&ocr_install_outcome(Ok(0x800F_0954)));
         assert!(managed.starts_with("English OCR: failed: ") && managed.contains("0x800F0954"), "{managed}");
-        assert!(ocr_install_log(&ocr_install_outcome(Some(0x8000_4005u32 as i32))).contains("0x80004005"));
-        assert!(ocr_install_log(&ocr_install_outcome(Some(1223))).starts_with("English OCR: declined: "));
-        assert!(ocr_install_log(&ocr_install_outcome(Some(4))).starts_with("English OCR: failed: Windows' admin prompt was declined, or "));
-        assert_eq!(ocr_install_log(&ocr_install_outcome(Some(0))), "English OCR: installed");
-        assert_eq!(ocr_install_log(&ocr_install_outcome(Some(3010))), "English OCR: installed (Windows wants a restart to finish)");
+        assert!(ocr_install_log(&ocr_install_outcome(Ok(0x8000_4005))).contains("0x80004005"));
+        assert!(ocr_install_log(&ocr_install_outcome(Err(Failure::Declined))).starts_with("English OCR: declined: "));
+        assert!(ocr_install_log(&ocr_install_outcome(Err(Failure::NotStarted(2)))).starts_with("English OCR: failed: Windows couldn't install English OCR (error 0x80070002: "));
+        assert_eq!(ocr_install_log(&ocr_install_outcome(Ok(0))), "English OCR: installed");
+        assert_eq!(ocr_install_log(&ocr_install_outcome(Ok(3010))), "English OCR: installed (Windows wants a restart to finish)");
     }
 }
 

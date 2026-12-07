@@ -236,25 +236,22 @@ pub fn remove_now() -> Result<String, String> {
 
 // ---------------------------------------------------------------- remove (admin)
 
-/// Run this app elevated for one admin step; Windows shows its approval prompt.
+/// Run this app elevated for one admin step; Windows shows its approval prompt (elevate.rs: asked from Rust, on a
+/// thread made for it, since ShellExecuteEx called from a background thread could hang without ever showing the
+/// prompt; PowerShell did the asking until 7 Dec 2026).
 fn run_elevated(args: &str) -> Result<(), String> {
-    // Windows' own "Run as administrator" (the same as right-click > Run as administrator): ShellExecuteEx called from
-    // a background thread could hang without ever showing the prompt.
-    use std::os::windows::process::CommandExt;
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let quote = |s: &str| s.replace('\'', "''");
-    let script = format!(
-        "try {{ $p = Start-Process -FilePath '{}' -ArgumentList '{}' -Verb RunAs -WindowStyle Hidden -Wait -PassThru; exit $p.ExitCode }} catch {{ exit 1223 }}",
-        quote(&exe.to_string_lossy()), quote(args));
-    let status = std::process::Command::new("powershell")
-        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", &script])
-        .creation_flags(0x0800_0000)
-        .status()
-        .map_err(|e| e.to_string())?;
-    match status.code() {
-        Some(0) => Ok(()),
-        Some(1223) => Err("Windows' admin prompt was declined, so the driver wasn't removed. You can remove it later in General Settings.".into()),
-        code => Err(format!("Removing the driver failed (code {}). You can try again in General Settings.", code.unwrap_or(-1))),
+    elevated_outcome(crate::elevate::run_as_admin(&exe, args))
+}
+
+/// What the page says for the elevated step's outcome: its exit code, or why it never ran.
+fn elevated_outcome(run: Result<u32, crate::elevate::Failure>) -> Result<(), String> {
+    use crate::elevate::Failure;
+    match run {
+        Ok(0) => Ok(()),
+        Err(Failure::Declined) => Err("Windows' admin prompt was declined, so the driver wasn't removed. You can remove it later in General Settings.".into()),
+        Ok(code) => Err(format!("Removing the driver failed (code {code}). You can try again in General Settings.")),
+        Err(Failure::NotStarted(code)) => Err(format!("Removing the driver failed (Windows couldn't start it: error {code}). You can try again in General Settings.")),
     }
 }
 
@@ -436,6 +433,20 @@ mod tests {
         assert_eq!(decide(Found { root_device: true, ..NONE }, None), Cleanup::Ask);
         assert_eq!(decide(Found { filters: true, ..NONE }, None), Cleanup::Ask);
         assert_eq!(decide(Found { service: true, ..NONE }, None), Cleanup::Ask);
+    }
+
+    /// The elevated step's outcome, as the page says it: only the prompt's own No is "declined"; a failure to start
+    /// (which the PowerShell version also called declined) says its error, and a failed removal its exit code.
+    #[test]
+    fn elevated_step_outcomes() {
+        use crate::elevate::Failure;
+        assert_eq!(super::elevated_outcome(Ok(0)), Ok(()));
+        let declined = super::elevated_outcome(Err(Failure::Declined)).unwrap_err();
+        assert!(declined.contains("declined") && declined.contains("General Settings"), "{declined}");
+        let failed = super::elevated_outcome(Ok(5)).unwrap_err();
+        assert!(failed.contains("failed (code 5)") && !failed.contains("declined"), "{failed}");
+        let not_started = super::elevated_outcome(Err(Failure::NotStarted(2))).unwrap_err();
+        assert!(not_started.contains("couldn't start it: error 2") && !not_started.contains("declined"), "{not_started}");
     }
 
     /// Read-only: what this PC has.
