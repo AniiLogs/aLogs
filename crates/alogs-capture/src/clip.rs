@@ -224,14 +224,22 @@ mod enc {
 
     impl Writer {
         pub fn new(encoder: Encoder, path: &Path, w: usize, h: usize) -> Result<Writer, String> {
+            // Media Foundation is started once and stays for as long as the program runs. Started and shut down again
+            // around every clip, each clip left about 25 handles open in the program (its two thread pools, their
+            // timers and waits; 7 Dec, tests/clip.rs handles_left_by_clips): a clip a minute, never given back.
+            static STARTED: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
             unsafe {
                 let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-                if let Err(e) = MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET) {
-                    CoUninitialize();
-                    return Err(format!("Windows' media parts are missing: {e}"));
+                let mut started = STARTED.lock().unwrap_or_else(|e| e.into_inner());
+                if !*started {
+                    if let Err(e) = MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET) {
+                        CoUninitialize();
+                        return Err(format!("Windows' media parts are missing: {e}"));
+                    }
+                    *started = true;
                 }
             }
-            // (dropped from here on, it shuts Media Foundation down again)
+            // (dropped from here on, it lets go of this thread's COM again)
             let mut me = Writer { sink: None, stream: 0, w, h };
             unsafe {
                 let mut attrs: Option<IMFAttributes> = None;
@@ -295,10 +303,7 @@ mod enc {
     impl Drop for Writer {
         fn drop(&mut self) {
             self.sink = None;
-            unsafe {
-                let _ = MFShutdown();
-                CoUninitialize();
-            }
+            unsafe { CoUninitialize() };
         }
     }
 }
