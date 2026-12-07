@@ -5,7 +5,7 @@
 //!
 //!     cargo run --release -p alogs-gamedata --example check_data -- <folder with boss_catalog.csv>
 //!
-//! (aLogs' `npm run meter:build` runs it on `crates/alogs-meter/res`.) Without a game install only what can be checked
+//! (aLogs' build, `cargo xtask build-rc`, runs it on `crates/alogs-meter/res`.) Without a game install only what can be checked
 //! without it is: every boss in the shipped week schedule has a boss row. Exit code 1 when anything differs.
 //!
 //! With `--write` it rewrites the two files from the installed game first (gamedata::write_catalog / write_grades: the
@@ -13,7 +13,7 @@
 //!
 //!     cargo run --release -p alogs-gamedata --example check_data -- crates/alogs-meter/res --write
 //!
-//! (`npm run write:data` in app/). Read the diff before committing it.
+//! (from the top of the repository). Read the diff before committing it.
 use alogs_gamedata::gamedata as g;
 use alogs_gamedata::pmdata::PmData;
 use std::path::PathBuf;
@@ -66,7 +66,7 @@ fn main() {
         for line in drift.iter().take(40) {
             println!("  {line}");
         }
-        println!("  fix: `npm run write:data` in app/ (rewrites {name} and boss_rush_grades.csv in crates/alogs-meter/res from the installed game), then read the diff; or update the game first");
+        println!("  fix: `cargo run --release -p alogs-gamedata --example check_data -- crates/alogs-meter/res --write` from the top of the repository (rewrites {name} and boss_rush_grades.csv in crates/alogs-meter/res from the installed game), then read the diff; or update the game first");
         stop = true;
     }
     if stop {

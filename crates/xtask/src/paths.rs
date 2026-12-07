@@ -25,7 +25,7 @@ impl Paths {
         Paths { root: root.canonicalize().map_or_else(|_| root.to_path_buf(), strip_verbatim) }
     }
 
-    /// app/: CHANGELOG.md, betas.json, package.json
+    /// app/: CHANGELOG.md, betas.json, the OCR helper
     pub fn app_dir(&self) -> PathBuf {
         self.root.join("app")
     }

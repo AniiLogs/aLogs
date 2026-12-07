@@ -1,4 +1,4 @@
-//! `cargo xtask clean-installers` (npm run clean:installers), after a build: names this version's new installer (and
+//! `cargo xtask clean-installers`, after a build: names this version's new installer (and
 //! its update signature) as the test build the build numbered (aLogs_0.1.28_RC3_x64-setup.exe + .sig) and deletes
 //! every other installer in the workspace's target/release/bundle/nsis, so only the newest one is left. The release
 //! and betas upload the newest RC under their own download names. app/clean-installers.mjs until Dec 2026.

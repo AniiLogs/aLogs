@@ -16,7 +16,7 @@ concurrency:
 jobs:
   # The ruleset on main requires a check named exactly "meter" (pull requests merge themselves once it passes), so the
   # job keeps the name from when it ran the Python meter's tests. Since 17 Nov 2026 it runs the Rust workspace's tests
-  # (the app, the meter and Sanctum Helper, crates/) and the build scripts' tests (app/). Don't rename it.
+  # (the app, the meter, Sanctum Helper and the build commands, crates/). Don't rename it.
   #
   # A clean runner has no game install, no reference/ checkouts, no SanctumHelper/ checkout, no aLogs running, no
   # real graphics card and maybe no English OCR: the tests that need any of those skip themselves with a line saying

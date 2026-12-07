@@ -1,4 +1,4 @@
-//! `cargo xtask release [--dry-run | --notes-only] [--version x.y.z]` (npm run release): publishes the built
+//! `cargo xtask release [--dry-run | --notes-only] [--version x.y.z]`: publishes the built
 //! installer as the latest GitHub Release, with that version's notes from CHANGELOG.md. app/release.mjs until Dec 2026.
 //!   --dry-run     print the release notes and what would be uploaded, publish nothing
 //!   (nothing)     create companion-v<version>, upload AniiLogs-Companion-Setup.exe, mark it latest

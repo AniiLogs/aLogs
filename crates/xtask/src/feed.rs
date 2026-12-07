@@ -86,7 +86,7 @@ pub fn previous_beta_changelog(paths: &Paths, version: &str, beta: u64) -> Optio
 pub fn feed(version: &str, rc: u64, beta: u64, notes: &str, url: &str, installer: &Path, now_ms: u64) -> Result<Value> {
     let sig = crate::sign::signature_file(installer);
     if !sig.exists() {
-        return Err(format!("{} is missing: this build wasn't signed for updates (build it with npm run build:rc).", sig.display()));
+        return Err(format!("{} is missing: this build wasn't signed for updates (build it with cargo xtask build-rc).", sig.display()));
     }
     let mut feed = json!({ "version": format!("{version}+rc.{rc}") }); // the updater orders builds by this, so it stays the RC number
     if beta > 0 {
@@ -255,7 +255,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let installer = dir.join("aLogs_0.1.39_RC12_x64-setup.exe");
         let error = feed("0.1.39", 12, 11, "notes", "https://example.invalid/x.exe", &installer, 0).unwrap_err();
-        assert!(error.ends_with("x64-setup.exe.sig is missing: this build wasn't signed for updates (build it with npm run build:rc)."), "{error}");
+        assert!(error.ends_with("x64-setup.exe.sig is missing: this build wasn't signed for updates (build it with cargo xtask build-rc)."), "{error}");
         std::fs::write(crate::sign::signature_file(&installer), "c2lnbmF0dXJl\r\n").unwrap();
         let beta = feed("0.1.39", 12, 11, "the notes", "https://example.invalid/x.exe", &installer, 1_796_622_631_123).unwrap();
         assert_eq!(js::stringify_indent_1(&beta), "{\n \"version\": \"0.1.39+rc.12\",\n \"beta\": 11,\n \"notes\": \"the notes\",\n \"pub_date\": \"2026-12-07T05:50:31.123Z\",\n \"platforms\": {\n  \"windows-x86_64\": {\n   \"signature\": \"c2lnbmF0dXJl\",\n   \"url\": \"https://example.invalid/x.exe\"\n  }\n }\n}");

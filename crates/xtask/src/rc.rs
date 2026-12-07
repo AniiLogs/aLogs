@@ -81,7 +81,6 @@ pub fn fetch_feed(url: &str) -> std::result::Result<(u16, String), String> {
 
 /// The next build's RC and the line that says where it comes from (the first thing a build prints).
 pub struct Next {
-    #[cfg_attr(not(test), allow(dead_code))] // the build takes it once it is a command here too (tauri-build.mjs still builds)
     pub rc: u64,
     pub line: String,
     /// set when the beta feed couldn't be read: the number then comes from this PC and betas.json only
@@ -117,7 +116,7 @@ pub fn run(paths: &Paths) -> Result<()> {
     Ok(())
 }
 
-/// app/rc-number.test.mjs, test for test.
+/// The cases app/rc-number.test.mjs checked until Dec 2026, test for test.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -168,7 +167,7 @@ mod tests {
         let down = announced_rc("0.1.37", feed_of(Value::Null, 503));
         assert_eq!(down.rc, None);
         assert_eq!(down.error.as_deref(), Some("HTTP 503"));
-        // (not in the Node tests) a page that isn't JSON is an error too, not "nothing for this version"
+        // (not in the Node script's tests) a page that isn't JSON is an error too, not "nothing for this version"
         let page = announced_rc("0.1.37", || Ok((200, "<html>".into())));
         assert!(page.rc.is_none() && page.error.is_some());
     }

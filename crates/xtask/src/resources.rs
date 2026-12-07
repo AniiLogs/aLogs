@@ -1,6 +1,6 @@
-//! `cargo xtask resources` (npm run resources): lays out what the Rust app's installer carries, after the programs
-//! are built (npm run meter:build, sanctum:build) and before `tauri build`. All of it is git-ignored and replaced as
-//! a whole on every build:
+//! `cargo xtask resources`: lays out what the Rust app's installer carries, after the programs are built (the OCR
+//! helper, the meter, Sanctum Helper: build_app.rs's PROGRAM_STEPS) and before `tauri build`. All of it is
+//! git-ignored and replaced as a whole on every build:
 //!   crates/alogs-app/resources/meter          alogs-meter.exe, ocr-helper.exe and its model's licence, the meter's
 //!                                             data files (crates/alogs-meter/res) and the list of plug-ins
 //!                                             (crates/alogs-protocol/plugins.json, the one copy the meter and the app
@@ -89,9 +89,10 @@ pub fn lay_out(paths: &Paths) -> Result<String> {
     let resources = paths.krate().join("resources");
     let ocr_helper = paths.app_dir().join("ocr-helper");
 
-    let meter_exe = need(paths.release().join("alogs-meter.exe"), "build it with npm run meter:build")?;
-    let ocr_exe = need(ocr_helper.join("target").join("release").join("ocr-helper.exe"), "build it with npm run ocr:build")?;
-    let sanctum_exe = need(paths.release().join("SanctumHelper.exe"), "build it with npm run sanctum:build")?;
+    // each program's own cargo line, from the top of the repository (build_app.rs's PROGRAM_STEPS run the same from app/)
+    let meter_exe = need(paths.release().join("alogs-meter.exe"), "build it with cargo build --release -p alogs-meter")?;
+    let ocr_exe = need(ocr_helper.join("target").join("release").join("ocr-helper.exe"), "build it with cargo build --release --manifest-path app/ocr-helper/Cargo.toml")?;
+    let sanctum_exe = need(paths.release().join("SanctumHelper.exe"), "build it with cargo build --release -p alogs-sanctum")?;
     let assets = sanctum_assets(paths)?;
 
     let meter = resources.join("meter");
@@ -149,7 +150,7 @@ mod tests {
             std::fs::write(path, text).unwrap();
         };
         put("target/release/alogs-meter.exe", "meter");
-        assert!(lay_out(&paths).unwrap_err().ends_with("ocr-helper.exe is missing: build it with npm run ocr:build"));
+        assert!(lay_out(&paths).unwrap_err().ends_with("ocr-helper.exe is missing: build it with cargo build --release --manifest-path app/ocr-helper/Cargo.toml"));
         put("app/ocr-helper/target/release/ocr-helper.exe", "ocr");
         put("target/release/SanctumHelper.exe", "sanctum");
         assert!(lay_out(&paths).unwrap_err().starts_with("Sanctum Helper's Assets (its map art) aren't here: check out https://github.com/AniiLogs/SanctumHelper as SanctumHelper/"));

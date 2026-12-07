@@ -1,6 +1,6 @@
 # Log reports: fixing what players report
 
-Players send their logs from aLogs (DPS Meter › Captures & logs › **Send logs**), with an optional note about what
+Players send their logs from aLogs (Dashboard › Report a problem › **Send logs**), with an optional note about what
 went wrong. Developers, and the AI agents they work with, download those reports, find the cause, and fix it in a
 pull request to this repository.
 
@@ -15,7 +15,7 @@ Testers' Beta Menu sends (test results and bug reports from aLogs) are reports t
 
 ## Setup (once)
 
-1. Sign in on [aniilogs.github.io](https://aniilogs.github.io) with Discord, open your account page, and under
+1. Sign in on [aniilogs.app](https://aniilogs.app) with Discord, open your account page, and under
    **Desktop app tokens** create a token (label it e.g. "log reports"). It's shown once: copy it.
 2. Save it where the tool looks for it, outside any repository:
    - Windows: `%USERPROFILE%\.aniilogs\dev-token` (just the token, on one line)
@@ -32,7 +32,8 @@ cargo xtask log-reports list                 # open reports, newest first: id, U
 cargo xtask log-reports list --all           # cleared reports too (their notes stay; their logs are gone)
 cargo xtask log-reports list --beta          # testers' Beta Menu sends only: what didn't work, notes, bug titles
 cargo xtask log-reports get <id> [folder]    # download and unzip (default log-reports/<id> at the top of the repository, which git ignores),
-                                             # with the player's screenshots (screenshot-1.png, ...)
+                                             # with the player's screenshots (screenshot-1.png, ...) and, for a
+                                             # Beta Menu send, beta.json (the test results or the bugs)
 cargo xtask log-reports note <id> "<text>"   # leave a note on it (see below)
 cargo xtask log-reports clear <id>           # maintainer only: delete its logs once the fix is in
 ```
@@ -48,21 +49,26 @@ them like the logs: private, never copied into code, commits, issues or PRs.
 
 | File | What it is |
 |---|---|
-| `app.txt` | App version and RC build, whether the meter was running, when it was sent (unix time) |
+| `app.txt` | App version and build (beta and RC), whether the meter was running, when it was sent (unix time) |
+| `app.log` | The app's own log: what it started and stopped and why, and the line a frozen window leaves (below) |
 | `meter.log`, `meter.log.1` | The meter's log (rotates at 5 MB). `INFO` lines are the story: fights started and ended, the kill and how it was dated, BREAKs, result screens, Battle Data, Catch Countdown, profile notes, leaderboard sends. `DEBUG` lines are per-look details such as why no boss bar was found. |
-| `fights/<date>_<time>_<Boss>.csv` | One per boss fight, about 10 rows a second: `wall_s` (seconds since the bar appeared), `timer_s`/`timer_ocr` (Interlink timer), `xn_ocr`/`segment` (Interlink xN bar), `fill_pct` (bar fill read), `fill_rgb`/`edge_rgb` (colours at the bar's start and fill edge), `team_damage`, `avg_dps`, `dps_5s`, `note` (events), `break_left_pct`, `break_phase` (drain, broken, refill). The last row says how the fight ended. |
+| `fights/<date>_<time>_<Boss>.csv` | One per boss fight (the 20 newest), about 10 rows a second: `wall_s` (seconds since the bar appeared), `timer_s`/`timer_ocr` (Interlink timer), `xn_ocr`/`segment` (Interlink xN bar), `fill_pct` (bar fill read), `fill_rgb`/`edge_rgb` (colours at the bar's start and fill edge), `team_damage`, `avg_dps`, `dps_5s`, `note` (events), `break_left_pct`, `break_phase` (drain, broken, refill). The last row says how the fight ended. |
 | `profile_events.csv` | Profile notes: level and EXP from the EXP card, catches |
 | `time_check.csv`, `egg_matches.csv` | Fight time compared with the game's Battle Data; Egg Heist end screens |
+| `hp_alerts/`, `bar_lost/` | A few small pictures the meter kept: the boss bar when "You're being attacked" last showed, and the top of the screen after a boss bar was lost outside Interlink (each with a `.txt` saying why it wasn't found) |
 | `status.json` | The meter's state when it was sent: game window, capture, current fight, character |
 | `settings.json` | The meter's settings (sign-in removed) |
 | `sanctum/` | Sanctum Helper's `log.txt`, settings and state |
+| `dev-feedback.json` | Only in a Beta Menu › Dev "Send feedback" report: the testers' verdicts on the Dev switches |
 
-Where the code lives: betas from 17 Nov 2026 on are the Rust workspace in `crates/`: the meter is `crates/alogs-meter`,
-the app `crates/alogs-app` (Rust in `src/`, UI in `ui/`), Sanctum Helper `crates/alogs-sanctum`. Reports from 0.1.37
-B16 and older come from the Python meter (`bossbar/`: `live.py` runs fights, `reader.py` reads the screen; fight rows
-are written by `Fight.update` in `live.py`, the fight's end is in `end_fight`) and the app in `app/src-tauri`. Those
-folders left the repository on 17 Nov 2026: read them in a checkout of an older commit (B16 is `e340b39`, the
-reference in [rewrite-plan.md](rewrite-plan.md)) or in the history.
+A report holds at most about 7.5 MB: files go in most useful first, and one that would take it past that is left
+out.
+
+Where the code lives: the Rust workspace in `crates/`: the meter is `crates/alogs-meter`, the app `crates/alogs-app`
+(Rust in `src/`, UI in `ui/`), Sanctum Helper `crates/alogs-sanctum`. Every build since 0.1.37 B19 (17 Nov 2026) is
+built from it. A report from 0.1.37 B16 or older comes from the Python meter and the app that left the repository
+that day: that code is gone, so the report can't lead to a fix. Leave a note saying which build it is, for the
+maintainer to clear it.
 
 ## Working on a fix
 
@@ -87,8 +93,7 @@ at 30 s:
     ntdll.dll+0xa1024 (NtWaitForSingleObject) < KERNELBASE.dll+0x... < alogs-app.exe+0x1a2b3c < ...
 
 Innermost call first. System files come with the function's name. For `alogs-app.exe+0x...`, look the offset up in that
-build's map: `target/release/bundle/maps/aLogs_<version>_RC<n>.map` on the PC that built it (B16 and older:
-`app/src-tauri/target/release/bundle/maps/`, still there in a checkout from before; the report's
+build's map: `target/release/bundle/maps/aLogs_<version>_RC<n>.map` on the PC that built it (the report's
 `app.txt` says the RC). In the map, a function's "Rva+Base" minus the preferred load address (the first lines) is its
 offset; the frame is in the function with the largest offset not above the frame's. `window: answering again after N s`
 means it came back by itself; no such line and a new `window: aLogs started` means the player closed it. A `panic on
