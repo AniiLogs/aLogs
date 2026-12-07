@@ -54,7 +54,7 @@ build of that version (and the B16 app's counter in `src-tauri/target/release/bu
 checkout from before that app left the repository), the RC `betas.json` records as published, and the one the beta
 feed announces (`cargo xtask rc-number` prints it and from what; `../crates/xtask/src/rc.rs`); the beta number is
 one past `betas.json`. `cargo xtask beta` refuses a build whose RC the feed already has, and records the new RC in
-`betas.json` with the beta number: that change goes to `main` by pull request.
+`betas.json` with the beta number.
 
 ## Release
 

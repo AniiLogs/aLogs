@@ -29,8 +29,8 @@ other's work, and without spending many tokens on syncing.
 ## Per repository
 
 All three have `main` protected the same way: pull requests only, no approval needed, force-pushes blocked. The
-maintainer (organization owner) can bypass it, and does only in an emergency. Everything else goes through a PR:
-the maintainer's work and the release bookkeeping (`app/betas.json` after publishing a beta) included.
+maintainer (organization owner) can bypass it, and does only for release bookkeeping (`app/betas.json` after
+publishing a beta) and emergencies. Everything else, the maintainer's work included, goes through a PR.
 
 | Repository | Check a PR must pass | What a merge does |
 | --- | --- | --- |
