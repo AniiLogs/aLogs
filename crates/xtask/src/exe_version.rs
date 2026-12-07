@@ -6,8 +6,12 @@
 //! app/set-exe-version.mjs did this with the npm package rcedit (a C++ program) until Dec 2026. This writes the
 //! same version resource itself, laid out the way rcedit lays it out, through the same Windows calls
 //! (BeginUpdateResource, UpdateResource, EndUpdateResource).
+//!
+//! The step doesn't end until the exe is free again (wait_until_free): Tauri rewrites it straight after, and was
+//! refused once when something else on the PC still had the changed file open. A second line says what the step saw.
 
 use std::path::Path;
+use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
@@ -320,8 +324,82 @@ pub fn run(paths: &Paths, args: &[String]) -> Result<()> {
     if let Some((file, product)) = details(&version, &build).filter(|_| paths.exe().exists()) {
         set(&paths.exe(), &file, &product)?;
         println!("file details: Product version \"{product}\", File version {file}");
+        // Tauri rewrites the exe straight after this step (the bundle type): not before it is free again
+        let freed = wait_until_free(&paths.exe(), FREE_LIMIT);
+        match freed.line() {
+            Ok(line) => println!("file details: {line}"),
+            Err(line) => eprintln!("file details: {line}"),
+        }
     }
     Ok(())
+}
+
+/// How long the step waits at most for the changed exe to be free again.
+const FREE_LIMIT: Duration = Duration::from_secs(10);
+/// Looks in a row that must find the exe free, and the pause between two looks.
+const QUIET_LOOKS: u32 = 5;
+const LOOK_EVERY: Duration = Duration::from_millis(20);
+
+/// How a program's file was found after it was changed (wait_until_free).
+#[derive(Debug)]
+pub struct Freed {
+    /// nothing else had it open at the end (false: still in use when the limit ran out)
+    pub free: bool,
+    pub waited: Duration,
+    /// how long the first read of the changed file took: what inspects changed files on a PC does it then
+    pub first_look: Duration,
+    /// how many looks found it open in another program
+    pub in_use: u32,
+}
+
+impl Freed {
+    /// What to say about it: Ok when the next step can go on, Err when the exe never came free.
+    pub fn line(&self) -> std::result::Result<String, String> {
+        let (waited, first) = (self.waited.as_millis(), self.first_look.as_millis());
+        if !self.free {
+            return Err(format!("another program still has the exe open {waited} ms after the change (found open {} times; a virus scanner reading a changed program does this). The next step may not be able to write to it.", self.in_use));
+        }
+        Ok(if self.in_use == 0 {
+            format!("the exe is free for the next step ({waited} ms; the first read of the changed file took {first} ms, nothing else had it open after)")
+        } else {
+            format!("another program had the exe open after the change ({} looks found it open; a virus scanner reading a changed program does this): free again after {waited} ms", self.in_use)
+        })
+    }
+}
+
+/// The file opened by this program alone: refused while any other program has it open, for reading or writing.
+fn open_alone(file: &Path) -> std::io::Result<std::fs::File> {
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true).write(true);
+    #[cfg(windows)]
+    std::os::windows::fs::OpenOptionsExt::share_mode(&mut options, 0);
+    options.open(file)
+}
+
+/// After a program's file was changed: comes back once the next program can rewrite it, or after `limit`.
+///
+/// Why (7 Dec 2026, the first build with this step, 0.1.39 B11): Tauri rewrites alogs-app.exe a moment after the
+/// step (it notes the bundle type in it) and was refused, "being used by another process". Not by this step: it
+/// closes everything it opened, and the exe can be opened by one program alone right after (tested). But on a PC the
+/// first open of a file that was just changed takes tens of milliseconds, whatever changed it: something inspects
+/// changed files then (a virus scanner), and can keep the file open a little longer. So this step makes that first
+/// read itself, then looks until nothing else has the file open, several looks in a row.
+pub fn wait_until_free(file: &Path, limit: Duration) -> Freed {
+    let started = Instant::now();
+    let _ = std::fs::read(file); // all of it, as the next program reads it
+    let first_look = started.elapsed();
+    let (mut in_use, mut quiet) = (0, 0);
+    loop {
+        match open_alone(file) {
+            Ok(_) => quiet += 1,
+            Err(_) => (in_use, quiet) = (in_use + 1, 0),
+        }
+        let done = quiet >= QUIET_LOOKS;
+        if done || started.elapsed() >= limit {
+            return Freed { free: done, waited: started.elapsed(), first_look, in_use };
+        }
+        std::thread::sleep(LOOK_EVERY);
+    }
 }
 
 #[cfg(test)]
@@ -435,5 +513,147 @@ mod tests {
         want.set_product_version("0.1.39 B10 (RC11)").unwrap();
         assert_eq!(now, want);
         let _ = std::fs::remove_file(&copy);
+    }
+
+    /// What the first real build ran into (0.1.39 B11): the next step rewrites the exe straight after this one. Five
+    /// times in a row on a copy of a Windows program: file details written, the wait, then at once the file read and
+    /// written back whole, as Tauri does, and opened by this program alone (nothing else has it).
+    #[cfg(windows)]
+    #[test]
+    fn the_exe_is_free_for_writing_when_the_step_returns() {
+        let system = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into());
+        let copy = std::env::temp_dir().join(format!("alogs-xtask-exe-free-{}.exe", std::process::id()));
+        for round in 0..5 {
+            std::fs::copy(Path::new(&system).join("System32").join("where.exe"), &copy).unwrap();
+            set(&copy, &format!("0.1.39.{}", 100 + round), "0.1.39 B1 (RC100)").unwrap();
+            let freed = wait_until_free(&copy, Duration::from_secs(30));
+            println!("round {round}: {:?}", freed.line());
+            assert!(freed.free, "round {round}: {freed:?}");
+            let bytes = std::fs::read(&copy).unwrap_or_else(|e| panic!("round {round}: read straight after: {e}"));
+            std::fs::write(&copy, &bytes).unwrap_or_else(|e| panic!("round {round}: written back straight after: {e}"));
+            open_alone(&copy).unwrap_or_else(|e| panic!("round {round}: something else has it open: {e}"));
+            assert_eq!(VersionInfo::parse(&read(&copy).unwrap()[0].1).unwrap().tables[0].strings.iter().find(|(key, _)| key == "FileVersion").unwrap().1, format!("0.1.39.{}", 100 + round));
+        }
+        let _ = std::fs::remove_file(&copy);
+    }
+
+    /// The wait itself, with another program standing in (a second handle that lets nobody write, as a scanner's):
+    /// while it holds the file the step waits; once it lets go the step goes on; if it never does, the step says so
+    /// when its limit runs out, and goes on.
+    #[cfg(windows)]
+    #[test]
+    fn waits_while_another_program_has_the_exe_open() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let file = std::env::temp_dir().join(format!("alogs-xtask-exe-held-{}.exe", std::process::id()));
+        std::fs::write(&file, b"a made-up program").unwrap();
+        let hold = |for_ms: u64| {
+            let (file, (opened, is_open)) = (file.clone(), std::sync::mpsc::channel());
+            let holder = std::thread::spawn(move || {
+                let held = std::fs::OpenOptions::new().read(true).share_mode(1).open(&file).unwrap(); // others may read, not write
+                opened.send(()).unwrap();
+                std::thread::sleep(Duration::from_millis(for_ms));
+                drop(held);
+            });
+            is_open.recv().unwrap();
+            holder
+        };
+        // nobody of ours: free after the looks in a row (a PC's own scanner may look at the new file meanwhile)
+        let free = wait_until_free(&file, Duration::from_secs(30));
+        assert!(free.free && free.line().is_ok(), "{free:?}");
+        let quiet = Freed { free: true, waited: Duration::from_millis(122), first_look: Duration::from_millis(37), in_use: 0 };
+        assert_eq!(quiet.line().unwrap(), "the exe is free for the next step (122 ms; the first read of the changed file took 37 ms, nothing else had it open after)");
+        // held for 400 ms: waited for, then free
+        let holder = hold(400);
+        assert!(std::fs::write(&file, b"x").is_err(), "the stand-in refuses a writer, as the build's was refused");
+        let waited = wait_until_free(&file, Duration::from_secs(5));
+        holder.join().unwrap();
+        assert!(waited.free && waited.in_use > 0 && waited.waited >= Duration::from_millis(300), "{waited:?}");
+        assert!(waited.line().unwrap().starts_with("another program had the exe open after the change ("), "{:?}", waited.line());
+        std::fs::write(&file, b"written straight after").expect("free means the next program can write");
+        // never let go within the limit: said, and the step goes on
+        let holder = hold(1500);
+        let never = wait_until_free(&file, Duration::from_millis(300));
+        assert!(!never.free && never.in_use > 0 && never.waited >= Duration::from_millis(300) && never.waited < Duration::from_millis(1400), "{never:?}");
+        assert!(never.line().unwrap_err().starts_with("another program still has the exe open "), "{:?}", never.line());
+        holder.join().unwrap();
+        let _ = std::fs::remove_file(&file);
+    }
+
+    /// By hand, to see what a PC does to a program right after its file details are written: for 3 seconds after
+    /// each of 8 writes, when the copy could be opened by nobody but us ("free") and when it couldn't (the Windows
+    /// error: 32 is "being used by another process"). ALOGS_EXE names the program to copy (default: where.exe).
+    /// `cargo test -p xtask exe_version::tests::who_has_the_exe_afterwards -- --ignored --nocapture`
+    #[cfg(windows)]
+    #[test]
+    #[ignore]
+    fn who_has_the_exe_afterwards() {
+        use std::os::windows::fs::OpenOptionsExt;
+        use std::time::{Duration, Instant};
+        let system = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into());
+        let source = std::env::var_os("ALOGS_EXE").map_or_else(|| Path::new(&system).join("System32").join("where.exe"), std::path::PathBuf::from);
+        println!("{} ({} bytes)", source.display(), std::fs::metadata(&source).unwrap().len());
+        for round in 0..8 {
+            let copy = std::env::temp_dir().join(format!("alogs-xtask-exe-afterwards-{}-{round}.exe", std::process::id()));
+            std::fs::copy(&source, &copy).unwrap();
+            std::thread::sleep(Duration::from_millis(1500)); // whatever looks at the fresh copy is done with it
+            let wrote = Instant::now();
+            set(&copy, &format!("0.1.39.{}", 100 + round), "0.1.39 B1 (RC100)").unwrap();
+            let (took, done) = (wrote.elapsed(), Instant::now());
+            let (mut timeline, mut last) = (Vec::new(), None);
+            while done.elapsed() < Duration::from_secs(3) {
+                let state = match std::fs::OpenOptions::new().read(true).write(true).share_mode(0).open(&copy) {
+                    Ok(_) => "free".to_string(),
+                    Err(error) => format!("error {}", error.raw_os_error().unwrap_or(0)),
+                };
+                if last.as_ref() != Some(&state) {
+                    timeline.push(format!("{} ms: {state}", done.elapsed().as_millis()));
+                    last = Some(state);
+                }
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            println!("write {round} took {} ms; afterwards: {}", took.as_millis(), timeline.join(", "));
+            let _ = std::fs::remove_file(&copy);
+        }
+    }
+
+    /// By hand, the way a real build goes: the step as a program of its own (this xtask, `exe-version`), and straight
+    /// after it ends another program reads the exe and writes it back, as Tauri does to note the bundle type. 20
+    /// times; says how often that write was refused. ALOGS_EXE names the program to copy (default: where.exe).
+    /// `cargo test -p xtask exe_version::tests::rewritten_straight_after_like_tauri -- --ignored --nocapture`
+    #[cfg(windows)]
+    #[test]
+    #[ignore]
+    fn rewritten_straight_after_like_tauri() {
+        use std::time::Instant;
+        let system = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into());
+        let source = std::env::var_os("ALOGS_EXE").map_or_else(|| Path::new(&system).join("System32").join("where.exe"), std::path::PathBuf::from);
+        let xtask = std::env::current_exe().unwrap().parent().unwrap().parent().unwrap().join("xtask.exe");
+        assert!(xtask.is_file(), "{xtask:?}: build xtask first (cargo build -p xtask)");
+        let root = std::env::temp_dir().join(format!("alogs-xtask-like-tauri-{}", std::process::id()));
+        let paths = Paths::at(&root);
+        std::fs::create_dir_all(paths.krate()).unwrap();
+        std::fs::create_dir_all(paths.release()).unwrap();
+        std::fs::write(paths.conf(), "{\"version\": \"0.1.39\"}").unwrap();
+        let mut refused = Vec::new();
+        for round in 0..20 {
+            std::fs::copy(&source, paths.exe()).unwrap();
+            std::fs::write(paths.build_json(), format!("{{\"version\":\"0.1.39\",\"rc\":{},\"beta\":1}}", 100 + round)).unwrap();
+            std::thread::sleep(std::time::Duration::from_millis(800));
+            let step = std::process::Command::new(&xtask).arg("--root").arg(&root).arg("exe-version").output().unwrap();
+            let ended = Instant::now();
+            assert!(step.status.success(), "{}", String::from_utf8_lossy(&step.stderr));
+            let bytes = std::fs::read(paths.exe());
+            let read_ms = ended.elapsed().as_millis();
+            let written = bytes.and_then(|bytes| std::fs::write(paths.exe(), bytes));
+            match written {
+                Ok(()) => println!("round {round}: read after {read_ms} ms, written back after {} ms", ended.elapsed().as_millis()),
+                Err(error) => {
+                    println!("round {round}: read after {read_ms} ms, REFUSED after {} ms: {error}", ended.elapsed().as_millis());
+                    refused.push(round);
+                }
+            }
+        }
+        println!("{} of 20 writes refused: {refused:?}", refused.len());
+        let _ = std::fs::remove_dir_all(&root);
     }
 }
