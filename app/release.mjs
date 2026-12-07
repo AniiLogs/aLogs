@@ -1,3 +1,7 @@
+// FALLBACK ONLY since Dec 2026: publishing is `cargo xtask share` and `cargo xtask release` (crates/xtask), which
+// `npm run share`, `beta` and `release` run. This script stays for `npm run share:node`, `beta:node` and `release:node`
+// (and build:rc:node) until a beta and a release have gone out with the Rust commands; then it is deleted.
+//
 // Publishes the built installer as the latest GitHub Release, with that version's notes from CHANGELOG.md.
 //   node release.mjs --dry-run     print the release notes and what would be uploaded, publish nothing
 //   node release.mjs               create companion-v<version>, upload AniiLogs-Companion-Setup.exe, mark it latest

@@ -13,8 +13,8 @@ it never touches the game's memory or files.
 | Folder | What it is |
 |---|---|
 | [`crates/`](crates) | The app, the meter and Sanctum Helper in Rust, one Cargo workspace (see [The Rust rewrite](#the-rust-rewrite)): betas and releases are built from it. With them: the data files the meter ships (boss list, Interlink tables, xN digits: `alogs-meter/res/`), the list of plug-ins (`alogs-protocol/plugins.json`) and the app's UI and its pictures (`alogs-app/ui/`) |
-| [`app/`](app) | The build and publish scripts, the patch notes (`CHANGELOG.md`) and the native OCR helper (`ocr-helper/`) |
-| [`crates/xtask`](crates/xtask) | The build and developer commands in Rust (`cargo xtask` lists them): patch notes, the build, preview builds, log reports |
+| [`app/`](app) | The `npm run` names for building and publishing (each runs a `cargo xtask` command), the patch notes (`CHANGELOG.md`), the betas published (`betas.json`) and the native OCR helper (`ocr-helper/`) |
+| [`crates/xtask`](crates/xtask) | The build and developer commands in Rust (`cargo xtask` lists them): patch notes, the build, preview builds, publishing betas and releases, log reports |
 
 Sanctum Helper is a separate project, [sargeeva/SanctumHelper](https://github.com/sargeeva/SanctumHelper). aLogs ships
 its Rust port (`crates/alogs-sanctum`), but its map art comes from the project itself: to build the full app, check it
