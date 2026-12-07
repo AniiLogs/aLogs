@@ -5,7 +5,7 @@
     app: { welcome_done: false, show_guide: true, start_with_windows: false, close_to_tray: true, priority: "low", auto_download: true, beta_updates: false,
       photos_auto: false, photos_auto_since: 0, load_details: false },
     meter: { enabled: true },
-    sanctum: { enabled: true, map_redraw: "every" },
+    sanctum: { enabled: true },
     audio_cues: { boss_kill: true },
     game: { window_title: "Aniimo", player_log: "" },
     overlay: { show: true, dps_window: true, hp_labels: true, in_recordings: true, backdrop: 0, world_position: "map", dps_locked: true, dps_example: false, dps_reset: 0,
