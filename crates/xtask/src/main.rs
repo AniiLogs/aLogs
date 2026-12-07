@@ -10,6 +10,7 @@ mod loader_art;
 mod log_reports;
 mod notes;
 mod paths;
+mod preview;
 mod rc;
 mod resources;
 mod sign;
@@ -27,6 +28,7 @@ const USAGE: &str = "usage: cargo xtask <command>
   version-bump      bump the version everywhere a build reads it: patch (default), minor or major (npm run version:bump)
   resources         lay out what the installer carries, after the programs are built (npm run resources)
   build             the Tauri build of the app, numbered and signed: [--release] [--dry-run] (npm run build:rc runs it)
+  preview           an unsigned preview installer, no signing key needed: [--rc 9000] [--beta 0] [--bundle-only] [--dry-run]
   exe-version       write this build into alogs-app.exe's file details (the Tauri build runs it before bundling)
   sign-update       sign an update file for a version: <file> <version> [key file]
   verify-update     check an update file's signature as the app's updater will: <file> [public key]
@@ -51,6 +53,7 @@ fn main() -> ExitCode {
         Some("version-bump") => version::run(&paths, &args[1..]).map(|()| 0),
         Some("resources") => resources::run(&paths).map(|()| 0),
         Some("build") => build_app::run(&paths, &args[1..]).map(|()| 0),
+        Some("preview") => preview::run(&paths, &args[1..]).map(|()| 0),
         Some("exe-version") => exe_version::run(&paths, &args[1..]).map(|()| 0),
         Some("sign-update") => sign::run_sign(&args[1..]).map(|()| 0),
         Some("verify-update") => sign::run_verify(&paths, &args[1..]).map(|()| 0),

@@ -42,8 +42,27 @@ pub fn building_line(version: &str, rc: u64, beta: u64, release: bool) -> String
 }
 
 /// The Tauri CLI this folder pins (app/package.json), as Node runs it.
-fn tauri_cli(paths: &Paths) -> PathBuf {
+pub fn tauri_cli(paths: &Paths) -> PathBuf {
     paths.app_dir().join("node_modules").join("@tauri-apps").join("cli").join("tauri.js")
+}
+
+/// `tauri build` by this folder's Tauri CLI, to be run in the app's own folder so it builds that app. What
+/// `cargo run` told this program about the xtask crate isn't passed on.
+pub fn tauri_build(paths: &Paths) -> Command {
+    let mut tauri = Command::new("node");
+    tauri.arg(tauri_cli(paths)).arg("build").current_dir(paths.krate());
+    for (name, _) in std::env::vars_os() {
+        if of_this_crate(&name.to_string_lossy()) {
+            tauri.env_remove(name);
+        }
+    }
+    tauri
+}
+
+/// Runs the Tauri build to its end.
+pub fn finish(mut tauri: Command) -> Result<()> {
+    let status = tauri.status().map_err(|e| format!("Node didn't start (it runs the Tauri CLI): {e}"))?;
+    if status.success() { Ok(()) } else { Err(format!("the Tauri build failed ({status})")) }
 }
 
 /// What stops a build before it starts: a program the installer carries, the signing key or the Tauri CLI missing.
@@ -99,19 +118,9 @@ pub fn run(paths: &Paths, args: &[String]) -> Result<()> {
 
     crate::write(&paths.build_json(), &build_json(&version, rc, beta, release))?;
     println!("{}", building_line(&version, rc, beta, release));
-    // this folder's Tauri CLI (package.json pins it), run in the app's own folder so it builds that app
-    let mut tauri = Command::new("node");
-    tauri.arg(tauri_cli(paths)).arg("build").current_dir(paths.krate())
-        .env("TAURI_SIGNING_PRIVATE_KEY", crate::read(&key)?).env("TAURI_SIGNING_PRIVATE_KEY_PASSWORD", "");
-    for (name, _) in std::env::vars_os() {
-        if of_this_crate(&name.to_string_lossy()) {
-            tauri.env_remove(name);
-        }
-    }
-    let status = tauri.status().map_err(|e| format!("Node didn't start (it runs the Tauri CLI): {e}"))?;
-    if !status.success() {
-        return Err(format!("the Tauri build failed ({status})"));
-    }
+    let mut tauri = tauri_build(paths);
+    tauri.env("TAURI_SIGNING_PRIVATE_KEY", crate::read(&key)?).env("TAURI_SIGNING_PRIVATE_KEY_PASSWORD", "");
+    finish(tauri)?;
 
     // The map of this build's functions, kept by RC number: a "window: not answering" line in a player's app.log gives
     // addresses in alogs-app.exe, and only this build's map says which functions those are. Never shipped.

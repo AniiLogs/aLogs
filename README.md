@@ -14,8 +14,7 @@ it never touches the game's memory or files.
 |---|---|
 | [`crates/`](crates) | The app, the meter and Sanctum Helper in Rust, one Cargo workspace (see [The Rust rewrite](#the-rust-rewrite)): betas and releases are built from it. With them: the data files the meter ships (boss list, Interlink tables, xN digits: `alogs-meter/res/`), the list of plug-ins (`alogs-protocol/plugins.json`) and the app's UI and its pictures (`alogs-app/ui/`) |
 | [`app/`](app) | The build and publish scripts, the patch notes (`CHANGELOG.md`) and the native OCR helper (`ocr-helper/`) |
-| [`crates/xtask`](crates/xtask) | The build and developer commands in Rust (`cargo xtask`): patch notes, RC numbers, log reports |
-| [`tools/`](tools) | Preview builds |
+| [`crates/xtask`](crates/xtask) | The build and developer commands in Rust (`cargo xtask` lists them): patch notes, the build, preview builds, log reports |
 
 Sanctum Helper is a separate project, [sargeeva/SanctumHelper](https://github.com/sargeeva/SanctumHelper). aLogs ships
 its Rust port (`crates/alogs-sanctum`), but its map art comes from the project itself: to build the full app, check it
@@ -36,7 +35,7 @@ against the installed game (`npm run check:data`: a difference stops the build),
 workspace's meter and Sanctum Helper, lays out what the installer carries in `crates/alogs-app/resources`
 (`cargo xtask resources` (crates/xtask)), then builds the app and its installer: `target/release/bundle/nsis/aLogs_<version>_RC<n>_x64-setup.exe`.
 Builds are signed for the self-updater with a key kept outside the project (see `crates/xtask/src/build_app.rs`; `cargo xtask build --dry-run` says what a build would do). Without the
-key, `tools/package-preview.ps1` builds the same thing as an unsigned preview (RC 9000, so published builds of the
+key, `cargo xtask preview` builds the same thing as an unsigned preview (RC 9000, so published builds of the
 same version don't replace it).
 
 ## The Rust rewrite

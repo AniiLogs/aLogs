@@ -77,7 +77,7 @@ fn size(dir: &Path) -> u64 {
 }
 
 /// "12.3 MB": megabytes to one decimal, a half rounded up (as the script's toFixed(1) printed it).
-fn megabytes(bytes: u64) -> String {
+pub fn megabytes(bytes: u64) -> String {
     let tenths = (bytes * 20 + 1_048_576) / (2 * 1_048_576);
     format!("{}.{} MB", tenths / 10, tenths % 10)
 }

@@ -1,7 +1,6 @@
 # The Rust rewrite's files are stored and checked out with LF line endings on every PC: its tests compare files byte
 # for byte. Only its own paths, so nothing changes for the rest of the repository.
 /crates/** text=auto eol=lf
-/tools/package-preview.ps1 text=auto eol=lf
 /docs/rewrite-plan.md text=auto eol=lf
 /Cargo.toml text=auto eol=lf
 /Cargo.lock text=auto eol=lf
