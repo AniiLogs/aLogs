@@ -278,6 +278,97 @@ fn game_elevated(game: HWND) -> Option<bool> {
     }
 }
 
+/// Who has the foreground while the game doesn't: said in app.log as the game loses it and as it gets it back. A
+/// player's game lost the foreground 8 times inside one 13-minute match (7 Dec), for 0.6 to 10 s each, and nothing
+/// said whether a window of aLogs' own had taken it or something else. A game that isn't in front takes no keys, and
+/// may draw slower for as long.
+#[derive(Default)]
+struct FrontWatch {
+    /// Since when the game hasn't been in front (ms; 0: it is).
+    away: u64,
+    /// The minute, and the lines said in it.
+    said: (u64, u32),
+}
+
+const FRONT_LINES_A_MINUTE: u32 = 20;
+
+impl FrontWatch {
+    /// A look at `now` (ms): the game is in front or it isn't; `who` says what is instead (asked only as it leaves).
+    fn pass(&mut self, now: u64, game_front: bool, who: impl FnOnce() -> String) -> Option<String> {
+        let line = match (game_front, self.away) {
+            (false, 0) => {
+                self.away = now.max(1);
+                format!("foreground: the game is no longer in front: {}", who())
+            }
+            (true, since) if since != 0 => {
+                self.away = 0;
+                format!("foreground: the game is in front again after {} ms", now.saturating_sub(since))
+            }
+            _ => return None,
+        };
+        let minute = now / 60_000;
+        if self.said.0 != minute {
+            self.said = (minute, 0);
+        }
+        self.said.1 += 1;
+        (self.said.1 <= FRONT_LINES_A_MINUTE).then_some(line)
+    }
+}
+
+/// Windows' own programs whose windows come to the front by themselves or at a key (the taskbar and the task switcher,
+/// Start, search, notifications and quick settings, the text input panel, the lock screen, Game Bar, Task Manager, an
+/// administrator prompt): named in app.log with their window's class. Lower case.
+const WINDOWS_OWN: [&str; 14] = [
+    "explorer.exe", "shellexperiencehost.exe", "startmenuexperiencehost.exe", "searchhost.exe", "searchapp.exe", "shellhost.exe",
+    "textinputhost.exe", "lockapp.exe", "dwm.exe", "csrss.exe", "gamebar.exe", "gamebarftserver.exe", "taskmgr.exe", "consent.exe",
+];
+
+/// What took the foreground, for app.log. `exe`: its program's file name in lower case ("" when Windows won't say),
+/// `class`: its window's class. One of aLogs' own windows and one of Windows' own are named, with the class. Any other
+/// program's window is "another program" and nothing more: never its name, class or title.
+fn front_text(exe: &str, class: &str) -> String {
+    if exe.starts_with("alogs") || exe == "sanctumhelper.exe" {
+        format!("a window of aLogs' own ({exe}, class {class})")
+    } else if WINDOWS_OWN.contains(&exe) {
+        format!("Windows' own {exe} (class {class})")
+    } else if exe.is_empty() {
+        "a program Windows won't name (it runs as administrator, or is protected)".to_string()
+    } else {
+        "another program".to_string()
+    }
+}
+
+/// front_text for the window `front` (`button`: our own button's window).
+fn front_owner(front: HWND, button: HWND) -> String {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
+    if front.is_invalid() {
+        return "no window at all".to_string();
+    }
+    if front == button {
+        return "aLogs' own button".to_string();
+    }
+    unsafe {
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(front, Some(&mut pid));
+        let mut class = [0u16; 128];
+        let n = GetClassNameW(front, &mut class).max(0) as usize;
+        let class = String::from_utf16_lossy(&class[..n]);
+        // the file's name only, never its folder (a folder can hold the Windows user's name)
+        let mut exe = String::new();
+        if let Ok(process) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) {
+            let mut path = [0u16; 1024];
+            let mut len = path.len() as u32;
+            if QueryFullProcessImageNameW(process, PROCESS_NAME_WIN32, PWSTR(path.as_mut_ptr()), &mut len).is_ok() {
+                let full = String::from_utf16_lossy(&path[..len as usize]);
+                exe = full.rsplit(['\\', '/']).next().unwrap_or("").to_lowercase();
+            }
+            let _ = CloseHandle(process);
+        }
+        front_text(&exe, &class)
+    }
+}
+
 unsafe extern "system" fn mouse_hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code == 0 && (wparam.0 as u32 == WM_LBUTTONDOWN || wparam.0 as u32 == WM_LBUTTONUP) {
         let hwnd = HWND(WINDOW.load(Ordering::SeqCst) as _);
@@ -1145,6 +1236,7 @@ unsafe fn run() {
     // leaves with the game's icons (B8: it lingered 1.5 s); a bright flash over the row lasts a frame or two
     let mut row_missed = 0u64;
     let mut pace = RowPace::default(); // Dev switch button-row-steady: how often the row is looked at
+    let mut front_watch = FrontWatch::default();
     let mut msg = MSG::default();
     while GetMessageW(&mut msg, None, 0, 0).as_bool() {
         if !WANTED.load(Ordering::SeqCst) {
@@ -1181,6 +1273,12 @@ unsafe fn run() {
                 }));
             }
             let front = GetForegroundWindow();
+            // what has the foreground whenever the game loses it, and for how long (FrontWatch)
+            if game.is_invalid() {
+                front_watch = FrontWatch::default();
+            } else if let Some(line) = front_watch.pass(now_ms(), front == game, || front_owner(front, hwnd)) {
+                crate::app_log(&line);
+            }
             let in_front = !game.is_invalid() && (front == game || front == hwnd || press().is_some());
             game_in_front = !game.is_invalid() && (front == game || front == hwnd);
             let s = STATE.lock().unwrap().clone().unwrap_or_else(load);
@@ -1300,6 +1398,45 @@ unsafe fn run() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_game_leaving_the_front_and_coming_back_are_each_said_once() {
+        let mut w = FrontWatch::default();
+        let who = || "another program".to_string();
+        assert_eq!(w.pass(1_000, true, who), None, "in front from the start: nothing to say");
+        assert_eq!(w.pass(1_125, false, who).as_deref(), Some("foreground: the game is no longer in front: another program"));
+        assert_eq!(w.pass(1_250, false, || unreachable!("asked only as the game leaves")), None);
+        assert_eq!(w.pass(2_375, true, who).as_deref(), Some("foreground: the game is in front again after 1250 ms"));
+        assert_eq!(w.pass(2_500, true, who), None);
+        // a game that keeps losing it: 20 lines a minute at most, and the next minute speaks again
+        let said = (0..40u64).filter(|i| w.pass(60_000 + i * 125, i % 2 == 1, who).is_some()).count();
+        assert_eq!(said, 20);
+        assert!(w.pass(120_000, false, who).is_some());
+    }
+
+    #[test]
+    fn only_alogs_own_and_windows_own_windows_are_named() {
+        assert_eq!(front_text("alogs-meter.exe", "aLogsOverlay"), "a window of aLogs' own (alogs-meter.exe, class aLogsOverlay)");
+        assert_eq!(front_text("sanctumhelper.exe", "SanctumMap"), "a window of aLogs' own (sanctumhelper.exe, class SanctumMap)");
+        assert_eq!(front_text("explorer.exe", "Shell_TrayWnd"), "Windows' own explorer.exe (class Shell_TrayWnd)");
+        assert_eq!(front_text("textinputhost.exe", "Windows.UI.Core.CoreWindow"), "Windows' own textinputhost.exe (class Windows.UI.Core.CoreWindow)");
+        // any other program: not its name, not its window's class
+        assert_eq!(front_text("somebrowser.exe", "SomeBrowser_WidgetWin_1"), "another program");
+        assert_eq!(front_text("", "Whatever"), "a program Windows won't name (it runs as administrator, or is protected)");
+        assert!(WINDOWS_OWN.iter().all(|n| *n == n.to_lowercase() && n.ends_with(".exe")));
+    }
+
+    /// By hand: what is in front on this PC right now, as app.log would say it (and this test's own window's class is
+    /// never printed unless it is aLogs' or Windows' own).
+    #[test]
+    #[ignore]
+    fn who_is_in_front_now() {
+        let front = unsafe { GetForegroundWindow() };
+        println!("in front now: {}", front_owner(front, HWND::default()));
+        println!("no window: {}", front_owner(HWND::default(), HWND::default()));
+        let shell = unsafe { FindWindowW(w!("Shell_TrayWnd"), PCWSTR::null()) }.unwrap_or_default();
+        println!("the taskbar: {}", front_owner(shell, HWND::default()));
+    }
+
     #[test]
     fn button_switches_every_plugin() {
         // [DPS meter, Sanctum Helper, leaderboards]; fresh: the ones that aren't opt-in
