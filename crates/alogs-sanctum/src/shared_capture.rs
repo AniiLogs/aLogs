@@ -36,6 +36,8 @@ struct State {
     next_open: u64,
     slot: Option<usize>,
     last_call: u64,
+    /// Until when (tick) the heading loop said it is reading: the pace asked for stays FASTEST_MS (keep_pace).
+    held_until: u64,
     interval: f64,
     announced: bool,
     last_used: u64,
@@ -48,7 +50,7 @@ struct State {
 }
 
 static STATE: Mutex<State> = Mutex::new(State {
-    view: None, next_open: 0, slot: None, last_call: 0, interval: 250.0, announced: false, last_used: 0, areas: Vec::new(),
+    view: None, next_open: 0, slot: None, last_call: 0, held_until: 0, interval: 250.0, announced: false, last_used: 0, areas: Vec::new(),
     bx: (0, 0, 0, 0), request: 0, screen_copy: false, copy_ms: 0.0, enabled: true,
 });
 
@@ -284,6 +286,29 @@ pub fn forget(cw: i32, ch: i32, sub: Rect) {
     s.areas.retain(|a| a.1 != area);
 }
 
+/// The fastest the app is asked for pictures (ms between two): the heading loop's pace, 30 a second. Nothing here
+/// reads faster. It is a floor and not only that loop's own pace because two threads ask through the one slot (the
+/// heading loop and the engine's), and the pace is the time between any two calls: together they would ask for twice
+/// as many, and Windows' capture of the game follows the fastest reader.
+const FASTEST_MS: f64 = crate::engine::heading::PERIOD_MS as f64;
+
+/// How long one keep_pace() holds the pace (ms): well past a turn of the heading loop that came late.
+const HOLD_MS: u64 = 500;
+
+/// The interval to ask the app for, from the one asked so far and the time since the last call (ms). `held`: the
+/// heading loop is reading (keep_pace), so it stays FASTEST_MS whatever the time between calls was.
+fn paced(interval: f64, since_last: f64, held: bool) -> f64 {
+    if held { FASTEST_MS } else { (0.7 * interval + 0.3 * since_last).clamp(FASTEST_MS, 1000.0) }
+}
+
+/// The heading loop is reading (called on each of its turns): for the next half second the app is asked for a
+/// picture every FASTEST_MS exactly. Taken from the time between calls alone, the pace asked for slows down whenever
+/// a turn comes late, which is when the processor is busy; the app writes its lines about the game's picture
+/// standing still only while a reader asks every 34 ms or faster, so they would stop at the moments they are for.
+pub fn keep_pace() {
+    STATE.lock().unwrap().held_until = tick() + HOLD_MS;
+}
+
 /// The part `sub` (client px) of the shared picture as BGR, or None when there is no fresh picture of this window at
 /// this size holding that part. `unless_same`: the very picture and part this thread copied last gives None with
 /// SAME_AS_LAST set. `still`: a read of the in-game map page, where a picture up to 1.5 s old will do.
@@ -303,7 +328,7 @@ pub fn try_grab(hwnd: usize, cw: i32, ch: i32, sub: Rect, unless_same: bool, sti
                 let t = tick();
                 // ask at the pace we're being called
                 if s.last_call != 0 {
-                    s.interval = (0.7 * s.interval + 0.3 * (t - s.last_call) as f64).clamp(16.0, 1000.0);
+                    s.interval = paced(s.interval, (t - s.last_call) as f64, t < s.held_until);
                 }
                 s.last_call = t;
                 if !s.open() {
@@ -405,5 +430,52 @@ mod tests {
         assert!(i64::from(s.0) * 1920 / 65535 <= 100 && i64::from(s.0 + s.2) * 1920 / 65535 >= 499);
         assert_eq!(intersect((0, 0, 10, 10), (5, 5, 10, 10)), (5, 5, 5, 5));
         assert_eq!(intersect((0, 0, 10, 10), (20, 5, 10, 10)), (0, 0, 0, 0));
+    }
+
+    /// Windows' capture of the game follows the fastest reader, so what is asked here is what the whole PC pays for.
+    #[test]
+    fn the_app_is_never_asked_for_more_than_30_pictures_a_second() {
+        // a call every 33 ms
+        let mut i = 250.0;
+        for _ in 0..40 {
+            i = paced(i, 33.0, false);
+        }
+        assert_eq!(i as u32, 33);
+        // the heading loop and the engine's 30 looks a second while the key is held: two calls in every 33 ms, 5 and
+        // 28 ms apart. Taken as they come that is a call every 16 ms; still one picture every 33 ms
+        for gap in [5.0, 28.0].repeat(20) {
+            i = paced(i, gap, false);
+            assert_eq!(i as u32, 33, "after a call {gap} ms on");
+        }
+        // slower readers ask for less: the Party screen once a second with nothing else reading
+        for _ in 0..40 {
+            i = paced(i, 1000.0, false);
+        }
+        assert!(i > 990.0, "{i}");
+        // and the first fast call after a slow stretch doesn't jump below the floor either
+        assert!(paced(34.0, 0.0, false) >= 33.0);
+    }
+
+    /// The app writes "the game's picture stood still" only while a reader asks every 34 ms or faster (alogs-app
+    /// capture.rs FAST_MS): one late turn of ours must not take the pace asked for past that.
+    #[test]
+    fn a_late_turn_of_the_heading_loop_does_not_slow_the_pace_asked_for() {
+        // the processor was busy: turns 33, 33, 120, 60 and 33 ms apart. Unheld, the pace asked for leaves 33 ms
+        let late = [33.0, 33.0, 120.0, 60.0, 33.0];
+        let unheld = late.iter().fold(33.0, |i, gap| paced(i, *gap, false));
+        assert!(unheld > 40.0, "{unheld}");
+        // held by the loop's own word, it stays 33 ms through all of it
+        let mut i = 33.0;
+        for gap in late {
+            i = paced(i, gap, true);
+            assert_eq!(i as u32, 33);
+        }
+        // and a hold brings a slow pace straight to 33 ms as the run begins
+        assert_eq!(paced(1000.0, 1000.0, true) as u32, 33);
+        // keep_pace holds for half a second from each call
+        keep_pace();
+        let s = STATE.lock().unwrap();
+        let left = s.held_until.saturating_sub(tick());
+        assert!(left > HOLD_MS - 100 && left <= HOLD_MS, "{left}");
     }
 }

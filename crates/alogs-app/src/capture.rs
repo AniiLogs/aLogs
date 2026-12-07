@@ -407,13 +407,20 @@ fn note_write_mark(held: u64, cpu: u64) {
         STAT_WRITE_MAX_CPU_US.store(cpu.min(held), Ordering::Relaxed);
     }
 }
-/// The waits between one new game image and the next, while a reader asks for pictures FAST_MS apart or closer (the
-/// game then gives a new image about every 17 ms: a wait several times that is the game, or the whole PC, standing
-/// still for a moment). The longest this minute, how many were GAP_MS or longer, and how many were looked at. A
-/// player's lag reports (7 Dec) had the PC's and the card's use by the minute and nothing that says whether the game
-/// itself stalled, or when.
+/// The waits between one new game image and the next, while a reader asks for pictures FAST_MS apart or closer
+/// (Windows then hands over a new image about as often as that reader asks: a wait well beyond the usual one is the
+/// game, or the whole PC, standing still for a moment). The longest this minute, how many were GAP_MS or longer, and
+/// how many were looked at. A player's lag reports (7 Dec) had the PC's and the card's use by the minute and nothing
+/// that says whether the game itself stalled, or when.
 ///
-/// Each wait of STILL_MS or more also gets a line of its own in app.log as it ends (at most SAID_A_MINUTE a minute).
+/// Each stand-still also gets a line of its own in app.log as it ends (at most SAID_A_MINUTE a minute): a wait
+/// STILL_OVER_MS or more longer than the usual one, and never under STILL_MS. With a reader asking every 16-17 ms the
+/// images come 19 ms apart and that is 50 ms, as it was a fixed 50 ms at first. From 7 Dec Sanctum Helper asks every
+/// 33 ms in a run and the images come about 35 ms apart: a fixed 50 ms there is one game frame 15 ms late, which the
+/// same line never counted before, so a log at that pace would have shown more "stand-stills" for the same game. A
+/// line still means the same: no new game picture for 31 ms or more beyond the usual wait. What a slower pace does
+/// take away is short freezes: one of 50 ms always made a line at 19 ms apart and makes one about half the time at
+/// 35 ms apart; from 70 ms on every freeze makes one at both. The line and the minute's text say the usual wait.
 /// By the minute, a clip's ten seconds can't be told from the fifty around them (a match records one every minute),
 /// and a stand-still can't be set beside the moment the button over the game was shown or hidden. The line says which
 /// of two things it was: the game showed nothing new while the capture kept looking (the game, or the whole PC, stood
@@ -428,22 +435,56 @@ struct ImageGaps {
     /// The capture's last round (ms; 0: none yet), and the longest time between two rounds since the last new image.
     round: u64,
     round_gap: u64,
-    /// This minute: waits of STILL_MS or more with the capture looking all along, such waits with the capture late,
+    /// This minute: stand-stills (still_from) with the capture looking all along, such waits with the capture late,
     /// and how many were said.
     still: u64,
     late: u64,
     said: u64,
+    /// The last USUAL_OF waits (ms), how many of them are filled in and where the next goes: the usual wait is the
+    /// middle one. And the usual wait at the minute's last image, for the minute's text.
+    recent: [u16; USUAL_OF],
+    recent_n: usize,
+    recent_next: usize,
+    usual: u64,
+    /// This minute: every wait of STILL_MS or more, stand-still or not (at a pace where a stand-still starts higher).
+    fifty: u64,
 }
 const FAST_MS: u64 = 34;
 const GAP_MS: u64 = 100;
-/// Three of the game's images missing at 60 a second, twelve at 240: seen as a hitch.
+/// A stand-still is never a wait under this (three of the game's images missing at 60 a second, twelve at 240: seen
+/// as a hitch)...
 const STILL_MS: u64 = 50;
+/// ...and is a wait this much longer than the usual one or more (50 ms with images 19 ms apart).
+const STILL_OVER_MS: u64 = 31;
+/// The usual wait between two game images: the middle one of the last so many, once there are USUAL_FROM of them.
+const USUAL_OF: usize = 31;
+const USUAL_FROM: usize = 8;
 const SAID_A_MINUTE: u64 = 30;
 static IMAGE_GAPS: std::sync::Mutex<ImageGaps> = std::sync::Mutex::new(ImageGaps::new());
 
 impl ImageGaps {
     const fn new() -> ImageGaps {
-        ImageGaps { at: 0, max: 0, long: 0, all: 0, round: 0, round_gap: 0, still: 0, late: 0, said: 0 }
+        ImageGaps { at: 0, max: 0, long: 0, all: 0, round: 0, round_gap: 0, still: 0, late: 0, said: 0, recent: [0; USUAL_OF], recent_n: 0, recent_next: 0, usual: 0, fifty: 0 }
+    }
+
+    /// The usual wait between two game images now (ms), with the fastest reader asking every `fastest` ms: what the
+    /// asking gives (an image comes at the game's first new frame after `fastest` ms: about 2 ms on top), or the
+    /// middle one of the last USUAL_OF waits where that is shorter (a Windows that can't be told a pace hands over
+    /// every frame). Never longer than the asking gives: a game that runs slow for a while doesn't make slow usual.
+    fn usual_wait(&self, fastest: u64) -> u64 {
+        let asked = fastest.max(17) + 2;
+        if self.recent_n < USUAL_FROM {
+            return asked;
+        }
+        let mut waits = self.recent;
+        let waits = &mut waits[..self.recent_n];
+        waits.sort_unstable();
+        u64::from(waits[waits.len() / 2]).min(asked)
+    }
+
+    /// The wait from which one is a stand-still, with `usual` the usual one.
+    fn still_from(usual: u64) -> u64 {
+        (usual + STILL_OVER_MS).max(STILL_MS)
     }
 
     /// The capture looks at the game now (`now` ms): every round, new image or not.
@@ -468,7 +509,14 @@ impl ImageGaps {
         self.all += 1;
         self.max = self.max.max(gap);
         self.long += u64::from(gap >= GAP_MS);
-        if gap < STILL_MS {
+        self.fifty += u64::from(gap >= STILL_MS);
+        // the usual wait before this one, then this one joins the last USUAL_OF
+        let usual = self.usual_wait(fastest.unwrap_or(FAST_MS));
+        self.usual = usual;
+        self.recent[self.recent_next] = gap.min(u64::from(u16::MAX)) as u16;
+        self.recent_next = (self.recent_next + 1) % USUAL_OF;
+        self.recent_n = (self.recent_n + 1).min(USUAL_OF);
+        if gap < Self::still_from(usual) {
             return None;
         }
         // the capture wasn't looking for half of it or more: its own turn came late, and what the game did meanwhile
@@ -484,21 +532,24 @@ impl ImageGaps {
             if late {
                 format!("capture: {gap} ms between two game images; the capture didn't look at the game for {unlooked} ms (its own turn came late)")
             } else {
-                format!("capture: the game's picture stood still for {gap} ms")
+                format!("capture: the game's picture stood still for {gap} ms (game images usually {usual} ms apart)")
             }
         })
     }
 
-    /// The capture line's part about them ("" when no reader asked fast this minute), and they start over.
+    /// The capture line's part about them ("" when no reader asked fast this minute), and they start over. The usual
+    /// wait and the stand-still's size are the minute's last: said so a minute at one pace isn't read against a minute
+    /// at another as if they counted the same waits.
     fn text(&mut self) -> String {
         let (max, long, all) = (std::mem::take(&mut self.max), std::mem::take(&mut self.long), std::mem::take(&mut self.all));
-        let (still, late) = (std::mem::take(&mut self.still), std::mem::take(&mut self.late));
+        let (still, late, fifty) = (std::mem::take(&mut self.still), std::mem::take(&mut self.late), std::mem::take(&mut self.fifty));
         self.said = 0;
         if all == 0 {
             return String::new();
         }
+        let (usual, from) = (self.usual, Self::still_from(self.usual));
         format!(
-            "; game images asked fast: {all}, the longest wait for one {max} ms, {long} waits of {GAP_MS} ms or more; of {STILL_MS} ms or more: {still} with the game's picture standing still, {late} with the capture's own turn late"
+            "; game images asked fast: {all}, the longest wait for one {max} ms, {long} waits of {GAP_MS} ms or more; of {from} ms or more: {still} with the game's picture standing still, {late} with the capture's own turn late; game images usually {usual} ms apart, {fifty} waits of {STILL_MS} ms or more in all"
         )
     }
 }
@@ -524,7 +575,7 @@ fn image_gaps_text() -> String {
 mod image_gaps_tests {
     use super::ImageGaps;
 
-    const NONE: &str = "; of 50 ms or more: 0 with the game's picture standing still, 0 with the capture's own turn late";
+    const NONE: &str = "; of 50 ms or more: 0 with the game's picture standing still, 0 with the capture's own turn late; game images usually 19 ms apart, 0 waits of 50 ms or more in all";
 
     /// The capture looks every 16 ms from `from` on, and at `image` a new image has come.
     fn looked(g: &mut ImageGaps, from: u64, image: u64, fastest: Option<u64>) -> Option<String> {
@@ -544,10 +595,10 @@ mod image_gaps_tests {
         for (from, image) in [(1_000, 1_000), (1_000, 1_017), (1_017, 1_034), (1_034, 1_274), (1_274, 1_291)] {
             said.extend(looked(&mut g, from, image, Some(16)));
         }
-        assert_eq!(said, ["capture: the game's picture stood still for 240 ms"]);
+        assert_eq!(said, ["capture: the game's picture stood still for 240 ms (game images usually 19 ms apart)"]);
         assert_eq!(
             g.text(),
-            "; game images asked fast: 4, the longest wait for one 240 ms, 1 waits of 100 ms or more; of 50 ms or more: 1 with the game's picture standing still, 0 with the capture's own turn late"
+            "; game images asked fast: 4, the longest wait for one 240 ms, 1 waits of 100 ms or more; of 50 ms or more: 1 with the game's picture standing still, 0 with the capture's own turn late; game images usually 19 ms apart, 1 waits of 50 ms or more in all"
         );
         assert_eq!(g.text(), "", "they start over each minute");
         // asked slowly (4 a second, idle in the world), a quarter of a second between images is the asking, not a stall
@@ -580,13 +631,13 @@ mod image_gaps_tests {
         for now in [1_106, 1_122, 1_138, 1_150] {
             g.round(now);
         }
-        assert_eq!(g.note(1_144, Some(16)).as_deref(), Some("capture: the game's picture stood still for 60 ms"));
+        assert_eq!(g.note(1_144, Some(16)).as_deref(), Some("capture: the game's picture stood still for 60 ms (game images usually 19 ms apart)"));
         // a wait under 50 ms is counted with the rest and not said
         g.round(1_190);
         assert_eq!(g.note(1_184, Some(16)), None);
         assert_eq!(
             g.text(),
-            "; game images asked fast: 3, the longest wait for one 84 ms, 0 waits of 100 ms or more; of 50 ms or more: 1 with the game's picture standing still, 1 with the capture's own turn late"
+            "; game images asked fast: 3, the longest wait for one 84 ms, 0 waits of 100 ms or more; of 50 ms or more: 1 with the game's picture standing still, 1 with the capture's own turn late; game images usually 19 ms apart, 2 waits of 50 ms or more in all"
         );
     }
 
@@ -599,9 +650,66 @@ mod image_gaps_tests {
             said += looked(&mut g, image.saturating_sub(60).max(10_000), image, Some(16)).is_some() as u32;
         }
         assert_eq!(said, 30);
-        assert!(g.text().ends_with("of 50 ms or more: 40 with the game's picture standing still, 0 with the capture's own turn late"));
+        assert!(g.text().ends_with("of 50 ms or more: 40 with the game's picture standing still, 0 with the capture's own turn late; game images usually 19 ms apart, 40 waits of 50 ms or more in all"));
         // the next minute says them again
-        assert_eq!(looked(&mut g, 12_400, 12_460, Some(16)).as_deref(), Some("capture: the game's picture stood still for 60 ms"));
+        assert_eq!(looked(&mut g, 12_400, 12_460, Some(16)).as_deref(), Some("capture: the game's picture stood still for 60 ms (game images usually 19 ms apart)"));
+    }
+
+    /// Images `apart` ms apart from `from` on, `n` of them, a reader asking every `fastest` ms: the lines said, and
+    /// when the last image came.
+    fn images(g: &mut ImageGaps, from: u64, apart: u64, n: u64, fastest: u64) -> (Vec<String>, u64) {
+        let said = (1..=n).filter_map(|i| looked(g, from + (i - 1) * apart, from + i * apart, Some(fastest))).collect();
+        (said, from + n * apart)
+    }
+
+    /// From 7 Dec Sanctum Helper asks every 33 ms in a run (16-17 ms before), so Windows hands over a game image
+    /// about every 35 ms. A stand-still has to mean the same in a log from before and one from after.
+    #[test]
+    fn a_stand_still_is_31_ms_beyond_the_usual_wait_at_any_pace() {
+        // a reader every 33 ms, images 35 ms apart
+        let mut g = ImageGaps::new();
+        g.round(1_000);
+        assert_eq!(g.note(1_000, Some(33)), None);
+        let (said, at) = images(&mut g, 1_000, 35, 20, 33);
+        assert!(said.is_empty(), "{said:?}");
+        // one game frame 20 ms late makes a wait of 55 ms: at 19 ms apart a wait of 39 ms, never a line. Not one here
+        assert_eq!(looked(&mut g, at, at + 55, Some(33)), None);
+        // 31 ms beyond the usual 35: the same freeze that made a 50 ms line at 19 ms apart
+        assert_eq!(looked(&mut g, at + 55, at + 55 + 65, Some(33)), None);
+        assert_eq!(
+            looked(&mut g, at + 120, at + 120 + 66, Some(33)).as_deref(),
+            Some("capture: the game's picture stood still for 66 ms (game images usually 35 ms apart)")
+        );
+        // the minute's text says the pace it counted at, and every wait of 50 ms or more beside the stand-stills
+        assert_eq!(
+            g.text(),
+            "; game images asked fast: 23, the longest wait for one 66 ms, 0 waits of 100 ms or more; of 66 ms or more: 1 with the game's picture standing still, 0 with the capture's own turn late; game images usually 35 ms apart, 3 waits of 50 ms or more in all"
+        );
+        // a game that runs slow for a while (60 ms a frame) doesn't make slow the usual wait: counted, at 33 ms asked
+        // not a stand-still each (6 ms short of one), and a real one after it is still one
+        let (said, at) = images(&mut g, at + 186, 60, 40, 33);
+        assert!(said.is_empty(), "{said:?}");
+        assert_eq!(looked(&mut g, at, at + 70, Some(33)).as_deref(), Some("capture: the game's picture stood still for 70 ms (game images usually 35 ms apart)"));
+        assert!(g.text().ends_with("; game images usually 35 ms apart, 41 waits of 50 ms or more in all"));
+
+        // a Windows that can't be told a pace hands over every frame (7 ms apart at 144 a second) whatever is asked:
+        // the usual wait is what comes, and a stand-still stays 50 ms
+        let mut g = ImageGaps::new();
+        g.round(1_000);
+        assert_eq!(g.note(1_000, Some(33)), None);
+        let (said, at) = images(&mut g, 1_000, 7, 30, 33);
+        assert!(said.is_empty(), "{said:?}");
+        assert_eq!(looked(&mut g, at, at + 49, Some(33)), None);
+        assert_eq!(looked(&mut g, at + 49, at + 49 + 52, Some(33)).as_deref(), Some("capture: the game's picture stood still for 52 ms (game images usually 7 ms apart)"));
+
+        // and at the old pace nothing moved: 50 ms, with 19 ms apart before enough images have come and after
+        let mut g = ImageGaps::new();
+        g.round(1_000);
+        assert_eq!(g.note(1_000, Some(16)), None);
+        let (said, at) = images(&mut g, 1_000, 19, 40, 16);
+        assert!(said.is_empty(), "{said:?}");
+        assert_eq!(looked(&mut g, at, at + 49, Some(16)), None);
+        assert_eq!(looked(&mut g, at + 49, at + 49 + 50, Some(16)).as_deref(), Some("capture: the game's picture stood still for 50 ms (game images usually 19 ms apart)"));
     }
 }
 static STAT_SAID: AtomicU64 = AtomicU64::new(0);

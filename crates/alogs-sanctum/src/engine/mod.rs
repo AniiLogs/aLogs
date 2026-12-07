@@ -1,7 +1,7 @@
 //! The background engine: finds the game, reads the party screen, tracks the minimap, works out the layout and lines
 //! the layout map up while the overlay key is down; what to draw goes out as `OverlayFrame`s. Port of `Engine.cs`
 //! (Dev switches at their defaults). Two threads: the main loop owns the run's state (`Core`); the heading loop
-//! (heading.rs) reads the facing ~60 times a second and hands each HUD-corner copy to the main loop (`Shared`).
+//! (heading.rs) reads the facing 30 times a second and hands each HUD-corner copy to the main loop (`Shared`).
 
 pub mod grab;
 pub mod guess;
@@ -86,14 +86,69 @@ pub struct Shared {
 struct Corner {
     pic: Option<Mat>,
     at: Option<Instant>,
-    seq: u64,
-    tracked: u64,
 }
 
-/// A corner copy counts as fresh this long (the heading loop copies one every ~16 ms).
-const CORNER_FRESH: Duration = Duration::from_millis(40);
+/// A corner copy counts as fresh this long: the heading loop copies one every 33 ms, so two periods and a little.
+/// A copy that came a turn late is still used, not copied a second time here.
+const CORNER_FRESH: Duration = Duration::from_millis(2 * heading::PERIOD_MS + 14);
+
+/// A position fix on every second corner copy while the map follows the player: 15 a second, the pace they had
+/// until 7 Dec 2026, when they ran back to back, one per new corner copy (14 to 17 a second at about 60 ms each on a
+/// player's 4K PC). The tracker's filter corrects by a fixed share per fix (vision.rs), so the pace is how soon the
+/// marker settles.
+pub const FIX_MS: u64 = 2 * heading::PERIOD_MS;
+/// A fix may start this long after the last one began; the next corner copy to land then starts it, so it reads a
+/// picture that has just been copied. At 30 copies a second that is every second copy (the first lands 31-35 ms
+/// after the fix began, the second 62-70 ms).
+const FIX_ARMED_MS: u64 = FIX_MS - 20;
+/// With no corner copy landing, a fix starts this long after it could have.
+const FIX_WAIT_MS: u64 = 40;
+/// With the overlay key held: a look at the game and a frame for the map 30 times a second (16 ms until 7 Dec 2026;
+/// the map is drawn 30 times a second, and each look asks the app for a picture).
+const SHOWN_MS: u64 = 33;
+
+/// Whether a position fix starts now. `armed`: from when it may (None: nothing was fixed yet); `corner_at`: when the
+/// heading loop's latest corner copy was begun.
+fn fix_due(now: Instant, armed: Option<Instant>, corner_at: Option<Instant>) -> bool {
+    let Some(armed) = armed else { return true };
+    now >= armed && (corner_at.is_some_and(|c| c >= armed) || now >= armed + Duration::from_millis(FIX_WAIT_MS))
+}
+
+/// For the perf line: the heading loop's corner reads and the map window's redraws since the last line (each on a
+/// thread of its own, so they are counted here and not in Core).
+pub static CORNER_PERF: Mutex<PerfStat> = Mutex::new(PerfStat::new());
+pub static REDRAW_PERF: Mutex<PerfStat> = Mutex::new(PerfStat::new());
 
 impl Shared {
+    fn new(settings: Arc<RwLock<Settings>>) -> Shared {
+        Shared {
+            running: AtomicBool::new(false),
+            settings,
+            window: Mutex::new((false, false, (0, 0, 0, 0), 0)),
+            in_run: AtomicBool::new(false),
+            key_showing: AtomicBool::new(false),
+            mini_showing: AtomicBool::new(false),
+            heading_paused: AtomicBool::new(false),
+            heading_reads: AtomicI64::new(0),
+            toggled: AtomicBool::new(false),
+            in_egg_heist: AtomicBool::new(true),
+            magnifier_said: AtomicBool::new(false),
+            heading: Mutex::new(HeadingOut::default()),
+            corner: Mutex::new(Corner::default()),
+            corner_ready: Condvar::new(),
+            on_frame: Mutex::new(vec![]),
+            on_status: Mutex::new(vec![]),
+            on_notify: Mutex::new(vec![]),
+            on_capture_fallback: Mutex::new(vec![]),
+            on_language: Mutex::new(vec![]),
+        }
+    }
+
+    #[cfg(test)]
+    fn for_test() -> Shared {
+        Shared::new(Arc::new(RwLock::new(Settings::default())))
+    }
+
     /// (found, in front, client, handle).
     pub fn window(&self) -> (bool, bool, Rect, usize) {
         *self.window.lock().unwrap()
@@ -103,33 +158,42 @@ impl Shared {
         let mut c = self.corner.lock().unwrap();
         c.pic = Some(m);
         c.at = Some(at);
-        c.seq += 1;
         self.corner_ready.notify_all();
     }
 
     /// A copy of the heading loop's latest corner grab when it is fresh and of this size.
     pub fn take_corner(&self, corner: Rect, copied_at: &mut Instant) -> Option<Mat> {
-        let mut c = self.corner.lock().unwrap();
+        let c = self.corner.lock().unwrap();
         let at = c.at?;
         let pic = c.pic.as_ref()?;
         if at.elapsed() > CORNER_FRESH || pic.w != corner.2 as usize || pic.h != corner.3 as usize {
             return None;
         }
-        let m = pic.clone();
-        c.tracked = c.seq;
         *copied_at = at;
-        Some(m)
+        Some(pic.clone())
     }
 
-    /// The heading loop has copied a corner the tracking hasn't used yet.
-    pub fn new_corner(&self) -> bool {
-        let c = self.corner.lock().unwrap();
-        c.pic.is_some() && c.seq != c.tracked && c.at.is_some_and(|t| t.elapsed() <= CORNER_FRESH)
+    /// When the heading loop's latest corner copy was begun.
+    pub fn corner_at(&self) -> Option<Instant> {
+        self.corner.lock().unwrap().at
     }
 
     fn wait_corner(&self, ms: u64) {
         let c = self.corner.lock().unwrap();
         let _ = self.corner_ready.wait_timeout(c, Duration::from_millis(ms.clamp(1, 15)));
+    }
+
+    /// Waits up to `ms` for a corner copy begun at or after `since` to land (the whole `ms` when none does).
+    fn wait_corner_since(&self, since: Instant, ms: u64) {
+        let until = Instant::now() + Duration::from_millis(ms.max(1));
+        let mut c = self.corner.lock().unwrap();
+        loop {
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() || c.at.is_some_and(|t| t >= since) {
+                return;
+            }
+            c = self.corner_ready.wait_timeout(c, left).unwrap().0;
+        }
     }
 
     /// Every overlay frame goes out here: nothing is shown outside Egg Heist.
@@ -176,6 +240,10 @@ pub struct PerfStat {
 }
 
 impl PerfStat {
+    pub const fn new() -> PerfStat {
+        PerfStat { n: 0, total: Duration::ZERO, max: Duration::ZERO }
+    }
+
     pub fn add(&mut self, d: Duration) {
         self.n += 1;
         self.total += d;
@@ -303,7 +371,8 @@ pub struct Core {
     pub held_since: Option<Instant>,
     pub last_match_log: Option<Instant>,
     pub last_wide_search: Option<Instant>,
-    pub last_big_fix: Option<Instant>,
+    /// From when the next position fix may start while the map follows the player (fix_due).
+    pub fix_armed: Option<Instant>,
     pub fit: Option<MapPose>,
     pub fit_o: Option<P2>,
     pub fit_b: Option<P2>,
@@ -560,6 +629,16 @@ impl Core {
         }
     }
 
+    /// A position fix starts now (fix_due); the next may start FIX_ARMED_MS from here.
+    fn fix_starts(&mut self) -> bool {
+        let now = Instant::now();
+        if !fix_due(now, self.fix_armed, self.sh.corner_at()) {
+            return false;
+        }
+        self.fix_armed = Some(now + Duration::from_millis(FIX_ARMED_MS));
+        true
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn tick(
         &mut self,
@@ -618,10 +697,13 @@ impl Core {
         }
         if now >= *next_perf_log {
             *next_perf_log = now + 10000;
+            // corner: the heading loop's reads (the copy, the arrow and the cone); redraw: the map window's
             crate::log::write(&format!(
-                "perf: track {} · locate {} · ocr {} · capture {}{} · run timer {:.2}{}",
+                "perf: track {} · locate {} · corner {} · redraw {} · ocr {} · capture {}{} · run timer {:.2}{}",
                 self.perf_track.report(),
                 self.perf_locate.report(),
+                CORNER_PERF.lock().unwrap().report(),
+                REDRAW_PERF.lock().unwrap().report(),
                 self.perf_ocr.report(),
                 self.grabber.source,
                 if self.grabber.source.starts_with("shared") { format!(" ({:.1} ms)", crate::shared_capture::copy_ms()) } else { String::new() },
@@ -683,10 +765,11 @@ impl Core {
             self.held_since = Some(Instant::now());
             let what = if pad_down { format!("controller {}", crate::input::button_name(s.hold_button as i32)) } else { crate::input::key_name(self.hook.key()) };
             crate::log::write(&format!("overlay key down ({what})"));
-            // with no on-screen map the facing isn't read until the key shows something: wait for two fresh reads
+            // with no on-screen map the facing isn't read until the key shows something: wait for two fresh reads (two of
+            // the heading loop's periods and a little: up to 80 ms; it was 50 ms for two 16 ms periods)
             if self.sh.heading_paused.load(Ordering::SeqCst) && self.in_run() {
                 let want = self.sh.heading_reads.load(Ordering::SeqCst) + 2;
-                for _ in 0..25 {
+                for _ in 0..(2 * heading::PERIOD_MS + 14) / 2 {
                     if self.sh.heading_reads.load(Ordering::SeqCst) >= want {
                         break;
                     }
@@ -723,17 +806,24 @@ impl Core {
             } else if !big_ok {
                 self.show_map(None);
             } else {
-                // a fix per new corner copy
-                if self.sh.new_corner() || self.last_big_fix.is_none_or(|t| t.elapsed() >= Duration::from_millis(40)) {
-                    self.last_big_fix = Some(Instant::now());
+                // 15 fixes a second, each on a corner copy as it lands
+                if self.fix_starts() {
                     self.track_minimap(None);
                 }
                 self.show_big();
+                *was_showing = true;
+                // the next look SHOWN_MS after this one started, or as the corner copy the next fix waits for lands
+                let left = SHOWN_MS.saturating_sub(ms().saturating_sub(now)).max(1);
+                match self.fix_armed {
+                    Some(armed) => self.sh.wait_corner_since(armed, left),
+                    None => sleep(left),
+                }
+                return;
             }
             *was_showing = true;
-            // next frame ~16 ms after this one started
+            // next look SHOWN_MS after this one started
             let spent = ms().saturating_sub(now);
-            return sleep(16u64.saturating_sub(spent).max(1));
+            return sleep(SHOWN_MS.saturating_sub(spent).max(1));
         }
         if *was_showing {
             let f = OverlayFrame { client: self.game.client, layout: self.current_layout.as_ref().map(|l| l.number), difficulty: self.effective_difficulty(), ..Default::default() };
@@ -767,9 +857,9 @@ impl Core {
         // faster while the on-screen map follows the player, and in a run with the layout still unknown
         let following = s.mini_map_mode != "Off" && (self.current_layout.is_some() || self.on_island);
         let fast = following || self.in_run();
-        let new_corner = self.sh.new_corner();
-        if now >= *next_minimap && s.track_minimap && self.in_egg_heist() && (!fast || new_corner || now >= *next_minimap + 40) {
-            *next_minimap = now + if fast { 25 } else { 350 };
+        // fast: 15 fixes a second, each on a corner copy as it lands (fix_due)
+        if now >= *next_minimap && s.track_minimap && self.in_egg_heist() && (!fast || self.fix_starts()) {
+            *next_minimap = now + if fast { FIX_ARMED_MS } else { 350 };
             let t = Instant::now();
             self.track_minimap(None);
             self.show_mini();
@@ -777,7 +867,7 @@ impl Core {
         }
         // sleep until the next fix is due, or (while fast) until a new corner copy lands
         let t = ms();
-        let due = if t < *next_minimap { *next_minimap } else { *next_minimap + 40 };
+        let due = if t < *next_minimap { *next_minimap } else { *next_minimap + FIX_WAIT_MS };
         if !self.in_egg_heist() {
             sleep(100);
         } else if fast && s.track_minimap {
@@ -805,27 +895,7 @@ pub struct Engine {
 impl Engine {
     /// `player_log`: the game's Player.log (None: where the game keeps it).
     pub fn new(db: Arc<LayoutDb>, settings: Arc<RwLock<Settings>>, hook: Arc<KeyHook>, player_log: Option<std::path::PathBuf>) -> Engine {
-        let sh = Arc::new(Shared {
-            running: AtomicBool::new(false),
-            settings: settings.clone(),
-            window: Mutex::new((false, false, (0, 0, 0, 0), 0)),
-            in_run: AtomicBool::new(false),
-            key_showing: AtomicBool::new(false),
-            mini_showing: AtomicBool::new(false),
-            heading_paused: AtomicBool::new(false),
-            heading_reads: AtomicI64::new(0),
-            toggled: AtomicBool::new(false),
-            in_egg_heist: AtomicBool::new(true),
-            magnifier_said: AtomicBool::new(false),
-            heading: Mutex::new(HeadingOut::default()),
-            corner: Mutex::new(Corner::default()),
-            corner_ready: Condvar::new(),
-            on_frame: Mutex::new(vec![]),
-            on_status: Mutex::new(vec![]),
-            on_notify: Mutex::new(vec![]),
-            on_capture_fallback: Mutex::new(vec![]),
-            on_language: Mutex::new(vec![]),
-        });
+        let sh = Arc::new(Shared::new(settings.clone()));
         let ocr = OcrService::new(lang::ocr_tag(&lang::game_code()));
         if !ocr.available() {
             crate::log::write("Windows OCR is not available: difficulty must be set by hand");
@@ -935,7 +1005,7 @@ impl Engine {
             held_since: None,
             last_match_log: None,
             last_wide_search: None,
-            last_big_fix: None,
+            fix_armed: None,
             fit: None,
             fit_o: None,
             fit_b: None,
@@ -1051,5 +1121,101 @@ mod tests {
         assert_eq!(p.report(), "-");
         p.add(Duration::from_millis(4));
         assert!(p.report().starts_with("0.1/s avg 4.0"));
+    }
+
+    /// Ten seconds of the engine's loop, a millisecond at a time: a corner copy every `corner_ms` (None: none), a
+    /// fix that takes `fix_ms`. (how many fixes started, the oldest corner copy one started on in ms, the shortest
+    /// time between two starts in ms)
+    fn fixes_in_10_s(corner_ms: Option<u64>, fix_ms: u64) -> (u32, u64, u64) {
+        let t0 = Instant::now();
+        let at = |ms: u64| t0 + Duration::from_millis(ms);
+        let (mut armed, mut corner, mut busy_until, mut last_start) = (None, None, 0u64, None::<u64>);
+        let (mut n, mut oldest, mut shortest) = (0u32, 0u64, u64::MAX);
+        for ms in 1..=10_000u64 {
+            if corner_ms.is_some_and(|c| ms % c == 0) {
+                corner = Some(ms);
+            }
+            if ms < busy_until || !fix_due(at(ms), armed, corner.map(at)) {
+                continue;
+            }
+            armed = Some(at(ms + FIX_ARMED_MS));
+            busy_until = ms + fix_ms;
+            n += 1;
+            // (the very first fix waits for nothing, so the time from it to the second isn't one between two copies)
+            if let (Some(c), Some(l)) = (corner, last_start)
+                && n > 2
+            {
+                oldest = oldest.max(ms - c);
+                shortest = shortest.min(ms - l);
+            }
+            last_start = Some(ms);
+        }
+        (n, oldest, shortest)
+    }
+
+    #[test]
+    fn a_position_fix_starts_fifteen_times_a_second_on_a_corner_copy_as_it_lands() {
+        // 30 copies a second: every second copy, the very millisecond it lands, however long a fix takes under
+        // 66 ms (5 ms in a small window, 20 ms, or the 60 ms it took a player's 4K PC until 7 Dec 2026)
+        for fix in [5, 20, 60] {
+            let (n, oldest, shortest) = fixes_in_10_s(Some(heading::PERIOD_MS), fix);
+            assert!((151..=153).contains(&n), "a fix of {fix} ms: {n} fixes in 10 s");
+            assert_eq!((oldest, shortest), (0, 2 * heading::PERIOD_MS), "a fix of {fix} ms");
+        }
+        // the loop's sleep ends a little early or late on some PCs (31 to 35 ms a copy): still every second
+        for copy in [31, 32, 34, 35] {
+            let (n, oldest, shortest) = fixes_in_10_s(Some(copy), 20);
+            assert!((142..=162).contains(&n) && oldest == 0 && shortest == 2 * copy, "a copy every {copy} ms: {n} fixes, {oldest} ms old, {shortest} ms apart");
+        }
+        // a fix that takes longer than two copies runs back to back, as before, on the newest copy
+        let (n, oldest, shortest) = fixes_in_10_s(Some(heading::PERIOD_MS), 150);
+        assert!((60..=67).contains(&n) && oldest < heading::PERIOD_MS && shortest >= 150, "{n} fixes, {oldest} ms old, {shortest} ms apart");
+        // no corner copies at all (the heading loop stopped): one every 86 ms
+        let (n, _, shortest) = fixes_in_10_s(None, 20);
+        assert!((114..=117).contains(&n), "{n} fixes without corner copies");
+        assert_eq!(shortest, u64::MAX, "no corner, nothing measured");
+        // nothing fixed yet: at once
+        assert!(fix_due(Instant::now(), None, None));
+    }
+
+    #[test]
+    fn a_corner_copy_a_turn_late_is_still_fresh() {
+        // one missed copy leaves the last one two periods old
+        assert!(CORNER_FRESH >= Duration::from_millis(2 * heading::PERIOD_MS));
+        // and a fix never reads the copy the fix before it read: with no newer one it starts 86 ms after that fix
+        assert!(CORNER_FRESH < Duration::from_millis(FIX_ARMED_MS + FIX_WAIT_MS));
+        let sh = Shared::for_test();
+        let mut at = Instant::now();
+        assert!(sh.take_corner((0, 0, 4, 3), &mut at).is_none(), "no copy yet");
+        let copied = Instant::now() - Duration::from_millis(2 * heading::PERIOD_MS);
+        sh.put_corner(Mat::new(4, 3, 3), copied);
+        assert_eq!(sh.corner_at(), Some(copied));
+        assert!(sh.take_corner((0, 0, 4, 3), &mut at).is_some() && at == copied);
+        assert!(sh.take_corner((0, 0, 5, 3), &mut at).is_none(), "another size");
+        sh.put_corner(Mat::new(4, 3, 3), Instant::now() - CORNER_FRESH - Duration::from_millis(5));
+        assert!(sh.take_corner((0, 0, 4, 3), &mut at).is_none(), "too old");
+    }
+
+    #[test]
+    fn the_wait_for_a_corner_copy_ends_as_one_lands() {
+        let sh = Arc::new(Shared::for_test());
+        // none lands: the whole wait, no longer
+        let t = Instant::now();
+        sh.wait_corner_since(t, 30);
+        let waited = t.elapsed();
+        assert!(waited >= Duration::from_millis(30) && waited < Duration::from_millis(200), "{waited:?}");
+        // one begun before `since` doesn't count; one begun after ends the wait at once
+        let since = Instant::now();
+        sh.put_corner(Mat::new(4, 3, 3), since - Duration::from_millis(10));
+        let other = sh.clone();
+        let lands = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(40));
+            other.put_corner(Mat::new(4, 3, 3), Instant::now());
+        });
+        let t = Instant::now();
+        sh.wait_corner_since(since, 2_000);
+        let waited = t.elapsed();
+        lands.join().unwrap();
+        assert!(waited >= Duration::from_millis(35) && waited < Duration::from_millis(1_000), "{waited:?}");
     }
 }

@@ -1368,3 +1368,109 @@ pub fn from_view_cone_centroid(minimap: &Mat, _ui: f64) -> (Option<f64>, f64) {
     }
     (Some((sx.atan2(sy).to_degrees() + 360.0) % 360.0), conf)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::cv2::tests::AS_BEFORE;
+    use std::time::{Duration, Instant};
+
+    /// A made-up floor's art: rooms joined by corridors, grey floor on a transparent sheet.
+    fn floor_art(w: usize, h: usize, mut seed: u64) -> Vec<u8> {
+        let mut rnd = |n: usize| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            ((seed >> 33) as usize) % n
+        };
+        let mut a = vec![0u8; w * h * 4];
+        let fill = |a: &mut Vec<u8>, x0: usize, y0: usize, x1: usize, y1: usize| {
+            for y in y0..y1.min(h) {
+                for x in x0..x1.min(w) {
+                    a[(y * w + x) * 4..(y * w + x) * 4 + 4].copy_from_slice(&[200, 200, 200, 255]);
+                }
+            }
+        };
+        let mut prev: Option<(usize, usize)> = None;
+        for _ in 0..w * h / 16_000 {
+            let (rw, rh) = (30 + rnd(90), 30 + rnd(90));
+            let (x, y) = (rnd(w - rw), rnd(h - rh));
+            fill(&mut a, x, y, x + rw, y + rh);
+            let c = (x + rw / 2, y + rh / 2);
+            if let Some(p) = prev {
+                fill(&mut a, p.0.min(c.0), p.1, p.0.max(c.0) + 12, p.1 + 12);
+                fill(&mut a, c.0, p.1.min(c.1), c.0 + 12, p.1.max(c.1) + 12);
+            }
+            prev = Some(c);
+        }
+        a
+    }
+
+    /// The minimap the game would draw around art spot p at `s` screen px per art px (dark ground, grey floor).
+    fn minimap_at(art: &[u8], w: usize, h: usize, p: P2, s: f64, n: usize) -> Mat {
+        let mut m = Mat::new(n, n, 3);
+        m.data.fill(22);
+        for y in 0..n {
+            for x in 0..n {
+                let ax = (p.0 + (x as f64 + 0.5 - n as f64 / 2.0) / s) as i64;
+                let ay = (p.1 + (y as f64 + 0.5 - n as f64 / 2.0) / s) as i64;
+                if ax >= 0 && ay >= 0 && (ax as usize) < w && (ay as usize) < h && art[(ay as usize * w + ax as usize) * 4 + 3] > 0 {
+                    m.data[(y * n + x) * 3..(y * n + x) * 3 + 3].fill(200);
+                }
+            }
+        }
+        m
+    }
+
+    /// `cargo test --release -p alogs-sanctum --lib -- --ignored --nocapture how_long_a_position_fix_takes`: a whole
+    /// `MinimapTracker::locate` on a layout with two floors, with the matching as it was and as it is. The minimap
+    /// is 210 px, which `locate` brings it to at any resolution of the game. Fixes start 66 ms apart, as they do in
+    /// a run and did back to back before: the part of the map each floor is matched in is then 348 to 368 px wide,
+    /// by the map's scale (358 at 0.60). At 100 ms apart it is 360 px at 0.60, the one size that was fast before.
+    #[test]
+    #[ignore = "a timing: run it by name, in a release build"]
+    fn how_long_a_position_fix_takes() {
+        let (w, h) = (1500, 1200);
+        let dir = std::env::temp_dir().join(format!("alogs-fix-timing-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let arts = [floor_art(w, h, 12345), floor_art(w, h, 777)];
+        for (art, name) in arts.iter().zip(["floor.png", "upper.png"]) {
+            let mut e = png::Encoder::new(std::fs::File::create(dir.join(name)).unwrap(), w as u32, h as u32);
+            e.set_color(png::ColorType::Rgba);
+            e.set_depth(png::BitDepth::Eight);
+            e.write_header().unwrap().write_image_data(art).unwrap();
+        }
+        std::fs::write(dir.join("layouts.json"), format!(r#"{{"layouts":[{{"layout":7,"kind":"sanctum","image":"floor.png","layers":["upper.png"],"imageSize":[{w},{h}]}}]}}"#)).unwrap();
+        let db = Arc::new(LayoutDb::load(&dir).unwrap());
+        let layout = db.layouts[0].clone();
+        assert_eq!(LayoutDb::floor_count(&layout), 2);
+        let on_floor = |x: usize, y: usize| arts[0][(y * w + x) * 4 + 3] > 0;
+        let p = (500..900).flat_map(|y| (600..1000).map(move |x| (x, y))).find(|&(x, y)| on_floor(x, y)).unwrap();
+        let p = (p.0 as f64, p.1 as f64);
+        eprintln!("a whole position fix (MinimapTracker::locate), two floors, a 210 px minimap; average of 30 (the longest)");
+        // every scale the tracker looks for, at the pace of the fixes; and the one pace at which the old sizes were fast
+        for (s, pace) in [(0.56, 66u64), (0.58, 66), (0.60, 66), (0.62, 66), (0.64, 66), (0.60, 100)] {
+            let picture = minimap_at(&arts[0], w, h, p, s, 210);
+            let part = 2 * ((120.0 + 60.0 * pace as f64 / 1000.0) * s) as i64 + 210;
+            for before in [true, false] {
+                AS_BEFORE.set(before);
+                let mut t = MinimapTracker::new(Arc::new(MapArtCache::new(db.clone())));
+                let found = t.locate(&picture, &layout, 1.0).unwrap_or_else(|| panic!("not found: {}", t.last_info));
+                assert!((found.0 - p.0).abs() + (found.1 - p.1).abs() < 6.0, "found {found:?}, was at {p:?}: {}", t.last_info);
+                let (mut all, mut longest) = (0.0, 0f64);
+                let mut next = Instant::now() + Duration::from_millis(pace);
+                for _ in 0..30 {
+                    std::thread::sleep(next.saturating_duration_since(Instant::now()));
+                    next += Duration::from_millis(pace);
+                    let t0 = Instant::now();
+                    let got = t.locate(&picture, &layout, 1.0).unwrap_or_else(|| panic!("lost: {}", t.last_info));
+                    let ms = t0.elapsed().as_secs_f64() * 1000.0;
+                    assert!((got.0 - p.0).abs() + (got.1 - p.1).abs() < 6.0, "{got:?}: {}", t.last_info);
+                    all += ms;
+                    longest = longest.max(ms);
+                }
+                eprintln!("map scale {s:.2}, fixes {pace} ms apart (map part {part} px), {}: {:.1} ms ({:.1})   [{}]", if before { "before" } else { "now   " }, all / 30.0, longest, t.last_info);
+            }
+        }
+        AS_BEFORE.set(false);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+}
