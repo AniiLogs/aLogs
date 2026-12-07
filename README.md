@@ -40,6 +40,9 @@ Each part has its own switch, and none needs another.
 - **Your records go to the [AniiLogs leaderboards](https://aniilogs.app/leaderboard/)** under your in-game name:
   Holo-Battle Interlink runs (score, stars, time, team DPS and every player's Battle Data), Holo-Battle Sim wins
   (your team and gizmos) and Egg Heist matches and rank.
+- **Screenshots go with a run** (the switch "Attach the screenshots as proof", on unless you turn it off):
+  pictures of the screens the run was read from, which are the result, Battle Data and the Sim's Victory and Gizmo
+  screens. Anyone can open them from your entry on the leaderboards.
 - **A small notice over the game** when a record is sent, and when it moved your ranking.
 - **Automation** (its own switch, off by default): when a run ends, aLogs presses the game's buttons for you, such
   as View Battle Data, the Sim's Gizmo screen and Next after an Egg Heist match, and holds your own presses for
