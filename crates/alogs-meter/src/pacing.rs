@@ -62,6 +62,9 @@ pub struct Pacing {
     pub gone_misses: u32,
     /// How often game_only_gone said its line.
     pub gone_said: u32,
+    /// This look copied only the top part in a Sanctum run, where every screen read is made from the whole window: a
+    /// read that turns out to be due on it copies the whole window itself (Meter::check_battle_data).
+    pub run_top: bool,
 }
 
 impl Meter {
@@ -103,16 +106,20 @@ impl Meter {
         r.result_seen > 0.0 && now - r.result_last < 2.0 && r.result_ready < r.result_seen && r.result_reads < crate::results_parse::SCREEN_READS
     }
 
+    /// Would a look that begins now make a screen read (check_battle_data)? One is due and the helper that reads
+    /// them is free.
+    fn screen_read_now(&mut self, now: f64) -> bool {
+        !self.screen_bg.as_ref().is_some_and(|w| w.busy()) && self.screen_read_due(now, false)
+    }
+
     /// Between fights, whether this look needs the whole frame: a screen read, the end-screen note, Egg Heist, the
     /// Sim's end, diagnostic frames.
     pub fn full_frame_due(&mut self, now: f64) -> Due {
+        self.pacing.run_top = false;
         if self.frame_size.0 == 0 || self.frame_size.1 == 0 {
             return Due::Whole; // (the frame's size comes from a whole one)
         }
         if self.rs.end_sig.is_some() || self.egg.hold.is_some() || self.sim.tour.is_some() {
-            return Due::Whole;
-        }
-        if self.sanctum_in_run(now) {
             return Due::Whole;
         }
         // the rank screen can come any moment after a match: whole frames on every look
@@ -132,6 +139,19 @@ impl Meter {
         }
         if cap.get("nobar_frames").truthy() && self.bossrush_space && now - self.bars.last_nobar >= 5.0 && self.bars.nobar_count < 30 {
             return Due::Whole;
+        }
+        // A Sanctum run: its screens are read from the whole window, the end screen from its first sight (the inputs
+        // are held from then until it is sent). So a look that makes a screen read copies the whole window, and any
+        // other look only the top part, where a boss bar shows, as anywhere else. A read that comes due during such a
+        // look (the helper got free meanwhile) copies the whole window itself, so every read is made on the same look
+        // and from the same picture as when every look of a run copied the whole window: 17 to 18 pictures of
+        // 3840x2160 a second for 5 to 8 reads, through every minute of a run (a lag report, 7 Dec).
+        if self.sanctum_in_run(now) {
+            if self.screen_read_now(now) {
+                return Due::Whole;
+            }
+            self.pacing.run_top = true;
+            return Due::No;
         }
         if self.screen_read_due(now, false) {
             // only for a screen read: just its boxes, unless a screen is up (then whole frames until it's gone)

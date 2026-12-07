@@ -217,11 +217,27 @@ impl Meter {
         if let Some((text, (frame, at))) = self.screen_bg.as_ref().and_then(|w| w.take()) {
             self.ss.read_parts = self.ss.submitted_parts;
             self.ss.read_copy = self.ss.submitted_copy;
+            // (in a Sanctum run a read's frame is the whole window, whatever the look that handles it copied: what
+            // goes by a whole frame, a test picture, goes by the read's)
+            let look_full = self.frame_full;
+            self.frame_full |= self.pacing.run_top;
             self.read_screen(frames, out, &frame, at, &text);
+            self.frame_full = look_full;
         }
-        if self.screen_bg.as_ref().is_some_and(|w| w.busy()) || !self.frame_full || !self.screen_read_due(now, quick) {
+        if self.screen_bg.as_ref().is_some_and(|w| w.busy()) || !(self.frame_full || self.pacing.run_top) || !self.screen_read_due(now, quick) {
             return;
         }
+        // A Sanctum run's look that copied only the top part (when it began no read was due, or the helper was still
+        // reading the last one) and the read is due now: the whole window is copied for it here, so the read is made on
+        // this look, as it was when every look of a run copied the whole window (pacing.rs full_frame_due).
+        let whole;
+        let im = if self.frame_full {
+            im
+        } else {
+            let Some(w) = self.grab_whole(frames) else { return };
+            whole = w;
+            &whole
+        };
         let sig = self.top_sig.clone().unwrap_or_else(|| crate::team::top_sig_direct(im, im.height as f64 * crate::meter::TOP_PART));
         self.rs.last_results = now;
         self.diag.load.reads += 1;
