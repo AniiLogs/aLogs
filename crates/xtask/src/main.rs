@@ -17,6 +17,7 @@ mod release;
 mod resources;
 mod share;
 mod sign;
+mod tauri_cli;
 mod version;
 
 use std::path::Path;
@@ -27,18 +28,27 @@ pub type Result<T> = std::result::Result<T, String>;
 
 const USAGE: &str = "usage: cargo xtask <command>
 
+Building and publishing (the npm names in app/ run these):
+  build-rc          a whole test build: programs, app, installer, signed and named by its RC; [--bump] [--dry-run]
+                    (npm run build:rc; with --bump the version is bumped first: npm run build)
+  build-release     the same as a release build; [--dry-run] (npm run build:release)
+  beta              publish the newest test build as the public beta; [--notes-only] [--dry-run] (npm run beta)
+  share             publish the newest test build: --test (tester link, npm run share) or --beta; [--notes-only] [--dry-run]
+  release           publish the newest build as the latest release: [--dry-run] [--notes-only] [--version x.y.z]
+  preview           an unsigned preview installer, no signing key needed: [--rc 9000] [--beta 0] [--bundle-only] [--dry-run]
+
+Single steps of a build:
   notes             write the About page's patch notes from app/CHANGELOG.md (npm run notes)
   version-bump      bump the version everywhere a build reads it: patch (default), minor or major (npm run version:bump)
   resources         lay out what the installer carries, after the programs are built (npm run resources)
-  build             the Tauri build of the app, numbered and signed: [--release] [--dry-run] (npm run build:rc runs it)
-  preview           an unsigned preview installer, no signing key needed: [--rc 9000] [--beta 0] [--bundle-only] [--dry-run]
+  build             only the app and its installer, numbered and signed: [--release] [--dry-run]
   exe-version       write this build into alogs-app.exe's file details (the Tauri build runs it before bundling)
+  clean-installers  name the new installer by its RC and remove the others (npm run clean:installers)
+
+Other:
+  rc-number         print the RC number the next build would get, and from what (changes nothing)
   sign-update       sign an update file for a version: <file> <version> [key file]
   verify-update     check an update file's signature as the app's updater will: <file> [public key]
-  clean-installers  name the new installer by its RC and remove the others (npm run clean:installers)
-  share             publish the newest test build: --test (tester link) or --beta (the public beta); [--notes-only] [--dry-run]
-  release           publish the newest build as the latest release: [--dry-run] [--notes-only] [--version x.y.z]
-  rc-number         print the RC number the next build would get, and from what (changes nothing)
   loader-art        rebuild the loader's CSS and markup from ui/img/alogs-loader.svg
   log-reports       players' log reports: list | get <id> | note <id> \"<text>\" | clear <id> (docs/log-reports.md)
 
@@ -57,7 +67,10 @@ fn main() -> ExitCode {
         Some("notes") => notes::run(&paths).map(|()| 0),
         Some("version-bump") => version::run(&paths, &args[1..]).map(|()| 0),
         Some("resources") => resources::run(&paths).map(|()| 0),
+        Some("build-rc") => build_app::run_whole(&paths, false, &args[1..]).map(|()| 0),
+        Some("build-release") => build_app::run_whole(&paths, true, &args[1..]).map(|()| 0),
         Some("build") => build_app::run(&paths, &args[1..]).map(|()| 0),
+        Some("beta") => share::run(&paths, &[&["--beta".to_string()], &args[1..]].concat()).map(|()| 0),
         Some("preview") => preview::run(&paths, &args[1..]).map(|()| 0),
         Some("exe-version") => exe_version::run(&paths, &args[1..]).map(|()| 0),
         Some("sign-update") => sign::run_sign(&args[1..]).map(|()| 0),

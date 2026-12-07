@@ -22,21 +22,26 @@ out next to `app/` and `crates/` as `SanctumHelper/` (git-ignored; the game's ar
 
 ## Building
 
-Windows, with Node.js and Rust (stable, MSVC). No Python or .NET SDK: everything shipped is built by Cargo.
+Windows, with Rust (stable, MSVC) and the Tauri CLI, itself a Rust program, installed once through cargo. No Node.js,
+Python or .NET SDK: everything is built by Cargo.
 
 ```
-cd app
-npm install
-npm run build:rc      # a test build: OCR helper, meter, Sanctum Helper, app and installer
+cargo install tauri-cli --version 2.12.4 --locked    # once per PC
+cargo xtask build-rc      # a test build: OCR helper, meter, Sanctum Helper, app and installer (from any folder)
 ```
 
-It writes the About page's patch notes from `app/CHANGELOG.md`, checks the shipped boss list and Interlink HP bars
-against the installed game (`npm run check:data`: a difference stops the build), builds the OCR helper and the
-workspace's meter and Sanctum Helper, lays out what the installer carries in `crates/alogs-app/resources`
-(`cargo xtask resources` (crates/xtask)), then builds the app and its installer: `target/release/bundle/nsis/aLogs_<version>_RC<n>_x64-setup.exe`.
-Builds are signed for the self-updater with a key kept outside the project (see `crates/xtask/src/build_app.rs`; `cargo xtask build --dry-run` says what a build would do). Without the
-key, `cargo xtask preview` builds the same thing as an unsigned preview (RC 9000, so published builds of the
-same version don't replace it).
+`cargo xtask` alone lists every command; `cargo xtask build-rc --dry-run` says what a build would do and what is
+missing. With Node.js installed, the older names still work and run the same commands (`cd app`, then
+`npm run build:rc`, `npm run beta`, ...), and a PC that hasn't installed cargo's Tauri CLI yet builds with the npm
+copy (`npm install` in `app/`) and is told the line above.
+
+A build writes the About page's patch notes from `app/CHANGELOG.md`, builds the OCR helper, checks the shipped boss
+list and Interlink HP bars against the installed game (a difference stops the build), builds the workspace's meter
+and Sanctum Helper, lays out what the installer carries in `crates/alogs-app/resources`, then builds the app and its
+installer: `target/release/bundle/nsis/aLogs_<version>_RC<n>_x64-setup.exe`.
+Builds are signed for the self-updater with a key kept outside the project (see `crates/xtask/src/build_app.rs`).
+Without the key, `cargo xtask preview` builds the same thing as an unsigned preview (RC 9000, so published builds
+of the same version don't replace it).
 
 ## The Rust rewrite
 
