@@ -1,10 +1,9 @@
 //! Building the app.
 //!
 //! `cargo xtask build-rc [--bump] [--dry-run]` and `cargo xtask build-release [--dry-run]`: a whole test build, or a
-//! release build, with nothing but cargo. What `npm run build:rc`, `npm run build` (with `--bump`: the version is
-//! bumped first) and `npm run build:release` did as a chain of npm steps, and what those names run now: the patch
-//! notes, the OCR helper, the game-data check (a difference stops the build), the meter, Sanctum Helper, the
-//! installer's resources, the app and its installer, and the installer named by its RC.
+//! release build, with nothing but cargo (`--bump`: the version is bumped first): the patch notes, the OCR helper,
+//! the game-data check (a difference stops the build), the meter, Sanctum Helper, the installer's resources, the app
+//! and its installer, and the installer named by its RC. A chain of npm steps in app/package.json until Dec 2026.
 //!
 //! `cargo xtask build [--release] [--dry-run]`: only the app and its installer (`tauri build` of crates/alogs-app),
 //! after the steps before it. It picks this build's RC number first (crates/alogs-app/build.json, read by the app so
@@ -14,7 +13,7 @@
 //! what it would do (the RC, the beta, the commands) and what is missing, and changes nothing.
 //! app/tauri-build.mjs until Dec 2026.
 //!
-//! The Tauri CLI is cargo's (`cargo tauri`), or the npm copy on a PC that hasn't installed cargo's: tauri_cli.rs.
+//! The Tauri CLI is cargo's (`cargo tauri`), installed once per PC: tauri_cli.rs.
 
 use std::process::Command;
 
@@ -27,8 +26,8 @@ use crate::{installers, notes, rc, resources, sign, version, Result};
 /// The programs the installer must carry, under crates/alogs-app/resources.
 const CARRIED: [&str; 3] = ["meter/alogs-meter.exe", "meter/ocr-helper.exe", "sanctumhelper/SanctumHelper.exe"];
 
-/// The programs built before the app, each by cargo, run in app/ as package.json's steps ran them (ocr:build,
-/// check:data, meter:build, sanctum:build): what it is, and cargo's arguments.
+/// The programs built before the app, each by cargo, run in app/ (as app/package.json's steps ran them until
+/// Dec 2026): what it is, and cargo's arguments.
 pub const PROGRAM_STEPS: [(&str, &str); 4] = [
     ("the OCR helper", "build --release --manifest-path ocr-helper/Cargo.toml"),
     ("the game-data check", "run --release --quiet --manifest-path ../Cargo.toml -p alogs-gamedata --example check_data -- ../crates/alogs-meter/res"),
@@ -59,7 +58,7 @@ pub fn building_line(version: &str, rc: u64, beta: u64, release: bool) -> String
 /// What stops a build before it starts: a program the installer carries, the signing key or the Tauri CLI missing.
 fn missing(paths: &Paths, key: &std::path::Path, cli: &Result<Cli>) -> Vec<String> {
     let mut missing: Vec<String> = CARRIED.iter().filter(|file| !paths.krate().join("resources").join(file).exists())
-        .map(|file| format!("crates/alogs-app/resources/{file} is missing: run cargo xtask build-rc (or npm run build:rc), which builds the programs and lays them out."))
+        .map(|file| format!("crates/alogs-app/resources/{file} is missing: run cargo xtask build-rc, which builds the programs and lays them out."))
         .collect();
     if !key.exists() {
         missing.push(format!("No update-signing key at {}: run cargo tauri signer generate --ci -p \"\" -w \"{}\"", key.display(), key.display()));
@@ -137,7 +136,7 @@ pub fn run(paths: &Paths, args: &[String]) -> Result<()> {
     let (rc, beta) = (next.rc, beta_number(&betas, &version, release));
 
     let key = sign::key_file();
-    let cli = tauri_cli::find(paths);
+    let cli = tauri_cli::find();
     let missing = missing(paths, &key, &cli);
     if dry_run {
         println!("{}", building_line(&version, rc, beta, release));
@@ -208,10 +207,10 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         let paths = Paths::at(&dir);
         let key = dir.join("no.key");
-        let no_cli = tauri_cli::choose(None, None);
+        let no_cli = tauri_cli::choose(None);
         let all = missing(&paths, &key, &no_cli);
         assert_eq!(all.len(), 5, "{all:?}");
-        assert_eq!(all[0], "crates/alogs-app/resources/meter/alogs-meter.exe is missing: run cargo xtask build-rc (or npm run build:rc), which builds the programs and lays them out.");
+        assert_eq!(all[0], "crates/alogs-app/resources/meter/alogs-meter.exe is missing: run cargo xtask build-rc, which builds the programs and lays them out.");
         assert!(all[3].starts_with("No update-signing key at ") && all[3].contains("cargo tauri signer generate --ci -p \"\" -w "));
         assert_eq!(all[4], "No Tauri CLI on this PC: run cargo install tauri-cli --version 2.12.4 --locked");
         for file in CARRIED {
@@ -220,22 +219,7 @@ mod tests {
             std::fs::write(path, "x").unwrap();
         }
         std::fs::write(&key, "x").unwrap();
-        assert!(missing(&paths, &key, &Ok(Cli::Cargo)).is_empty());
+        assert!(missing(&paths, &key, &Ok(Cli)).is_empty());
         let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    /// The programs are built by the same cargo commands package.json's steps run (while that file lives): the two
-    /// ways of building must not drift apart.
-    #[test]
-    fn the_program_steps_are_package_jsons() {
-        let package = Paths::here().app_dir().join("package.json");
-        let Ok(text) = std::fs::read_to_string(&package) else { return };
-        let json: Value = serde_json::from_str(&text).unwrap();
-        let script = |name: &str| json["scripts"][name].as_str().unwrap_or_else(|| panic!("no {name} in package.json")).to_string();
-        let step = |at: usize| format!("cargo {}", PROGRAM_STEPS[at].1);
-        assert_eq!(step(0), script("ocr:build"));
-        assert_eq!(step(1), script("check:data"));
-        assert_eq!(format!("npm run ocr:build && npm run check:data && {}", step(2)), script("meter:build"));
-        assert_eq!(step(3), script("sanctum:build"));
     }
 }

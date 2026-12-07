@@ -1,6 +1,6 @@
-//! `cargo xtask notes` (npm run notes): writes the About page's patch notes from app/CHANGELOG.md (the newest five
-//! versions) into the app's crates/alogs-app/ui/patch-notes.js. Runs before every build (npm run build, build:rc), so
-//! the notes in the app always match the ones on the GitHub Release. app/patch-notes.mjs until Dec 2026; the file it
+//! `cargo xtask notes`: writes the About page's patch notes from app/CHANGELOG.md (the newest five versions) into
+//! the app's crates/alogs-app/ui/patch-notes.js. Runs before every build (build_app.rs's prepare), so the notes in
+//! the app always match the ones on the GitHub Release. app/patch-notes.mjs until Dec 2026; the file it
 //! writes is the same, byte for byte, but for the first line's name of what wrote it.
 
 use std::sync::LazyLock;
@@ -78,7 +78,7 @@ pub fn patch_notes_js(changelog: &str) -> (String, Vec<String>) {
     let mut notes = parse(changelog);
     notes.truncate(KEEP);
     let js = format!(
-        "// Generated from CHANGELOG.md by `cargo xtask notes` (npm run notes) - edit the changelog, not this file.\nwindow.PATCH_NOTES = {};\n",
+        "// Generated from CHANGELOG.md by `cargo xtask notes` - edit the changelog, not this file.\nwindow.PATCH_NOTES = {};\n",
         js::stringify_indent_1(&notes));
     (js, notes.into_iter().map(|v| v.version).collect())
 }
@@ -114,7 +114,7 @@ mod tests {
         }
         let committed = crate::read(&paths.krate().join("ui").join("patch-notes.js")).unwrap().replace("\r\n", "\n");
         if js != committed {
-            println!("note: crates/alogs-app/ui/patch-notes.js is behind app/CHANGELOG.md (the next build, or `npm run notes`, writes it again)");
+            println!("note: crates/alogs-app/ui/patch-notes.js is behind app/CHANGELOG.md (the next build, or `cargo xtask notes`, writes it again)");
         }
     }
 
@@ -134,7 +134,7 @@ mod tests {
         assert_eq!(got, want);
         let (js, versions) = patch_notes_js(text);
         assert_eq!(versions, ["0.2.0", "0.1.9"]);
-        assert!(js.starts_with("// Generated from CHANGELOG.md by `cargo xtask notes` (npm run notes) - edit the changelog, not this file.\nwindow.PATCH_NOTES = [\n {\n  \"version\": \"0.2.0\",\n  \"intro\": \"An intro over two lines.\",\n  \"sections\": [\n   {\n    \"heading\": \"New\",\n"), "{js}");
+        assert!(js.starts_with("// Generated from CHANGELOG.md by `cargo xtask notes` - edit the changelog, not this file.\nwindow.PATCH_NOTES = [\n {\n  \"version\": \"0.2.0\",\n  \"intro\": \"An intro over two lines.\",\n  \"sections\": [\n   {\n    \"heading\": \"New\",\n"), "{js}");
         assert!(js.ends_with("\n];\n"), "{js}");
     }
 
@@ -142,6 +142,6 @@ mod tests {
     fn only_the_newest_five() {
         let text: String = (0..8).map(|n| format!("## 1.0.{}\n### New\n- item {n}\n", 9 - n)).collect();
         assert_eq!(patch_notes_js(&text).1, ["1.0.9", "1.0.8", "1.0.7", "1.0.6", "1.0.5"]);
-        assert_eq!(patch_notes_js("no versions").0, "// Generated from CHANGELOG.md by `cargo xtask notes` (npm run notes) - edit the changelog, not this file.\nwindow.PATCH_NOTES = [];\n");
+        assert_eq!(patch_notes_js("no versions").0, "// Generated from CHANGELOG.md by `cargo xtask notes` - edit the changelog, not this file.\nwindow.PATCH_NOTES = [];\n");
     }
 }

@@ -1,4 +1,3 @@
 # `cargo xtask <command>` from any folder of the repository: the build, release and developer commands (crates/xtask).
-# `npm run <name>` in app/ calls the same commands.
 [alias]
 xtask = "run --quiet --package xtask --"

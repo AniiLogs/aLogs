@@ -1,7 +1,7 @@
-//! `cargo xtask version-bump [patch|minor|major]` (npm run version:bump): bumps the patch version (0.1.0 -> 0.1.1)
-//! everywhere the Rust build reads it, so every build installs as an upgrade over the previous one:
-//! crates/alogs-app/tauri.conf.json (the installer and updater), crates/alogs-app/Cargo.toml, the workspace's
-//! Cargo.toml (every other crate's version.workspace), the workspace crates in Cargo.lock, and app/package.json.
+//! `cargo xtask version-bump [patch|minor|major]`: bumps the patch version (0.1.0 -> 0.1.1) everywhere the build
+//! reads it, so every build installs as an upgrade over the previous one: crates/alogs-app/tauri.conf.json (the
+//! installer and updater), crates/alogs-app/Cargo.toml, the workspace's Cargo.toml (every other crate's
+//! version.workspace) and the workspace crates in Cargo.lock.
 //! `minor` or `major` bumps those instead. Every file is checked before any is written, so a file not looking as
 //! expected changes nothing. app/bump-version.mjs until Dec 2026.
 
@@ -91,12 +91,6 @@ pub fn bump(paths: &Paths, part: &str) -> Result<String> {
         let pattern = format!(r#"(?m)(^\[\[package\]\]\r?\nname = "{}"\r?\nversion = )"{escaped}""#, regex::escape(name));
         writes.replace(&paths.root.join("Cargo.lock"), &pattern, &current, quoted)?;
     }
-    let package = paths.app_dir().join("package.json");
-    let package_text = crate::read(&package)?;
-    let mut json: Value = serde_json::from_str(&package_text).map_err(|e| format!("{}: {e}", package.display()))?;
-    json["version"] = Value::String(next.clone());
-    let out = format!("{}\n", serde_json::to_string_pretty(&json).expect("JSON"));
-    writes.set(&package, if package_text.contains("\r\n") { out.replace('\n', "\r\n") } else { out });
 
     for (file, text) in &writes.0 {
         crate::write(file, text)?;
@@ -125,7 +119,7 @@ mod tests {
     fn copy_of_the_version_files(name: &str) -> Paths {
         let (here, dir) = (Paths::here(), std::env::temp_dir().join(format!("alogs-xtask-{name}-{}", std::process::id())));
         let _ = std::fs::remove_dir_all(&dir);
-        let mut files = vec!["Cargo.toml".to_string(), "Cargo.lock".into(), "app/package.json".into(), "crates/alogs-app/tauri.conf.json".into()];
+        let mut files = vec!["Cargo.toml".to_string(), "Cargo.lock".into(), "crates/alogs-app/tauri.conf.json".into()];
         for entry in std::fs::read_dir(here.root.join("crates")).unwrap().flatten() {
             if entry.path().join("Cargo.toml").is_file() {
                 files.push(format!("crates/{}/Cargo.toml", entry.file_name().to_string_lossy()));
@@ -164,7 +158,6 @@ mod tests {
         assert_eq!(changed("crates/alogs-app/tauri.conf.json"), 1);
         assert_eq!(changed("crates/alogs-app/Cargo.toml"), 1);
         assert_eq!(changed("Cargo.toml"), 1);
-        assert_eq!(changed("app/package.json"), 1);
         assert_eq!(changed("Cargo.lock"), crates.len(), "one entry a workspace crate");
         // the next bump finds every place again, and a minor bump starts the patch number over
         assert!(bump(&copy, "minor").unwrap().starts_with(&format!("version {next} -> ")));

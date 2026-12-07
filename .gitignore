@@ -13,8 +13,8 @@ __pycache__/
 
 # the folders of the B16 app (the Python meter in bossbar/, the app shell in app/src-tauri/ and its UI in app/ui/),
 # taken out of the repository on 17 Nov 2026: a checkout from before keeps its own leftovers in them (logs, settings,
-# test pictures, the game's font and map art, build output), never committed. app/paths.mjs still reads the last RC
-# number from app/src-tauri/target.
+# test pictures, the game's font and map art, build output), never committed. The build still reads the last RC
+# number from app/src-tauri/target (crates/xtask/src/paths.rs, old_counter).
 /bossbar/
 /app/src-tauri/
 /app/ui/

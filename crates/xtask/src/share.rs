@@ -1,5 +1,5 @@
-//! `cargo xtask share --test | --beta [--notes-only] [--dry-run]` (npm run share, npm run beta): publishes the newest
-//! test build (the workspace's target/release/bundle/nsis/aLogs_<version>_RC<n>_x64-setup.exe) to GitHub.
+//! `cargo xtask share --test | --beta [--notes-only] [--dry-run]` (`cargo xtask beta` is `share --beta`): publishes
+//! the newest test build (the workspace's target/release/bundle/nsis/aLogs_<version>_RC<n>_x64-setup.exe) to GitHub.
 //! app/share.mjs until Dec 2026.
 //!
 //! Tester links and the public beta (B1, B2 ...) are pre-releases, never "latest": they reach only players with "Get
@@ -85,7 +85,7 @@ pub fn run(paths: &Paths, args: &[String]) -> Result<()> {
     let version = paths.version()?;
     let nsis = paths.nsis();
     let Some((newest, newest_rc)) = feed::newest_installer(paths, &version, false) else {
-        return Err(format!("No test build of {version} in {}: run npm run build:rc first.", nsis.display()));
+        return Err(format!("No test build of {version} in {}: run cargo xtask build-rc first.", nsis.display()));
     };
     let installer = nsis.join(&newest);
     // which beta this build is (B2), from the build itself; 0 for a build from before betas were numbered
@@ -101,7 +101,7 @@ pub fn run(paths: &Paths, args: &[String]) -> Result<()> {
             return Err(format!("Can't read the beta feed ({error}): nothing published. Try again when GitHub answers."));
         }
         if announced.rc.is_some_and(|feed_rc| newest_rc <= feed_rc) {
-            return Err(format!("The beta feed already announces {} and this build is RC{newest_rc} ({newest}): no app would take it. Nothing published. Build again (npm run build:rc): it takes the next number.",
+            return Err(format!("The beta feed already announces {} and this build is RC{newest_rc} ({newest}): no app would take it. Nothing published. Build again (cargo xtask build-rc): it takes the next number.",
                 announced.announced.unwrap_or_default()));
         }
     }

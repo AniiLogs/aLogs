@@ -53,7 +53,7 @@ fn preview_name(version: &str, rc: u64) -> String {
 
 pub fn run(paths: &Paths, args: &[String]) -> Result<()> {
     let options = options(args)?;
-    let cli = tauri_cli::find(paths);
+    let cli = tauri_cli::find();
     let version = paths.version()?;
     let built = paths.nsis().join(format!("aLogs_{version}_x64-setup.exe"));
     let preview = paths.nsis().join(preview_name(&version, options.rc));

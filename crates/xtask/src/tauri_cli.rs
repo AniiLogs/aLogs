@@ -1,14 +1,12 @@
 //! The Tauri CLI that builds the app, and where it comes from.
 //!
-//! It is a Rust program. Until Dec 2026 it came only through npm (`@tauri-apps/cli` in app/package.json, started by
-//! Node); now cargo's own copy is used when it is installed, so a build needs no Node:
+//! It is a Rust program, installed once per PC through cargo:
 //!
 //!   cargo install tauri-cli --version 2.12.4 --locked
 //!
-//! A PC that hasn't installed it yet still builds with the npm copy in app/node_modules, and is told the line above.
-//! Both build PCs must use the same version, the one pinned here (and in app/package.json while that file lives).
+//! Until Dec 2026 it came through npm (`@tauri-apps/cli` in app/package.json, started by Node). Both build PCs must
+//! use the same version, the one pinned here; a PC without it, or with another version, is told the line above.
 
-use std::path::PathBuf;
 use std::process::Command;
 
 use crate::paths::Paths;
@@ -17,19 +15,14 @@ use crate::Result;
 /// The Tauri CLI version aLogs is built with.
 pub const VERSION: &str = "2.12.4";
 
-/// How to get cargo's copy.
+/// How to get it.
 pub fn install_line() -> String {
     format!("cargo install tauri-cli --version {VERSION} --locked")
 }
 
-/// Which copy of the Tauri CLI runs.
+/// `cargo tauri`, of the pinned version.
 #[derive(Debug, PartialEq)]
-pub enum Cli {
-    /// `cargo tauri`, of the pinned version
-    Cargo,
-    /// the npm copy, started by Node: its tauri.js
-    Npm(PathBuf),
-}
+pub struct Cli;
 
 /// What `cargo tauri --version` prints, to its version ("tauri-cli 2.12.4" -> "2.12.4"); None for anything else.
 fn version_in(output: &str) -> Option<String> {
@@ -43,64 +36,36 @@ fn cargo_version() -> Option<String> {
     out.status.success().then(|| version_in(&String::from_utf8_lossy(&out.stdout))).flatten()
 }
 
-/// The npm copy in app/node_modules (its tauri.js) and its version, when it is there.
-fn npm_copy(paths: &Paths) -> Option<(PathBuf, String)> {
-    let dir = paths.app_dir().join("node_modules").join("@tauri-apps").join("cli");
-    let package: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(dir.join("package.json")).ok()?).ok()?;
-    let js = dir.join("tauri.js");
-    js.exists().then(|| (js, package["version"].as_str().unwrap_or("").to_string()))
-}
-
-/// The copy to build with, from what this PC has: cargo's when it is installed (it must be the pinned version), else
-/// the npm copy, else what to install.
-pub fn choose(cargo: Option<String>, npm: Option<(PathBuf, String)>) -> Result<Cli> {
-    match (cargo, npm) {
-        (Some(version), _) if version == VERSION => Ok(Cli::Cargo),
-        (Some(version), _) => Err(format!("cargo's Tauri CLI is {version}, and aLogs is built with {VERSION}: run {}", install_line())),
-        (None, Some((js, version))) if version == VERSION => Ok(Cli::Npm(js)),
-        (None, Some((_, version))) => Err(format!("The Tauri CLI in app/node_modules is {version}, and aLogs is built with {VERSION}: run {}", install_line())),
-        (None, None) => Err(format!("No Tauri CLI on this PC: run {}", install_line())),
+/// The CLI to build with, from the version this PC's cargo has (None: it has none): it must be the pinned one, else
+/// what to install.
+pub fn choose(cargo: Option<String>) -> Result<Cli> {
+    match cargo {
+        Some(version) if version == VERSION => Ok(Cli),
+        Some(version) => Err(format!("cargo's Tauri CLI is {version}, and aLogs is built with {VERSION}: run {}", install_line())),
+        None => Err(format!("No Tauri CLI on this PC: run {}", install_line())),
     }
 }
 
-pub fn find(paths: &Paths) -> Result<Cli> {
-    choose(cargo_version(), npm_copy(paths))
+pub fn find() -> Result<Cli> {
+    choose(cargo_version())
 }
 
 impl Cli {
     /// The line a build prints about it.
     pub fn says(&self) -> String {
-        match self {
-            Cli::Cargo => format!("Tauri CLI: cargo tauri {VERSION}"),
-            Cli::Npm(_) => format!("Tauri CLI: the npm copy in app/node_modules ({VERSION}), started by Node: cargo has none. `{}` puts it in cargo, and builds then need no Node.", install_line()),
-        }
+        format!("Tauri CLI: cargo tauri {VERSION}")
     }
 
     /// The command line, as words (for a dry run to print).
     pub fn words(&self, arguments: &[&str]) -> String {
-        let start = match self {
-            Cli::Cargo => "cargo tauri".to_string(),
-            Cli::Npm(js) => format!("node {}", js.display()),
-        };
-        std::iter::once(start).chain(arguments.iter().map(|a| a.to_string())).collect::<Vec<_>>().join(" ")
+        std::iter::once("cargo tauri").chain(arguments.iter().copied()).collect::<Vec<_>>().join(" ")
     }
 
     /// The CLI with `arguments` ("build"), to be run in the app's own folder so it works on that app. What
     /// `cargo run` told this program about the xtask crate isn't passed on.
     pub fn command(&self, paths: &Paths, arguments: &[&str]) -> Command {
-        let mut command = match self {
-            Cli::Cargo => {
-                let mut cargo = Command::new("cargo");
-                cargo.arg("tauri");
-                cargo
-            }
-            Cli::Npm(js) => {
-                let mut node = Command::new("node");
-                node.arg(js);
-                node
-            }
-        };
-        command.args(arguments).current_dir(paths.krate());
+        let mut command = Command::new("cargo");
+        command.arg("tauri").args(arguments).current_dir(paths.krate());
         without_this_crates_variables(&mut command);
         command
     }
@@ -132,15 +97,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn cargos_copy_first_then_npms_and_always_the_pinned_version() {
-        let npm = |version: &str| Some((PathBuf::from("tauri.js"), version.to_string()));
-        assert_eq!(choose(Some(VERSION.into()), None), Ok(Cli::Cargo));
-        assert_eq!(choose(Some(VERSION.into()), npm(VERSION)), Ok(Cli::Cargo), "cargo's when both are there");
-        assert_eq!(choose(None, npm(VERSION)), Ok(Cli::Npm("tauri.js".into())), "a PC that hasn't installed cargo's yet still builds");
-        let other = choose(Some("2.13.0".into()), npm(VERSION)).unwrap_err();
-        assert!(other.starts_with("cargo's Tauri CLI is 2.13.0, and aLogs is built with 2.12.4: run cargo install tauri-cli --version 2.12.4 --locked"), "{other}");
-        assert!(choose(None, npm("2.11.0")).unwrap_err().contains("in app/node_modules is 2.11.0"));
-        assert_eq!(choose(None, None).unwrap_err(), "No Tauri CLI on this PC: run cargo install tauri-cli --version 2.12.4 --locked");
+    fn only_cargos_copy_and_only_the_pinned_version() {
+        assert_eq!(choose(Some(VERSION.into())), Ok(Cli));
+        let other = choose(Some("2.13.0".into())).unwrap_err();
+        assert_eq!(other, "cargo's Tauri CLI is 2.13.0, and aLogs is built with 2.12.4: run cargo install tauri-cli --version 2.12.4 --locked");
+        assert_eq!(choose(None).unwrap_err(), "No Tauri CLI on this PC: run cargo install tauri-cli --version 2.12.4 --locked");
     }
 
     #[test]
@@ -149,16 +110,13 @@ mod tests {
         assert_eq!(version_in("tauri-cli 2.12.4 (extra)").as_deref(), Some("2.12.4"));
         assert_eq!(version_in("error: no such command: `tauri`"), None);
         assert_eq!(version_in(""), None);
-        assert_eq!(Cli::Cargo.says(), "Tauri CLI: cargo tauri 2.12.4");
-        assert!(Cli::Npm("x".into()).says().contains("cargo install tauri-cli --version 2.12.4 --locked"));
-        assert_eq!(Cli::Cargo.words(&["build"]), "cargo tauri build");
+        assert_eq!(Cli.says(), "Tauri CLI: cargo tauri 2.12.4");
+        assert_eq!(Cli.words(&["build"]), "cargo tauri build");
         let paths = Paths::here();
-        let cargo = Cli::Cargo.command(&paths, &["build", "--config", "{}"]);
+        let cargo = Cli.command(&paths, &["build", "--config", "{}"]);
         assert_eq!((cargo.get_program().to_string_lossy().as_ref(), cargo.get_args().map(|a| a.to_string_lossy().into_owned()).collect::<Vec<_>>()),
             ("cargo", vec!["tauri".to_string(), "build".into(), "--config".into(), "{}".into()]));
         assert_eq!(cargo.get_current_dir(), Some(paths.krate().as_path()));
-        let npm = Cli::Npm("C:/x/tauri.js".into()).command(&paths, &["build"]);
-        assert_eq!((npm.get_program().to_string_lossy().as_ref(), npm.get_args().count()), ("node", 2));
     }
 
     #[test]
@@ -168,17 +126,6 @@ mod tests {
         }
         for name in ["CARGO", "CARGO_HOME", "CARGO_TARGET_DIR", "CARGO_INCREMENTAL", "RUSTUP_HOME", "PATH", "TAURI_SIGNING_PRIVATE_KEY"] {
             assert!(!of_this_crate(name), "{name}");
-        }
-    }
-
-    /// While app/package.json still pins the npm copy, it pins the same version as this.
-    #[test]
-    fn the_npm_pin_is_the_same_version() {
-        let package = Paths::here().app_dir().join("package.json");
-        let Ok(text) = std::fs::read_to_string(&package) else { return };
-        let json: serde_json::Value = serde_json::from_str(&text).unwrap();
-        if let Some(pinned) = json["devDependencies"]["@tauri-apps/cli"].as_str() {
-            assert_eq!(pinned, VERSION, "app/package.json and tauri_cli::VERSION must name the same Tauri CLI");
         }
     }
 }

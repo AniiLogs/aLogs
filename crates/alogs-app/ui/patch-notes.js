@@ -1,4 +1,4 @@
-// Generated from CHANGELOG.md by `cargo xtask notes` (npm run notes) - edit the changelog, not this file.
+// Generated from CHANGELOG.md by `cargo xtask notes` - edit the changelog, not this file.
 window.PATCH_NOTES = [
  {
   "version": "0.1.39",

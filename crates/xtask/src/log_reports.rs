@@ -9,8 +9,8 @@
 //!                           which git ignores), with the player's screenshots (screenshot-1.png, ...) and, for a
 //!                           Beta Menu send, beta.json (the test results or the bugs)
 //!   note <id> "<text>"      leave a note: what you found, what you changed, the PR
-//!   clear <id> | all        administrators only: delete the logs once the fix is in (the report's line and notes
-//!                           stay)
+//!   clear <id> | all        the owner only (the API refuses anyone else): delete the logs once the fix is in (the
+//!                           report's line and notes stay)
 //!
 //! Needs a developer's own AniiLogs desktop token (alb_...): the ALOGS_DEV_TOKEN environment variable, or the first
 //! line of ~/.aniilogs/dev-token. The account must be an administrator (or the owner); anyone else is turned away.

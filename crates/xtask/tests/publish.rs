@@ -313,7 +313,10 @@ fn scratch(name: &str) -> PathBuf {
 /// Every case, as the Rust commands do it, against what the Node scripts did.
 #[test]
 fn publishing_does_what_the_node_scripts_did() {
-    let node: Value = serde_json::from_str(include_str!("data/publish_node.json")).expect("publish_node.json");
+    // the record as the scripts wrote it, but for the one build command a message names: `npm run build:rc` went
+    // with app/package.json, and the Rust command says its own name there
+    let record = include_str!("data/publish_node.json").replace("npm run build:rc", "cargo xtask build-rc");
+    let node: Value = serde_json::from_str(&record).expect("publish_node.json");
     let github = stand_in(0);
     let base = github.lock().unwrap().base.clone();
     let dir = scratch("cases");

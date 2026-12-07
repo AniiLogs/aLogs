@@ -16,8 +16,10 @@ other's work, and without spending many tokens on syncing.
    ```
 
 3. **Everything lands by pull request, on every repository.** Branch from the latest `main` as `<github-name>/<topic>`
-   (`sargeeva/sanctum-minimap`), push it, open a PR that says `Closes #<issue>`, and turn on **auto-merge**. It merges
-   itself once the tests pass and the branch is deleted. Nobody has to review it unless a test fails.
+   (`sargeeva/sanctum-minimap`), push it and open a PR that says `Closes #<issue>`. **Auto-merge** is turned on for
+   it by itself (`.github/workflows/auto-merge.yml` in each repository; `gh pr merge --auto --squash` does the same
+   by hand). It merges itself once the tests pass and the branch is deleted. Nobody has to review it unless a test
+   fails.
 4. **Small, short branches.** Merge within a day or two. The longer a branch lives, the more `main` moves under it.
    If `main` moved while you worked, `git pull --rebase origin main` on your branch before pushing again.
 5. **Never rewrite shared history.** No force-push to `main` (it's blocked), and don't rebase someone else's branch.
@@ -32,8 +34,8 @@ publishing a beta) and emergencies. Everything else, the maintainer's work inclu
 
 | Repository | Check a PR must pass | What a merge does |
 | --- | --- | --- |
-| `aLogs` | `meter` (the Rust workspace's tests and the build scripts' tests; the name is from when it ran the Python meter's) | Nothing reaches players until the maintainer builds and publishes a beta. |
-| `aniilogs.github.io` | `site` (syntax, tests, repository boundary, release pin) | Deploys the public pages right away. The API is **not** deployed by merging: whoever merged a change to `src/`, `migrations/` or `wrangler.jsonc` deploys it (see the site's AGENTS.md). A change to `public/` re-pins `release-review.json` in the same PR. |
+| `aLogs` | `meter` (the Rust workspace's tests, the build commands' among them; the name is from when it ran the Python meter's) | Nothing reaches players until the maintainer builds and publishes a beta. |
+| `aniilogs.github.io` | `site` (syntax, tests, repository boundary, release pin) | Deploys the site and the API by itself (its `api.yml`: a change to `public/`, `src/`, `migrations/` or `wrangler.jsonc`; see the site's AGENTS.md). A change to `public/` re-pins `release-review.json` in the same PR. |
 | `SanctumHelper` | none yet | Its author owns it. |
 
 `.github/CODEOWNERS` says who is asked to look at a PR touching their area.
@@ -49,8 +51,8 @@ merged change that turns out broken is fixed by another PR before the release, n
 
 ## Who owns what
 
-- **Maintainer:** releases and betas (`app/betas.json`, `npm run beta`, `share` and `release`), the updater signing key, clearing
-  log reports, site roles.
+- **Maintainer:** releases and betas (`app/betas.json`; `cargo xtask beta`, `share --test` and `release`, see
+  [app/README.md](../app/README.md)), the updater signing key, clearing log reports, site roles.
 - **Sanctum Helper's author:** `SanctumHelper/` and the Sanctum Helper plug-in.
 - **Either of you:** bug fixes from log reports ([log-reports.md](log-reports.md)) and site design, once claimed.
 
@@ -77,8 +79,8 @@ Which parts of aLogs belong to which plug-in: [plugins.md](plugins.md).
 - Resolve a conflict by reading only the conflicted parts (`git diff --name-only --diff-filter=U`). Ask the developer
   when both sides changed the same logic; don't guess.
 - Run the tests for the crate you changed (`cargo test -p alogs-meter`), not the whole workspace. GitHub runs all of
-  them (`cargo test --workspace`, and `npm test` in `app/`) and lists in the run's summary what skipped itself and why.
+  them (`cargo test --workspace`) and lists in the run's summary what skipped itself and why.
   Skipped there, so run them yourself when you touch their part: the parity tests that need the reference checkouts
-  (`reference/`, see [rewrite-plan.md](rewrite-plan.md)), and the shared-capture test, which needs aLogs not running.
-  The `#[ignore]` tests are run by hand, with the game open (each says how).
+  (`reference/`, see [rewrite-plan.md](rewrite-plan.md)), and the shared-capture tests, which need aLogs not
+  running. The `#[ignore]` tests are run by hand (each says how; some need the game open).
 - Answer briefly: what changed, the commit, and whether the tests pass.

@@ -179,8 +179,9 @@ now: its Rust port lists none and has none on, so the tab shows only aLogs' own.
 
 ## Sanctum Helper: what aLogs and it agree on
 
-Sanctum Helper is its own program (C#, .NET 9 Desktop Runtime). aLogs runs it and talks to it only through what's
-listed below, so it can change freely inside as long as these hold. The aLogs side is
+Sanctum Helper is its own program. Its author's project is C# (.NET 9); aLogs runs its Rust port
+(`crates/alogs-sanctum`, no .NET needed) and talks to it only through what's listed below, so it can change freely
+inside as long as these hold. The aLogs side is
 `crates/alogs-app/src/sanctum.rs`. The Sanctum Helper side is `Hosted.cs`, `SharedCapture.cs` and `SharedNotices.cs`,
 ported to `crates/alogs-sanctum/src/hosted.rs`, `shared_capture.rs` and `notices.rs`.
 
@@ -191,8 +192,9 @@ ported to `crates/alogs-sanctum/src/hosted.rs`, `shared_capture.rs` and `notices
 - aLogs starts it as `SanctumHelper.exe --hosted --parent <aLogs pid>`, with the working folder set to the exe's
   folder and no console window. Hosted, it has no tray icon or settings window of its own. It quits when the parent
   is gone.
-- aLogs starts it while its switch (`/sanctum/enabled` in aLogs' settings) is on and .NET 9 is installed. It checks
-  every 3 s and starts it again if it stopped.
+- aLogs starts it while its switch (`/sanctum/enabled` in aLogs' settings) is on and the game's window is there, and
+  stops it when the switch goes off or a minute after the game's window has gone (`game_gate.rs`). It looks every
+  2 s and starts it again if it stopped.
 - **Exit code 3:** a standalone copy is already running (its single-instance lock). aLogs waits 15 s before trying
   again and tells the player.
 - **To stop it**, aLogs writes a `quit` command (below) and waits up to 3 s for it to save and exit, then ends the

@@ -1,6 +1,10 @@
 # aLogs in Rust: rewrite plan
 
-Local only: no GitHub remote until the maintainer and sargeeva approve.
+**This is history: the plan the rewrite followed, and it is done.** Where things stand now is under
+[Status](#status), at the end. Everything above Status is the plan as it was written in mid-November 2026, before
+the port (but for the 7 Dec note about the generators): it names folders and files that have since left the
+repository (`bossbar/`, `app/src-tauri/`, `app/ui/`, `tools/`, `tauri-build.mjs`, `build-sanctum.ps1`) and a
+workspace layout that came out differently. The two reference refs below are still the ones the tests compare with.
 
 ## Reference (what we're matching)
 
@@ -117,6 +121,24 @@ alogs-rust/
   git-ignored folder and are only quoted as numbers.
 
 ## Status
+
+**Where it stands (7 Dec 2026).** The rewrite is done and is what players run:
+
+- Every beta and release since 0.1.37 B19 (17 Nov 2026) is built from the workspace in `crates/`. The B16 app it was
+  ported from left the repository the same day.
+- The workspace is 13 crates, not the 14 planned above: `alogs-app`, `alogs-meter`, `alogs-sanctum`, `alogs-reader`,
+  `alogs-capture`, `alogs-gamedata`, `alogs-gamelog`, `alogs-protocol`, `alogs-pil`, `alogs-pyval`, `alogs-pcstats`,
+  `alogs-unity` and `xtask`. Fights, end screens, leaderboards and the overlay are modules of `alogs-meter`, not
+  crates of their own, and the OCR helper stayed its own program (`app/ocr-helper`, outside the workspace).
+- Since 7 Dec 2026 nothing here is written in another language unless Rust can't do it: the build, publish and
+  developer scripts are `cargo xtask` commands (`crates/xtask`), and the generators of the tests' reference answers
+  left (see Checking parity). What stays: the app's pages (HTML, CSS, JS), the installer's NSIS script and GitHub's
+  workflow files.
+- Parity is still checked on every pull request: the tests read the reference answers in `crates/*/tests/data`, and
+  the ones that need the `reference/` checkouts skip themselves without them.
+
+The rest of this section is the log of the port as it was written while porting, oldest first. For what is there
+now, the code decides.
 
 Ported, each with parity tests against goldens written by the B16 Python (tools/gen_*_goldens.py):
 
