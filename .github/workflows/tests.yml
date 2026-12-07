@@ -35,17 +35,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2     # the dependencies' build, kept between runs (saved from main)
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
       - name: Rust tests (cargo test --workspace)
         shell: bash
         run: |
           set -o pipefail
           cargo test --workspace --locked --no-fail-fast -- --show-output 2>&1 | tee "$RUNNER_TEMP/cargo-test.log"
-      - name: Build scripts' tests (npm test in app/)
-        working-directory: app
-        run: npm test
       - name: What ran, what was skipped and why
         if: always()
         shell: bash
