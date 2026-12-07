@@ -54,6 +54,10 @@ impl Paths {
     pub fn exe(&self) -> PathBuf {
         self.release().join("alogs-app.exe")
     }
+    /// The map of the program's functions, written by crates/alogs-app/build.rs.
+    pub fn map(&self) -> PathBuf {
+        self.release().join("alogs-app.map")
+    }
 
     /// The app's version (crates/alogs-app/tauri.conf.json).
     pub fn version(&self) -> Result<String> {

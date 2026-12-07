@@ -820,7 +820,7 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
             files.push((name.to_string(), bytes));
         }
     }
-    // "(B2, RC 64)"; a release has no name ("(RC 64)", not "(, RC 64)"), a build made without tauri-build.mjs neither
+    // "(B2, RC 64)"; a release has no name ("(RC 64)", not "(, RC 64)"), a build made without `cargo xtask build` neither
     let mut build = vec![update::build_name()];
     if update::build_number() > 0 { build.push(format!("RC {}", update::build_number())); }
     build.retain(|part| !part.is_empty());

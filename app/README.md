@@ -26,7 +26,9 @@ Betas and releases are built from the Rust workspace (`../crates`, the app in `.
 here drive it (`paths.mjs` says where everything is). The scripts are moving from Node to Rust one at a time
 (`../crates/xtask`; `cargo xtask` lists what has moved): the `npm run` names stay the same, each calling the Rust
 command once it has been checked against the script it replaces. So far: `npm run notes`, `version:bump`, `resources`
-and `clean:installers`, and the step that writes the build into alogs-app.exe's file details.
+and `clean:installers`, the step that writes the build into alogs-app.exe's file details, and the build itself with
+its update signature (`cargo xtask build`; the Node script it replaced stays as `npm run build:rc:node` until a build
+with the Rust command has gone through). Publishing (`share`, `beta`, `release`) is still Node.
 
 ```
 npm install
@@ -38,7 +40,7 @@ Output: `../target/release/bundle/nsis/aLogs_<version>_RC<n>_x64-setup.exe` and 
 `../target/release/bundle/maps/`. Two PCs build betas, so the RC number is one past the highest of this PC's last
 build of that version (and the B16 app's counter in `src-tauri/target/release/bundle/rc-<version>.txt`, left in a
 checkout from before that app left the repository), the RC `betas.json`
-records as published, and the one the beta feed announces (`rc-number.mjs`, tested by `npm test`); the beta number is
+records as published, and the one the beta feed announces (`cargo xtask rc-number` prints it and from what; crates/xtask/src/rc.rs); the beta number is
 one past `betas.json`. `npm run beta` refuses a build whose RC the feed already has, and records the new RC in
 `betas.json` with the beta number.
 
