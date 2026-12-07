@@ -173,3 +173,88 @@ fn the_open_world_records_no_clips_an_egg_heist_match_does() {
     assert!(!m.clips.egg_match());
     assert_eq!(m.clips.egg_since().map(|e| e.1), Some(2_000.0), "kept for the match's send");
 }
+
+struct Quiet;
+impl alogs_meter::meter::Out for Quiet {
+    fn out(&mut self, _: &str, _: Value) {}
+}
+
+/// The game enters an area on a dungeon server (an Egg Heist match's island or Sanctum).
+fn enter_match_area(m: &mut Meter, tx: &std::sync::mpsc::Sender<alogs_gamelog::Event>, id: &str) {
+    tx.send(alogs_gamelog::Event::Dungeon(id.into(), None)).unwrap();
+    tx.send(alogs_gamelog::Event::Enter(id.into(), None)).unwrap();
+    m.game_events(&mut Quiet);
+}
+
+fn egg_match(id: &str) -> Value {
+    dict([("kind", Value::Str("eggheist_match".into())), ("clientRunId", Value::Str(id.into()))])
+}
+
+/// A match is its island and its Sanctum, and the result screen can come back on the island (7 Dec: a 13-minute match
+/// recorded 14 clips and sent none, because coming back to the island counted as a new match). Its clips go with it
+/// once; the next area after that, or a third area, is the next match.
+#[test]
+fn a_match_is_its_island_and_its_sanctum_and_the_next_area_is_the_next_match() {
+    let (mut m, data) = meter("clips-egg-areas");
+    let (tx, rx) = std::sync::mpsc::channel();
+    m.events = Some(rx);
+    enter_match_area(&mut m, &tx, "axIsland");
+    m.clips_tick(1_000.0);
+    enter_match_area(&mut m, &tx, "axSanctum");
+    m.clips_tick(1_030.0);
+    enter_match_area(&mut m, &tx, "axIsland");
+    m.clips_tick(1_800.0);
+    assert!(m.clips.egg_match());
+    assert_eq!(m.clips.egg_since().map(|e| e.1), Some(1_000.0), "back on the island: the same match");
+    // its result is queued there: every clip since the match began goes with it, and nothing more is recorded
+    for n in ["clip_egg_1010_10.mp4", "clip_egg_1090_90.mp4", "clip_egg_1700_700.mp4", "clip_egg_900_30.mp4"] {
+        clip(&data, n);
+    }
+    m.clips_send(&egg_match("egg-1-1800"));
+    assert_eq!(queued(&data).len(), 3, "the match's three, not the one from before it");
+    assert!(!m.clips.egg_match(), "the match is over");
+    m.clips_tick(1_805.0);
+    assert!(!m.clips.egg_match(), "still on the island after the result: no new match");
+    // straight into another match, with no open world between: a new one, with clips of its own
+    enter_match_area(&mut m, &tx, "axIsland2");
+    m.clips_tick(1_900.0);
+    assert!(m.clips.egg_match());
+    assert_eq!(m.clips.egg_since().map(|e| e.1), Some(1_900.0));
+    // a third area with nothing sent (the match before was given up): a new match too
+    enter_match_area(&mut m, &tx, "axSanctum2");
+    m.clips_tick(1_930.0);
+    enter_match_area(&mut m, &tx, "axIsland3");
+    m.clips_tick(2_500.0);
+    assert_eq!(m.clips.egg_since().map(|e| e.1), Some(2_500.0));
+}
+
+/// A run's result is queued while a clip is still being recorded: the meter doesn't wait for it (it held the meter,
+/// and the player's inputs at the result screen, for the rest of the clip: up to 10 s, in one match of six). The clip
+/// is ended, and the run's clips are queued by the look that finds it written.
+#[test]
+fn a_result_never_waits_for_the_clip_being_recorded() {
+    let (mut m, data) = meter("clips-no-wait");
+    let (tx, rx) = std::sync::mpsc::channel();
+    m.events = Some(rx);
+    m.hwnd = Some(1); // (no game: the recorder finds no picture, and keeps looking for its 10 s)
+    enter_match_area(&mut m, &tx, "axIsland");
+    m.clips_tick(1_000.0);
+    m.clips_tick(1_100.0); // its first clip is due and starts
+    clip(&data, "clip_egg_1050_50.mp4");
+    let t0 = std::time::Instant::now();
+    m.clips_send(&egg_match("egg-1-1100"));
+    assert!(t0.elapsed().as_secs_f64() < 1.0, "waited {:?} for the clip", t0.elapsed());
+    // the looks go on; the one that finds the clip ended queues the run's clips, once
+    let mut n = 0;
+    for _ in 0..60 {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        m.clips_tick(1_101.0);
+        m.clips_send(&egg_match("egg-1-1100"));
+        n = std::fs::read_dir(data.join("logs/submit_queue")).map_or(0, |rd| rd.count());
+        if n > 0 {
+            break;
+        }
+    }
+    assert_eq!(n, 1);
+    assert!(t0.elapsed().as_secs_f64() < 3.0, "the clip was ended, not waited out: {:?}", t0.elapsed());
+}

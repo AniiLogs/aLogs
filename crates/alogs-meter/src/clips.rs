@@ -64,13 +64,22 @@ struct Session {
 pub struct Clips {
     session: Option<Session>,
     recording: Option<Recording>,
-    /// The last instance played that was neither Interlink nor the Sim, and when it was entered (kept after it's left:
-    /// a match can be sent then).
+    /// When that recording was started (unix seconds).
+    began: f64,
+    /// The Egg Heist match played last: the area it began in and when that was entered (kept after it's left: a match
+    /// can be sent then).
     egg_since: Option<(String, f64)>,
+    /// That match's areas so far: its island and its Sanctum.
+    egg_areas: Vec<String>,
     /// The last look was in an Egg Heist match's area.
     egg_in: bool,
+    /// That match's clips went with it: the next area that isn't one of its two is another match.
+    egg_sent: bool,
     /// The runs whose clips were queued.
     queued: Vec<String>,
+    /// Runs queued while their last clip was still being written: their clips are queued by the look that finds it
+    /// written (clips_send never waits).
+    waiting: Vec<Value>,
 }
 
 /// A clip on disk: (when it started, seconds into the fight, file relative to the data folder), from its name.
@@ -120,11 +129,22 @@ impl Clips {
         }
     }
 
-    /// The last clip is written (the wait is for its last pictures: a fraction of a second).
+    /// Is a clip still being recorded or written?
+    fn writing(&self) -> bool {
+        self.recording.as_ref().is_some_and(|r| !r.finished())
+    }
+
+    /// The clip that has ended is taken in, with its line in the log. Never while one is still being written: taking
+    /// that one waits for it, and that wait held the whole meter (and at a result screen the player's inputs with it)
+    /// for the rest of the clip, up to 10 s.
     fn settle(&mut self) {
+        if self.writing() {
+            return;
+        }
         if let Some(mut r) = self.recording.take() {
             match r.take() {
-                Ok(c) => log::info!(target: "meter", "clip: {} pictures over {:.1} s", c.frames, c.seconds),
+                // (when it began, to the second: what the game did meanwhile can be set beside it)
+                Ok(c) => log::info!(target: "meter", "clip: {} pictures over {:.1} s from {}, {:.1} MB", c.frames, c.seconds, crate::results::local(self.began, "%H:%M:%S"), c.bytes as f64 / 1e6),
                 Err(e) => log::warn!(target: "meter", "clip: not recorded: {e}"),
             }
         }
@@ -132,7 +152,7 @@ impl Clips {
 
     /// The clip to start now: its file.
     fn due(&mut self, now: f64) -> Option<String> {
-        if self.recording.as_ref().is_some_and(|r| !r.finished()) {
+        if self.writing() {
             return None;
         }
         let s = self.session.as_mut()?;
@@ -157,8 +177,8 @@ impl Meter {
         if !self.clips_on() || !(bossrush || self.holosim_space) {
             return;
         }
+        // (the clip of the fight before, if one is still on, ends here and is written beside this fight)
         self.clips.end();
-        self.clips.settle();
         if bossrush {
             self.clips.begin(Of::Interlink, csv_name, now);
         } else {
@@ -180,34 +200,80 @@ impl Meter {
             .space
             .clone()
             .filter(|s| alogs_gamelog::scene_of(Some(s)).is_none() && self.dungeon_space && !self.bossrush_space && !self.holosim_space);
-        // one match from its first area on: the island and the Sanctum are two areas of the same match, with ids of
-        // their own, and the clips recorded on the island go with it too
-        let same = instance.is_some() && self.clips.egg_in;
-        self.clips.egg_in = instance.is_some();
-        if instance.is_none() && self.clips.session.as_ref().is_some_and(|s| s.of == Of::Egg) {
-            self.clips.end();
+        // a clip that has ended is taken in, and the runs that waited for it get their clips
+        self.clips.settle();
+        if !self.clips.writing() {
+            for p in std::mem::take(&mut self.clips.waiting) {
+                self.clips_queue(&p);
+            }
         }
-        if let Some(space) = instance {
-            if same {
-                if let Some(e) = self.clips.egg_since.as_mut() {
-                    e.0 = space;
+        // One match from its first area on: the island and the Sanctum are two areas of the same match, with ids of
+        // their own (the result screen can come back on the island), and the clips recorded in both go with it. A third
+        // area, or any other once the match's clips have gone, is the next match.
+        let egg_on = self.clips.session.as_ref().is_some_and(|s| s.of == Of::Egg);
+        let in_match = instance.is_some();
+        match instance {
+            None => {
+                if egg_on {
+                    self.clips.end();
                 }
-            } else {
-                self.clips.egg_since = Some((space, now));
-                if self.clips_on() && self.clips.session.is_none() {
-                    self.clips.begin(Of::Egg, "egg", now);
+            }
+            Some(space) => {
+                let c = &mut self.clips;
+                if c.egg_in && (c.egg_areas.contains(&space) || (c.egg_areas.len() < 2 && !c.egg_sent)) {
+                    if !c.egg_areas.contains(&space) {
+                        c.egg_areas.push(space);
+                    }
+                } else {
+                    if egg_on {
+                        c.end();
+                    }
+                    c.egg_since = Some((space.clone(), now));
+                    c.egg_areas = vec![space];
+                    c.egg_sent = false;
+                    if self.clips_on() && self.clips.session.is_none() {
+                        self.clips.begin(Of::Egg, "egg", now);
+                    }
                 }
             }
         }
+        self.clips.egg_in = in_match;
         let Some(hwnd) = self.hwnd else { return };
         if let Some(file) = self.clips.due(now) {
             self.clips.settle();
+            self.clips.began = now;
             self.clips.recording = Some(Recording::start(hwnd, self.env.data.join(file), CLIP_S));
         }
     }
 
-    /// A run was queued (`p`): its clips follow it, each in a request of its own, once.
+    /// A run was queued (`p`): its clips follow it, each in a request of its own, once. The run is over, so the clip
+    /// being recorded ends here (what there is of it is kept) and nothing more is recorded for it. This never waits:
+    /// while that last clip is still being written, the run's clips are queued by the look that finds it written.
     pub fn clips_send(&mut self, p: &Value) {
+        let (kind, id) = (p.get("kind").py_str(), p.get("clientRunId").py_str());
+        if !["interlink_run", "sim_run", "eggheist_match"].contains(&kind.as_str()) {
+            return;
+        }
+        if self.clips.queued.contains(&id) || self.clips.waiting.iter().any(|w| w.get("clientRunId").py_str() == id) {
+            return;
+        }
+        if self.submitter.is_none() {
+            return;
+        }
+        self.clips.end();
+        if kind == "eggheist_match" {
+            self.clips.egg_sent = true;
+        }
+        if self.clips.writing() {
+            self.clips.waiting.push(p.clone());
+            return;
+        }
+        self.clips.settle();
+        self.clips_queue(p);
+    }
+
+    /// The clips of the run `p` on disk, queued after it.
+    fn clips_queue(&mut self, p: &Value) {
         let (kind, id) = (p.get("kind").py_str(), p.get("clientRunId").py_str());
         let (what, since) = match kind.as_str() {
             "interlink_run" => (id.clone(), 0.0),
@@ -220,10 +286,6 @@ impl Meter {
             return;
         }
         let Some(sub) = self.submitter.clone() else { return };
-        if kind != "eggheist_match" {
-            self.clips.end();
-        }
-        self.clips.settle();
         // the newest ones when there are more (a Sim run of many fights)
         let mut clips = on_disk(&self.env.data, &what, since);
         let over = clips.len().saturating_sub(if kind == "eggheist_match" { EGG_MAX_CLIPS } else { MAX_CLIPS });
