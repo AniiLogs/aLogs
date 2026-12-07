@@ -237,11 +237,6 @@ impl OverlayWindow {
 
     fn animate(&mut self, heading: HeadingOut) {
         let now = Instant::now();
-        let s_cap = self.settings.read().map(|s| s.redraw_cap).unwrap_or(false);
-        // on a 120 Hz or faster screen, at most about 80 steps a second
-        if s_cap && now.duration_since(self.last_tick) < Duration::from_millis(12) {
-            return;
-        }
         let dt = now.duration_since(self.last_tick).as_secs_f64().min(0.1);
         self.last_tick = now;
         let Some(fr) = self.live.clone().filter(|f| f.mini && f.visible && self.placement.is_none()) else {
