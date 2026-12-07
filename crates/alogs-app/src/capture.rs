@@ -1973,9 +1973,9 @@ mod tests {
         println!("game in front: {}, uncovered: {free}, the look took {:?}", unsafe { GetForegroundWindow() } == hwnd, t.elapsed());
     }
 
-    /// The B16 meter's reader (`bossbar/wincapture.py` in the reference checkout of the old commit, reference/aLogs,
-    /// with Python and Pillow) against pictures served here from Desktop Duplication of the window in front, alongside
-    /// a fast small-area reader like Sanctum Helper's:
+    /// The meter's reader (alogs-capture's SharedCapture, what alogs-meter reads the game with) against pictures
+    /// served here from Desktop Duplication of the window in front, alongside a fast small-area reader like Sanctum
+    /// Helper's. Close aLogs first (the shared picture has one name, and the app owns it while it runs):
     /// `cargo test --bin alogs-app capture::tests::meter_reads_asked_area -- --exact --ignored --nocapture`
     #[test]
     #[ignore]
@@ -1983,7 +1983,7 @@ mod tests {
         unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
         let hwnd = unsafe { GetForegroundWindow() };
         let mut source = Source::open(Kind::Duplication, hwnd).expect("Desktop Duplication");
-        meter_reader_beside_corner(hwnd, |shared, readers| {
+        meter_reader_beside_corner(hwnd, HAND_RUN, |shared, readers| {
             if source.update().is_ok() {
                 let origin = source.origin(hwnd);
                 serve(shared, source.gpu(), Kind::Duplication.flags(), true, hwnd, origin, readers, None);
@@ -2001,7 +2001,7 @@ mod tests {
         let (w, h, _) = client(hwnd).expect("a window");
         let mut copy = WindowCopy::new(w, h).expect("window copy");
         let mut last = 0u64;
-        meter_reader_beside_corner(hwnd, |shared, readers| {
+        meter_reader_beside_corner(hwnd, HAND_RUN, |shared, readers| {
             if now_ms() >= last + AWAY_MS {
                 last = now_ms();
                 let t = Instant::now();
@@ -2014,43 +2014,158 @@ mod tests {
         });
     }
 
-    const READER: &str = r#"
-import sys, time
-sys.path.insert(0, sys.argv[2])   # the B16 meter's folder (given by the test)
-import wincapture as wc
-hwnd = int(sys.argv[1])
-for part in (0.42, None, 0.42):
-    ok = 0; t = time.time(); ms = 0
-    while time.time() - t < 1.5:
-        t0 = time.perf_counter(); im = wc.shared.read(hwnd, part); ms += time.perf_counter() - t0
-        if im is not None: ok += 1; size = im.size
-        time.sleep(0.05)
-    print(f'part {part}: {ok} frames in 1.5 s, last {size if ok else None}, {ms / max(ok, 1) * 1000:.1f} ms per read, source {wc.shared.source!r}, overlays {wc.shared.screen_copy}', flush=True)
-# several parts (B8): the same pixels as a whole frame there, black elsewhere
-from PIL import ImageChops
-rects = [(0, 0, 1, 0.42), (0.3, 0.5, 0.4, 0.6), (0.6, 0.7, 0.9, 0.8)]
-ok = 0; t = time.time(); ms = 0
-while time.time() - t < 1.5:
-    t0 = time.perf_counter(); im = wc.shared.read_rects(hwnd, rects); ms += time.perf_counter() - t0
-    if im is not None: ok += 1; parts = im
-    time.sleep(0.05)
-whole = None
-for _ in range(20):
-    whole = wc.shared.read(hwnd, None)
-    if whole is not None: break
-    time.sleep(0.05)
-W, H = whole.size
-def box(r): return (int(r[0] * W), int(r[1] * H), int(r[2] * W), int(r[3] * H))
-same = [ImageChops.difference(parts.crop(box(r)), whole.crop(box(r))).getbbox() for r in rects]
-black = parts.crop((int(0.05 * W), int(0.9 * H), int(0.25 * W), H)).getbbox() is None
-print(f'parts: {ok} frames in 1.5 s, {ms / max(ok, 1) * 1000:.1f} ms per read, size {parts.size}, same as whole {same}, rest black {black}', flush=True)
-"#;
+    /// A made-up 640x480 picture whose every pixel says where it is, so what a reader gets can be checked pixel by
+    /// pixel without a game or a graphics card.
+    struct Pattern;
 
-    fn meter_reader_beside_corner(hwnd: HWND, next: impl FnMut(&Shared, &mut [Reader; SLOTS])) {
-        python_beside_corner(hwnd, READER, next)
+    impl Pattern {
+        const SIZE: (u32, u32) = (640, 480);
+        /// The pixel at (x, y), as the reader's picture has it (red, green, blue): never black.
+        fn rgb(x: u32, y: u32) -> [u8; 3] {
+            [(x % 251) as u8, (y % 241) as u8, ((x + y) % 239) as u8 | 1]
+        }
     }
 
-    fn python_beside_corner(hwnd: HWND, script: &str, mut next: impl FnMut(&Shared, &mut [Reader; SLOTS])) {
+    impl Picture for Pattern {
+        fn has_image(&self) -> bool {
+            true
+        }
+        fn size(&self) -> (u32, u32) {
+            Self::SIZE
+        }
+        fn generation(&self) -> u64 {
+            1
+        }
+        fn read(&mut self, x: u32, y: u32, w: u32, h: u32, out: *mut u8, stride: usize, _shrink: u32) -> bool {
+            for row in 0..h {
+                for col in 0..w {
+                    let [r, g, b] = Self::rgb(x + col, y + row);
+                    // the shared picture's pixels are blue, green, red, unused
+                    unsafe { out.add(row as usize * stride + col as usize * 4).copy_from_nonoverlapping([b, g, r, 255].as_ptr(), 4) };
+                }
+            }
+            true
+        }
+    }
+
+    /// The contract between the two programs, with no game: the pictures the app serves (serve_client, from a made-up
+    /// picture) are read by the meter's own reader (alogs-capture), pixel for pixel: the top of the window, the whole
+    /// window, and several parts at once with black between them. Skips itself while aLogs runs on this PC.
+    #[test]
+    fn the_meters_reader_gets_what_the_app_serves() {
+        let (w, h) = Pattern::SIZE;
+        let served = meter_reader_beside_corner(null_mut(), Duration::from_millis(500), |shared, readers| {
+            serve_client(shared, &mut Pattern, 0, true, null_mut(), (w, h, POINT { x: 0, y: 0 }), (0, 0), readers, None);
+        });
+        let Some(seen) = served else { return };
+        let (w, h) = (w as usize, h as usize);
+        // the top 42% (201 of 480 rows), the whole window, the top again: pictures came, of the size asked for
+        let top = (w, (h as f64 * 0.42) as usize);
+        for (k, want) in [top, (w, h), top].into_iter().enumerate() {
+            let (frames, size) = seen.tops[k];
+            assert!(frames > 0, "read {k}: no picture\n{}", seen.report);
+            assert_eq!(size, Some(want), "read {k}\n{}", seen.report);
+        }
+        // the whole window, pixel for pixel
+        let whole = seen.whole.as_ref().unwrap_or_else(|| panic!("no whole frame\n{}", seen.report));
+        assert_eq!(whole.size(), (w, h));
+        for (x, y) in [(0, 0), (639, 0), (0, 479), (639, 479), (320, 240), (251, 241), (17, 400)] {
+            assert_eq!(whole.getpixel(x, y), Pattern::rgb(x as u32, y as u32), "pixel ({x}, {y})");
+        }
+        // several parts at once: each the same as the whole frame there, and black where nothing was asked for
+        let (frames, same, black) = seen.parts.as_ref().unwrap_or_else(|| panic!("no parts\n{}", seen.report));
+        assert!(*frames > 0, "{}", seen.report);
+        assert_eq!(*same, [None, None, None], "{}", seen.report);
+        assert!(*black, "{}", seen.report);
+    }
+
+    /// How long the hand-run tests read each way.
+    const HAND_RUN: Duration = Duration::from_millis(1500);
+
+    /// What the meter's reader got (meter_reader).
+    struct Seen {
+        /// the lines the hand-run tests print
+        report: String,
+        /// pictures read and the last one's size: the top 42%, the whole window, the top again
+        tops: Vec<(u32, Option<(usize, usize)>)>,
+        /// a whole frame, read last
+        whole: Option<alogs_pil::Image>,
+        /// several parts at once: pictures read, where each part differs from the whole frame (None: nowhere), and
+        /// whether a place no part covers is black
+        parts: Option<(u32, Vec<Option<(usize, usize, usize, usize)>>, bool)>,
+    }
+
+    /// What the meter's reader (alogs-capture's SharedCapture) gets from the shared picture: the top 42%, the whole
+    /// window and the top again for `each`, then several parts at once (B8), compared with a whole frame. (Until 7 Dec
+    /// 2026 a Python script did this with the B16 meter's wincapture.py, which alogs-capture's shared.rs is the port of.)
+    fn meter_reader(hwnd: usize, each: Duration) -> Seen {
+        use std::fmt::Write;
+        let mut shared = alogs_capture::SharedCapture::new(1);
+        let mut seen = Seen { report: String::new(), tops: Vec::new(), whole: None, parts: None };
+        let seconds = each.as_secs_f64();
+        let per_read = |spent: Duration, ok: u32| spent.as_secs_f64() * 1000.0 / f64::from(ok.max(1));
+        for part in [Some(0.42), None, Some(0.42)] {
+            let (mut ok, mut spent, mut size) = (0u32, Duration::ZERO, None);
+            let started = Instant::now();
+            while started.elapsed() < each {
+                let t = Instant::now();
+                let picture = shared.read(hwnd, part);
+                spent += t.elapsed();
+                if let Some(picture) = picture {
+                    (ok, size) = (ok + 1, Some(picture.size()));
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            let _ = writeln!(seen.report, "part {part:?}: {ok} frames in {seconds} s, last {size:?}, {:.1} ms per read, source {:?}, overlays {}, last miss {:?}",
+                per_read(spent, ok), shared.source, shared.screen_copy, shared.why);
+            seen.tops.push((ok, size));
+        }
+        // several parts (B8): the same pixels as a whole frame there, black elsewhere
+        let rects = [(0.0, 0.0, 1.0, 0.42), (0.3, 0.5, 0.4, 0.6), (0.6, 0.7, 0.9, 0.8)];
+        let (mut ok, mut spent, mut parts) = (0u32, Duration::ZERO, None);
+        let started = Instant::now();
+        while started.elapsed() < each {
+            let t = Instant::now();
+            let picture = shared.read_rects(hwnd, &rects);
+            spent += t.elapsed();
+            if picture.is_some() {
+                (ok, parts) = (ok + 1, picture);
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        seen.whole = (0..20).find_map(|_| {
+            let picture = shared.read(hwnd, None);
+            if picture.is_none() {
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            picture
+        });
+        let (Some(parts), Some(whole)) = (parts, seen.whole.as_ref()) else {
+            let _ = writeln!(seen.report, "parts: {ok} frames in {seconds} s, and nothing to compare ({})", shared.why);
+            return seen;
+        };
+        let (w, h) = whole.size();
+        let cut = |picture: &alogs_pil::Image, (x0, y0, x1, y1): (f64, f64, f64, f64)| {
+            picture.crop_i((x0 * w as f64) as i64, (y0 * h as f64) as i64, (x1 * w as f64) as i64, (y1 * h as f64) as i64)
+        };
+        // None: no pixel differs (on a picture that moves, a part read a moment before the whole frame can differ)
+        let same: Vec<_> = rects.iter().map(|&r| alogs_pil::ops::difference(&cut(&parts, r), &cut(whole, r)).getbbox()).collect();
+        let black = cut(&parts, (0.05, 0.9, 0.25, 1.0)).getbbox().is_none();
+        let _ = writeln!(seen.report, "parts: {ok} frames in {seconds} s, {:.1} ms per read, size {:?}, same as whole {same:?}, rest black {black}",
+            per_read(spent, ok), parts.size());
+        seen.parts = Some((ok, same, black));
+        seen
+    }
+
+    /// The pictures `next` serves, read by the meter's reader (on a thread of its own, as the meter is a program of
+    /// its own) and by a reader like Sanctum Helper's corner, until the meter's reader is done. Prints what both got.
+    /// None, with a line saying so, while aLogs runs on this PC: it owns the shared picture then, and test pictures
+    /// are never served into it.
+    fn meter_reader_beside_corner(hwnd: HWND, each: Duration, mut next: impl FnMut(&Shared, &mut [Reader; SLOTS])) -> Option<Seen> {
+        if alogs_capture::shared::View::open(alogs_capture::shared::NAME, 0).is_some() {
+            println!("skipped: the aLogs app is running on this PC (its shared capture is live); close it first");
+            return None;
+        }
         let shared = Shared::create().expect("shared memory");
         // slot 15: a reader like Sanctum Helper's corner, every 16 ms
         let at = PICTURE_BASE + 15 * PICTURE_SIZE;
@@ -2058,15 +2173,12 @@ print(f'parts: {ok} frames in 1.5 s, {ms / max(ok, 1) * 1000:.1f} ms per read, s
             shared.put_u16(at + 2 * k, v);
         }
         shared.put_u32(at + 8, 1);
-        let child = std::process::Command::new("python")
-            .args(["-c", script, &(hwnd as usize).to_string(), concat!(env!("CARGO_MANIFEST_DIR"), "/../../reference/aLogs/bossbar")])
-            .stdout(std::process::Stdio::piped())
-            .spawn()
-            .expect("python");
+        let window = hwnd as usize;
+        let reader = std::thread::spawn(move || meter_reader(window, each));
         let mut readers = [Reader::default(); SLOTS];
         let started = Instant::now();
         let (mut corner, mut copy_us, mut copies) = (0, 0u64, 0u64);
-        while started.elapsed().as_millis() < 9000 {
+        while !reader.is_finished() && started.elapsed() < Duration::from_secs(30) {
             shared.put_u64(SLOT_BASE + 15 * 16, now_ms() + 2000);
             shared.put_u32(SLOT_BASE + 15 * 16 + 8, 16);
             let before = readers;
@@ -2082,8 +2194,10 @@ print(f'parts: {ok} frames in 1.5 s, {ms / max(ok, 1) * 1000:.1f} ms per read, s
             }
             std::thread::sleep(Duration::from_millis(4));
         }
-        let out = child.wait_with_output().unwrap();
-        print!("{}", String::from_utf8_lossy(&out.stdout));
-        println!("fast corner reader served {corner} times in 5 s; {copies} pictures read off the card, {:.2} ms each", copy_us as f64 / copies.max(1) as f64 / 1000.0);
+        let served = started.elapsed().as_secs_f64();
+        let seen = reader.join().expect("the meter's reader");
+        print!("{}", seen.report);
+        println!("fast corner reader served {corner} times in {served:.1} s; {copies} pictures read off the card, {:.2} ms each", copy_us as f64 / copies.max(1) as f64 / 1000.0);
+        Some(seen)
     }
 }
