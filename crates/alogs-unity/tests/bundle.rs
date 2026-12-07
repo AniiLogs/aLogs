@@ -1,6 +1,7 @@
 //! Made-up bundles (never game files) read back: objects through their type trees, textures inline and in a .resS,
-//! and a tight sprite masked by its mesh. The pictures' md5s are UnityPy 1.25's picture code on the same bundle (write
-//! it with `ALOGS_SAMPLE_BUNDLE=<path> cargo test -p alogs-unity`, then `python tools/unitypy_sample_md5.py <path>`).
+//! and a tight sprite masked by its mesh. The pictures' md5s are UnityPy 1.25's picture code on the same bundle
+//! (`ALOGS_SAMPLE_BUNDLE=<path> cargo test -p alogs-unity` writes it; tools/unitypy_sample_md5.py read it with UnityPy.
+//! That script left the repository on 7 Dec 2026 and is in the history: docs/rewrite-plan.md, Checking parity).
 
 use alogs_unity::build::{self, Object, Type, class, prim, string, vector};
 use alogs_unity::{Env, V, bundle::Bundle};

@@ -57,7 +57,7 @@ alogs-rust/
     alogs-meter/  (bin)      the reading loop, settings, Dev switches: drop-in for bossbar.exe
     alogs-sanctum/ (bin)     Sanctum Helper engine, vision, overlay, --hosted: drop-in for SanctumHelper.exe
     alogs-app/    (bin)      the Tauri shell (moved in from app/src-tauri), with app/ui as-is
-  tools/                     golden-file generators that run the reference Python
+  tools/                     golden-file generators that run the reference Python (gone since 7 Dec 2026: see Checking parity)
   reference/                 the B16 clones (git-ignored)
 ```
 
@@ -98,6 +98,14 @@ alogs-rust/
 - **Golden files from the reference.** For each ported module, a script in `tools/` imports the reference Python (or runs
   the C# in a small harness) and writes inputs → outputs as JSON. Rust tests read it and must match:
   exactly for integers and strings, within 1e-9 relative for floats. The generator runs again when the reference ref changes.
+  **The generators left the repository on 7 Dec 2026** (nothing here is written in a language but Rust any more, unless
+  Rust can't do it). They were Python and C# because their whole job was to run the reference (the B16 Python, Pillow
+  12.3, UnityPy 1.25, OpenCvSharp 4.10) and write down its answers; a Rust version would only write down what the
+  Rust gives, which checks nothing. Their answers stay in `crates/*/tests/data` and the tests keep reading them; the
+  tests' comments still name the script that wrote each file. The scripts are in the history, at the last commit that
+  had them: `git show deafcd7:tools/gen_hpcalc_goldens.py` (the 17 `tools/gen_*_goldens.py`,
+  `tools/unitypy_sample_md5.py`, `tools/cv-goldens/`, and `tools/placement_examples.py`, which drew the Placement
+  example pictures in `crates/alogs-app/ui/img` with the B16 meter's font code).
 - **The reference's own fixtures.** Shipped data such as `bossbar/boss_catalog.csv` (max HP at 10 levels for every boss)
   is read from `reference/` at test time, not copied in. Tests skip with a note if `reference/` is missing.
 - **The reference's tests.** `bossbar/tests/*.py` (53 scripts) are scenario timelines through the real `Meter.step()`, with
