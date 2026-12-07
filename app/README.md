@@ -23,7 +23,9 @@ the dashboard, plus all logs and records under `logs\`.
 ## Build
 
 Betas and releases are built from the Rust workspace (`../crates`, the app in `../crates/alogs-app`); the scripts
-here drive it (`paths.mjs` says where everything is):
+here drive it (`paths.mjs` says where everything is). The scripts are moving from Node to Rust one at a time
+(`../crates/xtask`; `cargo xtask` lists what has moved): the `npm run` names stay the same, each calling the Rust
+command once it has been checked against the script it replaces. So far: `npm run notes`.
 
 ```
 npm install
