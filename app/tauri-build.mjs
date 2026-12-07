@@ -1,7 +1,7 @@
 // Runs `tauri build` of the Rust app (crates/alogs-app) for a test build: picks this build's RC number first
 // (crates/alogs-app/build.json, read by the app so its updater can tell builds of the same version apart) and signs the
 // update files with the key kept on this PC (%USERPROFILE%\.tauri\alogs-updater.key, never in the project).
-// resources.mjs has laid out what the installer carries before this; clean-installers.mjs then names the installer
+// `cargo xtask resources` has laid out what the installer carries before this; `cargo xtask clean-installers` then names the installer
 // aLogs_<version>_RC<n>_x64-setup.exe. Everything lands in the workspace's target/release (paths.mjs).
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -29,7 +29,7 @@ const release = process.argv.includes("--release");
 const beta = release ? 0 : (betas[version] ?? 0) + 1;
 
 for (const file of [join("meter", "alogs-meter.exe"), join("meter", "ocr-helper.exe"), join("sanctumhelper", "SanctumHelper.exe")]) {
-  if (!existsSync(join(paths.crate, "resources", file))) throw new Error(`crates/alogs-app/resources/${file} is missing: run npm run build:rc (it lays them out with resources.mjs).`);
+  if (!existsSync(join(paths.crate, "resources", file))) throw new Error(`crates/alogs-app/resources/${file} is missing: run npm run build:rc (it lays them out with cargo xtask resources).`);
 }
 const key = join(homedir(), ".tauri", "alogs-updater.key");
 if (!existsSync(key)) throw new Error(`No update-signing key at ${key}: run npx tauri signer generate --ci -p "" -w "${key}"`);

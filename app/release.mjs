@@ -21,7 +21,7 @@ const version = versionArg > 0 ? process.argv[versionArg + 1] : paths.version();
 if (versionArg > 0 && !notesOnly && !dryRun) throw new Error("--version only goes with --dry-run or --notes-only.");
 const tag = `companion-v${version}`;
 // the newest test build of this version (aLogs_<version>_RC<n>_x64-setup.exe in the workspace's
-// target/release/bundle/nsis, see clean-installers.mjs)
+// target/release/bundle/nsis, see crates/xtask/src/installers.rs)
 const nsis = paths.nsis;
 const rc = (name) => {
   if (name === `aLogs_${version}_x64-setup.exe`) return 0;

@@ -8,14 +8,14 @@
     "write:data": "cargo run --release --quiet --manifest-path ../Cargo.toml -p alogs-gamedata --example check_data -- ../crates/alogs-meter/res --write",
     "meter:build": "npm run ocr:build && npm run check:data && cargo build --release --manifest-path ../Cargo.toml -p alogs-meter",
     "sanctum:build": "cargo build --release --manifest-path ../Cargo.toml -p alogs-sanctum",
-    "resources": "node resources.mjs",
+    "resources": "cargo xtask resources",
     "tauri": "cd ../crates/alogs-app && tauri",
     "build": "npm run version:bump && npm run notes && npm run meter:build && npm run sanctum:build && npm run resources && node tauri-build.mjs && npm run clean:installers",
     "dev": "cd ../crates/alogs-app && tauri dev",
-    "version:bump": "node bump-version.mjs",
+    "version:bump": "cargo xtask version-bump",
     "release": "node release.mjs",
     "notes": "cargo xtask notes",
-    "clean:installers": "node clean-installers.mjs",
+    "clean:installers": "cargo xtask clean-installers",
     "build:rc": "npm run notes && npm run meter:build && npm run sanctum:build && npm run resources && node tauri-build.mjs && npm run clean:installers",
     "build:release": "npm run notes && npm run meter:build && npm run sanctum:build && npm run resources && node tauri-build.mjs --release && npm run clean:installers",
     "share": "node share.mjs --test",
@@ -23,7 +23,6 @@
     "test": "node --test \"*.test.mjs\""
   },
   "devDependencies": {
-    "@tauri-apps/cli": "2.12.4",
-    "rcedit": "5.0.2"
+    "@tauri-apps/cli": "2.12.4"
   }
 }

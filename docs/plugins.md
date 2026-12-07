@@ -7,7 +7,7 @@ window and the button over the game.
 The list of plug-ins is [`crates/alogs-protocol/plugins.json`](../crates/alogs-protocol/plugins.json), the one copy:
 the app builds it in (`crates/alogs-app/src/plugins.rs`, the `plugins` command), so does the meter
 (`crates/alogs-protocol/src/plugins.rs`, which reads the copy the installer puts beside it first), and
-`app/resources.mjs` ships it. Everything that treats the plug-ins as a set uses this list, so a new plug-in doesn't
+`cargo xtask resources` (crates/xtask) ships it. Everything that treats the plug-ins as a set uses this list, so a new plug-in doesn't
 need new wiring there:
 - the button over the game, and its choice of which plug-ins it controls;
 - the sidebar statuses;
@@ -186,7 +186,7 @@ ported to `crates/alogs-sanctum/src/hosted.rs`, `shared_capture.rs` and `notices
 
 ### Starting and stopping
 - aLogs bundles it as `resources\sanctumhelper\SanctumHelper.exe`: since 17 Nov 2026 the Rust port
-  (`crates/alogs-sanctum`, laid out with its `Assets` by `app/resources.mjs`), which needs no .NET; B16 and older
+  (`crates/alogs-sanctum`, laid out with its `Assets` by `cargo xtask resources` (crates/xtask)), which needs no .NET; B16 and older
   bundled this project's .NET build (made by `app/build-sanctum.ps1`, which left the repository with the B16 app).
 - aLogs starts it as `SanctumHelper.exe --hosted --parent <aLogs pid>`, with the working folder set to the exe's
   folder and no console window. Hosted, it has no tray icon or settings window of its own. It quits when the parent

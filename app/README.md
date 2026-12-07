@@ -25,12 +25,13 @@ the dashboard, plus all logs and records under `logs\`.
 Betas and releases are built from the Rust workspace (`../crates`, the app in `../crates/alogs-app`); the scripts
 here drive it (`paths.mjs` says where everything is). The scripts are moving from Node to Rust one at a time
 (`../crates/xtask`; `cargo xtask` lists what has moved): the `npm run` names stay the same, each calling the Rust
-command once it has been checked against the script it replaces. So far: `npm run notes`.
+command once it has been checked against the script it replaces. So far: `npm run notes`, `version:bump`, `resources`
+and `clean:installers`, and the step that writes the build into alogs-app.exe's file details.
 
 ```
 npm install
 npm run build:rc       # a test build: OCR helper, meter, Sanctum Helper, app + NSIS installer, signed for the updater
-npm run build          # the same after bumping the version (bump-version.mjs)
+npm run build          # the same after bumping the version (`cargo xtask version-bump`)
 ```
 
 Output: `../target/release/bundle/nsis/aLogs_<version>_RC<n>_x64-setup.exe` and its `.sig`, and the build's map in

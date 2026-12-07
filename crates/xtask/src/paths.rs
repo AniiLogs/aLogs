@@ -36,9 +36,23 @@ impl Paths {
     pub fn conf(&self) -> PathBuf {
         self.krate().join("tauri.conf.json")
     }
-    /// The workspace's release build's bundles.
+    /// This build's version, RC and beta (the app's update.rs reads it).
+    pub fn build_json(&self) -> PathBuf {
+        self.krate().join("build.json")
+    }
+    /// The workspace's release build.
+    pub fn release(&self) -> PathBuf {
+        self.root.join("target").join("release")
+    }
     pub fn bundle(&self) -> PathBuf {
-        self.root.join("target").join("release").join("bundle")
+        self.release().join("bundle")
+    }
+    /// Where the installers land.
+    pub fn nsis(&self) -> PathBuf {
+        self.bundle().join("nsis")
+    }
+    pub fn exe(&self) -> PathBuf {
+        self.release().join("alogs-app.exe")
     }
 
     /// The app's version (crates/alogs-app/tauri.conf.json).
