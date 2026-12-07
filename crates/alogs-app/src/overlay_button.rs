@@ -1208,8 +1208,10 @@ unsafe fn run() {
     // behind every other program, and every mouse movement of the PC waited with it.
     let (hook_tx, hook_rx) = std::sync::mpsc::channel();
     let hook_thread = std::thread::spawn(move || unsafe {
-        use windows_sys::Win32::System::Threading::GetCurrentThreadId;
-        let first = alogs_capture::input::hook_thread_first();
+        use windows_sys::Win32::System::Threading::{GetCurrentThread, GetCurrentThreadId, SetThreadPriority, THREAD_PRIORITY_TIME_CRITICAL};
+        // (what alogs-capture's hook_thread_first does, done here: the app has that crate for its tests only, so a
+        // call into it compiled in the tests and not in the app itself)
+        let first = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL) != 0;
         crate::app_log(&format!("button: the mouse hook's thread goes first on the processor: {}", if first { "yes" } else { "no (Windows refused)" }));
         let mut msg = MSG::default();
         let _ = PeekMessageW(&mut msg, None, WM_USER, WM_USER, PM_NOREMOVE); // its message queue, for the WM_QUIT
