@@ -14,7 +14,7 @@
     "dev": "cd ../crates/alogs-app && tauri dev",
     "version:bump": "node bump-version.mjs",
     "release": "node release.mjs",
-    "notes": "node patch-notes.mjs",
+    "notes": "cargo xtask notes",
     "clean:installers": "node clean-installers.mjs",
     "build:rc": "npm run notes && npm run meter:build && npm run sanctum:build && npm run resources && node tauri-build.mjs && npm run clean:installers",
     "build:release": "npm run notes && npm run meter:build && npm run sanctum:build && npm run resources && node tauri-build.mjs --release && npm run clean:installers",

@@ -1,4 +1,4 @@
-/* Generated from img/alogs-loader.svg by loader-art.mjs - edit the SVG, then run it. */
+/* Generated from img/alogs-loader.svg by `cargo xtask loader-art` - edit the SVG, then run it. */
 .alogs-loader{--beat:2.2s}
 .alogs-loader .hp,.alogs-loader .brk{stroke-dasharray:100 100;stroke-dashoffset:100;transition:stroke-dashoffset .35s cubic-bezier(.3,0,.2,1)}
 .alogs-loader .face,.alogs-loader .buff{transform-box:fill-box;transform-origin:center}

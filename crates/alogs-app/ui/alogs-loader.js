@@ -14,7 +14,7 @@
 //   loader.loop();                // no numbers to show: the bars cycle on their own, with no beat
 //
 // The same loader as the site's (aniilogs.github.io public/icons/alogs-loader.*). In aLogs its art is built in
-// (alogs-loader-art.js and alogs-loader.css, made from img/alogs-loader.svg by loader-art.mjs): the app's security
+// (alogs-loader-art.js and alogs-loader.css, made from img/alogs-loader.svg by `cargo xtask loader-art`): the app's security
 // policy blocks fetching the SVG and its own <style>. Always the animated icon: no still fallback (the owner, 7 Nov).
 (() => {
   // One beat: Eklue flashes and fades over the whole beat; the buffs run inside its first 70 %,
