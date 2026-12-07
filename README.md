@@ -1,71 +1,150 @@
 # aLogs: Aniiloger's Companion App
 
-An unofficial companion app for [Aniimo](https://aniilogs.github.io): a team DPS meter read from the boss HP bar,
-automatic capture of result and Battle Data screens, Sanctum Helper, and optional
-[AniiLogs](https://aniilogs.github.io) leaderboard submissions. It only reads the screen and the game's own text log;
-it never touches the game's memory or files.
+aLogs is an unofficial companion app for the game Aniimo, on Windows 10 and 11. It shows a DPS meter over boss
+fights, keeps your results, draws the Lost Sanctum's map in Egg Heist and, if you turn that on, sends your records to
+the [AniiLogs](https://aniilogs.app) leaderboards. A community project, not affiliated with Aniimo or its developers.
 
-**Download:** the latest release is on the [AniiLogs releases page](https://github.com/AniiLogs/aniilogs.github.io/releases)
-(the app updates itself after that). Patch notes are in [app/CHANGELOG.md](app/CHANGELOG.md).
+**What it reads from the game:** its picture, its sound during boss fights (Aniimo's only, and nothing is recorded),
+its own text log, and some of its files: boss data, fonts, icons, and the photos you take in the game. It never
+reads or writes the game's memory, never looks at its network traffic and changes none of its files. It presses the
+game's buttons for you only if you turn Automation on (see Leaderboards below).
 
-## What's here
+![The DPS window next to the boss bar, with made-up numbers](crates/alogs-app/ui/img/world-map.jpg)
 
-| Folder | What it is |
-|---|---|
-| [`crates/`](crates) | The app, the meter and Sanctum Helper in Rust, one Cargo workspace (see [The Rust rewrite](#the-rust-rewrite)): betas and releases are built from it. With them: the data files the meter ships (boss list, Interlink tables, xN digits: `alogs-meter/res/`), the list of plug-ins (`alogs-protocol/plugins.json`) and the app's UI and its pictures (`alogs-app/ui/`) |
-| [`app/`](app) | The `npm run` names for building and publishing (each runs a `cargo xtask` command), the patch notes (`CHANGELOG.md`), the betas published (`betas.json`) and the native OCR helper (`ocr-helper/`) |
-| [`crates/xtask`](crates/xtask) | The build and developer commands in Rust (`cargo xtask` lists them): patch notes, the build, preview builds, publishing betas and releases, log reports |
+## What it does
 
-Sanctum Helper is a separate project, [sargeeva/SanctumHelper](https://github.com/sargeeva/SanctumHelper). aLogs ships
-its Rust port (`crates/alogs-sanctum`), but its map art comes from the project itself: to build the full app, check it
-out next to `app/` and `crates/` as `SanctumHelper/` (git-ignored; the game's art is never committed).
+Each part has its own switch, and none needs another.
 
-## Building
+### DPS meter
 
-Windows, with Rust (stable, MSVC) and the Tauri CLI, itself a Rust program, installed once through cargo. No Node.js,
-Python or .NET SDK: everything is built by Cargo.
+- **DPS window:** team DPS, DPS over the last 5 seconds, team damage and fight time, worked out from the boss's HP
+  bar. It shows wherever a boss bar does: the open world, Holo-Battle Interlink and the Holo-Battle Sim.
+- **HP labels on the boss bar:** HP left in % and in numbers, and the BREAK gauge.
+- **Yours to place:** a spot for each mode, or drag it anywhere and lock it. An example window lets you place it
+  without a fight, and you choose how dark its background is.
+- **After a boss in the open world,** the final numbers stay up for as long as you set.
+- **Boss kill sound** (a switch): in the open world, the sound the game plays with the killing blow times the end
+  of the fight.
+- **"You're being attacked":** an alert when you lose HP while you're tabbed out of the game.
 
-```
-cargo install tauri-cli --version 2.12.4 --locked    # once per PC
-cargo xtask build-rc      # a test build: OCR helper, meter, Sanctum Helper, app and installer (from any folder)
-```
+### Your records, on your PC
 
-`cargo xtask` alone lists every command; `cargo xtask build-rc --dry-run` says what a build would do and what is
-missing. With Node.js installed, the older names still work and run the same commands (`cd app`, then
-`npm run build:rc`, `npm run beta`, ...), and a PC that hasn't installed cargo's Tauri CLI yet builds with the npm
-copy (`npm install` in `app/`) and is told the line above.
+- **Every boss fight is logged,** reading by reading, and your results, Battle Data numbers and scores are saved
+  as the game shows them. A short note on the screen says what was saved.
+- **Report a problem** (Dashboard): sends your logs to the developers, with a note and screenshots if you like.
+  Your Windows user name, PC name, sign-in and e-mail addresses are taken out first.
 
-A build writes the About page's patch notes from `app/CHANGELOG.md`, builds the OCR helper, checks the shipped boss
-list and Interlink HP bars against the installed game (a difference stops the build), builds the workspace's meter
-and Sanctum Helper, lays out what the installer carries in `crates/alogs-app/resources`, then builds the app and its
-installer: `target/release/bundle/nsis/aLogs_<version>_RC<n>_x64-setup.exe`.
-Builds are signed for the self-updater with a key kept outside the project (see `crates/xtask/src/build_app.rs`).
-Without the key, `cargo xtask preview` builds the same thing as an unsigned preview (RC 9000, so published builds
-of the same version don't replace it).
+### Leaderboards and profile (optional, off until you turn it on)
+
+- **Sign in with Discord** and link your character: one UID belongs to one AniiLogs account.
+- **Your records go to the [AniiLogs leaderboards](https://aniilogs.app/leaderboard/)** under your in-game name:
+  Holo-Battle Interlink runs (score, stars, time, team DPS and every player's Battle Data), Holo-Battle Sim wins
+  (your team and gizmos) and Egg Heist matches and rank.
+- **A small notice over the game** when a record is sent, and when it moved your ranking.
+- **Automation** (its own switch, off by default): when a run ends, aLogs presses the game's buttons for you, such
+  as View Battle Data, the Sim's Gizmo screen and Next after an Egg Heist match, and holds your own presses for
+  those seconds so no screen is skipped. Ctrl+Shift+F12 gives them back at once.
+- **Online status** on your profile (a switch): Online, AFK or Offline.
+- **Photos:** the photos you take in Aniimo go to your AniiLogs profile, the ones you pick or every new one by
+  itself.
+- **The AniiLogs website** in a tab of the app, with the same themes.
+
+### Sanctum Helper (Egg Heist)
+
+- **The Lost Sanctum's layout on your map:** nests, key rooms and where you are. Sanctum Helper is
+  [sargeeva's project](https://github.com/sargeeva/SanctumHelper) (MIT), built into aLogs.
+
+### The app itself
+
+- **A button over the game,** in the game's own icon row: one press (or its hotkey, Ins, or a controller button)
+  turns aLogs' parts off, the next brings them back.
+- **It rests while Aniimo isn't running:** nothing over your screen and no keyboard or mouse watching. The meter
+  and Sanctum Helper start with the game and stop a minute after it closes.
+- **Player names are read in Latin, Korean and Cyrillic letters.**
+- **Overlays in recordings and screenshots, or not:** you choose.
+- **Also:** a tray icon, start with Windows, where notices show, a Performance tab that makes aLogs lighter or
+  finer, and a setup guide on the first start.
+
+### Updates and betas
+
+- **aLogs updates itself:** it checks for a new version, downloads it in the background and installs it when you
+  say so, now or the next time it opens. Every update is signed and checked before it installs.
+- **Get beta updates** (About): public betas of the next version, before it is released.
+
+## Download and install
+
+1. Download **AniiLogs-Companion-Setup.exe** from [aniilogs.app/companion](https://aniilogs.app/companion/), or
+   straight from the [latest release](https://github.com/AniiLogs/aniilogs.github.io/releases/latest).
+2. Run it. The app isn't code-signed yet, so Windows may say it protected your PC: choose **More info**, then
+   **Run anyway**.
+3. It installs for your Windows user only and asks for no administrator rights.
+
+After that it updates itself. What changed in each version: [app/CHANGELOG.md](app/CHANGELOG.md).
+
+## Building it
+
+On Windows. Everything is built by Cargo: no Node.js, Python or .NET SDK.
+
+1. Install Git and Rust (stable, MSVC: [rustup.rs](https://rustup.rs)).
+2. Get the code, with Sanctum Helper's checkout inside it (its map art goes into the installer; it is git-ignored
+   and never committed here):
+
+   ```
+   git clone https://github.com/AniiLogs/aLogs
+   cd aLogs
+   git clone https://github.com/AniiLogs/SanctumHelper SanctumHelper
+   ```
+
+3. Install the Tauri CLI, itself a Rust program. Every PC that builds runs this once, a second build PC too:
+
+   ```
+   cargo install tauri-cli --version 2.12.4 --locked
+   ```
+
+4. Build, from any folder of the repository:
+
+   ```
+   cargo xtask preview
+   ```
+
+   The installer is `target/release/bundle/nsis/aLogs_<version>_preview-RC9000_x64-setup.exe`. It is unsigned and
+   needs no key.
+
+`cargo xtask` alone lists every command, and `cargo xtask preview --dry-run` says what a build would do and what is
+missing. A build writes the About page's patch notes, builds the OCR helper, checks the shipped boss data against
+the installed game (without the game, only what needs no game), builds the meter and Sanctum Helper, lays out what
+the installer carries, then builds the app and its installer.
+
+Betas and releases are built with `cargo xtask build-rc` and `cargo xtask build-release`, signed for the
+self-updater with a key that stays on the maintainer's PCs, and published by the maintainer: see
+[app/README.md](app/README.md). A second PC that builds them needs the same three things: Sanctum Helper's
+checkout, the Tauri CLI line above, and that key.
+
+## For developers
+
+- **Where things are:** the app, the meter and Sanctum Helper are one Cargo workspace in [`crates/`](crates); the
+  build and developer commands are [`crates/xtask`](crates/xtask); the patch notes, the list of published betas and
+  the OCR helper are in [`app/`](app).
+- **Tests:** `cargo test --workspace` is what GitHub runs on every pull request. Some tests compare with the old
+  app and skip themselves without its checkouts:
+
+  ```
+  git clone https://github.com/AniiLogs/aLogs reference/aLogs && git -C reference/aLogs checkout e340b39
+  git clone https://github.com/AniiLogs/SanctumHelper reference/SanctumHelper && git -C reference/SanctumHelper checkout 8cd1c6a
+  ```
+
+- **How we work:** [docs/working-together.md](docs/working-together.md): claim an issue, a branch of your own, a
+  pull request that merges itself once the tests pass. AI agents start at [AGENTS.md](AGENTS.md).
+- **The plug-ins** and what each owns: [docs/plugins.md](docs/plugins.md). How the game's picture is shared between
+  them: [docs/shared-capture.md](docs/shared-capture.md).
+- **Fixing what players report:** [docs/log-reports.md](docs/log-reports.md). Players' logs are private: they never
+  go into the repository, an issue or a pull request.
 
 ## The Rust rewrite
 
-A Rust port of aLogs 0.1.37 B16 and the Sanctum Helper it bundles lives in [`crates/`](crates), with the workspace's
-`Cargo.toml` and `Cargo.lock` at the top of the repository. Betas are built from it since 17 Nov 2026 (see
-[Building](#building)), and the B16 app it was ported from (the Python meter in `bossbar/`, the app in
-`app/src-tauri/` and `app/ui/`) left the repository the same day: it lives on in the history and in the reference
-checkout below. The plan, the reference refs and how parity is checked are in [docs/rewrite-plan.md](docs/rewrite-plan.md).
-
-```
-git clone https://github.com/AniiLogs/aLogs reference/aLogs && git -C reference/aLogs checkout e340b39
-git clone https://github.com/AniiLogs/SanctumHelper reference/SanctumHelper && git -C reference/SanctumHelper checkout 8cd1c6a
-cargo test --workspace                    # what GitHub runs; without reference/ the parity tests skip themselves
-```
-
-The tests' reference answers (`crates/*/tests/data`) were written by the B16 Python itself; the scripts that did it
-left the repository on 7 Dec 2026 (see [docs/rewrite-plan.md](docs/rewrite-plan.md), Checking parity).
-
-## Fixing reported problems
-
-Players send their logs from the app (DPS Meter › Captures & logs › Send logs). Developers read them with
-`cargo xtask log-reports` and fix the cause in a pull request: see [docs/log-reports.md](docs/log-reports.md),
-including the rules that report contents never go into the repository, issues or PRs, and that every report you work
-on gets a note.
+aLogs was a Python meter inside a Tauri app until 0.1.37 B16. Since 17 Nov 2026 every beta and release is built
+from the Rust workspace in `crates/`, and the old app is only in the history. The plan the rewrite followed, and how
+the Rust code is checked against the old app, is in [docs/rewrite-plan.md](docs/rewrite-plan.md).
 
 ## License
 
