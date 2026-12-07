@@ -1,3 +1,7 @@
+// FALLBACK ONLY since Dec 2026: publishing is `cargo xtask share` and `cargo xtask release` (crates/xtask), which
+// `npm run share`, `beta` and `release` run. This script stays for `npm run share:node`, `beta:node` and `release:node`
+// (and build:rc:node) until a beta and a release have gone out with the Rust commands; then it is deleted.
+//
 // Where the build and publish scripts find the Rust workspace (crates/, Cargo.toml at the top of the repository) that
 // betas and releases are built from since 17 Nov 2026. The scripts and their bookkeeping (CHANGELOG.md, betas.json)
 // stay in app/; the program, its config and its build output are the workspace's. Every path here is absolute, so a

@@ -1,3 +1,7 @@
+// FALLBACK ONLY since Dec 2026: publishing is `cargo xtask share` and `cargo xtask release` (crates/xtask), which
+// `npm run share`, `beta` and `release` run. This script stays for `npm run share:node`, `beta:node` and `release:node`
+// (and build:rc:node) until a beta and a release have gone out with the Rust commands; then it is deleted.
+//
 // Which RC number a build gets. Two PCs build and publish betas, and the app's updater installs a build of the same
 // version only when its RC is higher than the installed one's (crates/alogs-app/src/update.rs), so the number can't
 // come from one PC's counter alone: a build is one past the highest of

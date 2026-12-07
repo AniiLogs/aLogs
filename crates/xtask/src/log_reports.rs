@@ -59,14 +59,7 @@ fn when(seconds: Option<&Value>) -> String {
     let Some(t) = seconds.and_then(Value::as_f64) else { return "Invalid Date UTC".into() };
     let minutes = ((t * 1000.0).trunc() / 60000.0).floor() as i64;
     let (days, of_day) = (minutes.div_euclid(1440), minutes.rem_euclid(1440));
-    // days since 1970-01-01 to a calendar date (Howard Hinnant's civil_from_days)
-    let z = days + 719_468;
-    let (era, doe) = (z.div_euclid(146_097), z.rem_euclid(146_097));
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let (day, month) = (doy - (153 * mp + 2) / 5 + 1, if mp < 10 { mp + 3 } else { mp - 9 });
-    let year = yoe + era * 400 + i64::from(month <= 2);
+    let (year, month, day) = js::date(days);
     format!("{year:04}-{month:02}-{day:02} {:02}:{:02} UTC", of_day / 60, of_day % 60)
 }
 

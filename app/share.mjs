@@ -1,3 +1,7 @@
+// FALLBACK ONLY since Dec 2026: publishing is `cargo xtask share` and `cargo xtask release` (crates/xtask), which
+// `npm run share`, `beta` and `release` run. This script stays for `npm run share:node`, `beta:node` and `release:node`
+// (and build:rc:node) until a beta and a release have gone out with the Rust commands; then it is deleted.
+//
 // Publishes the newest test build (the workspace's target/release/bundle/nsis/aLogs_<version>_RC<n>_x64-setup.exe,
 // see paths.mjs) to GitHub.
 // Tester links and the public beta (B1, B2 ...) are pre-releases, never "latest": they reach only players with "Get

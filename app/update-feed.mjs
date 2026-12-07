@@ -1,3 +1,7 @@
+// FALLBACK ONLY since Dec 2026: publishing is `cargo xtask share` and `cargo xtask release` (crates/xtask), which
+// `npm run share`, `beta` and `release` run. This script stays for `npm run share:node`, `beta:node` and `release:node`
+// (and build:rc:node) until a beta and a release have gone out with the Rust commands; then it is deleted.
+//
 // The update feeds the app reads (crates/alogs-app/src/update.rs): Tauri updater JSON with this build's version as
 // "<version>+rc.<n>", its signature (the .sig tauri-build.mjs makes next to the installer) and the download URL.
 //   releases: latest.json on the release itself (reached through releases/latest/download/latest.json)

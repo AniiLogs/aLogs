@@ -1,0 +1,163 @@
+{
+ "beta, the first of its version": {
+  "requests": [
+   "GET /feed/beta.json (no login)",
+   "GET /api/repos/AniiLogs/aniilogs.github.io/releases?per_page=100",
+   "DELETE /api/repos/AniiLogs/aniilogs.github.io/releases/107",
+   "DELETE /api/repos/AniiLogs/aniilogs.github.io/git/refs/tags/companion-v1.0.0-beta.1",
+   "POST /api/repos/AniiLogs/aniilogs.github.io/releases {\"tag_name\":\"companion-v1.0.0-beta\",\"name\":\"aLogs 1.0.0 B2\",\"body\":\"Public beta of 1.0.0, updated as it goes (this one: 1.0.0 B2, <today>). For players with \\\"Get beta updates\\\" on; the site's Download button stays on the released version.\\n\\n**New in Beta 2** (since Beta 1):\\n\\n- two, reworded\\n- three\\n\\n**Everything in 1.0.0 so far** (since the last release):\\n\\nAn intro over two lines.\\n\\n### New\\n- **One:** first wrapped line\\n- two, reworded\\n\\n### Fixed\\n- three\\n\\nThe app isn't code-signed yet, so Windows may say it protected your PC: choose **More info**, then **Run anyway**.\",\"prerelease\":true,\"make_latest\":\"false\"}",
+   "POST /uploads/repos/AniiLogs/aniilogs.github.io/releases/109/assets?name=AniiLogs-Companion-1.0.0-beta-Setup.exe <4000 bytes>",
+   "GET /api/repos/AniiLogs/aniilogs.github.io/releases/tags/update-feed",
+   "DELETE /api/repos/AniiLogs/aniilogs.github.io/releases/assets/105",
+   "POST /uploads/repos/AniiLogs/aniilogs.github.io/releases/106/assets?name=beta.json {\"version\":\"1.0.0+rc.7\",\"beta\":2,\"notes\":\"Public beta of 1.0.0, updated as it goes (this one: 1.0.0 B2, <today>). For players with \\\"Get beta updates\\\" on; the site's Download button stays on the released version.\\n\\n**New in Beta 2** (since Beta 1):\\n\\n- two, reworded\\n- three\\n\\n**Everything in 1.0.0 so far** (since the last release):\\n\\nAn intro over two lines.\\n\\n### New\\n- **One:** first wrapped line\\n- two, reworded\\n\\n### Fixed\\n- three\\n\\nThe app isn't code-signed yet, so Windows may say it protected your PC: choose **More info**, then **Run anyway**.\",\"pub_date\":\"<when>\",\"platforms\":{\"windows-x86_64\":{\"signature\":\"bWFkZS11cCBzaWduYXR1cmU=\",\"url\":\"<github>/download/110/AniiLogs-Companion-1.0.0-beta-Setup.exe\"}}}",
+   "GET /api/repos/AniiLogs/aniilogs.github.io/releases/latest"
+  ],
+  "printed": "aLogs 1.0.0 B2: <checkout>\\target\\release\\bundle\\nsis\\aLogs_1.0.0_RC7_x64-setup.exe (0.0 MB) as AniiLogs-Companion-1.0.0-beta-Setup.exe, tag companion-v1.0.0-beta\nremoving companion-v1.0.0-beta.1 (a numbered beta from before)\nbeta feed: 1.0.0+rc.7 (B2)\nbetas.json: 1.0.0 B2 (RC7) published (commit it)\npublished https://github.test/releases/tag/companion-v1.0.0-beta\ndownload  <github>/download/110/AniiLogs-Companion-1.0.0-beta-Setup.exe (4000 bytes)\nlatest release: companion-v0.9.0\n",
+  "error": "",
+  "ok": true,
+  "betas.json": "{\n  \"_\": \"a note\",\n  \"0.9.0\": 3,\n  \"rc\": {\n    \"0.9.0\": 5,\n    \"1.0.0\": 7\n  },\n  \"1.0.0\": 2\n}\n"
+ },
+ "beta, into the one already there": {
+  "requests": [
+   "GET /feed/beta.json (no login)",
+   "GET /api/repos/AniiLogs/aniilogs.github.io/releases?per_page=100",
+   "DELETE /api/repos/AniiLogs/aniilogs.github.io/releases/107",
+   "DELETE /api/repos/AniiLogs/aniilogs.github.io/git/refs/tags/companion-v1.0.0-beta.1",
+   "PATCH /api/repos/AniiLogs/aniilogs.github.io/releases/110 {\"name\":\"aLogs 1.0.0 B2\",\"body\":\"Public beta of 1.0.0, updated as it goes (this one: 1.0.0 B2, <today>). For players with \\\"Get beta updates\\\" on; the site's Download button stays on the released version.\\n\\n**New in Beta 2** (since Beta 1):\\n\\n- two, reworded\\n- three\\n\\n**Everything in 1.0.0 so far** (since the last release):\\n\\nAn intro over two lines.\\n\\n### New\\n- **One:** first wrapped line\\n- two, reworded\\n\\n### Fixed\\n- three\\n\\nThe app isn't code-signed yet, so Windows may say it protected your PC: choose **More info**, then **Run anyway**.\",\"prerelease\":true,\"make_latest\":\"false\"}",
+   "DELETE /api/repos/AniiLogs/aniilogs.github.io/releases/assets/109",
+   "POST /uploads/repos/AniiLogs/aniilogs.github.io/releases/110/assets?name=AniiLogs-Companion-1.0.0-beta-Setup.exe <4000 bytes>",
+   "GET /api/repos/AniiLogs/aniilogs.github.io/releases/tags/update-feed",
+   "DELETE /api/repos/AniiLogs/aniilogs.github.io/releases/assets/111",
+   "POST /uploads/repos/AniiLogs/aniilogs.github.io/releases/106/assets?name=beta.json {\"version\":\"1.0.0+rc.7\",\"beta\":2,\"notes\":\"Public beta of 1.0.0, updated as it goes (this one: 1.0.0 B2, <today>). For players with \\\"Get beta updates\\\" on; the site's Download button stays on the released version.\\n\\n**New in Beta 2** (since Beta 1):\\n\\n- two, reworded\\n- three\\n\\n**Everything in 1.0.0 so far** (since the last release):\\n\\nAn intro over two lines.\\n\\n### New\\n- **One:** first wrapped line\\n- two, reworded\\n\\n### Fixed\\n- three\\n\\nThe app isn't code-signed yet, so Windows may say it protected your PC: choose **More info**, then **Run anyway**.\",\"pub_date\":\"<when>\",\"platforms\":{\"windows-x86_64\":{\"signature\":\"bWFkZS11cCBzaWduYXR1cmU=\",\"url\":\"<github>/download/112/AniiLogs-Companion-1.0.0-beta-Setup.exe\"}}}",
+   "GET /api/repos/AniiLogs/aniilogs.github.io/releases/latest"
+  ],
+  "printed": "aLogs 1.0.0 B2 (updated in place): <checkout>\\target\\release\\bundle\\nsis\\aLogs_1.0.0_RC7_x64-setup.exe (0.0 MB) as AniiLogs-Companion-1.0.0-beta-Setup.exe, tag companion-v1.0.0-beta\nremoving companion-v1.0.0-beta.1 (a numbered beta from before)\nbeta feed: 1.0.0+rc.7 (B2)\nbetas.json: 1.0.0 B2 (RC7) published (commit it)\npublished https://github.test/releases/tag/companion-v1.0.0-beta\ndownload  <github>/download/112/AniiLogs-Companion-1.0.0-beta-Setup.exe (4000 bytes)\nlatest release: companion-v0.9.0\n",
+  "error": "",
+  "ok": true,
+  "betas.json": "{\n  \"_\": \"a note\",\n  \"0.9.0\": 3,\n  \"rc\": {\n    \"0.9.0\": 5,\n    \"1.0.0\": 7\n  },\n  \"1.0.0\": 2\n}\n"
+ },
+ "beta, dry run": {
+  "requests": [
+   "GET /feed/beta.json (no login)",
+   "GET /api/repos/AniiLogs/aniilogs.github.io/releases?per_page=100"
+  ],
+  "printed": "[dry run] aLogs 1.0.0 B2 (updated in place): <checkout>\\target\\release\\bundle\\nsis\\aLogs_1.0.0_RC7_x64-setup.exe (0.0 MB) as AniiLogs-Companion-1.0.0-beta-Setup.exe, tag companion-v1.0.0-beta\n--- notes ---\nPublic beta of 1.0.0, updated as it goes (this one: 1.0.0 B2, <today>). For players with \"Get beta updates\" on; the site's Download button stays on the released version.\n\n**New in Beta 2** (since Beta 1):\n\n- two, reworded\n- three\n\n**Everything in 1.0.0 so far** (since the last release):\n\nAn intro over two lines.\n\n### New\n- **One:** first wrapped line\n- two, reworded\n\n### Fixed\n- three\n\nThe app isn't code-signed yet, so Windows may say it protected your PC: choose **More info**, then **Run anyway**.\n---\nremoving companion-v1.0.0-beta.1 (a numbered beta from before)\n",
+  "error": "",
+  "ok": true,
+  "betas.json": "{\n  \"_\": \"a note\",\n  \"0.9.0\": 3,\n  \"rc\": {\n    \"0.9.0\": 5,\n    \"1.0.0\": 6\n  },\n  \"1.0.0\": 1\n}\n"
+ },
+ "beta, the feed already has this build": {
+  "requests": [
+   "GET /feed/beta.json (no login)"
+  ],
+  "printed": "",
+  "error": "The beta feed already announces 1.0.0+rc.7 and this build is RC7 (aLogs_1.0.0_RC7_x64-setup.exe): no app would take it. Nothing published. Build again (npm run build:rc): it takes the next number.",
+  "ok": false,
+  "betas.json": "{\n  \"_\": \"a note\",\n  \"0.9.0\": 3,\n  \"rc\": {\n    \"0.9.0\": 5,\n    \"1.0.0\": 6\n  },\n  \"1.0.0\": 1\n}\n"
+ },
+ "beta, the feed can't be read": {
+  "requests": [
+   "GET /feed/beta.json (no login)"
+  ],
+  "printed": "",
+  "error": "Can't read the beta feed (HTTP 503): nothing published. Try again when GitHub answers.",
+  "ok": false,
+  "betas.json": "{\n  \"_\": \"a note\",\n  \"0.9.0\": 3,\n  \"rc\": {\n    \"0.9.0\": 5,\n    \"1.0.0\": 6\n  },\n  \"1.0.0\": 1\n}\n"
+ },
+ "beta, notes only": {
+  "requests": [
+   "GET /api/repos/AniiLogs/aniilogs.github.io/releases?per_page=100",
+   "PATCH /api/repos/AniiLogs/aniilogs.github.io/releases/110 {\"body\":\"Public beta of 1.0.0, updated as it goes (this one: 1.0.0 B1, 2026-12-01). For players with \\\"Get beta updates\\\" on; the site's Download button stays on the released version.\\n\\n**New in Beta 2** (since Beta 1):\\n\\n- two, reworded\\n- three\\n\\n**Everything in 1.0.0 so far** (since the last release):\\n\\nAn intro over two lines.\\n\\n### New\\n- **One:** first wrapped line\\n- two, reworded\\n\\n### Fixed\\n- three\\n\\nThe app isn't code-signed yet, so Windows may say it protected your PC: choose **More info**, then **Run anyway**.\"}",
+   "GET /api/repos/AniiLogs/aniilogs.github.io/releases/tags/update-feed",
+   "GET /download/111/beta.json (no login)",
+   "DELETE /api/repos/AniiLogs/aniilogs.github.io/releases/assets/111",
+   "POST /uploads/repos/AniiLogs/aniilogs.github.io/releases/106/assets?name=beta.json {\"version\":\"1.0.0+rc.6\",\"beta\":1,\"notes\":\"Public beta of 1.0.0, updated as it goes (this one: 1.0.0 B1, 2026-12-01). For players with \\\"Get beta updates\\\" on; the site's Download button stays on the released version.\\n\\n**New in Beta 2** (since Beta 1):\\n\\n- two, reworded\\n- three\\n\\n**Everything in 1.0.0 so far** (since the last release):\\n\\nAn intro over two lines.\\n\\n### New\\n- **One:** first wrapped line\\n- two, reworded\\n\\n### Fixed\\n- three\\n\\nThe app isn't code-signed yet, so Windows may say it protected your PC: choose **More info**, then **Run anyway**.\",\"pub_date\":\"<when>\",\"platforms\":{\"windows-x86_64\":{\"signature\":\"c2ln\",\"url\":\"https://github.test/b1.exe\"}}}"
+  ],
+  "printed": "beta feed: notes replaced\naLogs 1.0.0 B2: notes replaced from CHANGELOG.md (506 characters)\n",
+  "error": "",
+  "ok": true,
+  "betas.json": "{\n  \"_\": \"a note\",\n  \"0.9.0\": 3,\n  \"rc\": {\n    \"0.9.0\": 5,\n    \"1.0.0\": 6\n  },\n  \"1.0.0\": 1\n}\n"
+ },
+ "tester link": {
+  "requests": [
+   "GET /feed/beta.json (no login)",
+   "GET /api/repos/AniiLogs/aniilogs.github.io/releases?per_page=100",
+   "DELETE /api/repos/AniiLogs/aniilogs.github.io/releases/103",
+   "DELETE /api/repos/AniiLogs/aniilogs.github.io/git/refs/tags/test-build",
+   "DELETE /api/repos/AniiLogs/aniilogs.github.io/releases/104",
+   "DELETE /api/repos/AniiLogs/aniilogs.github.io/git/refs/tags/test-0.9.0-rc3",
+   "POST /api/repos/AniiLogs/aniilogs.github.io/releases {\"tag_name\":\"test-build\",\"name\":\"aLogs test build (1.0.0 B2)\",\"body\":\"Test build for testers, replaced by each new one (this link always gives the newest). Not a release: 1.0.0 B2, <today>.\\n\\nThe app isn't code-signed yet, so Windows may say it protected your PC: choose **More info**, then **Run anyway**.\",\"prerelease\":true,\"make_latest\":\"false\"}",
+   "POST /uploads/repos/AniiLogs/aniilogs.github.io/releases/112/assets?name=aLogs-Test-Setup.exe <4000 bytes>",
+   "GET /api/repos/AniiLogs/aniilogs.github.io/releases/tags/update-feed",
+   "DELETE /api/repos/AniiLogs/aniilogs.github.io/releases/assets/111",
+   "POST /uploads/repos/AniiLogs/aniilogs.github.io/releases/106/assets?name=beta.json {\"version\":\"1.0.0+rc.7\",\"beta\":2,\"notes\":\"Test build for testers, replaced by each new one (this link always gives the newest). Not a release: 1.0.0 B2, <today>.\\n\\nThe app isn't code-signed yet, so Windows may say it protected your PC: choose **More info**, then **Run anyway**.\",\"pub_date\":\"<when>\",\"platforms\":{\"windows-x86_64\":{\"signature\":\"bWFkZS11cCBzaWduYXR1cmU=\",\"url\":\"<github>/download/113/aLogs-Test-Setup.exe\"}}}",
+   "GET /api/repos/AniiLogs/aniilogs.github.io/releases/latest"
+  ],
+  "printed": "aLogs test build (1.0.0 B2): <checkout>\\target\\release\\bundle\\nsis\\aLogs_1.0.0_RC7_x64-setup.exe (0.0 MB) as aLogs-Test-Setup.exe, tag test-build\nremoving test-build (aLogs test build (1.0.0 B1))\nremoving test-0.9.0-rc3 (an older tester upload)\nbeta feed: 1.0.0+rc.7 (B2)\npublished https://github.test/releases/tag/test-build\ndownload  <github>/download/113/aLogs-Test-Setup.exe (4000 bytes)\nlatest release: companion-v0.9.0\n",
+  "error": "",
+  "ok": true,
+  "betas.json": "{\n  \"_\": \"a note\",\n  \"0.9.0\": 3,\n  \"rc\": {\n    \"0.9.0\": 5,\n    \"1.0.0\": 6\n  },\n  \"1.0.0\": 1\n}\n"
+ },
+ "tester link, no feed release yet": {
+  "requests": [
+   "GET /feed/beta.json (no login)",
+   "GET /api/repos/AniiLogs/aniilogs.github.io/releases?per_page=100",
+   "POST /api/repos/AniiLogs/aniilogs.github.io/releases {\"tag_name\":\"test-build\",\"name\":\"aLogs test build (1.0.0 B2)\",\"body\":\"Test build for testers, replaced by each new one (this link always gives the newest). Not a release: 1.0.0 B2, <today>.\\n\\nThe app isn't code-signed yet, so Windows may say it protected your PC: choose **More info**, then **Run anyway**.\",\"prerelease\":true,\"make_latest\":\"false\"}",
+   "POST /uploads/repos/AniiLogs/aniilogs.github.io/releases/102/assets?name=aLogs-Test-Setup.exe <4000 bytes>",
+   "GET /api/repos/AniiLogs/aniilogs.github.io/releases/tags/update-feed",
+   "POST /api/repos/AniiLogs/aniilogs.github.io/releases {\"tag_name\":\"update-feed\",\"target_commitish\":\"main\",\"name\":\"aLogs update feed\",\"prerelease\":true,\"make_latest\":\"false\",\"body\":\"Used by the aLogs app to find beta updates (General › Get beta updates). Nothing to download here.\"}",
+   "POST /uploads/repos/AniiLogs/aniilogs.github.io/releases/104/assets?name=beta.json {\"version\":\"1.0.0+rc.7\",\"beta\":2,\"notes\":\"Test build for testers, replaced by each new one (this link always gives the newest). Not a release: 1.0.0 B2, <today>.\\n\\nThe app isn't code-signed yet, so Windows may say it protected your PC: choose **More info**, then **Run anyway**.\",\"pub_date\":\"<when>\",\"platforms\":{\"windows-x86_64\":{\"signature\":\"bWFkZS11cCBzaWduYXR1cmU=\",\"url\":\"<github>/download/103/aLogs-Test-Setup.exe\"}}}",
+   "GET /api/repos/AniiLogs/aniilogs.github.io/releases/latest"
+  ],
+  "printed": "aLogs test build (1.0.0 B2): <checkout>\\target\\release\\bundle\\nsis\\aLogs_1.0.0_RC7_x64-setup.exe (0.0 MB) as aLogs-Test-Setup.exe, tag test-build\nbeta feed: 1.0.0+rc.7 (B2)\npublished https://github.test/releases/tag/test-build\ndownload  <github>/download/103/aLogs-Test-Setup.exe (4000 bytes)\nlatest release: companion-v0.9.0\n",
+  "error": "",
+  "ok": true,
+  "betas.json": "{\n  \"_\": \"a note\",\n  \"0.9.0\": 3,\n  \"rc\": {\n    \"0.9.0\": 5,\n    \"1.0.0\": 6\n  },\n  \"1.0.0\": 1\n}\n"
+ },
+ "tester link, dry run": {
+  "requests": [
+   "GET /feed/beta.json (no login)",
+   "GET /api/repos/AniiLogs/aniilogs.github.io/releases?per_page=100"
+  ],
+  "printed": "[dry run] aLogs test build (1.0.0 B2): <checkout>\\target\\release\\bundle\\nsis\\aLogs_1.0.0_RC7_x64-setup.exe (0.0 MB) as aLogs-Test-Setup.exe, tag test-build\n--- notes ---\nTest build for testers, replaced by each new one (this link always gives the newest). Not a release: 1.0.0 B2, <today>.\n\nThe app isn't code-signed yet, so Windows may say it protected your PC: choose **More info**, then **Run anyway**.\n---\nremoving test-build (aLogs test build (1.0.0 B1))\nremoving test-0.9.0-rc3 (an older tester upload)\n",
+  "error": "",
+  "ok": true,
+  "betas.json": "{\n  \"_\": \"a note\",\n  \"0.9.0\": 3,\n  \"rc\": {\n    \"0.9.0\": 5,\n    \"1.0.0\": 6\n  },\n  \"1.0.0\": 1\n}\n"
+ },
+ "release": {
+  "requests": [
+   "POST /api/repos/AniiLogs/aniilogs.github.io/releases {\"tag_name\":\"companion-v1.0.0\",\"target_commitish\":\"main\",\"name\":\"aLogs 1.0.0\",\"body\":\"An intro over two lines.\\n\\n### New\\n- **One:** first wrapped line\\n- two, reworded\\n\\n### Fixed\\n- three\\n\\n## Install\\nDownload **AniiLogs-Companion-Setup.exe** below and run it. It updates an existing install and keeps your settings.\\n\\nThe app isn't code-signed yet, so Windows may say it protected your PC: choose **More info**, then **Run anyway**.\",\"draft\":false,\"prerelease\":false,\"make_latest\":\"true\"}",
+   "POST /uploads/repos/AniiLogs/aniilogs.github.io/releases/112/assets?name=AniiLogs-Companion-Setup.exe <4000 bytes>",
+   "POST /uploads/repos/AniiLogs/aniilogs.github.io/releases/112/assets?name=latest.json {\"version\":\"1.0.0+rc.7\",\"notes\":\"An intro over two lines.\\n\\n### New\\n- **One:** first wrapped line\\n- two, reworded\\n\\n### Fixed\\n- three\",\"pub_date\":\"<when>\",\"platforms\":{\"windows-x86_64\":{\"signature\":\"bWFkZS11cCBzaWduYXR1cmU=\",\"url\":\"<github>/download/113/AniiLogs-Companion-Setup.exe\"}}}",
+   "GET /api/repos/AniiLogs/aniilogs.github.io/releases/tags/update-feed",
+   "DELETE /api/repos/AniiLogs/aniilogs.github.io/releases/assets/111",
+   "POST /uploads/repos/AniiLogs/aniilogs.github.io/releases/106/assets?name=beta.json {\"version\":\"1.0.0+rc.7\",\"notes\":\"An intro over two lines.\\n\\n### New\\n- **One:** first wrapped line\\n- two, reworded\\n\\n### Fixed\\n- three\",\"pub_date\":\"<when>\",\"platforms\":{\"windows-x86_64\":{\"signature\":\"bWFkZS11cCBzaWduYXR1cmU=\",\"url\":\"<github>/download/113/AniiLogs-Companion-Setup.exe\"}}}",
+   "GET /api/repos/AniiLogs/aniilogs.github.io/releases?per_page=100",
+   "DELETE /api/repos/AniiLogs/aniilogs.github.io/releases/107",
+   "DELETE /api/repos/AniiLogs/aniilogs.github.io/git/refs/tags/companion-v1.0.0-beta.1",
+   "DELETE /api/repos/AniiLogs/aniilogs.github.io/releases/110",
+   "DELETE /api/repos/AniiLogs/aniilogs.github.io/git/refs/tags/companion-v1.0.0-beta"
+  ],
+  "printed": "--- companion-v1.0.0 ---\nAn intro over two lines.\n\n### New\n- **One:** first wrapped line\n- two, reworded\n\n### Fixed\n- three\n\n## Install\nDownload **AniiLogs-Companion-Setup.exe** below and run it. It updates an existing install and keeps your settings.\n\nThe app isn't code-signed yet, so Windows may say it protected your PC: choose **More info**, then **Run anyway**.\n---\nasset: <checkout>\\target\\release\\bundle\\nsis\\aLogs_1.0.0_RC7_x64-setup.exe (0.0 MB) as AniiLogs-Companion-Setup.exe\npublished https://github.test/releases/tag/companion-v1.0.0 with AniiLogs-Companion-Setup.exe (4000 bytes)\nupdate feeds: 1.0.0+rc.7\nremoved companion-v1.0.0-beta.1: the release replaces it\nremoved companion-v1.0.0-beta: the release replaces it\n",
+  "error": "",
+  "ok": true,
+  "betas.json": "{\n  \"_\": \"a note\",\n  \"0.9.0\": 3,\n  \"rc\": {\n    \"0.9.0\": 5,\n    \"1.0.0\": 6\n  },\n  \"1.0.0\": 1\n}\n"
+ },
+ "release, dry run": {
+  "requests": [],
+  "printed": "--- companion-v1.0.0 ---\nAn intro over two lines.\n\n### New\n- **One:** first wrapped line\n- two, reworded\n\n### Fixed\n- three\n\n## Install\nDownload **AniiLogs-Companion-Setup.exe** below and run it. It updates an existing install and keeps your settings.\n\nThe app isn't code-signed yet, so Windows may say it protected your PC: choose **More info**, then **Run anyway**.\n---\nasset: <checkout>\\target\\release\\bundle\\nsis\\aLogs_1.0.0_RC7_x64-setup.exe (0.0 MB) as AniiLogs-Companion-Setup.exe\n",
+  "error": "",
+  "ok": true,
+  "betas.json": "{\n  \"_\": \"a note\",\n  \"0.9.0\": 3,\n  \"rc\": {\n    \"0.9.0\": 5,\n    \"1.0.0\": 6\n  },\n  \"1.0.0\": 1\n}\n"
+ },
+ "release, notes only": {
+  "requests": [
+   "GET /api/repos/AniiLogs/aniilogs.github.io/releases/tags/companion-v1.0.0",
+   "PATCH /api/repos/AniiLogs/aniilogs.github.io/releases/112 {\"body\":\"An intro over two lines.\\n\\n### New\\n- **One:** first wrapped line\\n- two, reworded\\n\\n### Fixed\\n- three\\n\\n## Install\\nDownload **AniiLogs-Companion-Setup.exe** below and run it. It updates an existing install and keeps your settings.\\n\\nThe app isn't code-signed yet, so Windows may say it protected your PC: choose **More info**, then **Run anyway**.\"}"
+  ],
+  "printed": "--- companion-v1.0.0 ---\nAn intro over two lines.\n\n### New\n- **One:** first wrapped line\n- two, reworded\n\n### Fixed\n- three\n\n## Install\nDownload **AniiLogs-Companion-Setup.exe** below and run it. It updates an existing install and keeps your settings.\n\nThe app isn't code-signed yet, so Windows may say it protected your PC: choose **More info**, then **Run anyway**.\n---\nnotes updated: https://github.test/releases/tag/companion-v1.0.0\n",
+  "error": "",
+  "ok": true,
+  "betas.json": "{\n  \"_\": \"a note\",\n  \"0.9.0\": 3,\n  \"rc\": {\n    \"0.9.0\": 5,\n    \"1.0.0\": 6\n  },\n  \"1.0.0\": 1\n}\n"
+ }
+}

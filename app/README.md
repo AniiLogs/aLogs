@@ -22,13 +22,16 @@ the dashboard, plus all logs and records under `logs\`.
 
 ## Build
 
-Betas and releases are built from the Rust workspace (`../crates`, the app in `../crates/alogs-app`); the scripts
-here drive it (`paths.mjs` says where everything is). The scripts are moving from Node to Rust one at a time
-(`../crates/xtask`; `cargo xtask` lists what has moved): the `npm run` names stay the same, each calling the Rust
-command once it has been checked against the script it replaces. So far: `npm run notes`, `version:bump`, `resources`
-and `clean:installers`, the step that writes the build into alogs-app.exe's file details, and the build itself with
-its update signature (`cargo xtask build`; the Node script it replaced stays as `npm run build:rc:node` until a build
-with the Rust command has gone through). Publishing (`share`, `beta`, `release`) is still Node.
+Betas and releases are built from the Rust workspace (`../crates`, the app in `../crates/alogs-app`), and the
+commands that build and publish them are Rust too: `../crates/xtask` (`cargo xtask` lists them). The `npm run` names
+below are kept and each calls its Rust command; every one replaced a Node script only after it was checked against
+it (the same files, the same requests to GitHub against a stand-in, the same printed lines).
+
+Until a build, a beta and a release have gone out with the Rust commands, the Node scripts they replaced stay here as
+a way back, under their own names: `npm run build:rc:node`, `share:node`, `beta:node` and `release:node`
+(`tauri-build.mjs`, `sign-update.mjs`, `share.mjs`, `release.mjs`, `update-feed.mjs`, `rc-number.mjs`, `paths.mjs`).
+After that they are deleted. Node itself is still what starts the Tauri CLI, which `npm install` puts in
+`node_modules`.
 
 ```
 npm install

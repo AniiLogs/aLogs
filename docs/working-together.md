@@ -49,7 +49,7 @@ merged change that turns out broken is fixed by another PR before the release, n
 
 ## Who owns what
 
-- **Maintainer:** releases and betas (`app/betas.json`, `share.mjs`, `release.mjs`), the updater signing key, clearing
+- **Maintainer:** releases and betas (`app/betas.json`, `npm run beta`, `share` and `release`), the updater signing key, clearing
   log reports, site roles.
 - **Sanctum Helper's author:** `SanctumHelper/` and the Sanctum Helper plug-in.
 - **Either of you:** bug fixes from log reports ([log-reports.md](log-reports.md)) and site design, once claimed.

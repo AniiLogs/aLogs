@@ -4,6 +4,7 @@
 
 mod build_app;
 mod exe_version;
+mod feed;
 mod installers;
 mod js;
 mod loader_art;
@@ -12,7 +13,9 @@ mod notes;
 mod paths;
 mod preview;
 mod rc;
+mod release;
 mod resources;
+mod share;
 mod sign;
 mod version;
 
@@ -33,6 +36,8 @@ const USAGE: &str = "usage: cargo xtask <command>
   sign-update       sign an update file for a version: <file> <version> [key file]
   verify-update     check an update file's signature as the app's updater will: <file> [public key]
   clean-installers  name the new installer by its RC and remove the others (npm run clean:installers)
+  share             publish the newest test build: --test (tester link) or --beta (the public beta); [--notes-only] [--dry-run]
+  release           publish the newest build as the latest release: [--dry-run] [--notes-only] [--version x.y.z]
   rc-number         print the RC number the next build would get, and from what (changes nothing)
   loader-art        rebuild the loader's CSS and markup from ui/img/alogs-loader.svg
   log-reports       players' log reports: list | get <id> | note <id> \"<text>\" | clear <id> (docs/log-reports.md)
@@ -58,6 +63,8 @@ fn main() -> ExitCode {
         Some("sign-update") => sign::run_sign(&args[1..]).map(|()| 0),
         Some("verify-update") => sign::run_verify(&paths, &args[1..]).map(|()| 0),
         Some("clean-installers") => installers::run(&paths).map(|()| 0),
+        Some("share") => share::run(&paths, &args[1..]).map(|()| 0),
+        Some("release") => release::run(&paths, &args[1..]).map(|()| 0),
         Some("rc-number") => rc::run(&paths).map(|()| 0),
         Some("loader-art") => loader_art::run(&paths).map(|()| 0),
         Some("log-reports") => log_reports::run(&paths, &args[1..]),
