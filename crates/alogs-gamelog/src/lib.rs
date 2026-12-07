@@ -21,12 +21,15 @@ static RX_SPACE_UID: LazyLock<BRegex> = LazyLock::new(|| BRegex::new(r"createVox
 // Python's \S on str: not str.isspace(), which also counts \x1c-\x1f as space
 static RX_ENTER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"createVoxelScene new>>>id:([^\s\x1c-\x1f]+)").unwrap());
 static RX_LEAVE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"clearSpace is_destroy:true id:([^\s\x1c-\x1f]+)").unwrap());
+/// The server the game connects to before loading an area: `-dungeon-N-gate` is instanced content (an Egg Heist
+/// match, Interlink, the Sim); `-line-N-gate` and `-singleworld-N-gate` are the open world.
+static RX_SERVER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"connect to worldx-\S*?-(line|singleworld|dungeon)-\d+-gate").unwrap());
 static RX_TIME: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+)\]").unwrap());
 static RX_WANTED: LazyLock<BRegex> =
-    LazyLock::new(|| BRegex::new(r"callerId=|/prod/|createVoxelScene|clearSpace|bossrush|fb_roguelike").unwrap());
+    LazyLock::new(|| BRegex::new(r"callerId=|/prod/|createVoxelScene|clearSpace|bossrush|fb_roguelike|connect to worldx-").unwrap());
 static RX_WANTED_INFO: LazyLock<BRegex> = LazyLock::new(|| {
-    BRegex::new(r"callerId=|/prod/|createVoxelScene|clearSpace|bossrush|fb_roguelike|\]\[info\]").unwrap()
+    BRegex::new(r"callerId=|/prod/|createVoxelScene|clearSpace|bossrush|fb_roguelike|connect to worldx-|\]\[info\]").unwrap()
 });
 
 fn has(hay: &[u8], needle: &[u8]) -> bool {
@@ -138,6 +141,9 @@ pub enum Event {
     BossRush(Option<String>, Option<f64>),
     /// A Holo-Battle Sim scene.
     HoloSim(Option<String>, Option<f64>),
+    /// The space just entered is served by a dungeon server (instanced content: an Egg Heist match, Interlink, the
+    /// Sim), not the open world. Comes right before its Enter, so the Enter finds it known.
+    Dungeon(String, Option<f64>),
 }
 
 /// The clock the watcher dates lines with: now, and a local wall-clock time to unix seconds (`time.mktime`).
@@ -212,6 +218,8 @@ pub struct LogWatcher {
     /// The unfinished last line of the newest read.
     pub buf: Vec<u8>,
     pub events: Vec<Event>,
+    /// The last server the game connected to was a dungeon one (None: no connect seen yet).
+    pub dungeon: Option<bool>,
     clock: Box<dyn Clock>,
 }
 
@@ -219,7 +227,7 @@ pub const DELAYS: usize = 20;
 
 impl LogWatcher {
     pub fn new(path: PathBuf, clock: Box<dyn Clock>) -> LogWatcher {
-        LogWatcher { path, uid: None, current: None, delays: VecDeque::new(), buf: Vec::new(), events: Vec::new(), clock }
+        LogWatcher { path, uid: None, current: None, delays: VecDeque::new(), buf: Vec::new(), events: Vec::new(), dungeon: None, clock }
     }
 
     /// The events since the last call.
@@ -271,7 +279,14 @@ impl LogWatcher {
 
     pub fn look_back_in(&mut self, tail: &[u8]) {
         let (mut rush, mut sim, mut last) = (HashSet::new(), HashSet::new(), None::<String>);
+        let (mut server, mut last_dungeon) = (None::<bool>, false);
         for raw in tail.split(|&b| b == b'\n') {
+            if has(raw, b"connect to worldx-")
+                && let Some(c) = RX_SERVER.captures(&String::from_utf8_lossy(raw))
+            {
+                server = Some(&c[1] == "dungeon");
+                continue;
+            }
             let m = if has(raw, b"createVoxelScene") {
                 RX_ENTER.captures(&String::from_utf8_lossy(raw)).map(|c| c[1].to_string())
             } else {
@@ -279,14 +294,19 @@ impl LogWatcher {
             };
             if let Some(m) = m {
                 last = Some(m);
+                last_dungeon = server == Some(true);
             } else if has(raw, b"fb_bossrush") && last.is_some() {
                 rush.insert(last.clone().unwrap());
             } else if has(raw, b"fb_roguelike") && last.is_some() {
                 sim.insert(last.clone().unwrap());
             }
         }
+        self.dungeon = server;
         if let Some(last) = last {
             self.current = Some(last.clone());
+            if last_dungeon {
+                self.events.push(Event::Dungeon(last.clone(), None));
+            }
             self.events.push(Event::Enter(last.clone(), None));
             if rush.contains(&last) {
                 self.events.push(Event::BossRush(Some(last.clone()), None));
@@ -299,6 +319,12 @@ impl LogWatcher {
 
     /// One whole line (bytes, without its newline): the UID, a scene entered or left, an Interlink or Sim scene.
     fn line(&mut self, raw: &[u8]) {
+        if has(raw, b"connect to worldx-") {
+            if let Some(c) = RX_SERVER.captures(&String::from_utf8_lossy(raw)) {
+                self.dungeon = Some(&c[1] == "dungeon");
+            }
+            return;
+        }
         if has(raw, b"callerId=") || has(raw, b"/prod/") {
             if let Some(uid) = uid_in(raw)
                 && Some(&uid) != self.uid.as_ref()
@@ -321,6 +347,9 @@ impl LogWatcher {
         let d = self.delay(&line);
         if let Some(c) = RX_ENTER.captures(&line) {
             self.current = Some(c[1].to_string());
+            if self.dungeon == Some(true) {
+                self.events.push(Event::Dungeon(c[1].to_string(), d));
+            }
             self.events.push(Event::Enter(c[1].to_string(), d));
             return;
         }

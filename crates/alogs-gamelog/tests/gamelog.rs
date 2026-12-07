@@ -21,6 +21,7 @@ fn ev(e: &Event) -> J {
         Event::Leave(s, x) => json!(["leave", s, d(x)]),
         Event::BossRush(s, x) => json!(["bossrush", opt(s), d(x)]),
         Event::HoloSim(s, x) => json!(["holosim", opt(s), d(x)]),
+        Event::Dungeon(s, x) => json!(["dungeon", s, d(x)]),
     }
 }
 
@@ -117,4 +118,42 @@ fn poll_follows_a_growing_log() {
     let pos2 = w.poll(pos);
     assert_eq!(pos2, Some(4));
     assert!(w.buf.is_empty());
+}
+
+/// An area loaded after a connect to a dungeon server is instanced content (an Egg Heist match); one loaded after a
+/// connect to the shared world or a world of your own is the open world, whose ids look the same.
+#[test]
+fn areas_on_a_dungeon_server_are_told_from_the_open_world() {
+    let mut w = LogWatcher::new(PathBuf::from("none"), Box::new(FixedClock(0.0)));
+    w.feed(b"client 0x1e0 connect to worldx-us-prod-line-3-gate.example.com 21000]
+createVoxelScene new>>>id:axOpenWorld1
+");
+    assert_eq!(w.take_events(), vec![Event::Enter("axOpenWorld1".into(), None)]);
+    w.feed(b"client 0x1e1 connect to worldx-us-prod-dungeon-3000-gate.example.com 21000]
+createVoxelScene new>>>id:axMatchIsland
+");
+    assert_eq!(w.take_events(), vec![Event::Dungeon("axMatchIsland".into(), None), Event::Enter("axMatchIsland".into(), None)]);
+    // inside the match the next area comes without a new connect: still the dungeon server
+    w.feed(b"createVoxelScene new>>>id:axMatchSanctum
+");
+    assert_eq!(w.take_events(), vec![Event::Dungeon("axMatchSanctum".into(), None), Event::Enter("axMatchSanctum".into(), None)]);
+    w.feed(b"client 0x1e2 connect to worldx-us-prod-singleworld-1002-gate.example.com 21000]
+createVoxelScene new>>>id:axOwnWorld
+");
+    assert_eq!(w.take_events(), vec![Event::Enter("axOwnWorld".into(), None)]);
+    // started in the middle of a match: the look back says so too
+    let mut w = LogWatcher::new(PathBuf::from("none"), Box::new(FixedClock(0.0)));
+    w.look_back_in(b"connect to worldx-us-prod-line-3-gate.x 1]
+createVoxelScene new>>>id:axA
+connect to worldx-us-prod-dungeon-7-gate.x 1]
+createVoxelScene new>>>id:axB
+");
+    assert_eq!(w.take_events(), vec![Event::Dungeon("axB".into(), None), Event::Enter("axB".into(), None)]);
+    let mut w = LogWatcher::new(PathBuf::from("none"), Box::new(FixedClock(0.0)));
+    w.look_back_in(b"connect to worldx-us-prod-dungeon-7-gate.x 1]
+createVoxelScene new>>>id:axB
+connect to worldx-us-prod-line-3-gate.x 1]
+createVoxelScene new>>>id:axA
+");
+    assert_eq!(w.take_events(), vec![Event::Enter("axA".into(), None)]);
 }
