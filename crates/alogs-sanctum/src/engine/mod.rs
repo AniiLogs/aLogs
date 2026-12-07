@@ -92,12 +92,14 @@ struct Corner {
 /// A copy that came a turn late is still used, not copied a second time here.
 const CORNER_FRESH: Duration = Duration::from_millis(2 * heading::PERIOD_MS + 14);
 
-/// A position fix every 100 ms while the map follows the player: 10 a second. Until 7 Dec 2026 they ran back to
-/// back, one per new corner copy: 14 to 17 a second at about 60 ms each on a player's 4K PC, nine tenths of a core.
-pub const FIX_MS: u64 = 100;
+/// A position fix on every second corner copy while the map follows the player: 15 a second, the pace they had
+/// until 7 Dec 2026, when they ran back to back, one per new corner copy (14 to 17 a second at about 60 ms each on a
+/// player's 4K PC). The tracker's filter corrects by a fixed share per fix (vision.rs), so the pace is how soon the
+/// marker settles.
+pub const FIX_MS: u64 = 2 * heading::PERIOD_MS;
 /// A fix may start this long after the last one began; the next corner copy to land then starts it, so it reads a
-/// picture that has just been copied. At 30 copies a second that is every third copy (the second lands 62-70 ms
-/// after the fix began, the third 94-105 ms).
+/// picture that has just been copied. At 30 copies a second that is every second copy (the first lands 31-35 ms
+/// after the fix began, the second 62-70 ms).
 const FIX_ARMED_MS: u64 = FIX_MS - 20;
 /// With no corner copy landing, a fix starts this long after it could have.
 const FIX_WAIT_MS: u64 = 40;
@@ -804,7 +806,7 @@ impl Core {
             } else if !big_ok {
                 self.show_map(None);
             } else {
-                // 10 fixes a second, each on a corner copy as it lands
+                // 15 fixes a second, each on a corner copy as it lands
                 if self.fix_starts() {
                     self.track_minimap(None);
                 }
@@ -855,7 +857,7 @@ impl Core {
         // faster while the on-screen map follows the player, and in a run with the layout still unknown
         let following = s.mini_map_mode != "Off" && (self.current_layout.is_some() || self.on_island);
         let fast = following || self.in_run();
-        // fast: 10 fixes a second, each on a corner copy as it lands (fix_due)
+        // fast: 15 fixes a second, each on a corner copy as it lands (fix_due)
         if now >= *next_minimap && s.track_minimap && self.in_egg_heist() && (!fast || self.fix_starts()) {
             *next_minimap = now + if fast { FIX_ARMED_MS } else { 350 };
             let t = Instant::now();
@@ -1152,25 +1154,25 @@ mod tests {
     }
 
     #[test]
-    fn a_position_fix_starts_ten_times_a_second_on_a_corner_copy_as_it_lands() {
-        // 30 copies a second, a fix of 60 ms (a player's 4K PC): every third copy, the very millisecond it lands
-        let (n, oldest, shortest) = fixes_in_10_s(Some(heading::PERIOD_MS), 60);
-        assert!((100..=102).contains(&n), "{n} fixes in 10 s");
-        assert_eq!((oldest, shortest), (0, 3 * heading::PERIOD_MS));
-        // the loop's sleep ends a little early or late on some PCs (31 to 35 ms a copy): still every third
-        for copy in [31, 32, 34, 35] {
-            let (n, oldest, shortest) = fixes_in_10_s(Some(copy), 60);
-            assert!((95..=108).contains(&n) && oldest == 0 && shortest == 3 * copy, "a copy every {copy} ms: {n} fixes, {oldest} ms old, {shortest} ms apart");
+    fn a_position_fix_starts_fifteen_times_a_second_on_a_corner_copy_as_it_lands() {
+        // 30 copies a second: every second copy, the very millisecond it lands, however long a fix takes under
+        // 66 ms (5 ms in a small window, 20 ms, or the 60 ms it took a player's 4K PC until 7 Dec 2026)
+        for fix in [5, 20, 60] {
+            let (n, oldest, shortest) = fixes_in_10_s(Some(heading::PERIOD_MS), fix);
+            assert!((151..=153).contains(&n), "a fix of {fix} ms: {n} fixes in 10 s");
+            assert_eq!((oldest, shortest), (0, 2 * heading::PERIOD_MS), "a fix of {fix} ms");
         }
-        // a quick fix (a small window, 15 ms) is no reason for more of them: it was one per copy before
-        let (n, _, shortest) = fixes_in_10_s(Some(heading::PERIOD_MS), 15);
-        assert!((100..=102).contains(&n) && shortest >= 99, "{n} fixes, {shortest} ms apart");
-        // a fix that takes longer than 100 ms runs back to back, as before, on the newest copy
+        // the loop's sleep ends a little early or late on some PCs (31 to 35 ms a copy): still every second
+        for copy in [31, 32, 34, 35] {
+            let (n, oldest, shortest) = fixes_in_10_s(Some(copy), 20);
+            assert!((142..=162).contains(&n) && oldest == 0 && shortest == 2 * copy, "a copy every {copy} ms: {n} fixes, {oldest} ms old, {shortest} ms apart");
+        }
+        // a fix that takes longer than two copies runs back to back, as before, on the newest copy
         let (n, oldest, shortest) = fixes_in_10_s(Some(heading::PERIOD_MS), 150);
         assert!((60..=67).contains(&n) && oldest < heading::PERIOD_MS && shortest >= 150, "{n} fixes, {oldest} ms old, {shortest} ms apart");
-        // no corner copies at all (the heading loop stopped): one every 120 ms, never faster than 10 a second
-        let (n, _, shortest) = fixes_in_10_s(None, 60);
-        assert!((82..=84).contains(&n), "{n} fixes without corner copies");
+        // no corner copies at all (the heading loop stopped): one every 86 ms
+        let (n, _, shortest) = fixes_in_10_s(None, 20);
+        assert!((114..=117).contains(&n), "{n} fixes without corner copies");
         assert_eq!(shortest, u64::MAX, "no corner, nothing measured");
         // nothing fixed yet: at once
         assert!(fix_due(Instant::now(), None, None));
@@ -1180,7 +1182,8 @@ mod tests {
     fn a_corner_copy_a_turn_late_is_still_fresh() {
         // one missed copy leaves the last one two periods old
         assert!(CORNER_FRESH >= Duration::from_millis(2 * heading::PERIOD_MS));
-        assert!(CORNER_FRESH < Duration::from_millis(FIX_MS));
+        // and a fix never reads the copy the fix before it read: with no newer one it starts 86 ms after that fix
+        assert!(CORNER_FRESH < Duration::from_millis(FIX_ARMED_MS + FIX_WAIT_MS));
         let sh = Shared::for_test();
         let mut at = Instant::now();
         assert!(sh.take_corner((0, 0, 4, 3), &mut at).is_none(), "no copy yet");

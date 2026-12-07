@@ -16,6 +16,7 @@ serde = { workspace = true }
 serde_json.workspace = true
 regex = "1"
 rustfft = "6"
+realfft = "3"
 png = "0.17"
 unicode-normalization = "0.1"
 tiny-skia = "0.11"

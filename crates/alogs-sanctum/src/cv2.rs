@@ -3,8 +3,10 @@
 //! arithmetic; correlations are computed in double, within 1e-4 of OpenCV's floats.
 
 use crate::cv::{Mat, MatF, round_i};
-use rustfft::FftPlanner;
+use realfft::{ComplexToReal, RealFftPlanner, RealToComplex};
 use rustfft::num_complex::Complex;
+use rustfft::{Fft, FftPlanner};
+use std::sync::{Arc, LazyLock, Mutex};
 
 // ---------------------------------------------------------------------------------------------- morphology
 
@@ -283,13 +285,19 @@ pub fn hanning(w: usize, h: usize) -> MatF {
 
 // ---------------------------------------------------------------------------------------------- FFT helpers
 
-fn fft2(data: &mut [Complex<f64>], w: usize, h: usize, inverse: bool) {
-    let mut p = FftPlanner::new();
-    let fr = if inverse { p.plan_fft_inverse(w) } else { p.plan_fft_forward(w) };
+type C = Complex<f64>;
+
+/// The transforms set up so far, by length: one is set up once and kept (the planners keep what they made).
+static PLANS: LazyLock<Mutex<(FftPlanner<f64>, RealFftPlanner<f64>)>> = LazyLock::new(|| Mutex::new((FftPlanner::new(), RealFftPlanner::new())));
+
+fn fft2(data: &mut [C], w: usize, h: usize, inverse: bool) {
+    let (fr, fc) = {
+        let mut p = PLANS.lock().unwrap_or_else(|e| e.into_inner());
+        if inverse { (p.0.plan_fft_inverse(w), p.0.plan_fft_inverse(h)) } else { (p.0.plan_fft_forward(w), p.0.plan_fft_forward(h)) }
+    };
     for r in data.chunks_exact_mut(w) {
         fr.process(r);
     }
-    let fc = if inverse { p.plan_fft_inverse(h) } else { p.plan_fft_forward(h) };
     let mut col = vec![Complex::new(0.0, 0.0); h];
     for x in 0..w {
         for y in 0..h {
@@ -302,31 +310,100 @@ fn fft2(data: &mut [Complex<f64>], w: usize, h: usize, inverse: bool) {
     }
 }
 
-/// Valid cross-correlations of `tpls` (each tw x th) over `img` (iw x ih), all through one forward transform of
-/// the image: out[k][(y, x)] = sum I[y+i][x+j] * T_k[i][j].
-fn xcorr(img: &[f64], iw: usize, ih: usize, tpls: &[&[f64]], tw: usize, th: usize) -> Vec<Vec<f64>> {
-    let mut fi: Vec<Complex<f64>> = img.iter().map(|&v| Complex::new(v, 0.0)).collect();
-    fft2(&mut fi, iw, ih, false);
-    let (rw, rh) = (iw - tw + 1, ih - th + 1);
-    let n = (iw * ih) as f64;
-    tpls.iter().map(|t| {
-        let mut ft = vec![Complex::new(0.0, 0.0); iw * ih];
-        for y in 0..th {
-            for x in 0..tw {
-                ft[y * iw + x] = Complex::new(t[y * tw + x], 0.0);
+/// The next even length made of 2s, 3s and 5s only, at least n: where a transform is fast. A length with a big prime
+/// in it takes several times as long (358 = 2 x 179 against 360).
+fn fast_len(n: usize) -> usize {
+    let mut k = (n + (n & 1)).max(2);
+    loop {
+        let mut m = k;
+        for f in [2, 3, 5] {
+            while m % f == 0 {
+                m /= f;
             }
         }
-        fft2(&mut ft, iw, ih, false);
-        let mut p: Vec<Complex<f64>> = fi.iter().zip(&ft).map(|(a, b)| a * b.conj()).collect();
-        fft2(&mut p, iw, ih, true);
-        let mut out = vec![0f64; rw * rh];
+        if m == 1 {
+            return k;
+        }
+        k += 2;
+    }
+}
+
+/// Two-dimensional transforms of real pictures on one w x h grid (w even). A smaller picture sits at the top left,
+/// the rest is zeros. Half the spectrum is kept, as the other half of a real picture's mirrors it: w / 2 + 1
+/// columns, stored column after column, so the column transforms run through memory in order.
+struct Grid {
+    w: usize,
+    h: usize,
+    hw: usize,
+    rows: Arc<dyn RealToComplex<f64>>,
+    rows_back: Arc<dyn ComplexToReal<f64>>,
+    cols: Arc<dyn Fft<f64>>,
+    cols_back: Arc<dyn Fft<f64>>,
+}
+
+impl Grid {
+    /// The grid for correlations over an iw x ih picture: the next fast length each way. A valid correlation reads
+    /// nothing past the picture's edge, so the zeros added leave every value of it as it was.
+    fn over(iw: usize, ih: usize) -> Grid {
+        let (w, h) = (fast_len(iw), fast_len(ih));
+        let mut p = PLANS.lock().unwrap_or_else(|e| e.into_inner());
+        let p = &mut *p;
+        Grid { w, h, hw: w / 2 + 1, rows: p.1.plan_fft_forward(w), rows_back: p.1.plan_fft_inverse(w), cols: p.0.plan_fft_forward(h), cols_back: p.0.plan_fft_inverse(h) }
+    }
+
+    /// The spectrum of a vw x vh picture.
+    fn spectrum(&self, v: &[f64], vw: usize, vh: usize) -> Vec<C> {
+        let (hw, h) = (self.hw, self.h);
+        let mut s = vec![Complex::new(0.0, 0.0); hw * h];
+        let mut row = vec![0f64; self.w];
+        let mut line = vec![Complex::new(0.0, 0.0); hw];
+        let mut scratch = self.rows.make_scratch_vec();
+        // a row of zeros transforms to zeros: only the picture's own rows are worked out
+        for y in 0..vh {
+            row[..vw].copy_from_slice(&v[y * vw..(y + 1) * vw]);
+            row[vw..].fill(0.0);
+            let done = self.rows.process_with_scratch(&mut row, &mut line, &mut scratch);
+            debug_assert!(done.is_ok());
+            for (x, c) in line.iter().enumerate() {
+                s[x * h + y] = *c;
+            }
+        }
+        let mut scratch = vec![Complex::new(0.0, 0.0); self.cols.get_inplace_scratch_len()];
+        self.cols.process_with_scratch(&mut s, &mut scratch);
+        s
+    }
+
+    /// The valid cross-correlation of two pictures from their spectra: out[(y, x)] = sum a[y + i][x + j] * b[i][j],
+    /// rw x rh values.
+    fn xcorr(&self, fa: &[C], fb: &[C], rw: usize, rh: usize) -> Vec<f64> {
+        self.back(fa.iter().zip(fb).map(|(a, b)| a * b.conj()).collect(), rw, rh)
+    }
+
+    /// The top left rw x rh values of the picture a spectrum stands for (only those rows are transformed back).
+    fn back(&self, mut s: Vec<C>, rw: usize, rh: usize) -> Vec<f64> {
+        let (hw, h) = (self.hw, self.h);
+        let mut scratch = vec![Complex::new(0.0, 0.0); self.cols_back.get_inplace_scratch_len()];
+        self.cols_back.process_with_scratch(&mut s, &mut scratch);
+        let n = (self.w * h) as f64;
+        let mut o = vec![0f64; rw * rh];
+        let mut row = vec![0f64; self.w];
+        let mut line = vec![Complex::new(0.0, 0.0); hw];
+        let mut scratch = self.rows_back.make_scratch_vec();
         for y in 0..rh {
-            for x in 0..rw {
-                out[y * rw + x] = p[y * iw + x].re / n;
+            for (x, c) in line.iter_mut().enumerate() {
+                *c = s[x * h + y];
+            }
+            // the first and the last value of a real row's half spectrum are real: what rounding left there goes
+            line[0].im = 0.0;
+            line[hw - 1].im = 0.0;
+            let done = self.rows_back.process_with_scratch(&mut line, &mut row, &mut scratch);
+            debug_assert!(done.is_ok());
+            for (v, r) in o[y * rw..(y + 1) * rw].iter_mut().zip(&row) {
+                *v = r / n;
             }
         }
-        out
-    }).collect()
+        o
+    }
 }
 
 /// Sliding window sums of a one-channel plane (summed-area table).
@@ -369,8 +446,9 @@ pub fn match_template(img: &Mat, tpl: &Mat) -> MatF {
     let mut num = vec![0f64; rw * rh];
     let mut wsum2 = vec![0f64; rw * rh];
     let mut wmean2 = vec![0f64; rw * rh];
+    let g = Grid::over(img.w, img.h);
     for ch in 0..img.c {
-        let corr = &xcorr(&ip[ch], img.w, img.h, &[&tp[ch]], tpl.w, tpl.h)[0];
+        let corr = g.xcorr(&g.spectrum(&ip[ch], img.w, img.h), &g.spectrum(&tp[ch], tpl.w, tpl.h), rw, rh);
         let s = window_sums(&ip[ch], img.w, img.h, tpl.w, tpl.h);
         let sq: Vec<f64> = ip[ch].iter().map(|v| v * v).collect();
         let s2 = window_sums(&sq, img.w, img.h, tpl.w, tpl.h);
@@ -391,37 +469,7 @@ pub fn match_template(img: &Mat, tpl: &Mat) -> MatF {
 /// matchTemplate(TM_CCOEFF_NORMED, mask) with a binary mask (Sanctum Helper's MaskedTemplate arithmetic: 8-bit as
 /// 0-1, channels summed). Flat windows give NaN.
 pub fn match_template_masked(img: &Mat, tpl: &Mat, mask: &Mat) -> MatF {
-    let (rw, rh) = (img.w + 1 - tpl.w, img.h + 1 - tpl.h);
-    let m: Vec<f64> = mask.data.iter().map(|&v| if v > 0 { 1.0 } else { 0.0 }).collect();
-    let msum = m.iter().sum::<f64>().max(1e-9);
-    let ip = planes(img, 1.0 / 255.0);
-    let tp = planes(tpl, 1.0 / 255.0);
-    let mut tnorm = 0f64;
-    let tz: Vec<Vec<f64>> = tp.iter().map(|t| {
-        let mean = t.iter().zip(&m).map(|(a, b)| a * b).sum::<f64>() / msum;
-        let z: Vec<f64> = t.iter().zip(&m).map(|(a, b)| (a - mean) * b).collect();
-        tnorm += z.iter().map(|v| v * v).sum::<f64>();
-        z
-    }).collect();
-    let mut num = vec![0f64; rw * rh];
-    let mut sum2 = vec![0f64; rw * rh];
-    let mut sqi = vec![0f64; img.w * img.h];
-    for ch in 0..img.c {
-        let r = xcorr(&ip[ch], img.w, img.h, &[&tz[ch], &m], tpl.w, tpl.h);
-        for i in 0..rw * rh {
-            num[i] += r[0][i];
-            sum2[i] += r[1][i] * r[1][i];
-        }
-        for (s, v) in sqi.iter_mut().zip(&ip[ch]) {
-            *s += v * v;
-        }
-    }
-    let sq = &xcorr(&sqi, img.w, img.h, &[&m], tpl.w, tpl.h)[0];
-    let data = (0..rw * rh).map(|i| {
-        let d = (sq[i] * tnorm - sum2[i] * tnorm / msum).max(0.0).sqrt();
-        if d <= 0.0 { f32::NAN } else { (num[i] / d) as f32 }
-    }).collect();
-    MatF { w: rw, h: rh, c: 1, data }
+    Masked::from_u8(tpl, mask).run_u8(img)
 }
 
 // ---------------------------------------------------------------------------------------------- CLAHE
@@ -881,12 +929,20 @@ impl Masked {
         if iw < self.w || ih < self.h {
             return MatF::new(0, 0, 1);
         }
+        #[cfg(test)]
+        if tests::AS_BEFORE.get() {
+            return tests::masked_run_before(self, ip, iw, ih);
+        }
         let (rw, rh) = (iw + 1 - self.w, ih + 1 - self.h);
+        let g = Grid::over(iw, ih);
+        // the mask's spectrum once, for every plane and for the squares
+        let fm = g.spectrum(&self.m, self.w, self.h);
         let mut num = vec![0f64; rw * rh];
         let mut sum2 = vec![0f64; rw * rh];
         let mut sqi = vec![0f64; iw * ih];
         for (ch, plane) in ip.iter().enumerate() {
-            let r = xcorr(plane, iw, ih, &[&self.tz[ch], &self.m], self.w, self.h);
+            let fi = g.spectrum(plane, iw, ih);
+            let r = [g.xcorr(&fi, &g.spectrum(&self.tz[ch], self.w, self.h), rw, rh), g.xcorr(&fi, &fm, rw, rh)];
             for i in 0..rw * rh {
                 num[i] += r[0][i];
                 sum2[i] += r[1][i] * r[1][i];
@@ -895,7 +951,7 @@ impl Masked {
                 *s += v * v;
             }
         }
-        let sq = &xcorr(&sqi, iw, ih, &[&self.m], self.w, self.h)[0];
+        let sq = g.xcorr(&g.spectrum(&sqi, iw, ih), &fm, rw, rh);
         let data = (0..rw * rh).map(|i| {
             let d = (sq[i] * self.tnorm - sum2[i] * self.tnorm / self.msum).max(0.0).sqrt();
             if d <= 0.0 { f32::NAN } else { (num[i] / d) as f32 }
@@ -920,4 +976,379 @@ pub fn roi_f(m: &MatF, x: usize, y: usize, w: usize, h: usize) -> MatF {
         o.data[r * w..(r + 1) * w].copy_from_slice(&m.data[(y + r) * m.w + x..(y + r) * m.w + x + w]);
     }
     o
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    //! The matching as it was before the transforms got faster, kept word for word as the reference: every score of
+    //! the routine in use is compared with it, and the timings quote both.
+    use super::*;
+    use std::cell::Cell;
+    use std::time::Instant;
+
+    thread_local! {
+        /// On this thread `Masked::run` works as it did before: for timing a whole position fix both ways.
+        pub(crate) static AS_BEFORE: Cell<bool> = const { Cell::new(false) };
+    }
+
+    fn fft2_before(data: &mut [Complex<f64>], w: usize, h: usize, inverse: bool) {
+        let mut p = FftPlanner::new();
+        let fr = if inverse { p.plan_fft_inverse(w) } else { p.plan_fft_forward(w) };
+        for r in data.chunks_exact_mut(w) {
+            fr.process(r);
+        }
+        let fc = if inverse { p.plan_fft_inverse(h) } else { p.plan_fft_forward(h) };
+        let mut col = vec![Complex::new(0.0, 0.0); h];
+        for x in 0..w {
+            for y in 0..h {
+                col[y] = data[y * w + x];
+            }
+            fc.process(&mut col);
+            for y in 0..h {
+                data[y * w + x] = col[y];
+            }
+        }
+    }
+
+    fn xcorr_before(img: &[f64], iw: usize, ih: usize, tpls: &[&[f64]], tw: usize, th: usize) -> Vec<Vec<f64>> {
+        let mut fi: Vec<Complex<f64>> = img.iter().map(|&v| Complex::new(v, 0.0)).collect();
+        fft2_before(&mut fi, iw, ih, false);
+        let (rw, rh) = (iw - tw + 1, ih - th + 1);
+        let n = (iw * ih) as f64;
+        tpls.iter().map(|t| {
+            let mut ft = vec![Complex::new(0.0, 0.0); iw * ih];
+            for y in 0..th {
+                for x in 0..tw {
+                    ft[y * iw + x] = Complex::new(t[y * tw + x], 0.0);
+                }
+            }
+            fft2_before(&mut ft, iw, ih, false);
+            let mut p: Vec<Complex<f64>> = fi.iter().zip(&ft).map(|(a, b)| a * b.conj()).collect();
+            fft2_before(&mut p, iw, ih, true);
+            let mut out = vec![0f64; rw * rh];
+            for y in 0..rh {
+                for x in 0..rw {
+                    out[y * rw + x] = p[y * iw + x].re / n;
+                }
+            }
+            out
+        }).collect()
+    }
+
+    pub(crate) fn masked_run_before(m: &Masked, ip: &[Vec<f64>], iw: usize, ih: usize) -> MatF {
+        let (rw, rh) = (iw + 1 - m.w, ih + 1 - m.h);
+        let mut num = vec![0f64; rw * rh];
+        let mut sum2 = vec![0f64; rw * rh];
+        let mut sqi = vec![0f64; iw * ih];
+        for (ch, plane) in ip.iter().enumerate() {
+            let r = xcorr_before(plane, iw, ih, &[&m.tz[ch], &m.m], m.w, m.h);
+            for i in 0..rw * rh {
+                num[i] += r[0][i];
+                sum2[i] += r[1][i] * r[1][i];
+            }
+            for (s, v) in sqi.iter_mut().zip(plane) {
+                *s += v * v;
+            }
+        }
+        let sq = &xcorr_before(&sqi, iw, ih, &[&m.m], m.w, m.h)[0];
+        let data = (0..rw * rh).map(|i| {
+            let d = (sq[i] * m.tnorm - sum2[i] * m.tnorm / m.msum).max(0.0).sqrt();
+            if d <= 0.0 { f32::NAN } else { (num[i] / d) as f32 }
+        }).collect();
+        MatF { w: rw, h: rh, c: 1, data }
+    }
+
+    fn match_template_before(img: &Mat, tpl: &Mat) -> MatF {
+        let (rw, rh) = (img.w + 1 - tpl.w, img.h + 1 - tpl.h);
+        let area = (tpl.w * tpl.h) as f64;
+        let ip = planes(img, 1.0);
+        let tp = planes(tpl, 1.0);
+        let means: Vec<f64> = tp.iter().map(|t| t.iter().sum::<f64>() / area).collect();
+        let var: f64 = tp.iter().zip(&means).map(|(t, m)| t.iter().map(|v| (v - m) * (v - m)).sum::<f64>() / area).sum();
+        if var < f64::EPSILON {
+            return MatF { w: rw, h: rh, c: 1, data: vec![1.0; rw * rh] };
+        }
+        let tnorm = var.sqrt() / (1.0 / area).sqrt();
+        let mut num = vec![0f64; rw * rh];
+        let mut wsum2 = vec![0f64; rw * rh];
+        let mut wmean2 = vec![0f64; rw * rh];
+        for ch in 0..img.c {
+            let corr = &xcorr_before(&ip[ch], img.w, img.h, &[&tp[ch]], tpl.w, tpl.h)[0];
+            let s = window_sums(&ip[ch], img.w, img.h, tpl.w, tpl.h);
+            let sq: Vec<f64> = ip[ch].iter().map(|v| v * v).collect();
+            let s2 = window_sums(&sq, img.w, img.h, tpl.w, tpl.h);
+            for i in 0..rw * rh {
+                num[i] += corr[i] - s[i] * means[ch];
+                wsum2[i] += s2[i];
+                wmean2[i] += s[i] * s[i] / area;
+            }
+        }
+        let data = (0..rw * rh).map(|i| {
+            let t = (wsum2[i] - wmean2[i]).max(0.0).sqrt() * tnorm;
+            let n = num[i];
+            (if n.abs() < t { n / t } else if n.abs() < t * 1.125 { n.signum() } else { 0.0 }) as f32
+        }).collect();
+        MatF { w: rw, h: rh, c: 1, data }
+    }
+
+    // ------------------------------------------------------------------------------------------ made-up pictures
+
+    fn rnd(s: &mut u64) -> f64 {
+        *s ^= *s << 13;
+        *s ^= *s >> 7;
+        *s ^= *s << 17;
+        (*s >> 11) as f64 / (1u64 << 53) as f64
+    }
+
+    /// A part of a floor's map as the tracker cuts it: rooms with soft edges, 0 to 1. `empty` leaves that many
+    /// columns at the left without any floor.
+    fn map_part(w: usize, h: usize, empty: usize, seed: u64) -> MatF {
+        let mut s = seed;
+        let mut m = MatF::new(w, h, 1);
+        for _ in 0..(w * h / 3200).max(6) {
+            let (cx, cy, r) = (empty as f64 + rnd(&mut s) * (w - empty) as f64, rnd(&mut s) * h as f64, 10.0 + rnd(&mut s) * 40.0);
+            for y in 0..h {
+                for x in empty..w {
+                    let d = (x as f64 - cx).abs().max((y as f64 - cy).abs());
+                    if d < r {
+                        m.data[y * w + x] = (f64::from(m.data[y * w + x]) + ((r - d) / 2.0).min(1.0)).min(1.0) as f32;
+                    }
+                }
+            }
+        }
+        m
+    }
+
+    /// The minimap's side of a fix: the floor seen around a spot of the map (0 or 1) and the ring it is matched in.
+    fn minimap_of(map: &MatF, n: usize, at: (usize, usize)) -> (MatF, Mat) {
+        let mut tpl = MatF::new(n, n, 1);
+        let mut mask = Mat::new(n, n, 1);
+        for y in 0..n {
+            for x in 0..n {
+                tpl.data[y * n + x] = if map.data[(at.1 + y) * map.w + at.0 + x] > 0.5 { 1.0 } else { 0.0 };
+                let d = ((x as f64 - n as f64 / 2.0).powi(2) + (y as f64 - n as f64 / 2.0).powi(2)).sqrt();
+                mask.data[y * n + x] = if d < n as f64 * 0.44 && d > n as f64 * 0.07 { 255 } else { 0 };
+            }
+        }
+        (tpl, mask)
+    }
+
+    /// A colour picture: three planes of soft blobs, as the island's art has.
+    fn colour(w: usize, h: usize, seed: u64) -> Mat {
+        let mut m = Mat::new(w, h, 3);
+        for ch in 0..3 {
+            let p = map_part(w, h, 0, seed + ch as u64 * 77);
+            for i in 0..w * h {
+                m.data[i * 3 + ch] = (f64::from(p.data[i]) * 200.0 + 30.0) as u8;
+            }
+        }
+        m
+    }
+
+    /// (values, values that are not the same bits, the biggest difference, places where one is NaN and the other a
+    /// number, the biggest number at such a place).
+    fn compare(now: &MatF, before: &MatF) -> (usize, usize, f32, usize, f32) {
+        assert_eq!((now.w, now.h), (before.w, before.h));
+        let (mut other_bits, mut biggest, mut nan_differs, mut beside_nan) = (0, 0f32, 0, 0f32);
+        for (a, b) in now.data.iter().zip(&before.data) {
+            match (a.is_nan(), b.is_nan()) {
+                (true, true) => {}
+                (false, false) => {
+                    other_bits += usize::from(a.to_bits() != b.to_bits());
+                    biggest = biggest.max((a - b).abs());
+                }
+                _ => {
+                    nan_differs += 1;
+                    beside_nan = beside_nan.max(if a.is_nan() { b.abs() } else { a.abs() });
+                }
+            }
+        }
+        (now.data.len(), other_bits, biggest, nan_differs, beside_nan)
+    }
+
+    /// How many of the map's pixels under the mask are not 0 and how many are 1, for every place of an n x n
+    /// window: counted exactly, row span by row span.
+    fn floor_under_mask(map: &MatF, mask: &Mat) -> Vec<(u32, u32)> {
+        let n = mask.w;
+        let (rw, rh) = (map.w + 1 - n, map.h + 1 - n);
+        // per row of the map: running counts of the pixels that are not 0, and of those that are 1
+        let mut run = vec![(0u32, 0u32); (map.w + 1) * map.h];
+        for y in 0..map.h {
+            for x in 0..map.w {
+                let (v, before) = (map.data[y * map.w + x], run[y * (map.w + 1) + x]);
+                run[y * (map.w + 1) + x + 1] = (before.0 + u32::from(v != 0.0), before.1 + u32::from(v == 1.0));
+            }
+        }
+        let spans: Vec<(usize, usize, usize)> = (0..n).flat_map(|y| {
+            let row = &mask.data[y * n..(y + 1) * n];
+            let mut out = vec![];
+            let mut x = 0;
+            while x < n {
+                if row[x] == 0 {
+                    x += 1;
+                    continue;
+                }
+                let x0 = x;
+                while x < n && row[x] != 0 {
+                    x += 1;
+                }
+                out.push((y, x0, x));
+            }
+            out
+        }).collect();
+        let mut o = vec![(0u32, 0u32); rw * rh];
+        for y in 0..rh {
+            for x in 0..rw {
+                let c = &mut o[y * rw + x];
+                for &(sy, x0, x1) in &spans {
+                    let (a, b) = (run[(y + sy) * (map.w + 1) + x + x0], run[(y + sy) * (map.w + 1) + x + x1]);
+                    c.0 += b.0 - a.0;
+                    c.1 += b.1 - a.1;
+                }
+            }
+        }
+        o
+    }
+
+    /// The sizes a 4K position fix cuts from the map with a 210 px minimap: 358 on B13 (2 x 179), its neighbours,
+    /// one that is not square (the cut at the map's edge) and primes.
+    const PARTS: [(usize, usize); 9] = [(348, 348), (354, 354), (356, 356), (358, 358), (360, 360), (362, 362), (358, 301), (359, 359), (353, 347)];
+
+    fn fix_at(iw: usize, ih: usize) -> (MatF, Masked) {
+        let map = map_part(iw, ih, 0, 0x9E3779B97F4A7C15);
+        let (tpl, mask) = minimap_of(&map, 210, ((iw - 210) / 2 + 7, (ih - 210) / 2 - 5));
+        let m = Masked::from_f32(&tpl, &mask);
+        (map, m)
+    }
+
+    fn plane_of(m: &MatF) -> Vec<f64> {
+        m.data.iter().map(|&v| f64::from(v)).collect()
+    }
+
+    #[test]
+    fn the_next_fast_length_is_even_and_made_of_2_3_and_5() {
+        assert_eq!([348, 354, 356, 358, 359, 360, 362].map(fast_len), [360, 360, 360, 360, 360, 360, 384]);
+        assert_eq!([1, 2, 7, 210, 301, 1024, 1025].map(fast_len), [2, 2, 8, 216, 320, 1024, 1080]);
+    }
+
+    /// The scores of the faster matching against the routine as it was, value for value, at every size a fix cuts.
+    #[test]
+    fn the_faster_matching_gives_the_scores_it_gave_before() {
+        for (iw, ih) in PARTS {
+            let (map, m) = fix_at(iw, ih);
+            let before = masked_run_before(&m, &[plane_of(&map)], iw, ih);
+            let now = m.run_f32(&map);
+            let (values, other_bits, biggest, nan_differs, _) = compare(&now, &before);
+            eprintln!("{iw} x {ih}: {values} scores, {other_bits} not the same bits, biggest difference {biggest:e}, NaN at other places {nan_differs}");
+            assert!(before.data.iter().all(|v| !v.is_nan()), "{iw} x {ih}: floor everywhere, so no window is flat");
+            assert_eq!(nan_differs, 0, "{iw} x {ih}");
+            assert!(biggest <= 1e-6, "{iw} x {ih}: {biggest:e}");
+            assert_eq!(now.min_max_loc().3, before.min_max_loc().3, "{iw} x {ih}: the best spot");
+        }
+    }
+
+    /// The same in colour, as the island's tracker and the icons match: three planes with a mask, and without one.
+    #[test]
+    fn three_planes_give_the_scores_they_gave_before() {
+        let img = colour(300, 280, 5);
+        let tpl = img.roi(90, 70, 120, 120);
+        let mut mask = Mat::new(120, 120, 1);
+        circle(&mut mask, 60, 60, 52, 255);
+        circle(&mut mask, 60, 60, 13, 0);
+        let m = Masked::from_u8(&tpl, &mask);
+        let before = masked_run_before(&m, &planes(&img, 1.0 / 255.0), img.w, img.h);
+        for (name, now) in [("with a mask", m.run_u8(&img)), ("match_template_masked", match_template_masked(&img, &tpl, &mask))] {
+            let (values, other_bits, biggest, nan_differs, _) = compare(&now, &before);
+            eprintln!("three planes, {name}: {values} scores, {other_bits} not the same bits, biggest difference {biggest:e}, NaN at other places {nan_differs}");
+            assert_eq!(nan_differs, 0);
+            assert!(biggest <= 1e-6, "{biggest:e}");
+            assert_eq!(now.min_max_loc().3, (90, 70), "found where it was cut");
+        }
+        let small = img.roi(100, 60, 37, 41);
+        let (now, before) = (match_template(&img, &small), match_template_before(&img, &small));
+        let (values, other_bits, biggest, nan_differs, _) = compare(&now, &before);
+        eprintln!("three planes, no mask: {values} scores, {other_bits} not the same bits, biggest difference {biggest:e}");
+        assert_eq!(nan_differs, 0);
+        assert!(biggest <= 1e-6, "{biggest:e}");
+        assert_eq!(now.min_max_loc().3, (100, 60), "found where it was cut");
+    }
+
+    /// Where the map has nothing under the minimap's ring (no floor at all, or floor everywhere) the score is
+    /// 0 / 0: rounding decides between NaN and a number near 0, before and now, and not at the same places. Every
+    /// other place has the score it had.
+    #[test]
+    fn a_flat_window_scores_nothing_as_before() {
+        let mut flat_seen = 0;
+        for (iw, ih, n, empty) in [(520, 358, 210, 300), (358, 358, 105, 200)] {
+            let map = map_part(iw, ih, empty, 0x9E3779B97F4A7C15);
+            let (tpl, mask) = minimap_of(&map, n, (iw - n - 9, (ih - n) / 2));
+            let m = Masked::from_f32(&tpl, &mask);
+            let before = masked_run_before(&m, &[plane_of(&map)], iw, ih);
+            let now = m.run_f32(&map);
+            let under = floor_under_mask(&map, &mask);
+            let ring = mask.count_nonzero() as u32;
+            let (mut flat, mut nan_before, mut nan_now, mut nan_differs, mut biggest, mut noise) = (0, 0, 0, 0, 0f32, 0f32);
+            for (i, (a, b)) in now.data.iter().zip(&before.data).enumerate() {
+                if under[i].0 == 0 || under[i].1 == ring {
+                    flat += 1;
+                    nan_before += usize::from(b.is_nan());
+                    nan_now += usize::from(a.is_nan());
+                    nan_differs += usize::from(a.is_nan() != b.is_nan());
+                    for v in [a, b] {
+                        if !v.is_nan() {
+                            noise = noise.max(v.abs());
+                        }
+                    }
+                } else {
+                    assert!(!a.is_nan() && !b.is_nan(), "{iw} x {ih}: NaN at place {i}, which is not flat");
+                    biggest = biggest.max((a - b).abs());
+                }
+            }
+            eprintln!("{iw} x {ih}, minimap {n}: {} scores, {flat} of them flat windows: NaN at {nan_before} before and {nan_now} now ({nan_differs} places differ), the biggest number there {noise:e}; everywhere else the biggest difference {biggest:e}", now.data.len());
+            assert!(biggest <= 1e-6, "{iw} x {ih}: {biggest:e}");
+            assert!(noise < 1e-4, "{iw} x {ih}: a flat window scored {noise:e}");
+            let (mut a, mut b) = (now.clone(), before.clone());
+            clean_scores(&mut a);
+            clean_scores(&mut b);
+            assert_eq!(a.min_max_loc().3, b.min_max_loc().3, "{iw} x {ih}: the best spot");
+            assert_eq!(a.min_max_loc().3, (iw - n - 9, (ih - n) / 2), "{iw} x {ih}: found where it was cut");
+            flat_seen += flat;
+        }
+        assert!(flat_seen > 10_000, "the pictures have flat windows: {flat_seen}");
+    }
+
+    /// `cargo test --release -p alogs-sanctum --lib -- --ignored --nocapture how_long_a_floor_takes`: one floor of a
+    /// position fix (a 210 px minimap on a part of the map), as it was and now.
+    #[test]
+    #[ignore = "a timing: run it by name, in a release build"]
+    fn how_long_a_floor_takes() {
+        let time = |f: &dyn Fn() -> MatF| {
+            let (mut all, mut best) = (0.0, f64::MAX);
+            for _ in 0..40 {
+                let t = Instant::now();
+                std::hint::black_box(f());
+                let ms = t.elapsed().as_secs_f64() * 1000.0;
+                all += ms;
+                best = best.min(ms);
+            }
+            (all / 40.0, best)
+        };
+        eprintln!("one floor, a 210 x 210 minimap; average of 40 (the best of them)");
+        for (iw, ih) in PARTS.into_iter().chain([(352, 352), (368, 368)]) {
+            let (map, m) = fix_at(iw, ih);
+            let plane = [plane_of(&map)];
+            let before = time(&|| masked_run_before(&m, &plane, iw, ih));
+            let now = time(&|| m.run(&plane, iw, ih));
+            eprintln!("map part {iw} x {ih} (worked out on {} x {}): {:.1} ms ({:.1}) before, {:.1} ms ({:.1}) now", fast_len(iw), fast_len(ih), before.0, before.1, now.0, now.1);
+        }
+        let img = colour(1280, 720, 5);
+        let tpl = img.roi(600, 300, 64, 64);
+        let mut mask = Mat::new(64, 64, 1);
+        circle(&mut mask, 32, 32, 30, 255);
+        let m = Masked::from_u8(&tpl, &mask);
+        let p = planes(&img, 1.0 / 255.0);
+        let before = time(&|| masked_run_before(&m, &p, img.w, img.h));
+        let now = time(&|| m.run(&p, img.w, img.h));
+        eprintln!("three planes, a 64 px icon on 1280 x 720: {:.0} ms ({:.0}) before, {:.0} ms ({:.0}) now", before.0, before.1, now.0, now.1);
+    }
 }
