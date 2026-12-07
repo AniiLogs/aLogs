@@ -1,3 +1,6 @@
+// FALLBACK ONLY since Dec 2026: `npm run build:rc` runs `cargo xtask build` (crates/xtask/src/build_app.rs). This script
+// stays for `npm run build:rc:node` until a build with the Rust command has gone through; then it is deleted.
+//
 // Runs `tauri build` of the Rust app (crates/alogs-app) for a test build: picks this build's RC number first
 // (crates/alogs-app/build.json, read by the app so its updater can tell builds of the same version apart) and signs the
 // update files with the key kept on this PC (%USERPROFILE%\.tauri\alogs-updater.key, never in the project).

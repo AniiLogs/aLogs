@@ -35,7 +35,7 @@ It writes the About page's patch notes from `app/CHANGELOG.md`, checks the shipp
 against the installed game (`npm run check:data`: a difference stops the build), builds the OCR helper and the
 workspace's meter and Sanctum Helper, lays out what the installer carries in `crates/alogs-app/resources`
 (`cargo xtask resources` (crates/xtask)), then builds the app and its installer: `target/release/bundle/nsis/aLogs_<version>_RC<n>_x64-setup.exe`.
-Builds are signed for the self-updater with a key kept outside the project (see `app/tauri-build.mjs`). Without the
+Builds are signed for the self-updater with a key kept outside the project (see `crates/xtask/src/build_app.rs`; `cargo xtask build --dry-run` says what a build would do). Without the
 key, `tools/package-preview.ps1` builds the same thing as an unsigned preview (RC 9000, so published builds of the
 same version don't replace it).
 

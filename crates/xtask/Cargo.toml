@@ -12,6 +12,9 @@ serde_json = { workspace = true }
 regex = "1"
 ureq = "2"                                                         # the beta feed's RC number (rc.rs), log reports
 zip = { version = "2", default-features = false, features = ["deflate"] }   # unzipping a log report (log_reports.rs)
+minisign = "0.10"                                                  # the update signature (sign.rs): what Tauri's own signer uses
+minisign-verify = "0.3"                                            # ...checked the way the app's updater checks it
+base64 = "0.22"
 
 [target.'cfg(windows)'.dependencies]
 # a program's file details: its version resource read and written (exe_version.rs)

@@ -2,6 +2,7 @@
 //! (the alias is in .cargo/config.toml), or `npm run <name>` in app/, which calls the same commands. They were Node
 //! scripts in app/ and tools/ until Dec 2026; each was replaced only once its Rust version gave the same files.
 
+mod build_app;
 mod exe_version;
 mod installers;
 mod js;
@@ -11,6 +12,7 @@ mod notes;
 mod paths;
 mod rc;
 mod resources;
+mod sign;
 mod version;
 
 use std::path::Path;
@@ -24,7 +26,10 @@ const USAGE: &str = "usage: cargo xtask <command>
   notes             write the About page's patch notes from app/CHANGELOG.md (npm run notes)
   version-bump      bump the version everywhere a build reads it: patch (default), minor or major (npm run version:bump)
   resources         lay out what the installer carries, after the programs are built (npm run resources)
+  build             the Tauri build of the app, numbered and signed: [--release] [--dry-run] (npm run build:rc runs it)
   exe-version       write this build into alogs-app.exe's file details (the Tauri build runs it before bundling)
+  sign-update       sign an update file for a version: <file> <version> [key file]
+  verify-update     check an update file's signature as the app's updater will: <file> [public key]
   clean-installers  name the new installer by its RC and remove the others (npm run clean:installers)
   rc-number         print the RC number the next build would get, and from what (changes nothing)
   loader-art        rebuild the loader's CSS and markup from ui/img/alogs-loader.svg
@@ -45,7 +50,10 @@ fn main() -> ExitCode {
         Some("notes") => notes::run(&paths).map(|()| 0),
         Some("version-bump") => version::run(&paths, &args[1..]).map(|()| 0),
         Some("resources") => resources::run(&paths).map(|()| 0),
+        Some("build") => build_app::run(&paths, &args[1..]).map(|()| 0),
         Some("exe-version") => exe_version::run(&paths, &args[1..]).map(|()| 0),
+        Some("sign-update") => sign::run_sign(&args[1..]).map(|()| 0),
+        Some("verify-update") => sign::run_verify(&paths, &args[1..]).map(|()| 0),
         Some("clean-installers") => installers::run(&paths).map(|()| 0),
         Some("rc-number") => rc::run(&paths).map(|()| 0),
         Some("loader-art") => loader_art::run(&paths).map(|()| 0),

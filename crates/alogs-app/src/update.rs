@@ -32,7 +32,7 @@ const BUILD: &str = include_str!("../build.json");
 #[derive(Default)]
 pub struct Pending(Mutex<Option<tauri_plugin_updater::Update>>);
 
-/// This build's RC number (0 for a build made without tauri-build.mjs).
+/// This build's RC number (0 for a build made without `cargo xtask build`).
 pub fn build_rc() -> u64 {
     serde_json::from_str::<Value>(BUILD).ok().and_then(|v| v["rc"].as_u64()).unwrap_or(0)
 }

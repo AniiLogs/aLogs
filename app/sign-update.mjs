@@ -1,3 +1,5 @@
+// FALLBACK ONLY since Dec 2026 (used by tauri-build.mjs, see its first lines): crates/xtask/src/sign.rs signs builds now.
+//
 // Signs an update file for the app's updater (tauri-plugin-updater) with the version its feed announces.
 //
 // `tauri build` signs the installer with the app's plain version ("0.1.28"), but the feeds announce each build as
