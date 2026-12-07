@@ -6,7 +6,7 @@
   "build": {
     "frontendDist": "ui",
     "beforeBundleCommand": {
-      "script": "node set-exe-version.mjs",
+      "script": "cargo xtask exe-version",
       "cwd": "../../app"
     }
   },

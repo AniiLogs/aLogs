@@ -2,12 +2,16 @@
 //! (the alias is in .cargo/config.toml), or `npm run <name>` in app/, which calls the same commands. They were Node
 //! scripts in app/ and tools/ until Dec 2026; each was replaced only once its Rust version gave the same files.
 
+mod exe_version;
+mod installers;
 mod js;
 mod loader_art;
 mod log_reports;
 mod notes;
 mod paths;
 mod rc;
+mod resources;
+mod version;
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -17,18 +21,34 @@ pub type Result<T> = std::result::Result<T, String>;
 
 const USAGE: &str = "usage: cargo xtask <command>
 
-  notes        write the About page's patch notes from app/CHANGELOG.md (npm run notes)
-  loader-art   rebuild the loader's CSS and markup from ui/img/alogs-loader.svg
-  rc-number    print the RC number the next build would get, and from what (changes nothing)
-  log-reports  players' log reports: list | get <id> | note <id> \"<text>\" | clear <id> (docs/log-reports.md)";
+  notes             write the About page's patch notes from app/CHANGELOG.md (npm run notes)
+  version-bump      bump the version everywhere a build reads it: patch (default), minor or major (npm run version:bump)
+  resources         lay out what the installer carries, after the programs are built (npm run resources)
+  exe-version       write this build into alogs-app.exe's file details (the Tauri build runs it before bundling)
+  clean-installers  name the new installer by its RC and remove the others (npm run clean:installers)
+  rc-number         print the RC number the next build would get, and from what (changes nothing)
+  loader-art        rebuild the loader's CSS and markup from ui/img/alogs-loader.svg
+  log-reports       players' log reports: list | get <id> | note <id> \"<text>\" | clear <id> (docs/log-reports.md)
+
+  --root <folder> first: work on another checkout of the repository than the one this was built in";
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let paths = paths::Paths::here();
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let paths = if args.first().is_some_and(|a| a == "--root") && args.len() >= 2 {
+        let root = args.remove(1);
+        args.remove(0);
+        paths::Paths::at(root)
+    } else {
+        paths::Paths::here()
+    };
     let result = match args.first().map(String::as_str) {
         Some("notes") => notes::run(&paths).map(|()| 0),
-        Some("loader-art") => loader_art::run(&paths).map(|()| 0),
+        Some("version-bump") => version::run(&paths, &args[1..]).map(|()| 0),
+        Some("resources") => resources::run(&paths).map(|()| 0),
+        Some("exe-version") => exe_version::run(&paths, &args[1..]).map(|()| 0),
+        Some("clean-installers") => installers::run(&paths).map(|()| 0),
         Some("rc-number") => rc::run(&paths).map(|()| 0),
+        Some("loader-art") => loader_art::run(&paths).map(|()| 0),
         Some("log-reports") => log_reports::run(&paths, &args[1..]),
         _ => {
             eprintln!("{USAGE}");
