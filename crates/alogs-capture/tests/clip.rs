@@ -221,3 +221,128 @@ fn real_footage_both_encoders() {
     }
     eprintln!("written to {}", dir.display());
 }
+
+/// Many clips one after another in one program, each on a thread of its own as the meter records them: what is left
+/// behind after each (watch the program's handles, threads, memory and graphics-card memory from outside while it
+/// runs; by hand: cargo test --release -p alogs-capture --test clip many_clips -- --ignored --nocapture).
+#[test]
+#[ignore]
+fn many_clips_one_after_another() {
+    use clip::Encoder;
+    let encoder = if std::env::var("ALOGS_CLIP_ENCODER").is_ok_and(|v| v == "cpu") { Encoder::Cpu } else { Encoder::Card };
+    let n: usize = std::env::var("ALOGS_CLIP_COUNT").ok().and_then(|v| v.parse().ok()).unwrap_or(40);
+    let pictures: std::sync::Arc<Vec<Image>> = std::sync::Arc::new((0..8).map(|k| picture(1920, 1080, k)).collect());
+    eprintln!("pid {} {encoder:?}: {n} clips", std::process::id());
+    std::thread::sleep(std::time::Duration::from_secs(8)); // (the watcher finds the program)
+    for i in 0..n {
+        let pictures = pictures.clone();
+        let path = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("clip-many/clip.mp4");
+        let t = std::thread::spawn(move || {
+            let t0 = std::time::Instant::now();
+            clip::record_with(encoder, &path, 1.5, &AtomicBool::new(false), || {
+                let t = t0.elapsed().as_secs_f64();
+                Some((t, pictures[(t * f64::from(FPS)) as usize % 8].clone()))
+            })
+        });
+        let got = t.join().unwrap();
+        eprintln!("clip {i}: {}", got.map_or_else(|e| e, |c| format!("{} pictures, {:.2} MB", c.frames, c.bytes as f64 / 1e6)));
+    }
+    std::thread::sleep(std::time::Duration::from_secs(6));
+}
+
+/// This program's open handles by kind (Event, Thread, Section, File ...), asked of Windows one by one.
+fn handles_by_kind() -> std::collections::BTreeMap<String, usize> {
+    #[link(name = "ntdll")]
+    unsafe extern "system" {
+        fn NtQueryObject(handle: *mut core::ffi::c_void, class: u32, info: *mut core::ffi::c_void, len: u32, ret: *mut u32) -> i32;
+    }
+    let mut out = std::collections::BTreeMap::new();
+    let mut buf = vec![0u8; 4096];
+    for h in (4..0x4_0000usize).step_by(4) {
+        let mut ret = 0u32;
+        // 2 = ObjectTypeInformation: a UNICODE_STRING first (length, capacity, pointer)
+        if unsafe { NtQueryObject(h as _, 2, buf.as_mut_ptr() as _, buf.len() as u32, &mut ret) } < 0 {
+            continue;
+        }
+        let len = u16::from_ne_bytes([buf[0], buf[1]]) as usize / 2;
+        let at = usize::from_ne_bytes(buf[8..16].try_into().unwrap()) as *const u16;
+        let name = String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(at, len) });
+        *out.entry(name).or_insert(0) += 1;
+    }
+    out
+}
+
+/// What each clip leaves open: the handles by kind after the first clips and after many more, and what the ones left
+/// are called (by hand: ... handles_left_by_clips -- --exact --ignored --nocapture; ALOGS_CLIP_ENCODER=cpu for the
+/// processor's). 7 Dec: with Media Foundation started and shut down around every clip, 33 a clip with the card's
+/// encoder and 5 with the processor's; started once (clip.rs), 8 and 0. The 8 are the card's encoder's own: 2 named
+/// mutexes, 2 named sections, 4 events.
+#[test]
+#[ignore]
+fn handles_left_by_clips() {
+    use clip::Encoder;
+    let encoder = if std::env::var("ALOGS_CLIP_ENCODER").is_ok_and(|v| v == "cpu") { Encoder::Cpu } else { Encoder::Card };
+    let pictures: std::sync::Arc<Vec<Image>> = std::sync::Arc::new((0..8).map(|k| picture(1920, 1080, k)).collect());
+    let run = |n: usize| {
+        for _ in 0..n {
+            let pictures = pictures.clone();
+            let path = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("clip-handles/clip.mp4");
+            std::thread::spawn(move || {
+                let t0 = std::time::Instant::now();
+                clip::record_with(encoder, &path, 1.0, &AtomicBool::new(false), || {
+                    let t = t0.elapsed().as_secs_f64();
+                    Some((t, pictures[(t * f64::from(FPS)) as usize % 8].clone()))
+                })
+            })
+            .join()
+            .unwrap()
+            .unwrap();
+        }
+    };
+    run(3);
+    let before = handles_by_kind();
+    run(20);
+    std::thread::sleep(std::time::Duration::from_secs(3));
+    let after = handles_by_kind();
+    eprintln!("{encoder:?}: handles after 3 clips {}, after 23 clips {}", before.values().sum::<usize>(), after.values().sum::<usize>());
+    for (kind, n) in &after {
+        let was = before.get(kind).copied().unwrap_or(0);
+        if *n != was {
+            eprintln!("  {kind}: {was} -> {n} ({:+.1} a clip)", (*n as f64 - was as f64) / 20.0);
+        }
+    }
+    for kind in ["Mutant", "Section"] {
+        for (name, n) in handle_names(kind).into_iter().filter(|(_, n)| *n >= 20) {
+            eprintln!("  {n} {kind} handles named {}", if name.is_empty() { "(nothing)" } else { &name });
+        }
+    }
+}
+
+/// The names of this program's open handles of one kind (unnamed ones as ""), digits taken out so alike ones count
+/// together.
+fn handle_names(kind: &str) -> std::collections::BTreeMap<String, usize> {
+    #[link(name = "ntdll")]
+    unsafe extern "system" {
+        fn NtQueryObject(handle: *mut core::ffi::c_void, class: u32, info: *mut core::ffi::c_void, len: u32, ret: *mut u32) -> i32;
+    }
+    let text = |buf: &[u8]| {
+        let len = u16::from_ne_bytes([buf[0], buf[1]]) as usize / 2;
+        let at = usize::from_ne_bytes(buf[8..16].try_into().unwrap()) as *const u16;
+        if at.is_null() { String::new() } else { String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(at, len) }) }
+    };
+    let mut out = std::collections::BTreeMap::new();
+    let mut buf = vec![0u8; 8192];
+    for h in (4..0x4_0000usize).step_by(4) {
+        let mut ret = 0u32;
+        if unsafe { NtQueryObject(h as _, 2, buf.as_mut_ptr() as _, buf.len() as u32, &mut ret) } < 0 || text(&buf) != kind {
+            continue;
+        }
+        buf.fill(0);
+        // 1 = ObjectNameInformation
+        let name = if unsafe { NtQueryObject(h as _, 1, buf.as_mut_ptr() as _, buf.len() as u32, &mut ret) } < 0 { "?".to_string() } else { text(&buf) };
+        let shape: String = name.chars().map(|c| if c.is_ascii_hexdigit() && !c.is_ascii_alphabetic() || c.is_ascii_digit() { '#' } else { c }).collect();
+        *out.entry(shape).or_insert(0) += 1;
+    }
+    out
+}
+

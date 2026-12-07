@@ -407,6 +407,79 @@ fn note_write_mark(held: u64, cpu: u64) {
         STAT_WRITE_MAX_CPU_US.store(cpu.min(held), Ordering::Relaxed);
     }
 }
+/// The waits between one new game image and the next, while a reader asks for pictures FAST_MS apart or closer (the
+/// game then gives a new image about every 17 ms: a wait several times that is the game, or the whole PC, standing
+/// still for a moment). The longest this minute, how many were GAP_MS or longer, and how many were looked at. A
+/// player's lag reports (7 Dec) had the PC's and the card's use by the minute and nothing that says whether the game
+/// itself stalled, or when.
+struct ImageGaps {
+    /// When the last new image came while asked for fast (ms; 0: none, or not asked fast then).
+    at: u64,
+    max: u64,
+    long: u64,
+    all: u64,
+}
+const FAST_MS: u64 = 34;
+const GAP_MS: u64 = 100;
+static IMAGE_GAPS: std::sync::Mutex<ImageGaps> = std::sync::Mutex::new(ImageGaps { at: 0, max: 0, long: 0, all: 0 });
+
+impl ImageGaps {
+    /// A new game image came at `now` (ms), with the fastest reader asking every `fastest` ms (None: no reader).
+    fn note(&mut self, now: u64, fastest: Option<u64>) {
+        let fast = fastest.is_some_and(|ms| ms <= FAST_MS);
+        // (the image before this one must have been asked for fast too: the wait after a slow stretch says nothing)
+        let last = std::mem::replace(&mut self.at, if fast { now } else { 0 });
+        if !fast || last == 0 || now < last {
+            return;
+        }
+        let gap = now - last;
+        self.all += 1;
+        self.max = self.max.max(gap);
+        self.long += u64::from(gap >= GAP_MS);
+    }
+
+    /// The capture line's part about them ("" when no reader asked fast this minute), and they start over.
+    fn text(&mut self) -> String {
+        let (max, long, all) = (std::mem::take(&mut self.max), std::mem::take(&mut self.long), std::mem::take(&mut self.all));
+        if all == 0 {
+            return String::new();
+        }
+        format!("; game images asked fast: {all}, the longest wait for one {max} ms, {long} waits of {GAP_MS} ms or more")
+    }
+}
+
+fn note_image_gap(now: u64, fastest: Option<u64>) {
+    IMAGE_GAPS.lock().unwrap_or_else(|e| e.into_inner()).note(now, fastest);
+}
+
+fn image_gaps_text() -> String {
+    IMAGE_GAPS.lock().unwrap_or_else(|e| e.into_inner()).text()
+}
+
+#[cfg(test)]
+mod image_gaps_tests {
+    use super::ImageGaps;
+
+    #[test]
+    fn the_waits_between_new_game_images_count_only_while_asked_fast() {
+        let mut g = ImageGaps { at: 0, max: 0, long: 0, all: 0 };
+        // a reader every 16 ms (Sanctum Helper in a run): images 17 ms apart, then the game stands still for 240 ms
+        for (now, fastest) in [(1_000, Some(16)), (1_017, Some(16)), (1_034, Some(16)), (1_274, Some(16)), (1_291, Some(16))] {
+            g.note(now, fastest);
+        }
+        assert_eq!(g.text(), "; game images asked fast: 4, the longest wait for one 240 ms, 1 waits of 100 ms or more");
+        assert_eq!(g.text(), "", "they start over each minute");
+        // asked slowly (4 a second, idle in the world), a quarter of a second between images is the asking, not a stall
+        for (now, fastest) in [(2_000, Some(250)), (2_250, Some(250)), (2_500, None)] {
+            g.note(now, fastest);
+        }
+        assert_eq!(g.text(), "");
+        // nor the first image after a slow stretch
+        g.note(3_000, Some(16));
+        g.note(3_020, Some(16));
+        assert_eq!(g.text(), "; game images asked fast: 1, the longest wait for one 20 ms, 0 waits of 100 ms or more");
+    }
+}
 static STAT_SAID: AtomicU64 = AtomicU64::new(0);
 
 fn stats_line(now: u64, kind: &str) {
@@ -425,11 +498,12 @@ fn stats_line(now: u64, kind: &str) {
         t(&STAT_READ_US), t(&STAT_WRITE_MAX_US), t(&STAT_WRITE_MAX_CPU_US),
     );
     crate::app_log(&format!(
-        "capture, last minute ({kind}): {rounds} rounds, {new} new game images, {served} pictures written ({:.1} ms each, write mark held at most {:.1} ms, on the CPU for {:.0} ms of it), {same} kept as current, {not_ready} not ready on the card yet, {black} black rounds, {broken} broken; {}",
+        "capture, last minute ({kind}): {rounds} rounds, {new} new game images, {served} pictures written ({:.1} ms each, write mark held at most {:.1} ms, on the CPU for {:.0} ms of it), {same} kept as current, {not_ready} not ready on the card yet, {black} black rounds, {broken} broken; {}{}",
         if served > 0 { us as f64 / served as f64 / 1000.0 } else { 0.0 },
         write_max as f64 / 1000.0,
         write_cpu as f64 / 1000.0,
         crate::gpu_capture::copy_stats_line(),
+        image_gaps_text(),
     ));
 }
 
@@ -987,10 +1061,12 @@ fn serve_client(
     let (cx, cy) = (origin.x - image_origin.0, origin.y - image_origin.1); // the client area inside the image
     let generation = gpu.generation();
     STAT_ROUNDS.fetch_add(1, Ordering::Relaxed);
+    let active: [bool; SLOTS] = std::array::from_fn(|i| shared.active(i, now));
     if GEN_SEEN.swap(generation, Ordering::Relaxed) != generation {
         STAT_NEW_IMAGE.fetch_add(1, Ordering::Relaxed);
+        let fastest = (0..SLOTS).filter(|&i| active[i]).map(|i| shared.interval(i)).min();
+        note_image_gap(now, fastest);
     }
-    let active: [bool; SLOTS] = std::array::from_fn(|i| shared.active(i, now));
     // a reader that stopped asking gives up its part of the pool, and its picture is no longer current: when it
     // comes back, its picture is written again first (its old part may hold someone else's by then)
     for i in 0..SLOTS {
