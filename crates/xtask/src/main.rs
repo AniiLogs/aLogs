@@ -5,6 +5,7 @@
 mod build_app;
 mod exe_version;
 mod feed;
+mod game_words;
 mod installers;
 mod js;
 mod loader_art;
@@ -50,6 +51,8 @@ Other:
   sign-update       sign an update file for a version: <file> <version> [key file]
   verify-update     check an update file's signature as the app's updater will: <file> [public key]
   loader-art        rebuild the loader's CSS and markup from ui/img/alogs-loader.svg
+  game-words        the game's words in its 13 languages, from its text, into crates/alogs-meter/res/game_words.json:
+                    [--xdf <LuaScripts.xdf> | --dump <text folder>] [--check]
   log-reports       players' log reports: list | get <id> | note <id> \"<text>\" | clear <id> (docs/log-reports.md)
 
   --root <folder> first: work on another checkout of the repository than the one this was built in";
@@ -80,6 +83,7 @@ fn main() -> ExitCode {
         Some("release") => release::run(&paths, &args[1..]).map(|()| 0),
         Some("rc-number") => rc::run(&paths).map(|()| 0),
         Some("loader-art") => loader_art::run(&paths).map(|()| 0),
+        Some("game-words") => game_words::run(&paths, &args[1..]).map(|()| 0),
         Some("log-reports") => log_reports::run(&paths, &args[1..]),
         _ => {
             eprintln!("{USAGE}");

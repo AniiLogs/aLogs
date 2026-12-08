@@ -1655,7 +1655,7 @@
   // pick it up, and the warning goes once the restarted meter's status says English).
   let ocrJob = null;   // the install: {state: "running", since} / "declined" / "failed" (message) / "installed" (restart, at)
   const OCR_NOT_READ = "Result screens, boss names and levels, Battle Data and the battle prep and Party screens";
-  const OCR_SETTINGS = "Windows Settings › Time & language › Language (Language & region on Windows 11) › Add a language › English (United States)";
+  const ocrSettings = (lang) => `Windows Settings › Time & language › Language (Language & region on Windows 11) › Add a language › ${lang}`;
   const languageName = (tag) => {
     try { return new Intl.DisplayNames(["en"], { type: "language" }).of(tag) || tag; } catch { return tag; }
   };
@@ -1666,15 +1666,30 @@
     // an install button that worked, until the new meter's first write
     const fresh = Number(status.time) > Date.now() / 1000 - 5;
     const missing = Boolean(status.running) && fresh && ocr.english === false;
+    // the game in another language (status.json's ocr.wanted: its OCR, game_lang.rs in the meter): that language's OCR is
+    // what's missing and what the button installs; a game language Windows can't read at all (Thai) says so instead
+    const want = ocr.wanted && !/^en/i.test(ocr.wanted) ? languageName(ocr.wanted) : "English";
+    const wantFull = want === "English" ? "English (United States)" : want;
+    const unreadable = Boolean(status.running) && fresh && ocr.game_language_readable === false;
     const running = ocrJob?.state === "running";
     // installed: the old meter's status until the restarted one writes its own (a minute at most: a meter switched off
     // meanwhile never does)
     const restarting = ocrJob?.state === "installed" && !(Number(status.time) > ocrJob.at) && Date.now() / 1000 - ocrJob.at < 60;
     if (ocrJob?.state === "installed" && !restarting && !missing) ocrJob = null;      // English now: done
-    const shown = missing || running || restarting;
+    const shown = missing || running || restarting || unreadable;
     for (const box of $$("[data-ocr-warn]")) box.hidden = !shown;
     if (!shown) return;
     const noHelper = ocr.started === false;
+    if (unreadable && !missing && !running && !restarting) {
+      const game = languageName(String(ocr.game_language || "").replace("_", "-"));
+      for (const node of $$("[data-ocr-title]")) node.textContent = `The game is set to ${game}, which Windows can't read (it has no text recognition for it), so the meter can't read the game's screens.`;
+      for (const node of $$("[data-ocr-what]")) node.textContent = `${OCR_NOT_READ} aren't read, so your runs aren't recorded or sent to the leaderboards. Set the game to another language (Settings › Language in Aniimo) to have them read.`;
+      for (const node of $$("[data-ocr-state]")) node.hidden = true;
+      for (const node of $$("[data-ocr-progress]")) node.hidden = true;
+      for (const button of $$("[data-ocr-install]")) button.closest(".row").hidden = true;
+      for (const node of $$("[data-ocr-manual]")) node.textContent = "";
+      return;
+    }
     // switching (status.json's ocr.switching): the meter found English OCR on the PC while it ran, but one of its OCR
     // helpers hasn't restarted with it yet (it tries again every minute). Before, this said the PC has no OCR language
     // (or reads in another one) and offered to install English OCR, with an admin prompt, though it's installed
@@ -1682,20 +1697,20 @@
     const other = !noHelper && !switching && ocr.language ? languageName(ocr.language) : "";      // "Korean (South Korea)"
     for (const node of $$("[data-ocr-title]")) node.textContent = noHelper
       ? "aLogs' text reader (OCR) didn't start, so the meter can't read the game's screens."
-      : switching ? "English OCR is installed on this PC, but the meter hasn't switched all of its text reading to it yet."
-      : other ? `Windows reads text (OCR) in ${other} on this PC, not English, so the meter can't read the game's screens reliably.`
+      : switching ? `${want} OCR is installed on this PC, but the meter hasn't switched all of its text reading to it yet.`
+      : other ? `Windows reads text (OCR) in ${other} on this PC, not ${want}, so the meter can't read the game's screens reliably.`
       : "Windows has no text recognition (OCR) language on this PC, so the meter can't read the game's screens.";
     for (const node of $$("[data-ocr-what]")) node.textContent = switching
       ? "Until it has, some of the game's screens may not be read, so a run may not be recorded or sent to the leaderboards. The meter tries again every minute."
-      : other ? `${OCR_NOT_READ} are misread or not read, so your runs may not be recorded or sent to the leaderboards. The game's text is English: installing Windows' English OCR fixes it.`
-      : `${OCR_NOT_READ} can't be read, so your runs aren't recorded or sent to the leaderboards.${noHelper ? "" : " Installing Windows' English OCR fixes it."}`;
+      : other ? `${OCR_NOT_READ} are misread or not read, so your runs may not be recorded or sent to the leaderboards. The game's text is ${want}: installing Windows' ${want} OCR fixes it.`
+      : `${OCR_NOT_READ} can't be read, so your runs aren't recorded or sent to the leaderboards.${noHelper ? "" : ` Installing Windows' ${want} OCR fixes it.`}`;
     const seconds = running ? Math.floor((Date.now() - ocrJob.since) / 1000) : 0;
     const took = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-    const state = running ? `Installing English OCR… ${took}. Approve Windows' admin prompt; installing can then take several minutes. aLogs keeps running meanwhile.`
-      : restarting ? "English OCR is installed. The meter is restarting to use it…"
+    const state = running ? `Installing ${want} OCR… ${took}. Approve Windows' admin prompt; installing can then take several minutes. aLogs keeps running meanwhile.`
+      : restarting ? `${want} OCR is installed. The meter is restarting to use it…`
       : switching ? ""                                          // the title says it's installed
-      : ocrJob?.state === "installed" ? (ocrJob.restart ? "English OCR is installed: restart Windows to finish it, then open aLogs again."
-        : "English OCR is installed, but the meter doesn't see it yet: restart Windows, then open aLogs again.")
+      : ocrJob?.state === "installed" ? (ocrJob.restart ? `${want} OCR is installed: restart Windows to finish it, then open aLogs again.`
+        : `${want} OCR is installed, but the meter doesn't see it yet: restart Windows, then open aLogs again.`)
       : ocrJob?.message || "";
     for (const node of $$("[data-ocr-state]")) {
       node.hidden = !state; node.textContent = state;
@@ -1706,15 +1721,15 @@
       // installing OCR can't start a helper that won't start; switching: it's installed
       button.closest(".row").hidden = noHelper || switching;
       button.disabled = running || restarting;
-      button.textContent = running ? "Installing…" : ocrJob?.state === "failed" || ocrJob?.state === "declined" ? "Try again" : "Install English OCR";
+      button.textContent = running ? "Installing…" : ocrJob?.state === "failed" || ocrJob?.state === "declined" ? "Try again" : `Install ${want} OCR`;
     }
     // Settings' page is Language on Windows 10, Language & region on 11; adding English (United States) there
     // installs its OCR with it (a required language feature)
     for (const node of $$("[data-ocr-manual]")) node.textContent = noHelper
       ? "Quit aLogs (tray icon › Quit) and open it again. If this stays, reinstall aLogs, or press Report a problem on the Dashboard."
       : switching ? "If this stays for more than a few minutes, quit aLogs (tray icon › Quit) and open it again."
-      : ocrJob?.state === "failed" ? `You can add it yourself: ${OCR_SETTINGS}. Windows adds its text recognition (OCR) with it.`
-      : `Windows asks for admin approval to install it. Or add it yourself: ${OCR_SETTINGS}.`;
+      : ocrJob?.state === "failed" ? `You can add it yourself: ${ocrSettings(wantFull)}. Windows adds its text recognition (OCR) with it.`
+      : `Windows asks for admin approval to install it. Or add it yourself: ${ocrSettings(wantFull)}.`;
   }
   async function installOcr() {
     if (ocrJob?.state === "running") return;
@@ -1722,8 +1737,9 @@
     renderOcr();
     const tick = setInterval(renderOcr, 1000);                  // the time it's taken so far; the window stays free
     let outcome;
-    try { outcome = await invoke("install_english_ocr"); }
-    catch (error) { outcome = { state: "failed", message: `Windows couldn't install English OCR (${error}).` }; }
+    const wanted = status.ocr?.wanted || null;            // the game's language's OCR when it isn't English
+    try { outcome = await invoke("install_english_ocr", { language: wanted }); }
+    catch (error) { outcome = { state: "failed", message: `Windows couldn't install OCR (${error}).` }; }
     clearInterval(tick);
     ocrJob = outcome?.state === "installed" ? { ...outcome, at: Date.now() / 1000 } : outcome || { state: "failed", message: "" };
     renderOcr();

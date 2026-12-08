@@ -2,6 +2,9 @@
 //! text models for player names: a Latin one (names read far better than Windows OCR does), a Korean one (Hangul,
 //! which the English OCR can't see) and a Cyrillic one.
 //!
+//! With ALOGS_OCR_LANG=<tag> (the meter sets it to the game's language when that isn't English: ja-JP, zh-CN, de-DE...)
+//! it reads in that language when Windows has its OCR, else as below.
+//!
 //! A PC without en-US OCR uses another English it has, else its user's own languages; with no OCR language at all
 //! every Windows OCR line is empty, and the name models still read.
 //!
@@ -72,7 +75,21 @@ fn windows_ocr() -> Option<OcrEngine> {
     let allowed = |tag: &HSTRING| only.as_ref().map_or(true, |o| o.contains(&tag.to_string().to_ascii_lowercase()));
     let create = |tag: &HSTRING| allowed(tag).then(|| Language::CreateLanguage(tag)
         .and_then(|l| OcrEngine::TryCreateFromLanguage(&l)).ok()).flatten();
-    create(&HSTRING::from("en-US"))
+    // ALOGS_OCR_LANG: the game's language when it isn't English (the meter sets it: ja-JP, zh-CN, de-DE...): that
+    // tag, else an installed OCR language of the same language (Chinese: of the same script, zh-Hans-CN for zh-CN);
+    // without one, English as always
+    let wanted = std::env::var("ALOGS_OCR_LANG").ok().map(|t| t.trim().to_ascii_lowercase()).filter(|t| !t.is_empty());
+    let same = |have: &str, want: &str| {
+        let (a, b): (Vec<&str>, Vec<&str>) = (have.split('-').collect(), want.split('-').collect());
+        let trad = |p: &[&str]| p.iter().any(|x| matches!(*x, "hant" | "tw" | "hk" | "mo"));
+        a[0] == b[0] && (a[0] != "zh" || trad(&a) == trad(&b))
+    };
+    wanted.as_ref().and_then(|w| create(&HSTRING::from(w.as_str())).or_else(|| OcrEngine::AvailableRecognizerLanguages().ok()?.into_iter()
+            .filter_map(|l| l.LanguageTag().ok())
+            .filter(|t| allowed(t))
+            .find(|t| same(&t.to_string().to_ascii_lowercase(), w))
+            .and_then(|t| create(&t))))
+        .or_else(|| create(&HSTRING::from("en-US")))
         .or_else(|| OcrEngine::AvailableRecognizerLanguages().ok()?.into_iter()
             .filter_map(|l| l.LanguageTag().ok())
             .filter(|t| allowed(t))

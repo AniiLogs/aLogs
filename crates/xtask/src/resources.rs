@@ -19,7 +19,10 @@ use std::process::Command;
 use crate::paths::Paths;
 use crate::Result;
 
-const DATA_FILES: [&str; 5] = ["boss_catalog.csv", "boss_rush_grades.csv", "boss_rush_cycles.json", "xn_templates.json", "boss_break.json"];
+const DATA_FILES: [&str; 6] = [
+    "boss_catalog.csv", "boss_rush_grades.csv", "boss_rush_cycles.json", "xn_templates.json", "boss_break.json",
+    "game_words.json",   // the game's words in its 13 languages (cargo xtask game-words)
+];
 
 /// Sanctum Helper's Assets: the checkout at the top of this repository, or, in a git worktree
 /// (.claude/worktrees/...), the one at the top of the main checkout.
@@ -184,7 +187,7 @@ mod tests {
         found.sort();
         assert_eq!(found, [
             "meter/.gitkeep", "meter/LICENSE-model.txt", "meter/alogs-meter.exe", "meter/boss_break.json", "meter/boss_catalog.csv", "meter/boss_rush_cycles.json",
-            "meter/boss_rush_grades.csv", "meter/ocr-helper.exe", "meter/plugins.json", "meter/xn_templates.json",
+            "meter/boss_rush_grades.csv", "meter/game_words.json", "meter/ocr-helper.exe", "meter/plugins.json", "meter/xn_templates.json",
             "sanctumhelper/.gitkeep", "sanctumhelper/Assets/layouts.json", "sanctumhelper/Assets/maps/deep/a.png", "sanctumhelper/SanctumHelper.exe",
         ]);
         assert_eq!(std::fs::read_to_string(resources.join("meter/ocr-helper.exe")).unwrap(), "ocr");

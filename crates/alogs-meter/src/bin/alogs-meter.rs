@@ -467,7 +467,11 @@ fn write_status(m: &Meter, sub: Option<&Submitter>, live: &Live, t: f64) {
             "ocr",
             dict([
                 ("language", lang.clone().filter(|l| !l.is_empty()).map_or(Value::None, Value::Str)),
-                ("english", alogs_reader::ocr::ocr_english(lang.as_deref()).map_or(Value::None, Value::Bool)),
+                // (whether it reads the language wanted: English, or the game's own when Windows has OCR for it)
+                ("english", alogs_reader::ocr::ocr_reads_wanted(lang.as_deref()).map_or(Value::None, Value::Bool)),
+                ("wanted", Value::Str(alogs_reader::ocr::wanted_language().unwrap_or_else(|| "en-US".into()))),
+                ("game_language", Value::Str(if m.game_lang.code.is_empty() { "en".into() } else { m.game_lang.code.clone() })),
+                ("game_language_readable", Value::Bool(alogs_gamedata::gamewords::readable(&m.game_lang.code).0)),
                 ("started", Value::Bool(m.ocr.started())),
                 ("switching", Value::Bool(false)),
             ]),
@@ -518,6 +522,8 @@ fn main() {
         player_log: player_log.clone(),
         cfg,
     };
+    // the game's language first: the OCR helpers start in it (game_lang.rs)
+    let game_lang = alogs_meter::game_lang::at_start(&res);
     let ocr: Box<dyn Reader> = match Ocr::new(&res.join("ocr-helper.exe")) {
         Ok(mut o) => {
             // Korean player names settled against the game's own fonts (the cache in <data>/gamefont), then Cyrillic
@@ -567,6 +573,7 @@ fn main() {
     };
     let env = Env::new(res, data.clone());
     let mut m = Meter::new(env, args, ocr, Some(rx));
+    m.game_lang.code = game_lang;
     if !m.args.no_overlay {
         // "You're being attacked" reads your HP with a helper of its own (no overlay: the alert can't show, so none)
         m.hp_ocr = Ocr::new(&m.env.res.join("ocr-helper.exe")).ok().map(|o| Box::new(o) as Box<dyn Reader>);
@@ -696,6 +703,7 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
             let open = m.hwnd.is_some_and(win::is_window);
             let front = m.hwnd.is_some_and(win::is_foreground);
             m.presence_tick(t, open, front);
+            m.game_lang_check(t);
             m.ocr_recheck(t);
             write_status(&m, submitter.as_deref(), &live, t);
         }

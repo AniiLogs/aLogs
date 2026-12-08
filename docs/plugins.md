@@ -19,6 +19,7 @@ need new wiring there:
 | Part | Owner | Code |
 | --- | --- | --- |
 | Reading loop, OCR, game log, names, settings, diagnostics | core | `crates/alogs-meter/src/meter.rs`, `screens.rs`, `diag.rs`; `crates/alogs-reader`, `alogs-gamelog`, `alogs-protocol` |
+| The game's language: the OCR language and its words put back into English for every reader ([game-languages-test.md](game-languages-test.md)) | core | `crates/alogs-meter/src/game_lang.rs`, `crates/alogs-gamedata/src/gamewords.rs` |
 | Following a boss fight on its HP bar | core (the DPS meter shows it; the leaderboards send it) | `crates/alogs-meter/src/fights.rs` |
 | Reading end screens into runs (result, Battle Data, Holo-Battle Sim, Egg Heist, Challenge Stats) | core (the DPS meter keeps them as your results; the leaderboards send them) | `crates/alogs-meter/src/results.rs`, `sim.rs`, `egg.rs` |
 | Notices over the game, for every plug-in | core | `crates/alogs-meter/src/overlay.rs`, `crates/alogs-protocol/src/notices.rs` |

@@ -32,8 +32,8 @@ fn known(code: &str) -> bool {
     LANGUAGES.iter().any(|l| l.0 == code)
 }
 
-/// Picks the languages. Game: the setting, or with "Auto" the game's own setting, then Windows' display language,
-/// then English. App: the setting, or with "Auto" the game's language.
+/// Picks the languages. Game: the setting, or with "Auto" the game's own setting (never Windows' language), else
+/// English. App: the setting, or with "Auto" the game's language.
 pub fn init(assets: &Path, app_setting: &str, game_setting: &str) {
     {
         let mut s = state().write().unwrap();
@@ -55,7 +55,8 @@ pub fn apply(app_setting: &str, game_setting: &str) {
     s.game_code = if game_setting != "Auto" && known(game_setting) {
         game_setting.to_string()
     } else {
-        detected.clone().or_else(from_ui_culture).unwrap_or_else(|| "en".into())
+        // only the game's own setting, never Windows' language (the owner, 8 Dec 2026): not found, English
+        detected.clone().unwrap_or_else(|| "en".into())
     };
     s.detected = detected;
     s.code = if app_setting != "Auto" && known(app_setting) { app_setting.to_string() } else { s.game_code.clone() };
@@ -169,28 +170,6 @@ pub fn from_culture(name: &str) -> Option<String> {
     }
     let two = name.split('-').next().unwrap_or("").to_lowercase();
     LANGUAGES.iter().map(|l| l.0).find(|c| c.starts_with(&format!("{two}_")) || *c == two).map(str::to_string)
-}
-
-#[cfg(windows)]
-fn from_ui_culture() -> Option<String> {
-    use windows_sys::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
-    let (mut n, mut len) = (0u32, 0u32);
-    unsafe {
-        if GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut n, std::ptr::null_mut(), &mut len) == 0 || len == 0 {
-            return None;
-        }
-        let mut buf = vec![0u16; len as usize];
-        if GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut n, buf.as_mut_ptr(), &mut len) == 0 {
-            return None;
-        }
-        let first: Vec<u16> = buf.into_iter().take_while(|&c| c != 0).collect();
-        from_culture(&String::from_utf16_lossy(&first))
-    }
-}
-
-#[cfg(not(windows))]
-fn from_ui_culture() -> Option<String> {
-    None
 }
 
 /// Windows OCR language tag for a game language (None: Windows has no OCR for it, e.g. Thai).

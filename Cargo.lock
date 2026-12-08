@@ -102,6 +102,8 @@ dependencies = [
  "csv",
  "regex",
  "serde_json",
+ "unicode-normalization",
+ "winreg 0.52.0",
  "zip 2.6.1",
 ]
 
@@ -206,6 +208,7 @@ version = "0.1.39"
 dependencies = [
  "ab_glyph",
  "alogs-capture",
+ "alogs-gamedata",
  "alogs-pil",
  "chrono",
  "png 0.17.16",
@@ -5976,7 +5979,9 @@ dependencies = [
 name = "xtask"
 version = "0.1.39"
 dependencies = [
+ "alogs-gamedata",
  "base64 0.22.1",
+ "csv",
  "minisign",
  "minisign-verify",
  "regex",

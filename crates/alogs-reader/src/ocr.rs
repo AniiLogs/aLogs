@@ -35,6 +35,39 @@ pub fn ocr_english(language: Option<&str>) -> Option<bool> {
     language.map(|l| l.split('-').next().unwrap_or("").to_lowercase() == "en")
 }
 
+/// The Windows OCR language the helpers are asked for (a tag such as "ja-JP": the game's language, alogs-gamedata's
+/// gamewords::ocr_language), None for English as always. Helpers started from now on are asked for it
+/// (ALOGS_OCR_LANG); a running one picks it up when it restarts.
+static WANTED: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
+
+pub fn set_language(tag: Option<&str>) {
+    *WANTED.write().unwrap() = tag.filter(|t| !t.is_empty() && !t.eq_ignore_ascii_case("en-US")).map(str::to_string);
+}
+
+pub fn wanted_language() -> Option<String> {
+    WANTED.read().unwrap().clone()
+}
+
+/// Does Windows OCR read the language wanted (`set_language`; English when none is)? None when the helper doesn't
+/// say. With none wanted this is `ocr_english`.
+pub fn ocr_reads_wanted(language: Option<&str>) -> Option<bool> {
+    match wanted_language() {
+        None => ocr_english(language),
+        // (English OCR reads a Latin-script language well enough, its accents aside: the game's words are matched
+        // without them; Chinese, Japanese, Korean and Russian need their own)
+        Some(w) => language.map(|l| {
+            use alogs_gamedata::gamewords::{LANGS, Script, same_ocr_language};
+            let latin = LANGS.iter().any(|g| g.script == Script::Latin && g.ocr.is_some_and(|o| same_ocr_language(o, &w)));
+            same_ocr_language(l, &w) || (latin && ocr_english(Some(l)) == Some(true))
+        }),
+    }
+}
+
+/// Chinese or Japanese letters (Han, kana): a name the Latin, Korean and Cyrillic models can't read.
+pub fn has_cjk(s: &str) -> bool {
+    s.chars().any(|c| matches!(c, '\u{3040}'..='\u{30ff}' | '\u{3400}'..='\u{4dbf}' | '\u{4e00}'..='\u{9fff}' | '\u{f900}'..='\u{faff}'))
+}
+
 /// Temp folders of OCR helpers from earlier runs, older than `hours`: gone.
 pub fn sweep_temp(hours: f64) {
     let dir = std::env::temp_dir();
@@ -92,6 +125,11 @@ pub struct Ocr {
 fn launch(exe: &std::path::Path) -> Result<(Helper, Option<String>), String> {
     let mut cmd = Command::new(exe);
     cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+    // the game's language, when it isn't English: the helper reads in it if Windows has its OCR (else English)
+    match wanted_language() {
+        Some(t) => cmd.env("ALOGS_OCR_LANG", t),
+        None => cmd.env_remove("ALOGS_OCR_LANG"),
+    };
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -254,19 +292,36 @@ impl Reader for Ocr {
         let with_flags = !names.is_empty();
         let (lines, gen0) = self.ask(&work, with_flags);
         let mut out: IndexMap<String, String> = IndexMap::new();
+        // Windows OCR in Chinese or Japanese (the game's language): a name in those letters is kept as the name model or,
+        // failing it, Windows OCR read it, past the Latin, Korean and Cyrillic checks below (made for those letters)
+        let cjk_ocr = self.language().is_some_and(|l| matches!(l.split('-').next().unwrap_or("").to_lowercase().as_str(), "ja" | "zh"));
+        let mut cjk_names: HashMap<String, String> = HashMap::new();
         for (k, line) in keys.iter().zip(&lines) {
             let (text, _, latin) = hangul::split_reply(line);
             let v = if names.contains_key(k) {
                 let l = hangul::clean_latin(&latin);
-                if l.is_empty() { text } else { l }
+                if cjk_ocr && (has_cjk(&l) || has_cjk(&text)) {
+                    // (the name model, PP-OCRv6, reads Chinese and Japanese too, and far better than Windows OCR)
+                    let n = if has_cjk(&l) { l } else { text.trim_matches(|c: char| c.is_whitespace() || " /|.".contains(c)).to_string() };
+                    cjk_names.insert((*k).clone(), n.clone());
+                    n
+                } else if l.is_empty() {
+                    text
+                } else {
+                    l
+                }
             } else {
-                text
+                // any other text: the game's words back into its English when it shows another language
+                alogs_gamedata::gamewords::to_english(&text)
             };
             out.insert((*k).clone(), v);
         }
         let mut short: Vec<&String> = Vec::new();
         for (k, line) in grey.iter().zip(&lines[keys.len()..]) {
             let latin = hangul::clean_latin(&hangul::split_reply(line).2);
+            if cjk_ocr && has_cjk(&latin) {
+                cjk_names.insert((*k).clone(), latin.clone());
+            }
             if latin.replace(' ', "").chars().count() > 1 {
                 out.insert((*k).clone(), latin);
             } else {
@@ -346,6 +401,12 @@ impl Reader for Ocr {
             } else if out[*k].replace(' ', "").chars().count() == 1 && hangul::ink_pieces(Some(t)) > 1 {
                 log::info!(target: "meter", "name box {k}: {:?} read, but its ink is {} pieces: left blank", out[*k], hangul::ink_pieces(Some(t)));
                 out.insert((*k).clone(), String::new());
+            }
+        }
+        // a Chinese or Japanese name stays as Windows OCR read it, unless the Korean model vouched for Hangul there
+        for (k, v) in &cjk_names {
+            if !vouched.contains(k) && !v.is_empty() {
+                out.insert(k.clone(), v.clone());
             }
         }
         {
