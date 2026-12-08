@@ -1,6 +1,18 @@
 // Generated from CHANGELOG.md by `cargo xtask notes` - edit the changelog, not this file.
 window.PATCH_NOTES = [
  {
+  "version": "0.1.40",
+  "intro": "",
+  "sections": [
+   {
+    "heading": "Fixed",
+    "items": [
+     "**Europe server: Sanctum Helper sees your Egg Heist runs,** and your Egg Heist matches get their clips. The Europe server names its game servers differently from Americas and Asia-Pacific, so aLogs never knew you were in a match there."
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.1.39",
   "intro": "",
   "sections": [
@@ -156,19 +168,6 @@ window.PATCH_NOTES = [
      "**HP labels stay put:** a boss bar read short could put a label over its right end, and then labels disappeared or the HP % froze.",
      "**Dragging the DPS window or an HP label no longer loses it off screen,** and a spot saved off screen is forgotten so the window comes back.",
      "**General Settings no longer has a second scrollbar.**"
-    ]
-   }
-  ]
- },
- {
-  "version": "0.1.35",
-  "intro": "",
-  "sections": [
-   {
-    "heading": "Fixed",
-    "items": [
-     "**Holo-Battle Sim's Gizmo screen** is read again after a win without a first clear: that Victory screen has no Rewards Earned row, so its coins, gizmo counts and gizmo row sit lower, and aLogs read none of them and gave control back at once. It reads both layouts now, and opens the Gizmo screen at the right spot.",
-     "**Holo-Battle Sim's gizmos** are recognised when aLogs starts while you're already in a Sim run."
     ]
    }
   ]
