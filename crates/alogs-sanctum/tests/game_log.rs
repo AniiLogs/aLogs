@@ -225,3 +225,27 @@ fn web_downloads_in_a_run_are_no_server_change() {
     g.poll();
     assert_eq!(g.place, Place::Sanctum);
 }
+
+/// The scene bundle the game says it loaded is kept, with the place, for the helper's log (live lines only).
+#[test]
+fn scene_bundles_are_noted_with_the_place() {
+    let p = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("sanctum-player-bundles.log");
+    std::fs::write(&p, "[ABDIAG] cached scene paths name='mres_level_runtime_exunity_2.uab' count=29\n").unwrap();
+    let t = Arc::new(Mutex::new(100.0));
+    let t2 = t.clone();
+    let mut g = GameLog::new(Some(p.clone())).with_clock(Box::new(move || *t2.lock().unwrap()));
+    g.poll();
+    assert!(g.scene_bundles.is_empty(), "lines read while catching up are old");
+    let add = |s: &str| { let mut f = std::fs::OpenOptions::new().append(true).open(&p).unwrap(); writeln!(f, "{s}").unwrap(); };
+    add("connect to worldx-eu-prod-dungeon-07");
+    add("createVoxelScene new>>>id:islandA");
+    g.poll();
+    *t.lock().unwrap() += 4.0;
+    g.poll();
+    add("createVoxelScene new>>>id:sanctumB");
+    add("[ABDIAG] cached scene paths name='mres_level_runtime_exunity_0.uab' count=25");
+    add("[ABDIAG] cached scene paths name='xpt21_mres_exunity_0.uab' count=1");
+    g.poll();
+    assert_eq!(g.place, Place::Sanctum);
+    assert_eq!(g.scene_bundles, vec![("mres_level_runtime_exunity_0".to_string(), Place::Sanctum)]);
+}

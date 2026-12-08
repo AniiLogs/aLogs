@@ -194,8 +194,17 @@ pub fn icon_mask(hsv: &Mat, margin: usize) -> Mat {
     cv2::dilate(&m, &Kernel::rect(margin, margin))
 }
 
-/// Floor shape pixels of the minimap (the Sanctum tracker's reading of it): floor, compare mask, and how much floor.
-fn minimap_floor(small: &Mat, work: f64) -> (Mat, Mat, usize) {
+/// The minimap's explored floor at its 1080p size, as the tracker reads it while following: floor (255 = floor) and
+/// the part of the minimap that shows the map (the disc, without the arrow and the icons).
+pub fn minimap_floor_1080(minimap: &Mat, ui: f64) -> (Mat, Mat) {
+    let small = cv::resize(minimap, 0, 0, TRACK_WORK / ui, TRACK_WORK / ui, Interp::Area);
+    let (floor, _, _, disc) = minimap_floor(&small, TRACK_WORK);
+    (floor, disc)
+}
+
+/// Floor shape pixels of the minimap (the Sanctum tracker's reading of it): floor, compare mask, how much floor, and
+/// the disc that shows the map (without the arrow and icons).
+fn minimap_floor(small: &Mat, work: f64) -> (Mat, Mat, usize, Mat) {
     let hsv = cv::bgr2hsv(small);
     let mut disc = Mat::new(small.w, small.h, 1);
     let (cx, cy) = ((small.w / 2) as i64, (small.h / 2) as i64);
@@ -236,7 +245,7 @@ fn minimap_floor(small: &Mat, work: f64) -> (Mat, Mat, usize) {
     let n = floor.count_nonzero();
     let band = (((10.0 * work).round() as usize) | 1).max(1);
     let mask = cv::bitwise_and(&cv2::dilate(&floor, &Kernel::rect(band, band)), &disc);
-    (floor, mask, n)
+    (floor, mask, n, disc)
 }
 
 /// Finds the player from the minimap once the layout is known: the explored floor's shape against the layout's.
@@ -256,6 +265,8 @@ pub struct MinimapTracker {
     jump_since: f64,
     pub last_score: f64,
     pub last_info: String,
+    /// Where it was last seeded (the door gone in by, for a candidate layout of the guess).
+    pub seed_spot: Option<P2>,
     vel: P2,
     filter_time: f64,
 }
@@ -269,7 +280,7 @@ impl MinimapTracker {
         MinimapTracker {
             arts, art_floor: HashMap::new(), floor: 0, pending_floor: 0, floor_votes: 0, scale: None, last: None, jump_candidate: None,
             last_ok: 0.0, seeded_at: 0.0, other_floors_at: 0.0, floor_vote_since: 0.0, jump_since: 0.0, last_score: 0.0, last_info: String::new(),
-            vel: (0.0, 0.0), filter_time: 0.0,
+            vel: (0.0, 0.0), filter_time: 0.0, seed_spot: None,
         }
     }
 
@@ -296,9 +307,46 @@ impl MinimapTracker {
     /// Start tracking from a known spot (the arrow on the full map).
     pub fn seed(&mut self, p: P2) {
         self.last = Some(p);
+        self.seed_spot = Some(p);
         self.vel = (0.0, 0.0);
         self.seeded_at = now();
         self.filter_time = self.seeded_at;
+    }
+
+    /// The scale the tracker settled on (minimap px per map-art px), once it has had a fix.
+    pub fn scale(&self) -> Option<f64> {
+        self.scale
+    }
+
+    /// The layout's floor (1 = floor, 0 = not) in a w x h window centred on the last fix, at the settled scale and the
+    /// minimap's 1080p size: pixel for pixel over what `minimap_floor_1080` reads from the minimap. Outside the art is
+    /// 0. None before a fix. Uses the scaled art this tracker already keeps for following the player.
+    pub fn floor_window(&mut self, layout: &Layout, w: usize, h: usize) -> Option<MatF> {
+        let (p, s) = (self.last?, self.scale?);
+        self.floor_window_at(layout, p, s, self.floor, w, h)
+    }
+
+    /// The same window of a layout's floor `fl` (falling back to the ground floor when it has no such floor) around
+    /// map-art spot p at scale s, from this tracker's art.
+    pub fn floor_window_at(&mut self, layout: &Layout, p: P2, s: f64, fl: usize, w: usize, h: usize) -> Option<MatF> {
+        let fl = if fl < LayoutDb::floor_count(layout) { fl } else { 0 };
+        let map = self.art_floor(layout, fl, s, TRACK_WORK)?;
+        let x0 = (p.0 * s).round() as i64 - (w / 2) as i64;
+        let y0 = (p.1 * s).round() as i64 - (h / 2) as i64;
+        let mut o = MatF::new(w, h, 1);
+        for y in 0..h as i64 {
+            let my = y0 + y;
+            if my < 0 || my >= map.h as i64 {
+                continue;
+            }
+            for x in 0..w as i64 {
+                let mx = x0 + x;
+                if mx >= 0 && mx < map.w as i64 {
+                    o.data[(y * w as i64 + x) as usize] = map.data[my as usize * map.w + mx as usize];
+                }
+            }
+        }
+        Some(o)
     }
 
     /// The map screen is up: the player can't move, so the last fix stays good.
@@ -332,7 +380,7 @@ impl MinimapTracker {
         let tracking = self.last.is_some();
         let work = if tracking && self.scale.is_some() { TRACK_WORK } else { SEARCH_WORK };
         let small = cv::resize(minimap, 0, 0, work / ui, work / ui, Interp::Area);
-        let (floor8, mask, floor_px) = minimap_floor(&small, work);
+        let (floor8, mask, floor_px, _) = minimap_floor(&small, work);
         if floor_px < small.w * small.h / 40 {
             self.last_info = format!("minimap: too little explored floor ({floor_px})");
             return None;

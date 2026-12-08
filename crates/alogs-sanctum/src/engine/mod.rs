@@ -717,6 +717,11 @@ impl Core {
             for (place, new_run) in std::mem::take(&mut self.game_log.changes) {
                 self.on_game_log_changed(place, new_run);
             }
+            // for learning only (game_log.rs scene_bundles): which level bundle the game loaded, beside the layout
+            for (bundle, place) in std::mem::take(&mut self.game_log.scene_bundles) {
+                let layout = self.current_layout.as_ref().map_or("no layout yet".to_string(), |l| format!("{} via {}", l.title(), self.layout_source));
+                crate::log::write(&format!("game log: scene bundle {bundle} loaded (place {place:?}, {layout})"));
+            }
             // the log names the Sanctum as it loads: its layout is taken here, before any picture is looked at
             self.layout_from_log();
         }
