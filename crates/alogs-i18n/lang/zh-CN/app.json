@@ -3,7 +3,6 @@
   "general.language.follow.title": "使用游戏语言",
   "general.language.follow.desc": "aLogs 使用你在 Aniimo 中选择的语言，并在你于游戏中更改语言时随之更改。关闭时：使用下方的语言。",
   "general.language.label": "aLogs 的语言",
-  "general.language.auto": "与 Windows 相同（{language}）",
   "general.language.hint_following": "当前使用 Aniimo 的语言（{language}）；关闭“使用游戏语言”后，使用下方的语言。",
   "general.language.hint_signed_in": "已登录时，下方的语言即你 AniiLogs 账号的语言：在此处或网站上选择，两边会同时更改。游戏画面仍按英文读取。",
   "general.language.hint_signed_out": "登录后可与 AniiLogs 网站使用相同的语言。游戏画面仍按英文读取。",

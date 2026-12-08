@@ -3,7 +3,6 @@
   "general.language.follow.title": "Использовать язык игры",
   "general.language.follow.desc": "aLogs работает на языке, выбранном в Aniimo, и меняет его вслед за игрой. Выкл.: используется язык ниже.",
   "general.language.label": "Язык aLogs",
-  "general.language.auto": "Как в Windows ({language})",
   "general.language.hint_following": "Сейчас на языке Aniimo ({language}); язык ниже действует, когда «Использовать язык игры» выключено.",
   "general.language.hint_signed_in": "Вы вошли в аккаунт, поэтому язык ниже — язык вашего аккаунта AniiLogs: выберите его здесь или на сайте, и он сменится в обоих местах. Экраны игры по-прежнему читаются на английском.",
   "general.language.hint_signed_out": "Войдите, чтобы использовать тот же язык, что и на сайте AniiLogs. Экраны игры по-прежнему читаются на английском.",

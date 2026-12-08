@@ -3,7 +3,6 @@
   "general.language.follow.title": "Dùng ngôn ngữ của trò chơi",
   "general.language.follow.desc": "aLogs hiển thị bằng ngôn ngữ bạn chọn trong Aniimo và đổi theo khi bạn đổi trong trò chơi. Tắt: dùng ngôn ngữ bên dưới.",
   "general.language.label": "Ngôn ngữ của aLogs",
-  "general.language.auto": "Giống Windows ({language})",
   "general.language.hint_following": "Đang dùng ngôn ngữ của Aniimo ({language}); ngôn ngữ bên dưới được dùng khi tắt “Dùng ngôn ngữ của trò chơi”.",
   "general.language.hint_signed_in": "Khi đã đăng nhập, ngôn ngữ bên dưới là của tài khoản AniiLogs: chọn ở đây hoặc trên trang web thì cả hai cùng đổi. Màn hình trò chơi vẫn được đọc bằng tiếng Anh.",
   "general.language.hint_signed_out": "Đăng nhập để dùng cùng ngôn ngữ với trang web AniiLogs. Màn hình trò chơi vẫn được đọc bằng tiếng Anh.",

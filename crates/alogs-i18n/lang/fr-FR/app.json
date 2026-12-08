@@ -3,7 +3,6 @@
   "general.language.follow.title": "Utiliser la langue du jeu",
   "general.language.follow.desc": "aLogs s’affiche dans la langue choisie dans Aniimo et en change quand vous la changez dans le jeu. Désactivé : la langue ci-dessous.",
   "general.language.label": "Langue d’aLogs",
-  "general.language.auto": "Comme Windows ({language})",
   "general.language.hint_following": "Actuellement dans la langue d’Aniimo ({language}) ; la langue ci-dessous s’applique quand « Utiliser la langue du jeu » est désactivé.",
   "general.language.hint_signed_in": "Connecté : la langue ci-dessous est celle de votre compte AniiLogs. Choisissez-la ici ou sur le site, les deux changent. Les écrans du jeu sont toujours lus en anglais.",
   "general.language.hint_signed_out": "Connectez-vous pour utiliser la même langue que le site AniiLogs. Les écrans du jeu sont toujours lus en anglais.",

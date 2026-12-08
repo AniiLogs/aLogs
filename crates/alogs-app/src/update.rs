@@ -589,7 +589,9 @@ pub fn install_splash(context: tauri::Context<tauri::Wry>, args: Vec<String>) {
         n => format!("{}.{}.{} {n}", v.major, v.minor, v.patch),
     };
     let fallback = installer.clone();
-    alogs_i18n::set_language(alogs_i18n::from_settings(&super::read_settings()));   // aLogs' language, for the title
+    // the language picked in the installer's own language box (installer-template.nsi passes it third), else aLogs'
+    alogs_i18n::force_language(args.get(2).map(String::as_str));
+    alogs_i18n::set_language(alogs_i18n::from_settings(&super::read_settings()));   // for the title
     let result = tauri::Builder::default()
         .manage(InstallJob { installer, dir })
         .invoke_handler(tauri::generate_handler![install_go, install_cancel, crate::languages::i18n_catalogue])

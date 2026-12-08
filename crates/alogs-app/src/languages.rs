@@ -78,7 +78,6 @@ pub fn i18n_catalogue(app: AppHandle) -> Value {
         "lang": lang,
         "setting": setting(&settings),
         "followGame": follow_game(&settings),
-        "auto": alogs_i18n::resolve("auto"),
         "game": alogs_i18n::game_language(),
         "languages": alogs_i18n::LANGUAGES.iter().map(|l| [l.0, l.1]).collect::<Vec<_>>(),
         "strings": alogs_i18n::strings(lang),

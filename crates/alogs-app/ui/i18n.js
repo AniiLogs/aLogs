@@ -15,7 +15,7 @@
   let lang = "en";
   let strings = {};
   let languages = [["en", "English"]];
-  let info = { setting: "auto", auto: "en", game: null };   // the setting, and what "auto" means now
+  let info = { setting: "auto", game: null };   // the picker's setting, and the game's language (null: unknown)
   let plural = new Intl.PluralRules("en");
 
   const fill = (text, vars) => (vars ? String(text).replace(/\{([A-Za-z0-9_]+)\}/g, (all, name) => (name in vars ? String(vars[name]) : all)) : String(text));
@@ -45,7 +45,7 @@
       lang = got.lang || "en";
       strings = got.strings || {};
       languages = got.languages || languages;
-      info = { setting: got.setting || "auto", auto: got.auto || "en", game: got.game || null };
+      info = { setting: got.setting || "auto", game: got.game || null };
       try { plural = new Intl.PluralRules(lang); } catch { plural = new Intl.PluralRules("en"); }
       document.documentElement.lang = lang;
       if (document.readyState === "loading") await new Promise((done) => document.addEventListener("DOMContentLoaded", done, { once: true }));

@@ -518,6 +518,114 @@ LangString choowHowToInstall 0 ""
   !include "{{this}}"
 {{/each}}
 
+; aLogs: the installer's language (aLogs' docs/languages.md). The language Aniimo is set to, from its own saved
+; settings (HKCU\Software\Aniimo\Aniimo, the value named "<...>_language_h<hash>" that isn't the audio language; the
+; game writes it as REG_BINARY text, "2" and a NUL: an index into the game's list zh_CN, zh_TW, en, ko, ja, vi, ru,
+; de, fr, es, pt, id, th), else English. Never Windows' language (the owner's call, 8 Dec 2026). Sets $LANGUAGE, which
+; the language box then shows first.
+Var ALogsLang
+Function ALogsGameLanguage
+  StrCpy $LANGUAGE 1033
+  StrCpy $R7 0
+  find:
+    ClearErrors
+    EnumRegValue $R0 HKCU "Software\Aniimo\Aniimo" $R7
+    IfErrors done
+    StrCmp $R0 "" done
+    IntOp $R7 $R7 + 1
+    ${StrCase} $R1 $R0 "L"
+    ${StrLoc} $R2 $R1 "_language_h" ">"
+    StrCmp $R2 "" find
+    ${StrLoc} $R2 $R1 "audio" ">"
+    StrCmp $R2 "" 0 find
+  ; a number as it is (REG_DWORD); the game's REG_BINARY text through reg.exe's hex ("3200" = "2")
+  ClearErrors
+  ReadRegDWORD $R3 HKCU "Software\Aniimo\Aniimo" $R0
+  IfErrors 0 picked
+  nsExec::ExecToStack '"$SYSDIR\reg.exe" query "HKCU\Software\Aniimo\Aniimo" /v "$R0"'
+  Pop $R4
+  Pop $R5
+  StrCmp $R4 "0" 0 done
+  ${StrLoc} $R2 $R5 "REG_BINARY" ">"
+  StrCmp $R2 "" done
+  IntOp $R2 $R2 + 10
+  StrCpy $R5 $R5 "" $R2
+  spaces:
+    StrCpy $R6 $R5 1
+    StrCmp $R6 " " 0 +3
+    StrCpy $R5 $R5 "" 1
+    Goto spaces
+  StrCpy $R3 ""
+  digits:
+    StrCpy $R6 $R5 1
+    StrCmp $R6 "3" 0 read
+    StrCpy $R6 $R5 1 1
+    ${StrLoc} $R2 "0123456789" $R6 ">"
+    StrCmp $R2 "" read
+    StrCpy $R3 "$R3$R6"
+    StrCpy $R5 $R5 "" 2
+    Goto digits
+  read:
+    StrCmp $R3 "" done
+  picked:
+  ${If} $R3 == 0
+    StrCpy $LANGUAGE 2052
+  ${ElseIf} $R3 == 1
+    StrCpy $LANGUAGE 1028
+  ${ElseIf} $R3 == 3
+    StrCpy $LANGUAGE 1042
+  ${ElseIf} $R3 == 4
+    StrCpy $LANGUAGE 1041
+  ${ElseIf} $R3 == 5
+    StrCpy $LANGUAGE 1066
+  ${ElseIf} $R3 == 6
+    StrCpy $LANGUAGE 1049
+  ${ElseIf} $R3 == 7
+    StrCpy $LANGUAGE 1031
+  ${ElseIf} $R3 == 8
+    StrCpy $LANGUAGE 1036
+  ${ElseIf} $R3 == 9
+    StrCpy $LANGUAGE 1034
+  ${ElseIf} $R3 == 10
+    StrCpy $LANGUAGE 2070
+  ${ElseIf} $R3 == 11
+    StrCpy $LANGUAGE 1057
+  ${ElseIf} $R3 == 12
+    StrCpy $LANGUAGE 1054
+  ${EndIf}
+  done:
+FunctionEnd
+
+; aLogs: the installer's language as aLogs names it (the website's codes), for aLogs' own "Installing aLogs" window.
+Function ALogsLangCode
+  StrCpy $ALogsLang "en"
+  ${If} $LANGUAGE == 1031
+    StrCpy $ALogsLang "de-DE"
+  ${ElseIf} $LANGUAGE == 1034
+    StrCpy $ALogsLang "es-ES"
+  ${ElseIf} $LANGUAGE == 1036
+    StrCpy $ALogsLang "fr-FR"
+  ${ElseIf} $LANGUAGE == 1057
+    StrCpy $ALogsLang "id-ID"
+  ${ElseIf} $LANGUAGE == 2052
+    StrCpy $ALogsLang "zh-CN"
+  ${ElseIf} $LANGUAGE == 1028
+    StrCpy $ALogsLang "zh-TW"
+  ${ElseIf} $LANGUAGE == 1041
+    StrCpy $ALogsLang "ja"
+  ${ElseIf} $LANGUAGE == 1042
+    StrCpy $ALogsLang "ko"
+  ${ElseIf} $LANGUAGE == 2070
+    StrCpy $ALogsLang "pt-PT"
+  ${ElseIf} $LANGUAGE == 1049
+    StrCpy $ALogsLang "ru-RU"
+  ${ElseIf} $LANGUAGE == 1054
+    StrCpy $ALogsLang "th-TH"
+  ${ElseIf} $LANGUAGE == 1066
+    StrCpy $ALogsLang "vi-VN"
+  ${EndIf}
+FunctionEnd
+
 Function .onInit
   ${GetOptions} $CMDLINE "/P" $PassiveMode
   ${IfNot} ${Errors}
@@ -534,9 +642,26 @@ Function .onInit
     StrCpy $UpdateMode 1
   ${EndIf}
 
-  !if "${DISPLAYLANGUAGESELECTOR}" == "true"
-    !insertmacro MUI_LANGDLL_DISPLAY
-  !endif
+  ; aLogs: the game's language first (ALogsGameLanguage); the language box only when run by hand (an update or a
+  ; silent install keeps that, or the language picked last time, which the box remembers)
+  Call ALogsGameLanguage
+  ${IfNot} ${Silent}
+  ${AndIf} $PassiveMode <> 1
+  ${AndIf} $UpdateMode <> 1
+    !if "${DISPLAYLANGUAGESELECTOR}" == "true"
+      !insertmacro MUI_LANGDLL_DISPLAY
+    !endif
+    WriteRegStr HKCU "${MANUPRODUCTKEY}" "Installer Language" $LANGUAGE
+  ${Else}
+    ; (kept for the uninstaller, which would ask otherwise: the language picked last time, or this one)
+    ReadRegStr $R0 HKCU "${MANUPRODUCTKEY}" "Installer Language"
+    ${If} $R0 == ""
+      WriteRegStr HKCU "${MANUPRODUCTKEY}" "Installer Language" $LANGUAGE
+    ${Else}
+      StrCpy $LANGUAGE $R0
+    ${EndIf}
+  ${EndIf}
+  Call ALogsLangCode
 
   !insertmacro SetContext
 
@@ -622,7 +747,7 @@ Function .onInit
         ClearErrors
         File "/oname=$TEMP\aLogs-installing\aLogs-installing.exe" "${MAINBINARYSRCPATH}"
         ${IfNot} ${Errors}
-          Exec '"$TEMP\aLogs-installing\aLogs-installing.exe" --install-splash "$EXEPATH" "$INSTDIR"'
+          Exec '"$TEMP\aLogs-installing\aLogs-installing.exe" --install-splash "$EXEPATH" "$INSTDIR" "$ALogsLang"'
           ${IfNot} ${Errors}
             Quit
           ${EndIf}

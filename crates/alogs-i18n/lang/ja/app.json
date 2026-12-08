@@ -3,7 +3,6 @@
   "general.language.follow.title": "ゲームの言語を使う",
   "general.language.follow.desc": "aLogsはAniimoで選んだ言語で表示され、ゲーム内で言語を変えると一緒に切り替わります。オフ：下で選んだ言語を使います。",
   "general.language.label": "aLogsの言語",
-  "general.language.auto": "Windowsと同じ（{language}）",
   "general.language.hint_following": "現在はAniimoの言語（{language}）です。下の言語は「ゲームの言語を使う」がオフのときに使われます。",
   "general.language.hint_signed_in": "ログイン中は、下の言語はAniiLogsアカウントの言語です。ここかウェブサイトで選ぶと両方が変わります。ゲーム画面の読み取りは引き続き英語で行います。",
   "general.language.hint_signed_out": "ログインすると、AniiLogsウェブサイトと同じ言語を使えます。ゲーム画面の読み取りは引き続き英語で行います。",

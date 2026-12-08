@@ -10,7 +10,7 @@ serde_json.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.52"
-windows-sys = { version = "0.61", features = ["Win32_Globalization"] }
+
 
 [dev-dependencies]
 regex = "1"

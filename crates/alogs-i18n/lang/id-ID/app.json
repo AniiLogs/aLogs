@@ -3,7 +3,6 @@
   "general.language.follow.title": "Gunakan bahasa game",
   "general.language.follow.desc": "aLogs tampil dalam bahasa yang kamu pilih di Aniimo, dan ikut berganti saat kamu menggantinya di game. Mati: bahasa di bawah.",
   "general.language.label": "Bahasa aLogs",
-  "general.language.auto": "Sama dengan Windows ({language})",
   "general.language.hint_following": "Sekarang memakai bahasa Aniimo ({language}); bahasa di bawah berlaku saat \"Gunakan bahasa game\" mati.",
   "general.language.hint_signed_in": "Saat masuk, bahasa di bawah adalah milik akun AniiLogs-mu: pilih di sini atau di situs web dan keduanya berubah. Layar game tetap dibaca dalam bahasa Inggris.",
   "general.language.hint_signed_out": "Masuk untuk memakai bahasa yang sama dengan situs web AniiLogs. Layar game tetap dibaca dalam bahasa Inggris.",

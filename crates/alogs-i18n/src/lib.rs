@@ -223,16 +223,20 @@ pub fn placeholders(text: &str) -> BTreeSet<String> {
     out
 }
 
-/// The language the picker's setting (`app.language`) means: one of the languages as it is; "auto" (or anything
-/// else) Windows' display language, else English.
+/// The language the picker's setting (`app.language`, the AniiLogs account's language when signed in) means: one of
+/// the languages as it is; "auto" (nothing picked) English. Windows' own language is never used (the owner's call,
+/// 8 Dec 2026): aLogs goes by the game, the account, or what was picked in it.
 pub fn resolve(setting: &str) -> &'static str {
-    normalize(setting).or_else(windows_language).unwrap_or(FALLBACK)
+    normalize(setting).unwrap_or(FALLBACK)
 }
 
 /// The language aLogs shows, from its two settings: with "Use the game's language" on (`app.language_follow_game`,
-/// on unless turned off) the language picked in Aniimo, whenever it can be read; otherwise the picker's
-/// (`app.language`, which follows the AniiLogs account when signed in).
+/// on unless turned off) the language picked in Aniimo, whenever its setting can be read; otherwise (or when it
+/// can't) the picker's (`app.language`, which follows the AniiLogs account when signed in), else English.
 pub fn choose(follow_game: bool, setting: &str) -> &'static str {
+    if let Some(forced) = *forced().read().unwrap() {
+        return forced;
+    }
     follow_game.then(game_language).flatten().unwrap_or_else(|| resolve(setting))
 }
 
@@ -242,9 +246,20 @@ pub fn from_settings(settings: &Value) -> &'static str {
     choose(follow, settings.pointer("/app/language").and_then(Value::as_str).unwrap_or("auto"))
 }
 
-/// The language aLogs starts in when nobody picked one: the game's, else Windows', else English.
+fn forced() -> &'static RwLock<Option<&'static str>> {
+    static F: OnceLock<RwLock<Option<&'static str>>> = OnceLock::new();
+    F.get_or_init(|| RwLock::new(None))
+}
+
+/// Fixes this process's language whatever the settings say (the install window: the language picked in the
+/// installer). None: the settings decide again.
+pub fn force_language(lang: Option<&str>) {
+    *forced().write().unwrap() = lang.and_then(normalize);
+}
+
+/// The language aLogs starts in when nobody picked one: the game's, else English.
 pub fn detect() -> &'static str {
-    game_language().or_else(windows_language).unwrap_or(FALLBACK)
+    game_language().unwrap_or(FALLBACK)
 }
 
 /// The language Aniimo is set to, from its saved preferences (Unity keeps them in the registry under
@@ -273,30 +288,6 @@ pub fn game_language() -> Option<&'static str> {
 
 #[cfg(not(windows))]
 pub fn game_language() -> Option<&'static str> {
-    None
-}
-
-/// Windows' display language, when it is one of the game's.
-#[cfg(windows)]
-pub fn windows_language() -> Option<&'static str> {
-    use windows_sys::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
-    let (mut n, mut len) = (0u32, 0u32);
-    // SAFETY: the first call only asks for the size; the second fills a buffer of that size.
-    unsafe {
-        if GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut n, std::ptr::null_mut(), &mut len) == 0 || len == 0 {
-            return None;
-        }
-        let mut buf = vec![0u16; len as usize];
-        if GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut n, buf.as_mut_ptr(), &mut len) == 0 {
-            return None;
-        }
-        let first: Vec<u16> = buf.into_iter().take_while(|&c| c != 0).collect();
-        normalize(&String::from_utf16_lossy(&first))
-    }
-}
-
-#[cfg(not(windows))]
-pub fn windows_language() -> Option<&'static str> {
     None
 }
 

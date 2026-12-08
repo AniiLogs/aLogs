@@ -3,7 +3,6 @@
   "general.language.follow.title": "Usar o idioma do jogo",
   "general.language.follow.desc": "O aLogs aparece no idioma que escolheu no Aniimo e muda quando o mudar no jogo. Desativado: o idioma abaixo.",
   "general.language.label": "Idioma do aLogs",
-  "general.language.auto": "Igual ao Windows ({language})",
   "general.language.hint_following": "Agora no idioma do Aniimo ({language}); o idioma abaixo aplica-se quando \"Usar o idioma do jogo\" está desativado.",
   "general.language.hint_signed_in": "Com sessão iniciada, o idioma abaixo é o da sua conta AniiLogs: escolha-o aqui ou no site e ambos mudam. Os ecrãs do jogo continuam a ser lidos em inglês.",
   "general.language.hint_signed_out": "Inicie sessão para usar o mesmo idioma do site AniiLogs. Os ecrãs do jogo continuam a ser lidos em inglês.",

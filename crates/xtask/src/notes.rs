@@ -111,7 +111,7 @@ pub fn translated(changelog: &str, translations: &[(String, String)]) -> (Transl
             }
         }
         for e in &english {
-            if !kept.iter().any(|v| v.version == e.version) && !notes.iter().any(|n| n.starts_with(&format!("{lang} {} ", e.version))) {
+            if !kept.iter().any(|v| v.version == e.version) && !notes.iter().any(|n| n.starts_with(&format!("{lang} {}:", e.version))) {
                 notes.push(format!("{lang} {}: not translated (shown in English)", e.version));
             }
         }

@@ -770,8 +770,8 @@ window.alogsI18n.ready.then(() => {
   // ---------------------------------------------------------------- language
   // General Settings › General › Language (docs/languages.md). "Use the game's language" (app.language_follow_game,
   // on by default): the language picked in Aniimo, followed when it changes there (languages.rs looks every 5 s).
-  // Off, or while the game's language can't be read: the picker's (app.language: "auto" = Windows', else English,
-  // or one of the website's languages). Signed in, the picker is the account's language, the same as the website's:
+  // Off, or while the game's language can't be read: the picker's (app.language: nothing picked = English; never
+  // Windows' own language) or one of the website's languages. Signed in, the picker is the account's language, the same as the website's:
   // picked here it is sent to the account; picked on the website (or on another PC) aLogs takes it at the next look
   // (when it opens, after signing in, when the window comes to the front, every 5 minutes). The game's language is
   // never sent. `app.language_account` is the language both last agreed on, which tells a change on the website from
@@ -780,10 +780,11 @@ window.alogsI18n.ready.then(() => {
   function fillLanguages() {
     const select = $("[data-language-select]");
     const names = Object.fromEntries(window.alogsI18n.languages);
-    const { auto, game } = window.alogsI18n.info;
-    select.replaceChildren(...[["auto", t("general.language.auto", { language: names[auto] || auto })], ...window.alogsI18n.languages]
+    const { game } = window.alogsI18n.info;
+    // (nothing picked yet, "auto": English; Windows' own language is never used)
+    select.replaceChildren(...window.alogsI18n.languages
       .map(([code, name]) => Object.assign(document.createElement("option"), { value: code, textContent: name })));
-    select.value = get("app.language") || "auto";
+    select.value = names[get("app.language")] ? get("app.language") : "en";
     const following = get("app.language_follow_game") !== false && game;
     $("[data-language-hint]").textContent = [
       following ? t("general.language.hint_following", { language: names[game] || game }) : "",
@@ -802,8 +803,8 @@ window.alogsI18n.ready.then(() => {
   }
   $("[data-language-select]").addEventListener("change", async (event) => {
     const setting = event.target.value;
-    // signed in: the account (and so the website) gets it too; "auto" sends what it means right now
-    const code = setting === "auto" ? window.alogsI18n.info.auto : setting;
+    // signed in: the account (and so the website) gets it too
+    const code = setting;
     if (get("leaderboard.token")) {
       try {
         await accountPrefs({ language: code });

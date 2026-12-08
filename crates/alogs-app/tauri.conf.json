@@ -55,7 +55,7 @@
         "installMode": "currentUser",
         "installerHooks": "./installer-hooks.nsh",
         "template": "./installer-template.nsi",
-        "displayLanguageSelector": false,
+        "displayLanguageSelector": true,
         "languages": ["English", "German", "Spanish", "French", "Indonesian", "SimpChinese", "TradChinese", "Japanese", "Korean", "Portuguese", "Russian", "Thai", "Vietnamese"],
         "customLanguageFiles": {
           "Indonesian": "./installer-lang/Indonesian.nsh",

@@ -3,7 +3,6 @@
   "general.language.follow.title": "게임 언어 사용",
   "general.language.follow.desc": "aLogs가 Aniimo에서 선택한 언어로 표시되며, 게임에서 언어를 바꾸면 함께 바뀝니다. 끄면 아래 언어를 사용합니다.",
   "general.language.label": "aLogs 언어",
-  "general.language.auto": "Windows와 동일 ({language})",
   "general.language.hint_following": "현재 Aniimo의 언어({language})로 표시 중입니다. \"게임 언어 사용\"을 끄면 아래 언어가 적용됩니다.",
   "general.language.hint_signed_in": "로그인 중에는 아래 언어가 AniiLogs 계정의 언어입니다. 여기나 웹사이트에서 고르면 양쪽 모두 바뀝니다. 게임 화면은 계속 영어로 읽습니다.",
   "general.language.hint_signed_out": "로그인하면 AniiLogs 웹사이트와 같은 언어를 사용합니다. 게임 화면은 계속 영어로 읽습니다.",

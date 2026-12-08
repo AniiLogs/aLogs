@@ -3,7 +3,6 @@
   "general.language.follow.title": "Sprache des Spiels verwenden",
   "general.language.follow.desc": "aLogs erscheint in der Sprache, die du in Aniimo gewählt hast, und wechselt mit, wenn du sie im Spiel änderst. Aus: die Sprache unten.",
   "general.language.label": "Sprache von aLogs",
-  "general.language.auto": "Wie Windows ({language})",
   "general.language.hint_following": "Gerade in der Sprache von Aniimo ({language}); die Sprache unten gilt, wenn „Sprache des Spiels verwenden“ aus ist.",
   "general.language.hint_signed_in": "Du bist angemeldet, daher ist die Sprache unten die deines AniiLogs-Kontos: Wähle sie hier oder auf der Website, und beide ändern sich. Die Bildschirme des Spiels werden weiterhin auf Englisch gelesen.",
   "general.language.hint_signed_out": "Melde dich an, um dieselbe Sprache wie auf der AniiLogs-Website zu nutzen. Die Bildschirme des Spiels werden weiterhin auf Englisch gelesen.",
