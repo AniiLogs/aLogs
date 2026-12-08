@@ -1,4 +1,6 @@
 {
+  "ocr.install.lang.declined": "Hộp thoại quyền quản trị của Windows đã bị từ chối, nên OCR cho {language} chưa được cài. Nhấn nút lần nữa để thử lại.",
+  "ocr.install.lang.failed": "Windows không thể cài OCR cho {language} (lỗi {hex}). Đây là tùy chọn: aLogs vẫn đọc màn hình trò chơi khi không có nó.",
   "tray.open": "Mở",
   "tray.quit": "Thoát (dừng bộ đo)",
   "button.notice.on": "aLogs bật",

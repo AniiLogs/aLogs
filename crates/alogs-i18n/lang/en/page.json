@@ -1,4 +1,5 @@
 {
+  "about.paddleocr": "Reads player names, and the game's screens when Windows has no text recognition for the game's language, with PaddleOCR's text models (Latin, Korean, Cyrillic and Thai) by the PaddlePaddle Authors (Apache License 2.0).",
   "nav.dashboard": "Dashboard",
   "nav.dps": "DPS Meter",
   "nav.dps_switch": "DPS meter on/off",
@@ -256,7 +257,6 @@
   "about.win10.on": "<strong>On: only the game window, with the yellow border.</strong> Nothing from other programs gets in. The border shows only while aLogs is capturing (while the meter, leaderboards or Sanctum Helper need the game's picture) and goes when they stop.",
   "about.win10.tabbed_out": "While you're tabbed out with it off, aLogs copies the game window itself a few times a second instead (not while the game is minimized). Where a Sanctum Helper map sits on what it reads (the game's minimap, or labels on the in-game map), Sanctum Helper reads that part without the map in it.",
   "about.data_folder": "Data folder:",
-  "about.paddleocr": "Reads player names with PaddleOCR's text models (Latin and Korean) by the PaddlePaddle Authors (Apache License 2.0).",
   "about.updates.title": "Updates",
   "about.updates.auto_download.title": "Download updates automatically",
   "about.updates.auto_download.desc": "New versions download in the background, so updating is just a restart. When off, aLogs still tells you about updates and downloads one only when you click.",

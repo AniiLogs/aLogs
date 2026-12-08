@@ -1,4 +1,5 @@
 {
+  "about.paddleocr": "Membaca nama pemain, dan layar game saat Windows tidak punya pengenalan teks untuk bahasa game, dengan model teks PaddleOCR (Latin, Korea, Sirilik, dan Thai) oleh PaddlePaddle Authors (Apache License 2.0).",
   "nav.dashboard": "Dasbor",
   "nav.dps": "Meter DPS",
   "nav.dps_switch": "Meter DPS nyala/mati",
@@ -256,7 +257,6 @@
   "about.win10.on": "<strong>Nyala: hanya jendela game, dengan bingkai kuning.</strong> Tidak ada apa pun dari program lain yang masuk. Bingkai hanya muncul selama aLogs menangkap (selama meter, papan peringkat atau Sanctum Helper memerlukan gambar game) dan hilang saat semuanya berhenti.",
   "about.win10.tabbed_out": "Saat kamu beralih ke jendela lain dengan opsi ini mati, aLogs menyalin jendela game itu sendiri beberapa kali per detik sebagai gantinya (tidak saat game diminimalkan). Di tempat peta Sanctum Helper menutupi bagian yang dibaca (minimap game, atau label di peta dalam game), Sanctum Helper membaca bagian itu tanpa petanya.",
   "about.data_folder": "Folder data:",
-  "about.paddleocr": "Membaca nama pemain dengan model teks PaddleOCR (Latin dan Korea) oleh PaddlePaddle Authors (Apache License 2.0).",
   "about.updates.title": "Pembaruan",
   "about.updates.auto_download.title": "Unduh pembaruan secara otomatis",
   "about.updates.auto_download.desc": "Versi baru diunduh di latar belakang, jadi memperbarui cukup dengan memulai ulang. Saat mati, aLogs tetap memberi tahu soal pembaruan dan hanya mengunduhnya saat kamu mengklik.",

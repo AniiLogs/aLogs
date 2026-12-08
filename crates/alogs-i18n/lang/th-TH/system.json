@@ -1,4 +1,6 @@
 {
+  "ocr.install.lang.declined": "คำขอสิทธิ์ผู้ดูแลระบบของ Windows ถูกปฏิเสธ จึงไม่ได้ติดตั้ง OCR สำหรับ{language} กดปุ่มอีกครั้งเพื่อลองใหม่",
+  "ocr.install.lang.failed": "Windows ติดตั้ง OCR สำหรับ{language}ไม่ได้ (ข้อผิดพลาด {hex}) ซึ่งเป็นทางเลือก: aLogs อ่านหน้าจอของเกมได้โดยไม่ต้องใช้",
   "tray.open": "เปิด",
   "tray.quit": "ออก (หยุดมิเตอร์)",
   "button.notice.on": "aLogs เปิด",

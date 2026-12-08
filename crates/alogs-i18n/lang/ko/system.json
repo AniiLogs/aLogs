@@ -1,4 +1,6 @@
 {
+  "ocr.install.lang.declined": "Windows 관리자 권한 요청이 거부되어 {language}용 OCR이 설치되지 않았습니다. 다시 시도하려면 버튼을 한 번 더 누르세요.",
+  "ocr.install.lang.failed": "Windows가 {language}용 OCR을 설치하지 못했습니다(오류 {hex}). 선택 사항이며, aLogs는 이것 없이도 게임 화면을 읽습니다.",
   "tray.open": "열기",
   "tray.quit": "종료 (미터 중지)",
   "button.notice.on": "aLogs 켜짐",

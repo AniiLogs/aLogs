@@ -1,4 +1,6 @@
 {
+  "ocr.install.lang.declined": "La demande d’administrateur de Windows a été refusée, son OCR pour {language} n’a donc pas été installé. Appuyez à nouveau sur le bouton pour réessayer.",
+  "ocr.install.lang.failed": "Windows n’a pas pu installer son OCR pour {language} (erreur {hex}). Il est facultatif : aLogs lit les écrans du jeu sans lui.",
   "tray.open": "Ouvrir",
   "tray.quit": "Quitter (arrête le compteur)",
   "button.notice.on": "aLogs activé",

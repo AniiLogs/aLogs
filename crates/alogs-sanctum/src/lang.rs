@@ -124,42 +124,11 @@ pub fn set_terms(terms: HashMap<String, HashMap<String, Vec<String>>>) {
     state().write().unwrap().terms = terms;
 }
 
-/// The game's language setting as it is right now, from its saved preferences (Unity keeps them in the registry under
-/// HKCU\Software\Aniimo\Aniimo; reading them doesn't touch the game). The value is saved as text ("2" plus a NUL).
-#[cfg(windows)]
+/// The game's language setting as it is right now (a game code: "ja_JP"), from its saved preferences in the registry:
+/// the one read aLogs has for it (alogs-gamedata `gamewords::game_language`, through alogs-i18n), the same as the
+/// meter's and the app's. None when it isn't there. Never Windows' own language.
 pub fn read_game_language() -> Option<String> {
-    use winreg::RegKey;
-    use winreg::enums::HKEY_CURRENT_USER;
-    static NAME: RwLock<Option<String>> = RwLock::new(None);
-    let key = RegKey::predef(HKEY_CURRENT_USER).open_subkey("Software\\Aniimo\\Aniimo").ok()?;
-    let held = NAME.read().unwrap().clone().and_then(|n| key.get_raw_value(&n).ok());
-    let raw = match held {
-        Some(r) => r,
-        None => {
-            let name = key.enum_values().filter_map(Result::ok).map(|(n, _)| n).find(|n| {
-                let l = n.to_lowercase();
-                l.contains("_language_h") && !l.contains("audio")
-            })?;
-            *NAME.write().unwrap() = Some(name.clone());
-            key.get_raw_value(&name).ok()?
-        }
-    };
-    use winreg::enums::RegType;
-    let i: i64 = match raw.vtype {
-        RegType::REG_DWORD if raw.bytes.len() >= 4 => i64::from(u32::from_le_bytes([raw.bytes[0], raw.bytes[1], raw.bytes[2], raw.bytes[3]]) as i32),
-        RegType::REG_QWORD if raw.bytes.len() >= 8 => i64::from_le_bytes(raw.bytes[..8].try_into().ok()?),
-        RegType::REG_SZ | RegType::REG_EXPAND_SZ => {
-            let w: Vec<u16> = raw.bytes.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
-            String::from_utf16_lossy(&w).trim_end_matches(['\0', ' ']).trim().parse().unwrap_or(-1)
-        }
-        _ => String::from_utf8_lossy(&raw.bytes).trim_end_matches(['\0', ' ']).parse().unwrap_or(-1),
-    };
-    (0..LANGUAGES.len() as i64).contains(&i).then(|| LANGUAGES[i as usize].0.to_string())
-}
-
-#[cfg(not(windows))]
-pub fn read_game_language() -> Option<String> {
-    None
+    alogs_gamedata::gamewords::game_language()
 }
 
 /// The game language for a culture name such as "de-DE" or "zh-Hant-TW".

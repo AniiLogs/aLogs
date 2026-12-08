@@ -212,6 +212,8 @@ pub struct Meter {
     pub hit: crate::hits::HitState,
     pub bars: crate::diag::BarDiag,
     pub ocr_check: crate::ocrcheck::OcrCheck,
+    /// The game's language and the words its screens are read with (game_lang.rs).
+    pub game_lang: crate::game_lang::GameLang,
     pub presence: Option<alogs_capture::presence::Presence>,
     /// Holding the player's keys and mouse buttons (Automation › hold inputs).
     pub hold: alogs_capture::input::InputBlock,
@@ -383,6 +385,7 @@ impl Meter {
             hit: Default::default(),
             bars: Default::default(),
             ocr_check: Default::default(),
+            game_lang: Default::default(),
             presence: None,
             hold: Default::default(),
             told_inactive: Default::default(),

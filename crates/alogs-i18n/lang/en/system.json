@@ -1,4 +1,6 @@
 {
+  "ocr.install.lang.declined": "Windows' admin prompt was declined, so its OCR for {language} wasn't installed. Press the button again to retry.",
+  "ocr.install.lang.failed": "Windows couldn't install its OCR for {language} (error {hex}). It is optional: aLogs reads the game's screens without it.",
   "tray.open": "Open",
   "tray.quit": "Quit (stops the meter)",
   "button.notice.on": "aLogs on",

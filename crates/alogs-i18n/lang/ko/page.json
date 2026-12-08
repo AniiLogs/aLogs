@@ -1,4 +1,5 @@
 {
+  "about.paddleocr": "플레이어 이름과, 게임 언어용 Windows 문자 인식이 없을 때의 게임 화면은 PaddlePaddle Authors의 PaddleOCR 텍스트 모델(라틴 문자, 한국어, 키릴 문자, 태국어, Apache License 2.0)로 읽습니다.",
   "nav.dashboard": "대시보드",
   "nav.dps": "DPS 미터",
   "nav.dps_switch": "DPS 미터 켜기/끄기",
@@ -256,7 +257,6 @@
   "about.win10.on": "<strong>켜기: 게임 창만, 노란 테두리와 함께.</strong> 다른 프로그램의 화면은 들어가지 않습니다. 테두리는 aLogs가 캡처하는 동안(미터, 리더보드, Sanctum Helper가 게임 화면을 필요로 할 때)에만 보이며, 멈추면 사라집니다.",
   "about.win10.tabbed_out": "이 설정이 꺼진 상태에서 다른 창으로 전환해 있으면, aLogs는 대신 게임 창 자체를 1초에 몇 번씩 복사합니다(게임이 최소화된 동안은 제외). Sanctum Helper 지도가 읽어야 할 부분(게임의 미니맵이나 게임 지도의 표시) 위에 있으면, Sanctum Helper는 지도를 뺀 상태로 그 부분을 읽습니다.",
   "about.data_folder": "데이터 폴더:",
-  "about.paddleocr": "플레이어 이름은 PaddlePaddle Authors의 PaddleOCR 텍스트 모델(라틴 문자 및 한국어, Apache License 2.0)로 읽습니다.",
   "about.updates.title": "업데이트",
   "about.updates.auto_download.title": "업데이트 자동 다운로드",
   "about.updates.auto_download.desc": "새 버전을 백그라운드에서 다운로드하므로 다시 시작하기만 하면 업데이트됩니다. 끄면 aLogs가 업데이트를 알려 주기만 하고, 클릭할 때만 다운로드합니다.",

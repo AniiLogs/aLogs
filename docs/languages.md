@@ -8,9 +8,9 @@ them (`alogs_i18n::game_code`, `normalize`).
 
 Translated: every page of the app, the tray, the update and install windows, the installer's screens, the meter's
 overlay (DPS window, HP labels, notices, status lines), Sanctum Helper's maps and notices, and the patch notes.
-Not translated: log files and anything sent to the server; what aLogs **reads** from the game (OCR always expects
-the English screens, whatever the app's language); the Beta Menu and its Dev tab (testers only); GitHub's release
-notes (`cargo xtask release`, English).
+Not translated: log files and anything sent to the server; the Beta Menu and its Dev tab (testers only); GitHub's
+release notes (`cargo xtask release`, English). What aLogs **reads** from the game follows the game's own language,
+whatever the app's: [game-languages-test.md](game-languages-test.md).
 
 ## Which language
 

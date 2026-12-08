@@ -1,4 +1,6 @@
 {
+  "ocr.install.lang.declined": "Windows 的管理员提示被拒绝，因此未安装适用于{language}的 OCR。再按一次按钮即可重试。",
+  "ocr.install.lang.failed": "Windows 无法安装适用于{language}的 OCR（错误 {hex}）。它是可选的：没有它 aLogs 也能读取游戏画面。",
   "tray.open": "打开",
   "tray.quit": "退出（会停止统计）",
   "button.notice.on": "aLogs 已开启",

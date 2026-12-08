@@ -7,7 +7,8 @@ window.PATCH_NOTES = [
    {
     "heading": "New",
     "items": [
-     "**aLogs in your language:** the app, everything it shows over the game, Sanctum Helper's maps and notices, the tray, the update windows, the installer and these patch notes, in all 13 of the game's languages. **Use the game's language** (General Settings › General, on by default) follows the language you picked in Aniimo, and changes with it when you change it there. Turn it off to pick a language yourself; signed in, that is your AniiLogs account's language, the same as the website's, so changing it in either changes both. The game's own names use the game's wording in that language. The game's screens are still read in English."
+     "**aLogs in your language:** the app, everything it shows over the game, Sanctum Helper's maps and notices, the tray, the update windows, the installer and these patch notes, in all 13 of the game's languages. **Use the game's language** (General Settings › General, on by default) follows the language you picked in Aniimo, and changes with it when you change it there. Turn it off to pick a language yourself; signed in, that is your AniiLogs account's language, the same as the website's, so changing it in either changes both. The game's own names use the game's wording in that language.",
+     "**The game's screens are read in every language:** with Aniimo in any of its 13 languages, aLogs now reads its screens (boss bar, result screens, Battle Data, Holo-Battle Sim, Egg Heist, your Profile) in that language, with the game's own words, so your runs are recorded and sent whatever language you play in. Nothing to install: where Windows has no text recognition for the language (Thai, or Chinese, Japanese, Korean and Russian without their Windows OCR), aLogs reads it with its own built-in text reader. Player names are also read in Chinese, Japanese and Thai letters."
     ]
    },
    {
@@ -189,7 +190,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Neu",
      "items": [
-      "**aLogs in deiner Sprache:** die App, alles, was sie über dem Spiel zeigt, die Karten und Hinweise von Sanctum Helper, das Tray, die Update-Fenster, das Installationsprogramm und diese Patchnotes, in allen 13 Sprachen des Spiels. **Sprache des Spiels verwenden** (Allgemeine Einstellungen › Allgemein, standardmäßig an) folgt der Sprache, die du in Aniimo gewählt hast, und wechselt mit, wenn du sie dort änderst. Schalte es aus, um selbst eine Sprache zu wählen; wenn du angemeldet bist, ist das die Sprache deines AniiLogs-Kontos, dieselbe wie auf der Website, sodass eine Änderung an einer Stelle beide ändert. Die Namen aus dem Spiel stehen im Wortlaut des Spiels in dieser Sprache. Die Bildschirme des Spiels werden weiterhin auf Englisch gelesen."
+      "**aLogs in deiner Sprache:** die App, alles, was sie über dem Spiel zeigt, die Karten und Hinweise von Sanctum Helper, das Tray, die Update-Fenster, das Installationsprogramm und diese Patchnotes, in allen 13 Sprachen des Spiels. **Sprache des Spiels verwenden** (Allgemeine Einstellungen › Allgemein, standardmäßig an) folgt der Sprache, die du in Aniimo gewählt hast, und wechselt mit, wenn du sie dort änderst. Schalte es aus, um selbst eine Sprache zu wählen; wenn du angemeldet bist, ist das die Sprache deines AniiLogs-Kontos, dieselbe wie auf der Website, sodass eine Änderung an einer Stelle beide ändert. Die Namen aus dem Spiel stehen im Wortlaut des Spiels in dieser Sprache.",
+      "**Die Bildschirme des Spiels werden in jeder Sprache gelesen:** Ist Aniimo auf eine seiner 13 Sprachen eingestellt, liest aLogs jetzt seine Bildschirme (Bossleiste, Ergebnisbildschirme, Kampfdaten, Holo-Kampfsimulation, Eierraub, dein Profil) in dieser Sprache, mit den eigenen Worten des Spiels, sodass deine Durchläufe aufgezeichnet und gesendet werden, egal in welcher Sprache du spielst. Nichts zu installieren: Wo Windows keine Texterkennung für die Sprache hat (Thai, oder Chinesisch, Japanisch, Koreanisch und Russisch ohne ihre Windows-OCR), liest aLogs sie mit seiner eigenen eingebauten Texterkennung. Spielernamen werden jetzt auch in chinesischen, japanischen und thailändischen Schriftzeichen gelesen."
      ]
     },
     {
@@ -243,7 +245,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Novedades",
      "items": [
-      "**aLogs en tu idioma:** la app, todo lo que muestra sobre el juego, los mapas y avisos de Sanctum Helper, la bandeja del sistema, las ventanas de actualización, el instalador y estas notas del parche, en los 13 idiomas del juego. **Usar el idioma del juego** (Ajustes generales › General, activado por defecto) sigue el idioma que elegiste en Aniimo y cambia con él cuando lo cambias allí. Desactívalo para elegir tú un idioma; con la sesión iniciada, ese es el idioma de tu cuenta de AniiLogs, el mismo que el de la web, así que cambiarlo en uno de los dos lo cambia en ambos. Los nombres propios del juego usan los términos del juego en ese idioma. Las pantallas del juego se siguen leyendo en inglés."
+      "**aLogs en tu idioma:** la app, todo lo que muestra sobre el juego, los mapas y avisos de Sanctum Helper, la bandeja del sistema, las ventanas de actualización, el instalador y estas notas del parche, en los 13 idiomas del juego. **Usar el idioma del juego** (Ajustes generales › General, activado por defecto) sigue el idioma que elegiste en Aniimo y cambia con él cuando lo cambias allí. Desactívalo para elegir tú un idioma; con la sesión iniciada, ese es el idioma de tu cuenta de AniiLogs, el mismo que el de la web, así que cambiarlo en uno de los dos lo cambia en ambos. Los nombres propios del juego usan los términos del juego en ese idioma.",
+      "**Las pantallas del juego se leen en todos los idiomas:** con Aniimo en cualquiera de sus 13 idiomas, aLogs ahora lee sus pantallas (barra del jefe, pantallas de resultados, Datos de batalla, Holosimulador de batalla, Robo de huevos, tu Perfil) en ese idioma, con las propias palabras del juego, así que tus partidas se registran y se envían juegues en el idioma que juegues. Nada que instalar: cuando Windows no tiene reconocimiento de texto para el idioma (tailandés, o chino, japonés, coreano y ruso sin su OCR de Windows), aLogs lo lee con su propio lector de texto integrado. Los nombres de los jugadores también se leen en caracteres chinos, japoneses y tailandeses."
      ]
     },
     {
@@ -297,7 +300,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Nouveautés",
      "items": [
-      "**aLogs dans votre langue :** l’application, tout ce qu’elle affiche par-dessus le jeu, les cartes et notifications de Sanctum Helper, la zone de notification, les fenêtres de mise à jour, l’installateur et ces notes de version, dans les 13 langues du jeu. **Utiliser la langue du jeu** (Paramètres généraux › Général, activé par défaut) suit la langue choisie dans Aniimo, et change avec elle quand vous la changez dans le jeu. Désactivez-le pour choisir vous-même une langue ; une fois connecté, c’est la langue de votre compte AniiLogs, la même que celle du site, donc la changer à un endroit la change aux deux. Les noms propres au jeu reprennent les termes du jeu dans cette langue. Les écrans du jeu sont toujours lus en anglais."
+      "**aLogs dans votre langue :** l’application, tout ce qu’elle affiche par-dessus le jeu, les cartes et notifications de Sanctum Helper, la zone de notification, les fenêtres de mise à jour, l’installateur et ces notes de version, dans les 13 langues du jeu. **Utiliser la langue du jeu** (Paramètres généraux › Général, activé par défaut) suit la langue choisie dans Aniimo, et change avec elle quand vous la changez dans le jeu. Désactivez-le pour choisir vous-même une langue ; une fois connecté, c’est la langue de votre compte AniiLogs, la même que celle du site, donc la changer à un endroit la change aux deux. Les noms propres au jeu reprennent les termes du jeu dans cette langue.",
+      "**Les écrans du jeu sont lus dans toutes les langues :** avec Aniimo dans l’une de ses 13 langues, aLogs lit désormais ses écrans (barre du boss, écrans de résultats, Données de combat, Simulateur de holo-combat, Chasse aux œufs, votre Profil) dans cette langue, avec les propres mots du jeu : vos parties sont enregistrées et envoyées quelle que soit la langue dans laquelle vous jouez. Rien à installer : quand Windows n’a pas de reconnaissance de texte pour la langue (le thaï, ou le chinois, le japonais, le coréen et le russe sans leur OCR Windows), aLogs la lit avec son propre lecteur de texte intégré. Les noms des joueurs sont aussi lus en caractères chinois, japonais et thaïs."
      ]
     },
     {
@@ -351,7 +355,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Baru",
      "items": [
-      "**aLogs dalam bahasamu:** aplikasi, semua yang ditampilkannya di atas game, peta dan notifikasi Sanctum Helper, ikon tray, jendela pembaruan, installer, dan patch notes ini, dalam ke-13 bahasa game. **Gunakan bahasa game** (Pengaturan Umum › Umum, menyala secara default) mengikuti bahasa yang kamu pilih di Aniimo, dan ikut berubah saat kamu mengubahnya di sana. Matikan untuk memilih bahasa sendiri; jika kamu masuk, itu adalah bahasa akun AniiLogs-mu, sama dengan bahasa situs web, jadi mengubahnya di salah satu tempat akan mengubah keduanya. Nama-nama dari game memakai istilah game dalam bahasa itu. Layar game tetap dibaca dalam bahasa Inggris."
+      "**aLogs dalam bahasamu:** aplikasi, semua yang ditampilkannya di atas game, peta dan notifikasi Sanctum Helper, ikon tray, jendela pembaruan, installer, dan patch notes ini, dalam ke-13 bahasa game. **Gunakan bahasa game** (Pengaturan Umum › Umum, menyala secara default) mengikuti bahasa yang kamu pilih di Aniimo, dan ikut berubah saat kamu mengubahnya di sana. Matikan untuk memilih bahasa sendiri; jika kamu masuk, itu adalah bahasa akun AniiLogs-mu, sama dengan bahasa situs web, jadi mengubahnya di salah satu tempat akan mengubah keduanya. Nama-nama dari game memakai istilah game dalam bahasa itu.",
+      "**Layar game dibaca dalam semua bahasa:** dengan Aniimo dalam salah satu dari 13 bahasanya, aLogs kini membaca layarnya (bilah bos, layar hasil, Data Pertempuran, Sim Tempur Holo, Curi Telur, Profil-mu) dalam bahasa itu, dengan kata-kata game sendiri, jadi run-mu tercatat dan terkirim apa pun bahasa yang kamu mainkan. Tidak perlu memasang apa pun: jika Windows tidak punya pengenalan teks untuk bahasa itu (Thai, atau Mandarin, Jepang, Korea, dan Rusia tanpa OCR Windows-nya), aLogs membacanya dengan pembaca teks bawaannya sendiri. Nama pemain kini juga dibaca dalam huruf Mandarin, Jepang, dan Thai."
      ]
     },
     {
@@ -405,7 +410,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "新機能",
      "items": [
-      "**aLogsがあなたの言語に：** アプリ本体、ゲーム上に表示するすべて、Sanctum Helperのマップと通知、トレイ、アップデートのウィンドウ、インストーラー、そしてこのパッチノートが、ゲームの13言語すべてに対応しました。**ゲームの言語を使う**（一般設定 › 一般、初期設定でオン）はAniimoで選んだ言語に合わせ、ゲーム内で言語を変えると一緒に切り替わります。オフにすると自分で言語を選べます。ログイン中は、それがAniiLogsアカウントの言語になり、Webサイトの言語と共通なので、どちらで変えても両方が変わります。ゲーム内の名前は、その言語でのゲームの表記を使います。ゲーム画面の読み取りは引き続き英語で行います。"
+      "**aLogsがあなたの言語に：** アプリ本体、ゲーム上に表示するすべて、Sanctum Helperのマップと通知、トレイ、アップデートのウィンドウ、インストーラー、そしてこのパッチノートが、ゲームの13言語すべてに対応しました。**ゲームの言語を使う**（一般設定 › 一般、初期設定でオン）はAniimoで選んだ言語に合わせ、ゲーム内で言語を変えると一緒に切り替わります。オフにすると自分で言語を選べます。ログイン中は、それがAniiLogsアカウントの言語になり、Webサイトの言語と共通なので、どちらで変えても両方が変わります。ゲーム内の名前は、その言語でのゲームの表記を使います。",
+      "**ゲーム画面をすべての言語で読み取り：** Aniimoが13言語のどれに設定されていても、aLogsはその言語のまま画面（BOSSバー、リザルト画面、戦闘データ、ホログラフィ訓練、タマゴ争奪、プロフィール）をゲーム自身の言葉で読み取るようになりました。どの言語でプレイしても、プレイが記録され、送信されます。インストールは不要です。Windowsにその言語の文字認識がない場合（タイ語、またはWindows OCRのない中国語・日本語・韓国語・ロシア語）は、aLogs内蔵の文字認識で読み取ります。プレイヤー名も中国語・日本語・タイ語の文字で読み取れるようになりました。"
      ]
     },
     {
@@ -459,7 +465,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "새 기능",
      "items": [
-      "**내 언어로 쓰는 aLogs:** 앱 자체, 게임 위에 표시하는 모든 것, Sanctum Helper의 지도와 알림, 트레이, 업데이트 창, 설치 프로그램, 그리고 이 패치 노트까지 게임의 13개 언어를 모두 지원합니다. **게임 언어 사용**(일반 설정 › 일반, 기본값 켜짐)은 Aniimo에서 선택한 언어를 따르며, 게임에서 언어를 바꾸면 함께 바뀝니다. 끄면 언어를 직접 고를 수 있습니다. 로그인한 상태라면 그것이 AniiLogs 계정의 언어가 되며 웹사이트의 언어와 같으므로, 어느 쪽에서 바꾸든 둘 다 바뀝니다. 게임 속 이름은 해당 언어의 게임 표기를 따릅니다. 게임 화면은 여전히 영어로 읽습니다."
+      "**내 언어로 쓰는 aLogs:** 앱 자체, 게임 위에 표시하는 모든 것, Sanctum Helper의 지도와 알림, 트레이, 업데이트 창, 설치 프로그램, 그리고 이 패치 노트까지 게임의 13개 언어를 모두 지원합니다. **게임 언어 사용**(일반 설정 › 일반, 기본값 켜짐)은 Aniimo에서 선택한 언어를 따르며, 게임에서 언어를 바꾸면 함께 바뀝니다. 끄면 언어를 직접 고를 수 있습니다. 로그인한 상태라면 그것이 AniiLogs 계정의 언어가 되며 웹사이트의 언어와 같으므로, 어느 쪽에서 바꾸든 둘 다 바뀝니다. 게임 속 이름은 해당 언어의 게임 표기를 따릅니다.",
+      "**모든 언어로 게임 화면 읽기:** Aniimo를 13개 언어 중 어느 언어로 설정해도 aLogs가 그 언어 그대로 화면(보스 바, 결과 화면, 전투 데이터, 홀로그램 훈련, 알 쟁탈, 프로필)을 게임 자체의 단어로 읽습니다. 어떤 언어로 플레이하든 플레이가 기록되고 전송됩니다. 설치할 것은 없습니다. Windows에 그 언어의 문자 인식이 없으면(태국어, 또는 Windows OCR이 없는 중국어·일본어·한국어·러시아어) aLogs에 내장된 문자 인식으로 읽습니다. 플레이어 이름도 이제 중국어, 일본어, 태국어 문자로 읽습니다."
      ]
     },
     {
@@ -513,7 +520,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Novidades",
      "items": [
-      "**O aLogs no seu idioma:** a aplicação, tudo o que mostra sobre o jogo, os mapas e avisos do Sanctum Helper, a área de notificação, as janelas de atualização, o instalador e estas notas de atualização, nos 13 idiomas do jogo. **Usar o idioma do jogo** (Definições gerais › Geral, ativado por predefinição) segue o idioma que escolheu no Aniimo, e muda com ele quando o altera lá. Desative-o para escolher um idioma; com sessão iniciada, esse é o idioma da sua conta AniiLogs, o mesmo do site, por isso alterá-lo num dos dois altera ambos. Os nomes próprios do jogo usam os termos do jogo nesse idioma. Os ecrãs do jogo continuam a ser lidos em inglês."
+      "**O aLogs no seu idioma:** a aplicação, tudo o que mostra sobre o jogo, os mapas e avisos do Sanctum Helper, a área de notificação, as janelas de atualização, o instalador e estas notas de atualização, nos 13 idiomas do jogo. **Usar o idioma do jogo** (Definições gerais › Geral, ativado por predefinição) segue o idioma que escolheu no Aniimo, e muda com ele quando o altera lá. Desative-o para escolher um idioma; com sessão iniciada, esse é o idioma da sua conta AniiLogs, o mesmo do site, por isso alterá-lo num dos dois altera ambos. Os nomes próprios do jogo usam os termos do jogo nesse idioma.",
+      "**Os ecrãs do jogo são lidos em todos os idiomas:** com o Aniimo em qualquer um dos seus 13 idiomas, o aLogs passa a ler os seus ecrãs (barra do chefe, ecrãs de resultados, Dados de batalha, Simulador de Holobatalha, Roubo dos Ovos, o seu Perfil) nesse idioma, com as próprias palavras do jogo, por isso as suas partidas são registadas e enviadas seja qual for o idioma em que joga. Nada para instalar: quando o Windows não tem reconhecimento de texto para o idioma (tailandês, ou chinês, japonês, coreano e russo sem o seu OCR do Windows), o aLogs lê-o com o seu próprio leitor de texto incorporado. Os nomes dos jogadores também passam a ser lidos em caracteres chineses, japoneses e tailandeses."
      ]
     },
     {
@@ -567,7 +575,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Новое",
      "items": [
-      "**aLogs на вашем языке:** приложение, всё, что оно показывает поверх игры, карты и уведомления Sanctum Helper, значок в трее, окна обновления, установщик и эти примечания к обновлению — на всех 13 языках игры. **Использовать язык игры** (Общие настройки › Общие, включено по умолчанию) следует за языком, выбранным вами в Aniimo, и меняется вместе с ним, когда вы меняете его там. Выключите, чтобы выбрать язык самостоятельно; если вы вошли в аккаунт, это язык вашего аккаунта AniiLogs, тот же, что и на сайте, поэтому его изменение в одном месте меняет его в обоих. Игровые названия используют формулировки игры на этом языке. Экраны игры по-прежнему читаются на английском."
+      "**aLogs на вашем языке:** приложение, всё, что оно показывает поверх игры, карты и уведомления Sanctum Helper, значок в трее, окна обновления, установщик и эти примечания к обновлению — на всех 13 языках игры. **Использовать язык игры** (Общие настройки › Общие, включено по умолчанию) следует за языком, выбранным вами в Aniimo, и меняется вместе с ним, когда вы меняете его там. Выключите, чтобы выбрать язык самостоятельно; если вы вошли в аккаунт, это язык вашего аккаунта AniiLogs, тот же, что и на сайте, поэтому его изменение в одном месте меняет его в обоих. Игровые названия используют формулировки игры на этом языке.",
+      "**Экраны игры читаются на любом языке:** если в Aniimo выбран любой из 13 языков, aLogs теперь читает её экраны (полоса босса, экраны результатов, «О бое», Голосимулятор боя, «Кража яиц», ваш профиль) на этом языке, по собственным словам игры, поэтому ваши забеги записываются и отправляются, на каком бы языке вы ни играли. Ничего устанавливать не нужно: если у Windows нет распознавания текста для этого языка (тайский, а также китайский, японский, корейский и русский без их OCR Windows), aLogs читает его своим встроенным распознаванием текста. Имена игроков теперь читаются и китайскими, японскими и тайскими буквами."
      ]
     },
     {
@@ -621,7 +630,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "ใหม่",
      "items": [
-      "**aLogs ในภาษาของคุณ:** ตัวแอป ทุกอย่างที่แสดงบนเกม แผนที่และการแจ้งเตือนของ Sanctum Helper ไอคอนในถาดระบบ หน้าต่างอัปเดต ตัวติดตั้ง และบันทึกแพตช์นี้ มีครบทั้ง 13 ภาษาของเกม **ใช้ภาษาของเกม** (การตั้งค่าทั่วไป › ทั่วไป เปิดอยู่เป็นค่าเริ่มต้น) จะใช้ภาษาที่คุณเลือกไว้ใน Aniimo และเปลี่ยนตามเมื่อคุณเปลี่ยนภาษาในเกม ปิดตัวเลือกนี้เพื่อเลือกภาษาเอง เมื่อเข้าสู่ระบบอยู่ ภาษานั้นคือภาษาของบัญชี AniiLogs ของคุณ ซึ่งเป็นภาษาเดียวกับบนเว็บไซต์ การเปลี่ยนที่ใดที่หนึ่งจึงเปลี่ยนทั้งสองที่ ชื่อต่างๆ ของเกมใช้คำของเกมในภาษานั้น หน้าจอของเกมยังคงอ่านเป็นภาษาอังกฤษ"
+      "**aLogs ในภาษาของคุณ:** ตัวแอป ทุกอย่างที่แสดงบนเกม แผนที่และการแจ้งเตือนของ Sanctum Helper ไอคอนในถาดระบบ หน้าต่างอัปเดต ตัวติดตั้ง และบันทึกแพตช์นี้ มีครบทั้ง 13 ภาษาของเกม **ใช้ภาษาของเกม** (การตั้งค่าทั่วไป › ทั่วไป เปิดอยู่เป็นค่าเริ่มต้น) จะใช้ภาษาที่คุณเลือกไว้ใน Aniimo และเปลี่ยนตามเมื่อคุณเปลี่ยนภาษาในเกม ปิดตัวเลือกนี้เพื่อเลือกภาษาเอง เมื่อเข้าสู่ระบบอยู่ ภาษานั้นคือภาษาของบัญชี AniiLogs ของคุณ ซึ่งเป็นภาษาเดียวกับบนเว็บไซต์ การเปลี่ยนที่ใดที่หนึ่งจึงเปลี่ยนทั้งสองที่ ชื่อต่างๆ ของเกมใช้คำของเกมในภาษานั้น",
+      "**อ่านหน้าจอของเกมได้ทุกภาษา:** เมื่อตั้ง Aniimo เป็นภาษาใดก็ได้จาก 13 ภาษา ตอนนี้ aLogs จะอ่านหน้าจอของเกม (แถบบอส หน้าจอผลลัพธ์ ข้อมูลการต่อสู้ จําลองศึกโฮโล ขโมยไข่ และโปรไฟล์ของคุณ) ในภาษานั้นด้วยคำของเกมเอง รอบการเล่นของคุณจึงถูกบันทึกและส่งไม่ว่าคุณจะเล่นภาษาใด ไม่ต้องติดตั้งอะไร: เมื่อ Windows ไม่มีการรู้จำข้อความสำหรับภาษานั้น (ภาษาไทย หรือจีน ญี่ปุ่น เกาหลี และรัสเซียที่ไม่มี OCR ของ Windows) aLogs จะอ่านด้วยตัวอ่านข้อความในตัวของมันเอง ตอนนี้ยังอ่านชื่อผู้เล่นที่เป็นตัวอักษรจีน ญี่ปุ่น และไทยได้ด้วย"
      ]
     },
     {
@@ -675,7 +685,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Mới",
      "items": [
-      "**aLogs bằng ngôn ngữ của bạn:** ứng dụng, mọi thứ nó hiển thị trên trò chơi, bản đồ và thông báo của Sanctum Helper, biểu tượng khay hệ thống, các cửa sổ cập nhật, trình cài đặt và các ghi chú cập nhật này, bằng cả 13 ngôn ngữ của trò chơi. **Dùng ngôn ngữ của trò chơi** (Cài đặt chung › Chung, bật theo mặc định) đi theo ngôn ngữ bạn đã chọn trong Aniimo, và thay đổi theo khi bạn đổi ngôn ngữ ở đó. Tắt mục này để tự chọn ngôn ngữ; khi đã đăng nhập, đó là ngôn ngữ của tài khoản AniiLogs của bạn, giống với ngôn ngữ của trang web, nên đổi ở một nơi sẽ đổi cả hai. Các tên trong trò chơi dùng đúng cách gọi của trò chơi trong ngôn ngữ đó. Các màn hình của trò chơi vẫn được đọc bằng tiếng Anh."
+      "**aLogs bằng ngôn ngữ của bạn:** ứng dụng, mọi thứ nó hiển thị trên trò chơi, bản đồ và thông báo của Sanctum Helper, biểu tượng khay hệ thống, các cửa sổ cập nhật, trình cài đặt và các ghi chú cập nhật này, bằng cả 13 ngôn ngữ của trò chơi. **Dùng ngôn ngữ của trò chơi** (Cài đặt chung › Chung, bật theo mặc định) đi theo ngôn ngữ bạn đã chọn trong Aniimo, và thay đổi theo khi bạn đổi ngôn ngữ ở đó. Tắt mục này để tự chọn ngôn ngữ; khi đã đăng nhập, đó là ngôn ngữ của tài khoản AniiLogs của bạn, giống với ngôn ngữ của trang web, nên đổi ở một nơi sẽ đổi cả hai. Các tên trong trò chơi dùng đúng cách gọi của trò chơi trong ngôn ngữ đó.",
+      "**Màn hình trò chơi được đọc ở mọi ngôn ngữ:** khi Aniimo đặt ở bất kỳ ngôn ngữ nào trong 13 ngôn ngữ của nó, aLogs giờ đọc các màn hình (thanh máu trùm, màn hình kết quả, Dữ Liệu Chiến Đấu, Mô Phỏng Chiến Đấu Holo, Trộm Trứng, Trang Cá Nhân của bạn) bằng chính ngôn ngữ đó, với từ ngữ của trò chơi, nên lượt chơi của bạn được ghi lại và gửi đi dù bạn chơi bằng ngôn ngữ nào. Không cần cài gì: khi Windows không có nhận dạng chữ cho ngôn ngữ đó (tiếng Thái, hoặc tiếng Trung, Nhật, Hàn và Nga khi chưa có OCR của Windows), aLogs đọc bằng bộ đọc chữ có sẵn của riêng nó. Tên người chơi giờ cũng được đọc bằng chữ Trung, Nhật và Thái."
      ]
     },
     {
@@ -729,7 +740,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "新增",
      "items": [
-      "**aLogs 支持你的语言：** 应用本身、它在游戏上显示的所有内容、Sanctum Helper 的地图和通知、托盘、更新窗口、安装程序以及这些更新说明，现已支持游戏的全部 13 种语言。**使用游戏语言**（常规设置 › 常规，默认开启）会跟随你在 Aniimo 中选择的语言，你在游戏中更改时它也会随之更改。关闭它即可自行选择语言；登录后，这就是你 AniiLogs 账号的语言，与网站的语言相同，因此在任意一处更改都会同时更改两者。游戏中的名称使用游戏在该语言下的用词。游戏画面仍按英文读取。"
+      "**aLogs 支持你的语言：** 应用本身、它在游戏上显示的所有内容、Sanctum Helper 的地图和通知、托盘、更新窗口、安装程序以及这些更新说明，现已支持游戏的全部 13 种语言。**使用游戏语言**（常规设置 › 常规，默认开启）会跟随你在 Aniimo 中选择的语言，你在游戏中更改时它也会随之更改。关闭它即可自行选择语言；登录后，这就是你 AniiLogs 账号的语言，与网站的语言相同，因此在任意一处更改都会同时更改两者。游戏中的名称使用游戏在该语言下的用词。",
+      "**游戏画面支持所有语言读取：** 无论 Aniimo 设置为 13 种语言中的哪一种，aLogs 现在都会用游戏自己的用词按该语言读取游戏画面（BOSS 血条、结算画面、战斗数据、全息训练、抢蛋、你的个人资料），无论你用哪种语言游玩，对局都会被记录并发送。无需安装任何东西：当 Windows 没有该语言的文字识别时（泰文，或未安装 Windows OCR 的中文、日文、韩文和俄文），aLogs 会用自带的文字识别读取。玩家名称现在也能以中文、日文和泰文字符读取。"
      ]
     },
     {
@@ -783,7 +795,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "新增",
      "items": [
-      "**aLogs 支援你的語言：** 應用程式本身、它在遊戲上顯示的所有內容、Sanctum Helper 的地圖和通知、系統匣、更新視窗、安裝程式以及這些更新說明，現在支援遊戲的全部 13 種語言。**使用遊戲的語言**（一般設定 › 一般，預設開啟）會跟隨你在 Aniimo 中選擇的語言，你在遊戲中更改時它也會跟著改變。關閉它就能自行選擇語言；登入後，這就是你 AniiLogs 帳號的語言，與網站的語言相同，因此在任一處更改都會同時改變兩者。遊戲中的名稱使用遊戲在該語言下的用詞。遊戲畫面仍以英文讀取。"
+      "**aLogs 支援你的語言：** 應用程式本身、它在遊戲上顯示的所有內容、Sanctum Helper 的地圖和通知、系統匣、更新視窗、安裝程式以及這些更新說明，現在支援遊戲的全部 13 種語言。**使用遊戲的語言**（一般設定 › 一般，預設開啟）會跟隨你在 Aniimo 中選擇的語言，你在遊戲中更改時它也會跟著改變。關閉它就能自行選擇語言；登入後，這就是你 AniiLogs 帳號的語言，與網站的語言相同，因此在任一處更改都會同時改變兩者。遊戲中的名稱使用遊戲在該語言下的用詞。",
+      "**遊戲畫面支援所有語言讀取：** 無論 Aniimo 設定為 13 種語言中的哪一種，aLogs 現在都會用遊戲自己的用語依該語言讀取遊戲畫面（BOSS 血條、結算畫面、戰鬥資訊、全像訓練、搶蛋、你的個人資料），無論你用哪種語言遊玩，對局都會被記錄並傳送。不需要安裝任何東西：當 Windows 沒有該語言的文字辨識時（泰文，或未安裝 Windows OCR 的中文、日文、韓文和俄文），aLogs 會用內建的文字辨識讀取。玩家名稱現在也能以中文、日文和泰文字元讀取。"
      ]
     },
     {

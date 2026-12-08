@@ -1064,18 +1064,66 @@ fn ocr_install_log(outcome: &Value) -> String {
     }
 }
 
+/// The game's languages Windows has OCR for, by its feature-on-demand tag (as alogs-gamedata's gamewords::LANGS has
+/// them; Vietnamese, Indonesian and Thai have none), with their English names.
+const OCR_LANGUAGES: [(&str, &str); 9] = [
+    ("zh-CN", "Chinese (Simplified)"), ("zh-TW", "Chinese (Traditional)"), ("ko-KR", "Korean"), ("ja-JP", "Japanese"),
+    ("ru-RU", "Russian"), ("de-DE", "German"), ("fr-FR", "French"), ("es-ES", "Spanish"), ("pt-PT", "Portuguese"),
+];
+
+/// A wanted OCR language's (tag, name) when it is one of OCR_LANGUAGES; None for English or anything else.
+fn ocr_language_of(tag: Option<&str>) -> Option<(&'static str, &'static str)> {
+    let t = tag?.trim();
+    OCR_LANGUAGES.iter().find(|(o, _)| o.eq_ignore_ascii_case(t)).copied()
+}
+
+/// [`ocr_install_command`] for one of OCR_LANGUAGES (`tag` only ever comes from that list).
+fn ocr_install_command_for(tag: &str) -> (PathBuf, String) {
+    (elevate::system_program("Dism.exe"), format!("/Online /Add-Capability /CapabilityName:Language.OCR~~~{tag}~0.0.1.0 /NoRestart"))
+}
+
+/// [`ocr_install_outcome_in`] for another language's OCR, named `name` in the message (in `lang`, aLogs' language).
+/// It is optional (aLogs' own models read the game's screens without it), so a failure says its error code alone;
+/// app.log has the English outcome with its reason.
+fn ocr_install_outcome_lang(run: Result<u32, elevate::Failure>, lang: &str, name: &str) -> Value {
+    let say = |id: &str, hex: &str| alogs_i18n::fill(&alogs_i18n::lookup(lang, id).unwrap_or_else(|| id.to_string()), &[("language", &name), ("hex", &hex)]);
+    let hresult = |code: u32| if code > 0xFFFF { code } else { 0x8007_0000 | code };
+    match run {
+        Ok(0) => json!({ "state": "installed", "restart": false }),
+        Ok(3010) => json!({ "state": "installed", "restart": true }),
+        Err(elevate::Failure::Declined) => json!({ "state": "declined", "message": say("ocr.install.lang.declined", "") }),
+        Err(elevate::Failure::NotStarted(code)) | Ok(code) => {
+            json!({ "state": "failed", "message": say("ocr.install.lang.failed", &format!("0x{:08X}", hresult(code))) })
+        }
+    }
+}
+
 /// The DPS Meter page's "Install English OCR" (shown only when status.json says Windows OCR isn't English). Windows
 /// asks for admin approval, then adds it, which can take several minutes: on a worker thread, so the window keeps
 /// going (the page shows it working). Once it's in, the meter restarts, so its OCR helper (which picks its language
 /// as it starts) reads English; the warning goes when the new meter's status says so. Sanctum Helper, which builds
 /// its Windows OCR engine as it starts, restarts too when it runs.
+///
+/// `language`: with the game in another language, the OCR the meter asks for (status.json's ocr.wanted, "ja-JP"):
+/// that language's OCR instead, by the same name pattern. Only the game's languages Windows has OCR for are taken
+/// (OCR_LANGUAGES); anything else installs English, as without it.
 #[tauri::command(async)]
-fn install_english_ocr(app: AppHandle) -> Value {
-    app_log("English OCR: install pressed (Windows asks for admin approval)");
-    let (program, arguments) = ocr_install_command();
+fn install_english_ocr(app: AppHandle, language: Option<String>, language_name: Option<String>) -> Value {
+    let wanted = ocr_language_of(language.as_deref());
+    let (program, arguments) = match wanted {
+        Some((tag, _)) => ocr_install_command_for(tag),
+        None => ocr_install_command(),
+    };
+    // app.log in English (the language's English name), the page in aLogs' language
+    let english = wanted.map_or("English", |w| w.1);
+    app_log(&format!("{english} OCR: install pressed (Windows asks for admin approval)"));
     let run = elevate::run_as_admin(&program, &arguments);
-    app_log(&ocr_install_log(&ocr_install_outcome_in(run, "en")));   // app.log in English, the page in aLogs' language
-    let outcome = ocr_install_outcome(run);
+    app_log(&ocr_install_log(&ocr_install_outcome_in(run, "en")).replace("English OCR", &format!("{english} OCR")));
+    let outcome = match wanted {
+        None => ocr_install_outcome(run),
+        // its name as the page gave it (in aLogs' language), else its English one
+        Some((_, en)) => ocr_install_outcome_lang(run, alogs_i18n::language(), language_name.as_deref().filter(|n| !n.trim().is_empty()).unwrap_or(en)),
+    };
     if outcome["state"] == "installed" {
         stop_meter_inner(&app.state::<Meter>());
         let _ = ensure_meter(&app);
@@ -1260,14 +1308,15 @@ mod scrub_tests {
 #[cfg(test)]
 mod ocr_install_tests {
     use super::elevate::Failure;
-    use super::{ocr_install_command, ocr_install_log};
+    use super::{ocr_install_command, ocr_install_command_for, ocr_install_log, ocr_language_of};
 
     /// The outcome in English (what these tests read; another test may set the process's language meanwhile).
     fn ocr_install_outcome(run: Result<u32, Failure>) -> serde_json::Value {
         super::ocr_install_outcome_in(run, "en")
     }
 
-    /// Every message is in system.json, in English and in every language that has it (never its id).
+    /// Every message is in system.json, in English and in every language that has it (never its id): the English
+    /// OCR's, and another language's with its name in it (never the placeholder).
     #[test]
     fn every_message_is_in_the_catalogue() {
         let runs = [Err(Failure::Declined), Err(Failure::NotStarted(2)), Ok(0x800F_0954), Ok(0x8024_402C), Ok(0x800F_081F),
@@ -1276,8 +1325,25 @@ mod ocr_install_tests {
             for run in runs {
                 let message = super::ocr_install_outcome_in(run, lang)["message"].as_str().unwrap().to_string();
                 assert!(!message.starts_with("ocr.install."), "{lang}: {message}");
+                let other = super::ocr_install_outcome_lang(run, lang, "日本語")["message"].as_str().unwrap().to_string();
+                assert!(!other.starts_with("ocr.install.") && other.contains("日本語") && !other.contains('{'), "{lang}: {other}");
             }
         }
+    }
+
+    /// The game's language's OCR: only a tag of the list (status.json is a file anyone can write), English otherwise,
+    /// by the same name pattern as English's.
+    #[test]
+    fn only_the_games_ocr_languages_install() {
+        assert_eq!(ocr_language_of(Some("ja-JP")), Some(("ja-JP", "Japanese")));
+        assert_eq!(ocr_language_of(Some("zh-cn")), Some(("zh-CN", "Chinese (Simplified)")));
+        assert_eq!(ocr_language_of(Some("en-US")), None);
+        assert_eq!(ocr_language_of(Some("th-TH")), None);
+        assert_eq!(ocr_language_of(Some("ja-JP~~~x /Quiet")), None);
+        assert_eq!(ocr_language_of(None), None);
+        let (program, arguments) = ocr_install_command_for("ja-JP");
+        assert_eq!(program, ocr_install_command().0);
+        assert_eq!(arguments, "/Online /Add-Capability /CapabilityName:Language.OCR~~~ja-JP~0.0.1.0 /NoRestart");
     }
 
     #[test]

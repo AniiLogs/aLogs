@@ -1,4 +1,5 @@
 {
+  "about.paddleocr": "Lê os nomes dos jogadores, e os ecrãs do jogo quando o Windows não tem reconhecimento de texto para o idioma do jogo, com os modelos de texto do PaddleOCR (latino, coreano, cirílico e tailandês) dos PaddlePaddle Authors (Licença Apache 2.0).",
   "nav.dashboard": "Painel",
   "nav.dps": "Medidor de DPS",
   "nav.dps_switch": "Ativar/desativar o medidor de DPS",
@@ -256,7 +257,6 @@
   "about.win10.on": "<strong>Ativado: só a janela do jogo, com o contorno amarelo.</strong> Nada de outros programas entra. O contorno só aparece enquanto o aLogs está a capturar (enquanto o medidor, as classificações ou o Sanctum Helper precisam da imagem do jogo) e desaparece quando param.",
   "about.win10.tabbed_out": "Enquanto está fora do jogo (Alt+Tab) com isto desativado, o aLogs copia a própria janela do jogo algumas vezes por segundo (não enquanto o jogo está minimizado). Onde um mapa do Sanctum Helper fica sobre o que é lido (o minimapa do jogo, ou etiquetas no mapa do jogo), o Sanctum Helper lê essa parte sem o mapa.",
   "about.data_folder": "Pasta de dados:",
-  "about.paddleocr": "Lê os nomes dos jogadores com os modelos de texto do PaddleOCR (latino e coreano) dos PaddlePaddle Authors (Licença Apache 2.0).",
   "about.updates.title": "Atualizações",
   "about.updates.auto_download.title": "Transferir atualizações automaticamente",
   "about.updates.auto_download.desc": "As novas versões são transferidas em segundo plano, por isso atualizar é só reiniciar. Desativado, o aLogs continua a avisar das atualizações e só transfere uma quando clicar.",

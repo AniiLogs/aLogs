@@ -1744,8 +1744,6 @@ window.alogsI18n.ready.then(() => {
   // installs it (install_english_ocr: Windows' admin prompt, then minutes of installing; the meter then restarts to
   // pick it up, and the warning goes once the restarted meter's status says English).
   let ocrJob = null;   // the install: {state: "running", since} / "declined" / "failed" (message) / "installed" (restart, at)
-  const OCR_SETTINGS = t("ocr.settings_path");
-  // the OCR language's name in aLogs' language ("Korean (South Korea)" in English)
   const languageName = (tag) => {
     try { return new Intl.DisplayNames([window.alogsI18n.lang, "en"], { type: "language" }).of(tag) || tag; } catch { return tag; }
   };
@@ -1756,12 +1754,19 @@ window.alogsI18n.ready.then(() => {
     // an install button that worked, until the new meter's first write
     const fresh = Number(status.time) > Date.now() / 1000 - 5;
     const missing = Boolean(status.running) && fresh && ocr.english === false;
+    // the game in another language (status.json's ocr.wanted: its OCR, game_lang.rs in the meter): that language's OCR is
+    // what's missing and what the button installs (the ocr.lang.* texts, its name in aLogs' language). Without it aLogs'
+    // own model reads the game's screens (status.json's ocr.engine): nothing is missing, and the box only offers Windows'
+    // OCR for that language as a speed-up (none exists for Thai)
+    const want = ocr.wanted && !/^en/i.test(ocr.wanted) ? languageName(ocr.wanted) : null;
+    const o = (id, args = {}) => want ? t(`ocr.lang.${id}`, { language: want, ...args }) : t(`ocr.${id}`, args);
+    const optional = Boolean(status.running) && fresh && Boolean(ocr.engine) && Boolean(want) && !/^th/i.test(ocr.wanted || "");
     const running = ocrJob?.state === "running";
     // installed: the old meter's status until the restarted one writes its own (a minute at most: a meter switched off
     // meanwhile never does)
     const restarting = ocrJob?.state === "installed" && !(Number(status.time) > ocrJob.at) && Date.now() / 1000 - ocrJob.at < 60;
     if (ocrJob?.state === "installed" && !restarting && !missing) ocrJob = null;      // English now: done
-    const shown = missing || running || restarting;
+    const shown = missing || running || restarting || optional;
     for (const box of $$("[data-ocr-warn]")) box.hidden = !shown;
     if (!shown) return;
     const noHelper = ocr.started === false;
@@ -1772,20 +1777,22 @@ window.alogsI18n.ready.then(() => {
     const other = !noHelper && !switching && ocr.language ? languageName(ocr.language) : "";      // "Korean (South Korea)"
     for (const node of $$("[data-ocr-title]")) node.textContent = noHelper
       ? t("ocr.title.no_helper")
-      : switching ? t("ocr.title.switching")
-      : other ? t("ocr.title.other", { language: other })
+      : optional && !missing ? t("ocr.optional.title", { language: want })
+      : switching ? o("title.switching")
+      : other ? (want ? t("ocr.lang.title.other", { language: want, other }) : t("ocr.title.other", { language: other }))
       : t("ocr.title.none");
-    for (const node of $$("[data-ocr-what]")) node.textContent = switching
-      ? t("ocr.what.switching")
-      : other ? t("ocr.what.other")
-      : noHelper ? t("ocr.what.no_helper") : t("ocr.what.none");
+    for (const node of $$("[data-ocr-what]")) node.textContent = optional && !missing
+      ? t("ocr.optional.what", { language: want })
+      : switching ? t("ocr.what.switching")
+      : other ? o("what.other")
+      : noHelper ? t("ocr.what.no_helper") : o("what.none");
     const seconds = running ? Math.floor((Date.now() - ocrJob.since) / 1000) : 0;
     const took = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-    const state = running ? t("ocr.state.installing", { time: took })
-      : restarting ? t("ocr.state.restarting")
+    const state = running ? o("state.installing", { time: took })
+      : restarting ? o("state.restarting")
       : switching ? ""                                          // the title says it's installed
-      : ocrJob?.state === "installed" ? (ocrJob.restart ? t("ocr.state.installed_restart")
-        : t("ocr.state.installed_unseen"))
+      : ocrJob?.state === "installed" ? (ocrJob.restart ? o("state.installed_restart")
+        : o("state.installed_unseen"))
       : ocrJob?.message || "";
     for (const node of $$("[data-ocr-state]")) {
       node.hidden = !state; node.textContent = state;
@@ -1797,15 +1804,16 @@ window.alogsI18n.ready.then(() => {
       button.closest(".row").hidden = noHelper || switching;
       button.disabled = running || restarting;
       button.textContent = running ? t("ocr.button.installing") : ocrJob?.state === "failed" || ocrJob?.state === "declined" ? t("ocr.button.retry")
-        : t("ocr.button.install");
+        : o("button.install");
     }
-    // Settings' page is Language on Windows 10, Language & region on 11; adding English (United States) there
-    // installs its OCR with it (a required language feature)
+    // Settings' page is Language on Windows 10, Language & region on 11; adding English (United States), or the game's
+    // language, there installs its OCR with it (a required language feature)
+    const settings = o("settings_path");
     for (const node of $$("[data-ocr-manual]")) node.textContent = noHelper
       ? t("ocr.manual.no_helper")
       : switching ? t("ocr.manual.switching")
-      : ocrJob?.state === "failed" ? t("ocr.manual.failed", { settings: OCR_SETTINGS })
-      : t("ocr.manual.ask", { settings: OCR_SETTINGS });
+      : ocrJob?.state === "failed" ? t("ocr.manual.failed", { settings })
+      : t("ocr.manual.ask", { settings });
   }
   async function installOcr() {
     if (ocrJob?.state === "running") return;
@@ -1813,8 +1821,13 @@ window.alogsI18n.ready.then(() => {
     renderOcr();
     const tick = setInterval(renderOcr, 1000);                  // the time it's taken so far; the window stays free
     let outcome;
-    try { outcome = await invoke("install_english_ocr"); }
-    catch (error) { outcome = { state: "failed", message: t("ocr.failed", { error }) }; }
+    // the game's language's OCR when it isn't English, and its name in aLogs' language for the outcome's message
+    const wanted = status.ocr?.wanted && !/^en/i.test(status.ocr.wanted) ? status.ocr.wanted : null;
+    const languageShown = wanted ? languageName(wanted) : null;
+    try { outcome = await invoke("install_english_ocr", { language: wanted, languageName: languageShown }); }
+    catch (error) {
+      outcome = { state: "failed", message: wanted ? t("ocr.lang.failed", { language: languageShown, error }) : t("ocr.failed", { error }) };
+    }
     clearInterval(tick);
     ocrJob = outcome?.state === "installed" ? { ...outcome, at: Date.now() / 1000 } : outcome || { state: "failed", message: "" };
     renderOcr();

@@ -452,7 +452,7 @@ impl Meter {
         static VIEW: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)view|close").unwrap());
         let g = |k: &str| heads.get(k).cloned().unwrap_or_default();
         let mut events = vec![];
-        if g("pl").to_lowercase().contains("level") {
+        if crate::screens::exp_level_line(&g("pl")) {
             let pe = g("pe");
             let m = PE.captures(&pe).map(|c| (c[1].replace(',', "").parse::<i64>().unwrap_or(0), c[2].replace(',', "").parse::<i64>().unwrap_or(0)));
             let mut crops = IndexMap::new();

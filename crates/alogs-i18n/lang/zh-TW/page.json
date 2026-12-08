@@ -1,4 +1,5 @@
 {
+  "about.paddleocr": "使用 PaddlePaddle Authors 的 PaddleOCR 文字模型（拉丁文、韓文、西里爾文與泰文）讀取玩家名稱，並在 Windows 沒有遊戲語言的文字辨識時讀取遊戲畫面（Apache License 2.0）。",
   "nav.dashboard": "儀表板",
   "nav.dps": "DPS 計量器",
   "nav.dps_switch": "DPS 計量器開關",
@@ -256,7 +257,6 @@
   "about.win10.on": "<strong>開啟：只擷取遊戲視窗，並顯示黃色邊框。</strong>其他程式的內容都不會進入畫面。邊框只在 aLogs 擷取期間顯示（計量器、排行榜或 Sanctum Helper 需要遊戲畫面時），停止後就會消失。",
   "about.win10.tabbed_out": "在此選項關閉且你切換到其他視窗時，aLogs 會改為每秒數次直接複製遊戲視窗（遊戲最小化時除外）。當 Sanctum Helper 的地圖蓋在它要讀取的區域上（遊戲小地圖或遊戲地圖上的標籤），Sanctum Helper 會讀取不含該地圖的那一部分。",
   "about.data_folder": "資料資料夾：",
-  "about.paddleocr": "使用 PaddlePaddle Authors 的 PaddleOCR 文字模型（拉丁文與韓文）讀取玩家名稱（Apache License 2.0）。",
   "about.updates.title": "更新",
   "about.updates.auto_download.title": "自動下載更新",
   "about.updates.auto_download.desc": "新版本會在背景下載，更新只需重新啟動即可。關閉時，aLogs 仍會通知你有更新，只有在你點擊時才會下載。",

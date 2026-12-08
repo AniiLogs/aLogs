@@ -1,4 +1,6 @@
 {
+  "ocr.install.lang.declined": "Permintaan admin Windows ditolak, jadi OCR-nya untuk {language} tidak dipasang. Tekan tombolnya lagi untuk mencoba lagi.",
+  "ocr.install.lang.failed": "Windows tidak bisa memasang OCR-nya untuk {language} (galat {hex}). Ini opsional: aLogs membaca layar game tanpanya.",
   "tray.open": "Buka",
   "tray.quit": "Keluar (menghentikan meter)",
   "button.notice.on": "aLogs nyala",

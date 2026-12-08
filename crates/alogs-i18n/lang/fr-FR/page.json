@@ -1,4 +1,5 @@
 {
+  "about.paddleocr": "Lit les noms des joueurs, et les écrans du jeu quand Windows n’a pas de reconnaissance de texte pour la langue du jeu, avec les modèles de texte de PaddleOCR (latin, coréen, cyrillique et thaï) par les auteurs de PaddlePaddle (licence Apache 2.0).",
   "nav.dashboard": "Tableau de bord",
   "nav.dps": "Compteur de DPS",
   "nav.dps_switch": "Activer/désactiver le compteur de DPS",
@@ -256,7 +257,6 @@
   "about.win10.on": "<strong>Activé : uniquement la fenêtre du jeu, avec la bordure jaune.</strong> Rien des autres programmes n’y entre. La bordure n’apparaît que pendant qu’aLogs capture (quand le compteur, les classements ou Sanctum Helper ont besoin de l’image du jeu) et disparaît quand ils s’arrêtent.",
   "about.win10.tabbed_out": "Quand vous êtes sorti du jeu (Alt+Tab) avec cette option désactivée, aLogs copie à la place la fenêtre du jeu elle-même quelques fois par seconde (pas quand le jeu est réduit). Là où une carte de Sanctum Helper recouvre ce qu’il lit (la mini-carte du jeu, ou les étiquettes de la carte en jeu), Sanctum Helper lit cette partie sans la carte.",
   "about.data_folder": "Dossier de données :",
-  "about.paddleocr": "Lit les noms des joueurs avec les modèles de texte de PaddleOCR (latin et coréen) par les auteurs de PaddlePaddle (licence Apache 2.0).",
   "about.updates.title": "Mises à jour",
   "about.updates.auto_download.title": "Télécharger les mises à jour automatiquement",
   "about.updates.auto_download.desc": "Les nouvelles versions se téléchargent en arrière-plan : mettre à jour se résume à un redémarrage. Désactivé, aLogs vous signale toujours les mises à jour et n’en télécharge une que lorsque vous cliquez.",

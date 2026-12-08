@@ -2,5 +2,6 @@
 //! Interlink week schedule and HP bars.
 
 pub mod gamedata;
+pub mod gamewords;
 pub mod hpcalc;
 pub mod pmdata;

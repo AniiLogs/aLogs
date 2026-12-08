@@ -12,6 +12,7 @@ path = "src/main.rs"
 [dependencies]
 alogs-pil = { path = "../alogs-pil" }
 alogs-capture = { path = "../alogs-capture" }
+alogs-gamedata = { path = "../alogs-gamedata" }   # the game's words in its languages (game_words.rs)
 serde = { workspace = true }
 serde_json.workspace = true
 regex = "1"

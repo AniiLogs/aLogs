@@ -1,9 +1,10 @@
 # Text models (built into ocr-helper.exe)
 
-Three PaddleOCR line recognisers read player names, which Windows' English OCR reads badly (Latin names) or not at all
-(Korean and Cyrillic names). They are compiled into `ocr-helper.exe` (`include_bytes!`), so nothing is downloaded on a
-player's PC. All three are Apache-2.0 (`LICENSE-model.txt`), copyright PaddlePaddle Authors, from PaddlePaddle's own
-Hugging Face account.
+Four PaddleOCR line recognisers. Three read player names, which Windows' English OCR reads badly (Latin names) or not at
+all (Korean and Cyrillic names). With the game in a language Windows has no OCR installed for, they also read the game's
+screens (see "The game's screens" below); the fourth, Thai, is for that. They are compiled into `ocr-helper.exe`
+(`include_bytes!`), so nothing is downloaded on a player's PC. All four are Apache-2.0 (`LICENSE-model.txt`), copyright
+PaddlePaddle Authors, from PaddlePaddle's own Hugging Face account.
 
 ## Latin: `latin_rec.onnx`, `latin_dict.txt`
 
@@ -51,6 +52,27 @@ The meter (`crates/alogs-reader/src/cyrillic.rs`) takes its read only when a let
 and digit; a name made only of look-alikes (А В Е К М Н О Р С Т Х...) stays as the Latin model reads it. The model sees
 the name box tidied as for the Korean one, with specks up to 3 px gone instead of 5 (5 thinned я into ч). On the
 meter's saved pictures it runs in about 37 ms per name box (median, tract, warm), and only on name boxes.
+
+## Thai: `thai_rec.onnx`, `thai_dict.txt`
+
+- **Model:** `th_PP-OCRv5_mobile_rec` (Thai, with Latin letters and digits), in ONNX as PaddlePaddle publishes it:
+  https://huggingface.co/PaddlePaddle/th_PP-OCRv5_mobile_rec_onnx (`inference.onnx`, 7,891,015 bytes, SHA-256
+  `27618be66018f8598ac0a526a593f9f1cebf794e7eded93428e8fb016e537f5f`, downloaded 8 Dec 2026). Shipped byte for byte:
+  its dynamic dimensions (`DynamicDimension.0`, which tract can't parse) are renamed as it loads (`tract_ready`). It
+  adds 7.9 MB to `ocr-helper.exe`. PaddleOCR gives 82.68% of whole lines exactly right on its own Thai test set.
+- **Dictionary:** the 524 characters of the same repository's `inference.yml` (`PostProcess.character_dict`): the 45
+  Thai consonants, its vowel and tone marks (all but U+0E4E), A-Z, a-z, digits and symbols; 526 output classes.
+
+## The game's screens
+
+The meter asks for the game's language (`ALOGS_OCR_LANG`). When Windows has no OCR installed for it, the screens' boxes
+are read by the model for that language (`screen_model`: Chinese and Japanese the PP-OCRv6 one, Korean the Korean one,
+Russian the Cyrillic one, Thai the Thai one), and the helper says so in its first line
+(`READY<TAB><language><TAB>model:<model>+<Windows OCR>`). Each box is cut into lines (`src/screen.rs`: columns at wide
+gaps, then lines, accents and Thai marks kept with their line). A line Windows' English OCR reads as a number across all
+of its ink keeps English OCR's read (numbers stay on the fast reader); every other line is read by the model, and a line
+read before comes from a cache. Latin-script languages keep English OCR. With the language's Windows OCR installed,
+Windows reads the screens as before (it is faster).
 
 ## Dictionaries
 

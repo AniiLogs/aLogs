@@ -1,4 +1,5 @@
 {
+  "about.paddleocr": "Đọc tên người chơi, và màn hình trò chơi khi Windows không có nhận dạng chữ cho ngôn ngữ của trò chơi, bằng các mô hình văn bản của PaddleOCR (Latin, tiếng Hàn, Kirin và tiếng Thái) của PaddlePaddle Authors (Giấy phép Apache 2.0).",
   "nav.dashboard": "Bảng điều khiển",
   "nav.dps": "Bộ đo DPS",
   "nav.dps_switch": "Bật/tắt bộ đo DPS",
@@ -256,7 +257,6 @@
   "about.win10.on": "<strong>Bật: chỉ cửa sổ trò chơi, có viền vàng.</strong> Không có gì từ chương trình khác lọt vào. Viền chỉ hiện khi aLogs đang chụp (khi bộ đo, bảng xếp hạng hoặc Sanctum Helper cần hình ảnh trò chơi) và biến mất khi chúng dừng.",
   "about.win10.tabbed_out": "Khi bạn chuyển sang cửa sổ khác trong lúc mục này tắt, aLogs sẽ tự sao chép cửa sổ trò chơi vài lần mỗi giây (trừ khi trò chơi bị thu nhỏ). Ở chỗ bản đồ của Sanctum Helper đè lên phần nó đọc (bản đồ nhỏ của trò chơi, hoặc nhãn trên bản đồ trong trò chơi), Sanctum Helper đọc phần đó mà không có bản đồ.",
   "about.data_folder": "Thư mục dữ liệu:",
-  "about.paddleocr": "Đọc tên người chơi bằng các mô hình văn bản của PaddleOCR (Latin và tiếng Hàn) của PaddlePaddle Authors (Giấy phép Apache 2.0).",
   "about.updates.title": "Cập nhật",
   "about.updates.auto_download.title": "Tự động tải bản cập nhật",
   "about.updates.auto_download.desc": "Phiên bản mới được tải trong nền, nên cập nhật chỉ cần khởi động lại. Khi tắt, aLogs vẫn báo cho bạn về bản cập nhật và chỉ tải khi bạn nhấp.",

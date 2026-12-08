@@ -1,4 +1,5 @@
 {
+  "about.paddleocr": "プレイヤー名の読み取りと、ゲームの言語に対応するWindowsの文字認識がない場合のゲーム画面の読み取りには、PaddlePaddle AuthorsによるPaddleOCRの文字モデル（ラテン文字、韓国語、キリル文字、タイ語）を使用しています（Apache License 2.0）。",
   "nav.dashboard": "ダッシュボード",
   "nav.dps": "DPSメーター",
   "nav.dps_switch": "DPSメーター オン/オフ",
@@ -256,7 +257,6 @@
   "about.win10.on": "<strong>オン：ゲームウィンドウだけを、黄色い枠付きで。</strong>ほかのプログラムのものは一切入りません。枠はaLogsがキャプチャしている間（メーター、リーダーボード、Sanctum Helperがゲームの画像を必要とする間）だけ表示され、終わると消えます。",
   "about.win10.tabbed_out": "オフの状態でゲームから切り替えている間は、代わりにaLogsがゲームウィンドウ自体を1秒に数回コピーします（ゲームが最小化されている間は除く）。Sanctum Helperのマップが読み取る部分（ゲームのミニマップやゲーム内マップのラベル）に重なっている場合、Sanctum Helperはマップを除いた状態でその部分を読み取ります。",
   "about.data_folder": "データフォルダー：",
-  "about.paddleocr": "プレイヤー名の読み取りには、PaddlePaddle AuthorsによるPaddleOCRの文字モデル（ラテン文字と韓国語）を使用しています（Apache License 2.0）。",
   "about.updates.title": "アップデート",
   "about.updates.auto_download.title": "アップデートを自動でダウンロード",
   "about.updates.auto_download.desc": "新しいバージョンをバックグラウンドでダウンロードするので、再起動するだけでアップデートできます。オフの場合も、aLogsはアップデートを知らせ、クリックしたときだけダウンロードします。",

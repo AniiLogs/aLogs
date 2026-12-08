@@ -1,4 +1,6 @@
 {
+  "ocr.install.lang.declined": "Запрос администратора Windows отклонен, поэтому OCR для языка «{language}» не установлен. Нажмите кнопку еще раз, чтобы повторить.",
+  "ocr.install.lang.failed": "Windows не удалось установить OCR для языка «{language}» (ошибка {hex}). Он необязателен: aLogs читает экраны игры и без него.",
   "tray.open": "Открыть",
   "tray.quit": "Выход (останавливает счетчик)",
   "button.notice.on": "aLogs вкл.",
