@@ -20,13 +20,13 @@ window.PATCH_NOTES = [
      "**Only runs go to the Interlink leaderboards:** your best from the game's menu stays in your own score log, and is sent only when the site counts menu scores for your account.",
      "**Lighter on your PC during an Egg Heist match:** while no screen is up, aLogs looks at the top of the game's picture, where a boss bar and the end screen's title show, and reads that title a few times a second. It used to copy the whole window on every look and read every text box each time. The end screen is still held the moment it shows, then read and sent.",
      "**Sanctum Helper is lighter on your PC in an Egg Heist run:** it looks at the minimap 30 times a second (60 before) and draws its map up to 30 times a second (60 before), and working out where you are takes a quarter to a little over half of the time it did, depending on the map (still about 15 times a second). The arrow, the view cone and the map move in steps of 1/30 s.",
-     "**The Performance option \"Corner map redraws while you move\" is gone:** it changed nothing, both of its choices drew the map the same way."
+     "**The Performance option \"Corner map redraws while you move\" is gone:** it changed nothing, both of its choices drew the map the same way.",
+     "**Egg Heist: the Dashboard says a match you got out of was \"extracted\",** the game's own word (it said \"escaped\")."
     ]
    },
    {
     "heading": "Fixed",
     "items": [
-     "**The game no longer stutters in the open world while aLogs runs:** the earlier 0.1.39 betas did work everywhere you played that belongs only in Egg Heist matches, Interlink fights and the Holo-Battle Sim.",
      "**The leader's Special Offering is read even while the characters behind the Party screen move,** and read again after the seats change.",
      "**Egg Heist loot of a million or more is read (up to 999,999,999):** a seven-digit loot was cut off at its last digit, so the match was sent without its loot and didn't show on the loot board.",
      "**Holo-Battle Sim: the MVP is never left out of the team,** even when another Aniimo looks a lot like it: the MVP card is matched against the party from the Training Details screen."
