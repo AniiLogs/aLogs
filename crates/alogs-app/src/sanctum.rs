@@ -255,6 +255,15 @@ pub fn share_settings(settings: &Value) {
     }
 }
 
+/// Sanctum Helper's overlays and notices in aLogs' language (docs/languages.md): its own `Language` setting, in its
+/// codes ("de_DE"), written when it differs. It reloads its settings by itself.
+pub fn share_language(lang: &str) {
+    let code = alogs_i18n::game_code(lang);
+    if read_json(&sh_dir().join("settings.json")).get("Language").and_then(Value::as_str) != Some(code) {
+        let _ = sanctum_save(serde_json::json!({ "Language": code }));
+    }
+}
+
 /// Changes some of Sanctum Helper's settings (a partial object, merged into its settings.json).
 #[tauri::command]
 pub fn sanctum_save(changes: Value) -> Result<Value, String> {

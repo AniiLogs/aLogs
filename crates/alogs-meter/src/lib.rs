@@ -11,6 +11,7 @@ pub mod fight_shots;
 pub mod fights;
 pub mod hits;
 pub mod housekeeping;
+pub mod language;
 pub mod leaderboards;
 pub mod menu;
 pub mod meter;

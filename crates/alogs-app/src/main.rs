@@ -26,6 +26,7 @@ mod gamepad;
 mod gpu_capture;
 mod photos;
 mod hidhide;
+mod languages;
 mod network;
 mod overlay_button;
 mod plugins;
@@ -584,6 +585,7 @@ fn save_settings(app: AppHandle, meter: State<'_, Meter>, settings: Value) -> Re
         stop_meter_inner(&meter);
     }
     ensure_meter(&app)?;
+    languages::apply_settings(Some(&app), &settings, true);   // the tray, Sanctum Helper and the page (the meter reads the setting itself)
     sanctum::share_settings(&settings);
     gpu_capture::apply_settings(&settings);
     sanctum::ensure(&app, &settings);
@@ -1128,6 +1130,7 @@ fn main() {
             get_settings, save_settings, get_status, open_target, capture_switch, set_capture_switch, capture_pad_held, capture_choose_icon,
             auth::auth_listen_start, auth::auth_listen_wait, auth::auth_listen_cancel, auth::auth_window_open, auth::auth_window_close, controller_driver_state, remove_controller_driver, decline_controller_driver_removal, send_character_dispute, character_link, collect_logs, photos::game_photos, photos::photos_stamp, photos::photos_wait, site::site_view,
             install_english_ocr,
+            languages::i18n_catalogue,
             network::network_state,
             plugins::plugins,
             dev::dev_state, dev::dev_set, dev::dev_persistent, dev::dev_feedback_set, dev::dev_feedback_sent,
@@ -1145,9 +1148,11 @@ fn main() {
         .setup(move |app| {
             app_log(&format!("window: aLogs started{}", if minimized { " (in the tray)" } else { "" }));
             watchdog::start(app.handle().clone());
-            let show = MenuItem::with_id(app, "show", "Open", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Quit (stops the meter)", true, None::<&str>)?;
+            languages::apply_settings(None, &read_settings(), false);   // the tray's text in the app's language
+            let show = MenuItem::with_id(app, "show", alogs_i18n::t("tray.open"), true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", alogs_i18n::t("tray.quit"), true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &quit])?;
+            app.manage(languages::TrayText { items: Mutex::new(vec![(show.clone(), "tray.open"), (quit.clone(), "tray.quit")]) });
             TrayIconBuilder::with_id("main")
                 .icon(app.default_window_icon().cloned().expect("app icon"))
                 .tooltip(FULL_NAME)
@@ -1174,6 +1179,7 @@ fn main() {
             sanctum::share_settings(&read_settings());
             gpu_capture::apply_settings(&read_settings());
             update::start(app.handle());
+            languages::start(app.handle().clone());   // "Use the game's language": follows it when it changes in the game
             // aLogs' old controller driver (hidhide.rs): looked for once, off the window's thread; the page asks
             std::thread::spawn(hidhide::at_start);
             let handle = app.handle().clone();

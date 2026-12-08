@@ -187,6 +187,7 @@ impl Meter {
 
     /// Settings changed in the app apply without a restart: read again when the file changes.
     pub fn reload_settings(&mut self, now: f64) {
+        crate::language::tick(&self.args.cfg);   // the meter's text in aLogs' language, following the game's
         if now - self.diag.cfg_checked < 1.0 || self.args.replay {
             return;
         }

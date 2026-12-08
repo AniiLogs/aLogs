@@ -1,9 +1,13 @@
-(() => {
+// (after the page's text is in: i18n.js)
+window.alogsI18n.ready.then(() => {
   const invoke = window.__TAURI__.core.invoke;
+  const { t, tn } = window.alogsI18n;   // the text in aLogs' language (i18n.js, docs/languages.md)
   // Same defaults as bossbar/settings.py (the meter fills in anything missing the same way).
   const DEFAULTS = {
+    // language_follow_game: aLogs in the game's language; language: "auto" or a website language code (when not following
+    // the game); language_account: the language last agreed with the account (docs/languages.md)
     app: { welcome_done: false, show_guide: true, start_with_windows: false, close_to_tray: true, priority: "low", auto_download: true, beta_updates: false,
-      photos_auto: false, photos_auto_since: 0, load_details: false },
+      photos_auto: false, photos_auto_since: 0, load_details: false, language_follow_game: true, language: "auto", language_account: "" },
     meter: { enabled: true },
     sanctum: { enabled: true },
     audio_cues: { boss_kill: true },
@@ -561,6 +565,7 @@
     backdropPreview();
     tokenHint();
     dependents();
+    fillLanguages();
   }
   // Settings that only do something with another one on: greyed out while it's off. The automation needs sending on
   // (it only collects proof for the leaderboards), and everything it does needs the automation on.
@@ -734,6 +739,7 @@
     try { prefs = await accountPrefs(); } catch { return; }
     if (!prefs) return;
     box.checked = prefs.showPresence;
+    void syncLanguage(prefs.language || null);
     const { theme, custom } = savedTheme();
     const shared = prefs.theme;
     if (!shared) { void shareTheme(theme, custom); return; }       // nothing on the account yet: this window's theme
@@ -752,6 +758,73 @@
     }
   });
   window.addEventListener("focus", () => void syncAccountPrefs());
+  // the website's language reaches aLogs within 5 minutes even while it sits in the tray
+  setInterval(() => { if (get("leaderboard.token")) void syncAccountPrefs(); }, 5 * 60 * 1000);
+
+  // ---------------------------------------------------------------- language
+  // General Settings › General › Language (docs/languages.md). "Use the game's language" (app.language_follow_game,
+  // on by default): the language picked in Aniimo, followed when it changes there (languages.rs looks every 5 s).
+  // Off, or while the game's language can't be read: the picker's (app.language: "auto" = Windows', else English,
+  // or one of the website's languages). Signed in, the picker is the account's language, the same as the website's:
+  // picked here it is sent to the account; picked on the website (or on another PC) aLogs takes it at the next look
+  // (when it opens, after signing in, when the window comes to the front, every 5 minutes). The game's language is
+  // never sent. `app.language_account` is the language both last agreed on, which tells a change on the website from
+  // one made here while offline. When the language aLogs shows changes, the app says so ("language-changed") and the
+  // window reloads itself, back on the same page; the tray, meter and Sanctum Helper follow by themselves.
+  function fillLanguages() {
+    const select = $("[data-language-select]");
+    const names = Object.fromEntries(window.alogsI18n.languages);
+    const { auto, game } = window.alogsI18n.info;
+    select.replaceChildren(...[["auto", t("general.language.auto", { language: names[auto] || auto })], ...window.alogsI18n.languages]
+      .map(([code, name]) => Object.assign(document.createElement("option"), { value: code, textContent: name })));
+    select.value = get("app.language") || "auto";
+    const following = get("app.language_follow_game") !== false && game;
+    $("[data-language-hint]").textContent = [
+      following ? t("general.language.hint_following", { language: names[game] || game }) : "",
+      t(get("leaderboard.token") ? "general.language.hint_signed_in" : "general.language.hint_signed_out"),
+    ].filter(Boolean).join(" ");
+  }
+  window.__TAURI__.event.listen("language-changed", () => {
+    sessionStorage.setItem("alogs:page", $("[data-page].is-active")?.dataset.page || "");
+    window.location.reload();
+  });
+  async function useLanguage(setting) {
+    set("app.language", setting);
+    markUserSet("app.language");
+    await saveChanges();   // a new language: the app says so and the window reloads (above)
+    fillLanguages();
+  }
+  $("[data-language-select]").addEventListener("change", async (event) => {
+    const setting = event.target.value;
+    // signed in: the account (and so the website) gets it too; "auto" sends what it means right now
+    const code = setting === "auto" ? window.alogsI18n.info.auto : setting;
+    if (get("leaderboard.token")) {
+      try {
+        await accountPrefs({ language: code });
+        set("app.language_account", code);
+      } catch {
+        // offline: syncLanguage sends it at the next look
+      }
+    }
+    await useLanguage(setting);
+  });
+  async function syncLanguage(shared) {
+    const mine = get("app.language") || "auto";
+    const agreed = get("app.language_account") || "";
+    if (shared && shared !== agreed) {               // changed on the website (or on another PC): follow it
+      set("app.language_account", shared);
+      if (shared !== mine) await useLanguage(shared);
+      else await saveChanges();
+    } else if (mine !== "auto" && mine !== shared) { // picked here while AniiLogs couldn't be reached: send it now
+      try {
+        await accountPrefs({ language: mine });
+        set("app.language_account", mine);
+        await saveChanges();
+      } catch {
+        // still offline
+      }
+    }
+  }
 
   // ---------------------------------------------------------------- Photos
   // The game's photos (photos.rs finds them and lets this page show them) and which are on the profile already
@@ -2038,6 +2111,10 @@
         await setSwitch({ captureOn: false });
       }
     });
+    // back on the page that was open before a new language reloaded the window
+    const page = sessionStorage.getItem("alogs:page");
+    sessionStorage.removeItem("alogs:page");
+    if (page) $(`[data-page="${page}"]`)?.click();
     if (settings.app.show_guide !== false) openGuide();
     void askDriver();
     // once a second while the window is up; nothing while it sits in the tray, and fresh the moment it's shown
@@ -2045,4 +2122,4 @@
     document.addEventListener("visibilitychange", () => { if (!document.hidden) void refresh(); });
   }
   start();
-})();
+});

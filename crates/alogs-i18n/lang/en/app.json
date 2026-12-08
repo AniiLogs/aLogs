@@ -1,0 +1,10 @@
+{
+  "general.language.title": "Language",
+  "general.language.follow.title": "Use the game's language",
+  "general.language.follow.desc": "aLogs shows itself in the language you picked in Aniimo, and changes with it when you change it in the game. Off: the language below.",
+  "general.language.label": "aLogs' language",
+  "general.language.auto": "Same as Windows ({language})",
+  "general.language.hint_following": "Now in Aniimo's language ({language}); the language below applies when \"Use the game's language\" is off.",
+  "general.language.hint_signed_in": "Signed in, the language below is your AniiLogs account's: pick one here or on the website and both change. The game's screens are still read in English.",
+  "general.language.hint_signed_out": "Sign in to use the same language as the AniiLogs website. The game's screens are still read in English."
+}

@@ -485,6 +485,7 @@ fn main() {
     let _ = std::fs::create_dir_all(&data);
     let cfg = settings::load(&data);
     setup_log(&data);
+    alogs_meter::language::apply(&cfg);
     let shown = {
         let mut c = cfg.clone();
         if let Value::Dict(d) = &mut c

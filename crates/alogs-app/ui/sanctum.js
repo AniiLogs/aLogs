@@ -1,7 +1,8 @@
 // Sanctum Helper page: its options as tabs across the top. The options are Sanctum Helper's own settings.json
 // (edited through sanctum_save; it reloads them live); the choices come from its hosted\info.json and what it
 // sees from hosted\status.json (see app/src-tauri/src/sanctum.rs).
-(() => {
+// (after the page's text is in: i18n.js)
+window.alogsI18n.ready.then(() => {
   const invoke = window.__TAURI__.core.invoke;
   const root = document.querySelector("[data-sanctum]");
   if (!root) return;
@@ -384,4 +385,4 @@
   }
   document.querySelector('[data-page="sanctum"]')?.addEventListener("click", () => { rendered = ""; refresh(); });
   setInterval(refresh, 1000);
-})();
+});

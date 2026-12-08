@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>aLogs: Aniiloger's Companion App</title>
     <link rel="stylesheet" href="app.css">
+    <script src="i18n.js" defer></script>
     <script src="patch-notes.js" defer></script>
     <script src="combobox.js" defer></script>
     <script src="perf-options.js" defer></script>
@@ -354,6 +355,15 @@
           <button type="button" role="tab" data-tab="themes" aria-selected="false">Themes</button>
         </div>
       <div class="dps-panel is-active" data-panel="general">
+        <!-- the app's language (app.language; app.js language section, docs/languages.md) -->
+        <div class="group">
+          <h2 data-i18n="general.language.title">Language</h2>
+          <label class="toggle"><input type="checkbox" data-k="app.language_follow_game"><span></span>
+            <div><strong data-i18n="general.language.follow.title">Use the game's language</strong><small data-i18n="general.language.follow.desc">aLogs shows itself in the language you picked in Aniimo, and changes with it when you change it in the game. Off: the language below.</small></div></label>
+          <label class="field"><span data-i18n="general.language.label">aLogs' language</span>
+            <select data-language-select></select></label>
+          <p class="hint" data-language-hint></p>
+        </div>
         <div class="group">
           <label class="toggle"><input type="checkbox" data-k="app.start_with_windows"><span></span>
             <div><strong>Start aLogs with Windows</strong><small>Starts in the tray, out of the way.</small></div></label>

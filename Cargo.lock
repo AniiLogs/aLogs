@@ -63,6 +63,7 @@ version = "0.1.40"
 dependencies = [
  "alogs-capture",
  "alogs-gamelog",
+ "alogs-i18n",
  "alogs-pil",
  "backtrace",
  "base64 0.22.1",
@@ -116,12 +117,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "alogs-i18n"
+version = "0.1.39"
+dependencies = [
+ "regex",
+ "serde_json",
+ "windows-sys 0.61.2",
+ "winreg 0.52.0",
+]
+
+[[package]]
 name = "alogs-meter"
 version = "0.1.40"
 dependencies = [
  "alogs-capture",
  "alogs-gamedata",
  "alogs-gamelog",
+ "alogs-i18n",
  "alogs-pcstats",
  "alogs-pil",
  "alogs-protocol",

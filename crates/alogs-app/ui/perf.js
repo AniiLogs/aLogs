@@ -1,7 +1,8 @@
 // General Settings › Performance (perf-options.js): the main switch, then a section per add-on that opens and closes,
 // each option a choice saved as perf.<id>. Drawn before app.js binds the settings form, so the inputs save like any
 // other setting (data-k); app.js calls alogsPerf.sync() whenever the form is filled or changed.
-(() => {
+// (after the page's text is in: i18n.js)
+window.alogsI18n.ready.then(() => {
   const root = document.querySelector("[data-perf-menu]");
   const data = window.ALOGS_PERF;
   if (!root || !data) return;
@@ -101,4 +102,4 @@
   }
   const defaults = () => Object.fromEntries([["on", false], ...data.options.map((o) => [o.id, o.default])]);
   window.alogsPerf = { sync, apply, migrate, defaults };
-})();
+});
