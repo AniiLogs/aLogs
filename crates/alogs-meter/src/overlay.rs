@@ -218,10 +218,14 @@ struct Text {
 impl Text {
     /// The text as RGBA, and its baseline's y in the picture.
     fn render(&self, text: &str, px: f64, fill: [u8; 3], italic: bool, bold: bool, stroke: bool, lead: Option<(usize, [u8; 3])>) -> (Image, i64) {
-        if let Some(f) = &self.game {
+        // the game's font, unless the text has letters it lacks (a translation in another script: they'd show as "?")
+        if let Some(f) = &self.game
+            && (f.covers(text) || self.plain.is_none())
+        {
             return f.render(text, px, fill, [20, 26, 44], italic, bold, stroke, lead);
         }
-        // Segoe UI standing in: white text on a mask, with a thin dark outline
+        // Segoe UI standing in (with Windows' font for the language's script: alogs_reader::text::use_script_of):
+        // white text on a mask, with a thin dark outline
         let Some(f) = &self.plain else { return (Image::new(Mode::Rgba, 1, 1, &[0, 0, 0, 0]), 1) };
         let w = (f.length(text, px as f32) + px as f32 * 0.6).ceil().max(1.0) as usize;
         let h = (px * 1.5).ceil() as usize;

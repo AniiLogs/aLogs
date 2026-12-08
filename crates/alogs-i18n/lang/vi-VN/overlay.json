@@ -45,7 +45,7 @@
   "overlay.notice.lb.offline.head": "Không kết nối được bảng xếp hạng",
   "overlay.notice.lb.offline.detail": "Lượt chơi đã lưu, sẽ gửi khi trang hoạt động lại",
   "overlay.notice.lb.back.head.other": "Đã gửi {n} lượt lên bảng xếp hạng",
-  "overlay.notice.lb.back.detail": "Bảng xếp hạng đã hoạt động lại: những gì lưu lúc gián đoạn đã được gửi",
+  "overlay.notice.lb.back.detail": "Bảng xếp hạng đã hoạt động lại: dữ liệu đã lưu đã được gửi",
   "overlay.notice.lb.interlink_run.submitted": "Đã gửi lượt Liên Kết",
   "overlay.notice.lb.sim_run.submitted": "Đã gửi lượt Mô Phỏng",
   "overlay.notice.lb.egg_match.submitted": "Đã gửi trận Trộm Trứng",

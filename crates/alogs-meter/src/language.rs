@@ -16,6 +16,7 @@ pub fn apply(cfg: &Value) {
     let lang = alogs_i18n::choose(follow, &setting);
     if lang != alogs_i18n::language() {
         alogs_i18n::set_language(lang);
+        alogs_reader::text::use_script_of(lang);   // its letters Segoe UI lacks (Chinese, Japanese, Korean, Thai)
         log::info!(target: "meter", "language: {lang}");
     }
 }

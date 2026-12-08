@@ -41,7 +41,7 @@
   "overlay.sim.gizmos_of.one": "{got} de {n} engenhoca",
   "overlay.sim.gizmos_of.other": "{got} de {n} engenhocas",
   "overlay.notice.sample.head": "Arraste-me para onde quer os avisos do aLogs",
-  "overlay.notice.sample.detail": "Bloqueie em Definições gerais › Notificações. Duplo clique: canto sup. direito",
+  "overlay.notice.sample.detail": "Bloqueie em Notificações. Duplo clique: canto superior direito",
   "overlay.notice.records_sent.one": "{n} resultado enviado às classificações",
   "overlay.notice.records_sent.other": "{n} resultados enviados às classificações",
   "overlay.notice.sim_test.head": "Teste do Simulador concluído",
