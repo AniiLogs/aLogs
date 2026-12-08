@@ -187,10 +187,10 @@ impl Meter {
 
     /// Settings changed in the app apply without a restart: read again when the file changes.
     pub fn reload_settings(&mut self, now: f64) {
-        crate::language::tick(&self.args.cfg);   // the meter's text in aLogs' language, following the game's
         if now - self.diag.cfg_checked < 1.0 || self.args.replay {
             return;
         }
+        crate::language::tick(&self.args.cfg);   // the meter's text in aLogs' language, following the game's
         self.diag.cfg_checked = now;
         let Ok(stamp) = std::fs::metadata(alogs_protocol::settings::settings_file(&self.env.data)).and_then(|m| m.modified()) else { return };
         if self.diag.cfg_stamp.is_none_or(|s| s == stamp) {

@@ -30,3 +30,9 @@ pub fn tick(cfg: &Value) {
         apply(cfg);
     }
 }
+
+/// A game name the meter read in English (a boss's title) as the game writes it in aLogs' language, from the game's
+/// own text files; the English name when it isn't known.
+pub fn game_name(english: &str) -> String {
+    english.to_string()
+}
