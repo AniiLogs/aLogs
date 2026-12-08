@@ -118,7 +118,7 @@ dependencies = [
 
 [[package]]
 name = "alogs-i18n"
-version = "0.1.39"
+version = "0.1.40"
 dependencies = [
  "regex",
  "serde_json",
