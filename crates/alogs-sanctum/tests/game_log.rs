@@ -201,3 +201,27 @@ fn a_run_on_europe_servers_is_followed() {
     g.poll();
     assert_eq!(g.place, Place::Homeland);
 }
+
+/// The game logs its web downloads as `connect to http://worldx-...` too, even inside a match (assets, ClientInfo):
+/// those are no change of server, so the Sanctum after one is still the run's Sanctum.
+#[test]
+fn web_downloads_in_a_run_are_no_server_change() {
+    let p = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("sanctum-player-http.log");
+    std::fs::write(&p, "start\n").unwrap();
+    let t = Arc::new(Mutex::new(100.0));
+    let t2 = t.clone();
+    let mut g = GameLog::new(Some(p.clone())).with_clock(Box::new(move || *t2.lock().unwrap()));
+    g.poll();
+    let add = |s: &str| { let mut f = std::fs::OpenOptions::new().append(true).open(&p).unwrap(); writeln!(f, "{s}").unwrap(); };
+    add("client 0x1e1 connect to worldx-ap-prod-dungeon-3000-gate.example.com 21000]");
+    add("createVoxelScene new>>>id:islandA");
+    g.poll();
+    *t.lock().unwrap() += 4.0;
+    g.poll();
+    assert_eq!(g.place, Place::Island);
+    add("[0x7a1 connect to http://worldx-global-assets.example.com/prod/ClientInfo/x_client_info_bin]");
+    add("[0x7a2 connect to http://worldx-office-api.example.com/api/information/list]");
+    add("createVoxelScene new>>>id:sanctumB");
+    g.poll();
+    assert_eq!(g.place, Place::Sanctum);
+}

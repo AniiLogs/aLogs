@@ -26,7 +26,7 @@ static RX_LEAVE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"clearSpace is_d
 /// `worldx-us-prod-dungeon-3000-gate.<domain>`; Europe's servers are named the other way round (its message server is
 /// `eu-prod-ms.worldx-gate.<domain>` in the game's Network/conf.json, 4057889), so the kind is found anywhere in the
 /// name, between dashes or dots.
-static RX_SERVER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"connect to (?:\S*?[-.])?(line|singleworld|dungeon)-\d+\b").unwrap());
+static RX_SERVER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"connect to (?:[a-z0-9.-]*?[-.])?(line|singleworld|dungeon)-\d+\b").unwrap());
 static RX_TIME: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+)\]").unwrap());
 static RX_WANTED: LazyLock<BRegex> =
