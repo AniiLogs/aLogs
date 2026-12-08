@@ -63,8 +63,8 @@ Each part has its own switch, and none needs another.
   turns aLogs' parts off, the next brings them back.
 - **It rests while Aniimo isn't running:** nothing over your screen and no keyboard or mouse watching. The meter
   and Sanctum Helper start with the game and stop a minute after it closes.
-- **Player names are read in Latin, Korean and Cyrillic letters,** and in Chinese and Japanese with the game in those
-  languages. **The game's screens are read in any of its 13 languages but Thai**
+- **Player names are read in Latin, Korean and Cyrillic letters,** and in Chinese, Japanese and Thai with the game in
+  those languages. **The game's screens are read in all 13 of its languages,** with nothing to install
   ([docs/game-languages-test.md](docs/game-languages-test.md)).
 - **Overlays in recordings and screenshots, or not:** you choose.
 - **Also:** a tray icon, start with Windows, where notices show, a Performance tab that makes aLogs lighter or

@@ -474,6 +474,8 @@ fn write_status(m: &Meter, sub: Option<&Submitter>, live: &Live, t: f64) {
                 ("game_language_readable", Value::Bool(alogs_gamedata::gamewords::readable(&m.game_lang.code).0)),
                 ("started", Value::Bool(m.ocr.started())),
                 ("switching", Value::Bool(false)),
+                // aLogs' own model reads the screens (no Windows OCR for the game's language here): "model:Thai+en-US"
+                ("engine", m.ocr.engine().map_or(Value::None, Value::Str)),
             ]),
         ),
     ]);

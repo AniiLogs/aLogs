@@ -1667,29 +1667,20 @@
     const fresh = Number(status.time) > Date.now() / 1000 - 5;
     const missing = Boolean(status.running) && fresh && ocr.english === false;
     // the game in another language (status.json's ocr.wanted: its OCR, game_lang.rs in the meter): that language's OCR is
-    // what's missing and what the button installs; a game language Windows can't read at all (Thai) says so instead
+    // what's missing and what the button installs. Without it aLogs' own model reads the game's screens (status.json's
+    // ocr.engine): nothing is missing, and the box only offers Windows' OCR for that language as a speed-up (none exists for Thai)
     const want = ocr.wanted && !/^en/i.test(ocr.wanted) ? languageName(ocr.wanted) : "English";
     const wantFull = want === "English" ? "English (United States)" : want;
-    const unreadable = Boolean(status.running) && fresh && ocr.game_language_readable === false;
+    const optional = Boolean(status.running) && fresh && Boolean(ocr.engine) && !/^th/i.test(ocr.wanted || "");
     const running = ocrJob?.state === "running";
     // installed: the old meter's status until the restarted one writes its own (a minute at most: a meter switched off
     // meanwhile never does)
     const restarting = ocrJob?.state === "installed" && !(Number(status.time) > ocrJob.at) && Date.now() / 1000 - ocrJob.at < 60;
     if (ocrJob?.state === "installed" && !restarting && !missing) ocrJob = null;      // English now: done
-    const shown = missing || running || restarting || unreadable;
+    const shown = missing || running || restarting || optional;
     for (const box of $$("[data-ocr-warn]")) box.hidden = !shown;
     if (!shown) return;
     const noHelper = ocr.started === false;
-    if (unreadable && !missing && !running && !restarting) {
-      const game = languageName(String(ocr.game_language || "").replace("_", "-"));
-      for (const node of $$("[data-ocr-title]")) node.textContent = `The game is set to ${game}, which Windows can't read (it has no text recognition for it), so the meter can't read the game's screens.`;
-      for (const node of $$("[data-ocr-what]")) node.textContent = `${OCR_NOT_READ} aren't read, so your runs aren't recorded or sent to the leaderboards. Set the game to another language (Settings › Language in Aniimo) to have them read.`;
-      for (const node of $$("[data-ocr-state]")) node.hidden = true;
-      for (const node of $$("[data-ocr-progress]")) node.hidden = true;
-      for (const button of $$("[data-ocr-install]")) button.closest(".row").hidden = true;
-      for (const node of $$("[data-ocr-manual]")) node.textContent = "";
-      return;
-    }
     // switching (status.json's ocr.switching): the meter found English OCR on the PC while it ran, but one of its OCR
     // helpers hasn't restarted with it yet (it tries again every minute). Before, this said the PC has no OCR language
     // (or reads in another one) and offered to install English OCR, with an admin prompt, though it's installed
@@ -1697,10 +1688,13 @@
     const other = !noHelper && !switching && ocr.language ? languageName(ocr.language) : "";      // "Korean (South Korea)"
     for (const node of $$("[data-ocr-title]")) node.textContent = noHelper
       ? "aLogs' text reader (OCR) didn't start, so the meter can't read the game's screens."
+      : optional && !missing ? `aLogs reads the game's ${want} text with its own text reader, as this PC has no Windows OCR for ${want}.`
       : switching ? `${want} OCR is installed on this PC, but the meter hasn't switched all of its text reading to it yet.`
       : other ? `Windows reads text (OCR) in ${other} on this PC, not ${want}, so the meter can't read the game's screens reliably.`
       : "Windows has no text recognition (OCR) language on this PC, so the meter can't read the game's screens.";
-    for (const node of $$("[data-ocr-what]")) node.textContent = switching
+    for (const node of $$("[data-ocr-what]")) node.textContent = optional && !missing
+      ? `Nothing is missing: your runs are read and sent. Installing Windows' ${want} OCR is optional and makes the reading faster.`
+      : switching
       ? "Until it has, some of the game's screens may not be read, so a run may not be recorded or sent to the leaderboards. The meter tries again every minute."
       : other ? `${OCR_NOT_READ} are misread or not read, so your runs may not be recorded or sent to the leaderboards. The game's text is ${want}: installing Windows' ${want} OCR fixes it.`
       : `${OCR_NOT_READ} can't be read, so your runs aren't recorded or sent to the leaderboards.${noHelper ? "" : ` Installing Windows' ${want} OCR fixes it.`}`;

@@ -25,9 +25,16 @@ pub fn ready_language(line: &str) -> Result<Option<String>, String> {
         return Ok(None);
     }
     match line.strip_prefix("READY\t") {
-        Some(l) => Ok(Some(l.trim().to_string())),
+        Some(l) => Ok(Some(l.split('\t').next().unwrap_or("").trim().to_string())),
         None => Err("Windows OCR helper did not start".into()),
     }
+}
+
+/// How a helper reads the screens, from its first line's third field: "model:Thai+en-US" when aLogs' own model reads
+/// them in the game's language (Windows has no OCR installed for it), None when Windows OCR does.
+pub fn ready_engine(line: &str) -> Option<String> {
+    let l = line.trim_end_matches(['\r', '\n']).strip_prefix("READY\t")?;
+    l.split('\t').nth(1).map(|e| e.trim().to_string()).filter(|e| !e.is_empty())
 }
 
 /// Does Windows OCR read English? None when the helper doesn't say.
@@ -98,6 +105,10 @@ pub trait Reader: Send {
     /// Is every name box in `images` read already (the name cache)?
     fn cached(&self, images: &IndexMap<String, Image>, names: &IndexMap<String, usize>) -> bool;
     fn language(&self) -> Option<String>;
+    /// How it reads the screens when not with Windows OCR ("model:Thai+en-US", `ready_engine`); None with Windows OCR.
+    fn engine(&self) -> Option<String> {
+        None
+    }
     fn started(&self) -> bool;
     /// Is this name box's read in the name cache for good (`results.sure_read`)?
     fn sure(&self, _img: &Image) -> bool {
@@ -113,6 +124,9 @@ pub struct Ocr {
     exe: std::path::PathBuf,
     helper: Mutex<(Helper, u64)>, // the process and its generation (restarts)
     language: Mutex<Option<String>>,
+    /// How it reads the screens: None with Windows OCR, "model:<name>+<Windows OCR language>" with aLogs' own model
+    /// in the game's language (`ready_engine`).
+    engine: Mutex<Option<String>>,
     name_cache: Mutex<IndexMap<Sig, (String, Option<f64>)>>,
     epoch: Instant,
     /// Unsure reads kept for UNSURE_S (off in a replay).
@@ -122,7 +136,7 @@ pub struct Ocr {
     pub cyrillic: Option<CyrillicNames>,
 }
 
-fn launch(exe: &std::path::Path) -> Result<(Helper, Option<String>), String> {
+fn launch(exe: &std::path::Path) -> Result<(Helper, Option<String>, Option<String>), String> {
     let mut cmd = Command::new(exe);
     cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
     // the game's language, when it isn't English: the helper reads in it if Windows has its OCR (else English)
@@ -140,8 +154,9 @@ fn launch(exe: &std::path::Path) -> Result<(Helper, Option<String>), String> {
     let mut stdout = BufReader::new(child.stdout.take().unwrap());
     let mut first = Vec::new();
     let _ = stdout.read_until(b'\n', &mut first);
-    match ready_language(&String::from_utf8_lossy(&first)) {
-        Ok(lang) => Ok((Helper { child, stdin, stdout }, lang)),
+    let first = String::from_utf8_lossy(&first).into_owned();
+    match ready_language(&first) {
+        Ok(lang) => Ok((Helper { child, stdin, stdout }, lang, ready_engine(&first))),
         Err(e) => {
             let _ = child.kill();
             Err(e)
@@ -156,11 +171,12 @@ impl Ocr {
         SWEPT.call_once(|| {
             std::thread::spawn(|| sweep_temp(1.0));
         });
-        let (h, lang) = launch(exe)?;
+        let (h, lang, engine) = launch(exe)?;
         Ok(Ocr {
             exe: exe.to_path_buf(),
             helper: Mutex::new((h, 0)),
             language: Mutex::new(lang),
+            engine: Mutex::new(engine),
             name_cache: Mutex::new(IndexMap::new()),
             epoch: Instant::now(),
             keep_unsure: true,
@@ -175,11 +191,12 @@ impl Ocr {
 
     /// A new helper in this one's place (which picks Windows OCR's language again).
     pub fn restart(&self) -> Result<(), String> {
-        let (h, lang) = launch(&self.exe)?;
+        let (h, lang, engine) = launch(&self.exe)?;
         let mut old = {
             let mut g = self.helper.lock().unwrap();
             let generation = g.1 + 1;
             *self.language.lock().unwrap() = lang;
+            *self.engine.lock().unwrap() = engine;
             std::mem::replace(&mut *g, (h, generation)).0
         };
         self.name_cache.lock().unwrap().clear();
@@ -237,6 +254,9 @@ impl Ocr {
 }
 
 impl Reader for Ocr {
+    fn engine(&self) -> Option<String> {
+        self.engine.lock().unwrap().clone()
+    }
     fn restart(&self) -> Result<(), String> {
         Ocr::restart(self)
     }

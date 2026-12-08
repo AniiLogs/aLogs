@@ -21,6 +21,7 @@ pub fn wanted_name() -> String {
         Some(t) => alogs_gamedata::gamewords::LANGS
             .iter()
             .find(|l| l.ocr.is_some_and(|o| alogs_gamedata::gamewords::same_ocr_language(o, &t)))
+            .or_else(|| alogs_gamedata::gamewords::LANGS.iter().find(|l| l.code.split('_').next() == t.split('-').next()))
             .map_or(t.clone(), |l| l.english.to_string()),
     }
 }
@@ -50,6 +51,7 @@ pub fn ocr_language_note(ocr: &dyn Reader) {
         log::warn!(target: "meter", "Windows OCR: none (its helper didn't start): {NO_ENGLISH_READS} can't be read, so runs aren't recorded or sent");
     } else {
         match lang.as_deref() {
+            _ if ocr.engine().is_some() => log::info!(target: "meter", "Windows OCR: no {want} OCR on this PC, so aLogs' own model reads the game's {want} screens ({}); Windows' {want} OCR would read them faster (optional: {})", ocr.engine().unwrap_or_default(), fix()),
             None => log::info!(target: "meter", "Windows OCR: language not said (an OCR helper from before this version: ocr-helper.exe or ocr_win.ps1)"),
             Some(l) if ocr_reads_wanted(Some(l)) == Some(true) => log::info!(target: "meter", "Windows OCR: {l}"),
             Some(l) if !l.is_empty() => log::warn!(target: "meter", "Windows OCR: {l}, not {want}: {NO_ENGLISH_READS} can't be read reliably, so runs may not be recorded or sent. Fix: {}", fix()),
@@ -149,7 +151,7 @@ impl Meter {
         for w in [self.ocr_bg.as_ref().map(|w| w as &dyn Restart), self.screen_bg.as_ref().map(|w| w as &dyn Restart)].into_iter().flatten() {
             w.restart_helper();
         }
-        log::info!(target: "meter", "Windows OCR: {} for the game's language ({} wanted)", self.ocr.language().filter(|l| !l.is_empty()).unwrap_or_else(|| "none".into()), wanted_name());
+        ocr_language_note(self.ocr.as_ref());
         self.ocr_check.checked = 0.0;
     }
 

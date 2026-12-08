@@ -72,17 +72,23 @@ pub fn lang(code: &str) -> Option<&'static Lang> {
     })
 }
 
-/// The Windows OCR language the meter reads a game language with: its own when Windows has OCR for it, else
-/// English (Vietnamese and Indonesian are Latin letters, which English OCR reads, Vietnamese without its marks;
-/// nothing reads Thai, English OCR at least reads the numbers and the Latin words such as "DPS" and "Lv.").
+/// The OCR language the meter asks its helpers for (ALOGS_OCR_LANG): the game language's own when Windows can have
+/// OCR for it, "th-TH" for Thai (no Windows OCR: the helper reads it with aLogs' own Thai model), else English
+/// (Vietnamese and Indonesian are Latin letters, which English OCR reads, Vietnamese without its marks). Where
+/// Windows' pack for the language isn't installed, the helper reads the screens with aLogs' own model for it
+/// (app/ocr-helper `screen_model`: Chinese, Japanese, Korean, Russian, Thai) and English OCR for numbers.
 pub fn ocr_language(code: &str) -> &'static str {
-    lang(code).and_then(|l| l.ocr).unwrap_or("en-US")
+    match lang(code) {
+        Some(l) if l.code == "th_TH" => "th-TH",
+        Some(l) => l.ocr.unwrap_or("en-US"),
+        None => "en-US",
+    }
 }
 
 /// How well a game language's screens can be read: (all of it, the reason when not).
 pub fn readable(code: &str) -> (bool, Option<&'static str>) {
     match lang(code).map(|l| l.code) {
-        Some("th_TH") => (false, Some("Windows has no text recognition (OCR) for Thai, so the game's Thai screens can't be read")),
+        Some("th_TH") => (true, Some("Windows has no OCR for Thai: aLogs' own Thai model reads it")),
         Some("vi_VN") => (true, Some("Windows has no OCR for Vietnamese: English OCR reads it without its accents")),
         Some("id_ID") => (true, Some("Windows has no OCR for Indonesian: English OCR reads it")),
         _ => (true, None),
@@ -910,7 +916,7 @@ mod tests {
 
     #[test]
     fn the_games_setting_reads_as_one_of_its_languages() {
-        // the registry's value (REG_BINARY "2 " on a PC with the game in English), or nothing without the game
+        // the registry's value (REG_BINARY "2\0" on a PC with the game in English), or nothing without the game
         let got = game_language();
         eprintln!("game language here: {got:?}");
         assert!(got.is_none_or(|c| lang(&c).is_some()));
@@ -922,7 +928,8 @@ mod tests {
         assert!(!same_ocr_language("zh-Hant-TW", "zh-CN"));
         assert!(same_ocr_language("ja", "ja-JP"));
         assert!(!same_ocr_language("en-US", "ja-JP"));
-        assert_eq!(ocr_language("th_TH"), "en-US");
+        assert_eq!(ocr_language("th_TH"), "th-TH");
+        assert_eq!(ocr_language("vi_VN"), "en-US");
         assert_eq!(ocr_language("ko_KR"), "ko-KR");
         assert_eq!(lang("ja").unwrap().code, "ja_JP");
     }

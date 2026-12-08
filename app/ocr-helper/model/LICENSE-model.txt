@@ -1,3 +1,11 @@
+The text models in this folder, built into ocr-helper.exe, are PaddlePaddle's, copyright PaddlePaddle Authors,
+published under the Apache License 2.0 (below):
+  latin_rec.onnx     PP-OCRv6_small_rec             https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx
+  korean_rec.onnx    korean_PP-OCRv5_mobile_rec     https://huggingface.co/PaddlePaddle/korean_PP-OCRv5_mobile_rec
+  cyrillic_rec.onnx  eslav_PP-OCRv5_mobile_rec      https://huggingface.co/PaddlePaddle/eslav_PP-OCRv5_mobile_rec
+  thai_rec.onnx      th_PP-OCRv5_mobile_rec         https://huggingface.co/PaddlePaddle/th_PP-OCRv5_mobile_rec_onnx
+(the first three converted to ONNX or renamed for tract, see README.md; thai_rec.onnx byte for byte as published).
+
 
                                  Apache License
                            Version 2.0, January 2004
