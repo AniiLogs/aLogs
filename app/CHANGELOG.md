@@ -2,8 +2,13 @@
 
 Each `## x.y.z` section becomes that version's GitHub Release notes (`cargo xtask release`). Write for players: what
 changed for them, not how it was done. Group under the headings that apply: **New**, **Improved**, **Fixed**.
+The same sections in the app's other languages are in `changelog/<language>.md` (docs/languages.md); this file stays
+the English source, and the GitHub Release notes are English.
 
 ## 0.1.40
+
+### New
+- **aLogs in your language:** the app, everything it shows over the game, Sanctum Helper's maps and notices, the tray, the update windows, the installer and these patch notes, in all 13 of the game's languages. **Use the game's language** (General Settings › General, on by default) follows the language you picked in Aniimo, and changes with it when you change it there. Turn it off to pick a language yourself; signed in, that is your AniiLogs account's language, the same as the website's, so changing it in either changes both. The game's own names use the game's wording in that language. The game's screens are still read in English.
 
 ### Fixed
 - **Europe server: Sanctum Helper sees your Egg Heist runs.** The Europe server names its game servers differently from Americas and Asia-Pacific, so aLogs never knew you were in a match there.

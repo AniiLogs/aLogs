@@ -83,11 +83,74 @@ pub fn patch_notes_js(changelog: &str) -> (String, Vec<String>) {
     (js, notes.into_iter().map(|v| v.version).collect())
 }
 
+/// Whether a translated version says the same things as the English: as many headings, items under each, and an
+/// intro or none (a translation behind the English, missing a new item, isn't used: that version shows in English).
+fn matches(english: &Version, translated: &Version) -> bool {
+    english.sections.len() == translated.sections.len()
+        && english.sections.iter().zip(&translated.sections).all(|(a, b)| a.items.len() == b.items.len())
+        && english.intro.is_empty() == translated.intro.is_empty()
+}
+
+pub type Translated = std::collections::BTreeMap<String, Vec<Version>>;
+
+/// The translated patch notes (docs/languages.md): `app/changelog/<language>.md`, the same `## x.y.z` sections as
+/// CHANGELOG.md in that language. For each language, the versions of the newest KEEP that are translated and say the
+/// same things as the English; the app shows the English for the rest. Also what was left out, and why.
+pub fn translated(changelog: &str, translations: &[(String, String)]) -> (Translated, Vec<String>) {
+    let mut english = parse(changelog);
+    english.truncate(KEEP);
+    let mut out = Translated::new();
+    let mut notes = Vec::new();
+    for (lang, text) in translations {
+        let mut kept = Vec::new();
+        for version in parse(text) {
+            match english.iter().find(|e| e.version == version.version) {
+                Some(e) if matches(e, &version) => kept.push(version),
+                Some(_) => notes.push(format!("{lang} {}: not the same headings and items as the English (shown in English)", version.version)),
+                None => {}
+            }
+        }
+        for e in &english {
+            if !kept.iter().any(|v| v.version == e.version) && !notes.iter().any(|n| n.starts_with(&format!("{lang} {} ", e.version))) {
+                notes.push(format!("{lang} {}: not translated (shown in English)", e.version));
+            }
+        }
+        out.insert(lang.clone(), kept);
+    }
+    (out, notes)
+}
+
+/// Every `app/changelog/<language>.md`, by language code (the file's name).
+pub fn read_translations(paths: &Paths) -> Result<Vec<(String, String)>> {
+    let mut out = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(paths.app_dir().join("changelog")) {
+        for path in entries.filter_map(std::result::Result::ok).map(|e| e.path()) {
+            if path.extension().is_some_and(|x| x == "md") {
+                let lang = path.file_stem().unwrap().to_string_lossy().into_owned();
+                out.push((lang, crate::read(&path)?));
+            }
+        }
+    }
+    out.sort();
+    Ok(out)
+}
+
+/// What patch-notes.js gets for the translations: `window.PATCH_NOTES_I18N = { "<language>": [versions] }`.
+pub fn translated_js(translated: &Translated) -> String {
+    format!("// The same notes in aLogs' other languages (app/changelog/<language>.md), where translated.\nwindow.PATCH_NOTES_I18N = {};\n",
+        js::stringify_indent_1(translated))
+}
+
 pub fn run(paths: &Paths) -> Result<()> {
     let changelog = crate::read(&paths.app_dir().join("CHANGELOG.md"))?;
-    let (js, versions) = patch_notes_js(&changelog);
+    let (mut js, versions) = patch_notes_js(&changelog);
+    let (translated, notes) = translated(&changelog, &read_translations(paths)?);
+    js.push_str(&translated_js(&translated));
     crate::write(&paths.krate().join("ui").join("patch-notes.js"), &js)?;
     println!("patch notes: {}", versions.join(", "));
+    for note in notes {
+        println!("  translation: {note}");
+    }
     Ok(())
 }
 
@@ -136,6 +199,35 @@ mod tests {
         assert_eq!(versions, ["0.2.0", "0.1.9"]);
         assert!(js.starts_with("// Generated from CHANGELOG.md by `cargo xtask notes` - edit the changelog, not this file.\nwindow.PATCH_NOTES = [\n {\n  \"version\": \"0.2.0\",\n  \"intro\": \"An intro over two lines.\",\n  \"sections\": [\n   {\n    \"heading\": \"New\",\n"), "{js}");
         assert!(js.ends_with("\n];\n"), "{js}");
+    }
+
+    /// A translated version is used only while it says as much as the English; the rest show in English.
+    #[test]
+    fn translations_used_while_they_match() {
+        let en = "## 1.0.2\n### New\n- a\n- b\n### Fixed\n- c\n## 1.0.1\n### Fixed\n- d\n## 1.0.0\n### New\n- e\n";
+        let de = "## 1.0.2\n### Neu\n- A\n- B\n### Behoben\n- C\n## 1.0.1\n### Behoben\n- D\n- zu viel\n## 0.9.0\n### Neu\n- alt\n";
+        let (got, notes) = translated(en, &[("de-DE".into(), de.into())]);
+        assert_eq!(got["de-DE"].iter().map(|v| v.version.as_str()).collect::<Vec<_>>(), ["1.0.2"]);
+        assert_eq!(got["de-DE"][0].sections[0].heading, "Neu");
+        assert_eq!(notes, ["de-DE 1.0.1: not the same headings and items as the English (shown in English)", "de-DE 1.0.0: not translated (shown in English)"]);
+        assert!(translated_js(&got).contains("window.PATCH_NOTES_I18N = {\n \"de-DE\": [\n"));
+    }
+
+    /// The translations in app/changelog parse, and the versions they translate say as much as the English (a
+    /// version only behind the English is left out by `cargo xtask notes` and listed here, not failed).
+    #[test]
+    fn the_translated_changelogs_parse() {
+        let paths = Paths::here();
+        let changelog = crate::read(&paths.app_dir().join("CHANGELOG.md")).unwrap();
+        let translations = read_translations(&paths).unwrap();
+        let (got, notes) = translated(&changelog, &translations);
+        for (lang, text) in &translations {
+            assert!(!parse(text).is_empty(), "app/changelog/{lang}.md has no ## x.y.z section");
+            assert!(!got[lang].is_empty() || notes.iter().any(|n| n.starts_with(lang.as_str())), "{lang}");
+        }
+        for note in notes.iter().filter(|n| n.contains("not the same")) {
+            println!("note: {note}");
+        }
     }
 
     #[test]

@@ -1,0 +1,30 @@
+# aLogs — patch notes (Bahasa Indonesia)
+
+## 0.1.40
+
+### Baru
+- **aLogs dalam bahasamu:** aplikasi, semua yang ditampilkannya di atas game, peta dan notifikasi Sanctum Helper, ikon tray, jendela pembaruan, installer, dan patch notes ini, dalam ke-13 bahasa game. **Gunakan bahasa game** (Pengaturan Umum › Umum, menyala secara default) mengikuti bahasa yang kamu pilih di Aniimo, dan ikut berubah saat kamu mengubahnya di sana. Matikan untuk memilih bahasa sendiri; jika kamu masuk, itu adalah bahasa akun AniiLogs-mu, sama dengan bahasa situs web, jadi mengubahnya di salah satu tempat akan mengubah keduanya. Nama-nama dari game memakai istilah game dalam bahasa itu. Layar game tetap dibaca dalam bahasa Inggris.
+
+### Perbaikan
+- **Server Eropa: Sanctum Helper melihat permainan Curi Telur-mu.** Server Eropa menamai server game-nya berbeda dari Amerika dan Asia-Pasifik, jadi aLogs tidak pernah tahu kamu sedang dalam pertandingan di sana.
+
+## 0.1.39
+
+### Baru
+- **Penggunaan skill support-mu dihitung:** aLogs menghitung seberapa sering kamu memakai Skill Inti dari tiga Aniimo support-mu dan Ultimate-mu dalam pertarungan Interlink, lalu mengirim hitungannya bersama run.
+- **Buka folder Player.log:** tombol di Dasbor yang membuka folder log milik game.
+- **Ping-mu, di Pengaturan Umum › Jaringan:** aLogs mengukur ping-mu ke server game setiap beberapa detik selama tab itu terbuka, dan menunjukkan berapa lama game butuh untuk terhubung ke server masing-masing area (dunia bersama, duniamu sendiri, dungeon).
+- **Ping-mu di game (Jaringan › Tampilkan ping-ku di game, menyala secara default):** di kiri bawah, digambar seperti cara game menggambar UID-mu di kanan bawah. Tab Jaringan juga menyebut region server dan server yang di-ping.
+
+### Peningkatan
+- **Run Sim Tempur Holo mencatat wujud setiap Aniimo,** dibaca dari kartunya di layar Menang.
+- **Hanya run yang masuk ke papan peringkat Interlink:** skor terbaikmu dari menu game tetap ada di catatan skormu sendiri, dan hanya dikirim jika situs menghitung skor menu untuk akunmu.
+- **Lebih ringan untuk PC-mu selama match Curi Telur:** saat tidak ada layar yang tampil, aLogs melihat bagian atas gambar game, tempat bar bos dan judul layar akhir muncul, dan membaca judul itu beberapa kali per detik. Sebelumnya ia menyalin seluruh jendela setiap kali melihat dan membaca semua kotak teks setiap kali. Layar akhir tetap ditahan begitu muncul, lalu dibaca dan dikirim.
+- **Sanctum Helper lebih ringan untuk PC-mu dalam run Curi Telur:** ia melihat minimap 30 kali per detik (sebelumnya 60) dan menggambar petanya hingga 30 kali per detik (sebelumnya 60), dan menentukan posisimu kini butuh seperempat hingga sedikit di atas separuh waktu sebelumnya, tergantung petanya (tetap sekitar 15 kali per detik). Panah, kerucut pandang, dan peta bergerak dalam langkah 1/30 detik.
+- **Opsi Performa "Gambar ulang peta sudut saat kamu bergerak" dihapus:** opsi ini tidak mengubah apa pun, kedua pilihannya menggambar peta dengan cara yang sama.
+- **Curi Telur: Dasbor menyebut match yang berhasil kamu tinggalkan sebagai "extracted",** sesuai istilah game (Ekstraksi Berhasil); sebelumnya tertulis "escaped".
+
+### Perbaikan
+- **Penawaran Spesial milik pemimpin tetap terbaca meski karakter di belakang layar Roster bergerak,** dan dibaca ulang setelah posisi kursi berubah.
+- **Rampas Curi Telur sejuta atau lebih kini terbaca (hingga 999,999,999):** Rampas tujuh digit terpotong di digit terakhirnya, sehingga match terkirim tanpa Rampas-nya dan tidak muncul di papan Rampas.
+- **Sim Tempur Holo: MVP tidak pernah lagi tertinggal dari tim,** bahkan saat Aniimo lain sangat mirip dengannya: kartu MVP dicocokkan dengan tim dari layar Detail Latihan.

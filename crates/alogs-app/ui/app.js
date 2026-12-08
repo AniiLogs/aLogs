@@ -1918,17 +1918,26 @@ window.alogsI18n.ready.then(() => {
       });
       return node;
     };
+    // in aLogs' language where translated (app/changelog/<language>.md, built into patch-notes.js as PATCH_NOTES_I18N);
+    // GitHub's release notes and any version not translated stay English
+    const translated = (window.PATCH_NOTES_I18N || {})[window.alogsI18n.lang] || [];
+    const localized = (release) => {
+      const own = translated.find((r) => r.version === release.version);
+      return own ? { ...release, intro: own.intro, sections: own.sections } : release;
+    };
+    releases = releases.map(localized);
+    const builtIn = (window.PATCH_NOTES || []).map(localized);
     const shown = releases.slice(0, 5);
     // A beta: its version isn't released yet, so GitHub's list doesn't have it; its notes so far (built into the app)
     // go on top
     if (current && !releases.some((release) => release.version === current) && releases.every((release) => newer(current, release.version))) {
-      const own = (window.PATCH_NOTES || []).find((release) => release.version === current);
+      const own = builtIn.find((release) => release.version === current);
       if (own) shown.unshift({ ...own, beta: true });
     }
     // A 6th slot when the installed version is older than all five: how far behind it is, with its own notes if known.
     const behind = current ? releases.filter((release) => newer(release.version, current)).length : 0;
     if (current && behind && !shown.some((release) => release.version === current)) {
-      const own = releases.find((release) => release.version === current) || (window.PATCH_NOTES || []).find((release) => release.version === current);
+      const own = releases.find((release) => release.version === current) || builtIn.find((release) => release.version === current);
       shown.push({ version: current, outdated: behind, intro: own?.intro || "", sections: own?.sections || [] });
     }
     box.replaceChildren(...shown.map((release) => {
