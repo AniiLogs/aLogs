@@ -25,7 +25,9 @@ static RX_KCP: LazyLock<Regex> = LazyLock::new(|| {
 });
 static RX_TIME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[\d{4}-\d\d-\d\d (\d\d):(\d\d):(\d\d(?:\.\d+)?)\]").unwrap());
 static RX_REGION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?:^|[-.])([a-z]{2,4})-prod[-.]").unwrap());
-static RX_KIND: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"-(line|singleworld|dungeon)-(\d+)-gate").unwrap());
+// Americas/Apac `worldx-us-prod-line-2002-gate.<domain>`; Europe names its servers the other way round
+// (`eu-prod-ms.worldx-gate.<domain>` for the message server), so the kind is looked for anywhere in the name.
+static RX_KIND: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?:^|[-.])(line|singleworld|dungeon)-(\d+)\b").unwrap());
 
 /// What an area's server is for, from its name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

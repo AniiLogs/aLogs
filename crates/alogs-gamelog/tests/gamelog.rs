@@ -157,3 +157,27 @@ createVoxelScene new>>>id:axA
 ");
     assert_eq!(w.take_events(), vec![Event::Enter("axA".into(), None)]);
 }
+
+/// Europe names its servers the other way round from Americas and Apac (the game's Network/conf.json, build 4057889:
+/// `eu-prod-ms.worldx-gate.<domain>` for the message server), so a dungeon area there is told from the kind in the
+/// name, wherever it sits; the message server is no area.
+#[test]
+fn europe_server_names_are_read_too() {
+    let mut w = LogWatcher::new(PathBuf::from("none"), Box::new(FixedClock(0.0)));
+    w.feed(b"client 0x1a3 connect to eu-prod-ms.worldx-gate.example.com 10000]
+client 0x1e0 connect to eu-prod-line-2001.worldx-gate.example.com 21000]
+createVoxelScene new>>>id:axOpenWorld1
+");
+    assert_eq!(w.take_events(), vec![Event::Enter("axOpenWorld1".into(), None)]);
+    w.feed(b"client 0x1e1 connect to eu-prod-dungeon-3000.worldx-gate.example.com 21000]
+createVoxelScene new>>>id:axMatchIsland
+");
+    assert_eq!(w.take_events(), vec![Event::Dungeon("axMatchIsland".into(), None), Event::Enter("axMatchIsland".into(), None)]);
+    let mut w = LogWatcher::new(PathBuf::from("none"), Box::new(FixedClock(0.0)));
+    w.look_back_in(b"connect to eu-prod-singleworld-1002.worldx-gate.x 1]
+createVoxelScene new>>>id:axA
+connect to eu-prod-dungeon-7.worldx-gate.x 1]
+createVoxelScene new>>>id:axB
+");
+    assert_eq!(w.take_events(), vec![Event::Dungeon("axB".into(), None), Event::Enter("axB".into(), None)]);
+}

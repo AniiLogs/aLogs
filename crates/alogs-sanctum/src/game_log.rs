@@ -19,7 +19,12 @@ pub enum Place {
 }
 
 const PENDING_FOR: f64 = 3.0;
-static CONNECT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"connect to worldx-[a-z]+-[a-z]+-([a-z]+)-").unwrap());
+// The area's server: Americas and Apac name it `worldx-us-prod-dungeon-3000-gate.<domain>`; Europe names its servers
+// the other way round (its message server is `eu-prod-ms.worldx-gate.<domain>` in the game's Network/conf.json, build
+// 4057889), so the kind is found anywhere in the name. A connect to a server of no area kind (the message server) is
+// "other".
+static CONNECT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"connect to (?:\S*?[-.])?(line|singleworld|dungeon)-\d+\b").unwrap());
+static CONNECT_ANY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"connect to \S*worldx").unwrap());
 static SCENE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"createVoxelScene new>>>id:(\S+)").unwrap());
 // The Sanctum's scene, in what the game's light-probe loader logs while loading it (it ships no probe data for the
 // Sanctums). As first read (9 Nov 2026) the line had scene='Level_FB_Random_Map_20054'. The loader's lines seen since
@@ -149,10 +154,9 @@ impl GameLog {
 
     fn line(&mut self, line: &str) {
         let t = (self.clock)();
-        if line.contains("connect to worldx-")
-            && let Some(c) = CONNECT.captures(line)
+        if line.contains("connect to ")
+            && let Some(s) = CONNECT.captures(line).map(|c| c[1].to_string()).or_else(|| CONNECT_ANY.is_match(line).then(|| "other".to_string()))
         {
-            let s = c[1].to_string();
             self.interlink = false;
             if s != "dungeon" {
                 self.pending_id = None;
@@ -275,7 +279,7 @@ impl GameLog {
 /// Where to start reading a long log: the last connect to a server that isn't an Egg Heist instance (at most 256 MB back).
 fn catch_up_start(f: &mut std::fs::File, len: u64) -> u64 {
     const BLOCK: u64 = 4 << 20;
-    let marker = b"connect to worldx-";
+    let marker = b"connect to ";
     let stop = len.saturating_sub(256 << 20);
     let mut end = len;
     let mut buf = vec![0u8; BLOCK as usize + 256];
@@ -290,8 +294,9 @@ fn catch_up_start(f: &mut std::fs::File, len: u64) -> u64 {
         while i >= 0 {
             let iu = i as usize;
             if buf[iu] == b'c' && &buf[iu..iu + marker.len()] == marker {
-                let server = String::from_utf8_lossy(&buf[iu + marker.len()..(iu + marker.len() + 48).min(n)]).into_owned();
-                if !server.contains("-dungeon-") {
+                let after = String::from_utf8_lossy(&buf[iu + marker.len()..(iu + marker.len() + 64).min(n)]).into_owned();
+                let server = after.split_whitespace().next().unwrap_or("");
+                if server.contains("worldx") && !server.contains("dungeon-") {
                     let mut s = iu;
                     while s > 0 && buf[s - 1] != b'\n' {
                         s -= 1;

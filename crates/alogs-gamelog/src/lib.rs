@@ -21,15 +21,18 @@ static RX_SPACE_UID: LazyLock<BRegex> = LazyLock::new(|| BRegex::new(r"createVox
 // Python's \S on str: not str.isspace(), which also counts \x1c-\x1f as space
 static RX_ENTER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"createVoxelScene new>>>id:([^\s\x1c-\x1f]+)").unwrap());
 static RX_LEAVE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"clearSpace is_destroy:true id:([^\s\x1c-\x1f]+)").unwrap());
-/// The server the game connects to before loading an area: `-dungeon-N-gate` is instanced content (an Egg Heist
-/// match, Interlink, the Sim); `-line-N-gate` and `-singleworld-N-gate` are the open world.
-static RX_SERVER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"connect to worldx-\S*?-(line|singleworld|dungeon)-\d+-gate").unwrap());
+/// The server the game connects to before loading an area: `dungeon-N` is instanced content (an Egg Heist match,
+/// Interlink, the Sim); `line-N` and `singleworld-N` are the open world. Americas and Apac name them
+/// `worldx-us-prod-dungeon-3000-gate.<domain>`; Europe's servers are named the other way round (its message server is
+/// `eu-prod-ms.worldx-gate.<domain>` in the game's Network/conf.json, 4057889), so the kind is found anywhere in the
+/// name, between dashes or dots.
+static RX_SERVER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"connect to (?:\S*?[-.])?(line|singleworld|dungeon)-\d+\b").unwrap());
 static RX_TIME: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+)\]").unwrap());
 static RX_WANTED: LazyLock<BRegex> =
-    LazyLock::new(|| BRegex::new(r"callerId=|/prod/|createVoxelScene|clearSpace|bossrush|fb_roguelike|connect to worldx-").unwrap());
+    LazyLock::new(|| BRegex::new(r"callerId=|/prod/|createVoxelScene|clearSpace|bossrush|fb_roguelike|connect to ").unwrap());
 static RX_WANTED_INFO: LazyLock<BRegex> = LazyLock::new(|| {
-    BRegex::new(r"callerId=|/prod/|createVoxelScene|clearSpace|bossrush|fb_roguelike|connect to worldx-|\]\[info\]").unwrap()
+    BRegex::new(r"callerId=|/prod/|createVoxelScene|clearSpace|bossrush|fb_roguelike|connect to |\]\[info\]").unwrap()
 });
 
 fn has(hay: &[u8], needle: &[u8]) -> bool {
@@ -281,7 +284,7 @@ impl LogWatcher {
         let (mut rush, mut sim, mut last) = (HashSet::new(), HashSet::new(), None::<String>);
         let (mut server, mut last_dungeon) = (None::<bool>, false);
         for raw in tail.split(|&b| b == b'\n') {
-            if has(raw, b"connect to worldx-")
+            if has(raw, b"connect to ")
                 && let Some(c) = RX_SERVER.captures(&String::from_utf8_lossy(raw))
             {
                 server = Some(&c[1] == "dungeon");
@@ -319,7 +322,7 @@ impl LogWatcher {
 
     /// One whole line (bytes, without its newline): the UID, a scene entered or left, an Interlink or Sim scene.
     fn line(&mut self, raw: &[u8]) {
-        if has(raw, b"connect to worldx-") {
+        if has(raw, b"connect to ") {
             if let Some(c) = RX_SERVER.captures(&String::from_utf8_lossy(raw)) {
                 self.dungeon = Some(&c[1] == "dungeon");
             }
