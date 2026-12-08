@@ -6,7 +6,7 @@ changed for them, not how it was done. Group under the headings that apply: **Ne
 ## 0.1.40
 
 ### Fixed
-- **Europe server: Sanctum Helper sees your Egg Heist runs,** and your Egg Heist matches get their clips. The Europe server names its game servers differently from Americas and Asia-Pacific, so aLogs never knew you were in a match there.
+- **Europe server: Sanctum Helper sees your Egg Heist runs.** The Europe server names its game servers differently from Americas and Asia-Pacific, so aLogs never knew you were in a match there.
 
 ## 0.1.39
 
