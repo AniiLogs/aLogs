@@ -508,6 +508,7 @@ fn main() {
         let p = cfg.get("game").get("player_log").py_str();
         if p.is_empty() { default_log } else { PathBuf::from(p) }
     });
+    alogs_meter::language::set_player_log(&player_log);   // where the game's own text is, for game names
     let args = Args {
         duration: arg(&argv, "--duration").and_then(|v| v.parse().ok()).unwrap_or(180.0),
         level: arg(&argv, "--level").and_then(|v| v.parse().ok()),

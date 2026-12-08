@@ -344,6 +344,32 @@ pub fn read_bosses(path: &Path, keep: &[(String, String)]) -> Result<Value> {
     Ok(Value::List(out))
 }
 
+/// The bosses' names and titles (`name`, `BossShowName` of every row of the puppet tables) in English -> as the game
+/// writes them in another of its languages ("de_DE", "ja_JP"...), so a boss the meter read in English shows in
+/// aLogs' language (docs/languages.md). Names that are the same in both are left out.
+pub fn boss_names(path: &Path, code: &str) -> Result<std::collections::HashMap<String, String>> {
+    let mut pm = PmData::open(path).map_err(|e| PmError(e.to_string()))?;
+    let en = GameText::open(path)?;
+    let tr = GameText::open_lang(path, code)?;
+    let mut out = std::collections::HashMap::new();
+    for table in BOSS_TABLES {
+        let t = table_or_empty(&mut pm, table)?;
+        let Some(rows) = t.as_dict() else { continue };
+        for (_, r) in rows.iter() {
+            if !matches!(r, Value::Dict(_)) {
+                continue;
+            }
+            for k in ["name", "BossShowName"] {
+                let (a, b) = (en.en(r.get(k))?, tr.en(r.get(k))?);
+                if !a.is_empty() && !b.is_empty() && a != b {
+                    out.entry(a).or_insert(b);
+                }
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// The stages' boss ids as strings: `str(v)` (`str(int(v))` with `as_int`) of every truthy bossId and bossId_2.
 fn rush_set(stages: &Value, as_int: bool) -> Result<BTreeSet<String>> {
     let mut rush = BTreeSet::new();
