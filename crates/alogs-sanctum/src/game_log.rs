@@ -35,6 +35,8 @@ static SCENE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"createVoxelScene n
 static SANCTUM_NAME: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?:scene='|Config='|[\\/](?:Runtime)?)Level_FB_Random_Map_(\d+)(?:'|_BakingConfig'|[\\/]XGIProbe[\\/])").unwrap());
 static SANCTUM_MENTION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"Level_FB_Random_Map_\d+").unwrap());
+// "[ABDIAG] cached scene paths name='mres_level_runtime_exunity_0.uab' count=25": a level scene bundle loaded.
+static SCENE_BUNDLE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"cached scene paths name='(mres_level_[a-z]+_exunity_\d+)\.uab' count=\d+").unwrap());
 static HOMELAND_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\d+-\d+-550$").unwrap());
 
 pub struct GameLog {
@@ -49,6 +51,11 @@ pub struct GameLog {
     pub visit: i64,
     /// Changes seen live (not while catching up at startup): (new place, a new run).
     pub changes: Vec<(Place, bool)>,
+    /// Level scene bundles the game said it loaded, live, with where the log had the player then. Written to the
+    /// helper's log only, never used to pick a layout: the Sanctums' scenes are split over three such bundles
+    /// (`mres_level_runtime_exunity_0/1/2.uab` in build 4057889, which also hold other levels; the island's is in 1),
+    /// but whether the game writes the line for a Sanctum, and when, hasn't been seen in a log yet.
+    pub scene_bundles: Vec<(String, Place)>,
     interlink: bool,
     pending_id: Option<String>,
     pending_at: f64,
@@ -83,7 +90,7 @@ impl GameLog {
     pub fn new(path: Option<PathBuf>) -> GameLog {
         let path = path.unwrap_or_else(|| PathBuf::from(std::env::var_os("USERPROFILE").unwrap_or_default()).join("AppData").join("LocalLow").join("Aniimo").join("Aniimo").join("Player.log"));
         GameLog {
-            place: Place::Unknown, available: false, sanctum_scene: None, sanctum_named_at: 0.0, sanctum_mention: None, visit: 0, changes: vec![],
+            place: Place::Unknown, available: false, sanctum_scene: None, sanctum_named_at: 0.0, sanctum_mention: None, visit: 0, changes: vec![], scene_bundles: vec![],
             interlink: false, pending_id: None, pending_at: 0.0, outside: HashSet::new(),
             path, pos: 0, partial: vec![], server: None, island_id: None, sanctum_id: None, catching_up: true, clock: Box::new(now),
         }
@@ -165,6 +172,13 @@ impl GameLog {
                 self.forget_name();
             }
             self.server = Some(s);
+            return;
+        }
+        if line.contains("ABDIAG")
+            && !self.catching_up
+            && let Some(m) = SCENE_BUNDLE.captures(line)
+        {
+            self.scene_bundles.push((m[1].to_string(), self.place));
             return;
         }
         if line.contains("Level_FB_Random_Map_") {
