@@ -170,3 +170,34 @@ fn a_name_read_while_catching_up_is_old() {
     g.poll();
     assert_eq!(g.named_sanctum(), Some((20054, 0.0)));
 }
+
+/// Europe's servers are named the other way round (`eu-prod-ms.worldx-gate.<domain>` for the message server in the
+/// game's Network/conf.json): a run there is followed the same way.
+#[test]
+fn a_run_on_europe_servers_is_followed() {
+    let p = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("sanctum-player-eu.log");
+    std::fs::write(&p, "start\n").unwrap();
+    let t = Arc::new(Mutex::new(100.0));
+    let t2 = t.clone();
+    let mut g = GameLog::new(Some(p.clone())).with_clock(Box::new(move || *t2.lock().unwrap()));
+    g.poll();
+    let add = |s: &str| { let mut f = std::fs::OpenOptions::new().append(true).open(&p).unwrap(); writeln!(f, "{s}").unwrap(); };
+    add("client 0x1a3 connect to eu-prod-ms.worldx-gate.example.com 10000]");
+    add("client 0x1e0 connect to eu-prod-line-2001.worldx-gate.example.com 21000]");
+    add("createVoxelScene new>>>id:lobby1");
+    g.poll();
+    assert_eq!(g.place, Place::Elsewhere);
+    add("client 0x1e1 connect to eu-prod-dungeon-3000.worldx-gate.example.com 21000]");
+    add("createVoxelScene new>>>id:islandA");
+    g.poll();
+    *t.lock().unwrap() += 4.0;
+    g.poll();
+    assert_eq!(g.place, Place::Island);
+    add("createVoxelScene new>>>id:sanctumB");
+    g.poll();
+    assert_eq!(g.place, Place::Sanctum);
+    add("client 0x1e2 connect to eu-prod-singleworld-1002.worldx-gate.example.com 21000]");
+    add("createVoxelScene new>>>id:100-1234-550");
+    g.poll();
+    assert_eq!(g.place, Place::Homeland);
+}
