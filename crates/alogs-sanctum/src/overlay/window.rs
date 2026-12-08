@@ -69,7 +69,14 @@ struct Placement {
     dragging: Option<(P2, R)>,
     enter_was_down: bool,
     esc_was_down: bool,
+    /// The last drag, wheel or click on the panel: placing left alone ends by itself (PLACEMENT_IDLE), since the map
+    /// isn't shown while placing (a player report, 8 Dec 2026: placing opened from the app and never finished kept the
+    /// map hidden through the next run).
+    last_input: Instant,
 }
+
+/// Placing the on-screen map with nothing touched for this long is saved and ended.
+const PLACEMENT_IDLE: Duration = Duration::from_secs(60);
 
 pub struct OverlayWindow {
     win: Layered,
@@ -332,7 +339,13 @@ impl OverlayWindow {
         self.want = area;
         self.win.click_through(false);
         self.view.placing = true;
-        self.placement = Some(Placement { old, dragging: None, enter_was_down: crate::input::key_held(0x0D), esc_was_down: crate::input::key_held(0x1B) });
+        self.placement = Some(Placement {
+            old,
+            dragging: None,
+            enter_was_down: crate::input::key_held(0x0D),
+            esc_was_down: crate::input::key_held(0x1B),
+            last_input: Instant::now(),
+        });
         if self.live.is_none() {
             self.live = Some(OverlayFrame { client: area, ..Default::default() });
         }
@@ -380,10 +393,17 @@ impl OverlayWindow {
         if esc && !xw {
             return self.end_placement(false);
         }
+        if self.placement.as_ref().is_some_and(|p| p.last_input.elapsed() >= PLACEMENT_IDLE && p.dragging.is_none()) {
+            crate::log::write(&format!("mini map placement left untouched for {} s", PLACEMENT_IDLE.as_secs()));
+            return self.end_placement(true);
+        }
         let c = self.view.placement_client;
         for (h, kind, x, y) in layered::take_events() {
             if h != self.win.hwnd {
                 continue;
+            }
+            if let Some(pl) = self.placement.as_mut() {
+                pl.last_input = Instant::now();
             }
             let p = (f64::from(x - c.0), f64::from(y - c.1));
             match kind {
