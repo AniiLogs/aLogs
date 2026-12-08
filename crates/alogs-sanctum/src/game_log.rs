@@ -23,8 +23,10 @@ const PENDING_FOR: f64 = 3.0;
 // the other way round (its message server is `eu-prod-ms.worldx-gate.<domain>` in the game's Network/conf.json, build
 // 4057889), so the kind is found anywhere in the name. A connect to a server of no area kind (the message server) is
 // "other".
-static CONNECT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"connect to (?:\S*?[-.])?(line|singleworld|dungeon)-\d+\b").unwrap());
-static CONNECT_ANY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"connect to \S*worldx").unwrap());
+static CONNECT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"connect to (?:[a-z0-9.-]*?[-.])?(line|singleworld|dungeon)-\d+\b").unwrap());
+// A bare host name only: the game also logs its web downloads as `connect to http://worldx-...` (assets, ClientInfo),
+// even inside a match, and those are no change of server.
+static CONNECT_ANY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"connect to [a-z0-9.-]*worldx").unwrap());
 static SCENE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"createVoxelScene new>>>id:(\S+)").unwrap());
 // The Sanctum's scene, in what the game's light-probe loader logs while loading it (it ships no probe data for the
 // Sanctums). As first read (9 Nov 2026) the line had scene='Level_FB_Random_Map_20054'. The loader's lines seen since
@@ -296,7 +298,7 @@ fn catch_up_start(f: &mut std::fs::File, len: u64) -> u64 {
             if buf[iu] == b'c' && &buf[iu..iu + marker.len()] == marker {
                 let after = String::from_utf8_lossy(&buf[iu + marker.len()..(iu + marker.len() + 64).min(n)]).into_owned();
                 let server = after.split_whitespace().next().unwrap_or("");
-                if server.contains("worldx") && !server.contains("dungeon-") {
+                if server.contains("worldx") && !server.contains("://") && !server.contains("dungeon-") {
                     let mut s = iu;
                     while s > 0 && buf[s - 1] != b'\n' {
                         s -= 1;
