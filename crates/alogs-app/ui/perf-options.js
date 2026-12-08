@@ -6,38 +6,44 @@
 // `key`: the setting the meter / app already read. The page writes that key on every save (perf.js alogsPerf.apply, from app.js saveChanges): the
 // choice while perf.on, the default while it's off, so neither side needs to know about the main switch.
 // A new option also goes in bossbar/settings.py DEFAULTS['perf'] (tests/perf_options.py checks they agree).
-window.ALOGS_PERF = {
-  sections: [
-    ["core", "General", "aLogs itself and what every add-on shares: its windows, the screen capture, the priority."],
-    ["dps", "DPS meter", "How often the meter looks at the game."],
-    ["leaderboards", "Leaderboards", "Reading the result screens and sending records."],
-    ["sanctum", "Sanctum Helper", "The map and the party screen reads."],
-  ],
-  options: [
-    {
-      id: "priority", plugin: "core", key: "app.priority", default: "low",
-      title: "Priority when your PC is busy",
-      hint: "For aLogs, the meter and Sanctum Helper, when Windows has to choose who goes first.",
-      choices: [["low", "Lower (default): the game and OBS always come first"], ["normal", "Normal"],
-                ["high", "Higher: the meter keeps up even when the PC is very busy"]],
-    },
-    {
-      id: "gpu_priority", plugin: "core", key: "capture.gpu_priority", default: "normal",
-      title: "Screen capture on the graphics card",
-      hint: "Lowest: the copies aLogs asks of your graphics card wait behind the game's own work and OBS's. On a card that's already full, the meter can get its pictures a little later. (Was the Dev switch capture-low-priority.)",
-      choices: [["normal", "Normal (default)"], ["lowest", "Lowest: the game and OBS go first"]],
-    },
-    {
-      id: "look_interval", plugin: "dps", key: "capture.look_interval", default: 0.05, number: true,
-      title: "How often the meter looks for a boss bar in Interlink and around a fight",
-      hint: "Out in the world with no boss around, the meter looks 4 times a second whatever you pick here.",
-      choices: [[0.05, "20 times a second (default)"], [0.1, "10 times a second"], [0.25, "4 times a second (lightest)"]],
-    },
-    {
-      id: "fight_rate", plugin: "dps", key: "capture.fight_rate", default: 30, number: true,
-      title: "How often the meter reads the boss bar during a fight",
-      hint: "Damage totals are the same either way; at 60 times a second, each drop of HP and the kill are timed to 1/60 s.",
-      choices: [[30, "30 times a second (default)"], [60, "60 times a second (finest timing, heavier)"]],
-    },
-  ],
-};
+//
+// The texts are ids in the catalogue (crates/alogs-i18n/lang/<language>/perf.json): perf.js shows them through
+// alogsI18n.t. The t() below only marks them, so the catalogue test checks every id here exists.
+(() => {
+  const t = (id) => id;
+  window.ALOGS_PERF = {
+    sections: [
+      ["core", t("perf.section.core.name"), t("perf.section.core.about")],
+      ["dps", t("perf.section.dps.name"), t("perf.section.dps.about")],
+      ["leaderboards", t("perf.section.leaderboards.name"), t("perf.section.leaderboards.about")],
+      ["sanctum", t("perf.section.sanctum.name"), t("perf.section.sanctum.about")],
+    ],
+    options: [
+      {
+        id: "priority", plugin: "core", key: "app.priority", default: "low",
+        title: t("perf.priority.title"),
+        hint: t("perf.priority.hint"),
+        choices: [["low", t("perf.priority.low")], ["normal", t("perf.priority.normal")],
+                  ["high", t("perf.priority.high")]],
+      },
+      {
+        id: "gpu_priority", plugin: "core", key: "capture.gpu_priority", default: "normal",
+        title: t("perf.gpu_priority.title"),
+        hint: t("perf.gpu_priority.hint"),
+        choices: [["normal", t("perf.gpu_priority.normal")], ["lowest", t("perf.gpu_priority.lowest")]],
+      },
+      {
+        id: "look_interval", plugin: "dps", key: "capture.look_interval", default: 0.05, number: true,
+        title: t("perf.look_interval.title"),
+        hint: t("perf.look_interval.hint"),
+        choices: [[0.05, t("perf.look_interval.per_second_20")], [0.1, t("perf.look_interval.per_second_10")], [0.25, t("perf.look_interval.per_second_4")]],
+      },
+      {
+        id: "fight_rate", plugin: "dps", key: "capture.fight_rate", default: 30, number: true,
+        title: t("perf.fight_rate.title"),
+        hint: t("perf.fight_rate.hint"),
+        choices: [[30, t("perf.fight_rate.per_second_30")], [60, t("perf.fight_rate.per_second_60")]],
+      },
+    ],
+  };
+})();

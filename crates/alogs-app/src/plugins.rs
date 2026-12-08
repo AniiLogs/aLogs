@@ -40,6 +40,15 @@ pub fn list() -> Vec<Plugin> {
         .unwrap_or_default()
 }
 
+/// Its name as aLogs shows it (the button's notices), in aLogs' language; Sanctum Helper's is a proper name.
+pub fn shown_name(p: &Plugin) -> String {
+    match p.id.as_str() {
+        "dps" => alogs_i18n::t("plugins.name.dps"),
+        "leaderboards" => alogs_i18n::t("plugins.name.leaderboards"),
+        _ => p.name.clone(),
+    }
+}
+
 /// Its own switch, as it stands.
 pub fn is_on(p: &Plugin, settings: &Value) -> bool {
     if p.switch == "meter" {

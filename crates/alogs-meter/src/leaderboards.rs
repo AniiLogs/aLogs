@@ -668,8 +668,8 @@ impl Meter {
             self.offline_sent = Some(0);
             let waiting = self.submitter.as_ref().map_or(0, |s| s.pending());
             log::info!(target: "meter", "leaderboard: the site can't be reached: {waiting} records wait to be sent");
-            out.out("toast", Value::List(vec![Value::Str("The leaderboards can't be reached".into()),
-                Value::Str("Your runs are saved and go once the site is back".into()), Value::Str("#e0b050".into())]));
+            out.out("toast", Value::List(vec![Value::Str(alogs_i18n::t("overlay.notice.lb.offline.head")),
+                Value::Str(alogs_i18n::t("overlay.notice.lb.offline.detail")), Value::Str("#e0b050".into())]));
         }
         if down && self.send_waiting.is_some() {
             log::info!(target: "meter", "leaderboard: the site can't be reached: inputs come back, the record stays queued");
@@ -691,8 +691,8 @@ impl Meter {
             self.offline_sent = None;
             log::info!(target: "meter", "leaderboard: the site is back: {n} records sent");
             if n > 0 {
-                let head = if n == 1 { "1 leaderboard submission sent".to_string() } else { format!("{n} leaderboard submissions sent") };
-                out.out("toast", Value::List(vec![Value::Str(head), Value::Str("The leaderboards are back: what was saved while they were down is in".into()),
+                let head = alogs_i18n::tn("overlay.notice.lb.back.head", n as i64, &[]);
+                out.out("toast", Value::List(vec![Value::Str(head), Value::Str(alogs_i18n::t("overlay.notice.lb.back.detail")),
                     Value::Str("#7fb2ff".into())]));
             }
         }

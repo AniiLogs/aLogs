@@ -95,8 +95,8 @@ window.alogsI18n.ready.then(() => {
     node.classList.toggle("bad", bad);
     clearTimeout(toastTimer);
     if (bad) {
-      const close = Object.assign(document.createElement("button"), { type: "button", className: "toast-close", textContent: "×", title: "Close" });
-      close.setAttribute("aria-label", "Close");
+      const close = Object.assign(document.createElement("button"), { type: "button", className: "toast-close", textContent: "×", title: t("toast.close") });
+      close.setAttribute("aria-label", t("toast.close"));
       close.addEventListener("click", () => { node.hidden = true; });
       node.append(close);
       node.setAttribute("role", "alert");
@@ -162,7 +162,8 @@ window.alogsI18n.ready.then(() => {
   const netPings = [];
   const netOpen = () => !document.hidden && $('[data-page-body="general"]').classList.contains("is-active")
     && $('[data-page-body="general"] [data-panel="network"]').classList.contains("is-active");
-  const AREA_NAMES = { line: (n) => `Shared world, line ${n}`, singleworld: () => "Your own world", dungeon: (n) => `Dungeon server ${n}` };
+  const AREA_NAMES = { line: (n) => t("network.area.line", { n }), singleworld: () => t("network.area.singleworld"),
+    dungeon: (n) => t("network.area.dungeon", { n }) };
   let netBusy = false;
   async function refreshNetwork() {
     if (netBusy || !netOpen()) return;
@@ -173,31 +174,34 @@ window.alogsI18n.ready.then(() => {
       const now = Date.now();
       if (typeof net.ping_ms === "number") netPings.push({ t: now, ms: net.ping_ms });
       while (netPings.length && now - netPings[0].t > 60_000) netPings.shift();
-      ping.textContent = typeof net.ping_ms === "number" ? `${Math.round(net.ping_ms)} ms` : "–";
-      note.textContent = !net.playing ? "Start Aniimo to measure it."
-        : !net.log ? "The game's log wasn't found (General › Game)."
-        : !net.message ? "Waiting for the game to connect."
-        : net.ping_error ? `No answer: ${net.ping_error}.` : "";
+      ping.textContent = typeof net.ping_ms === "number" ? t("network.ms", { ms: Math.round(net.ping_ms) }) : "–";
+      note.textContent = !net.playing ? t("network.ping.start_game")
+        : !net.log ? t("network.ping.no_log")
+        : !net.message ? t("network.ping.waiting")
+        : net.ping_error ? t("network.ping.no_answer", { error: net.ping_error }) : "";
       const ms = netPings.map((p) => p.ms);
       $("[data-net-stats]").textContent = ms.length > 1
-        ? `Last minute: lowest ${Math.round(Math.min(...ms))} ms, average ${Math.round(ms.reduce((a, b) => a + b, 0) / ms.length)} ms, highest ${Math.round(Math.max(...ms))} ms.` : "";
+        ? t("network.stats", { low: Math.round(Math.min(...ms)), avg: Math.round(ms.reduce((a, b) => a + b, 0) / ms.length),
+          high: Math.round(Math.max(...ms)) }) : "";
       const m = net.message;
-      $("[data-net-server]").textContent = m ? `${m.region ? `${m.region} · ` : ""}${m.host}${m.host !== m.ip ? ` (${m.ip})` : ""}` : "Not known yet: the game names it when it connects.";
+      $("[data-net-server]").textContent = m ? `${m.region ? `${m.region} · ` : ""}${m.host}${m.host !== m.ip ? ` (${m.ip})` : ""}` : t("network.server.unknown");
       const list = $("[data-net-areas]");
       list.replaceChildren(...(net.areas || []).map((a, i) => {
         const li = document.createElement("li");
         const name = document.createElement("span");
-        name.textContent = (AREA_NAMES[a.kind] || (() => a.server.host))(a.number) + (i === 0 ? " (now)" : "");
+        const area = (AREA_NAMES[a.kind] || (() => a.server.host))(a.number);
+        name.textContent = i === 0 ? t("network.area.now", { name: area }) : area;
         const where = document.createElement("small");
-        where.textContent = `${a.server.region ? `${a.server.region} · ` : ""}${a.server.host !== a.server.ip ? `${a.server.host} · ` : ""}${a.server.ip} · since ${a.server.at}`;
+        where.textContent = t("network.area.where", {
+          server: `${a.server.region ? `${a.server.region} · ` : ""}${a.server.host !== a.server.ip ? `${a.server.host} · ` : ""}${a.server.ip}`, at: a.server.at });
         const took = document.createElement("strong");
-        took.textContent = typeof a.handshake_ms === "number" ? `${Math.round(a.handshake_ms)} ms` : "–";
+        took.textContent = typeof a.handshake_ms === "number" ? t("network.ms", { ms: Math.round(a.handshake_ms) }) : "–";
         li.append(name, where, took);
         return li;
       }));
       if (!list.children.length) {
         const li = document.createElement("li");
-        li.textContent = "None yet: they show once the game enters an area.";
+        li.textContent = t("network.areas.none");
         list.append(li);
       }
     } catch (error) {
@@ -214,21 +218,23 @@ window.alogsI18n.ready.then(() => {
   // look only, nothing the meter needs.
   const THEME_KEY = "alogs:theme:v1";
   const THEMES = {
-    default: { label: "Night", colors: { background: "#0b1215", backgroundAlt: "#10242a", surface: "#121d21", surfaceRaised: "#1a2a2f",
+    default: { label: t("themes.night"), colors: { background: "#0b1215", backgroundAlt: "#10242a", surface: "#121d21", surfaceRaised: "#1a2a2f",
       border: "#315057", text: "#f4f4e9", muted: "#9bb5b2", primary: "#62d9b3", secondary: "#2d9d82", highlight: "#f4bd4f" },
       accentText: "#79e5c2", coral: "#f48972" },
-    meadow: { label: "Meadow", colors: { background: "#f8f2d7", backgroundAlt: "#ccebe4", surface: "#fffaf0", surfaceRaised: "#f3edd8",
+    meadow: { label: t("themes.meadow"), colors: { background: "#f8f2d7", backgroundAlt: "#ccebe4", surface: "#fffaf0", surfaceRaised: "#f3edd8",
       border: "#b7d2c7", text: "#24473f", muted: "#506a62", primary: "#4fcda5", secondary: "#258c76", highlight: "#f4bd4f" },
       accentText: "#1c756b", goldText: "#8a5a00", coral: "#b84c3b", coralText: "#a33d2d" },
-    emberpup: { label: "Emberpup", colors: { background: "#111218", backgroundAlt: "#2b1815", surface: "#1c1d27", surfaceRaised: "#292a36",
+    emberpup: { label: t("themes.emberpup"), colors: { background: "#111218", backgroundAlt: "#2b1815", surface: "#1c1d27", surfaceRaised: "#292a36",
       border: "#4b4650", text: "#fff4e8", muted: "#bdb4b5", primary: "#ff742e", secondary: "#d9471d", highlight: "#ffc857" },
       accentText: "#ffad82", coral: "#ff742e" },
-    pawney: { label: "Pawney", colors: { background: "#0e1120", backgroundAlt: "#171b3a", surface: "#171b2d", surfaceRaised: "#232844",
+    pawney: { label: t("themes.pawney"), colors: { background: "#0e1120", backgroundAlt: "#171b3a", surface: "#171b2d", surfaceRaised: "#232844",
       border: "#444d76", text: "#f5f4ff", muted: "#aeb3cf", primary: "#7a84f7", secondary: "#4d57bc", highlight: "#ee8bd4" },
       accentText: "#adb5ff", coral: "#ee8bd4" },
   };
-  const COLOR_LABELS = { background: "Background", backgroundAlt: "Background glow", surface: "Panels", surfaceRaised: "Raised panels",
-    border: "Borders", text: "Text", muted: "Secondary text", primary: "Accent", secondary: "Second accent", highlight: "Highlight" };
+  const COLOR_LABELS = { background: t("themes.color.background"), backgroundAlt: t("themes.color.background_alt"),
+    surface: t("themes.color.surface"), surfaceRaised: t("themes.color.surface_raised"), border: t("themes.color.border"),
+    text: t("themes.color.text"), muted: t("themes.color.muted"), primary: t("themes.color.primary"),
+    secondary: t("themes.color.secondary"), highlight: t("themes.color.highlight") };
   const hex = (value, fallback) => (/^#[0-9a-f]{6}$/iu.test(String(value || "")) ? String(value).toLowerCase() : fallback);
   const luminance = (color) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255)
@@ -290,7 +296,7 @@ window.alogsI18n.ready.then(() => {
       }
       return strip;
     };
-    const cards = [...Object.entries(THEMES).map(([id, preset]) => [id, preset.label, preset.colors]), ["custom", "Custom", customColors(custom)]]
+    const cards = [...Object.entries(THEMES).map(([id, preset]) => [id, preset.label, preset.colors]), ["custom", t("themes.custom"), customColors(custom)]]
       .map(([id, label, colors]) => {
         const card = document.createElement("button");
         card.type = "button";
@@ -336,8 +342,8 @@ window.alogsI18n.ready.then(() => {
     $("[data-capture-hide]").disabled = Boolean(info.always);   // always shown: nothing to hide
     $("[data-capture-default-icon]").disabled = !info.custom_icon;
     $("[data-capture-reset]").disabled = info.in_row !== false;
-    if (!capturingKey) $("[data-capture-hotkey]").textContent = info.hotkey_label || "None";
-    if (!pickingPad) $("[data-capture-pad]").textContent = info.pad_label || "None";
+    if (!capturingKey) $("[data-capture-hotkey]").textContent = info.hotkey_label || t("button.key.none");
+    if (!pickingPad) $("[data-capture-pad]").textContent = info.pad_label || t("button.key.none");
   }
   async function captureSwitch() {
     // listening first, each on its own: a failed first read no longer leaves the page deaf to the button's changes
@@ -377,7 +383,7 @@ window.alogsI18n.ready.then(() => {
       settings.sanctum = { ...(settings.sanctum || {}), enabled: on };
       showSanctumSwitch(on);
       document.dispatchEvent(new CustomEvent("sanctum-enabled", { detail: on }));   // its page's toggle follows
-      toast(on ? "Sanctum Helper is starting" : "Sanctum Helper stopped");
+      toast(on ? t("toast.sanctum.starting") : t("toast.sanctum.stopped"));
     } catch (error) {
       toast(String(error), true);
     }
@@ -389,7 +395,7 @@ window.alogsI18n.ready.then(() => {
       stored.overlay = { ...(stored.overlay || {}), dps_reset: (Number(stored.overlay?.dps_reset) || 0) + 1 };
       await invoke("save_settings", { settings: stored });
       settings.overlay = { ...(settings.overlay || {}), dps_reset: stored.overlay.dps_reset };
-      toast("The DPS window goes back to its default spots the next time it shows");
+      toast(t("toast.dps_reset"));
     } catch (error) {
       toast(String(error), true);
     }
@@ -401,7 +407,7 @@ window.alogsI18n.ready.then(() => {
       event.preventDefault(); event.stopPropagation();
       const on = sw.getAttribute("aria-checked") !== "true";
       if (sw.dataset.navSwitch === "dps") void setSwitch({ captureOn: on });
-      else if (sw.dataset.navSwitch === "leaderboards") { set("leaderboard.submit", on); markUserSet("leaderboard.submit"); fill(); scheduleSave(on ? "Sending to the leaderboards" : "Not sending to the leaderboards"); }
+      else if (sw.dataset.navSwitch === "leaderboards") { set("leaderboard.submit", on); markUserSet("leaderboard.submit"); fill(); scheduleSave(on ? t("save.leaderboards.on") : t("save.leaderboards.off")); }
       else void setSanctum(on);
     };
     sw.addEventListener("click", flip);
@@ -429,7 +435,7 @@ window.alogsI18n.ready.then(() => {
   var capturingKey = false;   // var: showCaptureSwitch above reads it
   $("[data-capture-hotkey]").addEventListener("click", (event) => {
     capturingKey = true;
-    event.target.textContent = "Press a key…";
+    event.target.textContent = t("button.key.press");
     $("[data-capture-hotkey-note]").textContent = "";
   });
   const stopPicking = async () => {                                              // cancelled: show the key as it is
@@ -451,7 +457,7 @@ window.alogsI18n.ready.then(() => {
     const mods = (event.altKey ? 1 : 0) | (event.ctrlKey ? 2 : 0) | (event.shiftKey ? 4 : 0);
     const label = [event.ctrlKey && "Ctrl", event.altKey && "Alt", event.shiftKey && "Shift", keyLabel(event)].filter(Boolean).join("+");
     $("[data-capture-hotkey-note]").textContent = !mods && gameUses(event.code)
-      ? `The game uses ${label} too: it would do both. A key like Ins, Home or Pause is safer.` : "";
+      ? t("button.key.game_uses", { key: label }) : "";
     await setSwitch({ hotkey: { vk: event.keyCode, mods, label } });
   }, true);
   $("[data-capture-hotkey-clear]").addEventListener("click", () => setSwitch({ hotkey: { vk: 0, label: "" } }));
@@ -466,7 +472,7 @@ window.alogsI18n.ready.then(() => {
     if (pickingPad) return;
     pickingPad = true;
     const button = event.currentTarget, note = $("[data-capture-pad-note]");
-    button.textContent = "Hold the buttons…"; note.textContent = "";
+    button.textContent = t("button.pad.hold"); note.textContent = "";
     let most = 0;
     const until = Date.now() + 10000;
     try {
@@ -474,12 +480,12 @@ window.alogsI18n.ready.then(() => {
         const held = await invoke("capture_pad_held");
         if (held) most |= held;
         else if (most) break;                                   // let go: that's the combination
-        button.textContent = most ? padLabel(most) : "Hold the buttons…";
+        button.textContent = most ? padLabel(most) : t("button.pad.hold");
         await new Promise((resolve) => setTimeout(resolve, 40));
       }
       pickingPad = false;
       if (most) await setSwitch({ pad: { buttons: most, label: padLabel(most) } });
-      else { note.textContent = "No controller button pressed (is a controller connected?)"; showCaptureSwitch(await invoke("capture_switch")); }
+      else { note.textContent = t("button.pad.none_pressed"); showCaptureSwitch(await invoke("capture_switch")); }
     } catch {
       pickingPad = false;
       showCaptureSwitch(await invoke("capture_switch"));
@@ -540,14 +546,14 @@ window.alogsI18n.ready.then(() => {
     const s = sanctumLook.state;
     const sanctum = !sanctumOn ? { state: "off" }
       : !s ? { state: "on" }
-      : !s.installed ? { state: "attention", why: "Not in this build" }
-      : s.standaloneRunning ? { state: "attention", why: "Another copy is running" }
-      : s.starting ? { state: "waiting", why: "Starting" }
+      : !s.installed ? { state: "attention", why: t("plugins.status.not_in_build") }
+      : s.standaloneRunning ? { state: "attention", why: t("plugins.status.another_copy") }
+      : s.starting ? { state: "waiting", why: t("plugins.status.starting") }
       : { state: "on" };
     const shown = { dps: meter.dps, leaderboards: meter.leaderboards, sanctum };
     for (const line of $$("[data-plugin-status]")) {
       const st = shown[line.dataset.pluginStatus] || {};
-      const why = st.state === "failed" ? "Stopped after errors" : st.state === "on" || st.state === "off" ? "" : (st.why || "");
+      const why = st.state === "failed" ? t("plugins.status.failed") : st.state === "on" || st.state === "off" ? "" : (st.why || "");
       line.textContent = why ? why.charAt(0).toUpperCase() + why.slice(1).split(":")[0] : "";
       line.title = st.why || "";
       line.dataset.state = st.state || "";
@@ -590,8 +596,8 @@ window.alogsI18n.ready.then(() => {
     const token = get("leaderboard.token");
     const hint = $("[data-token-hint]");
     void showAccount();
-    if (!token) hint.textContent = get("leaderboard.submit") ? "Sign in with Discord (or add a desktop token) to start sending records." : "";
-    else hint.textContent = token.startsWith("alb_") ? "Token saved on this PC." : "That doesn't look like a desktop token (they start with alb_).";
+    if (!token) hint.textContent = get("leaderboard.submit") ? t("account.token.sign_in_hint") : "";
+    else hint.textContent = token.startsWith("alb_") ? t("account.token.saved") : t("account.token.invalid");
   }
   // ---------------------------------------------------------------- Sign in with Discord
   // Discord's page opens in the player's own browser; the API sends that browser back to the app on 127.0.0.1 with a
@@ -607,7 +613,7 @@ window.alogsI18n.ready.then(() => {
     const nav = $("[data-nav-account]");
     nav.hidden = !name;
     $("[data-nav-account-name]").textContent = name || "";
-    nav.title = name ? `Signed in as ${name}` : "";
+    nav.title = name ? t("account.nav.title", { name }) : "";
     const img = $("[data-nav-avatar]");
     const logo = $(".discord-logo", nav);
     const useLogo = () => { img.hidden = true; img.removeAttribute("src"); logo.style.display = ""; };
@@ -641,18 +647,18 @@ window.alogsI18n.ready.then(() => {
     showNavAccount(null);
     $("[data-sign-out]").hidden = !token;
     showBeta(false);
-    if (!token) { state.textContent = "Not signed in."; return; }
-    state.textContent = "Checking your account…";
+    if (!token) { state.textContent = t("account.state.signed_out"); return; }
+    state.textContent = t("account.state.checking");
     try {
       const response = await fetch(`${api()}/auth/app/account`, { headers: { authorization: `Bearer ${token}` } });
       const body = await response.json().catch(() => ({}));
-      state.textContent = response.ok ? `Signed in as ${body.account?.name || "your Discord account"}.`
-        : "This sign-in no longer works (signed out or revoked). Sign in again.";
+      state.textContent = !response.ok ? t("account.state.revoked")
+        : body.account?.name ? t("account.state.signed_in", { name: body.account.name }) : t("account.state.signed_in_unnamed");
       showNavAccount(response.ok ? body.account?.name || "Discord" : null, response.ok ? body.account?.avatarUrl || null : null);   // signed out: the sidebar offers sign-in
       // testers: the Beta Menu (the site answers beta and permissions next to account, not inside it)
       showBeta(response.ok && (body.beta ?? body.account?.beta) === true, body.permissions || body.account?.permissions || []);
     } catch {
-      state.textContent = "Signed in (couldn't reach AniiLogs to check right now).";
+      state.textContent = t("account.state.unchecked");
       showNavAccount("Discord");
     }
   }
@@ -672,16 +678,16 @@ window.alogsI18n.ready.then(() => {
       let inApp = true;
       try { await invoke("auth_window_open", { url: start }); }
       catch { inApp = false; await invoke("open_target", { target: start }); }
-      state.textContent = inApp ? "Finish signing in in the Discord window…" : "Finish signing in with your browser, then come back here…";
-      button.textContent = "Cancel sign-in";
+      state.textContent = inApp ? t("account.state.finish_window") : t("account.state.finish_browser");
+      button.textContent = t("account.sign_in.cancel");
       const code = await invoke("auth_listen_wait");
       const response = await fetch(`${api()}/auth/app/exchange`, {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, verifier, device: "this PC" }) });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok || !body.token) throw new Error(body.error || `Sign-in failed (${response.status}).`);
+      if (!response.ok || !body.token) throw new Error(body.error || t("account.sign_in.failed", { status: response.status }));
       set("leaderboard.token", body.token);
       setTimeout(() => void syncAccountPrefs(), 0);
-      fill(); scheduleSave(`Signed in as ${body.account?.name || "your Discord account"}`);
+      fill(); scheduleSave(body.account?.name ? t("save.signed_in", { name: body.account.name }) : t("save.signed_in_unnamed"));
       siteSignedIn = false; placeSite();
     } catch (error) {
       accountShown = null; void showAccount();
@@ -698,18 +704,18 @@ window.alogsI18n.ready.then(() => {
       try { await fetch(`${api()}/auth/app/sign-out`, { method: "POST", headers: { authorization: `Bearer ${token}` } }); } catch { /* signed out here anyway */ }
     }
     siteSignedIn = false;   // signed out: the site view mustn't keep the old account's sign-in for the next one
-    set("leaderboard.token", ""); fill(); scheduleSave("Signed out");
+    set("leaderboard.token", ""); fill(); scheduleSave(t("save.signed_out"));
   });
 
   let saveTimer = 0;
-  function scheduleSave(message = "Saved") {
+  function scheduleSave(message = t("save.saved")) {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(async () => {
       try {
         await saveChanges();
         if (message) toast(message);
       } catch (error) {
-        toast(`Couldn't save: ${error}`, true);
+        toast(t("save.failed", { error }), true);
       }
     }, 500);
   }
@@ -722,7 +728,7 @@ window.alogsI18n.ready.then(() => {
     const response = await fetch(`${api()}/account/preferences`, body
       ? { method: "POST", headers: { ...authHeaders(), "content-type": "application/json" }, body: JSON.stringify(body) }
       : { headers: authHeaders() });
-    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `The server answered ${response.status}.`);
+    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || t("error.server_answered", { status: response.status }));
     return response.json();
   }
   async function shareTheme(theme, custom) {
@@ -754,7 +760,7 @@ window.alogsI18n.ready.then(() => {
       box.checked = (await accountPrefs({ showPresence: box.checked })).showPresence;
     } catch (error) {
       box.checked = !box.checked;
-      toast(`Couldn't change your online status: ${error.message || error}`, true);
+      toast(t("account.presence.failed", { error: error.message || error }), true);
     }
   });
   window.addEventListener("focus", () => void syncAccountPrefs());
@@ -861,12 +867,12 @@ window.alogsI18n.ready.then(() => {
     const signedIn = Boolean(get("leaderboard.token"));
     const onProfile = photos.list.filter((p) => photos.uploaded.has(p.id)).length;
     $("[data-photos-state]").textContent = !photos.folder
-      ? "Aniimo's photo folder wasn't found yet: start the game once with aLogs running."
-      : !photos.list.length ? "No photos yet. Take one in Aniimo (with Storage set to Local, or Local and cloud) and it shows up here."
-      : !signedIn ? `${photos.list.length} ${photos.list.length === 1 ? "photo" : "photos"}. Sign in with the Discord button in the sidebar to put them on your profile.`
-      : `${photos.list.length} ${photos.list.length === 1 ? "photo" : "photos"} · ${onProfile} on your profile. Click photos to pick them.`;
+      ? t("photos.state.no_folder")
+      : !photos.list.length ? t("photos.state.none")
+      : !signedIn ? tn("photos.state.signed_out", photos.list.length)
+      : tn("photos.state.signed_in", photos.list.length, { on: onProfile });
     const upload = $("[data-photos-upload]");
-    if (!photos.busy) upload.textContent = photos.selected.size ? `Upload ${photos.selected.size} selected` : "Upload selected";
+    if (!photos.busy) upload.textContent = photos.selected.size ? tn("photos.upload.selected", photos.selected.size) : t("photos.upload.none");
     upload.disabled = photos.busy || !signedIn || !photos.selected.size;
     const grid = $("[data-photos-grid]");
     // another page open (the automatic upload checks every minute): no grid of full-size pictures held in memory;
@@ -885,9 +891,9 @@ window.alogsI18n.ready.then(() => {
       meta.append(when);
       if (uploadedId) {
         const on = document.createElement("span");
-        on.className = "photo-on"; on.textContent = "✓ On profile";
+        on.className = "photo-on"; on.textContent = t("photos.card.on_profile");
         const remove = document.createElement("button");
-        remove.type = "button"; remove.className = "link"; remove.textContent = "Remove";
+        remove.type = "button"; remove.className = "link"; remove.textContent = t("photos.card.remove");
         remove.addEventListener("click", (event) => { event.stopPropagation(); void removePhoto(photo, uploadedId); });
         meta.append(on, remove);
       } else {
@@ -927,7 +933,7 @@ window.alogsI18n.ready.then(() => {
       pos: photo.pos, aniimo: photo.aniimo, width, height }));
     const response = await fetch(`${api()}/profile/photos`, { method: "POST", headers: authHeaders(), body: form });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || `The server answered ${response.status}.`);
+    if (!response.ok) throw new Error(result.error || t("error.server_answered", { status: response.status }));
     photos.uploaded.set(photo.id, result.id);
   }
 
@@ -939,14 +945,15 @@ window.alogsI18n.ready.then(() => {
     let done = 0;
     try {
       for (const photo of picked) {
-        button.textContent = `Uploading ${done + 1} of ${picked.length}…`; button.disabled = true;
+        button.textContent = t("photos.uploading", { done: done + 1, total: picked.length }); button.disabled = true;
         await uploadPhoto(photo);
         photos.selected.delete(photo.id); done += 1;
         renderPhotos();
       }
-      toast(done === 1 ? "Photo added to your profile" : `${done} photos added to your profile`);
+      toast(tn("photos.toast.added", done));
     } catch (error) {
-      toast(`Couldn't upload ${done ? "all the photos" : "the photo"}: ${error.message || error}`, true);
+      const why = { error: error.message || error };
+      toast(done ? t("photos.toast.upload_failed_some", why) : t("photos.toast.upload_failed", why), true);
     } finally {
       photos.busy = false;
       renderPhotos();
@@ -956,12 +963,12 @@ window.alogsI18n.ready.then(() => {
   async function removePhoto(photo, uploadedId) {
     try {
       const response = await fetch(`${api()}/profile/photos/${encodeURIComponent(uploadedId)}`, { method: "DELETE", headers: authHeaders() });
-      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `The server answered ${response.status}.`);
+      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || t("error.server_answered", { status: response.status }));
       photos.uploaded.delete(photo.id);
       renderPhotos();
-      toast("Photo removed from your profile");
+      toast(t("photos.toast.removed"));
     } catch (error) {
-      toast(`Couldn't remove the photo: ${error.message || error}`, true);
+      toast(t("photos.toast.remove_failed", { error: error.message || error }), true);
     }
   }
 
@@ -992,9 +999,9 @@ window.alogsI18n.ready.then(() => {
     try {
       for (const photo of fresh) {
         try { await uploadPhoto(photo); added += 1; }
-        catch (error) { photos.refused.add(photo.id); toast(`Couldn't upload a new photo: ${error.message || error}`, true); }
+        catch (error) { photos.refused.add(photo.id); toast(t("photos.toast.new_failed", { error: error.message || error }), true); }
       }
-      if (added) toast(added === 1 ? "New photo added to your profile" : `${added} new photos added to your profile`);
+      if (added) toast(tn("photos.toast.new_added", added));
     } finally {
       photos.busy = false;
       renderPhotos();
@@ -1031,7 +1038,7 @@ window.alogsI18n.ready.then(() => {
       if (input.dataset.type === "number") value = Number(value);
       if (input.dataset.validate === "token" && value && !value.startsWith("alb_")) {
         tokenHint();
-        $("[data-token-hint]").textContent = "That doesn't look like a desktop token (they start with alb_). Not saved.";
+        $("[data-token-hint]").textContent = t("account.token.invalid_not_saved");
         return;
       }
       set(input.dataset.k, value);
@@ -1048,7 +1055,7 @@ window.alogsI18n.ready.then(() => {
   $("[data-reveal]").addEventListener("click", (event) => {
     const field = $('[data-k="leaderboard.token"]');
     field.type = field.type === "password" ? "text" : "password";
-    event.currentTarget.textContent = field.type === "password" ? "Show" : "Hide";
+    event.currentTarget.textContent = field.type === "password" ? t("account.token.show") : t("account.token.hide");
   });
 
   // ---------------------------------------------------------------- buttons
@@ -1090,9 +1097,9 @@ window.alogsI18n.ready.then(() => {
       const item = document.createElement("div");
       item.className = "report-shot";
       const img = document.createElement("img");
-      img.src = shot.url; img.alt = `Screenshot ${index + 1}`;
+      img.src = shot.url; img.alt = t("report.shot.alt", { n: index + 1 });
       const remove = document.createElement("button");
-      remove.type = "button"; remove.className = "report-shot-remove"; remove.textContent = "×"; remove.title = "Remove";
+      remove.type = "button"; remove.className = "report-shot-remove"; remove.textContent = "×"; remove.title = t("report.shot.remove");
       remove.addEventListener("click", () => { URL.revokeObjectURL(shot.url); reportShots.splice(index, 1); renderShots(); });
       item.append(img, remove);
       return item;
@@ -1102,12 +1109,12 @@ window.alogsI18n.ready.then(() => {
   async function addShots(files) {
     for (const file of files) {
       if (!file.type.startsWith("image/")) continue;
-      if (reportShots.length >= 5) { toast("Up to 5 screenshots per report.", true); break; }
+      if (reportShots.length >= 5) { toast(t("report.shots_max", { n: 5 }), true); break; }
       try {
         const blob = await shotBlob(file);
         reportShots.push({ blob, url: URL.createObjectURL(blob) });
       } catch {
-        toast("That picture couldn't be read.", true);
+        toast(t("report.shot_unreadable"), true);
       }
     }
     renderShots();
@@ -1134,7 +1141,7 @@ window.alogsI18n.ready.then(() => {
   // One report to the site: the logs, a note and any screenshots. With devFeedback the logs also carry what the tester
   // said about the Dev switches (dev-feedback.json, made in dev.rs), which is how Beta Menu > Dev sends it (dev-menu.js).
   // Throws with words for the user.
-  const NO_UID = "aLogs hasn't seen your game UID yet: open Aniimo with the meter running, then try again.";
+  const NO_UID = t("report.no_uid");
   async function sendReport({ note = "", shots = [], devFeedback = false } = {}) {
     const uid = status.character?.uid;
     if (!uid) throw new Error(NO_UID);
@@ -1149,7 +1156,7 @@ window.alogsI18n.ready.then(() => {
     shots.forEach((shot, index) => form.append("screenshot", shot, `screenshot-${index + 1}`));
     const response = await fetch(`${api()}/logs/reports`, { method: "POST", body: form });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || `The server answered ${response.status}.`);
+    if (!response.ok) throw new Error(result.error || t("error.server_answered", { status: response.status }));
   }
   window.alogsSendReport = sendReport;
 
@@ -1160,19 +1167,19 @@ window.alogsI18n.ready.then(() => {
       return;
     }
     button.disabled = true;
-    button.textContent = "Sending…";
+    button.textContent = t("report.sending");
     try {
       await sendReport({ note: $("[data-logs-note]").value.trim(), shots: reportShots.map((shot) => shot.blob) });
       $("[data-logs-note]").value = "";
       const shots = reportShots.length;
       clearShots();
       closeReport();
-      toast(shots ? `Logs and ${shots === 1 ? "a screenshot" : `${shots} screenshots`} sent. Thanks!` : "Logs sent. Thanks!");
+      toast(shots ? tn("report.sent_with_shots", shots) : t("report.sent"));
     } catch (error) {
-      toast(`Couldn't send the logs: ${error.message || error}`, true);
+      toast(t("report.failed", { error: error.message || error }), true);
     } finally {
       button.disabled = false;
-      button.textContent = "Send logs";
+      button.textContent = t("report.send");
     }
   });
 
@@ -1625,7 +1632,7 @@ window.alogsI18n.ready.then(() => {
   $("[data-dispute-send]").addEventListener("click", async () => {
     try {
       await invoke("send_character_dispute", { note: $("[data-dispute-note]").value.trim() });
-      toast("Dispute saved: it's sent with your game-menu proof within a few minutes.");
+      toast(t("character.dispute.saved"));
     } catch (error) {
       toast(String(error), true);
     }
@@ -1656,7 +1663,7 @@ window.alogsI18n.ready.then(() => {
     $("[data-driver-ask]").hidden = false;
   }
   $("[data-driver-yes]").addEventListener("click", async (event) => {
-    $("[data-driver-note]").textContent = "Approve Windows' admin prompt…";
+    $("[data-driver-note]").textContent = t("driver.approve");
     await removeDriver(event.currentTarget);
     $("[data-driver-note]").textContent = "";
     $("[data-driver-ask]").hidden = true;
@@ -1685,36 +1692,45 @@ window.alogsI18n.ready.then(() => {
     // (re)starting
     const meterOn = captureOn;                               // the button over the game is the meter's switch
     const waiting = meterOn && !running && Boolean(status.waiting_for_game);
-    $("[data-meter-state]").textContent = !meterOn ? "Meter off" : running ? "Meter running" : waiting ? "Waiting for Aniimo" : "Meter starting…";
+    $("[data-meter-state]").textContent = !meterOn ? t("dash.meter.off") : running ? t("dash.meter.running")
+      : waiting ? t("dash.meter.waiting") : t("dash.meter.starting");
     const fresh = running && status.time && Date.now() / 1000 - status.time < 5;
-    text("game", !meterOn ? "Meter off (the button over the game, or DPS Meter › Meter)"
-      : waiting ? "Waiting for Aniimo: the meter starts with the game" : !running ? "Meter starting…" : !fresh ? "Starting…"
-      : status.game_window ? "Game window found" : "Waiting for the game");
-    text("capture", fresh && status.frame ? `${status.frame[0]}×${status.frame[1]} via ${status.capture}` : "");
-    text("bar", fresh ? (status.boss_bar ? "Boss bar on screen" : "No boss bar") : "—");
+    text("game", !meterOn ? t("dash.game.meter_off")
+      : waiting ? t("dash.game.waiting_aniimo") : !running ? t("dash.game.meter_starting") : !fresh ? t("dash.game.starting")
+      : status.game_window ? t("dash.game.found") : t("dash.game.waiting_game"));
+    text("capture", fresh && status.frame ? t("dash.capture.frame", { width: status.frame[0], height: status.frame[1], method: status.capture }) : "");
+    text("bar", fresh ? (status.boss_bar ? t("dash.bar.on") : t("dash.bar.none")) : "—");
     const line = fresh ? String(status.status || "").replace("...", "…") : "";
     text("status", line.charAt(0).toUpperCase() + line.slice(1));   // the meter writes some lines lowercase
     const fight = fresh ? status.fight : null;
     // boss_of: a two-boss middle fight's boss on the bar, [1, 2] or [2, 2] (the meter's write_status); its damage and
     // max HP are then the run's, both bosses' so far
-    const of = Array.isArray(fight?.boss_of) ? ` · boss ${fight.boss_of[0]}/${fight.boss_of[1]}` : "";
-    text("fight", fight ? `${fight.boss} Lv ${fight.level}${of}${fight.segment ? ` · x${fight.segment}` : ""} — ${n(fight.avg_dps)} DPS` : "No fight in progress.");
-    text("fight-detail", fight ? `Team damage ${n(fight.damage)} of ${n(fight.max_hp)} HP · ${fight.seconds}s · ${n(fight.recent_dps)} DPS over the last 5 s` : "");
+    // boss_of and segment each add a part to the line: a whole sentence for each combination
+    const ofBoss = Array.isArray(fight?.boss_of);
+    const fightKey = ofBoss && fight?.segment ? "dash.fight.title_of_segment" : ofBoss ? "dash.fight.title_of"
+      : fight?.segment ? "dash.fight.title_segment" : "dash.fight.title";
+    text("fight", fight ? t(fightKey, { boss: fight.boss, level: fight.level, index: ofBoss ? fight.boss_of[0] : "",
+      count: ofBoss ? fight.boss_of[1] : "", segment: fight.segment || "", dps: n(fight.avg_dps) }) : t("dash.fight.none"));
+    text("fight-detail", fight ? t("dash.fight.detail", { damage: n(fight.damage), max_hp: n(fight.max_hp), seconds: fight.seconds,
+      recent: n(fight.recent_dps) }) : "");
     const character = status.character || {};
-    const who = character.uid ? `${character.name || "Name appears once you open the game menu (Esc) or your Profile"} · UID ${character.uid}` : "Waiting for the game log…";
+    const who = !character.uid ? t("character.who.waiting")
+      : character.name ? t("character.who.named", { name: character.name, uid: character.uid })
+      : t("character.who.unnamed", { uid: character.uid });
     text("character", who);
-    $("[data-logs-uid]").textContent = character.uid ? `Sent as UID ${character.uid}.` : "Waiting for your game UID: open Aniimo with the meter running.";
+    $("[data-logs-uid]").textContent = character.uid ? t("report.uid.sent_as", { uid: character.uid }) : t("report.uid.waiting");
     text("character-proof", !character.uid ? "" : character.verified
-      ? "Proven: read from the game, next to your UID."
-      : "Not proven yet: open the game menu (Esc or Start) or your Profile once while aLogs is running.");
+      ? t("character.proof.proven")
+      : t("character.proof.not_proven"));
     renderLink(fresh ? character.link : null);
     const dispute = character.dispute;
     $("[data-dispute]").hidden = !dispute;
-    if (dispute) $("[data-dispute-text]").textContent = `Another AniiLogs account already proved UID ${dispute.gameUid} as its character. `
-      + `If "${dispute.name}" is yours, send a dispute: a developer compares both game-menu proofs and moves the character to the right account.`;
+    if (dispute) $("[data-dispute-text]").textContent = t("character.dispute.text", { uid: dispute.gameUid, name: dispute.name });
     const lb = status.leaderboard || {};
-    text("lb", !get("leaderboard.submit") ? "Off." : !get("leaderboard.token") ? "On, but not signed in: use the Discord button in the sidebar." : lb.on ? "On" : "On (starts with the meter).");
-    text("lb-detail", lb.on ? `· ${lb.pending || 0} waiting to send${lb.last ? ` · last: ${lb.last[1]}` : ""}` : "");
+    text("lb", !get("leaderboard.submit") ? t("dash.lb.off") : !get("leaderboard.token") ? t("dash.lb.not_signed_in")
+      : lb.on ? t("dash.lb.on") : t("dash.lb.starting"));
+    text("lb-detail", lb.on ? (lb.last ? t("dash.lb.detail_last", { pending: lb.pending || 0, last: lb.last[1] })
+      : t("dash.lb.detail", { pending: lb.pending || 0 })) : "");
     text("data-dir", status.data_dir || "…");
     // Windows 10 can't capture the game window without a yellow border: About explains what that means for streams
     document.querySelectorAll("[data-win10-capture]").forEach((el) => { el.hidden = status.borderless_capture !== false; });
@@ -1727,10 +1743,10 @@ window.alogsI18n.ready.then(() => {
   // installs it (install_english_ocr: Windows' admin prompt, then minutes of installing; the meter then restarts to
   // pick it up, and the warning goes once the restarted meter's status says English).
   let ocrJob = null;   // the install: {state: "running", since} / "declined" / "failed" (message) / "installed" (restart, at)
-  const OCR_NOT_READ = "Result screens, boss names and levels, Battle Data and the battle prep and Party screens";
-  const OCR_SETTINGS = "Windows Settings › Time & language › Language (Language & region on Windows 11) › Add a language › English (United States)";
+  const OCR_SETTINGS = t("ocr.settings_path");
+  // the OCR language's name in aLogs' language ("Korean (South Korea)" in English)
   const languageName = (tag) => {
-    try { return new Intl.DisplayNames(["en"], { type: "language" }).of(tag) || tag; } catch { return tag; }
+    try { return new Intl.DisplayNames([window.alogsI18n.lang, "en"], { type: "language" }).of(tag) || tag; } catch { return tag; }
   };
   function renderOcr() {
     const ocr = status.ocr || {};
@@ -1754,21 +1770,21 @@ window.alogsI18n.ready.then(() => {
     const switching = !noHelper && ocr.switching === true;
     const other = !noHelper && !switching && ocr.language ? languageName(ocr.language) : "";      // "Korean (South Korea)"
     for (const node of $$("[data-ocr-title]")) node.textContent = noHelper
-      ? "aLogs' text reader (OCR) didn't start, so the meter can't read the game's screens."
-      : switching ? "English OCR is installed on this PC, but the meter hasn't switched all of its text reading to it yet."
-      : other ? `Windows reads text (OCR) in ${other} on this PC, not English, so the meter can't read the game's screens reliably.`
-      : "Windows has no text recognition (OCR) language on this PC, so the meter can't read the game's screens.";
+      ? t("ocr.title.no_helper")
+      : switching ? t("ocr.title.switching")
+      : other ? t("ocr.title.other", { language: other })
+      : t("ocr.title.none");
     for (const node of $$("[data-ocr-what]")) node.textContent = switching
-      ? "Until it has, some of the game's screens may not be read, so a run may not be recorded or sent to the leaderboards. The meter tries again every minute."
-      : other ? `${OCR_NOT_READ} are misread or not read, so your runs may not be recorded or sent to the leaderboards. The game's text is English: installing Windows' English OCR fixes it.`
-      : `${OCR_NOT_READ} can't be read, so your runs aren't recorded or sent to the leaderboards.${noHelper ? "" : " Installing Windows' English OCR fixes it."}`;
+      ? t("ocr.what.switching")
+      : other ? t("ocr.what.other")
+      : noHelper ? t("ocr.what.no_helper") : t("ocr.what.none");
     const seconds = running ? Math.floor((Date.now() - ocrJob.since) / 1000) : 0;
     const took = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-    const state = running ? `Installing English OCR… ${took}. Approve Windows' admin prompt; installing can then take several minutes. aLogs keeps running meanwhile.`
-      : restarting ? "English OCR is installed. The meter is restarting to use it…"
+    const state = running ? t("ocr.state.installing", { time: took })
+      : restarting ? t("ocr.state.restarting")
       : switching ? ""                                          // the title says it's installed
-      : ocrJob?.state === "installed" ? (ocrJob.restart ? "English OCR is installed: restart Windows to finish it, then open aLogs again."
-        : "English OCR is installed, but the meter doesn't see it yet: restart Windows, then open aLogs again.")
+      : ocrJob?.state === "installed" ? (ocrJob.restart ? t("ocr.state.installed_restart")
+        : t("ocr.state.installed_unseen"))
       : ocrJob?.message || "";
     for (const node of $$("[data-ocr-state]")) {
       node.hidden = !state; node.textContent = state;
@@ -1779,15 +1795,16 @@ window.alogsI18n.ready.then(() => {
       // installing OCR can't start a helper that won't start; switching: it's installed
       button.closest(".row").hidden = noHelper || switching;
       button.disabled = running || restarting;
-      button.textContent = running ? "Installing…" : ocrJob?.state === "failed" || ocrJob?.state === "declined" ? "Try again" : "Install English OCR";
+      button.textContent = running ? t("ocr.button.installing") : ocrJob?.state === "failed" || ocrJob?.state === "declined" ? t("ocr.button.retry")
+        : t("ocr.button.install");
     }
     // Settings' page is Language on Windows 10, Language & region on 11; adding English (United States) there
     // installs its OCR with it (a required language feature)
     for (const node of $$("[data-ocr-manual]")) node.textContent = noHelper
-      ? "Quit aLogs (tray icon › Quit) and open it again. If this stays, reinstall aLogs, or press Report a problem on the Dashboard."
-      : switching ? "If this stays for more than a few minutes, quit aLogs (tray icon › Quit) and open it again."
-      : ocrJob?.state === "failed" ? `You can add it yourself: ${OCR_SETTINGS}. Windows adds its text recognition (OCR) with it.`
-      : `Windows asks for admin approval to install it. Or add it yourself: ${OCR_SETTINGS}.`;
+      ? t("ocr.manual.no_helper")
+      : switching ? t("ocr.manual.switching")
+      : ocrJob?.state === "failed" ? t("ocr.manual.failed", { settings: OCR_SETTINGS })
+      : t("ocr.manual.ask", { settings: OCR_SETTINGS });
   }
   async function installOcr() {
     if (ocrJob?.state === "running") return;
@@ -1796,7 +1813,7 @@ window.alogsI18n.ready.then(() => {
     const tick = setInterval(renderOcr, 1000);                  // the time it's taken so far; the window stays free
     let outcome;
     try { outcome = await invoke("install_english_ocr"); }
-    catch (error) { outcome = { state: "failed", message: `Windows couldn't install English OCR (${error}).` }; }
+    catch (error) { outcome = { state: "failed", message: t("ocr.failed", { error }) }; }
     clearInterval(tick);
     ocrJob = outcome?.state === "installed" ? { ...outcome, at: Date.now() / 1000 } : outcome || { state: "failed", message: "" };
     renderOcr();
@@ -1812,19 +1829,19 @@ window.alogsI18n.ready.then(() => {
     if (box.hidden) return;
     const found = link.state === "found";
     $("[data-link-text]").textContent = link.state === "waiting"
-      ? "Open your Profile in Aniimo (Esc › Profile) and leave it on screen for a few seconds."
-      : found ? `Read from your Profile: “${link.name}” with UID ${link.uid}. Link this name to your character?`
-      : link.state === "done" ? `Linked: ${link.name} is your character's name now.`
-      : "Your Profile didn't show up within 2 minutes.";
+      ? t("character.link.waiting")
+      : found ? t("character.link.found", { name: link.name, uid: link.uid })
+      : link.state === "done" ? t("character.link.done", { name: link.name })
+      : t("character.link.timeout");
     $("[data-link-confirm]").hidden = !found;
     $("[data-link-retry]").hidden = link.state !== "timeout";
-    $("[data-link-cancel]").textContent = link.state === "done" ? "Close" : "Cancel";
+    $("[data-link-cancel]").textContent = link.state === "done" ? t("character.link.close") : t("character.link.cancel");
   }
   async function linkAction(action, extra = {}) {
     try {
       await invoke("character_link", { action, uid: null, name: null, ...extra });
     } catch (error) {
-      toast(`Couldn't link your character: ${error}`, true);
+      toast(t("character.link.failed", { error }), true);
     }
   }
   $("[data-link-start]").addEventListener("click", async () => { linkShown = true; await linkAction("request"); refresh(); });
@@ -1860,14 +1877,14 @@ window.alogsI18n.ready.then(() => {
       const dot = document.createElement("li"); dot.classList.toggle("on", i + 1 === guideAt); return dot;
     }));
     $("[data-guide-back]").hidden = guideAt === 1;
-    $("[data-guide-next]").textContent = guideAt === guideSteps.length ? "Done" : "Next";
+    $("[data-guide-next]").textContent = guideAt === guideSteps.length ? t("guide.done") : t("guide.next");
     $("[data-guide-skip]").hidden = guideAt === guideSteps.length;
     for (const box of $$("[data-guide-k]", guide)) box.checked = Boolean(get(box.dataset.guideK));
     guideAccount();
   }
   function guideAccount() {
     const token = get("leaderboard.token");
-    $("[data-guide-account]").textContent = token ? ($("[data-account-state]")?.textContent || "Signed in.") : "Not signed in.";
+    $("[data-guide-account]").textContent = token ? ($("[data-account-state]")?.textContent || t("guide.account.signed_in")) : t("guide.account.signed_out");
     $("[data-guide-sign-in]").hidden = Boolean(token);
   }
   function openGuide() { guide.hidden = false; guideShow(1); }
@@ -1918,10 +1935,9 @@ window.alogsI18n.ready.then(() => {
       if (release.outdated) {
         const item = document.createElement("details");
         item.className = "note is-outdated";
-        const plural = release.outdated === 1 ? "" : "s";
-        item.append(Object.assign(document.createElement("summary"), { textContent: `${release.version} (installed, ${release.outdated} update${plural} behind)` }),
+        item.append(Object.assign(document.createElement("summary"), { textContent: tn("about.notes.behind", release.outdated, { version: release.version }) }),
           Object.assign(document.createElement("p"), { className: "note-warn",
-            textContent: `Your version is very out of date: ${release.outdated} update${plural} ${release.outdated === 1 ? "has" : "have"} come out since. Update to get everything listed above.` }));
+            textContent: tn("about.notes.out_of_date", release.outdated) }));
         if (release.intro) item.append(Object.assign(document.createElement("p"), { textContent: release.intro }));
         for (const section of release.sections) {
           item.append(Object.assign(document.createElement("h3"), { textContent: section.heading }));
@@ -1939,9 +1955,9 @@ window.alogsI18n.ready.then(() => {
       const item = document.createElement("details");
       item.className = `note${isNew ? " is-new" : ""}`;
       const summary = document.createElement("summary");
-      summary.textContent = release.beta ? `${release.version} beta (installed; these notes grow until it's released)`
-        : release.version === current ? `${release.version} (installed)`
-        : isNew ? `${release.version} (new, not installed yet)` : release.version;
+      summary.textContent = release.beta ? t("about.notes.beta", { version: release.version })
+        : release.version === current ? t("about.notes.installed", { version: release.version })
+        : isNew ? t("about.notes.new", { version: release.version }) : release.version;
       item.append(summary);
       if (release.intro) item.append(Object.assign(document.createElement("p"), { textContent: release.intro }));
       for (const section of release.sections) {
@@ -1999,26 +2015,28 @@ window.alogsI18n.ready.then(() => {
   // update button restart aLogs into it. Before that, About's button still links to the download page.
   function showUpdate(info) {
     if (!info) return;
-    const label = `aLogs ${info.version}${info.beta ? ` B${info.beta}` : info.rc ? ` (build ${info.rc})` : ""}`;
+    const label = info.beta ? t("update.label.beta", { version: info.version, beta: info.beta })
+      : info.rc ? t("update.label.rc", { version: info.version, rc: info.rc }) : t("update.label.plain", { version: info.version });
     const opened = !$("[data-update-box]").hidden;
     $("[data-update-pill]").hidden = opened;
-    $("[data-update-pill]").textContent = info.next_start ? `${label} · installs next start` : `Update available · ${label}`;
+    $("[data-update-pill]").textContent = info.next_start ? t("update.pill.next_start", { label }) : t("update.pill.available", { label });
     $("[data-update-progress]").hidden = true;
-    $("[data-update-title]").textContent = info.next_start ? `${label} installs next time aLogs opens`
-      : info.downloaded ? `${label} is ready to install` : `${label} is available`;
+    $("[data-update-title]").textContent = info.next_start ? t("update.title.next_start", { label })
+      : info.downloaded ? t("update.title.ready", { label }) : t("update.title.available", { label });
     $("[data-install-later]").hidden = Boolean(info.next_start);
     for (const button of $$("[data-update-box] button")) button.disabled = false;
-    $("[data-update-note]").textContent = $("[data-update-title]").textContent + ".";
+    $("[data-update-note]").textContent = info.next_start ? t("update.note.next_start", { label })
+      : info.downloaded ? t("update.note.ready", { label }) : t("update.note.available", { label });
   }
   function showProgress(p) {                         // the download, from update.rs (update-progress)
     if ($("[data-update-box]").hidden) {             // a download on its own (automatic): on the button
       $("[data-update-pill]").hidden = false;
-      $("[data-update-pill]").textContent = p.percent >= 0 ? `Downloading an update · ${p.percent}%` : "Downloading an update…";
+      $("[data-update-pill]").textContent = p.percent >= 0 ? t("update.pill.downloading", { percent: p.percent }) : t("update.pill.downloading_unknown");
       return;
     }
     $("[data-update-progress]").hidden = false;
     $("[data-update-bar]").style.width = `${Math.max(2, p.percent)}%`;
-    $("[data-update-title]").textContent = p.percent >= 0 ? `Downloading the update · ${p.percent}%` : "Downloading the update…";
+    $("[data-update-title]").textContent = p.percent >= 0 ? t("update.title.downloading", { percent: p.percent }) : t("update.title.downloading_unknown");
   }
   async function installUpdate() {
     for (const button of $$("[data-update-box] button")) button.disabled = true;
@@ -2038,7 +2056,7 @@ window.alogsI18n.ready.then(() => {
     for (const button of $$("[data-update-box] button")) button.disabled = true;
     try {
       showUpdate(await invoke("install_update_later"));
-      toast("The update installs next time aLogs opens");
+      toast(t("update.toast.later"));
     } catch (error) {
       toast(String(error), true);
       for (const button of $$("[data-update-box] button")) button.disabled = false;
@@ -2046,13 +2064,13 @@ window.alogsI18n.ready.then(() => {
   });
   $("[data-check-update]").addEventListener("click", async () => {
     const note = $("[data-update-note]");
-    note.textContent = "Checking…";
+    note.textContent = t("update.check.checking");
     try {
       const info = await invoke("check_update");
       if (info) { showUpdate(info); $("[data-update-pill]").click(); }      // asked for: straight to the choice
-      else note.textContent = "aLogs is up to date.";
+      else note.textContent = t("update.check.up_to_date");
     } catch (error) {
-      note.textContent = `Couldn't check: ${error}`;
+      note.textContent = t("update.check.failed", { error });
     }
   });
 
@@ -2071,9 +2089,12 @@ window.alogsI18n.ready.then(() => {
     $('[data-page="about"]').addEventListener("click", async () => {
       try {
         const info = (await invoke("sanctum_state"))?.info || {};
-        const line = $("[data-sanctum-credit]");
-        line.textContent = line.textContent.replace(/^Includes Sanctum Helper( v[\d.]+)? by sargeeva(, map data from game build \S+)?/u,
-          `Includes Sanctum Helper${info.version ? ` v${info.version}` : ""} by sargeeva${/\d/u.test(info.gameDataVersion || "") ? `, map data from game build ${info.gameDataVersion}` : ""}`);
+        // the whole line from the catalogue (a sentence per combination), never edited in place
+        const version = info.version || "", build = /\d/u.test(info.gameDataVersion || "") ? info.gameDataVersion : "";
+        $("[data-sanctum-credit]").textContent = version && build ? t("about.sanctum.credit_version_build", { version, build })
+          : version ? t("about.sanctum.credit_version", { version })
+          : build ? t("about.sanctum.credit_build", { build })
+          : t("about.sanctum.credit");
       } catch {
         // Sanctum Helper not installed or not started: the plain credit stays
       }

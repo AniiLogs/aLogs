@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Updating aLogs</title>
+  <title data-i18n="updater.updating.title">Updating aLogs</title>
   <!-- the small window shown while an update installs (main.rs --update-splash): the installer runs silently behind it -->
   <link rel="stylesheet" href="updating.css">
   <link rel="stylesheet" href="alogs-loader.css">
@@ -11,11 +11,12 @@
   <main class="splash" data-tauri-drag-region>
     <!-- the aLogs icon as its own loader (alogs-loader.js): the HP and break bars cycle while the installer runs -->
     <div class="mark-wrap" data-loader data-tauri-drag-region></div>
-    <h1 data-title>Updating aLogs</h1>
-    <p class="step" data-step>Installing the update…</p>
+    <h1 data-title data-i18n="updater.updating.title">Updating aLogs</h1>
+    <p class="step" data-step data-i18n="updater.step.updating.installing">Installing the update…</p>
     <div class="bar"><span></span></div>
     <p class="to" data-to></p>
   </main>
+  <script src="i18n.js"></script>
   <script src="alogs-loader-art.js"></script>
   <script src="alogs-loader.js"></script>
   <script src="updating.js"></script>

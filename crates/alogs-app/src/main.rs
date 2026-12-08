@@ -316,7 +316,7 @@ fn ensure_meter(app: &AppHandle) -> Result<(), String> {
     if meter.stopping.load(Ordering::SeqCst) {
         return Ok(()); // the last one is still finishing: this one starts at the next look, once it has gone
     }
-    let mut cmd = meter_command(app).ok_or("The meter program was not found in this installation.")?;
+    let mut cmd = meter_command(app).ok_or_else(|| alogs_i18n::t("meter.start.missing"))?;
     signal_meter_stop(false);
     cmd.env("ALOGS_DATA", data_dir()).env("ALOGS_STOP_EVENT", stop_event_name())
         .env("ALOGS_PARENT", std::process::id().to_string())
@@ -325,7 +325,7 @@ fn ensure_meter(app: &AppHandle) -> Result<(), String> {
     if update::build_beta() > 0 {
         cmd.env("ALOGS_DEV_ON", dev::on_file());   // the Dev tab's switches: the meter never looks on a release build
     }
-    let child = cmd.spawn().map_err(|e| format!("Could not start the meter: {e}"))?;
+    let child = cmd.spawn().map_err(|e| alogs_i18n::tf("meter.start.failed", &[("error", &e)]))?;
     set_priority(Some(&child), &read_settings());
     *guard = Some(child);
     app_log("meter: started (the game's window is there)");
@@ -620,7 +620,7 @@ fn resting_status(status: &mut Value, running: bool, enabled: bool, phase: game_
             for p in plugins.values_mut() {
                 if p.get("on").and_then(Value::as_bool) == Some(true) && p.get("state").and_then(Value::as_str) != Some("failed") {
                     p["state"] = json!("waiting");
-                    p["why"] = json!("waiting for Aniimo: it starts with the game");
+                    p["why"] = json!(alogs_i18n::t("meter.plugin.why.no_game"));
                 }
             }
         }
@@ -717,18 +717,18 @@ fn open_target(target: String) -> Result<(), String> {
         "player_log" => photos::player_log_dirs(&read_settings())
             .into_iter()
             .find(|dir| dir.is_dir())
-            .ok_or("The game's Player.log folder wasn't found. Start the game once, or set its place in the settings.")?,
+            .ok_or_else(|| alogs_i18n::t("open.player_log.missing"))?,
         url if url.starts_with("https://") => {
             Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).creation_flags(NO_WINDOW).spawn().map_err(|e| e.to_string())?;
             return Ok(());
         }
-        _ => return Err("Unknown target.".into()),
+        _ => return Err(alogs_i18n::t("open.unknown")),
     };
     if target == "test_frames" {
         let _ = fs::create_dir_all(&path); // empty until the first test picture: open it anyway
     }
     if !path.exists() {
-        return Err(format!("{} does not exist yet.", path.display()));
+        return Err(alogs_i18n::tf("open.not_yet", &[("path", &path.display())]));
     }
     let program = if path.is_dir() { "explorer" } else { "notepad" };
     Command::new(program).arg(path).spawn().map_err(|e| e.to_string())?;
@@ -931,11 +931,11 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
 #[tauri::command]
 fn send_character_dispute(note: String) -> Result<(), String> {
     let data = data_dir();
-    let text = fs::read_to_string(data.join("character_dispute.json")).map_err(|_| "There's no dispute to send.".to_string())?;
+    let text = fs::read_to_string(data.join("character_dispute.json")).map_err(|_| alogs_i18n::t("dispute.none"))?;
     let dispute: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
     let uid = dispute["gameUid"].as_str().unwrap_or("").chars().filter(|c| c.is_ascii_digit()).collect::<String>();
     if uid.is_empty() {
-        return Err("There's no dispute to send.".into());
+        return Err(alogs_i18n::t("dispute.none"));
     }
     let item = serde_json::json!({
         "endpoint": "disputes",
@@ -961,7 +961,7 @@ fn character_link(action: String, uid: Option<String>, name: Option<String>) -> 
             fs::write(&path, serde_json::json!({ "request": now }).to_string()).map_err(|e| e.to_string())
         }
         "confirm" => {
-            let text = fs::read_to_string(&path).map_err(|_| "The link request expired. Press Link character again.".to_string())?;
+            let text = fs::read_to_string(&path).map_err(|_| alogs_i18n::t("link.expired"))?;
             let mut req: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
             req["confirm"] = serde_json::json!({ "uid": uid.unwrap_or_default(), "name": name.unwrap_or_default() });
             fs::write(&path, req.to_string()).map_err(|e| e.to_string())
@@ -1012,39 +1012,43 @@ fn ocr_install_command() -> (PathBuf, String) {
 }
 
 /// What the install's outcome means, for the warning: {"state": "installed", "restart": bool}, {"state":
-/// "declined", "message"} or {"state": "failed", "message"} (the page adds where to add it by hand). `run` is
-/// elevate::run_as_admin's answer: Dism.exe's exit code, or why it never ran (a declined prompt is told apart from
-/// every other failure to start, which says its own error).
+/// "declined", "message"} or {"state": "failed", "message"} (the page adds where to add it by hand), the message in
+/// aLogs' language. `run` is elevate::run_as_admin's answer: Dism.exe's exit code, or why it never ran (a declined
+/// prompt is told apart from every other failure to start, which says its own error).
 fn ocr_install_outcome(run: Result<u32, elevate::Failure>) -> Value {
-    let failed = |why: &str| json!({ "state": "failed", "message": format!("Windows couldn't install English OCR ({why}).") });
+    ocr_install_outcome_in(run, alogs_i18n::language())
+}
+
+/// [`ocr_install_outcome`] with its message in a language: aLogs' for the page, English for app.log.
+fn ocr_install_outcome_in(run: Result<u32, elevate::Failure>, lang: &str) -> Value {
+    // the messages are in system.json (ocr.install.*); a test makes sure each is there
+    let say = |id: &str, hex: &str| alogs_i18n::fill(&alogs_i18n::lookup(lang, id).unwrap_or_else(|| id.to_string()), &[("hex", &hex)]);
+    let failed = |id: &str, hex: &str| json!({ "state": "failed", "message": say(id, hex) });
     // Dism.exe exits with the error itself: a Windows error number (740, 87 ...) or an HRESULT (0x800F0954 ...). Shown
     // as an HRESULT either way (740 is 0x800702E4), the form Microsoft's pages list them in
     let hresult = |code: u32| if code > 0xFFFF { code } else { 0x8007_0000 | code };
     let code = match run {
         Ok(0) => return json!({ "state": "installed", "restart": false }),
         Ok(3010) => return json!({ "state": "installed", "restart": true }),
-        Err(elevate::Failure::Declined) => return json!({ "state": "declined",
-            "message": "Windows' admin prompt was declined, so English OCR wasn't installed. Press the button again to retry." }),
+        Err(elevate::Failure::Declined) => return json!({ "state": "declined", "message": say("ocr.install.declined", "") }),
         // not a declined prompt: failed, so the page offers Try again and the Settings path under it
-        Err(elevate::Failure::NotStarted(code)) =>
-            return failed(&format!("error 0x{:08X}: Windows couldn't start its installer, Dism.exe", hresult(code))),
+        Err(elevate::Failure::NotStarted(code)) => return failed("ocr.install.failed.not_started", &format!("0x{:08X}", hresult(code))),
         Ok(code) => hresult(code),
     };
     let hex = format!("0x{code:08X}");
     match code {
-        0x800F_0954 => failed(&format!("error {hex}: this PC gets its updates from an organisation's server, which doesn't have it")),
-        0x8024_402C | 0x8024_0438 | 0x8024_401C | 0x8007_2EE7 | 0x8007_2EFD | 0x8007_2EE2 =>
-            failed(&format!("error {hex}: Windows Update couldn't be reached; check the internet connection")),
-        0x800F_081F | 0x800F_0950 => failed(&format!("error {hex}: Windows couldn't find the files for it")),
+        0x800F_0954 => failed("ocr.install.failed.managed", &hex),
+        0x8024_402C | 0x8024_0438 | 0x8024_401C | 0x8007_2EE7 | 0x8007_2EFD | 0x8007_2EE2 => failed("ocr.install.failed.offline", &hex),
+        0x800F_081F | 0x800F_0950 => failed("ocr.install.failed.no_files", &hex),
         // CBS_E_UNKNOWN_UPDATE: a feature name this Windows doesn't have (the PowerShell script's "exit 2")
-        0x800F_080C => failed(&format!("error {hex}: this Windows doesn't list English OCR among the features it can add")),
+        0x800F_080C => failed("ocr.install.failed.not_listed", &hex),
         // Microsoft's "Common Windows Update errors": the Windows Update service stopped or isn't running
-        0x8007_0422 => failed(&format!("error {hex}: the Windows Update service is turned off, and adding it needs it")),
+        0x8007_0422 => failed("ocr.install.failed.update_off", &hex),
         // ERROR_ELEVATION_REQUIRED (Dism's 740): it ran, but not as administrator
-        0x8007_02E4 => failed(&format!("error {hex}: Windows didn't run it as administrator")),
+        0x8007_02E4 => failed("ocr.install.failed.not_admin", &hex),
         // ERROR_FAIL_REBOOT_REQUIRED ("Restart the system to roll back changes made")
-        0x8007_0BC9 => failed(&format!("error {hex}: Windows has to restart first; restart it, then try again")),
-        _ => failed(&format!("error {hex}")),
+        0x8007_0BC9 => failed("ocr.install.failed.restart_first", &hex),
+        _ => failed("ocr.install.failed.other", &hex),
     }
 }
 
@@ -1069,8 +1073,9 @@ fn ocr_install_log(outcome: &Value) -> String {
 fn install_english_ocr(app: AppHandle) -> Value {
     app_log("English OCR: install pressed (Windows asks for admin approval)");
     let (program, arguments) = ocr_install_command();
-    let outcome = ocr_install_outcome(elevate::run_as_admin(&program, &arguments));
-    app_log(&ocr_install_log(&outcome));
+    let run = elevate::run_as_admin(&program, &arguments);
+    app_log(&ocr_install_log(&ocr_install_outcome_in(run, "en")));   // app.log in English, the page in aLogs' language
+    let outcome = ocr_install_outcome(run);
     if outcome["state"] == "installed" {
         stop_meter_inner(&app.state::<Meter>());
         let _ = ensure_meter(&app);
@@ -1255,7 +1260,25 @@ mod scrub_tests {
 #[cfg(test)]
 mod ocr_install_tests {
     use super::elevate::Failure;
-    use super::{ocr_install_command, ocr_install_log, ocr_install_outcome};
+    use super::{ocr_install_command, ocr_install_log};
+
+    /// The outcome in English (what these tests read; another test may set the process's language meanwhile).
+    fn ocr_install_outcome(run: Result<u32, Failure>) -> serde_json::Value {
+        super::ocr_install_outcome_in(run, "en")
+    }
+
+    /// Every message is in system.json, in English and in every language that has it (never its id).
+    #[test]
+    fn every_message_is_in_the_catalogue() {
+        let runs = [Err(Failure::Declined), Err(Failure::NotStarted(2)), Ok(0x800F_0954), Ok(0x8024_402C), Ok(0x800F_081F),
+            Ok(0x800F_080C), Ok(0x8007_0422), Ok(740), Ok(0x8007_0BC9), Ok(0x8000_4005)];
+        for (lang, _) in alogs_i18n::LANGUAGES {
+            for run in runs {
+                let message = super::ocr_install_outcome_in(run, lang)["message"].as_str().unwrap().to_string();
+                assert!(!message.starts_with("ocr.install."), "{lang}: {message}");
+            }
+        }
+    }
 
     #[test]
     fn command_is_windows_own_installer_adding_english_ocr() {

@@ -50,7 +50,7 @@ pub async fn auth_window_open(app: AppHandle, url: String) -> Result<(), String>
     let url: Url = url.parse().map_err(|e: url::ParseError| e.to_string())?;
     // sign-in starts on the API's own address only: Discord returns to it (the site's hosts are not sign-in pages)
     if !crate::site::stays_inside(&url) || matches!(url.host_str(), Some("aniilogs.github.io" | "aniilogs.app")) {
-        return Err("Not AniiLogs' sign-in page.".into());
+        return Err(alogs_i18n::t("signin.not_ours"));
     }
     let attempt = ATTEMPT.load(Ordering::SeqCst);
     let label = format!("{WINDOW}-{attempt}");
@@ -61,7 +61,7 @@ pub async fn auth_window_open(app: AppHandle, url: String) -> Result<(), String>
     }
     close_signin_windows(&app, None);                   // an earlier attempt's window, if it's still closing
     let mut builder = WebviewWindowBuilder::new(&app, &label, WebviewUrl::External(url))
-        .title("Sign in with Discord · aLogs")
+        .title(alogs_i18n::t("signin.window.title"))
         .inner_size(520.0, 780.0)
         .min_inner_size(400.0, 500.0)
         .center()
@@ -108,11 +108,11 @@ pub fn auth_listen_cancel() {
 /// returns the one-time code. Async, so the window stays responsive while the player is in their browser.
 #[tauri::command]
 pub async fn auth_listen_wait() -> Result<String, String> {
-    let listener = LISTENER.lock().unwrap_or_else(|e| e.into_inner()).take().ok_or("Sign-in wasn't started.")?;
+    let listener = LISTENER.lock().unwrap_or_else(|e| e.into_inner()).take().ok_or_else(|| alogs_i18n::t("signin.not_started"))?;
     let started = Instant::now();
     while started.elapsed() < WAIT {
         if CANCELLED.load(Ordering::SeqCst) {
-            return Err("Sign-in cancelled.".into());
+            return Err("Sign-in cancelled.".into());   // (stays English: the page knows it by these words and says nothing)
         }
         let (mut stream, _) = match listener.accept() {
             Ok(connection) => connection,
@@ -137,7 +137,8 @@ pub async fn auth_listen_wait() -> Result<String, String> {
         };
         let (code, error) = (param("code"), param("error"));
         let ok = code.as_deref().map_or(false, |c| c.len() >= 32 && c.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '-' || ch == '_'));
-        let message = if ok { "You're signed in. Back to aLogs…" } else { "Sign-in was cancelled." };
+        let message = if ok { alogs_i18n::t("signin.page.done") } else { alogs_i18n::t("signin.page.cancelled") };
+        let message = message.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
         let page = format!(
             "<!doctype html><meta charset=\"utf-8\"><title>aLogs</title><body style=\"font:16px system-ui;background:#0b1215;color:#f4f4e9;display:grid;place-items:center;height:90vh\"><p>{message}</p></body>"
         );
@@ -147,11 +148,11 @@ pub async fn auth_listen_wait() -> Result<String, String> {
         ).as_bytes());
         return match (ok, error) {
             (true, _) => Ok(code.unwrap_or_default()),
-            (false, Some(_)) => Err("Sign-in was cancelled on Discord's page.".into()),
-            _ => Err("Discord came back without a sign-in code.".into()),
+            (false, Some(_)) => Err(alogs_i18n::t("signin.cancelled_on_discord")),
+            _ => Err(alogs_i18n::t("signin.no_code")),
         };
     }
-    Err("Sign-in timed out (5 minutes). Try again.".into())
+    Err(alogs_i18n::t("signin.timed_out"))
 }
 
 #[cfg(test)]

@@ -361,7 +361,7 @@ impl Meter {
             pacing: Default::default(),
             brk_at: 0.0,
             last_step: 0.0,
-            status_text: "starting".into(),
+            status_text: alogs_i18n::t("meter.status.starting"),
             kill_sound_used: None,
             frames: 0,
             rs: Default::default(),
@@ -416,8 +416,10 @@ impl Meter {
         self.env.now()
     }
 
-    fn status(&mut self, out: &mut dyn Out, text: String) {
-        self.status_text = text.clone();
+    /// A status line: `text` in English for the log and the overlay (which goes by its words), `shown` in aLogs'
+    /// language for the Dashboard (status.json's status).
+    fn status(&mut self, out: &mut dyn Out, text: String, shown: String) {
+        self.status_text = shown;
         out.out("status", Value::Str(text));
     }
 
@@ -640,7 +642,8 @@ impl Meter {
                     self.level_unread_said = true;
                     log::info!(target: "meter", "fight level: unread (running on the bar alone; title read {})", alogs_pyval::str_repr(title_text.unwrap_or("")));
                 }
-                self.status(out, format!("reading boss name... (\"{title}\" Lv {lvs})"));
+                let shown = alogs_i18n::tf("meter.status.reading_name", &[("title", &title), ("level", &lvs)]);
+                self.status(out, format!("reading boss name... (\"{title}\" Lv {lvs})"), shown);
             }
             return;
         };
@@ -721,7 +724,8 @@ impl Meter {
             o.2 = now;
             if now - o.1 < LEVEL_CONFIRM {
                 let rl = self.rush_level.unwrap();
-                self.status(out, format!("reading boss level... (\"{title}\" Lv {level}, Interlink bosses are Lv {rl})"));
+                let shown = alogs_i18n::tf("meter.status.reading_level_rush", &[("title", &title), ("level", &level), ("rush", &rl)]);
+                self.status(out, format!("reading boss level... (\"{title}\" Lv {level}, Interlink bosses are Lv {rl})"), shown);
                 return;
             }
         }
@@ -740,7 +744,8 @@ impl Meter {
             self.level_votes.push((pid.clone(), level, now));
             let n = self.level_votes.len();
             if n < need || !self.level_votes[n - need..].iter().all(|v| v.0 == pid && v.1 == level) {
-                self.status(out, format!("reading boss level... (\"{title}\" Lv {level})"));
+                let shown = alogs_i18n::tf("meter.status.reading_level", &[("title", &title), ("level", &level)]);
+                self.status(out, format!("reading boss level... (\"{title}\" Lv {level})"), shown);
                 return;
             }
             self.level_votes.clear();
@@ -777,8 +782,10 @@ impl Meter {
         self.switch_votes.clear();
         let Some(f) = &self.fight else { return };
         let msg = format!("next boss: {} Lv {}, max HP {} (boss {} of 2, Interlink)", f.title, f.level, thousands(f.boss_hp), f.phases.len());
+        let shown = alogs_i18n::tf("meter.status.next_boss", &[("boss", &crate::language::game_name(&f.title)), ("level", &f.level),
+            ("hp", &thousands(f.boss_hp)), ("n", &f.phases.len())]);
         log::info!(target: "meter", "fight details: puppetId {}, boss {} of 2, {how}, HP bars {}", get(&f.row, "puppetId"), f.phases.len(), f.column);
-        self.status(out, msg);
+        self.status(out, msg, shown);
     }
 
     pub fn start_fight(&mut self, out: &mut dyn Out, row: Row, level: i64, title: &str, bossrush: bool, how: &str) {
@@ -809,6 +816,8 @@ impl Meter {
         f.uses.on = bossrush && !self.args.replay;
         self.replay_early(&mut f);
         let msg = format!("fight started: {} Lv {level}, max HP {}{}", f.title, thousands(hp), if bossrush { " (Interlink)" } else { "" });
+        let args: [(&str, &dyn std::fmt::Display); 3] = [("boss", &crate::language::game_name(&f.title)), ("level", &level), ("hp", &thousands(hp))];
+        let shown = if bossrush { alogs_i18n::tf("meter.status.started_rush", &args) } else { alogs_i18n::tf("meter.status.started", &args) };
         log::info!(target: "meter", "fight details: puppetId {}, {how}, bossrush space {}{}{}", get(&row, "puppetId"),
             if self.bossrush_space { "True" } else { "False" },
             if f.column != GRADE_BASE { format!(", HP bars {}", f.column) } else { String::new() },
@@ -829,7 +838,7 @@ impl Meter {
         } else {
             self.overtime_limit(now).map_or(if self.args.duration > 0.0 { self.args.duration } else { crate::fight_shots::DEFAULT_LIMIT_S }, |l| l as f64)
         };
-        self.status(out, msg);
+        self.status(out, msg, shown);
     }
 
     /// The player's three support Aniimo and their lead, as the Party screen showed them (skill_uses.rs's order).
@@ -1034,10 +1043,19 @@ impl Meter {
             if f.defeated {
                 msg += " - defeated";
             }
-            if f.elapsed > 1.0 {
-                msg += &format!(" = {} DPS", thousands((f.damage as f64 / f.elapsed).round_ties_even() as i64));
+            let dps = (f.elapsed > 1.0).then(|| thousands((f.damage as f64 / f.elapsed).round_ties_even() as i64));
+            if let Some(d) = &dps {
+                msg += &format!(" = {d} DPS");
             }
-            self.status(out, msg);
+            let (boss, damage, secs, rate) = (crate::language::game_name(&f.title), thousands(f.damage), format!("{:.0}", f.elapsed), dps.clone().unwrap_or_default());
+            let args: [(&str, &dyn std::fmt::Display); 6] = [("why", &why), ("boss", &boss), ("level", &f.level), ("damage", &damage), ("secs", &secs), ("dps", &rate)];
+            let shown = match (f.defeated, dps.is_some()) {
+                (false, false) => alogs_i18n::tf("meter.status.over", &args),
+                (false, true) => alogs_i18n::tf("meter.status.over_dps", &args),
+                (true, false) => alogs_i18n::tf("meter.status.over_defeated", &args),
+                (true, true) => alogs_i18n::tf("meter.status.over_defeated_dps", &args),
+            };
+            self.status(out, msg, shown);
             f.ended = Some(now);
             if f.uses.looks > 0 {
                 f.skill_uses = f.uses.summary(self.icons.as_ref(), &self.own_aniimo());
@@ -1180,7 +1198,7 @@ impl Meter {
             }
         }
         if rest {
-            self.status(out, "The DPS meter is off".into());
+            self.status(out, "The DPS meter is off".into(), alogs_i18n::t("meter.status.off"));
             return;
         }
         self.game_events(out);
@@ -1234,7 +1252,7 @@ impl Meter {
         }
         self.hwnd = frames.window();
         let Some(hwnd) = self.hwnd else {
-            self.status(out, "waiting for the game window".into());
+            self.status(out, "waiting for the game window".into(), alogs_i18n::t("meter.status.no_window"));
             return;
         };
         // Where the frame sits on the screen, read with every frame as the Python did: our clicks and scrolls, the HP
@@ -1276,7 +1294,7 @@ impl Meter {
             _ => frames.grab(hwnd, if shot_look { None } else { partial }),
         };
         let Some(mut im) = grabbed else {
-            self.status(out, "can't see the game window".into());
+            self.status(out, "can't see the game window".into(), alogs_i18n::t("meter.status.cant_see"));
             return;
         };
         if partial.is_none() && !top_only && parts.is_none() {
@@ -1471,7 +1489,7 @@ impl Meter {
                 self.watch_end_note(out, &im);
                 self.leader_ended_note(&im, now);
                 self.check_battle_data(frames, out, &im, now);
-                self.status(out, "waiting for a boss bar".into());
+                self.status(out, "waiting for a boss bar".into(), alogs_i18n::t("meter.status.no_bar"));
                 return;
             }
         }
@@ -1505,7 +1523,7 @@ impl Meter {
         }
         if self.dud_check(&b, Some(fill), xnv, now) {
             self.bar = None;
-            self.status(out, "waiting for a boss bar".into());
+            self.status(out, "waiting for a boss bar".into(), alogs_i18n::t("meter.status.no_bar"));
             return;
         }
         let mut timer = None;

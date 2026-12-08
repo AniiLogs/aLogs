@@ -217,18 +217,21 @@ pub fn decline() {
 /// Removes our old HidHide install: Windows' admin prompt, then `--hidhide remove` elevated. Ok with what the page says.
 pub fn remove_now() -> Result<String, String> {
     if cleanup() == Cleanup::Theirs {
-        return Err("This HidHide was installed by its own setup: remove it from Windows' Installed apps.".into());
+        return Err(alogs_i18n::t("driver.theirs"));
     }
     crate::app_log("controller driver: removing it (Windows asks for admin approval)");
-    match run_elevated("--hidhide remove") {
+    let run = run_elevated("--hidhide remove");
+    match run.clone().and_then(elevated_outcome) {
         Ok(()) => {
             record("done");
             crate::app_log("controller driver: removed");
-            Ok("aLogs' controller driver is removed. Windows finishes at the next restart.".into())
+            Ok(alogs_i18n::t("driver.removed"))
         }
         Err(e) => {
             record("declined");
-            crate::app_log(&format!("controller driver: not removed ({e})"));
+            // app.log in English, the page in aLogs' language
+            let said = run.and_then(|r| elevated_outcome_in(r, "en")).err().unwrap_or_default();
+            crate::app_log(&format!("controller driver: not removed ({said})"));
             Err(e)
         }
     }
@@ -238,20 +241,27 @@ pub fn remove_now() -> Result<String, String> {
 
 /// Run this app elevated for one admin step; Windows shows its approval prompt (elevate.rs: asked from Rust, on a
 /// thread made for it, since ShellExecuteEx called from a background thread could hang without ever showing the
-/// prompt; PowerShell did the asking until 7 Dec 2026).
-fn run_elevated(args: &str) -> Result<(), String> {
+/// prompt; PowerShell did the asking until 7 Dec 2026). Its exit code or why it never ran (elevated_outcome).
+fn run_elevated(args: &str) -> Result<Result<u32, crate::elevate::Failure>, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    elevated_outcome(crate::elevate::run_as_admin(&exe, args))
+    Ok(crate::elevate::run_as_admin(&exe, args))
 }
 
-/// What the page says for the elevated step's outcome: its exit code, or why it never ran.
+/// What the page says for the elevated step's outcome: its exit code, or why it never ran (in aLogs' language).
 fn elevated_outcome(run: Result<u32, crate::elevate::Failure>) -> Result<(), String> {
+    elevated_outcome_in(run, alogs_i18n::language())
+}
+
+/// [`elevated_outcome`] in a language (English for app.log). The texts are system.json's driver.*; a test makes sure
+/// each is there.
+fn elevated_outcome_in(run: Result<u32, crate::elevate::Failure>, lang: &str) -> Result<(), String> {
     use crate::elevate::Failure;
+    let say = |id: &str, code: u32| alogs_i18n::fill(&alogs_i18n::lookup(lang, id).unwrap_or_else(|| id.to_string()), &[("code", &code)]);
     match run {
         Ok(0) => Ok(()),
-        Err(Failure::Declined) => Err("Windows' admin prompt was declined, so the driver wasn't removed. You can remove it later in General Settings.".into()),
-        Ok(code) => Err(format!("Removing the driver failed (code {code}). You can try again in General Settings.")),
-        Err(Failure::NotStarted(code)) => Err(format!("Removing the driver failed (Windows couldn't start it: error {code}). You can try again in General Settings.")),
+        Err(Failure::Declined) => Err(say("driver.failed.declined", 0)),
+        Ok(code) => Err(say("driver.failed.code", code)),
+        Err(Failure::NotStarted(code)) => Err(say("driver.failed.not_started", code)),
     }
 }
 
@@ -440,13 +450,21 @@ mod tests {
     #[test]
     fn elevated_step_outcomes() {
         use crate::elevate::Failure;
-        assert_eq!(super::elevated_outcome(Ok(0)), Ok(()));
-        let declined = super::elevated_outcome(Err(Failure::Declined)).unwrap_err();
+        let elevated_outcome = |run| super::elevated_outcome_in(run, "en");
+        assert_eq!(elevated_outcome(Ok(0)), Ok(()));
+        let declined = elevated_outcome(Err(Failure::Declined)).unwrap_err();
         assert!(declined.contains("declined") && declined.contains("General Settings"), "{declined}");
-        let failed = super::elevated_outcome(Ok(5)).unwrap_err();
+        let failed = elevated_outcome(Ok(5)).unwrap_err();
         assert!(failed.contains("failed (code 5)") && !failed.contains("declined"), "{failed}");
-        let not_started = super::elevated_outcome(Err(Failure::NotStarted(2))).unwrap_err();
+        let not_started = elevated_outcome(Err(Failure::NotStarted(2))).unwrap_err();
         assert!(not_started.contains("couldn't start it: error 2") && !not_started.contains("declined"), "{not_started}");
+        // every language has a text for each (never the id)
+        for (lang, _) in alogs_i18n::LANGUAGES {
+            for run in [Err(Failure::Declined), Ok(5), Err(Failure::NotStarted(2))] {
+                let said = super::elevated_outcome_in(run, lang).unwrap_err();
+                assert!(!said.starts_with("driver."), "{lang}: {said}");
+            }
+        }
     }
 
     /// Read-only: what this PC has.

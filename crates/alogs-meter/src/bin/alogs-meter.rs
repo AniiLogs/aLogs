@@ -389,22 +389,23 @@ fn plugin_status(m: &Meter, meter_on: bool) -> Value {
         }
         let health = m.health.status(pid);
         let on = m.manifest.switched_on(cfg, pid, meter_on);
+        // (why: shown on the app's pages as it is, so in aLogs' language; state is what the pages go by)
         let (state, why) = if health.get("failed").truthy() {
-            ("failed", "stopped after repeated errors: turn it off and on to try again")
+            ("failed", alogs_i18n::t("meter.plugin.why.failed"))
         } else if !on {
-            ("off", "")
+            ("off", String::new())
         } else if m.homeland_rest && pid != "leaderboards" {
-            ("resting", "in a homeland: no boss fights there")
+            ("resting", alogs_i18n::t("meter.plugin.why.resting"))
         } else if m.hwnd.is_none() {
-            ("waiting", "waiting for the game")
+            ("waiting", alogs_i18n::t("meter.plugin.why.waiting"))
         } else if pid == "leaderboards" && !cfg.get("leaderboard").get("token").py_str().starts_with("alb_") {
-            ("attention", "not signed in: sign in on its Account tab")
+            ("attention", alogs_i18n::t("meter.plugin.why.attention"))
         } else {
-            ("on", "")
+            ("on", String::new())
         };
         out.insert(
             Value::Str(pid.clone()),
-            dict([("on", Value::Bool(on)), ("state", Value::Str(state.into())), ("why", Value::Str(why.into())), ("last_error", health.get("last_error").clone())]),
+            dict([("on", Value::Bool(on)), ("state", Value::Str(state.into())), ("why", Value::Str(why)), ("last_error", health.get("last_error").clone())]),
         );
     }
     Value::Dict(out)
