@@ -122,7 +122,6 @@ version = "0.1.39"
 dependencies = [
  "regex",
  "serde_json",
- "windows-sys 0.61.2",
  "winreg 0.52.0",
 ]
 
