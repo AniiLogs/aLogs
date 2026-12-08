@@ -486,6 +486,12 @@ fn write_status(m: &Meter, sub: Option<&Submitter>, live: &Live, t: f64) {
 fn main() {
     alogs_capture::win::real_pixels();
     let argv: Vec<String> = std::env::args().collect();
+    // "Let aLogs reach the game": started elevated by the app, the broker runs the meter and Sanctum Helper (elevated.rs)
+    if argv.iter().any(|a| a == "--elevated-broker") {
+        let app_pid = arg(&argv, "--app-pid").and_then(|v| v.parse::<u32>().ok()).unwrap_or(0);
+        let Some(data) = arg(&argv, "--data").map(PathBuf::from).filter(|_| app_pid != 0) else { std::process::exit(2) };
+        std::process::exit(alogs_meter::elevated::run_broker(app_pid, &data, arg(&argv, "--localappdata").as_deref()));
+    }
     let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(PathBuf::from)).unwrap_or_default();
     let res = arg(&argv, "--res").map(PathBuf::from).unwrap_or_else(|| exe_dir.clone());
     let data = settings::data_dir(true, &exe_dir);

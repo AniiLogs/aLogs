@@ -1,4 +1,7 @@
 {
+  "elev.state.prompting": "Windows 관리자 권한 요청을 기다리는 중…",
+  "elev.state.declined": "Windows 관리자 권한 요청이 거부되었습니다. 다시 시도하려면 버튼을 한 번 더 누르세요.",
+  "elev.state.failed": "Windows가 실행하지 못했습니다(오류 {hex}).",
   "general.language.hint_signed_in": "로그인 중에는 아래 언어가 AniiLogs 계정의 언어입니다. 여기나 웹사이트에서 고르면 양쪽 모두 바뀝니다.",
   "general.language.hint_signed_out": "로그인하면 AniiLogs 웹사이트와 같은 언어를 사용합니다.",
   "ocr.optional.title": "이 PC에는 {language}용 Windows OCR이 없어서 aLogs가 자체 문자 인식으로 게임의 {language} 텍스트를 읽습니다.",

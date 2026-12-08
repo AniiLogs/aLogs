@@ -71,6 +71,15 @@
           <p data-ocr-state hidden></p>
           <p class="hint" data-ocr-manual></p>
         </div>
+        <!-- the game runs as administrator: Windows keeps aLogs' keys and clicks from it (elevated_session.rs) -->
+        <div class="notice ocr-warn" data-elev-warn hidden>
+          <p class="note-warn" data-i18n="elev.title">The game runs as administrator, so Windows keeps aLogs from reaching it.</p>
+          <p data-i18n="elev.what">Sanctum Helper's hold key (Left Ctrl) and controller button do nothing, and aLogs' automatic presses (View Battle Data, Next after an Egg Heist match, holding your inputs) can't press anything.</p>
+          <p data-i18n="elev.fix">The simplest fix: start the game normally. On Aniimo's or Steam's shortcut, open Properties › Compatibility, untick “Run this program as an administrator”, then start the game again.</p>
+          <div class="row"><button type="button" class="primary" data-elev-button data-i18n="elev.button">Let aLogs reach the game</button></div>
+          <p class="hint" data-i18n="elev.hint">Windows asks once for admin approval. Then only the meter and Sanctum Helper run as administrator, until the game closes; this window never does.</p>
+          <p data-elev-state hidden></p>
+        </div>
         <div class="cards">
           <article class="card"><h2 data-i18n="dash.cards.game.title">Game</h2><p data-s="game">—</p><small data-s="capture"></small></article>
           <article class="card"><h2 data-i18n="dash.cards.bar.title">Boss bar</h2><p data-s="bar">—</p><small data-s="status"></small></article>
@@ -302,6 +311,15 @@
       <!-- Sanctum Helper: tabs across the top, built by sanctum.js -->
       <section class="page page-wide" data-page-body="sanctum">
         <header class="page-head"><h1>Sanctum Helper</h1></header>
+        <!-- the game runs as administrator: Windows keeps aLogs' keys and clicks from it (elevated_session.rs) -->
+        <div class="notice ocr-warn" data-elev-warn hidden>
+          <p class="note-warn" data-i18n="elev.title">The game runs as administrator, so Windows keeps aLogs from reaching it.</p>
+          <p data-i18n="elev.what">Sanctum Helper's hold key (Left Ctrl) and controller button do nothing, and aLogs' automatic presses (View Battle Data, Next after an Egg Heist match, holding your inputs) can't press anything.</p>
+          <p data-i18n="elev.fix">The simplest fix: start the game normally. On Aniimo's or Steam's shortcut, open Properties › Compatibility, untick “Run this program as an administrator”, then start the game again.</p>
+          <div class="row"><button type="button" class="primary" data-elev-button data-i18n="elev.button">Let aLogs reach the game</button></div>
+          <p class="hint" data-i18n="elev.hint">Windows asks once for admin approval. Then only the meter and Sanctum Helper run as administrator, until the game closes; this window never does.</p>
+          <p data-elev-state hidden></p>
+        </div>
         <div data-sanctum></div>
         <div class="group">
           <h2 data-i18n="sanctum.page.egg.title">Egg Heist on the leaderboards</h2>

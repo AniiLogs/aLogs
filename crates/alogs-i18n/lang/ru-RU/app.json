@@ -1,4 +1,7 @@
 {
+  "elev.state.prompting": "Ожидание запроса администратора Windows…",
+  "elev.state.declined": "Запрос администратора Windows отклонен. Нажмите кнопку еще раз, чтобы повторить.",
+  "elev.state.failed": "Windows не удалось его запустить (ошибка {hex}).",
   "general.language.hint_signed_in": "Вы вошли в аккаунт, поэтому язык ниже — язык вашего аккаунта AniiLogs: выберите его здесь или на сайте, и он сменится в обоих местах.",
   "general.language.hint_signed_out": "Войдите, чтобы использовать тот же язык, что и на сайте AniiLogs.",
   "ocr.optional.title": "aLogs читает текст игры на языке «{language}» собственным распознаванием текста, так как на этом ПК нет OCR Windows для языка «{language}».",

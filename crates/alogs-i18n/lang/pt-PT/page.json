@@ -1,4 +1,9 @@
 {
+  "elev.title": "O jogo está a ser executado como administrador, por isso o Windows impede o aLogs de chegar até ele.",
+  "elev.what": "A tecla de manter do Sanctum Helper (Ctrl esquerdo) e o seu botão do comando não fazem nada, e os toques automáticos do aLogs (Exibir dados de batalha, Próximo após uma partida do Roubo dos Ovos, reter as suas entradas) não conseguem premir nada.",
+  "elev.fix": "A solução mais simples: inicie o jogo normalmente. No atalho do Aniimo ou do Steam, abra Propriedades › Compatibilidade, desmarque «Executar este programa como administrador» e volte a iniciar o jogo.",
+  "elev.button": "Deixar o aLogs chegar ao jogo",
+  "elev.hint": "O Windows pede uma vez a aprovação de administrador. Depois, só o medidor e o Sanctum Helper são executados como administrador, até o jogo fechar; esta janela nunca.",
   "about.paddleocr": "Lê os nomes dos jogadores, e os ecrãs do jogo quando o Windows não tem reconhecimento de texto para o idioma do jogo, com os modelos de texto do PaddleOCR (latino, coreano, cirílico e tailandês) dos PaddlePaddle Authors (Licença Apache 2.0).",
   "nav.dashboard": "Painel",
   "nav.dps": "Medidor de DPS",

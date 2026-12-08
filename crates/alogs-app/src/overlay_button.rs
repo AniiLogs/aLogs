@@ -1276,8 +1276,10 @@ unsafe fn run() {
             let game = HWND(crate::capture::find_game() as _);
             if !game.is_invalid() && game.0 as isize != logged_game {
                 logged_game = game.0 as isize;
-                crate::app_log(&format!("button: game window found; the game runs as administrator: {}", match game_elevated(game) {
-                    Some(true) => "yes (Windows then keeps its keys and clicks from aLogs; run aLogs as administrator too, or the game normally)",
+                let elevated = game_elevated(game);
+                crate::elevated_session::set_game_elevated(elevated);   // the notice and its button (elevated_session.rs)
+                crate::app_log(&format!("button: game window found; the game runs as administrator: {}", match elevated {
+                    Some(true) => "yes (Windows then keeps its keys and clicks from aLogs: the Dashboard offers to let the meter and Sanctum Helper reach it)",
                     Some(false) => "no",
                     None => "unknown",
                 }));

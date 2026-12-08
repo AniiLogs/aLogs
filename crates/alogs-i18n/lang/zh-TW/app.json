@@ -1,4 +1,7 @@
 {
+  "elev.state.prompting": "正在等待 Windows 的系統管理員提示…",
+  "elev.state.declined": "Windows 的系統管理員提示遭拒。再按一次按鈕即可重試。",
+  "elev.state.failed": "Windows 無法啟動它（錯誤 {hex}）。",
   "general.language.hint_signed_in": "已登入，下方的語言即你的 AniiLogs 帳號語言：在這裡或網站上選擇，兩邊都會一起變更。",
   "general.language.hint_signed_out": "登入後即可使用與 AniiLogs 網站相同的語言。",
   "ocr.optional.title": "這台電腦沒有適用於{language}的 Windows OCR，因此 aLogs 用自己的文字辨識讀取遊戲的{language}文字。",

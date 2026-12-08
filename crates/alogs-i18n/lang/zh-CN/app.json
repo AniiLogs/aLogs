@@ -1,4 +1,7 @@
 {
+  "elev.state.prompting": "正在等待 Windows 的管理员提示…",
+  "elev.state.declined": "Windows 的管理员提示被拒绝。再按一次按钮即可重试。",
+  "elev.state.failed": "Windows 无法启动它（错误 {hex}）。",
   "general.language.hint_signed_in": "已登录时，下方的语言即你 AniiLogs 账号的语言：在此处或网站上选择，两边会同时更改。",
   "general.language.hint_signed_out": "登录后可与 AniiLogs 网站使用相同的语言。",
   "ocr.optional.title": "此电脑没有适用于{language}的 Windows OCR，因此 aLogs 用自带的文字识别读取游戏的{language}文字。",

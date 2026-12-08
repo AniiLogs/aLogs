@@ -1,4 +1,7 @@
 {
+  "elev.state.prompting": "Đang chờ hộp thoại quyền quản trị của Windows…",
+  "elev.state.declined": "Hộp thoại quyền quản trị của Windows đã bị từ chối. Nhấn nút lần nữa để thử lại.",
+  "elev.state.failed": "Windows không thể khởi động nó (lỗi {hex}).",
   "general.language.hint_signed_in": "Khi đã đăng nhập, ngôn ngữ bên dưới là của tài khoản AniiLogs: chọn ở đây hoặc trên trang web thì cả hai cùng đổi.",
   "general.language.hint_signed_out": "Đăng nhập để dùng cùng ngôn ngữ với trang web AniiLogs.",
   "ocr.optional.title": "aLogs đọc chữ {language} của trò chơi bằng bộ đọc chữ riêng, vì PC này không có OCR của Windows cho {language}.",

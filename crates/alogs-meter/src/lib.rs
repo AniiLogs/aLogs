@@ -5,6 +5,7 @@ pub mod clips;
 pub mod diag;
 pub mod egg;
 pub mod eggheist;
+pub mod elevated;
 pub mod env;
 pub mod fight_end;
 pub mod fight_shots;

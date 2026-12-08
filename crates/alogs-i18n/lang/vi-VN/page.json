@@ -1,4 +1,9 @@
 {
+  "elev.title": "Trò chơi đang chạy với quyền quản trị, nên Windows không cho aLogs tác động đến nó.",
+  "elev.what": "Phím giữ của Sanctum Helper (Ctrl trái) và nút tay cầm của nó không hoạt động, và các thao tác bấm tự động của aLogs (Xem Dữ Liệu Chiến Đấu, Tiếp Theo sau trận Trộm Trứng, giữ thao tác của bạn) không bấm được gì.",
+  "elev.fix": "Cách đơn giản nhất: khởi động trò chơi bình thường. Trên lối tắt của Aniimo hoặc Steam, mở Thuộc tính › Tương thích, bỏ chọn “Chạy chương trình này với tư cách quản trị viên”, rồi khởi động lại trò chơi.",
+  "elev.button": "Cho aLogs tác động đến trò chơi",
+  "elev.hint": "Windows hỏi quyền quản trị một lần. Sau đó chỉ bộ đo và Sanctum Helper chạy với quyền quản trị cho đến khi trò chơi đóng; cửa sổ này thì không bao giờ.",
   "about.paddleocr": "Đọc tên người chơi, và màn hình trò chơi khi Windows không có nhận dạng chữ cho ngôn ngữ của trò chơi, bằng các mô hình văn bản của PaddleOCR (Latin, tiếng Hàn, Kirin và tiếng Thái) của PaddlePaddle Authors (Giấy phép Apache 2.0).",
   "nav.dashboard": "Bảng điều khiển",
   "nav.dps": "Bộ đo DPS",

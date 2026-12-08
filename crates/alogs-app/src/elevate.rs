@@ -36,11 +36,18 @@ pub enum Failure {
 /// Runs `file` with `params` as administrator: Windows shows its admin prompt, the program runs with no window, and
 /// this waits for it. Ok with the program's exit code.
 pub fn run_as_admin(file: &Path, params: &str) -> Result<u32, Failure> {
-    run("runas", file, params)
+    run("runas", file, params, true)
 }
 
-/// `file` started with a shell verb ("runas"; the tests use "open", which asks nothing), waited for.
-fn run(verb: &str, file: &Path, params: &str) -> Result<u32, Failure> {
+/// Starts `file` with `params` as administrator and doesn't wait: Windows shows its admin prompt, and Ok has the started
+/// program's process id (the elevated session's broker, elevated_session.rs).
+pub fn start_as_admin(file: &Path, params: &str) -> Result<u32, Failure> {
+    run("runas", file, params, false)
+}
+
+/// `file` started with a shell verb ("runas"; the tests use "open", which asks nothing), waited for (`wait`: its exit
+/// code) or not (its process id).
+fn run(verb: &str, file: &Path, params: &str, wait: bool) -> Result<u32, Failure> {
     let wide = |s: &str| -> Vec<u16> { s.encode_utf16().chain(Some(0)).collect() };
     let (verb, file, params) = (wide(verb), wide(&file.to_string_lossy()), wide(params));
     // a thread of its own, whatever thread asks (see the top of this file)
@@ -63,6 +70,10 @@ fn run(verb: &str, file: &Path, params: &str) -> Result<u32, Failure> {
             }
         } else if info.hProcess.is_null() {
             Err(Failure::NotStarted(ERROR_INVALID_HANDLE)) // started, but nothing to wait on (not so for a program)
+        } else if !wait {
+            let pid = windows_sys::Win32::System::Threading::GetProcessId(info.hProcess);
+            CloseHandle(info.hProcess);
+            if pid == 0 { Err(Failure::NotStarted(GetLastError())) } else { Ok(pid) }
         } else {
             let mut code = 0u32;
             let waited = WaitForSingleObject(info.hProcess, INFINITE) == WAIT_OBJECT_0 && GetExitCodeProcess(info.hProcess, &mut code) != 0;
@@ -113,7 +124,7 @@ mod tests {
     /// `run` on a background thread (as the app's commands call it), failing instead of hanging if it never answers.
     fn from_a_background_thread(verb: &'static str, file: std::path::PathBuf, params: &'static str) -> Result<u32, Failure> {
         let (tx, rx) = mpsc::channel();
-        std::thread::spawn(move || tx.send(run(verb, &file, params)));
+        std::thread::spawn(move || tx.send(run(verb, &file, params, true)));
         rx.recv_timeout(Duration::from_secs(60)).expect("no answer in 60 s: the call hung")
     }
 

@@ -21,6 +21,7 @@ mod auth;
 mod capture;
 mod dev;
 mod elevate;
+mod elevated_session;
 mod game_gate;
 mod gamepad;
 mod gpu_capture;
@@ -217,6 +218,9 @@ fn meter_command(app: &AppHandle) -> Option<Command> {
 }
 
 fn meter_running(meter: &State<Meter>) -> bool {
+    if elevated_session::meter_running() {
+        return true; // the elevated session's (the game runs as administrator)
+    }
     let mut guard = meter.child.lock().unwrap();
     match guard.as_mut() {
         Some(child) => match child.try_wait() {
@@ -231,6 +235,17 @@ fn meter_running(meter: &State<Meter>) -> bool {
 }
 
 fn stop_meter_inner(meter: &State<Meter>) {
+    // the elevated session's meter: told to stop (the stop event reaches it), the broker ends it if it hangs
+    if elevated_session::meter_wanted() {
+        signal_meter_stop(true);
+        elevated_session::want_meter(None);
+        for _ in 0..30 {
+            if !elevated_session::meter_running() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+    }
     if let Some(mut child) = meter.child.lock().unwrap().take() {
         // asked to stop, it saves and exits within a fraction of a second; forced only if it hangs
         signal_meter_stop(true);
@@ -299,6 +314,44 @@ fn ensure_meter(app: &AppHandle) -> Result<(), String> {
     // DPS Meter > Meter > "Run the DPS meter": off means no meter at all (no overlay, records or submissions); and
     // with no game none either (1 Dec)
     let enabled = read_settings().pointer("/meter/enabled").and_then(Value::as_bool).unwrap_or(true);
+    // the game runs as administrator and the player let aLogs reach it: the session's broker runs the meter, elevated
+    // (elevated_session.rs); a normal one from before the session stops
+    if elevated_session::active() {
+        if let Some(child) = guard.take() {
+            app_log("meter: the normal meter stops (the elevated session's starts)");
+            stop_meter_later(&meter, child);
+        }
+        match meter_wanted(enabled, game_gate::phase()) {
+            Ok(()) if !meter.stopping.load(Ordering::SeqCst) => {
+                if !elevated_session::meter_wanted() {
+                    signal_meter_stop(false);
+                    let res = meter_command(app).and_then(|c| {
+                        let args: Vec<_> = c.get_args().map(|a| a.to_os_string()).collect();
+                        args.iter().position(|a| a == "--res").and_then(|i| args.get(i + 1)).map(PathBuf::from)
+                    });
+                    let mut env = vec![
+                        ("ALOGS_DATA".to_string(), data_dir().to_string_lossy().into_owned()),
+                        ("ALOGS_STOP_EVENT".to_string(), stop_event_name()),
+                        ("ALOGS_PARENT".to_string(), std::process::id().to_string()),
+                        ("ALOGS_VERSION".to_string(), format!("aLogs-{}+rc.{}", app.package_info().version, update::build_rc())),
+                    ];
+                    if update::build_beta() > 0 {
+                        env.push(("ALOGS_DEV_ON".to_string(), dev::on_file().to_string_lossy().into_owned()));
+                    }
+                    elevated_session::want_meter(Some((env, res)));
+                }
+            }
+            Ok(()) => {} // the normal one is still finishing: the next look asks for it
+            Err(why) => {
+                if elevated_session::meter_wanted() {
+                    app_log(&format!("meter: stopping ({why})"));
+                    signal_meter_stop(true);
+                    elevated_session::want_meter(None);
+                }
+            }
+        }
+        return Ok(());
+    }
     if let Err(why) = meter_wanted(enabled, game_gate::phase()) {
         if let Some(mut child) = guard.take() {
             if let Ok(None) = child.try_wait() {
@@ -357,6 +410,11 @@ fn look_for_game(app: &AppHandle) {
     let found = !capture::find_game().is_null();
     let phase = game_gate::look(found);
     apply_plan(&plan(phase));
+    if !found {
+        elevated_session::set_game_elevated(None);
+    }
+    // the elevated session (the game runs as administrator): ended when the game has gone or runs normally again
+    elevated_session::tick(phase.helpers());
     let _ = ensure_meter(app);
     sanctum::ensure(app, &read_settings());
     overlay_button::refresh();
@@ -1186,6 +1244,7 @@ fn main() {
             languages::i18n_catalogue,
             network::network_state,
             plugins::plugins,
+            elevated_session::elevation_state, elevated_session::elevate_helpers,
             dev::dev_state, dev::dev_set, dev::dev_persistent, dev::dev_feedback_set, dev::dev_feedback_sent,
             sanctum::sanctum_state, sanctum::sanctum_save, sanctum::sanctum_command,
             sanctum::sanctum_layout_image, sanctum::sanctum_icon,

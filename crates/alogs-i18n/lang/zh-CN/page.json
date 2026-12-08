@@ -1,4 +1,9 @@
 {
+  "elev.title": "游戏正以管理员身份运行，因此 Windows 阻止 aLogs 操作游戏。",
+  "elev.what": "Sanctum Helper 的按住键（左 Ctrl）和手柄按键不起作用，aLogs 的自动按键（查看战斗数据、抢蛋对局结束后的“下一步”、暂停你的输入）也无法按下任何东西。",
+  "elev.fix": "最简单的解决方法：正常启动游戏。在 Aniimo 或 Steam 的快捷方式上打开 属性 › 兼容性，取消勾选“以管理员身份运行此程序”，然后重新启动游戏。",
+  "elev.button": "让 aLogs 能操作游戏",
+  "elev.hint": "Windows 会请求一次管理员批准。之后只有统计和 Sanctum Helper 以管理员身份运行，直到游戏关闭；此窗口始终不会。",
   "about.paddleocr": "使用 PaddlePaddle Authors 的 PaddleOCR 文字模型（拉丁文、韩文、西里尔文和泰文）读取玩家名称，并在 Windows 没有游戏语言的文字识别时读取游戏画面（Apache License 2.0）。",
   "nav.dashboard": "仪表盘",
   "nav.dps": "DPS 统计",

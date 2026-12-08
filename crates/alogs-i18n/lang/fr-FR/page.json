@@ -1,4 +1,9 @@
 {
+  "elev.title": "Le jeu s’exécute en tant qu’administrateur, Windows empêche donc aLogs de l’atteindre.",
+  "elev.what": "La touche de maintien de Sanctum Helper (Ctrl gauche) et son bouton de manette ne font rien, et les appuis automatiques d’aLogs (Voir les données de combat, Suivant après une partie de Chasse aux œufs, le blocage de vos commandes) ne peuvent rien appuyer.",
+  "elev.fix": "La solution la plus simple : lancez le jeu normalement. Dans le raccourci d’Aniimo ou de Steam, ouvrez Propriétés › Compatibilité, décochez « Exécuter ce programme en tant qu’administrateur », puis relancez le jeu.",
+  "elev.button": "Laisser aLogs atteindre le jeu",
+  "elev.hint": "Windows demande une seule fois l’autorisation d’administrateur. Ensuite, seuls le compteur et Sanctum Helper s’exécutent en tant qu’administrateur, jusqu’à la fermeture du jeu ; cette fenêtre, jamais.",
   "about.paddleocr": "Lit les noms des joueurs, et les écrans du jeu quand Windows n’a pas de reconnaissance de texte pour la langue du jeu, avec les modèles de texte de PaddleOCR (latin, coréen, cyrillique et thaï) par les auteurs de PaddlePaddle (licence Apache 2.0).",
   "nav.dashboard": "Tableau de bord",
   "nav.dps": "Compteur de DPS",

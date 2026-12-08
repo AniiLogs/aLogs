@@ -1,4 +1,7 @@
 {
+  "elev.state.prompting": "Windowsの管理者確認を待っています…",
+  "elev.state.declined": "Windowsの管理者確認が拒否されました。もう一度ボタンを押して再試行してください。",
+  "elev.state.failed": "Windowsが起動できませんでした（エラー{hex}）。",
   "general.language.hint_signed_in": "ログイン中は、下の言語はAniiLogsアカウントの言語です。ここかウェブサイトで選ぶと両方が変わります。",
   "general.language.hint_signed_out": "ログインすると、AniiLogsウェブサイトと同じ言語を使えます。",
   "ocr.optional.title": "このPCには{language}用のWindows OCRがないため、aLogsは独自の文字認識でゲームの{language}の文字を読み取っています。",

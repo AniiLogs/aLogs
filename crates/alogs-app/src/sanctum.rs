@@ -123,6 +123,24 @@ pub fn ensure(app: &AppHandle, settings: &Value) {
     let state = app.state::<Sanctum>();
     let phase = crate::game_gate::phase();
     let mut guard = state.child.lock().unwrap();
+    // the game runs as administrator and the player let aLogs reach it: the elevated session's broker runs Sanctum
+    // Helper (elevated_session.rs), started and stopped as here; a normal one from before the session stops
+    if crate::elevated_session::active() {
+        if let Some(mut child) = guard.take() {
+            stop_child(&mut child);
+            crate::app_log("Sanctum Helper: the normal one stopped (the elevated session's starts)");
+        }
+        let wanted = crate::elevated_session::sanctum_wanted();
+        let want = enabled(settings) && (phase == crate::game_gate::Phase::Playing || (wanted && phase.helpers()));
+        if want && !wanted {
+            let assets = exe(app).and_then(|(_, a)| a);
+            crate::elevated_session::want_sanctum(Some((assets, crate::update::build_beta() > 0)));
+        } else if !want && wanted {
+            quit_hosted();   // it saves and quits; the broker ends it if it doesn't
+            crate::elevated_session::want_sanctum(None);
+        }
+        return;
+    }
     if let Some(child) = guard.as_mut() {
         match child.try_wait() {
             Ok(None) => {
@@ -186,6 +204,11 @@ pub fn ensure(app: &AppHandle, settings: &Value) {
 /// as it starts (Engine.cs `OcrService ocr = new(...)`; again only when the game language changes), so until then it
 /// kept reading with no OCR language, or the user's own. Not running (off, or no .NET): nothing to do.
 pub fn restart(app: &AppHandle, settings: &Value) {
+    if crate::elevated_session::sanctum_running() {
+        quit_hosted();   // the elevated session's: it quits, and the broker starts it again (it's still wanted)
+        crate::app_log("Sanctum Helper: asked to quit (restarting it, for the OCR language; the broker starts it again)");
+        return;
+    }
     {
         let state = app.state::<Sanctum>();
         let mut guard = state.child.lock().unwrap();
@@ -200,10 +223,27 @@ pub fn restart(app: &AppHandle, settings: &Value) {
     ensure(app, settings);
 }
 
+/// Asks the running Sanctum Helper to save and quit (its command files: an elevated one reads them too).
+pub fn quit_hosted() {
+    let _ = write_command(Map::from_iter([("command".to_string(), json!("quit"))]));
+}
+
+/// Stops a normal (not elevated) Sanctum Helper now: the elevated session starts (elevated_session.rs).
+pub fn stop_normal(app: &AppHandle) {
+    let state = app.state::<Sanctum>();
+    let mut guard = state.child.lock().unwrap();
+    if let Some(mut child) = guard.take() {
+        if matches!(child.try_wait(), Ok(None)) {
+            stop_child(&mut child);
+            crate::app_log("Sanctum Helper: stopped (the elevated session starts it again)");
+        }
+    }
+}
+
 fn stop_child(child: &mut Child) {
     let pid = child.id().to_string();
     // asked to close (it saves first); a windowless hosted process ignores a plain taskkill, so that was always forced
-    let _ = write_command(Map::from_iter([("command".to_string(), json!("quit"))]));
+    quit_hosted();
     for _ in 0..30 {
         if let Ok(Some(_)) = child.try_wait() {
             return;
@@ -217,7 +257,8 @@ fn stop_child(child: &mut Child) {
 /// Everything the Sanctum Helper page shows: its settings, the choices (info) and what it sees (status).
 #[tauri::command]
 pub fn sanctum_state(app: AppHandle, state: State<Sanctum>) -> Value {
-    let running = state.child.lock().unwrap().as_mut().map_or(false, |c| matches!(c.try_wait(), Ok(None)));
+    let running = state.child.lock().unwrap().as_mut().map_or(false, |c| matches!(c.try_wait(), Ok(None)))
+        || crate::elevated_session::sanctum_running();
     let game = game_open();
     let mut status = read_json(&hosted_dir().join("status.json"));
     // A status file left by an earlier run doesn't count.
@@ -301,7 +342,8 @@ pub fn sanctum_command(state: State<Sanctum>, command: String, args: Option<Valu
     if !ALLOWED.contains(&command.as_str()) {
         return Err("Unknown command.".into());
     }
-    let running = state.child.lock().unwrap().as_mut().map_or(false, |c| matches!(c.try_wait(), Ok(None)));
+    let running = state.child.lock().unwrap().as_mut().map_or(false, |c| matches!(c.try_wait(), Ok(None)))
+        || crate::elevated_session::sanctum_running();
     if !running {
         if command == "open-logs" {
             let _ = fs::create_dir_all(sh_dir());

@@ -1834,6 +1834,43 @@ window.alogsI18n.ready.then(() => {
     void refresh();
   }
   for (const button of $$("[data-ocr-install]")) button.addEventListener("click", installOcr);
+  // The game runs as administrator: Windows (UIPI) keeps aLogs' keys and clicks from it, so Sanctum Helper's hold key
+  // and controller button and aLogs' automatic presses do nothing. The Dashboard and the Sanctum Helper page say so
+  // (elevation_state, elevated_session.rs), with the fix (start the game normally) and "Let aLogs reach the game"
+  // (elevate_helpers: one admin prompt, then only the meter and Sanctum Helper run elevated, until the game closes).
+  let elevation = null;
+  let elevationAsking = false;
+  function renderElevation() {
+    const e = elevation || {};
+    const shown = Boolean(e.show) || elevationAsking;
+    for (const box of $$("[data-elev-warn]")) box.hidden = !shown;
+    if (!shown) return;
+    const prompting = elevationAsking || e.session === "prompting";
+    const line = prompting ? t("elev.state.prompting")
+      : e.session === "declined" ? t("elev.state.declined")
+      : e.session === "failed" ? t("elev.state.failed", { hex: e.error || "" })
+      : "";
+    for (const node of $$("[data-elev-state]")) {
+      node.hidden = !line; node.textContent = line;
+      node.className = e.session === "declined" || e.session === "failed" ? "note-warn" : "";
+    }
+    for (const button of $$("[data-elev-button]")) button.disabled = prompting;
+  }
+  async function refreshElevation() {
+    try { elevation = await invoke("elevation_state"); } catch { elevation = null; }
+    renderElevation();
+  }
+  async function elevateHelpers() {
+    if (elevationAsking) return;
+    elevationAsking = true;
+    renderElevation();
+    try { elevation = await invoke("elevate_helpers"); } catch { elevation = { ...(elevation || {}), session: "failed", error: "" }; }
+    elevationAsking = false;
+    renderElevation();
+  }
+  for (const button of $$("[data-elev-button]")) button.addEventListener("click", elevateHelpers);
+  setInterval(() => { if (!document.hidden) void refreshElevation(); }, 2000);
+  void refreshElevation();
   // Link character: the meter reads your Profile screen (three reads that agree) and you confirm what it read.
   let linkShown = false;      // a request from this window, so a finished one shows "Linked" once and then clears
   function renderLink(link) {

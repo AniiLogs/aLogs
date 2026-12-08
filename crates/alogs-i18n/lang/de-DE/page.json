@@ -1,4 +1,9 @@
 {
+  "elev.title": "Das Spiel läuft als Administrator, daher lässt Windows aLogs nicht an das Spiel heran.",
+  "elev.what": "Die Haltetaste von Sanctum Helper (linke Strg-Taste) und seine Controllertaste tun nichts, und die automatischen Eingaben von aLogs (Kampfdaten anzeigen, Weiter nach einem Eierraub-Match, das Zurückhalten deiner Eingaben) können nichts drücken.",
+  "elev.fix": "Die einfachste Lösung: Starte das Spiel normal. Öffne in der Verknüpfung von Aniimo oder Steam Eigenschaften › Kompatibilität, entferne den Haken bei „Programm als Administrator ausführen“ und starte das Spiel neu.",
+  "elev.button": "aLogs an das Spiel heranlassen",
+  "elev.hint": "Windows fragt einmal nach der Administratorfreigabe. Danach laufen nur das Meter und Sanctum Helper als Administrator, bis das Spiel geschlossen wird; dieses Fenster nie.",
   "about.paddleocr": "Liest Spielernamen, und die Bildschirme des Spiels, wenn Windows keine Texterkennung für die Sprache des Spiels hat, mit den Textmodellen von PaddleOCR (Lateinisch, Koreanisch, Kyrillisch und Thai) von den PaddlePaddle Authors (Apache License 2.0).",
   "nav.dashboard": "Übersicht",
   "nav.dps": "DPS-Meter",

@@ -1,4 +1,7 @@
 {
+  "elev.state.prompting": "Warte auf die Administratoranfrage von Windows…",
+  "elev.state.declined": "Die Administratoranfrage von Windows wurde abgelehnt. Drücke den Knopf erneut, um es noch einmal zu versuchen.",
+  "elev.state.failed": "Windows konnte es nicht starten (Fehler {hex}).",
   "general.language.hint_signed_in": "Du bist angemeldet, daher ist die Sprache unten die deines AniiLogs-Kontos: Wähle sie hier oder auf der Website, und beide ändern sich.",
   "general.language.hint_signed_out": "Melde dich an, um dieselbe Sprache wie auf der AniiLogs-Website zu nutzen.",
   "ocr.optional.title": "aLogs liest den Text des Spiels auf {language} mit seiner eigenen Texterkennung, da dieser PC keine Windows-OCR für {language} hat.",

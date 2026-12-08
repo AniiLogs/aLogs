@@ -1,4 +1,7 @@
 {
+  "elev.state.prompting": "Menunggu permintaan admin Windows…",
+  "elev.state.declined": "Permintaan admin Windows ditolak. Tekan tombolnya lagi untuk mencoba lagi.",
+  "elev.state.failed": "Windows tidak bisa menjalankannya (galat {hex}).",
   "general.language.hint_signed_in": "Saat masuk, bahasa di bawah adalah milik akun AniiLogs-mu: pilih di sini atau di situs web dan keduanya berubah.",
   "general.language.hint_signed_out": "Masuk untuk memakai bahasa yang sama dengan situs web AniiLogs.",
   "ocr.optional.title": "aLogs membaca teks game dalam {language} dengan pembaca teksnya sendiri, karena PC ini tidak punya OCR Windows untuk {language}.",

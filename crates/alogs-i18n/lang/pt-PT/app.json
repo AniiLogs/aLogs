@@ -1,4 +1,7 @@
 {
+  "elev.state.prompting": "A aguardar o pedido de administrador do Windows…",
+  "elev.state.declined": "O pedido de administrador do Windows foi recusado. Prima o botão novamente para tentar outra vez.",
+  "elev.state.failed": "O Windows não conseguiu iniciá-lo (erro {hex}).",
   "general.language.hint_signed_in": "Com sessão iniciada, o idioma abaixo é o da sua conta AniiLogs: escolha-o aqui ou no site e ambos mudam.",
   "general.language.hint_signed_out": "Inicie sessão para usar o mesmo idioma do site AniiLogs.",
   "ocr.optional.title": "O aLogs lê o texto do jogo em {language} com o seu próprio leitor de texto, pois este PC não tem o OCR do Windows para {language}.",
