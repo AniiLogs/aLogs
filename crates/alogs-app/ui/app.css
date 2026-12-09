@@ -370,6 +370,33 @@ button.capturing { border-color: var(--gold); color: var(--gold-text); }
 .bug-card .beta-need { margin: 0; }
 .beta-sent-list { margin: 0; padding-left: 18px; }
 .beta-sent-list li { margin: 3px 0; }
+/* Beta Menu > Formulas: one card per check of the formula guide */
+.formula-filter { display: flex; gap: 8px; margin: 4px 0 8px; }
+.formula-filter select, .formula-filter input { padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--text); }
+.formula-filter input { flex: 1; min-width: 0; }
+.formula-card.is-settled { opacity: 0.75; border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+.formula-top { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+.formula-skills { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.formula-skill { display: flex; gap: 8px; align-items: center; }
+.formula-skill strong { display: block; font-weight: 650; }
+.formula-skill small { display: block; color: var(--muted); font-size: 12.5px; }
+.formula-icon { width: 36px; height: 36px; border-radius: 8px; background: var(--panel-2); object-fit: contain; }
+.formula-effect-icon .formula-icon { width: 30px; height: 30px; }
+.formula-how { margin: 0; padding: 8px 12px; border-left: 3px solid var(--accent); border-radius: 6px; background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.formula-mine { display: grid; grid-template-columns: 180px minmax(0, 1fr) 64px; gap: 8px; align-items: center; }
+.formula-mine .beta-result { width: auto; }
+.formula-mine .beta-note { margin-left: 0; }
+.formula-saved { margin: 0; font-size: 12px; }
+.formula-answers { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.formula-answers li { display: grid; grid-template-columns: 120px auto minmax(0, 1fr) auto; gap: 8px; align-items: baseline; font-size: 13px; }
+.formula-answers strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.formula-answer { padding: 0 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); font-weight: 600; }
+.formula-answer.is-empty { background: var(--panel-2); color: var(--muted); font-weight: 500; }
+.formula-answer-note { color: var(--text); }
+.formula-answers small { color: var(--muted); }
+.formula-status { margin: 0; color: var(--accent-text); font-weight: 600; }
+.formula-card .beta-owner-row { display: flex; gap: 8px; }
+.formula-card .beta-owner-row .beta-note { flex: 1; margin-left: 0; }
 /* the smallest window: the dropdown and More go under the title */
 @container (max-width: 520px) {
   .beta-card-head { grid-template-columns: auto auto minmax(0, 1fr); }
