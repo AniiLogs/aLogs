@@ -532,7 +532,7 @@ pub fn master_toggle() {
     if plugin_on(&settings, "/notifications/button", true) {
         // which ones it switched: off, the ones that were on; on, the ones turned back on
         let which = if any { &to } else { &now };
-        let names: Vec<String> = ours.iter().zip(which).filter(|(_, &w)| w).map(|(p, _)| p.name.clone()).collect();
+        let names: Vec<String> = ours.iter().zip(which).filter(|(_, &w)| w).map(|(p, _)| crate::plugins::shown_name(p)).collect();
         button_notice(any, &names);
     }
 }
@@ -543,12 +543,19 @@ pub fn master_toggle() {
 const DOTNET_UNIX_TICKS: u128 = 621_355_968_000_000_000; // 1970-01-01 in .NET ticks
 
 fn button_notice(on: bool, names: &[String]) {
+    // (in aLogs' language: the meter shows a notice's text as it comes)
     let list = match names.len() {
         0 => String::new(),
         1 => names[0].to_string(),
-        n => format!("{} and {}", names[..n - 1].join(", "), names[n - 1]),
+        n => alogs_i18n::tf("button.notice.list", &[("first", &names[..n - 1].join(", ")), ("last", &names[n - 1])]),
     };
-    let detail = if list.is_empty() { String::new() } else if on { format!("Back on: {list}") } else { format!("Turned off: {list}") };
+    let detail = if list.is_empty() {
+        String::new()
+    } else if on {
+        alogs_i18n::tf("button.notice.back_on", &[("list", &list)])
+    } else {
+        alogs_i18n::tf("button.notice.turned_off", &[("list", &list)])
+    };
     // the game window's client area, so the notice sits on the game even where the resting meter doesn't know it
     let game = HWND(crate::capture::find_game() as _);
     let mut rect = RECT::default();
@@ -557,7 +564,7 @@ fn button_notice(on: bool, names: &[String]) {
         && unsafe { ClientToScreen(game, &mut corner) }.as_bool())
         .then(|| json!([corner.x, corner.y, rect.right, rect.bottom]));
     let notice = json!({
-        "head": if on { "aLogs on" } else { "aLogs off" }, "detail": detail,
+        "head": if on { alogs_i18n::t("button.notice.on") } else { alogs_i18n::t("button.notice.off") }, "detail": detail,
         "accent": if on { "#5cd18b" } else { "#8a94a6" }, "screen": screen, "from": "button",
     });
     let dir = crate::data_dir().join("notices");
@@ -1078,14 +1085,15 @@ pub fn choose_icon() {
 
 unsafe fn pick_image(owner: HWND) -> Option<PathBuf> {
     let mut file = [0u16; 1024];
-    let filter: Vec<u16> = "Pictures (png, jpg, gif, bmp, ico, webp)\0*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.ico;*.webp\0\0".encode_utf16().collect();
+    let filter: Vec<u16> = format!("{}\0*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.ico;*.webp\0\0", alogs_i18n::t("button.pick.filter")).encode_utf16().collect();
+    let title: Vec<u16> = alogs_i18n::t("button.pick.title").encode_utf16().chain([0]).collect();
     let mut ofn = OPENFILENAMEW {
         lStructSize: std::mem::size_of::<OPENFILENAMEW>() as u32,
         hwndOwner: owner,
         lpstrFilter: PCWSTR(filter.as_ptr()),
         lpstrFile: PWSTR(file.as_mut_ptr()),
         nMaxFile: file.len() as u32,
-        lpstrTitle: w!("Choose a picture for the aLogs button"),
+        lpstrTitle: PCWSTR(title.as_ptr()),
         Flags: OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR,
         ..Default::default()
     };
@@ -1268,8 +1276,10 @@ unsafe fn run() {
             let game = HWND(crate::capture::find_game() as _);
             if !game.is_invalid() && game.0 as isize != logged_game {
                 logged_game = game.0 as isize;
-                crate::app_log(&format!("button: game window found; the game runs as administrator: {}", match game_elevated(game) {
-                    Some(true) => "yes (Windows then keeps its keys and clicks from aLogs; run aLogs as administrator too, or the game normally)",
+                let elevated = game_elevated(game);
+                crate::elevated_session::set_game_elevated(elevated);   // the notice and its button (elevated_session.rs)
+                crate::app_log(&format!("button: game window found; the game runs as administrator: {}", match elevated {
+                    Some(true) => "yes (Windows then keeps its keys and clicks from aLogs: the Dashboard offers to let the meter and Sanctum Helper reach it)",
                     Some(false) => "no",
                     None => "unknown",
                 }));

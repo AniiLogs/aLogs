@@ -59,6 +59,7 @@ them like the logs: private, never copied into code, commits, issues or PRs.
 | `status.json` | The meter's state when it was sent: game window, capture, current fight, character |
 | `settings.json` | The meter's settings (sign-in removed) |
 | `sanctum/` | Sanctum Helper's `log.txt`, settings and state |
+| `game/player-log-areas.txt` | Since 0.1.40 B2: the game's own log (`Player-prev.log`, then `Player.log`), its area and scene lines only: area loads and ends (`createVoxelScene`, `clearSpace`), server connects (host names only; web addresses lose their path and query), `Level_`, `scene=`, `Config=`, `XGIProbe`, `[ABDIAG]`, `fb_`, `GrabEggs` lines and the "Couldn't create a Convex Mesh" lines written after a load. No call stacks. The newest 2 MB of them, scrubbed like every file (the light-probe loader's scene id is split by a `.` so the token mask leaves it). Code: `crates/alogs-app/src/game_log_extract.rs` |
 | `dev-feedback.json` | Only in a Beta Menu › Dev "Send feedback" report: the testers' verdicts on the Dev switches |
 
 A report holds at most about 7.5 MB: files go in most useful first, and one that would take it past that is left

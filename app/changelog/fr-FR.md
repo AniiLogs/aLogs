@@ -1,0 +1,38 @@
+# aLogs — notes de version (Français)
+
+## 0.1.40
+
+### Nouveautés
+- **aLogs dans votre langue :** l’application, tout ce qu’elle affiche par-dessus le jeu, les cartes et notifications de Sanctum Helper, la zone de notification, les fenêtres de mise à jour, l’installateur et ces notes de version, dans les 13 langues du jeu. **Utiliser la langue du jeu** (Paramètres généraux › Général, activé par défaut) suit la langue choisie dans Aniimo, et change avec elle quand vous la changez dans le jeu. Désactivez-le pour choisir vous-même une langue ; une fois connecté, c’est la langue de votre compte AniiLogs, la même que celle du site, donc la changer à un endroit la change aux deux. Les noms propres au jeu reprennent les termes du jeu dans cette langue.
+- **Les écrans du jeu sont lus dans toutes les langues :** avec Aniimo dans l’une de ses 13 langues, aLogs lit désormais ses écrans (barre du boss, écrans de résultats, Données de combat, Simulateur de holo-combat, Chasse aux œufs, votre Profil) dans cette langue, avec les propres mots du jeu : vos parties sont enregistrées et envoyées quelle que soit la langue dans laquelle vous jouez. Rien à installer : quand Windows n’a pas de reconnaissance de texte pour la langue (le thaï, ou le chinois, le japonais, le coréen et le russe sans leur OCR Windows), aLogs la lit avec son propre lecteur de texte intégré. Les noms des joueurs sont aussi lus en caractères chinois, japonais et thaïs.
+- **Quand le jeu s’exécute en tant qu’administrateur,** le Tableau de bord et la page de Sanctum Helper le signalent : Windows empêche alors la touche de maintien et le bouton de manette de Sanctum Helper ainsi que les appuis automatiques d’aLogs d’atteindre le jeu. Lancez le jeu normalement, ou appuyez sur **Laisser aLogs atteindre le jeu** : après une demande d’administrateur de Windows, le compteur et Sanctum Helper s’exécutent en tant qu’administrateur jusqu’à la fermeture du jeu (la fenêtre d’aLogs, jamais).
+
+### Améliorations
+- **Une astuce pour des cartes de Sanctum instantanées :** quand Paramètres › Paramètres d'affichage › Illumination globale précalculée est désactivée dans le jeu, la page de Sanctum Helper propose de l’activer. Le jeu indique alors quel Sanctum il charge, et Sanctum Helper affiche sa carte aussitôt au lieu d’attendre de reconnaître votre mini-carte.
+- **Sanctum Helper distingue plus sûrement les Sanctums qui se ressemblent :** quand deux agencements se ressemblent sur votre mini-carte, il compare les endroits où leurs cartes diffèrent, et attend au lieu de deviner tant que deux correspondent encore à ce que vous avez exploré.
+- **Signaler un problème envoie les lignes où le jeu charge ses zones,** tirées de son propre journal, pour vérifier un Sanctum mal identifié par rapport à ce que le jeu a chargé.
+- **Vos commandes reviennent dès qu’aLogs a capturé l’écran :** en Chasse aux œufs, au Nexus et au Simulateur de holo-combat, aLogs garde vos commandes seulement jusqu’à ce que l’écran soit lu et ses captures conservées ; l’envoi se fait en arrière-plan. Sur l’écran de rang de la Chasse aux œufs, elles reviennent au bout de 15 s au plus, et l’écran est quand même lu et envoyé.
+
+### Corrections
+- **Serveur Europe : Sanctum Helper voit vos parties de Chasse aux œufs.** Le serveur Europe nomme ses serveurs de jeu autrement que les serveurs Amériques et Asie-Pacifique, si bien qu’aLogs ne savait jamais que vous étiez en partie là-bas.
+
+## 0.1.39
+
+### Nouveautés
+- **Vos utilisations de compétences de soutien sont comptées :** aLogs compte combien de fois vous utilisez les compétences de noyau de vos trois Aniimo de soutien et votre Ultime dans un combat du Nexus, et envoie ces décomptes avec la partie.
+- **Ouvrir le dossier de Player.log :** un bouton du Tableau de bord qui ouvre le dossier du journal propre au jeu.
+- **Votre ping, dans Paramètres généraux › Réseau :** tant que l’onglet est ouvert, aLogs mesure votre ping vers le serveur du jeu toutes les quelques secondes, et montre combien de temps le jeu a mis à se connecter au serveur propre à chaque zone (monde partagé, votre propre monde, donjons).
+- **Votre ping sur le jeu (Réseau › Afficher mon ping sur le jeu, activé par défaut) :** en bas à gauche, affiché comme le jeu affiche votre UID en bas à droite. L’onglet Réseau indique aussi la région du serveur et les serveurs pingés.
+
+### Améliorations
+- **Les parties du Simulateur de holo-combat indiquent la forme de chaque Aniimo,** lue sur sa carte à l’écran Victoire.
+- **Seules les parties vont dans les classements du Nexus :** votre meilleur score du menu du jeu reste dans votre propre historique de scores, et n’est envoyé que si le site compte les scores du menu pour votre compte.
+- **Plus léger pour votre PC pendant un match de Chasse aux œufs :** tant qu’aucun écran n’est affiché, aLogs regarde le haut de l’image du jeu, où s’affichent une barre de boss et le titre de l’écran de fin, et lit ce titre quelques fois par seconde. Avant, il copiait toute la fenêtre à chaque coup d’œil et lisait chaque zone de texte à chaque fois. L’écran de fin est toujours retenu dès qu’il s’affiche, puis lu et envoyé.
+- **Sanctum Helper est plus léger pour votre PC pendant une partie de Chasse aux œufs :** il regarde la mini-carte 30 fois par seconde (60 avant) et dessine sa carte jusqu’à 30 fois par seconde (60 avant), et déterminer où vous êtes prend d’un quart à un peu plus de la moitié du temps d’avant, selon la carte (toujours environ 15 fois par seconde). La flèche, le cône de vue et la carte bougent par pas de 1/30 s.
+- **L’option de Performances « Redessiner la carte de coin pendant vos déplacements » a disparu :** elle ne changeait rien, ses deux choix dessinaient la carte de la même façon.
+- **Chasse aux œufs : le Tableau de bord indique « extraction » pour un match dont vous êtes sorti,** le mot du jeu lui-même (il disait « évasion »).
+
+### Corrections
+- **L’Offre spéciale du chef d’équipe est lue même quand les personnages derrière l’écran Composition bougent,** et relue après un changement de places.
+- **Le butin de Chasse aux œufs d’un million ou plus est lu (jusqu’à 999 999 999) :** un butin à sept chiffres perdait son dernier chiffre, donc le match était envoyé sans son butin et n’apparaissait pas au classement du butin.
+- **Simulateur de holo-combat : le MVP n’est plus jamais laissé hors de l’équipe,** même quand un autre Aniimo lui ressemble beaucoup : la carte MVP est comparée à la composition de l’écran Détails de l’entraînement.

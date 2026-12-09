@@ -1,0 +1,38 @@
+# aLogs — Patchnotes (Deutsch)
+
+## 0.1.40
+
+### Neu
+- **aLogs in deiner Sprache:** die App, alles, was sie über dem Spiel zeigt, die Karten und Hinweise von Sanctum Helper, das Tray, die Update-Fenster, das Installationsprogramm und diese Patchnotes, in allen 13 Sprachen des Spiels. **Sprache des Spiels verwenden** (Allgemeine Einstellungen › Allgemein, standardmäßig an) folgt der Sprache, die du in Aniimo gewählt hast, und wechselt mit, wenn du sie dort änderst. Schalte es aus, um selbst eine Sprache zu wählen; wenn du angemeldet bist, ist das die Sprache deines AniiLogs-Kontos, dieselbe wie auf der Website, sodass eine Änderung an einer Stelle beide ändert. Die Namen aus dem Spiel stehen im Wortlaut des Spiels in dieser Sprache.
+- **Die Bildschirme des Spiels werden in jeder Sprache gelesen:** Ist Aniimo auf eine seiner 13 Sprachen eingestellt, liest aLogs jetzt seine Bildschirme (Bossleiste, Ergebnisbildschirme, Kampfdaten, Holo-Kampfsimulation, Eierraub, dein Profil) in dieser Sprache, mit den eigenen Worten des Spiels, sodass deine Durchläufe aufgezeichnet und gesendet werden, egal in welcher Sprache du spielst. Nichts zu installieren: Wo Windows keine Texterkennung für die Sprache hat (Thai, oder Chinesisch, Japanisch, Koreanisch und Russisch ohne ihre Windows-OCR), liest aLogs sie mit seiner eigenen eingebauten Texterkennung. Spielernamen werden jetzt auch in chinesischen, japanischen und thailändischen Schriftzeichen gelesen.
+- **Wenn das Spiel als Administrator läuft,** sagen das Dashboard und die Sanctum-Helper-Seite das: Windows lässt dann die Haltetaste und Controllertaste von Sanctum Helper und die automatischen Eingaben von aLogs nicht an das Spiel heran. Starte das Spiel normal oder drücke **aLogs an das Spiel heranlassen**: Nach einer Administratoranfrage von Windows laufen das Meter und Sanctum Helper als Administrator, bis das Spiel geschlossen wird (das aLogs-Fenster nie).
+
+### Verbessert
+- **Ein Tipp für sofortige Sanctum-Karten:** Ist im Spiel Einstellungen › Anzeige › Globale Beleuchtung (Statisch) aus, schlägt die Sanctum-Helper-Seite vor, sie einzuschalten. Das Spiel sagt dann, welches Sanctum es lädt, und Sanctum Helper zeigt dessen Karte sofort, statt zu warten, bis es deine Minikarte erkennt.
+- **Sanctum Helper unterscheidet ähnliche Sanctums sicherer:** Wo zwei Layouts auf deiner Minikarte gleich aussehen, vergleicht es die Stellen, an denen sich ihre Karten unterscheiden, und wartet, statt zu raten, solange noch zwei zu dem passen, was du erkundet hast.
+- **„Problem melden“ sendet die Zeilen, in denen das Spiel seine Gebiete lädt,** aus seinem Log mit, damit ein falsch erkanntes Sanctum mit dem verglichen werden kann, was das Spiel geladen hat.
+- **Deine Steuerung kommt zurück, sobald aLogs den Bildschirm erfasst hat:** In Eierraub, Interlink und der Holo-Kampfsimulation hält aLogs deine Steuerung nur, bis der Bildschirm gelesen ist und seine Screenshots aufgenommen sind; gesendet wird im Hintergrund. Auf dem Rang-Bildschirm von Eierraub kommt sie nach höchstens 15 s zurück, und der Bildschirm wird trotzdem gelesen und gesendet.
+
+### Behoben
+- **Europa-Server: Sanctum Helper erkennt deine Eierraub-Runden.** Der Europa-Server benennt seine Spielserver anders als Amerika und Asien-Pazifik, daher wusste aLogs dort nie, dass du in einem Match warst.
+
+## 0.1.39
+
+### Neu
+- **Deine Einsätze von Unterstützer-Fähigkeiten werden gezählt:** aLogs zählt, wie oft du in einem Interlink-Kampf die Kernfähigkeiten deiner drei Unterstützer-Aniimo und deine Ultimate einsetzt, und sendet die Zahlen mit dem Durchlauf.
+- **Player.log-Ordner öffnen:** eine Schaltfläche in der Übersicht, die den Ordner mit dem eigenen Log des Spiels öffnet.
+- **Dein Ping, unter Allgemeine Einstellungen › Netzwerk:** aLogs misst alle paar Sekunden deinen Ping zum Server des Spiels, solange der Tab offen ist, und zeigt, wie lange das Spiel gebraucht hat, um sich mit dem eigenen Server jedes Bereichs zu verbinden (gemeinsame Welt, deine eigene Welt, Dungeons).
+- **Dein Ping im Spiel (Netzwerk › Meinen Ping im Spiel zeigen, standardmäßig an):** unten links, so gezeichnet, wie das Spiel deine UID unten rechts zeichnet. Der Tab Netzwerk nennt außerdem die Serverregion und die Server, die angepingt werden.
+
+### Verbessert
+- **Durchläufe der Holo-Kampfsimulation zeigen, in welcher Form jedes Aniimo war,** gelesen von seiner Karte auf dem Sieg-Bildschirm.
+- **Nur Durchläufe kommen in die Interlink-Bestenlisten:** dein Bestwert aus dem Menü des Spiels bleibt in deinem eigenen Punkteprotokoll und wird nur gesendet, wenn die Website für dein Konto Menüwerte zählt.
+- **Schonender für deinen PC während eines Eierraub-Matches:** solange kein Bildschirm offen ist, schaut aLogs auf den oberen Rand des Spielbilds, wo eine Bossleiste und der Titel des Endbildschirms erscheinen, und liest diesen Titel ein paar Mal pro Sekunde. Früher kopierte es bei jedem Blick das ganze Fenster und las jedes Mal jedes Textfeld. Der Endbildschirm wird weiterhin in dem Moment festgehalten, in dem er erscheint, dann gelesen und gesendet.
+- **Sanctum Helper schont deinen PC in einem Eierraub-Durchlauf:** es schaut 30-mal pro Sekunde auf die Minikarte (vorher 60) und zeichnet seine Karte bis zu 30-mal pro Sekunde (vorher 60), und herauszufinden, wo du bist, dauert je nach Karte ein Viertel bis etwas mehr als die Hälfte der früheren Zeit (weiterhin etwa 15-mal pro Sekunde). Der Pfeil, der Sichtkegel und die Karte bewegen sich in Schritten von 1/30 s.
+- **Die Leistungsoption „Eckkarte beim Bewegen neu zeichnen“ ist weg:** sie änderte nichts, beide Auswahlmöglichkeiten zeichneten die Karte gleich.
+- **Eierraub: Die Übersicht nennt ein Match, aus dem du herausgekommen bist, „extrahiert“,** das Wort des Spiels (vorher stand dort „entkommen“).
+
+### Behoben
+- **Das Sonderangebot des Anführers wird gelesen, auch während sich die Figuren hinter dem Team-Bildschirm bewegen,** und erneut gelesen, nachdem sich die Plätze geändert haben.
+- **Eierraub-Beute ab einer Million wird gelesen (bis 999.999.999):** bei siebenstelliger Beute wurde die letzte Ziffer abgeschnitten, sodass das Match ohne seine Beute gesendet wurde und nicht in der Beute-Bestenliste erschien.
+- **Holo-Kampfsimulation: Das MVP fehlt nie mehr im Team,** auch wenn ein anderes Aniimo ihm sehr ähnlich sieht: Die MVP-Karte wird mit dem Team aus dem Bildschirm Trainingsdetails abgeglichen.

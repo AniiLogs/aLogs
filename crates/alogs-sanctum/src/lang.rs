@@ -32,8 +32,8 @@ fn known(code: &str) -> bool {
     LANGUAGES.iter().any(|l| l.0 == code)
 }
 
-/// Picks the languages. Game: the setting, or with "Auto" the game's own setting, then Windows' display language,
-/// then English. App: the setting, or with "Auto" the game's language.
+/// Picks the languages. Game: the setting, or with "Auto" the game's own setting, then English (never Windows'
+/// language). App: the setting, or with "Auto" the game's language (hosted in aLogs: aLogs sets it, sanctum.rs share_language).
 pub fn init(assets: &Path, app_setting: &str, game_setting: &str) {
     {
         let mut s = state().write().unwrap();
@@ -55,7 +55,8 @@ pub fn apply(app_setting: &str, game_setting: &str) {
     s.game_code = if game_setting != "Auto" && known(game_setting) {
         game_setting.to_string()
     } else {
-        detected.clone().or_else(from_ui_culture).unwrap_or_else(|| "en".into())
+        // (never Windows' own language: the owner's call, 8 Dec 2026; aLogs' docs/languages.md)
+        detected.clone().unwrap_or_else(|| "en".into())
     };
     s.detected = detected;
     s.code = if app_setting != "Auto" && known(app_setting) { app_setting.to_string() } else { s.game_code.clone() };
@@ -123,42 +124,11 @@ pub fn set_terms(terms: HashMap<String, HashMap<String, Vec<String>>>) {
     state().write().unwrap().terms = terms;
 }
 
-/// The game's language setting as it is right now, from its saved preferences (Unity keeps them in the registry under
-/// HKCU\Software\Aniimo\Aniimo; reading them doesn't touch the game). The value is saved as text ("2" plus a NUL).
-#[cfg(windows)]
+/// The game's language setting as it is right now (a game code: "ja_JP"), from its saved preferences in the registry:
+/// the one read aLogs has for it (alogs-gamedata `gamewords::game_language`, through alogs-i18n), the same as the
+/// meter's and the app's. None when it isn't there. Never Windows' own language.
 pub fn read_game_language() -> Option<String> {
-    use winreg::RegKey;
-    use winreg::enums::HKEY_CURRENT_USER;
-    static NAME: RwLock<Option<String>> = RwLock::new(None);
-    let key = RegKey::predef(HKEY_CURRENT_USER).open_subkey("Software\\Aniimo\\Aniimo").ok()?;
-    let held = NAME.read().unwrap().clone().and_then(|n| key.get_raw_value(&n).ok());
-    let raw = match held {
-        Some(r) => r,
-        None => {
-            let name = key.enum_values().filter_map(Result::ok).map(|(n, _)| n).find(|n| {
-                let l = n.to_lowercase();
-                l.contains("_language_h") && !l.contains("audio")
-            })?;
-            *NAME.write().unwrap() = Some(name.clone());
-            key.get_raw_value(&name).ok()?
-        }
-    };
-    use winreg::enums::RegType;
-    let i: i64 = match raw.vtype {
-        RegType::REG_DWORD if raw.bytes.len() >= 4 => i64::from(u32::from_le_bytes([raw.bytes[0], raw.bytes[1], raw.bytes[2], raw.bytes[3]]) as i32),
-        RegType::REG_QWORD if raw.bytes.len() >= 8 => i64::from_le_bytes(raw.bytes[..8].try_into().ok()?),
-        RegType::REG_SZ | RegType::REG_EXPAND_SZ => {
-            let w: Vec<u16> = raw.bytes.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
-            String::from_utf16_lossy(&w).trim_end_matches(['\0', ' ']).trim().parse().unwrap_or(-1)
-        }
-        _ => String::from_utf8_lossy(&raw.bytes).trim_end_matches(['\0', ' ']).parse().unwrap_or(-1),
-    };
-    (0..LANGUAGES.len() as i64).contains(&i).then(|| LANGUAGES[i as usize].0.to_string())
-}
-
-#[cfg(not(windows))]
-pub fn read_game_language() -> Option<String> {
-    None
+    alogs_gamedata::gamewords::game_language()
 }
 
 /// The game language for a culture name such as "de-DE" or "zh-Hant-TW".
@@ -169,28 +139,6 @@ pub fn from_culture(name: &str) -> Option<String> {
     }
     let two = name.split('-').next().unwrap_or("").to_lowercase();
     LANGUAGES.iter().map(|l| l.0).find(|c| c.starts_with(&format!("{two}_")) || *c == two).map(str::to_string)
-}
-
-#[cfg(windows)]
-fn from_ui_culture() -> Option<String> {
-    use windows_sys::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
-    let (mut n, mut len) = (0u32, 0u32);
-    unsafe {
-        if GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut n, std::ptr::null_mut(), &mut len) == 0 || len == 0 {
-            return None;
-        }
-        let mut buf = vec![0u16; len as usize];
-        if GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut n, buf.as_mut_ptr(), &mut len) == 0 {
-            return None;
-        }
-        let first: Vec<u16> = buf.into_iter().take_while(|&c| c != 0).collect();
-        from_culture(&String::from_utf16_lossy(&first))
-    }
-}
-
-#[cfg(not(windows))]
-fn from_ui_culture() -> Option<String> {
-    None
 }
 
 /// Windows OCR language tag for a game language (None: Windows has no OCR for it, e.g. Thai).

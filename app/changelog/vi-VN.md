@@ -1,0 +1,38 @@
+# aLogs — patch notes (Tiếng Việt)
+
+## 0.1.40
+
+### Mới
+- **aLogs bằng ngôn ngữ của bạn:** ứng dụng, mọi thứ nó hiển thị trên trò chơi, bản đồ và thông báo của Sanctum Helper, biểu tượng khay hệ thống, các cửa sổ cập nhật, trình cài đặt và các ghi chú cập nhật này, bằng cả 13 ngôn ngữ của trò chơi. **Dùng ngôn ngữ của trò chơi** (Cài đặt chung › Chung, bật theo mặc định) đi theo ngôn ngữ bạn đã chọn trong Aniimo, và thay đổi theo khi bạn đổi ngôn ngữ ở đó. Tắt mục này để tự chọn ngôn ngữ; khi đã đăng nhập, đó là ngôn ngữ của tài khoản AniiLogs của bạn, giống với ngôn ngữ của trang web, nên đổi ở một nơi sẽ đổi cả hai. Các tên trong trò chơi dùng đúng cách gọi của trò chơi trong ngôn ngữ đó.
+- **Màn hình trò chơi được đọc ở mọi ngôn ngữ:** khi Aniimo đặt ở bất kỳ ngôn ngữ nào trong 13 ngôn ngữ của nó, aLogs giờ đọc các màn hình (thanh máu trùm, màn hình kết quả, Dữ Liệu Chiến Đấu, Mô Phỏng Chiến Đấu Holo, Trộm Trứng, Trang Cá Nhân của bạn) bằng chính ngôn ngữ đó, với từ ngữ của trò chơi, nên lượt chơi của bạn được ghi lại và gửi đi dù bạn chơi bằng ngôn ngữ nào. Không cần cài gì: khi Windows không có nhận dạng chữ cho ngôn ngữ đó (tiếng Thái, hoặc tiếng Trung, Nhật, Hàn và Nga khi chưa có OCR của Windows), aLogs đọc bằng bộ đọc chữ có sẵn của riêng nó. Tên người chơi giờ cũng được đọc bằng chữ Trung, Nhật và Thái.
+- **Khi trò chơi chạy với quyền quản trị,** Bảng điều khiển và trang Sanctum Helper sẽ báo cho bạn: khi đó Windows không cho phím giữ và nút tay cầm của Sanctum Helper cùng các thao tác bấm tự động của aLogs tác động đến trò chơi. Hãy khởi động trò chơi bình thường, hoặc nhấn **Cho aLogs tác động đến trò chơi**: sau một lần Windows hỏi quyền quản trị, bộ đo và Sanctum Helper chạy với quyền quản trị cho đến khi trò chơi đóng (cửa sổ aLogs thì không bao giờ).
+
+### Cải thiện
+- **Mẹo để bản đồ Sanctum hiện ngay:** khi Cài Đặt › Hiển Thị › Chiếu Sáng Toàn Cục Tính Toán Trước trong trò chơi đang tắt, trang Sanctum Helper gợi ý bật nó. Khi đó trò chơi cho biết Sanctum đang tải, và Sanctum Helper hiện bản đồ ngay thay vì chờ nhận ra bản đồ nhỏ của bạn.
+- **Sanctum Helper phân biệt các Sanctum trông giống nhau an toàn hơn:** khi hai bố cục trông giống nhau trên bản đồ nhỏ của bạn, nó so sánh những chỗ bản đồ của chúng khác nhau, và chờ thay vì đoán khi cả hai vẫn khớp với những gì bạn đã khám phá.
+- **Báo cáo sự cố gửi kèm các dòng trò chơi tải khu vực** từ nhật ký của chính trò chơi, để một Sanctum bị nhận sai có thể được đối chiếu với những gì trò chơi đã tải.
+- **Quyền điều khiển trở lại ngay khi aLogs ghi nhận xong màn hình:** trong Trộm Trứng, Liên Kết và Mô Phỏng Chiến Đấu Holo, aLogs chỉ giữ quyền điều khiển cho đến khi đọc màn hình và giữ lại ảnh chụp màn hình; việc gửi diễn ra ở chế độ nền. Trên màn hình Hạng của Trộm Trứng, quyền điều khiển trở lại sau tối đa 15 giây, và màn hình vẫn được đọc và gửi.
+
+### Sửa lỗi
+- **Máy chủ Châu Âu: Sanctum Helper nhận ra các lượt Trộm Trứng của bạn.** Máy chủ Châu Âu đặt tên máy chủ trò chơi khác với Châu Mỹ và Châu Á - Thái Bình Dương, nên aLogs chưa bao giờ biết bạn đang ở trong trận tại đó.
+
+## 0.1.39
+
+### Mới
+- **Số lần dùng kỹ năng hỗ trợ được đếm:** aLogs đếm số lần bạn dùng Kỹ Năng Cốt Lõi của ba Aniimo hỗ trợ và Tuyệt Kỹ của bạn trong một trận Liên Kết, rồi gửi các số đếm cùng với lượt chơi.
+- **Mở thư mục Player.log:** một nút trên Bảng điều khiển để mở thư mục chứa nhật ký riêng của trò chơi.
+- **Ping của bạn, trong Cài đặt chung › Mạng:** aLogs đo ping của bạn đến máy chủ trò chơi vài giây một lần khi thẻ này đang mở, và cho biết trò chơi mất bao lâu để kết nối đến máy chủ riêng của từng khu vực (thế giới chung, thế giới của riêng bạn, hầm ngục).
+- **Ping của bạn trên trò chơi (Mạng › Hiện ping của tôi trên trò chơi, bật theo mặc định):** ở góc dưới bên trái, hiển thị giống cách trò chơi hiển thị UID của bạn ở góc dưới bên phải. Thẻ Mạng cũng cho biết khu vực máy chủ và các máy chủ đang được ping.
+
+### Cải thiện
+- **Lượt Mô Phỏng Chiến Đấu Holo cho biết mỗi Aniimo ở dạng nào,** đọc từ thẻ của nó trên màn hình Chiến Thắng.
+- **Chỉ các lượt chơi mới được đưa lên bảng xếp hạng Liên Kết:** điểm cao nhất của bạn từ menu trò chơi được giữ trong nhật ký điểm của riêng bạn, và chỉ được gửi khi trang web tính điểm từ menu cho tài khoản của bạn.
+- **Nhẹ hơn cho PC của bạn trong trận Trộm Trứng:** khi không có màn hình nào đang mở, aLogs chỉ nhìn phần trên của hình ảnh trò chơi, nơi thanh máu trùm và tiêu đề của màn hình kết thúc hiện ra, và đọc tiêu đề đó vài lần mỗi giây. Trước đây nó sao chép cả cửa sổ mỗi lần nhìn và đọc mọi ô chữ mỗi lần. Màn hình kết thúc vẫn được giữ lại ngay khi hiện ra, rồi được đọc và gửi đi.
+- **Sanctum Helper nhẹ hơn cho PC của bạn trong lượt Trộm Trứng:** nó nhìn bản đồ nhỏ 30 lần mỗi giây (trước đây 60) và vẽ bản đồ của mình tối đa 30 lần mỗi giây (trước đây 60), và việc xác định vị trí của bạn chỉ mất từ một phần tư đến hơn một nửa một chút so với thời gian trước đây, tùy theo bản đồ (vẫn khoảng 15 lần mỗi giây). Mũi tên, hình nón tầm nhìn và bản đồ di chuyển theo từng bước 1/30 giây.
+- **Đã bỏ tùy chọn Hiệu năng "Vẽ lại bản đồ góc khi bạn di chuyển":** nó không thay đổi gì cả, cả hai lựa chọn của nó đều vẽ bản đồ theo cùng một cách.
+- **Trộm Trứng: Bảng điều khiển ghi trận mà bạn đã thoát ra được là "extracted",** đúng như cách gọi của trò chơi (Rút Lui Thành Công); trước đây ghi là "escaped".
+
+### Sửa lỗi
+- **Ưu Đãi Đặc Biệt của trưởng nhóm được đọc ngay cả khi các nhân vật phía sau màn hình Đội Hình đang cử động,** và được đọc lại sau khi các vị trí thay đổi.
+- **Chiến Lợi Phẩm Trộm Trứng từ một triệu trở lên được đọc đúng (tối đa 999,999,999):** Chiến Lợi Phẩm bảy chữ số từng bị cắt mất chữ số cuối, nên trận được gửi đi mà không có Chiến Lợi Phẩm và không hiện trên bảng Chiến Lợi Phẩm.
+- **Mô Phỏng Chiến Đấu Holo: MVP không bao giờ bị bỏ sót khỏi đội nữa,** ngay cả khi một Aniimo khác trông rất giống nó: thẻ MVP được so khớp với đội hình từ màn hình Chi Tiết Huấn Luyện.

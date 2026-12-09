@@ -215,14 +215,28 @@ pub fn read_offer_pools(pm: &mut PmData) -> Result<Value> {
     Ok(Value::Dict(out))
 }
 
-/// Text id -> English, from the game's text tables (LuaScripts.xdf, a zip next to the Lua data folder).
-pub struct EnglishText {
+/// Text id -> the game's text in one of its languages, from its text tables (LuaScripts.xdf, a zip next to the Lua
+/// data folder: `I18N/Compress_<code>.bin` and `NewTextMap_<code>.json`, the code as the game names it: "en",
+/// "de_DE", "ja_JP"...; aLogs' docs/languages.md).
+pub struct GameText {
     text: Vec<u8>,
     at: Value,
 }
 
-impl EnglishText {
-    pub fn open(pm_path: &Path) -> Result<EnglishText> {
+/// The English one, as aLogs read it first.
+pub type EnglishText = GameText;
+
+impl GameText {
+    /// The English text.
+    pub fn open(pm_path: &Path) -> Result<GameText> {
+        GameText::open_lang(pm_path, "en")
+    }
+
+    /// The text in one of the game's languages (its code: "en", "de_DE", "ja_JP", "zh_TW"...).
+    pub fn open_lang(pm_path: &Path, code: &str) -> Result<GameText> {
+        if code.is_empty() || !code.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+            return err("not a language code");
+        }
         let up = (0..4).try_fold(pm_path.to_path_buf(), |p, _| p.parent().map(Path::to_path_buf));
         let Some(dir) = up else { return err("no LuaScripts.xdf") };
         let io = |e: std::io::Error| PmError(e.to_string());
@@ -235,7 +249,9 @@ impl EnglishText {
                 ordered.push((i, f.name().to_string()));
             }
         }
-        let Some((_, name)) = ordered.iter().find(|(_, n)| n.to_lowercase().ends_with("i18n/compress_en.bin")) else {
+        let file_name = format!("Compress_{code}.bin");
+        let wanted = format!("i18n/{}", file_name.to_lowercase());
+        let Some((_, name)) = ordered.iter().find(|(_, n)| n.to_lowercase().ends_with(&wanted)) else {
             return err("StopIteration");
         };
         let read = |z: &mut zip::ZipArchive<std::fs::File>, n: &str| -> Result<Vec<u8>> {
@@ -246,10 +262,10 @@ impl EnglishText {
             Ok(buf)
         };
         let text = read(&mut z, name)?;
-        let map_name = format!("{}NewTextMap_en.json", &name[..name.len() - "Compress_en.bin".len()]);
+        let map_name = format!("{}NewTextMap_{code}.json", &name[..name.len() - file_name.len()]);
         let map = read(&mut z, &map_name)?;
         let at = Value::json_loads(&String::from_utf8_lossy(&map)).ok_or_else(|| PmError("JSONDecodeError".into()))?;
-        Ok(EnglishText { text, at })
+        Ok(GameText { text, at })
     }
 
     pub fn en(&self, text_id: &Value) -> Result<String> {
@@ -326,6 +342,32 @@ pub fn read_bosses(path: &Path, keep: &[(String, String)]) -> Result<Value> {
         }
     }
     Ok(Value::List(out))
+}
+
+/// The bosses' names and titles (`name`, `BossShowName` of every row of the puppet tables) in English -> as the game
+/// writes them in another of its languages ("de_DE", "ja_JP"...), so a boss the meter read in English shows in
+/// aLogs' language (docs/languages.md). Names that are the same in both are left out.
+pub fn boss_names(path: &Path, code: &str) -> Result<std::collections::HashMap<String, String>> {
+    let mut pm = PmData::open(path).map_err(|e| PmError(e.to_string()))?;
+    let en = GameText::open(path)?;
+    let tr = GameText::open_lang(path, code)?;
+    let mut out = std::collections::HashMap::new();
+    for table in BOSS_TABLES {
+        let t = table_or_empty(&mut pm, table)?;
+        let Some(rows) = t.as_dict() else { continue };
+        for (_, r) in rows.iter() {
+            if !matches!(r, Value::Dict(_)) {
+                continue;
+            }
+            for k in ["name", "BossShowName"] {
+                let (a, b) = (en.en(r.get(k))?, tr.en(r.get(k))?);
+                if !a.is_empty() && !b.is_empty() && a != b {
+                    out.entry(a).or_insert(b);
+                }
+            }
+        }
+    }
+    Ok(out)
 }
 
 /// The stages' boss ids as strings: `str(v)` (`str(int(v))` with `as_int`) of every truthy bossId and bossId_2.

@@ -389,22 +389,23 @@ fn plugin_status(m: &Meter, meter_on: bool) -> Value {
         }
         let health = m.health.status(pid);
         let on = m.manifest.switched_on(cfg, pid, meter_on);
+        // (why: shown on the app's pages as it is, so in aLogs' language; state is what the pages go by)
         let (state, why) = if health.get("failed").truthy() {
-            ("failed", "stopped after repeated errors: turn it off and on to try again")
+            ("failed", alogs_i18n::t("meter.plugin.why.failed"))
         } else if !on {
-            ("off", "")
+            ("off", String::new())
         } else if m.homeland_rest && pid != "leaderboards" {
-            ("resting", "in a homeland: no boss fights there")
+            ("resting", alogs_i18n::t("meter.plugin.why.resting"))
         } else if m.hwnd.is_none() {
-            ("waiting", "waiting for the game")
+            ("waiting", alogs_i18n::t("meter.plugin.why.waiting"))
         } else if pid == "leaderboards" && !cfg.get("leaderboard").get("token").py_str().starts_with("alb_") {
-            ("attention", "not signed in: sign in on its Account tab")
+            ("attention", alogs_i18n::t("meter.plugin.why.attention"))
         } else {
-            ("on", "")
+            ("on", String::new())
         };
         out.insert(
             Value::Str(pid.clone()),
-            dict([("on", Value::Bool(on)), ("state", Value::Str(state.into())), ("why", Value::Str(why.into())), ("last_error", health.get("last_error").clone())]),
+            dict([("on", Value::Bool(on)), ("state", Value::Str(state.into())), ("why", Value::Str(why)), ("last_error", health.get("last_error").clone())]),
         );
     }
     Value::Dict(out)
@@ -467,9 +468,15 @@ fn write_status(m: &Meter, sub: Option<&Submitter>, live: &Live, t: f64) {
             "ocr",
             dict([
                 ("language", lang.clone().filter(|l| !l.is_empty()).map_or(Value::None, Value::Str)),
-                ("english", alogs_reader::ocr::ocr_english(lang.as_deref()).map_or(Value::None, Value::Bool)),
+                // (whether it reads the language wanted: English, or the game's own when Windows has OCR for it)
+                ("english", alogs_reader::ocr::ocr_reads_wanted(lang.as_deref()).map_or(Value::None, Value::Bool)),
+                ("wanted", Value::Str(alogs_reader::ocr::wanted_language().unwrap_or_else(|| "en-US".into()))),
+                ("game_language", Value::Str(if m.game_lang.code.is_empty() { "en".into() } else { m.game_lang.code.clone() })),
+                ("game_language_readable", Value::Bool(alogs_gamedata::gamewords::readable(&m.game_lang.code).0)),
                 ("started", Value::Bool(m.ocr.started())),
                 ("switching", Value::Bool(false)),
+                // aLogs' own model reads the screens (no Windows OCR for the game's language here): "model:Thai+en-US"
+                ("engine", m.ocr.engine().map_or(Value::None, Value::Str)),
             ]),
         ),
     ]);
@@ -479,12 +486,19 @@ fn write_status(m: &Meter, sub: Option<&Submitter>, live: &Live, t: f64) {
 fn main() {
     alogs_capture::win::real_pixels();
     let argv: Vec<String> = std::env::args().collect();
+    // "Let aLogs reach the game": started elevated by the app, the broker runs the meter and Sanctum Helper (elevated.rs)
+    if argv.iter().any(|a| a == "--elevated-broker") {
+        let app_pid = arg(&argv, "--app-pid").and_then(|v| v.parse::<u32>().ok()).unwrap_or(0);
+        let Some(data) = arg(&argv, "--data").map(PathBuf::from).filter(|_| app_pid != 0) else { std::process::exit(2) };
+        std::process::exit(alogs_meter::elevated::run_broker(app_pid, &data, arg(&argv, "--localappdata").as_deref()));
+    }
     let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(PathBuf::from)).unwrap_or_default();
     let res = arg(&argv, "--res").map(PathBuf::from).unwrap_or_else(|| exe_dir.clone());
     let data = settings::data_dir(true, &exe_dir);
     let _ = std::fs::create_dir_all(&data);
     let cfg = settings::load(&data);
     setup_log(&data);
+    alogs_meter::language::apply(&cfg);
     let shown = {
         let mut c = cfg.clone();
         if let Value::Dict(d) = &mut c
@@ -506,6 +520,7 @@ fn main() {
         let p = cfg.get("game").get("player_log").py_str();
         if p.is_empty() { default_log } else { PathBuf::from(p) }
     });
+    alogs_meter::language::set_player_log(&player_log);   // where the game's own text is, for game names
     let args = Args {
         duration: arg(&argv, "--duration").and_then(|v| v.parse().ok()).unwrap_or(180.0),
         level: arg(&argv, "--level").and_then(|v| v.parse().ok()),
@@ -518,6 +533,8 @@ fn main() {
         player_log: player_log.clone(),
         cfg,
     };
+    // the game's language first: the OCR helpers start in it (game_lang.rs)
+    let game_lang = alogs_meter::game_lang::at_start(&res);
     let ocr: Box<dyn Reader> = match Ocr::new(&res.join("ocr-helper.exe")) {
         Ok(mut o) => {
             // Korean player names settled against the game's own fonts (the cache in <data>/gamefont), then Cyrillic
@@ -567,6 +584,7 @@ fn main() {
     };
     let env = Env::new(res, data.clone());
     let mut m = Meter::new(env, args, ocr, Some(rx));
+    m.game_lang.code = game_lang;
     if !m.args.no_overlay {
         // "You're being attacked" reads your HP with a helper of its own (no overlay: the alert can't show, so none)
         m.hp_ocr = Ocr::new(&m.env.res.join("ocr-helper.exe")).ok().map(|o| Box::new(o) as Box<dyn Reader>);
@@ -696,6 +714,7 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
             let open = m.hwnd.is_some_and(win::is_window);
             let front = m.hwnd.is_some_and(win::is_foreground);
             m.presence_tick(t, open, front);
+            m.game_lang_check(t);
             m.ocr_recheck(t);
             write_status(&m, submitter.as_deref(), &live, t);
         }

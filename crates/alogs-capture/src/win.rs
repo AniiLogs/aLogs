@@ -311,6 +311,28 @@ pub fn scroll_at(x: i32, y: i32, notches: i32, keep: bool) {
     }
 }
 
+/// Is the process `pid` still running? (Only SYNCHRONIZE is asked, which a process of any integrity level may ask of
+/// another of the same user: an elevated aLogs process looks at the normal app this way.) Not on Windows: always.
+pub fn process_alive(pid: u32) -> bool {
+    #[cfg(windows)]
+    unsafe {
+        use windows_sys::Win32::Foundation::CloseHandle;
+        use windows_sys::Win32::System::Threading::{OpenProcess, WaitForSingleObject};
+        let h = OpenProcess(0x0010_0000, 0, pid);
+        if h.is_null() {
+            return false;
+        }
+        let alive = WaitForSingleObject(h, 0) != 0;
+        CloseHandle(h);
+        alive
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = pid;
+        true
+    }
+}
+
 /// Handles to wait on for "stop": the app's stop event (ALOGS_STOP_EVENT) and the app's own process (ALOGS_PARENT).
 pub struct StopHandles(Vec<(&'static str, usize)>);
 

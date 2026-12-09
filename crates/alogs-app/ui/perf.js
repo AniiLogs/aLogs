@@ -1,10 +1,12 @@
 // General Settings › Performance (perf-options.js): the main switch, then a section per add-on that opens and closes,
 // each option a choice saved as perf.<id>. Drawn before app.js binds the settings form, so the inputs save like any
 // other setting (data-k); app.js calls alogsPerf.sync() whenever the form is filled or changed.
-(() => {
+// (after the page's text is in: i18n.js)
+window.alogsI18n.ready.then(() => {
   const root = document.querySelector("[data-perf-menu]");
   const data = window.ALOGS_PERF;
   if (!root || !data) return;
+  const { t, tn } = window.alogsI18n;   // perf-options.js's texts are catalogue ids (perf.json)
 
   const el = (tag, props = {}, ...children) => {
     const node = document.createElement(tag);
@@ -20,11 +22,11 @@
 
   const master = el("input", { type: "checkbox" });
   master.dataset.k = "perf.on";
-  const reset = el("button", { type: "button", textContent: "Back to the defaults" });
+  const reset = el("button", { type: "button", textContent: t("perf.reset") });
   root.append(el("div", { class: "group perf-master" },
     el("label", { class: "toggle" }, master, el("span"),
-      el("div", {}, el("strong", { textContent: "Performance toggles" }),
-        el("small", { textContent: "Off (the default): aLogs runs as it's built, on every default below, and they can't be changed. On: what you choose below applies. Turn it off at any time to go back; your choices are kept for next time." }))),
+      el("div", {}, el("strong", { textContent: t("perf.master.title") }),
+        el("small", { textContent: t("perf.master.hint") }))),
     el("div", { class: "row" }, reset, el("span", { class: "hint", "data-perf-changed": "" }))));
 
   const counts = {};
@@ -33,14 +35,14 @@
     const count = el("span", { class: "perf-count" });
     counts[plugin] = count;
     const body = options.length ? options.map((o) => {
-      const select = el("select", {}, o.choices.map(([value, label]) => el("option", { value: String(value), textContent: label })));
+      const select = el("select", {}, o.choices.map(([value, label]) => el("option", { value: String(value), textContent: t(label) })));
       select.dataset.k = `perf.${o.id}`;
       if (o.number) select.dataset.type = "number";
-      return el("label", { class: "field" }, el("span", { textContent: o.title }), select, o.hint && el("small", { class: "hint", textContent: o.hint }));
-    }) : [el("p", { class: "hint", textContent: "Nothing here yet: options for this add-on move here from the Beta Menu's Dev tab once they're tested." })];
+      return el("label", { class: "field" }, el("span", { textContent: t(o.title) }), select, o.hint && el("small", { class: "hint", textContent: t(o.hint) }));
+    }) : [el("p", { class: "hint", textContent: t("perf.section.empty") })];
     root.append(el("details", { class: "group perf-section", open: options.length > 0 },
-      el("summary", {}, el("strong", { textContent: name }), count),
-      el("p", { class: "hint", textContent: about }), body));
+      el("summary", {}, el("strong", { textContent: t(name) }), count),
+      el("p", { class: "hint", textContent: t(about) }), body));
   }
 
   const value = (get, o) => {
@@ -57,10 +59,10 @@
     for (const [plugin] of data.sections) {
       const n = data.options.filter((o) => o.plugin === plugin && String(value(get, o)) !== String(o.default)).length;
       all += n;
-      counts[plugin].textContent = n ? `${n} changed` : "";
+      counts[plugin].textContent = n ? tn("perf.section.changed", n) : "";
     }
-    root.querySelector("[data-perf-changed]").textContent = !all ? "Everything is on its default."
-      : `${all} changed from the default${on ? "" : " (not used while this is off)"}.`;
+    root.querySelector("[data-perf-changed]").textContent = !all ? t("perf.changed.none")
+      : on ? tn("perf.changed.on", all) : tn("perf.changed.off", all);
   }
   reset.addEventListener("click", () => {
     for (const o of data.options) {
@@ -101,4 +103,4 @@
   }
   const defaults = () => Object.fromEntries([["on", false], ...data.options.map((o) => [o.id, o.default])]);
   window.alogsPerf = { sync, apply, migrate, defaults };
-})();
+});

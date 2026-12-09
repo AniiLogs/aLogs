@@ -59,7 +59,8 @@ pub fn challenge_text(ocr: &OcrService, small: &Mat) -> Option<String> {
     if band.2 < 100 || band.3 < 30 {
         return None;
     }
-    let text = ocr.read(&small.roi(band.0, band.1, band.2, band.3)).to_lowercase();
+    // (in the game's language: its words back into English first, game_words.rs)
+    let text = crate::game_words::to_english(&ocr.read(&small.roi(band.0, band.1, band.2, band.3))).to_lowercase();
     // "victory", not "condition": Egg Heist's own panel there is "Escape Condition"
     text.contains("victory").then_some(text)
 }

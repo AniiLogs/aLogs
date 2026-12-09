@@ -21,11 +21,14 @@ mod auth;
 mod capture;
 mod dev;
 mod elevate;
+mod elevated_session;
 mod game_gate;
+mod game_log_extract;
 mod gamepad;
 mod gpu_capture;
 mod photos;
 mod hidhide;
+mod languages;
 mod network;
 mod overlay_button;
 mod plugins;
@@ -216,6 +219,9 @@ fn meter_command(app: &AppHandle) -> Option<Command> {
 }
 
 fn meter_running(meter: &State<Meter>) -> bool {
+    if elevated_session::meter_running() {
+        return true; // the elevated session's (the game runs as administrator)
+    }
     let mut guard = meter.child.lock().unwrap();
     match guard.as_mut() {
         Some(child) => match child.try_wait() {
@@ -230,6 +236,17 @@ fn meter_running(meter: &State<Meter>) -> bool {
 }
 
 fn stop_meter_inner(meter: &State<Meter>) {
+    // the elevated session's meter: told to stop (the stop event reaches it), the broker ends it if it hangs
+    if elevated_session::meter_wanted() {
+        signal_meter_stop(true);
+        elevated_session::want_meter(None);
+        for _ in 0..30 {
+            if !elevated_session::meter_running() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+    }
     if let Some(mut child) = meter.child.lock().unwrap().take() {
         // asked to stop, it saves and exits within a fraction of a second; forced only if it hangs
         signal_meter_stop(true);
@@ -298,6 +315,44 @@ fn ensure_meter(app: &AppHandle) -> Result<(), String> {
     // DPS Meter > Meter > "Run the DPS meter": off means no meter at all (no overlay, records or submissions); and
     // with no game none either (1 Dec)
     let enabled = read_settings().pointer("/meter/enabled").and_then(Value::as_bool).unwrap_or(true);
+    // the game runs as administrator and the player let aLogs reach it: the session's broker runs the meter, elevated
+    // (elevated_session.rs); a normal one from before the session stops
+    if elevated_session::active() {
+        if let Some(child) = guard.take() {
+            app_log("meter: the normal meter stops (the elevated session's starts)");
+            stop_meter_later(&meter, child);
+        }
+        match meter_wanted(enabled, game_gate::phase()) {
+            Ok(()) if !meter.stopping.load(Ordering::SeqCst) => {
+                if !elevated_session::meter_wanted() {
+                    signal_meter_stop(false);
+                    let res = meter_command(app).and_then(|c| {
+                        let args: Vec<_> = c.get_args().map(|a| a.to_os_string()).collect();
+                        args.iter().position(|a| a == "--res").and_then(|i| args.get(i + 1)).map(PathBuf::from)
+                    });
+                    let mut env = vec![
+                        ("ALOGS_DATA".to_string(), data_dir().to_string_lossy().into_owned()),
+                        ("ALOGS_STOP_EVENT".to_string(), stop_event_name()),
+                        ("ALOGS_PARENT".to_string(), std::process::id().to_string()),
+                        ("ALOGS_VERSION".to_string(), format!("aLogs-{}+rc.{}", app.package_info().version, update::build_rc())),
+                    ];
+                    if update::build_beta() > 0 {
+                        env.push(("ALOGS_DEV_ON".to_string(), dev::on_file().to_string_lossy().into_owned()));
+                    }
+                    elevated_session::want_meter(Some((env, res)));
+                }
+            }
+            Ok(()) => {} // the normal one is still finishing: the next look asks for it
+            Err(why) => {
+                if elevated_session::meter_wanted() {
+                    app_log(&format!("meter: stopping ({why})"));
+                    signal_meter_stop(true);
+                    elevated_session::want_meter(None);
+                }
+            }
+        }
+        return Ok(());
+    }
     if let Err(why) = meter_wanted(enabled, game_gate::phase()) {
         if let Some(mut child) = guard.take() {
             if let Ok(None) = child.try_wait() {
@@ -315,7 +370,7 @@ fn ensure_meter(app: &AppHandle) -> Result<(), String> {
     if meter.stopping.load(Ordering::SeqCst) {
         return Ok(()); // the last one is still finishing: this one starts at the next look, once it has gone
     }
-    let mut cmd = meter_command(app).ok_or("The meter program was not found in this installation.")?;
+    let mut cmd = meter_command(app).ok_or_else(|| alogs_i18n::t("meter.start.missing"))?;
     signal_meter_stop(false);
     cmd.env("ALOGS_DATA", data_dir()).env("ALOGS_STOP_EVENT", stop_event_name())
         .env("ALOGS_PARENT", std::process::id().to_string())
@@ -324,7 +379,7 @@ fn ensure_meter(app: &AppHandle) -> Result<(), String> {
     if update::build_beta() > 0 {
         cmd.env("ALOGS_DEV_ON", dev::on_file());   // the Dev tab's switches: the meter never looks on a release build
     }
-    let child = cmd.spawn().map_err(|e| format!("Could not start the meter: {e}"))?;
+    let child = cmd.spawn().map_err(|e| alogs_i18n::tf("meter.start.failed", &[("error", &e)]))?;
     set_priority(Some(&child), &read_settings());
     *guard = Some(child);
     app_log("meter: started (the game's window is there)");
@@ -356,6 +411,11 @@ fn look_for_game(app: &AppHandle) {
     let found = !capture::find_game().is_null();
     let phase = game_gate::look(found);
     apply_plan(&plan(phase));
+    if !found {
+        elevated_session::set_game_elevated(None);
+    }
+    // the elevated session (the game runs as administrator): ended when the game has gone or runs normally again
+    elevated_session::tick(phase.helpers());
     let _ = ensure_meter(app);
     sanctum::ensure(app, &read_settings());
     overlay_button::refresh();
@@ -584,6 +644,7 @@ fn save_settings(app: AppHandle, meter: State<'_, Meter>, settings: Value) -> Re
         stop_meter_inner(&meter);
     }
     ensure_meter(&app)?;
+    languages::apply_settings(Some(&app), &settings, true);   // the tray, Sanctum Helper and the page (the meter reads the setting itself)
     sanctum::share_settings(&settings);
     gpu_capture::apply_settings(&settings);
     sanctum::ensure(&app, &settings);
@@ -618,7 +679,7 @@ fn resting_status(status: &mut Value, running: bool, enabled: bool, phase: game_
             for p in plugins.values_mut() {
                 if p.get("on").and_then(Value::as_bool) == Some(true) && p.get("state").and_then(Value::as_str) != Some("failed") {
                     p["state"] = json!("waiting");
-                    p["why"] = json!("waiting for Aniimo: it starts with the game");
+                    p["why"] = json!(alogs_i18n::t("meter.plugin.why.no_game"));
                 }
             }
         }
@@ -715,18 +776,18 @@ fn open_target(target: String) -> Result<(), String> {
         "player_log" => photos::player_log_dirs(&read_settings())
             .into_iter()
             .find(|dir| dir.is_dir())
-            .ok_or("The game's Player.log folder wasn't found. Start the game once, or set its place in the settings.")?,
+            .ok_or_else(|| alogs_i18n::t("open.player_log.missing"))?,
         url if url.starts_with("https://") => {
             Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).creation_flags(NO_WINDOW).spawn().map_err(|e| e.to_string())?;
             return Ok(());
         }
-        _ => return Err("Unknown target.".into()),
+        _ => return Err(alogs_i18n::t("open.unknown")),
     };
     if target == "test_frames" {
         let _ = fs::create_dir_all(&path); // empty until the first test picture: open it anyway
     }
     if !path.exists() {
-        return Err(format!("{} does not exist yet.", path.display()));
+        return Err(alogs_i18n::tf("open.not_yet", &[("path", &path.display())]));
     }
     let program = if path.is_dir() { "explorer" } else { "notepad" };
     Command::new(program).arg(path).spawn().map_err(|e| e.to_string())?;
@@ -891,6 +952,10 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
     add(&mut files, "sanctum/settings.json", sh.join("settings.json"));
     add(&mut files, "sanctum/status.json", sh.join("hosted").join("status.json"));
     add(&mut files, "sanctum/info.json", sh.join("hosted").join("info.json"));
+    // the game's own log: its area and scene lines only (game_log_extract.rs), scrubbed below like the rest
+    if let Some(text) = photos::player_log_dirs(&read_settings()).iter().find(|d| d.join("Player.log").is_file()).and_then(|d| game_log_extract::extract(d)) {
+        files.push(("game/player-log-areas.txt".into(), text.into_bytes()));
+    }
     add(&mut files, "meter.log.1", logs.join("meter.log.1"));
 
     // Each file is compressed on its own first to see what it adds, and only added if the report stays under the
@@ -929,11 +994,11 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
 #[tauri::command]
 fn send_character_dispute(note: String) -> Result<(), String> {
     let data = data_dir();
-    let text = fs::read_to_string(data.join("character_dispute.json")).map_err(|_| "There's no dispute to send.".to_string())?;
+    let text = fs::read_to_string(data.join("character_dispute.json")).map_err(|_| alogs_i18n::t("dispute.none"))?;
     let dispute: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
     let uid = dispute["gameUid"].as_str().unwrap_or("").chars().filter(|c| c.is_ascii_digit()).collect::<String>();
     if uid.is_empty() {
-        return Err("There's no dispute to send.".into());
+        return Err(alogs_i18n::t("dispute.none"));
     }
     let item = serde_json::json!({
         "endpoint": "disputes",
@@ -959,7 +1024,7 @@ fn character_link(action: String, uid: Option<String>, name: Option<String>) -> 
             fs::write(&path, serde_json::json!({ "request": now }).to_string()).map_err(|e| e.to_string())
         }
         "confirm" => {
-            let text = fs::read_to_string(&path).map_err(|_| "The link request expired. Press Link character again.".to_string())?;
+            let text = fs::read_to_string(&path).map_err(|_| alogs_i18n::t("link.expired"))?;
             let mut req: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
             req["confirm"] = serde_json::json!({ "uid": uid.unwrap_or_default(), "name": name.unwrap_or_default() });
             fs::write(&path, req.to_string()).map_err(|e| e.to_string())
@@ -1010,39 +1075,43 @@ fn ocr_install_command() -> (PathBuf, String) {
 }
 
 /// What the install's outcome means, for the warning: {"state": "installed", "restart": bool}, {"state":
-/// "declined", "message"} or {"state": "failed", "message"} (the page adds where to add it by hand). `run` is
-/// elevate::run_as_admin's answer: Dism.exe's exit code, or why it never ran (a declined prompt is told apart from
-/// every other failure to start, which says its own error).
+/// "declined", "message"} or {"state": "failed", "message"} (the page adds where to add it by hand), the message in
+/// aLogs' language. `run` is elevate::run_as_admin's answer: Dism.exe's exit code, or why it never ran (a declined
+/// prompt is told apart from every other failure to start, which says its own error).
 fn ocr_install_outcome(run: Result<u32, elevate::Failure>) -> Value {
-    let failed = |why: &str| json!({ "state": "failed", "message": format!("Windows couldn't install English OCR ({why}).") });
+    ocr_install_outcome_in(run, alogs_i18n::language())
+}
+
+/// [`ocr_install_outcome`] with its message in a language: aLogs' for the page, English for app.log.
+fn ocr_install_outcome_in(run: Result<u32, elevate::Failure>, lang: &str) -> Value {
+    // the messages are in system.json (ocr.install.*); a test makes sure each is there
+    let say = |id: &str, hex: &str| alogs_i18n::fill(&alogs_i18n::lookup(lang, id).unwrap_or_else(|| id.to_string()), &[("hex", &hex)]);
+    let failed = |id: &str, hex: &str| json!({ "state": "failed", "message": say(id, hex) });
     // Dism.exe exits with the error itself: a Windows error number (740, 87 ...) or an HRESULT (0x800F0954 ...). Shown
     // as an HRESULT either way (740 is 0x800702E4), the form Microsoft's pages list them in
     let hresult = |code: u32| if code > 0xFFFF { code } else { 0x8007_0000 | code };
     let code = match run {
         Ok(0) => return json!({ "state": "installed", "restart": false }),
         Ok(3010) => return json!({ "state": "installed", "restart": true }),
-        Err(elevate::Failure::Declined) => return json!({ "state": "declined",
-            "message": "Windows' admin prompt was declined, so English OCR wasn't installed. Press the button again to retry." }),
+        Err(elevate::Failure::Declined) => return json!({ "state": "declined", "message": say("ocr.install.declined", "") }),
         // not a declined prompt: failed, so the page offers Try again and the Settings path under it
-        Err(elevate::Failure::NotStarted(code)) =>
-            return failed(&format!("error 0x{:08X}: Windows couldn't start its installer, Dism.exe", hresult(code))),
+        Err(elevate::Failure::NotStarted(code)) => return failed("ocr.install.failed.not_started", &format!("0x{:08X}", hresult(code))),
         Ok(code) => hresult(code),
     };
     let hex = format!("0x{code:08X}");
     match code {
-        0x800F_0954 => failed(&format!("error {hex}: this PC gets its updates from an organisation's server, which doesn't have it")),
-        0x8024_402C | 0x8024_0438 | 0x8024_401C | 0x8007_2EE7 | 0x8007_2EFD | 0x8007_2EE2 =>
-            failed(&format!("error {hex}: Windows Update couldn't be reached; check the internet connection")),
-        0x800F_081F | 0x800F_0950 => failed(&format!("error {hex}: Windows couldn't find the files for it")),
+        0x800F_0954 => failed("ocr.install.failed.managed", &hex),
+        0x8024_402C | 0x8024_0438 | 0x8024_401C | 0x8007_2EE7 | 0x8007_2EFD | 0x8007_2EE2 => failed("ocr.install.failed.offline", &hex),
+        0x800F_081F | 0x800F_0950 => failed("ocr.install.failed.no_files", &hex),
         // CBS_E_UNKNOWN_UPDATE: a feature name this Windows doesn't have (the PowerShell script's "exit 2")
-        0x800F_080C => failed(&format!("error {hex}: this Windows doesn't list English OCR among the features it can add")),
+        0x800F_080C => failed("ocr.install.failed.not_listed", &hex),
         // Microsoft's "Common Windows Update errors": the Windows Update service stopped or isn't running
-        0x8007_0422 => failed(&format!("error {hex}: the Windows Update service is turned off, and adding it needs it")),
+        0x8007_0422 => failed("ocr.install.failed.update_off", &hex),
         // ERROR_ELEVATION_REQUIRED (Dism's 740): it ran, but not as administrator
-        0x8007_02E4 => failed(&format!("error {hex}: Windows didn't run it as administrator")),
+        0x8007_02E4 => failed("ocr.install.failed.not_admin", &hex),
         // ERROR_FAIL_REBOOT_REQUIRED ("Restart the system to roll back changes made")
-        0x8007_0BC9 => failed(&format!("error {hex}: Windows has to restart first; restart it, then try again")),
-        _ => failed(&format!("error {hex}")),
+        0x8007_0BC9 => failed("ocr.install.failed.restart_first", &hex),
+        _ => failed("ocr.install.failed.other", &hex),
     }
 }
 
@@ -1058,17 +1127,66 @@ fn ocr_install_log(outcome: &Value) -> String {
     }
 }
 
+/// The game's languages Windows has OCR for, by its feature-on-demand tag (as alogs-gamedata's gamewords::LANGS has
+/// them; Vietnamese, Indonesian and Thai have none), with their English names.
+const OCR_LANGUAGES: [(&str, &str); 9] = [
+    ("zh-CN", "Chinese (Simplified)"), ("zh-TW", "Chinese (Traditional)"), ("ko-KR", "Korean"), ("ja-JP", "Japanese"),
+    ("ru-RU", "Russian"), ("de-DE", "German"), ("fr-FR", "French"), ("es-ES", "Spanish"), ("pt-PT", "Portuguese"),
+];
+
+/// A wanted OCR language's (tag, name) when it is one of OCR_LANGUAGES; None for English or anything else.
+fn ocr_language_of(tag: Option<&str>) -> Option<(&'static str, &'static str)> {
+    let t = tag?.trim();
+    OCR_LANGUAGES.iter().find(|(o, _)| o.eq_ignore_ascii_case(t)).copied()
+}
+
+/// [`ocr_install_command`] for one of OCR_LANGUAGES (`tag` only ever comes from that list).
+fn ocr_install_command_for(tag: &str) -> (PathBuf, String) {
+    (elevate::system_program("Dism.exe"), format!("/Online /Add-Capability /CapabilityName:Language.OCR~~~{tag}~0.0.1.0 /NoRestart"))
+}
+
+/// [`ocr_install_outcome_in`] for another language's OCR, named `name` in the message (in `lang`, aLogs' language).
+/// It is optional (aLogs' own models read the game's screens without it), so a failure says its error code alone;
+/// app.log has the English outcome with its reason.
+fn ocr_install_outcome_lang(run: Result<u32, elevate::Failure>, lang: &str, name: &str) -> Value {
+    let say = |id: &str, hex: &str| alogs_i18n::fill(&alogs_i18n::lookup(lang, id).unwrap_or_else(|| id.to_string()), &[("language", &name), ("hex", &hex)]);
+    let hresult = |code: u32| if code > 0xFFFF { code } else { 0x8007_0000 | code };
+    match run {
+        Ok(0) => json!({ "state": "installed", "restart": false }),
+        Ok(3010) => json!({ "state": "installed", "restart": true }),
+        Err(elevate::Failure::Declined) => json!({ "state": "declined", "message": say("ocr.install.lang.declined", "") }),
+        Err(elevate::Failure::NotStarted(code)) | Ok(code) => {
+            json!({ "state": "failed", "message": say("ocr.install.lang.failed", &format!("0x{:08X}", hresult(code))) })
+        }
+    }
+}
+
 /// The DPS Meter page's "Install English OCR" (shown only when status.json says Windows OCR isn't English). Windows
 /// asks for admin approval, then adds it, which can take several minutes: on a worker thread, so the window keeps
 /// going (the page shows it working). Once it's in, the meter restarts, so its OCR helper (which picks its language
 /// as it starts) reads English; the warning goes when the new meter's status says so. Sanctum Helper, which builds
 /// its Windows OCR engine as it starts, restarts too when it runs.
+///
+/// `language`: with the game in another language, the OCR the meter asks for (status.json's ocr.wanted, "ja-JP"):
+/// that language's OCR instead, by the same name pattern. Only the game's languages Windows has OCR for are taken
+/// (OCR_LANGUAGES); anything else installs English, as without it.
 #[tauri::command(async)]
-fn install_english_ocr(app: AppHandle) -> Value {
-    app_log("English OCR: install pressed (Windows asks for admin approval)");
-    let (program, arguments) = ocr_install_command();
-    let outcome = ocr_install_outcome(elevate::run_as_admin(&program, &arguments));
-    app_log(&ocr_install_log(&outcome));
+fn install_english_ocr(app: AppHandle, language: Option<String>, language_name: Option<String>) -> Value {
+    let wanted = ocr_language_of(language.as_deref());
+    let (program, arguments) = match wanted {
+        Some((tag, _)) => ocr_install_command_for(tag),
+        None => ocr_install_command(),
+    };
+    // app.log in English (the language's English name), the page in aLogs' language
+    let english = wanted.map_or("English", |w| w.1);
+    app_log(&format!("{english} OCR: install pressed (Windows asks for admin approval)"));
+    let run = elevate::run_as_admin(&program, &arguments);
+    app_log(&ocr_install_log(&ocr_install_outcome_in(run, "en")).replace("English OCR", &format!("{english} OCR")));
+    let outcome = match wanted {
+        None => ocr_install_outcome(run),
+        // its name as the page gave it (in aLogs' language), else its English one
+        Some((_, en)) => ocr_install_outcome_lang(run, alogs_i18n::language(), language_name.as_deref().filter(|n| !n.trim().is_empty()).unwrap_or(en)),
+    };
     if outcome["state"] == "installed" {
         stop_meter_inner(&app.state::<Meter>());
         let _ = ensure_meter(&app);
@@ -1128,8 +1246,10 @@ fn main() {
             get_settings, save_settings, get_status, open_target, capture_switch, set_capture_switch, capture_pad_held, capture_choose_icon,
             auth::auth_listen_start, auth::auth_listen_wait, auth::auth_listen_cancel, auth::auth_window_open, auth::auth_window_close, controller_driver_state, remove_controller_driver, decline_controller_driver_removal, send_character_dispute, character_link, collect_logs, photos::game_photos, photos::photos_stamp, photos::photos_wait, site::site_view,
             install_english_ocr,
+            languages::i18n_catalogue,
             network::network_state,
             plugins::plugins,
+            elevated_session::elevation_state, elevated_session::elevate_helpers,
             dev::dev_state, dev::dev_set, dev::dev_persistent, dev::dev_feedback_set, dev::dev_feedback_sent,
             sanctum::sanctum_state, sanctum::sanctum_save, sanctum::sanctum_command,
             sanctum::sanctum_layout_image, sanctum::sanctum_icon,
@@ -1145,9 +1265,11 @@ fn main() {
         .setup(move |app| {
             app_log(&format!("window: aLogs started{}", if minimized { " (in the tray)" } else { "" }));
             watchdog::start(app.handle().clone());
-            let show = MenuItem::with_id(app, "show", "Open", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Quit (stops the meter)", true, None::<&str>)?;
+            languages::apply_settings(None, &read_settings(), false);   // the tray's text in the app's language
+            let show = MenuItem::with_id(app, "show", alogs_i18n::t("tray.open"), true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", alogs_i18n::t("tray.quit"), true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &quit])?;
+            app.manage(languages::TrayText { items: Mutex::new(vec![(show.clone(), "tray.open"), (quit.clone(), "tray.quit")]) });
             TrayIconBuilder::with_id("main")
                 .icon(app.default_window_icon().cloned().expect("app icon"))
                 .tooltip(FULL_NAME)
@@ -1174,6 +1296,7 @@ fn main() {
             sanctum::share_settings(&read_settings());
             gpu_capture::apply_settings(&read_settings());
             update::start(app.handle());
+            languages::start(app.handle().clone());   // "Use the game's language": follows it when it changes in the game
             // aLogs' old controller driver (hidhide.rs): looked for once, off the window's thread; the page asks
             std::thread::spawn(hidhide::at_start);
             let handle = app.handle().clone();
@@ -1249,7 +1372,43 @@ mod scrub_tests {
 #[cfg(test)]
 mod ocr_install_tests {
     use super::elevate::Failure;
-    use super::{ocr_install_command, ocr_install_log, ocr_install_outcome};
+    use super::{ocr_install_command, ocr_install_command_for, ocr_install_log, ocr_language_of};
+
+    /// The outcome in English (what these tests read; another test may set the process's language meanwhile).
+    fn ocr_install_outcome(run: Result<u32, Failure>) -> serde_json::Value {
+        super::ocr_install_outcome_in(run, "en")
+    }
+
+    /// Every message is in system.json, in English and in every language that has it (never its id): the English
+    /// OCR's, and another language's with its name in it (never the placeholder).
+    #[test]
+    fn every_message_is_in_the_catalogue() {
+        let runs = [Err(Failure::Declined), Err(Failure::NotStarted(2)), Ok(0x800F_0954), Ok(0x8024_402C), Ok(0x800F_081F),
+            Ok(0x800F_080C), Ok(0x8007_0422), Ok(740), Ok(0x8007_0BC9), Ok(0x8000_4005)];
+        for (lang, _) in alogs_i18n::LANGUAGES {
+            for run in runs {
+                let message = super::ocr_install_outcome_in(run, lang)["message"].as_str().unwrap().to_string();
+                assert!(!message.starts_with("ocr.install."), "{lang}: {message}");
+                let other = super::ocr_install_outcome_lang(run, lang, "日本語")["message"].as_str().unwrap().to_string();
+                assert!(!other.starts_with("ocr.install.") && other.contains("日本語") && !other.contains('{'), "{lang}: {other}");
+            }
+        }
+    }
+
+    /// The game's language's OCR: only a tag of the list (status.json is a file anyone can write), English otherwise,
+    /// by the same name pattern as English's.
+    #[test]
+    fn only_the_games_ocr_languages_install() {
+        assert_eq!(ocr_language_of(Some("ja-JP")), Some(("ja-JP", "Japanese")));
+        assert_eq!(ocr_language_of(Some("zh-cn")), Some(("zh-CN", "Chinese (Simplified)")));
+        assert_eq!(ocr_language_of(Some("en-US")), None);
+        assert_eq!(ocr_language_of(Some("th-TH")), None);
+        assert_eq!(ocr_language_of(Some("ja-JP~~~x /Quiet")), None);
+        assert_eq!(ocr_language_of(None), None);
+        let (program, arguments) = ocr_install_command_for("ja-JP");
+        assert_eq!(program, ocr_install_command().0);
+        assert_eq!(arguments, "/Online /Add-Capability /CapabilityName:Language.OCR~~~ja-JP~0.0.1.0 /NoRestart");
+    }
 
     #[test]
     fn command_is_windows_own_installer_adding_english_ocr() {

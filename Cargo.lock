@@ -63,6 +63,7 @@ version = "0.1.40"
 dependencies = [
  "alogs-capture",
  "alogs-gamelog",
+ "alogs-i18n",
  "alogs-pil",
  "backtrace",
  "base64 0.22.1",
@@ -98,10 +99,12 @@ dependencies = [
 name = "alogs-gamedata"
 version = "0.1.40"
 dependencies = [
+ "alogs-i18n",
  "alogs-pyval",
  "csv",
  "regex",
  "serde_json",
+ "unicode-normalization",
  "zip 2.6.1",
 ]
 
@@ -116,12 +119,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "alogs-i18n"
+version = "0.1.40"
+dependencies = [
+ "regex",
+ "serde_json",
+ "winreg 0.52.0",
+]
+
+[[package]]
 name = "alogs-meter"
 version = "0.1.40"
 dependencies = [
  "alogs-capture",
  "alogs-gamedata",
  "alogs-gamelog",
+ "alogs-i18n",
  "alogs-pcstats",
  "alogs-pil",
  "alogs-protocol",
@@ -206,6 +219,7 @@ version = "0.1.40"
 dependencies = [
  "ab_glyph",
  "alogs-capture",
+ "alogs-gamedata",
  "alogs-pil",
  "chrono",
  "png 0.17.16",
@@ -5976,7 +5990,9 @@ dependencies = [
 name = "xtask"
 version = "0.1.40"
 dependencies = [
+ "alogs-gamedata",
  "base64 0.22.1",
+ "csv",
  "minisign",
  "minisign-verify",
  "regex",

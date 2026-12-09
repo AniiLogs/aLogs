@@ -94,11 +94,11 @@ fn verified(app: &AppHandle, info: &Value) -> Result<Vec<u8>, String> {
         let bytes = base64::engine::general_purpose::STANDARD.decode(s).map_err(|e| e.to_string())?;
         String::from_utf8(bytes).map_err(|e| e.to_string())
     };
-    let pubkey = app.config().plugins.0.get("updater").and_then(|u| u["pubkey"].as_str()).ok_or("no update key in this build")?;
+    let pubkey = app.config().plugins.0.get("updater").and_then(|u| u["pubkey"].as_str()).ok_or_else(|| alogs_i18n::t("updater.error.no_key"))?;
     let key = minisign_verify::PublicKey::decode(&b64(pubkey)?).map_err(|e| e.to_string())?;
     let sig = minisign_verify::Signature::decode(&b64(info["signature"].as_str().unwrap_or(""))?).map_err(|e| e.to_string())?;
     let data = std::fs::read(update_dir().join("aLogs-update.exe")).map_err(|e| e.to_string())?;
-    key.verify(&data, &sig, true).map_err(|_| "the downloaded update doesn't match its signature".to_string())?;
+    key.verify(&data, &sig, true).map_err(|_| alogs_i18n::t("updater.error.signature"))?;
     Ok(data)
 }
 
@@ -123,7 +123,7 @@ async fn download(app: &AppHandle) -> Result<(), String> {
     let Some(update) = pending else {
         // nothing found this session (offline, or the first check hasn't run): a newer one already downloaded is fine
         let newer_on_disk = saved().and_then(|d| d["version"].as_str().and_then(rank)).is_some_and(|r| r > this_build(app));
-        return if newer_on_disk { Ok(()) } else { Err("No update was found.".into()) };
+        return if newer_on_disk { Ok(()) } else { Err(alogs_i18n::t("updater.error.none_found")) };
     };
     if saved().is_some_and(|d| d["version"].as_str() == Some(update.version.as_str())) {
         return Ok(());
@@ -148,7 +148,7 @@ async fn download(app: &AppHandle) -> Result<(), String> {
         match (got, waits.next()) {
             (Ok(bytes), _) => break bytes,                    // the updater checked its signature here
             (Err(_), Some(wait)) => wait_s(*wait).await,
-            (Err(e), None) => return Err(format!("The download failed: {e}")),
+            (Err(e), None) => return Err(alogs_i18n::tf("updater.error.download_failed", &[("error", &e)])),
         }
     };
     std::fs::create_dir_all(update_dir()).map_err(|e| e.to_string())?;
@@ -261,7 +261,7 @@ pub async fn check(app: &AppHandle) -> Result<Option<Value>, String> {
 /// own progress window as before (/P).
 fn run_installer(app: &AppHandle) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
-    let info = saved().ok_or("The update isn't downloaded.")?;
+    let info = saved().ok_or_else(|| alogs_i18n::t("updater.error.not_downloaded"))?;
     verified(app, &info)?;
     app.state::<super::Meter>().quitting.store(true, std::sync::atomic::Ordering::SeqCst);
     for (_, window) in app.webview_windows() {
@@ -286,7 +286,7 @@ fn run_installer(app: &AppHandle) -> Result<(), String> {
             .creation_flags(0x0000_0008)
             .spawn(),
     };
-    started.map_err(|e| format!("Couldn't start the update: {e}"))?;
+    started.map_err(|e| alogs_i18n::tf("updater.error.start_failed", &[("error", &e)]))?;
     std::process::exit(0);
 }
 
@@ -307,12 +307,14 @@ pub fn splash(context: tauri::Context<tauri::Wry>, args: Vec<String>) {
     let installer = args.first().cloned().unwrap_or_default();
     let label = args.get(1).cloned().unwrap_or_default();
     let installed = args.get(2).map(PathBuf::from);
+    alogs_i18n::set_language(alogs_i18n::from_settings(&super::read_settings()));   // aLogs' language, for the title
     let result = tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![crate::languages::i18n_catalogue])   // the window's text (i18n.js)
         .setup(move |app| {
             let to: String = label.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '.' || *c == ' ').collect();
             let url = format!("updating.html?to={}", to.replace(' ', "%20"));
             tauri::WebviewWindowBuilder::new(app, "updating", tauri::WebviewUrl::App(url.into()))
-                .title("Updating aLogs")
+                .title(alogs_i18n::t("updater.updating.title"))
                 // its own WebView2 folder: sharing aLogs' (still open, or closing) put this window inside the other
                 // aLogs' browser, where it went white and Install did nothing
                 .data_directory(std::env::temp_dir().join("aLogs-updating").join("webview"))
@@ -484,7 +486,7 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub async fn install_update_later(app: AppHandle) -> Result<Option<Value>, String> {
     download(&app).await?;
-    let mut info = saved().ok_or("The update isn't downloaded.")?;
+    let mut info = saved().ok_or_else(|| alogs_i18n::t("updater.error.not_downloaded"))?;
     info["next_start"] = json!(true);
     save_info(&info);
     Ok(describe(&app))
@@ -587,13 +589,17 @@ pub fn install_splash(context: tauri::Context<tauri::Wry>, args: Vec<String>) {
         n => format!("{}.{}.{} {n}", v.major, v.minor, v.patch),
     };
     let fallback = installer.clone();
+    // the language picked in the installer's own language box (installer-template.nsi passes it third), else aLogs'
+    alogs_i18n::force_language(args.get(2).map(String::as_str));
+    alogs_i18n::set_language(alogs_i18n::from_settings(&super::read_settings()));   // for the title
     let result = tauri::Builder::default()
         .manage(InstallJob { installer, dir })
-        .invoke_handler(tauri::generate_handler![install_go, install_cancel])
+        .invoke_handler(tauri::generate_handler![install_go, install_cancel, crate::languages::i18n_catalogue])
         .setup(move |app| {
             let url = format!("installing.html?to={}", label.replace(' ', "%20"));
+            // (labelled "updating" like the updating window: capabilities/default.json allows that label)
             tauri::WebviewWindowBuilder::new(app, "updating", tauri::WebviewUrl::App(url.into()))
-                .title("Installing aLogs")
+                .title(alogs_i18n::t("updater.installing.title"))
                 // its own WebView2 folder: sharing aLogs' (still open, or closing) put this window inside the other
                 // aLogs' browser, where it went white and Install did nothing
                 .data_directory(std::env::temp_dir().join("aLogs-installing").join("webview"))

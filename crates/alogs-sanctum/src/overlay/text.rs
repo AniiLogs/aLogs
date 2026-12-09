@@ -15,19 +15,64 @@ fn font() -> Option<&'static FontArc> {
     .as_ref()
 }
 
+/// Windows' font for the letters Segoe UI lacks in Sanctum Helper's language (aLogs sets it, docs/languages.md):
+/// Chinese, Japanese, Korean, Thai. WPF found one by itself; here it is picked by the language, loaded once.
+fn fallback() -> Option<&'static FontArc> {
+    static LOADED: Mutex<Option<HashMap<String, Option<&'static FontArc>>>> = Mutex::new(None);
+    let code = crate::lang::code();
+    let files: &[&str] = match code.as_str() {
+        "zh_CN" => &["msyh.ttc", "simsun.ttc"],
+        "zh_TW" => &["msjh.ttc", "mingliu.ttc"],
+        "ja_JP" => &["YuGothM.ttc", "meiryo.ttc", "msgothic.ttc"],
+        "ko_KR" => &["malgun.ttf", "gulim.ttc"],
+        "th_TH" => &["LeelawUI.ttf", "leelawad.ttf", "tahoma.ttf"],
+        _ => return None,
+    };
+    let mut loaded = LOADED.lock().unwrap();
+    *loaded.get_or_insert_with(HashMap::new).entry(code).or_insert_with(|| {
+        let dir = std::path::PathBuf::from(std::env::var_os("WINDIR").unwrap_or_else(|| "C:\\Windows".into())).join("Fonts");
+        files.iter().find_map(|n| {
+            let f = FontArc::new(ab_glyph::FontVec::try_from_vec_and_index(std::fs::read(dir.join(n)).ok()?, 0).ok()?);
+            Some(&*Box::leak(Box::new(f)))
+        })
+    })
+}
+
+/// The font that draws a letter, and its glyph: Segoe UI, or the language's font for a letter Segoe UI lacks.
+fn pick(main: &'static FontArc, c: char) -> (&'static FontArc, ab_glyph::GlyphId) {
+    let id = main.glyph_id(c);
+    if id.0 == 0
+        && !c.is_whitespace()
+        && let Some(f) = fallback()
+    {
+        let other = f.glyph_id(c);
+        if other.0 != 0 {
+            return (f, other);
+        }
+    }
+    (main, id)
+}
+
+fn scale(f: &FontArc, size: f64) -> ab_glyph::PxScale {
+    f.pt_to_px_scale(size as f32 * 0.75).unwrap_or(ab_glyph::PxScale::from(size as f32))
+}
+
 /// Width and height (line height) of a text at an em size in px.
 pub fn measure(text: &str, size: f64) -> (f64, f64) {
     let Some(f) = font() else { return (text.chars().count() as f64 * size * 0.55, size * 1.33) };
-    let s = f.as_scaled(f.pt_to_px_scale(size as f32 * 0.75).unwrap_or(ab_glyph::PxScale::from(size as f32)));
+    let s = f.as_scaled(scale(f, size));
     let mut w = 0.0f32;
-    let mut prev = None;
+    let mut prev: Option<(*const FontArc, ab_glyph::GlyphId)> = None;
     for c in text.chars() {
-        let id = s.glyph_id(c);
-        if let Some(p) = prev {
-            w += s.kern(p, id);
+        let (font, id) = pick(f, c);
+        let fs = font.as_scaled(scale(font, size));
+        if let Some((pf, p)) = prev
+            && std::ptr::eq(pf, font)
+        {
+            w += fs.kern(p, id);
         }
-        w += s.h_advance(id);
-        prev = Some(id);
+        w += fs.h_advance(id);
+        prev = Some((font, id));
     }
     (f64::from(w), f64::from(s.ascent() - s.descent() + s.line_gap()))
 }
@@ -56,19 +101,22 @@ pub fn label_path(text: &str, size: f64, above: bool) -> Option<(Path, f64, f64)
 /// The glyphs of a text with its line box's top-left at (x, y).
 pub fn path_at(text: &str, size: f64, x: f64, y: f64) -> Option<Path> {
     let f = font()?;
-    let s = f.as_scaled(f.pt_to_px_scale(size as f32 * 0.75)?);
-    let k = s.h_scale_factor();
-    let kv = s.v_scale_factor();
-    let base = y as f32 + s.ascent();
+    f.pt_to_px_scale(size as f32 * 0.75)?;
+    let base = y as f32 + f.as_scaled(scale(f, size)).ascent();
     let mut pen = x as f32;
     let mut pb = PathBuilder::new();
-    let mut prev = None;
+    let mut prev: Option<(*const FontArc, ab_glyph::GlyphId)> = None;
     for c in text.chars() {
-        let id = s.glyph_id(c);
-        if let Some(p) = prev {
+        let (font, id) = pick(f, c);
+        let s = font.as_scaled(scale(font, size));
+        let k = s.h_scale_factor();
+        let kv = s.v_scale_factor();
+        if let Some((pf, p)) = prev
+            && std::ptr::eq(pf, font)
+        {
             pen += s.kern(p, id);
         }
-        if let Some(o) = f.outline(id) {
+        if let Some(o) = font.outline(id) {
             let mut last: Option<ab_glyph::Point> = None;
             let tr = |p: ab_glyph::Point| (pen + p.x * k, base - p.y * kv);
             for curve in &o.curves {
@@ -105,7 +153,7 @@ pub fn path_at(text: &str, size: f64, x: f64, y: f64) -> Option<Path> {
             }
         }
         pen += s.h_advance(id);
-        prev = Some(id);
+        prev = Some((font, id));
     }
     pb.finish()
 }

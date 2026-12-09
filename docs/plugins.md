@@ -19,6 +19,7 @@ need new wiring there:
 | Part | Owner | Code |
 | --- | --- | --- |
 | Reading loop, OCR, game log, names, settings, diagnostics | core | `crates/alogs-meter/src/meter.rs`, `screens.rs`, `diag.rs`; `crates/alogs-reader`, `alogs-gamelog`, `alogs-protocol` |
+| The game's language: the OCR language and its words put back into English for every reader ([game-languages-test.md](game-languages-test.md)) | core | `crates/alogs-meter/src/game_lang.rs`, `crates/alogs-gamedata/src/gamewords.rs` |
 | Following a boss fight on its HP bar | core (the DPS meter shows it; the leaderboards send it) | `crates/alogs-meter/src/fights.rs` |
 | Reading end screens into runs (result, Battle Data, Holo-Battle Sim, Egg Heist, Challenge Stats) | core (the DPS meter keeps them as your results; the leaderboards send them) | `crates/alogs-meter/src/results.rs`, `sim.rs`, `egg.rs` |
 | Notices over the game, for every plug-in | core | `crates/alogs-meter/src/overlay.rs`, `crates/alogs-protocol/src/notices.rs` |
@@ -92,6 +93,32 @@ from Player.log's version line (`scm[...]`), and the patch the game was offered 
 (`cliVer` line), when there was one. Numbers and the game's own word only. No key at all while the build isn't known
 (no Player.log yet, or no version line in its head). Runs take it when their record is made (`Meter::game_build_now`,
 `payloads::game_of`); the others when they are built (`payloads::with_game`).
+
+## When the game runs as administrator
+
+Windows (UIPI) then keeps a normal aLogs' keys and clicks from the game and keeps the game's keyboard from aLogs'
+hooks: Sanctum Helper's hold key (Left Ctrl) and controller button and the meter's automation do nothing. The button
+over the game sees it (`overlay_button.rs game_elevated`, app.log "the game runs as administrator: yes"), and the
+Dashboard and the Sanctum Helper page show a notice (`elevated_session.rs elevation_state`): start the game normally,
+or **Let aLogs reach the game** (`elevate_helpers`).
+
+- **One admin prompt** (`elevate::start_as_admin`) starts `alogs-meter.exe --elevated-broker --app-pid <app> --data
+  <folder> [--localappdata <folder>]` (alogs-meter `elevated.rs`). The broker starts the meter and Sanctum Helper as
+  the app asks; they are elevated because it is. The app and its window never are.
+- **The two talk through files in the data folder:** the app writes `elevated/request.json` (what should run: the
+  meter's environment from a fixed list, Sanctum Helper's `--assets`/`--dev`, `end`), the broker writes
+  `elevated/state.json` every half second (what runs). A request names no program: the broker runs only its own exe
+  and Sanctum Helper next to it. While a session runs, `ensure_meter` and `sanctum::ensure` hand their starts and stops
+  to it.
+- **Everything else crosses the integrity boundary as it is,** because the normal app creates it and the elevated
+  side only opens it (an elevated process may open a normal one's objects, the other way round it may not): the
+  meter's stop event, the shared capture and audio mappings, the app's process (`ALOGS_PARENT`, `--parent`), and the
+  settings, status, notices and command files (files take the data folder's permissions, so the app keeps reading,
+  writing and deleting what the elevated side wrote).
+- **It ends** when the game has gone (game_gate's minute) or runs normally again: the app signals the meter's stop event,
+  sends Sanctum Helper `quit`, and sets `end`; the broker ends them if they don't stop, removes its state and exits.
+  It also ends when the app's process is gone. The next start of each is a normal one; nothing stays elevated.
+- A declined prompt leaves the notice up with a line saying so. app.log and meter.log say each step (`elevated: ...`).
 
 ## The list's fields
 

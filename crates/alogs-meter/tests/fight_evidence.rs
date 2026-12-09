@@ -517,7 +517,7 @@ fn with_battle_data_it_goes_after_it_alone() {
     let mut m = holding("fe-with-bd");
     let path = summary(&m, "fight_a", true);
     m.decide_run(&path);
-    assert!(m.send_waiting.is_some(), "the first send holds inputs");
+    assert_eq!(m.send_waiting, None, "captured: nothing waits for its send");
     let first = uploaded(&m, "fight_a");
     assert!(fight_parts(&first).is_empty());
     m.send_waiting = None;
@@ -527,7 +527,7 @@ fn with_battle_data_it_goes_after_it_alone() {
     battle_data(&m, &path, 500, Some(BD_PIC));
     m.send_late_battle_data("fight_a");
     let upd = queued(&m, "fight_a").expect("the Battle Data update");
-    assert!(m.send_waiting.is_some(), "the Battle Data update holds inputs");
+    assert_eq!(m.send_waiting, None, "captured: nothing waits for its send");
     assert_eq!(upd.get("battle").py_str(), BD_PIC);
     assert!(fight_parts(&upd).is_empty() && !upd.get("fightlog").truthy(), "no evidence in a request that holds inputs");
     let e = extra(&upd).as_dict().unwrap();
@@ -576,7 +576,7 @@ fn a_holding_update_never_takes_the_evidence_over() {
     battle_data(&m, &path, 500, Some(BD_PIC));
     m.send_late_battle_data("fight_a");
     let upd = queued(&m, "fight_a").unwrap();
-    assert!(m.send_waiting.is_some());
+    assert_eq!(m.send_waiting, None, "captured: nothing waits for its send");
     assert_eq!(upd.get("battle").py_str(), BD_PIC);
     assert!(fight_parts(&upd).is_empty() && !upd.get("fightlog").truthy());
     assert!(extra(&upd).as_dict().unwrap().get_str("fightShots").is_none());
@@ -1013,7 +1013,7 @@ fn a_sim_run_sends_its_fights_in_an_update_of_their_own() {
     let e = extra(&first).as_dict().unwrap();
     assert!(e.get_str("fightShots").is_none() && e.get_str("fightLogs").is_none(), "never in the first request");
     assert_eq!(first.get("evidence").py_str().replace('\\', "/"), SIM_RESULT);
-    assert_eq!(m.send_waiting_copy.as_ref().map(Value::json_dumps), Some(first.get("payload").json_dumps()), "the run's copy is the one inputs wait for");
+    assert!(m.send_waiting_copy.is_none(), "captured: nothing waits for the run's send");
 
     let upd = sim_queue(&m, true).expect("the fights' own update");
     println!("Sim follow-up as queued: {}", upd.json_dumps());

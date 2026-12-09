@@ -5,6 +5,23 @@ window.PATCH_NOTES = [
   "intro": "",
   "sections": [
    {
+    "heading": "New",
+    "items": [
+     "**aLogs in your language:** the app, everything it shows over the game, Sanctum Helper's maps and notices, the tray, the update windows, the installer and these patch notes, in all 13 of the game's languages. **Use the game's language** (General Settings › General, on by default) follows the language you picked in Aniimo, and changes with it when you change it there. Turn it off to pick a language yourself; signed in, that is your AniiLogs account's language, the same as the website's, so changing it in either changes both. The game's own names use the game's wording in that language.",
+     "**The game's screens are read in every language:** with Aniimo in any of its 13 languages, aLogs now reads its screens (boss bar, result screens, Battle Data, Holo-Battle Sim, Egg Heist, your Profile) in that language, with the game's own words, so your runs are recorded and sent whatever language you play in. Nothing to install: where Windows has no text recognition for the language (Thai, or Chinese, Japanese, Korean and Russian without their Windows OCR), aLogs reads it with its own built-in text reader. Player names are also read in Chinese, Japanese and Thai letters.",
+     "**When the game runs as administrator,** the Dashboard and the Sanctum Helper page say so: Windows then keeps Sanctum Helper's hold key and controller button and aLogs' automatic presses from reaching the game. Start the game normally, or press **Let aLogs reach the game**: after one Windows admin prompt, the meter and Sanctum Helper run as administrator until the game closes (the aLogs window never does)."
+    ]
+   },
+   {
+    "heading": "Improved",
+    "items": [
+     "**A tip for instant Sanctum maps:** with the game's Settings › Display › Baked Global Illumination off, the Sanctum Helper page suggests turning it on. The game then says which Sanctum it loads, and Sanctum Helper shows its map at once instead of waiting to recognise your minimap.",
+     "**Sanctum Helper tells lookalike Sanctums apart more safely:** where two layouts look alike from your minimap, it compares the parts where their maps differ, and waits instead of guessing while two still fit what you've explored.",
+     "**Report a problem sends the game's own area-loading lines** from its log, so a Sanctum that was named wrong can be checked against what the game loaded.",
+     "**Your controls come back as soon as aLogs has captured the screen:** in Egg Heist, Interlink and the Holo-Battle Sim, aLogs holds your controls only until the screen is read and its screenshots are kept; sending happens in the background. On Egg Heist's rank screen they come back after 15 s at most, and the screen is still read and sent."
+    ]
+   },
+   {
     "heading": "Fixed",
     "items": [
      "**Europe server: Sanctum Helper sees your Egg Heist runs.** The Europe server names its game servers differently from Americas and Asia-Pacific, so aLogs never knew you were in a match there."
@@ -173,3 +190,786 @@ window.PATCH_NOTES = [
   ]
  }
 ];
+// The same notes in aLogs' other languages (app/changelog/<language>.md), where translated.
+window.PATCH_NOTES_I18N = {
+ "de-DE": [
+  {
+   "version": "0.1.40",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Neu",
+     "items": [
+      "**aLogs in deiner Sprache:** die App, alles, was sie über dem Spiel zeigt, die Karten und Hinweise von Sanctum Helper, das Tray, die Update-Fenster, das Installationsprogramm und diese Patchnotes, in allen 13 Sprachen des Spiels. **Sprache des Spiels verwenden** (Allgemeine Einstellungen › Allgemein, standardmäßig an) folgt der Sprache, die du in Aniimo gewählt hast, und wechselt mit, wenn du sie dort änderst. Schalte es aus, um selbst eine Sprache zu wählen; wenn du angemeldet bist, ist das die Sprache deines AniiLogs-Kontos, dieselbe wie auf der Website, sodass eine Änderung an einer Stelle beide ändert. Die Namen aus dem Spiel stehen im Wortlaut des Spiels in dieser Sprache.",
+      "**Die Bildschirme des Spiels werden in jeder Sprache gelesen:** Ist Aniimo auf eine seiner 13 Sprachen eingestellt, liest aLogs jetzt seine Bildschirme (Bossleiste, Ergebnisbildschirme, Kampfdaten, Holo-Kampfsimulation, Eierraub, dein Profil) in dieser Sprache, mit den eigenen Worten des Spiels, sodass deine Durchläufe aufgezeichnet und gesendet werden, egal in welcher Sprache du spielst. Nichts zu installieren: Wo Windows keine Texterkennung für die Sprache hat (Thai, oder Chinesisch, Japanisch, Koreanisch und Russisch ohne ihre Windows-OCR), liest aLogs sie mit seiner eigenen eingebauten Texterkennung. Spielernamen werden jetzt auch in chinesischen, japanischen und thailändischen Schriftzeichen gelesen.",
+      "**Wenn das Spiel als Administrator läuft,** sagen das Dashboard und die Sanctum-Helper-Seite das: Windows lässt dann die Haltetaste und Controllertaste von Sanctum Helper und die automatischen Eingaben von aLogs nicht an das Spiel heran. Starte das Spiel normal oder drücke **aLogs an das Spiel heranlassen**: Nach einer Administratoranfrage von Windows laufen das Meter und Sanctum Helper als Administrator, bis das Spiel geschlossen wird (das aLogs-Fenster nie)."
+     ]
+    },
+    {
+     "heading": "Verbessert",
+     "items": [
+      "**Ein Tipp für sofortige Sanctum-Karten:** Ist im Spiel Einstellungen › Anzeige › Globale Beleuchtung (Statisch) aus, schlägt die Sanctum-Helper-Seite vor, sie einzuschalten. Das Spiel sagt dann, welches Sanctum es lädt, und Sanctum Helper zeigt dessen Karte sofort, statt zu warten, bis es deine Minikarte erkennt.",
+      "**Sanctum Helper unterscheidet ähnliche Sanctums sicherer:** Wo zwei Layouts auf deiner Minikarte gleich aussehen, vergleicht es die Stellen, an denen sich ihre Karten unterscheiden, und wartet, statt zu raten, solange noch zwei zu dem passen, was du erkundet hast.",
+      "**„Problem melden“ sendet die Zeilen, in denen das Spiel seine Gebiete lädt,** aus seinem Log mit, damit ein falsch erkanntes Sanctum mit dem verglichen werden kann, was das Spiel geladen hat.",
+      "**Deine Steuerung kommt zurück, sobald aLogs den Bildschirm erfasst hat:** In Eierraub, Interlink und der Holo-Kampfsimulation hält aLogs deine Steuerung nur, bis der Bildschirm gelesen ist und seine Screenshots aufgenommen sind; gesendet wird im Hintergrund. Auf dem Rang-Bildschirm von Eierraub kommt sie nach höchstens 15 s zurück, und der Bildschirm wird trotzdem gelesen und gesendet."
+     ]
+    },
+    {
+     "heading": "Behoben",
+     "items": [
+      "**Europa-Server: Sanctum Helper erkennt deine Eierraub-Runden.** Der Europa-Server benennt seine Spielserver anders als Amerika und Asien-Pazifik, daher wusste aLogs dort nie, dass du in einem Match warst."
+     ]
+    }
+   ]
+  },
+  {
+   "version": "0.1.39",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Neu",
+     "items": [
+      "**Deine Einsätze von Unterstützer-Fähigkeiten werden gezählt:** aLogs zählt, wie oft du in einem Interlink-Kampf die Kernfähigkeiten deiner drei Unterstützer-Aniimo und deine Ultimate einsetzt, und sendet die Zahlen mit dem Durchlauf.",
+      "**Player.log-Ordner öffnen:** eine Schaltfläche in der Übersicht, die den Ordner mit dem eigenen Log des Spiels öffnet.",
+      "**Dein Ping, unter Allgemeine Einstellungen › Netzwerk:** aLogs misst alle paar Sekunden deinen Ping zum Server des Spiels, solange der Tab offen ist, und zeigt, wie lange das Spiel gebraucht hat, um sich mit dem eigenen Server jedes Bereichs zu verbinden (gemeinsame Welt, deine eigene Welt, Dungeons).",
+      "**Dein Ping im Spiel (Netzwerk › Meinen Ping im Spiel zeigen, standardmäßig an):** unten links, so gezeichnet, wie das Spiel deine UID unten rechts zeichnet. Der Tab Netzwerk nennt außerdem die Serverregion und die Server, die angepingt werden."
+     ]
+    },
+    {
+     "heading": "Verbessert",
+     "items": [
+      "**Durchläufe der Holo-Kampfsimulation zeigen, in welcher Form jedes Aniimo war,** gelesen von seiner Karte auf dem Sieg-Bildschirm.",
+      "**Nur Durchläufe kommen in die Interlink-Bestenlisten:** dein Bestwert aus dem Menü des Spiels bleibt in deinem eigenen Punkteprotokoll und wird nur gesendet, wenn die Website für dein Konto Menüwerte zählt.",
+      "**Schonender für deinen PC während eines Eierraub-Matches:** solange kein Bildschirm offen ist, schaut aLogs auf den oberen Rand des Spielbilds, wo eine Bossleiste und der Titel des Endbildschirms erscheinen, und liest diesen Titel ein paar Mal pro Sekunde. Früher kopierte es bei jedem Blick das ganze Fenster und las jedes Mal jedes Textfeld. Der Endbildschirm wird weiterhin in dem Moment festgehalten, in dem er erscheint, dann gelesen und gesendet.",
+      "**Sanctum Helper schont deinen PC in einem Eierraub-Durchlauf:** es schaut 30-mal pro Sekunde auf die Minikarte (vorher 60) und zeichnet seine Karte bis zu 30-mal pro Sekunde (vorher 60), und herauszufinden, wo du bist, dauert je nach Karte ein Viertel bis etwas mehr als die Hälfte der früheren Zeit (weiterhin etwa 15-mal pro Sekunde). Der Pfeil, der Sichtkegel und die Karte bewegen sich in Schritten von 1/30 s.",
+      "**Die Leistungsoption „Eckkarte beim Bewegen neu zeichnen“ ist weg:** sie änderte nichts, beide Auswahlmöglichkeiten zeichneten die Karte gleich.",
+      "**Eierraub: Die Übersicht nennt ein Match, aus dem du herausgekommen bist, „extrahiert“,** das Wort des Spiels (vorher stand dort „entkommen“)."
+     ]
+    },
+    {
+     "heading": "Behoben",
+     "items": [
+      "**Das Sonderangebot des Anführers wird gelesen, auch während sich die Figuren hinter dem Team-Bildschirm bewegen,** und erneut gelesen, nachdem sich die Plätze geändert haben.",
+      "**Eierraub-Beute ab einer Million wird gelesen (bis 999.999.999):** bei siebenstelliger Beute wurde die letzte Ziffer abgeschnitten, sodass das Match ohne seine Beute gesendet wurde und nicht in der Beute-Bestenliste erschien.",
+      "**Holo-Kampfsimulation: Das MVP fehlt nie mehr im Team,** auch wenn ein anderes Aniimo ihm sehr ähnlich sieht: Die MVP-Karte wird mit dem Team aus dem Bildschirm Trainingsdetails abgeglichen."
+     ]
+    }
+   ]
+  }
+ ],
+ "es-ES": [
+  {
+   "version": "0.1.40",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Novedades",
+     "items": [
+      "**aLogs en tu idioma:** la app, todo lo que muestra sobre el juego, los mapas y avisos de Sanctum Helper, la bandeja del sistema, las ventanas de actualización, el instalador y estas notas del parche, en los 13 idiomas del juego. **Usar el idioma del juego** (Ajustes generales › General, activado por defecto) sigue el idioma que elegiste en Aniimo y cambia con él cuando lo cambias allí. Desactívalo para elegir tú un idioma; con la sesión iniciada, ese es el idioma de tu cuenta de AniiLogs, el mismo que el de la web, así que cambiarlo en uno de los dos lo cambia en ambos. Los nombres propios del juego usan los términos del juego en ese idioma.",
+      "**Las pantallas del juego se leen en todos los idiomas:** con Aniimo en cualquiera de sus 13 idiomas, aLogs ahora lee sus pantallas (barra del jefe, pantallas de resultados, Datos de batalla, Holosimulador de batalla, Robo de huevos, tu Perfil) en ese idioma, con las propias palabras del juego, así que tus partidas se registran y se envían juegues en el idioma que juegues. Nada que instalar: cuando Windows no tiene reconocimiento de texto para el idioma (tailandés, o chino, japonés, coreano y ruso sin su OCR de Windows), aLogs lo lee con su propio lector de texto integrado. Los nombres de los jugadores también se leen en caracteres chinos, japoneses y tailandeses.",
+      "**Cuando el juego se ejecuta como administrador,** el Panel y la página de Sanctum Helper lo indican: Windows no deja entonces que la tecla de mantener y el botón del mando de Sanctum Helper ni las pulsaciones automáticas de aLogs lleguen al juego. Inicia el juego de forma normal o pulsa **Dejar que aLogs llegue al juego**: tras un aviso de administrador de Windows, el medidor y Sanctum Helper se ejecutan como administrador hasta que se cierra el juego (la ventana de aLogs nunca)."
+     ]
+    },
+    {
+     "heading": "Mejoras",
+     "items": [
+      "**Un consejo para ver al instante los mapas de los Sanctum:** con Ajustes › Pantalla › Iluminación global precalculada desactivada en el juego, la página de Sanctum Helper sugiere activarla. El juego indica entonces qué Sanctum carga, y Sanctum Helper muestra su mapa al instante en lugar de esperar a reconocer tu minimapa.",
+      "**Sanctum Helper distingue con más seguridad los Sanctum que se parecen:** cuando dos disposiciones se ven iguales en tu minimapa, compara las zonas en las que sus mapas difieren, y espera en vez de adivinar mientras dos sigan encajando con lo que has explorado.",
+      "**Informar de un problema envía las líneas en las que el juego carga sus zonas,** de su propio registro, para comprobar un Sanctum mal identificado con lo que cargó el juego.",
+      "**Recuperas los controles en cuanto aLogs ha capturado la pantalla:** en Robo de huevos, Interconexión y el Holosimulador de batalla, aLogs retiene tus controles solo hasta leer la pantalla y guardar sus capturas; el envío se hace en segundo plano. En la pantalla de rango de Robo de huevos vuelven tras 15 s como máximo, y la pantalla se sigue leyendo y enviando."
+     ]
+    },
+    {
+     "heading": "Correcciones",
+     "items": [
+      "**Servidor de Europa: Sanctum Helper ve tus partidas de Robo de huevos.** El servidor de Europa nombra sus servidores de juego de forma distinta a América y Asia-Pacífico, así que aLogs nunca sabía que estabas en una partida allí."
+     ]
+    }
+   ]
+  },
+  {
+   "version": "0.1.39",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Novedades",
+     "items": [
+      "**Se cuentan los usos de las habilidades de tus Aniimo de apoyo:** aLogs cuenta cuántas veces usas las habilidades de núcleo de tus tres Aniimo de apoyo y tu Definitiva en un combate de Interconexión, y envía los recuentos con la partida.",
+      "**Abrir carpeta de Player.log:** un botón en el Panel que abre la carpeta del registro propio del juego.",
+      "**Tu ping, en Ajustes generales › Red:** aLogs mide tu ping al servidor del juego cada pocos segundos mientras la pestaña está abierta, y muestra cuánto tardó el juego en conectarse al servidor propio de cada zona (mundo compartido, tu propio mundo, mazmorras).",
+      "**Tu ping en el juego (Red › Mostrar mi ping en el juego, activado por defecto):** abajo a la izquierda, dibujado igual que el juego dibuja tu UID abajo a la derecha. La pestaña Red también indica la región del servidor y los servidores a los que se hace ping."
+     ]
+    },
+    {
+     "heading": "Mejoras",
+     "items": [
+      "**Las partidas del Holosimulador de batalla indican en qué forma estaba cada Aniimo,** leída de su tarjeta en la pantalla de Victoria.",
+      "**Solo las partidas van a las clasificaciones de Interconexión:** tu mejor puntuación del menú del juego se queda en tu propio registro de puntuaciones, y solo se envía cuando la web cuenta las puntuaciones del menú para tu cuenta.",
+      "**Más ligero para tu PC durante una partida de Robo de huevos:** mientras no hay ninguna pantalla abierta, aLogs mira la parte superior de la imagen del juego, donde aparecen la barra de un jefe y el título de la pantalla final, y lee ese título unas cuantas veces por segundo. Antes copiaba la ventana entera en cada vistazo y leía cada cuadro de texto cada vez. La pantalla final se sigue reteniendo en cuanto aparece, y luego se lee y se envía.",
+      "**Sanctum Helper es más ligero para tu PC en una partida de Robo de huevos:** mira el minimapa 30 veces por segundo (antes 60) y dibuja su mapa hasta 30 veces por segundo (antes 60), y averiguar dónde estás lleva entre una cuarta parte y algo más de la mitad del tiempo que antes, según el mapa (sigue siendo unas 15 veces por segundo). La flecha, el cono de visión y el mapa se mueven en pasos de 1/30 s.",
+      "**La opción de Rendimiento \"Redibujar el mapa de esquina mientras te mueves\" ya no existe:** no cambiaba nada, sus dos opciones dibujaban el mapa igual.",
+      "**Robo de huevos: el Panel indica \"extracción\" en una partida de la que saliste,** la palabra del propio juego (antes decía \"huida\")."
+     ]
+    },
+    {
+     "heading": "Correcciones",
+     "items": [
+      "**La Oferta especial del líder se lee aunque se muevan los personajes que hay detrás de la pantalla de Alineación,** y se vuelve a leer después de que cambien los puestos.",
+      "**Se lee el botín de Robo de huevos de un millón o más (hasta 999.999.999):** a un botín de siete cifras se le cortaba la última cifra, así que la partida se enviaba sin su botín y no aparecía en la clasificación de botín.",
+      "**Holosimulador de batalla: el MVP nunca se queda fuera del equipo,** aunque otro Aniimo se le parezca mucho: la tarjeta de MVP se compara con la alineación de la pantalla de Detalles del entrenamiento."
+     ]
+    }
+   ]
+  }
+ ],
+ "fr-FR": [
+  {
+   "version": "0.1.40",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Nouveautés",
+     "items": [
+      "**aLogs dans votre langue :** l’application, tout ce qu’elle affiche par-dessus le jeu, les cartes et notifications de Sanctum Helper, la zone de notification, les fenêtres de mise à jour, l’installateur et ces notes de version, dans les 13 langues du jeu. **Utiliser la langue du jeu** (Paramètres généraux › Général, activé par défaut) suit la langue choisie dans Aniimo, et change avec elle quand vous la changez dans le jeu. Désactivez-le pour choisir vous-même une langue ; une fois connecté, c’est la langue de votre compte AniiLogs, la même que celle du site, donc la changer à un endroit la change aux deux. Les noms propres au jeu reprennent les termes du jeu dans cette langue.",
+      "**Les écrans du jeu sont lus dans toutes les langues :** avec Aniimo dans l’une de ses 13 langues, aLogs lit désormais ses écrans (barre du boss, écrans de résultats, Données de combat, Simulateur de holo-combat, Chasse aux œufs, votre Profil) dans cette langue, avec les propres mots du jeu : vos parties sont enregistrées et envoyées quelle que soit la langue dans laquelle vous jouez. Rien à installer : quand Windows n’a pas de reconnaissance de texte pour la langue (le thaï, ou le chinois, le japonais, le coréen et le russe sans leur OCR Windows), aLogs la lit avec son propre lecteur de texte intégré. Les noms des joueurs sont aussi lus en caractères chinois, japonais et thaïs.",
+      "**Quand le jeu s’exécute en tant qu’administrateur,** le Tableau de bord et la page de Sanctum Helper le signalent : Windows empêche alors la touche de maintien et le bouton de manette de Sanctum Helper ainsi que les appuis automatiques d’aLogs d’atteindre le jeu. Lancez le jeu normalement, ou appuyez sur **Laisser aLogs atteindre le jeu** : après une demande d’administrateur de Windows, le compteur et Sanctum Helper s’exécutent en tant qu’administrateur jusqu’à la fermeture du jeu (la fenêtre d’aLogs, jamais)."
+     ]
+    },
+    {
+     "heading": "Améliorations",
+     "items": [
+      "**Une astuce pour des cartes de Sanctum instantanées :** quand Paramètres › Paramètres d'affichage › Illumination globale précalculée est désactivée dans le jeu, la page de Sanctum Helper propose de l’activer. Le jeu indique alors quel Sanctum il charge, et Sanctum Helper affiche sa carte aussitôt au lieu d’attendre de reconnaître votre mini-carte.",
+      "**Sanctum Helper distingue plus sûrement les Sanctums qui se ressemblent :** quand deux agencements se ressemblent sur votre mini-carte, il compare les endroits où leurs cartes diffèrent, et attend au lieu de deviner tant que deux correspondent encore à ce que vous avez exploré.",
+      "**Signaler un problème envoie les lignes où le jeu charge ses zones,** tirées de son propre journal, pour vérifier un Sanctum mal identifié par rapport à ce que le jeu a chargé.",
+      "**Vos commandes reviennent dès qu’aLogs a capturé l’écran :** en Chasse aux œufs, au Nexus et au Simulateur de holo-combat, aLogs garde vos commandes seulement jusqu’à ce que l’écran soit lu et ses captures conservées ; l’envoi se fait en arrière-plan. Sur l’écran de rang de la Chasse aux œufs, elles reviennent au bout de 15 s au plus, et l’écran est quand même lu et envoyé."
+     ]
+    },
+    {
+     "heading": "Corrections",
+     "items": [
+      "**Serveur Europe : Sanctum Helper voit vos parties de Chasse aux œufs.** Le serveur Europe nomme ses serveurs de jeu autrement que les serveurs Amériques et Asie-Pacifique, si bien qu’aLogs ne savait jamais que vous étiez en partie là-bas."
+     ]
+    }
+   ]
+  },
+  {
+   "version": "0.1.39",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Nouveautés",
+     "items": [
+      "**Vos utilisations de compétences de soutien sont comptées :** aLogs compte combien de fois vous utilisez les compétences de noyau de vos trois Aniimo de soutien et votre Ultime dans un combat du Nexus, et envoie ces décomptes avec la partie.",
+      "**Ouvrir le dossier de Player.log :** un bouton du Tableau de bord qui ouvre le dossier du journal propre au jeu.",
+      "**Votre ping, dans Paramètres généraux › Réseau :** tant que l’onglet est ouvert, aLogs mesure votre ping vers le serveur du jeu toutes les quelques secondes, et montre combien de temps le jeu a mis à se connecter au serveur propre à chaque zone (monde partagé, votre propre monde, donjons).",
+      "**Votre ping sur le jeu (Réseau › Afficher mon ping sur le jeu, activé par défaut) :** en bas à gauche, affiché comme le jeu affiche votre UID en bas à droite. L’onglet Réseau indique aussi la région du serveur et les serveurs pingés."
+     ]
+    },
+    {
+     "heading": "Améliorations",
+     "items": [
+      "**Les parties du Simulateur de holo-combat indiquent la forme de chaque Aniimo,** lue sur sa carte à l’écran Victoire.",
+      "**Seules les parties vont dans les classements du Nexus :** votre meilleur score du menu du jeu reste dans votre propre historique de scores, et n’est envoyé que si le site compte les scores du menu pour votre compte.",
+      "**Plus léger pour votre PC pendant un match de Chasse aux œufs :** tant qu’aucun écran n’est affiché, aLogs regarde le haut de l’image du jeu, où s’affichent une barre de boss et le titre de l’écran de fin, et lit ce titre quelques fois par seconde. Avant, il copiait toute la fenêtre à chaque coup d’œil et lisait chaque zone de texte à chaque fois. L’écran de fin est toujours retenu dès qu’il s’affiche, puis lu et envoyé.",
+      "**Sanctum Helper est plus léger pour votre PC pendant une partie de Chasse aux œufs :** il regarde la mini-carte 30 fois par seconde (60 avant) et dessine sa carte jusqu’à 30 fois par seconde (60 avant), et déterminer où vous êtes prend d’un quart à un peu plus de la moitié du temps d’avant, selon la carte (toujours environ 15 fois par seconde). La flèche, le cône de vue et la carte bougent par pas de 1/30 s.",
+      "**L’option de Performances « Redessiner la carte de coin pendant vos déplacements » a disparu :** elle ne changeait rien, ses deux choix dessinaient la carte de la même façon.",
+      "**Chasse aux œufs : le Tableau de bord indique « extraction » pour un match dont vous êtes sorti,** le mot du jeu lui-même (il disait « évasion »)."
+     ]
+    },
+    {
+     "heading": "Corrections",
+     "items": [
+      "**L’Offre spéciale du chef d’équipe est lue même quand les personnages derrière l’écran Composition bougent,** et relue après un changement de places.",
+      "**Le butin de Chasse aux œufs d’un million ou plus est lu (jusqu’à 999 999 999) :** un butin à sept chiffres perdait son dernier chiffre, donc le match était envoyé sans son butin et n’apparaissait pas au classement du butin.",
+      "**Simulateur de holo-combat : le MVP n’est plus jamais laissé hors de l’équipe,** même quand un autre Aniimo lui ressemble beaucoup : la carte MVP est comparée à la composition de l’écran Détails de l’entraînement."
+     ]
+    }
+   ]
+  }
+ ],
+ "id-ID": [
+  {
+   "version": "0.1.40",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Baru",
+     "items": [
+      "**aLogs dalam bahasamu:** aplikasi, semua yang ditampilkannya di atas game, peta dan notifikasi Sanctum Helper, ikon tray, jendela pembaruan, installer, dan patch notes ini, dalam ke-13 bahasa game. **Gunakan bahasa game** (Pengaturan Umum › Umum, menyala secara default) mengikuti bahasa yang kamu pilih di Aniimo, dan ikut berubah saat kamu mengubahnya di sana. Matikan untuk memilih bahasa sendiri; jika kamu masuk, itu adalah bahasa akun AniiLogs-mu, sama dengan bahasa situs web, jadi mengubahnya di salah satu tempat akan mengubah keduanya. Nama-nama dari game memakai istilah game dalam bahasa itu.",
+      "**Layar game dibaca dalam semua bahasa:** dengan Aniimo dalam salah satu dari 13 bahasanya, aLogs kini membaca layarnya (bilah bos, layar hasil, Data Pertempuran, Sim Tempur Holo, Curi Telur, Profil-mu) dalam bahasa itu, dengan kata-kata game sendiri, jadi run-mu tercatat dan terkirim apa pun bahasa yang kamu mainkan. Tidak perlu memasang apa pun: jika Windows tidak punya pengenalan teks untuk bahasa itu (Thai, atau Mandarin, Jepang, Korea, dan Rusia tanpa OCR Windows-nya), aLogs membacanya dengan pembaca teks bawaannya sendiri. Nama pemain kini juga dibaca dalam huruf Mandarin, Jepang, dan Thai.",
+      "**Saat game berjalan sebagai administrator,** Dasbor dan halaman Sanctum Helper memberitahukannya: Windows lalu mencegah tombol tahan dan tombol kontroler Sanctum Helper serta tekanan otomatis aLogs menjangkau game. Jalankan game secara normal, atau tekan **Biarkan aLogs menjangkau game**: setelah satu permintaan admin Windows, meter dan Sanctum Helper berjalan sebagai administrator sampai game ditutup (jendela aLogs tidak pernah)."
+     ]
+    },
+    {
+     "heading": "Peningkatan",
+     "items": [
+      "**Tips agar peta Sanctum langsung muncul:** jika Pengaturan › Tampilan › Penerangan Global Prakomputasi di game mati, halaman Sanctum Helper menyarankan untuk menyalakannya. Game lalu menyebut Sanctum yang dimuatnya, dan Sanctum Helper langsung menampilkan petanya tanpa menunggu mengenali minimap-mu.",
+      "**Sanctum Helper membedakan Sanctum yang mirip dengan lebih aman:** saat dua tata letak tampak sama di minimap-mu, ia membandingkan bagian di mana peta keduanya berbeda, dan menunggu alih-alih menebak selama keduanya masih cocok dengan yang sudah kamu jelajahi.",
+      "**Laporkan masalah mengirim baris-baris saat game memuat areanya** dari log game sendiri, agar Sanctum yang salah dikenali bisa dicek terhadap apa yang dimuat game.",
+      "**Kendalimu kembali begitu aLogs selesai menangkap layar:** di Curi Telur, Interlink, dan Sim Tempur Holo, aLogs menahan kendalimu hanya sampai layar terbaca dan tangkapan layarnya disimpan; pengiriman berjalan di latar belakang. Di layar peringkat Curi Telur, kendali kembali paling lama 15 dtk, dan layar tetap dibaca dan dikirim."
+     ]
+    },
+    {
+     "heading": "Perbaikan",
+     "items": [
+      "**Server Eropa: Sanctum Helper melihat permainan Curi Telur-mu.** Server Eropa menamai server game-nya berbeda dari Amerika dan Asia-Pasifik, jadi aLogs tidak pernah tahu kamu sedang dalam pertandingan di sana."
+     ]
+    }
+   ]
+  },
+  {
+   "version": "0.1.39",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Baru",
+     "items": [
+      "**Penggunaan skill support-mu dihitung:** aLogs menghitung seberapa sering kamu memakai Skill Inti dari tiga Aniimo support-mu dan Ultimate-mu dalam pertarungan Interlink, lalu mengirim hitungannya bersama run.",
+      "**Buka folder Player.log:** tombol di Dasbor yang membuka folder log milik game.",
+      "**Ping-mu, di Pengaturan Umum › Jaringan:** aLogs mengukur ping-mu ke server game setiap beberapa detik selama tab itu terbuka, dan menunjukkan berapa lama game butuh untuk terhubung ke server masing-masing area (dunia bersama, duniamu sendiri, dungeon).",
+      "**Ping-mu di game (Jaringan › Tampilkan ping-ku di game, menyala secara default):** di kiri bawah, digambar seperti cara game menggambar UID-mu di kanan bawah. Tab Jaringan juga menyebut region server dan server yang di-ping."
+     ]
+    },
+    {
+     "heading": "Peningkatan",
+     "items": [
+      "**Run Sim Tempur Holo mencatat wujud setiap Aniimo,** dibaca dari kartunya di layar Menang.",
+      "**Hanya run yang masuk ke papan peringkat Interlink:** skor terbaikmu dari menu game tetap ada di catatan skormu sendiri, dan hanya dikirim jika situs menghitung skor menu untuk akunmu.",
+      "**Lebih ringan untuk PC-mu selama match Curi Telur:** saat tidak ada layar yang tampil, aLogs melihat bagian atas gambar game, tempat bar bos dan judul layar akhir muncul, dan membaca judul itu beberapa kali per detik. Sebelumnya ia menyalin seluruh jendela setiap kali melihat dan membaca semua kotak teks setiap kali. Layar akhir tetap ditahan begitu muncul, lalu dibaca dan dikirim.",
+      "**Sanctum Helper lebih ringan untuk PC-mu dalam run Curi Telur:** ia melihat minimap 30 kali per detik (sebelumnya 60) dan menggambar petanya hingga 30 kali per detik (sebelumnya 60), dan menentukan posisimu kini butuh seperempat hingga sedikit di atas separuh waktu sebelumnya, tergantung petanya (tetap sekitar 15 kali per detik). Panah, kerucut pandang, dan peta bergerak dalam langkah 1/30 detik.",
+      "**Opsi Performa \"Gambar ulang peta sudut saat kamu bergerak\" dihapus:** opsi ini tidak mengubah apa pun, kedua pilihannya menggambar peta dengan cara yang sama.",
+      "**Curi Telur: Dasbor menyebut match yang berhasil kamu tinggalkan sebagai \"extracted\",** sesuai istilah game (Ekstraksi Berhasil); sebelumnya tertulis \"escaped\"."
+     ]
+    },
+    {
+     "heading": "Perbaikan",
+     "items": [
+      "**Penawaran Spesial milik pemimpin tetap terbaca meski karakter di belakang layar Roster bergerak,** dan dibaca ulang setelah posisi kursi berubah.",
+      "**Rampas Curi Telur sejuta atau lebih kini terbaca (hingga 999,999,999):** Rampas tujuh digit terpotong di digit terakhirnya, sehingga match terkirim tanpa Rampas-nya dan tidak muncul di papan Rampas.",
+      "**Sim Tempur Holo: MVP tidak pernah lagi tertinggal dari tim,** bahkan saat Aniimo lain sangat mirip dengannya: kartu MVP dicocokkan dengan tim dari layar Detail Latihan."
+     ]
+    }
+   ]
+  }
+ ],
+ "ja": [
+  {
+   "version": "0.1.40",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新機能",
+     "items": [
+      "**aLogsがあなたの言語に：** アプリ本体、ゲーム上に表示するすべて、Sanctum Helperのマップと通知、トレイ、アップデートのウィンドウ、インストーラー、そしてこのパッチノートが、ゲームの13言語すべてに対応しました。**ゲームの言語を使う**（一般設定 › 一般、初期設定でオン）はAniimoで選んだ言語に合わせ、ゲーム内で言語を変えると一緒に切り替わります。オフにすると自分で言語を選べます。ログイン中は、それがAniiLogsアカウントの言語になり、Webサイトの言語と共通なので、どちらで変えても両方が変わります。ゲーム内の名前は、その言語でのゲームの表記を使います。",
+      "**ゲーム画面をすべての言語で読み取り：** Aniimoが13言語のどれに設定されていても、aLogsはその言語のまま画面（BOSSバー、リザルト画面、戦闘データ、ホログラフィ訓練、タマゴ争奪、プロフィール）をゲーム自身の言葉で読み取るようになりました。どの言語でプレイしても、プレイが記録され、送信されます。インストールは不要です。Windowsにその言語の文字認識がない場合（タイ語、またはWindows OCRのない中国語・日本語・韓国語・ロシア語）は、aLogs内蔵の文字認識で読み取ります。プレイヤー名も中国語・日本語・タイ語の文字で読み取れるようになりました。",
+      "**ゲームが管理者として実行されている場合、** ダッシュボードとSanctum Helperのページでお知らせします。この場合、WindowsはSanctum Helperの長押しキーとコントローラーのボタン、aLogsの自動操作がゲームに届かないようにします。ゲームを通常どおり起動するか、**aLogsがゲームを操作できるようにする**を押してください。Windowsの管理者確認を一度承認すると、ゲームを閉じるまでメーターとSanctum Helperが管理者として動作します（aLogsのウィンドウは管理者になりません）。"
+     ]
+    },
+    {
+     "heading": "改善",
+     "items": [
+      "**Sanctumのマップをすぐ表示するためのヒント：** ゲームの 設定 › 表示設定 › ベイクGI がオフのとき、Sanctum Helperのページでオンにするよう提案します。ゲームが読み込むSanctumを知らせるので、Sanctum Helperはミニマップの認識を待たずにすぐマップを表示します。",
+      "**Sanctum Helperが似たSanctumをより確実に見分けるように：** ミニマップ上で2つのレイアウトが似て見える場合、マップが異なる部分を比べ、探索した範囲に2つとも当てはまる間は推測せずに待ちます。",
+      "**「問題を報告」で、ゲームがエリアを読み込んだ行をゲーム自身のログから送信するように：** 誤って判別されたSanctumを、ゲームが読み込んだものと照らし合わせられます。",
+      "**aLogsが画面をキャプチャし終えたらすぐに操作が戻るように：** タマゴ争奪、協力バトル、ホログラフィ訓練で、aLogsが操作を止めるのは画面を読み取ってスクリーンショットを保存するまでです。送信はバックグラウンドで行います。タマゴ争奪のランキング画面では最長15秒で操作が戻り、画面はその後も読み取って送信します。"
+     ]
+    },
+    {
+     "heading": "修正",
+     "items": [
+      "**ヨーロッパサーバー：Sanctum Helper がタマゴ争奪のプレイを認識するようになりました。**ヨーロッパサーバーはゲームサーバーの名前の付け方がアメリカやアジア太平洋と異なるため、aLogs はそこで対戦中であることを認識できていませんでした。"
+     ]
+    }
+   ]
+  },
+  {
+   "version": "0.1.39",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新機能",
+     "items": [
+      "**サポートスキルの使用回数をカウント：** 協力バトルの戦闘で、サポートの3体のAniimoのコアスキルとあなたの必殺技を使った回数をaLogsが数え、プレイと一緒に送信します。",
+      "**Player.logのフォルダーを開く：** ゲーム自体のログがあるフォルダーを開く、ダッシュボードのボタンです。",
+      "**Ping表示、一般設定 › ネットワークに：** タブを開いている間、aLogsが数秒ごとにゲームサーバーへのPingを測り、ゲームが各エリアのサーバー（共有ワールド、自分のワールド、ダンジョン）への接続にかかった時間を表示します。",
+      "**ゲーム上にPingを表示（ネットワーク › ゲーム上にPingを表示、初期設定でオン）：** 左下に、ゲームが右下にUIDを表示するのと同じ見た目で表示します。ネットワークタブには、サーバーのリージョンとPingを送っているサーバーも表示されます。"
+     ]
+    },
+    {
+     "heading": "改善",
+     "items": [
+      "**ホログラフィ訓練のプレイに、各Aniimoのフォームが記録されるようになりました。** 勝利画面のカードから読み取ります。",
+      "**協力バトルのリーダーボードに載るのはプレイだけに：** ゲームのメニューのベスト記録は自分のスコア記録に残り、Webサイトがあなたのアカウントでメニューのスコアを数える場合にのみ送信されます。",
+      "**タマゴ争奪の試合中のPCへの負荷を軽減：** 画面が開いていない間、aLogsはBOSSバーと終了画面のタイトルが表示されるゲーム画面の上部だけを見て、そのタイトルを1秒に数回読み取ります。以前は確認のたびにウィンドウ全体をコピーし、毎回すべてのテキスト欄を読み取っていました。終了画面は表示された瞬間に保持され、その後読み取って送信されるのは変わりません。",
+      "**タマゴ争奪のプレイ中、Sanctum HelperのPCへの負荷を軽減：** ミニマップを見る回数は1秒に30回（以前は60回）、マップの描画は1秒に最大30回（以前は60回）になり、現在地の計算にかかる時間はマップによって以前の4分の1から半分強に減りました（1秒に約15回なのは変わりません）。矢印、カメラの視野、マップは1/30秒刻みで動きます。",
+      "**パフォーマンスのオプション「移動中の隅のマップの再描画」を削除：** 効果がなく、どちらの選択肢でもマップの描画は同じでした。",
+      "**タマゴ争奪：撤退できた試合は、ダッシュボードにゲーム自体の言葉で「撤退成功」と表示されます。** （以前は「逃走」と表示していました。）"
+     ]
+    },
+    {
+     "heading": "修正",
+     "items": [
+      "**チーム画面の後ろでキャラクターが動いていても、リーダーの今期の特別提供を読み取れるように。** 席が変わった後も読み直します。",
+      "**100万以上のタマゴ争奪の収穫（最大999,999,999）を読み取れるように：** 7桁の収穫は最後の1桁が切れていたため、試合が収穫なしで送信され、収穫のボードに表示されませんでした。",
+      "**ホログラフィ訓練：MVPがチームから漏れることがなくなりました。** 別のAniimoとよく似ていても、MVPのカードを訓練詳細画面のチームと照合します。"
+     ]
+    }
+   ]
+  }
+ ],
+ "ko": [
+  {
+   "version": "0.1.40",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "새 기능",
+     "items": [
+      "**내 언어로 쓰는 aLogs:** 앱 자체, 게임 위에 표시하는 모든 것, Sanctum Helper의 지도와 알림, 트레이, 업데이트 창, 설치 프로그램, 그리고 이 패치 노트까지 게임의 13개 언어를 모두 지원합니다. **게임 언어 사용**(일반 설정 › 일반, 기본값 켜짐)은 Aniimo에서 선택한 언어를 따르며, 게임에서 언어를 바꾸면 함께 바뀝니다. 끄면 언어를 직접 고를 수 있습니다. 로그인한 상태라면 그것이 AniiLogs 계정의 언어가 되며 웹사이트의 언어와 같으므로, 어느 쪽에서 바꾸든 둘 다 바뀝니다. 게임 속 이름은 해당 언어의 게임 표기를 따릅니다.",
+      "**모든 언어로 게임 화면 읽기:** Aniimo를 13개 언어 중 어느 언어로 설정해도 aLogs가 그 언어 그대로 화면(보스 바, 결과 화면, 전투 데이터, 홀로그램 훈련, 알 쟁탈, 프로필)을 게임 자체의 단어로 읽습니다. 어떤 언어로 플레이하든 플레이가 기록되고 전송됩니다. 설치할 것은 없습니다. Windows에 그 언어의 문자 인식이 없으면(태국어, 또는 Windows OCR이 없는 중국어·일본어·한국어·러시아어) aLogs에 내장된 문자 인식으로 읽습니다. 플레이어 이름도 이제 중국어, 일본어, 태국어 문자로 읽습니다.",
+      "**게임이 관리자 권한으로 실행 중이면** 대시보드와 Sanctum Helper 페이지에서 알려 줍니다. 이때 Windows가 Sanctum Helper의 누르고 있기 키와 컨트롤러 버튼, aLogs의 자동 입력이 게임에 닿지 못하게 막습니다. 게임을 일반 권한으로 실행하거나 **aLogs가 게임을 조작할 수 있게 하기**를 누르세요. Windows 관리자 권한 요청을 한 번 승인하면 게임을 닫을 때까지 미터와 Sanctum Helper가 관리자 권한으로 실행됩니다(aLogs 창은 그렇지 않습니다)."
+     ]
+    },
+    {
+     "heading": "개선",
+     "items": [
+      "**Sanctum 지도를 바로 보기 위한 팁:** 게임의 설정 › 표시 설정 › 베이크된 전역 조명이 꺼져 있으면 Sanctum Helper 페이지에서 켜도록 권합니다. 그러면 게임이 불러오는 Sanctum을 알려 주어, Sanctum Helper가 미니맵을 알아볼 때까지 기다리지 않고 바로 지도를 보여 줍니다.",
+      "**Sanctum Helper가 비슷한 Sanctum을 더 안전하게 구별합니다:** 미니맵에서 두 배치가 비슷해 보이면 지도가 다른 부분을 비교하고, 탐색한 곳에 두 배치가 모두 맞는 동안에는 추측하지 않고 기다립니다.",
+      "**문제 신고에 게임이 지역을 불러온 줄이 게임 자체 로그에서 함께 전송됩니다:** 잘못 인식된 Sanctum을 게임이 불러온 것과 비교할 수 있습니다.",
+      "**aLogs가 화면을 캡처하는 즉시 조작이 돌아옵니다:** 알 쟁탈, 협동전, 홀로그램 훈련에서 aLogs는 화면을 읽고 스크린샷을 저장할 때까지만 조작을 붙잡으며, 전송은 백그라운드에서 이루어집니다. 알 쟁탈 랭킹 화면에서는 최대 15초 후 조작이 돌아오고, 화면은 그래도 읽혀서 전송됩니다."
+     ]
+    },
+    {
+     "heading": "수정",
+     "items": [
+      "**유럽 서버: Sanctum Helper가 알 쟁탈 플레이를 인식합니다.** 유럽 서버는 게임 서버 이름을 아메리카 및 아시아 태평양과 다르게 붙이기 때문에, aLogs는 그곳에서 매치 중이라는 것을 알지 못했습니다."
+     ]
+    }
+   ]
+  },
+  {
+   "version": "0.1.39",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "새 기능",
+     "items": [
+      "**서포트 스킬 사용 횟수 집계:** aLogs가 협동전 전투에서 서포터 Aniimo 3마리의 핵심 스킬과 내 궁극기를 몇 번 사용했는지 세어 플레이와 함께 전송합니다.",
+      "**Player.log 폴더 열기:** 게임 자체 로그가 있는 폴더를 여는 대시보드의 버튼입니다.",
+      "**내 핑, 일반 설정 › 네트워크에서:** 탭이 열려 있는 동안 aLogs가 몇 초마다 게임 서버까지의 핑을 측정하고, 게임이 각 지역의 서버(공유 월드, 내 월드, 던전)에 연결하는 데 걸린 시간을 보여 줍니다.",
+      "**게임 화면에 내 핑 표시(네트워크 › 게임 화면에 핑 표시, 기본값 켜짐):** 게임이 오른쪽 아래에 UID를 표시하는 것과 같은 모습으로 왼쪽 아래에 표시합니다. 네트워크 탭에는 서버 지역과 핑을 보내는 서버도 표시됩니다."
+     ]
+    },
+    {
+     "heading": "개선",
+     "items": [
+      "**홀로그램 훈련 플레이에 각 Aniimo의 형태가 기록됩니다.** 승리 화면의 카드에서 읽습니다.",
+      "**협동전 리더보드에는 플레이만 올라갑니다:** 게임 메뉴의 최고 기록은 내 점수 기록에 남고, 웹사이트가 내 계정에 대해 메뉴 점수를 집계할 때만 전송됩니다.",
+      "**알 쟁탈 매치 중 PC 부담 감소:** 화면이 떠 있지 않을 때 aLogs는 보스 HP 바와 종료 화면의 제목이 나타나는 게임 화면 위쪽만 보고, 그 제목을 1초에 몇 번 읽습니다. 예전에는 볼 때마다 창 전체를 복사하고 매번 모든 텍스트 칸을 읽었습니다. 종료 화면은 여전히 나타나는 순간 붙잡아 둔 뒤 읽어서 전송합니다.",
+      "**알 쟁탈 플레이 중 Sanctum Helper의 PC 부담 감소:** 미니맵을 1초에 30번(이전 60번) 보고, 지도를 1초에 최대 30번(이전 60번) 그리며, 현재 위치를 계산하는 시간이 지도에 따라 이전의 4분의 1에서 절반 조금 넘는 정도로 줄었습니다(여전히 1초에 약 15번). 화살표, 카메라 시야, 지도는 1/30초 단위로 움직입니다.",
+      "**성능 옵션 \"이동 중 모서리 지도 다시 그리기\" 삭제:** 아무 효과가 없었으며, 두 선택지 모두 지도를 똑같이 그렸습니다.",
+      "**알 쟁탈: 탈출한 매치를 대시보드가 게임 자체의 표기인 \"탈출 성공\"으로 표시합니다.** (이전에는 \"도주\"로 표시했습니다.)"
+     ]
+    },
+    {
+     "heading": "수정",
+     "items": [
+      "**편성 화면 뒤의 캐릭터가 움직여도 리더의 시즌 특별 제공을 읽습니다.** 자리가 바뀐 뒤에도 다시 읽습니다.",
+      "**100만 이상의 알 쟁탈 수확(최대 999,999,999)을 읽습니다:** 7자리 수확은 마지막 자리가 잘려서, 매치가 수확 없이 전송되고 수확 보드에 표시되지 않았습니다.",
+      "**홀로그램 훈련: MVP가 팀에서 빠지지 않습니다.** 다른 Aniimo와 많이 닮았더라도 MVP 카드를 훈련 상세 화면의 편성과 대조합니다."
+     ]
+    }
+   ]
+  }
+ ],
+ "pt-PT": [
+  {
+   "version": "0.1.40",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Novidades",
+     "items": [
+      "**O aLogs no seu idioma:** a aplicação, tudo o que mostra sobre o jogo, os mapas e avisos do Sanctum Helper, a área de notificação, as janelas de atualização, o instalador e estas notas de atualização, nos 13 idiomas do jogo. **Usar o idioma do jogo** (Definições gerais › Geral, ativado por predefinição) segue o idioma que escolheu no Aniimo, e muda com ele quando o altera lá. Desative-o para escolher um idioma; com sessão iniciada, esse é o idioma da sua conta AniiLogs, o mesmo do site, por isso alterá-lo num dos dois altera ambos. Os nomes próprios do jogo usam os termos do jogo nesse idioma.",
+      "**Os ecrãs do jogo são lidos em todos os idiomas:** com o Aniimo em qualquer um dos seus 13 idiomas, o aLogs passa a ler os seus ecrãs (barra do chefe, ecrãs de resultados, Dados de batalha, Simulador de Holobatalha, Roubo dos Ovos, o seu Perfil) nesse idioma, com as próprias palavras do jogo, por isso as suas partidas são registadas e enviadas seja qual for o idioma em que joga. Nada para instalar: quando o Windows não tem reconhecimento de texto para o idioma (tailandês, ou chinês, japonês, coreano e russo sem o seu OCR do Windows), o aLogs lê-o com o seu próprio leitor de texto incorporado. Os nomes dos jogadores também passam a ser lidos em caracteres chineses, japoneses e tailandeses.",
+      "**Quando o jogo está a ser executado como administrador,** o Painel e a página do Sanctum Helper indicam-no: o Windows impede então que a tecla de manter e o botão do comando do Sanctum Helper e os toques automáticos do aLogs cheguem ao jogo. Inicie o jogo normalmente ou prima **Deixar o aLogs chegar ao jogo**: após um pedido de administrador do Windows, o medidor e o Sanctum Helper são executados como administrador até o jogo fechar (a janela do aLogs nunca)."
+     ]
+    },
+    {
+     "heading": "Melhorias",
+     "items": [
+      "**Uma dica para mapas de Sanctum imediatos:** com Configurações › Vídeo › Iluminação Global Pré-calculada desligada no jogo, a página do Sanctum Helper sugere ligá-la. O jogo passa a indicar que Sanctum carrega, e o Sanctum Helper mostra logo o seu mapa em vez de esperar até reconhecer o seu minimapa.",
+      "**O Sanctum Helper distingue com mais segurança Sanctums parecidos:** quando dois esquemas parecem iguais no seu minimapa, compara as partes em que os mapas diferem, e espera em vez de adivinhar enquanto ambos ainda corresponderem ao que explorou.",
+      "**Comunicar um problema envia as linhas em que o jogo carrega as suas áreas,** do próprio registo do jogo, para que um Sanctum mal identificado possa ser comparado com o que o jogo carregou.",
+      "**Os seus controlos voltam assim que o aLogs captura o ecrã:** no Roubo dos Ovos, na Interligação e no Simulador de Holobatalha, o aLogs retém os seus controlos só até o ecrã ser lido e as capturas de ecrã guardadas; o envio é feito em segundo plano. No ecrã de ranque do Roubo dos Ovos, voltam após 15 s no máximo, e o ecrã continua a ser lido e enviado."
+     ]
+    },
+    {
+     "heading": "Correções",
+     "items": [
+      "**Servidor da Europa: o Sanctum Helper vê as suas partidas do Roubo dos Ovos.** O servidor da Europa dá nomes aos servidores de jogo de forma diferente das Américas e da Ásia-Pacífico, por isso o aLogs nunca sabia que estava numa partida lá."
+     ]
+    }
+   ]
+  },
+  {
+   "version": "0.1.39",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Novidades",
+     "items": [
+      "**Os usos das habilidades dos seus Aniimo de apoio são contados:** o aLogs conta quantas vezes usa as Habilidades de Núcleo dos seus três Aniimo de apoio e o seu Supremo num combate da Interligação, e envia as contagens com a partida.",
+      "**Abrir pasta do Player.log:** um botão no Painel que abre a pasta do registo do próprio jogo.",
+      "**O seu ping, em Definições gerais › Rede:** o aLogs mede o seu ping para o servidor do jogo a cada poucos segundos enquanto o separador está aberto, e mostra quanto tempo o jogo demorou a ligar-se ao servidor próprio de cada zona (mundo partilhado, o seu próprio mundo, masmorras).",
+      "**O seu ping no jogo (Rede › Mostrar o meu ping no jogo, ativado por predefinição):** no canto inferior esquerdo, desenhado como o jogo desenha o seu UID no canto inferior direito. O separador Rede indica também a região do servidor e os servidores que recebem o ping."
+     ]
+    },
+    {
+     "heading": "Melhorias",
+     "items": [
+      "**As partidas do Simulador de Holobatalha indicam em que forma estava cada Aniimo,** lida a partir do seu cartão no ecrã de Vitória.",
+      "**Só as partidas vão para as classificações da Interligação:** o seu melhor resultado do menu do jogo fica no seu próprio registo de pontuações, e só é enviado quando o site conta as pontuações do menu para a sua conta.",
+      "**Mais leve para o seu PC durante uma partida do Roubo dos Ovos:** enquanto nenhum ecrã está aberto, o aLogs olha para o topo da imagem do jogo, onde aparecem a barra de um chefe e o título do ecrã final, e lê esse título algumas vezes por segundo. Antes, copiava a janela inteira a cada olhar e lia todas as caixas de texto de cada vez. O ecrã final continua a ser retido no momento em que aparece, e depois é lido e enviado.",
+      "**O Sanctum Helper é mais leve para o seu PC numa partida do Roubo dos Ovos:** olha para o minimapa 30 vezes por segundo (antes 60) e desenha o seu mapa até 30 vezes por segundo (antes 60), e descobrir onde está demora entre um quarto e pouco mais de metade do tempo que demorava, consoante o mapa (continua a ser cerca de 15 vezes por segundo). A seta, o cone de visão e o mapa movem-se em passos de 1/30 s.",
+      "**A opção de Desempenho \"Redesenhar o mapa de canto enquanto se move\" desapareceu:** não mudava nada, as duas escolhas desenhavam o mapa da mesma forma.",
+      "**Roubo dos Ovos: o Painel indica \"extração\" numa partida de que saiu,** a palavra do próprio jogo (antes dizia \"fuga\")."
+     ]
+    },
+    {
+     "heading": "Correções",
+     "items": [
+      "**A Oferta especial do líder é lida mesmo quando as personagens atrás do ecrã de Formação se movem,** e lida de novo depois de os lugares mudarem.",
+      "**O saque do Roubo dos Ovos de um milhão ou mais é lido (até 999 999 999):** um saque de sete dígitos perdia o último dígito, por isso a partida era enviada sem o saque e não aparecia na classificação de saque.",
+      "**Simulador de Holobatalha: o MVP nunca fica de fora da equipa,** mesmo quando outro Aniimo é muito parecido com ele: o cartão de MVP é comparado com a formação do ecrã de Detalhes do treino."
+     ]
+    }
+   ]
+  }
+ ],
+ "ru-RU": [
+  {
+   "version": "0.1.40",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Новое",
+     "items": [
+      "**aLogs на вашем языке:** приложение, всё, что оно показывает поверх игры, карты и уведомления Sanctum Helper, значок в трее, окна обновления, установщик и эти примечания к обновлению — на всех 13 языках игры. **Использовать язык игры** (Общие настройки › Общие, включено по умолчанию) следует за языком, выбранным вами в Aniimo, и меняется вместе с ним, когда вы меняете его там. Выключите, чтобы выбрать язык самостоятельно; если вы вошли в аккаунт, это язык вашего аккаунта AniiLogs, тот же, что и на сайте, поэтому его изменение в одном месте меняет его в обоих. Игровые названия используют формулировки игры на этом языке.",
+      "**Экраны игры читаются на любом языке:** если в Aniimo выбран любой из 13 языков, aLogs теперь читает её экраны (полоса босса, экраны результатов, «О бое», Голосимулятор боя, «Кража яиц», ваш профиль) на этом языке, по собственным словам игры, поэтому ваши забеги записываются и отправляются, на каком бы языке вы ни играли. Ничего устанавливать не нужно: если у Windows нет распознавания текста для этого языка (тайский, а также китайский, японский, корейский и русский без их OCR Windows), aLogs читает его своим встроенным распознаванием текста. Имена игроков теперь читаются и китайскими, японскими и тайскими буквами.",
+      "**Если игра запущена от имени администратора,** панель и страница Sanctum Helper сообщают об этом: Windows тогда не пропускает к игре клавишу удержания и кнопку контроллера Sanctum Helper и автоматические нажатия aLogs. Запустите игру обычным образом или нажмите **Дать aLogs доступ к игре**: после одного запроса администратора Windows счетчик и Sanctum Helper работают от имени администратора, пока игра не закроется (окно aLogs — никогда)."
+     ]
+    },
+    {
+     "heading": "Улучшено",
+     "items": [
+      "**Совет для мгновенных карт Sanctum:** если в игре выключено Настройки › Изображение › Предварительно рассчитанное глобальное освещение, страница Sanctum Helper предлагает его включить. Тогда игра сообщает, какой Sanctum загружает, и Sanctum Helper сразу показывает его карту, не дожидаясь, пока узнает вашу мини-карту.",
+      "**Sanctum Helper надежнее различает похожие Sanctum:** когда две раскладки выглядят одинаково на вашей мини-карте, он сравнивает места, где их карты различаются, и ждет вместо догадки, пока обе еще подходят к тому, что вы исследовали.",
+      "**«Сообщить о проблеме» отправляет строки, в которых игра загружает свои зоны,** из ее собственного журнала, чтобы неверно определенный Sanctum можно было сверить с тем, что загрузила игра.",
+      "**Управление возвращается, как только aLogs захватил экран:** в «Краже яиц», командном бою и голосимуляторе боя aLogs удерживает управление только до тех пор, пока экран не прочитан и его скриншоты не сохранены; отправка идет в фоне. На экране ранга «Кражи яиц» управление возвращается не позже чем через 15 с, а экран все равно читается и отправляется."
+     ]
+    },
+    {
+     "heading": "Исправлено",
+     "items": [
+      "**Европейский сервер: Sanctum Helper видит ваши забеги в «Краже яиц».** Европейский сервер называет свои игровые серверы иначе, чем Америка и Азиатско-Тихоокеанский регион, поэтому aLogs не знал, что вы там в матче."
+     ]
+    }
+   ]
+  },
+  {
+   "version": "0.1.39",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Новое",
+     "items": [
+      "**Подсчёт использования навыков поддержки:** aLogs считает, сколько раз вы используете базовые навыки трёх ваших Aniimo поддержки и свой супернавык в командном бою, и отправляет эти данные вместе с забегом.",
+      "**Открыть папку Player.log:** кнопка на Панели, которая открывает папку собственного журнала игры.",
+      "**Ваш пинг (Общие настройки › Сеть):** aLogs измеряет ваш пинг до сервера игры каждые несколько секунд, пока открыта эта вкладка, и показывает, сколько времени игре понадобилось, чтобы подключиться к собственному серверу каждой локации (общий мир, ваш собственный мир, подземелья).",
+      "**Ваш пинг в игре (Сеть › Показывать мой пинг в игре, включено по умолчанию):** внизу слева, в том же стиле, в каком игра показывает ваш UID внизу справа. Вкладка «Сеть» также называет регион сервера и серверы, которые пингуются."
+     ]
+    },
+    {
+     "heading": "Улучшено",
+     "items": [
+      "**Забеги голосимулятора боя указывают, в какой форме был каждый Aniimo:** это читается с его карточки на экране «Победа».",
+      "**В таблицы лидеров командного боя попадают только забеги:** ваш лучший результат из меню игры остаётся в вашем собственном журнале результатов и отправляется, только если сайт засчитывает результаты из меню для вашего аккаунта.",
+      "**Меньше нагрузки на ПК во время матча «Кражи яиц»:** пока на экране ничего не открыто, aLogs смотрит на верхнюю часть картинки игры, где появляются полоса босса и заголовок финального экрана, и читает этот заголовок несколько раз в секунду. Раньше он при каждом взгляде копировал всё окно и каждый раз читал все текстовые поля. Финальный экран по-прежнему фиксируется в момент появления, затем читается и отправляется.",
+      "**Sanctum Helper меньше нагружает ПК в забеге «Кражи яиц»:** он смотрит на мини-карту 30 раз в секунду (раньше 60) и рисует свою карту до 30 раз в секунду (раньше 60), а определение вашего местоположения занимает от четверти до чуть больше половины прежнего времени, в зависимости от карты (по-прежнему около 15 раз в секунду). Стрелка, конус обзора и карта движутся шагами по 1/30 с.",
+      "**Убран параметр раздела «Производительность» «Перерисовка угловой карты во время движения»:** он ничего не менял, оба его варианта рисовали карту одинаково.",
+      "**«Кража яиц»: на Панели матч, из которого вы выбрались, отмечен как \"extracted\",** как в самой игре («Успешная эвакуация»); раньше было \"escaped\"."
+     ]
+    },
+    {
+     "heading": "Исправлено",
+     "items": [
+      "**«Особое предложение» лидера читается, даже когда персонажи за экраном группы двигаются,** и читается заново после смены мест.",
+      "**Добыча «Кражи яиц» от миллиона и выше читается (до 999,999,999):** у семизначной добычи обрезалась последняя цифра, поэтому матч отправлялся без добычи и не появлялся в таблице добычи.",
+      "**Голосимулятор боя: MVP больше никогда не выпадает из команды,** даже когда другой Aniimo очень на него похож: карточка MVP сопоставляется с группой с экрана «Детали тренировки»."
+     ]
+    }
+   ]
+  }
+ ],
+ "th-TH": [
+  {
+   "version": "0.1.40",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "ใหม่",
+     "items": [
+      "**aLogs ในภาษาของคุณ:** ตัวแอป ทุกอย่างที่แสดงบนเกม แผนที่และการแจ้งเตือนของ Sanctum Helper ไอคอนในถาดระบบ หน้าต่างอัปเดต ตัวติดตั้ง และบันทึกแพตช์นี้ มีครบทั้ง 13 ภาษาของเกม **ใช้ภาษาของเกม** (การตั้งค่าทั่วไป › ทั่วไป เปิดอยู่เป็นค่าเริ่มต้น) จะใช้ภาษาที่คุณเลือกไว้ใน Aniimo และเปลี่ยนตามเมื่อคุณเปลี่ยนภาษาในเกม ปิดตัวเลือกนี้เพื่อเลือกภาษาเอง เมื่อเข้าสู่ระบบอยู่ ภาษานั้นคือภาษาของบัญชี AniiLogs ของคุณ ซึ่งเป็นภาษาเดียวกับบนเว็บไซต์ การเปลี่ยนที่ใดที่หนึ่งจึงเปลี่ยนทั้งสองที่ ชื่อต่างๆ ของเกมใช้คำของเกมในภาษานั้น",
+      "**อ่านหน้าจอของเกมได้ทุกภาษา:** เมื่อตั้ง Aniimo เป็นภาษาใดก็ได้จาก 13 ภาษา ตอนนี้ aLogs จะอ่านหน้าจอของเกม (แถบบอส หน้าจอผลลัพธ์ ข้อมูลการต่อสู้ จําลองศึกโฮโล ขโมยไข่ และโปรไฟล์ของคุณ) ในภาษานั้นด้วยคำของเกมเอง รอบการเล่นของคุณจึงถูกบันทึกและส่งไม่ว่าคุณจะเล่นภาษาใด ไม่ต้องติดตั้งอะไร: เมื่อ Windows ไม่มีการรู้จำข้อความสำหรับภาษานั้น (ภาษาไทย หรือจีน ญี่ปุ่น เกาหลี และรัสเซียที่ไม่มี OCR ของ Windows) aLogs จะอ่านด้วยตัวอ่านข้อความในตัวของมันเอง ตอนนี้ยังอ่านชื่อผู้เล่นที่เป็นตัวอักษรจีน ญี่ปุ่น และไทยได้ด้วย",
+      "**เมื่อเกมทำงานในฐานะผู้ดูแลระบบ** แดชบอร์ดและหน้า Sanctum Helper จะแจ้งให้ทราบ เพราะ Windows จะกันปุ่มกดค้างและปุ่มคอนโทรลเลอร์ของ Sanctum Helper รวมถึงการกดอัตโนมัติของ aLogs ไม่ให้ถึงเกม ให้เปิดเกมตามปกติ หรือกด **ให้ aLogs เข้าถึงเกม** หลังอนุมัติคำขอผู้ดูแลระบบของ Windows หนึ่งครั้ง มิเตอร์และ Sanctum Helper จะทำงานในฐานะผู้ดูแลระบบจนกว่าเกมจะปิด (หน้าต่าง aLogs ไม่เคยเป็น)"
+     ]
+    },
+    {
+     "heading": "ปรับปรุง",
+     "items": [
+      "**เคล็ดลับให้แผนที่ Sanctum ขึ้นทันที:** เมื่อปิด การตั้งค่า › การแสดงผล › แสงถาวรทั่วทั้งฉาก ไว้ในเกม หน้า Sanctum Helper จะแนะนำให้เปิด แล้วเกมจะบอกว่ากำลังโหลด Sanctum ใด Sanctum Helper จึงแสดงแผนที่ได้ทันทีโดยไม่ต้องรอจดจำมินิแมปของคุณ",
+      "**Sanctum Helper แยก Sanctum ที่หน้าตาคล้ายกันได้ปลอดภัยขึ้น:** เมื่อสองเลย์เอาต์ดูเหมือนกันบนมินิแมปของคุณ จะเปรียบเทียบส่วนที่แผนที่ต่างกัน และรอแทนการเดาตราบที่ทั้งสองยังตรงกับส่วนที่คุณสำรวจแล้ว",
+      "**รายงานปัญหาจะส่งบรรทัดที่เกมโหลดพื้นที่ต่าง ๆ** จากบันทึกของเกมเอง เพื่อให้ตรวจ Sanctum ที่ระบุผิดเทียบกับสิ่งที่เกมโหลดได้",
+      "**คุณได้การควบคุมคืนทันทีที่ aLogs จับภาพหน้าจอเสร็จ:** ในขโมยไข่ อินเตอร์ลิงก์ และจำลองศึกโฮโล aLogs จะยึดการควบคุมไว้จนกว่าจะอ่านหน้าจอและเก็บภาพหน้าจอไว้เท่านั้น การส่งจะทำเบื้องหลัง บนหน้าจออันดับของขโมยไข่ การควบคุมจะกลับมาภายใน 15 วินาที และหน้าจอยังถูกอ่านและส่งตามปกติ"
+     ]
+    },
+    {
+     "heading": "แก้ไข",
+     "items": [
+      "**เซิร์ฟเวอร์ยุโรป: Sanctum Helper เห็นรอบขโมยไข่ของคุณแล้ว** เซิร์ฟเวอร์ยุโรปตั้งชื่อเซิร์ฟเวอร์เกมต่างจากอเมริกาและเอเชียแปซิฟิก aLogs จึงไม่เคยรู้ว่าคุณอยู่ในแมตช์ที่นั่น"
+     ]
+    }
+   ]
+  },
+  {
+   "version": "0.1.39",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "ใหม่",
+     "items": [
+      "**นับการใช้สกิลของซัพพอร์ต:** aLogs นับว่าคุณใช้สกิลหลักของ Aniimo ซัพพอร์ตทั้งสามตัวและอัลติเมทของคุณกี่ครั้งในการต่อสู้อินเตอร์ลิงก์ แล้วส่งจำนวนนั้นไปพร้อมกับรอบนั้น",
+      "**เปิดโฟลเดอร์ Player.log:** ปุ่มบนแดชบอร์ดที่เปิดโฟลเดอร์ล็อกของเกมเอง",
+      "**ปิงของคุณ ใน การตั้งค่าทั่วไป › เครือข่าย:** aLogs วัดปิงของคุณไปยังเซิร์ฟเวอร์ของเกมทุกๆ ไม่กี่วินาทีขณะที่แท็บนี้เปิดอยู่ และแสดงว่าเกมใช้เวลานานเท่าไรในการเชื่อมต่อกับเซิร์ฟเวอร์ของแต่ละพื้นที่ (โลกที่ใช้ร่วมกัน โลกของคุณเอง ดันเจียน)",
+      "**ปิงของคุณบนเกม (เครือข่าย › แสดงปิงของฉันบนเกม เปิดอยู่เป็นค่าเริ่มต้น):** มุมซ้ายล่าง แสดงแบบเดียวกับที่เกมแสดง UID ของคุณที่มุมขวาล่าง แท็บเครือข่ายยังบอกภูมิภาคของเซิร์ฟเวอร์และเซิร์ฟเวอร์ที่กำลังปิงด้วย"
+     ]
+    },
+    {
+     "heading": "ปรับปรุง",
+     "items": [
+      "**รอบจำลองศึกโฮโลบอกว่า Aniimo แต่ละตัวอยู่ในร่างไหน** อ่านจากการ์ดของมันบนหน้าจอชัยชนะ",
+      "**เฉพาะรอบการเล่นเท่านั้นที่เข้าสู่กระดานจัดอันดับอินเตอร์ลิงก์:** คะแนนดีที่สุดของคุณจากเมนูของเกมจะอยู่ในบันทึกคะแนนของคุณเอง และจะถูกส่งเฉพาะเมื่อเว็บไซต์นับคะแนนจากเมนูสำหรับบัญชีของคุณ",
+      "**เบาเครื่องขึ้นระหว่างแมตช์ขโมยไข่:** ขณะที่ไม่มีหน้าจอใดเปิดอยู่ aLogs จะดูเฉพาะส่วนบนของภาพเกม ที่ซึ่งแถบบอสและหัวข้อของหน้าจอจบเกมแสดงขึ้น และอ่านหัวข้อนั้นไม่กี่ครั้งต่อวินาที เดิมทีจะคัดลอกทั้งหน้าต่างทุกครั้งที่ดูและอ่านกล่องข้อความทุกกล่องทุกครั้ง หน้าจอจบเกมยังคงถูกเก็บไว้ทันทีที่แสดงขึ้น แล้วจึงอ่านและส่ง",
+      "**Sanctum Helper เบาเครื่องขึ้นในรอบขโมยไข่:** ดูมินิแมพ 30 ครั้งต่อวินาที (เดิม 60) และวาดแผนที่ของตัวเองสูงสุด 30 ครั้งต่อวินาที (เดิม 60) และการหาตำแหน่งของคุณใช้เวลาเพียงหนึ่งในสี่ถึงเกินครึ่งเล็กน้อยของเวลาเดิม ขึ้นอยู่กับแผนที่ (ยังคงประมาณ 15 ครั้งต่อวินาที) ลูกศร กรวยมุมมอง และแผนที่ขยับเป็นขั้นละ 1/30 วินาที",
+      "**นำตัวเลือกประสิทธิภาพ \"วาดแผนที่มุมจอใหม่ขณะเคลื่อนที่\" ออกแล้ว:** ตัวเลือกนี้ไม่ได้เปลี่ยนอะไรเลย ทั้งสองตัวเลือกวาดแผนที่แบบเดียวกัน",
+      "**ขโมยไข่: แดชบอร์ดบอกว่าแมตช์ที่คุณออกมาได้เป็น \"extracted\"** ตามคำของเกม (ถอนกำลังสำเร็จ!) เดิมเขียนว่า \"escaped\""
+     ]
+    },
+    {
+     "heading": "แก้ไข",
+     "items": [
+      "**ข้อเสนอพิเศษของหัวหน้าทีมถูกอ่านได้แม้ตัวละครด้านหลังหน้าจอปาร์ตี้จะขยับ** และจะอ่านใหม่หลังจากที่นั่งเปลี่ยน",
+      "**อ่านของที่เก็บได้ในขโมยไข่ตั้งแต่หนึ่งล้านขึ้นไปได้แล้ว (สูงสุด 999,999,999):** ของที่เก็บได้แบบเจ็ดหลักเคยถูกตัดหลักสุดท้ายออก แมตช์จึงถูกส่งไปโดยไม่มีของที่เก็บได้และไม่แสดงบนกระดานของที่เก็บได้",
+      "**จำลองศึกโฮโล: MVP จะไม่ถูกตัดออกจากทีมอีก** แม้ Aniimo ตัวอื่นจะดูคล้ายกันมาก: การ์ด MVP จะถูกจับคู่กับปาร์ตี้จากหน้าจอรายละเอียดการฝึกฝน"
+     ]
+    }
+   ]
+  }
+ ],
+ "vi-VN": [
+  {
+   "version": "0.1.40",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Mới",
+     "items": [
+      "**aLogs bằng ngôn ngữ của bạn:** ứng dụng, mọi thứ nó hiển thị trên trò chơi, bản đồ và thông báo của Sanctum Helper, biểu tượng khay hệ thống, các cửa sổ cập nhật, trình cài đặt và các ghi chú cập nhật này, bằng cả 13 ngôn ngữ của trò chơi. **Dùng ngôn ngữ của trò chơi** (Cài đặt chung › Chung, bật theo mặc định) đi theo ngôn ngữ bạn đã chọn trong Aniimo, và thay đổi theo khi bạn đổi ngôn ngữ ở đó. Tắt mục này để tự chọn ngôn ngữ; khi đã đăng nhập, đó là ngôn ngữ của tài khoản AniiLogs của bạn, giống với ngôn ngữ của trang web, nên đổi ở một nơi sẽ đổi cả hai. Các tên trong trò chơi dùng đúng cách gọi của trò chơi trong ngôn ngữ đó.",
+      "**Màn hình trò chơi được đọc ở mọi ngôn ngữ:** khi Aniimo đặt ở bất kỳ ngôn ngữ nào trong 13 ngôn ngữ của nó, aLogs giờ đọc các màn hình (thanh máu trùm, màn hình kết quả, Dữ Liệu Chiến Đấu, Mô Phỏng Chiến Đấu Holo, Trộm Trứng, Trang Cá Nhân của bạn) bằng chính ngôn ngữ đó, với từ ngữ của trò chơi, nên lượt chơi của bạn được ghi lại và gửi đi dù bạn chơi bằng ngôn ngữ nào. Không cần cài gì: khi Windows không có nhận dạng chữ cho ngôn ngữ đó (tiếng Thái, hoặc tiếng Trung, Nhật, Hàn và Nga khi chưa có OCR của Windows), aLogs đọc bằng bộ đọc chữ có sẵn của riêng nó. Tên người chơi giờ cũng được đọc bằng chữ Trung, Nhật và Thái.",
+      "**Khi trò chơi chạy với quyền quản trị,** Bảng điều khiển và trang Sanctum Helper sẽ báo cho bạn: khi đó Windows không cho phím giữ và nút tay cầm của Sanctum Helper cùng các thao tác bấm tự động của aLogs tác động đến trò chơi. Hãy khởi động trò chơi bình thường, hoặc nhấn **Cho aLogs tác động đến trò chơi**: sau một lần Windows hỏi quyền quản trị, bộ đo và Sanctum Helper chạy với quyền quản trị cho đến khi trò chơi đóng (cửa sổ aLogs thì không bao giờ)."
+     ]
+    },
+    {
+     "heading": "Cải thiện",
+     "items": [
+      "**Mẹo để bản đồ Sanctum hiện ngay:** khi Cài Đặt › Hiển Thị › Chiếu Sáng Toàn Cục Tính Toán Trước trong trò chơi đang tắt, trang Sanctum Helper gợi ý bật nó. Khi đó trò chơi cho biết Sanctum đang tải, và Sanctum Helper hiện bản đồ ngay thay vì chờ nhận ra bản đồ nhỏ của bạn.",
+      "**Sanctum Helper phân biệt các Sanctum trông giống nhau an toàn hơn:** khi hai bố cục trông giống nhau trên bản đồ nhỏ của bạn, nó so sánh những chỗ bản đồ của chúng khác nhau, và chờ thay vì đoán khi cả hai vẫn khớp với những gì bạn đã khám phá.",
+      "**Báo cáo sự cố gửi kèm các dòng trò chơi tải khu vực** từ nhật ký của chính trò chơi, để một Sanctum bị nhận sai có thể được đối chiếu với những gì trò chơi đã tải.",
+      "**Quyền điều khiển trở lại ngay khi aLogs ghi nhận xong màn hình:** trong Trộm Trứng, Liên Kết và Mô Phỏng Chiến Đấu Holo, aLogs chỉ giữ quyền điều khiển cho đến khi đọc màn hình và giữ lại ảnh chụp màn hình; việc gửi diễn ra ở chế độ nền. Trên màn hình Hạng của Trộm Trứng, quyền điều khiển trở lại sau tối đa 15 giây, và màn hình vẫn được đọc và gửi."
+     ]
+    },
+    {
+     "heading": "Sửa lỗi",
+     "items": [
+      "**Máy chủ Châu Âu: Sanctum Helper nhận ra các lượt Trộm Trứng của bạn.** Máy chủ Châu Âu đặt tên máy chủ trò chơi khác với Châu Mỹ và Châu Á - Thái Bình Dương, nên aLogs chưa bao giờ biết bạn đang ở trong trận tại đó."
+     ]
+    }
+   ]
+  },
+  {
+   "version": "0.1.39",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Mới",
+     "items": [
+      "**Số lần dùng kỹ năng hỗ trợ được đếm:** aLogs đếm số lần bạn dùng Kỹ Năng Cốt Lõi của ba Aniimo hỗ trợ và Tuyệt Kỹ của bạn trong một trận Liên Kết, rồi gửi các số đếm cùng với lượt chơi.",
+      "**Mở thư mục Player.log:** một nút trên Bảng điều khiển để mở thư mục chứa nhật ký riêng của trò chơi.",
+      "**Ping của bạn, trong Cài đặt chung › Mạng:** aLogs đo ping của bạn đến máy chủ trò chơi vài giây một lần khi thẻ này đang mở, và cho biết trò chơi mất bao lâu để kết nối đến máy chủ riêng của từng khu vực (thế giới chung, thế giới của riêng bạn, hầm ngục).",
+      "**Ping của bạn trên trò chơi (Mạng › Hiện ping của tôi trên trò chơi, bật theo mặc định):** ở góc dưới bên trái, hiển thị giống cách trò chơi hiển thị UID của bạn ở góc dưới bên phải. Thẻ Mạng cũng cho biết khu vực máy chủ và các máy chủ đang được ping."
+     ]
+    },
+    {
+     "heading": "Cải thiện",
+     "items": [
+      "**Lượt Mô Phỏng Chiến Đấu Holo cho biết mỗi Aniimo ở dạng nào,** đọc từ thẻ của nó trên màn hình Chiến Thắng.",
+      "**Chỉ các lượt chơi mới được đưa lên bảng xếp hạng Liên Kết:** điểm cao nhất của bạn từ menu trò chơi được giữ trong nhật ký điểm của riêng bạn, và chỉ được gửi khi trang web tính điểm từ menu cho tài khoản của bạn.",
+      "**Nhẹ hơn cho PC của bạn trong trận Trộm Trứng:** khi không có màn hình nào đang mở, aLogs chỉ nhìn phần trên của hình ảnh trò chơi, nơi thanh máu trùm và tiêu đề của màn hình kết thúc hiện ra, và đọc tiêu đề đó vài lần mỗi giây. Trước đây nó sao chép cả cửa sổ mỗi lần nhìn và đọc mọi ô chữ mỗi lần. Màn hình kết thúc vẫn được giữ lại ngay khi hiện ra, rồi được đọc và gửi đi.",
+      "**Sanctum Helper nhẹ hơn cho PC của bạn trong lượt Trộm Trứng:** nó nhìn bản đồ nhỏ 30 lần mỗi giây (trước đây 60) và vẽ bản đồ của mình tối đa 30 lần mỗi giây (trước đây 60), và việc xác định vị trí của bạn chỉ mất từ một phần tư đến hơn một nửa một chút so với thời gian trước đây, tùy theo bản đồ (vẫn khoảng 15 lần mỗi giây). Mũi tên, hình nón tầm nhìn và bản đồ di chuyển theo từng bước 1/30 giây.",
+      "**Đã bỏ tùy chọn Hiệu năng \"Vẽ lại bản đồ góc khi bạn di chuyển\":** nó không thay đổi gì cả, cả hai lựa chọn của nó đều vẽ bản đồ theo cùng một cách.",
+      "**Trộm Trứng: Bảng điều khiển ghi trận mà bạn đã thoát ra được là \"extracted\",** đúng như cách gọi của trò chơi (Rút Lui Thành Công); trước đây ghi là \"escaped\"."
+     ]
+    },
+    {
+     "heading": "Sửa lỗi",
+     "items": [
+      "**Ưu Đãi Đặc Biệt của trưởng nhóm được đọc ngay cả khi các nhân vật phía sau màn hình Đội Hình đang cử động,** và được đọc lại sau khi các vị trí thay đổi.",
+      "**Chiến Lợi Phẩm Trộm Trứng từ một triệu trở lên được đọc đúng (tối đa 999,999,999):** Chiến Lợi Phẩm bảy chữ số từng bị cắt mất chữ số cuối, nên trận được gửi đi mà không có Chiến Lợi Phẩm và không hiện trên bảng Chiến Lợi Phẩm.",
+      "**Mô Phỏng Chiến Đấu Holo: MVP không bao giờ bị bỏ sót khỏi đội nữa,** ngay cả khi một Aniimo khác trông rất giống nó: thẻ MVP được so khớp với đội hình từ màn hình Chi Tiết Huấn Luyện."
+     ]
+    }
+   ]
+  }
+ ],
+ "zh-CN": [
+  {
+   "version": "0.1.40",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新增",
+     "items": [
+      "**aLogs 支持你的语言：** 应用本身、它在游戏上显示的所有内容、Sanctum Helper 的地图和通知、托盘、更新窗口、安装程序以及这些更新说明，现已支持游戏的全部 13 种语言。**使用游戏语言**（常规设置 › 常规，默认开启）会跟随你在 Aniimo 中选择的语言，你在游戏中更改时它也会随之更改。关闭它即可自行选择语言；登录后，这就是你 AniiLogs 账号的语言，与网站的语言相同，因此在任意一处更改都会同时更改两者。游戏中的名称使用游戏在该语言下的用词。",
+      "**游戏画面支持所有语言读取：** 无论 Aniimo 设置为 13 种语言中的哪一种，aLogs 现在都会用游戏自己的用词按该语言读取游戏画面（BOSS 血条、结算画面、战斗数据、全息训练、抢蛋、你的个人资料），无论你用哪种语言游玩，对局都会被记录并发送。无需安装任何东西：当 Windows 没有该语言的文字识别时（泰文，或未安装 Windows OCR 的中文、日文、韩文和俄文），aLogs 会用自带的文字识别读取。玩家名称现在也能以中文、日文和泰文字符读取。",
+      "**游戏以管理员身份运行时，** 仪表盘和 Sanctum Helper 页面会提示：此时 Windows 会阻止 Sanctum Helper 的按住键和手柄按键以及 aLogs 的自动按键作用于游戏。请正常启动游戏，或点击 **让 aLogs 能操作游戏**：批准一次 Windows 管理员提示后，统计和 Sanctum Helper 会以管理员身份运行，直到游戏关闭（aLogs 窗口始终不会）。"
+     ]
+    },
+    {
+     "heading": "改进",
+     "items": [
+      "**让 Sanctum 地图立刻显示的提示：** 游戏中的 设置 › 显示设置 › 烘焙全局光照 关闭时，Sanctum Helper 页面会建议开启。开启后游戏会说明正在加载哪个 Sanctum，Sanctum Helper 就能立刻显示它的地图，无需等待识别你的小地图。",
+      "**Sanctum Helper 更稳妥地区分相似的 Sanctum：** 当两种布局在你的小地图上看起来相同时，它会比较两张地图不同的地方；只要两者仍都符合你已探索的部分，它就等待而不去猜测。",
+      "**报告问题会附上游戏自己日志中加载区域的行，** 以便将识别错误的 Sanctum 与游戏实际加载的内容进行核对。",
+      "**aLogs 截取完画面后立即交还控制：** 在抢蛋、全息协战和全息训练中，aLogs 只在读取画面并保存截图期间接管控制，发送在后台进行。在抢蛋的排名画面，控制最多 15 秒后交还，画面仍会被读取并发送。"
+     ]
+    },
+    {
+     "heading": "修复",
+     "items": [
+      "**欧洲服务器：Sanctum Helper 能识别你的抢蛋对局了。**欧洲服务器给游戏服务器的命名方式与美洲和亚太不同，所以 aLogs 一直不知道你在那里正处于对局中。"
+     ]
+    }
+   ]
+  },
+  {
+   "version": "0.1.39",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新增",
+     "items": [
+      "**统计你的辅助技能使用次数：** aLogs 会统计你在全息协战战斗中使用三只辅助 Aniimo 的核心技能以及你的终结技的次数，并随对局一起发送。",
+      "**打开 Player.log 文件夹：** 仪表盘上的一个按钮，用于打开游戏自身日志所在的文件夹。",
+      "**你的延迟，在常规设置 › 网络中：** 该页签打开时，aLogs 每隔几秒测量一次你到游戏服务器的延迟，并显示游戏连接到各区域自己的服务器所用的时间（共享世界、你自己的世界、副本）。",
+      "**在游戏上显示你的延迟（网络 › 在游戏上显示我的延迟，默认开启）：** 显示在左下角，样式与游戏在右下角显示你的 UID 相同。网络页签还会列出服务器所在区域和正在测量延迟的服务器。"
+     ]
+    },
+    {
+     "heading": "改进",
+     "items": [
+      "**全息训练对局会注明每只 Aniimo 所处的形态，** 从胜利画面上它的卡片读取。",
+      "**只有对局会进入全息协战排行榜：** 你在游戏菜单中的最佳成绩保留在你自己的成绩记录中，只有当网站为你的账号计入菜单成绩时才会发送。",
+      "**抢蛋对局中更省电脑资源：** 没有界面弹出时，aLogs 只查看游戏画面的顶部，也就是 BOSS 血条和结算画面标题出现的位置，并每秒读取该标题几次。以前它每次查看都会复制整个窗口，并且每次都读取所有文本框。结算画面一出现仍会立即保留，然后读取并发送。",
+      "**Sanctum Helper 在抢蛋对局中更省电脑资源：** 它每秒查看小地图 30 次（之前为 60 次），每秒最多绘制地图 30 次（之前为 60 次），计算你所在位置所需的时间缩短为之前的四分之一到一半多一点，视地图而定（仍约每秒 15 次）。箭头、镜头视野锥和地图以 1/30 秒为步长移动。",
+      "**性能选项“移动时重绘角落地图”已移除：** 它没有任何作用，两个选项绘制地图的方式完全相同。",
+      "**抢蛋：仪表盘会将你撤离的对局显示为“撤离成功”，** 这是游戏自己的用词（之前显示为“逃脱”）。"
+     ]
+    },
+    {
+     "heading": "修复",
+     "items": [
+      "**即使队伍界面后方的角色在移动，也能读取队长的本期特供，** 并在位置变化后重新读取。",
+      "**可读取一百万及以上的抢蛋收获（最高 999,999,999）：** 七位数的收获会被截掉最后一位，导致对局发送时没有收获数据，也不会出现在收获排行榜上。",
+      "**全息训练：MVP 不会再被排除在队伍之外，** 即使另一只 Aniimo 与它非常相似：MVP 卡片会与训练详情画面中的队伍进行比对。"
+     ]
+    }
+   ]
+  }
+ ],
+ "zh-TW": [
+  {
+   "version": "0.1.40",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新增",
+     "items": [
+      "**aLogs 支援你的語言：** 應用程式本身、它在遊戲上顯示的所有內容、Sanctum Helper 的地圖和通知、系統匣、更新視窗、安裝程式以及這些更新說明，現在支援遊戲的全部 13 種語言。**使用遊戲的語言**（一般設定 › 一般，預設開啟）會跟隨你在 Aniimo 中選擇的語言，你在遊戲中更改時它也會跟著改變。關閉它就能自行選擇語言；登入後，這就是你 AniiLogs 帳號的語言，與網站的語言相同，因此在任一處更改都會同時改變兩者。遊戲中的名稱使用遊戲在該語言下的用詞。",
+      "**遊戲畫面支援所有語言讀取：** 無論 Aniimo 設定為 13 種語言中的哪一種，aLogs 現在都會用遊戲自己的用語依該語言讀取遊戲畫面（BOSS 血條、結算畫面、戰鬥資訊、全像訓練、搶蛋、你的個人資料），無論你用哪種語言遊玩，對局都會被記錄並傳送。不需要安裝任何東西：當 Windows 沒有該語言的文字辨識時（泰文，或未安裝 Windows OCR 的中文、日文、韓文和俄文），aLogs 會用內建的文字辨識讀取。玩家名稱現在也能以中文、日文和泰文字元讀取。",
+      "**遊戲以系統管理員身分執行時，** 儀表板和 Sanctum Helper 頁面會提示：此時 Windows 會阻止 Sanctum Helper 的按住鍵和手把按鍵以及 aLogs 的自動按鍵作用於遊戲。請正常啟動遊戲，或按下 **讓 aLogs 能操作遊戲**：核准一次 Windows 系統管理員提示後，計量器和 Sanctum Helper 會以系統管理員身分執行，直到遊戲關閉（aLogs 視窗永遠不會）。"
+     ]
+    },
+    {
+     "heading": "改進",
+     "items": [
+      "**讓 Sanctum 地圖立刻顯示的提示：** 遊戲中的 設定 › 顯示設定 › 烘焙全局光照 關閉時，Sanctum Helper 頁面會建議開啟。開啟後遊戲會說明正在載入哪個 Sanctum，Sanctum Helper 就能立刻顯示它的地圖，不必等待辨識你的小地圖。",
+      "**Sanctum Helper 更穩妥地區分相似的 Sanctum：** 當兩種配置在你的小地圖上看起來相同時，它會比較兩張地圖不同的地方；只要兩者仍都符合你已探索的部分，它就會等待而不去猜測。",
+      "**回報問題會附上遊戲自己記錄中載入區域的行，** 以便將辨識錯誤的 Sanctum 與遊戲實際載入的內容進行核對。",
+      "**aLogs 擷取完畫面後立即交還控制：** 在搶蛋、全像協戰和全像訓練中，aLogs 只在讀取畫面並保存截圖期間接手控制，傳送在背景進行。在搶蛋的排名畫面，控制最多 15 秒後交還，畫面仍會被讀取並傳送。"
+     ]
+    },
+    {
+     "heading": "修正",
+     "items": [
+      "**歐洲伺服器：Sanctum Helper 能辨識你的搶蛋對局了。**歐洲伺服器為遊戲伺服器命名的方式與美洲和亞太不同，因此 aLogs 一直不知道你在那裡正處於對局中。"
+     ]
+    }
+   ]
+  },
+  {
+   "version": "0.1.39",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新增",
+     "items": [
+      "**計算你的輔助技能使用次數：** aLogs 會計算你在全像協戰戰鬥中使用三隻輔助 Aniimo 的核心技能以及你的終結技的次數，並隨對局一起傳送。",
+      "**開啟 Player.log 資料夾：** 儀表板上的一個按鈕，用來開啟遊戲本身日誌所在的資料夾。",
+      "**你的 Ping，在一般設定 › 網路中：** 該分頁開啟時，aLogs 每隔幾秒測量一次你到遊戲伺服器的 Ping，並顯示遊戲連線到各區域自己的伺服器所花的時間（共享世界、你自己的世界、副本）。",
+      "**在遊戲上顯示你的 Ping（網路 › 在遊戲上顯示我的 Ping，預設開啟）：** 顯示在左下方，樣式與遊戲在右下方顯示你的 UID 相同。網路分頁也會列出伺服器所在區域和正在 Ping 的伺服器。"
+     ]
+    },
+    {
+     "heading": "改進",
+     "items": [
+      "**全像訓練對局會註明每隻 Aniimo 所處的型態，** 從勝利畫面上它的卡片讀取。",
+      "**只有對局會進入全像協戰排行榜：** 你在遊戲選單中的最佳成績保留在你自己的成績紀錄中，只有當網站為你的帳號計入選單成績時才會傳送。",
+      "**搶蛋對局中更不吃電腦資源：** 沒有畫面跳出時，aLogs 只查看遊戲畫面的頂部，也就是 BOSS 血條和結算畫面標題出現的位置，並每秒讀取該標題幾次。以前它每次查看都會複製整個視窗，而且每次都讀取所有文字框。結算畫面一出現仍會立即保留，然後讀取並傳送。",
+      "**Sanctum Helper 在搶蛋對局中更不吃電腦資源：** 它每秒查看小地圖 30 次（之前為 60 次），每秒最多繪製地圖 30 次（之前為 60 次），計算你所在位置所需的時間縮短為之前的四分之一到一半多一點，視地圖而定（仍約每秒 15 次）。箭頭、鏡頭視野錐和地圖以 1/30 秒為單位移動。",
+      "**效能選項「移動時重繪角落地圖」已移除：** 它沒有任何作用，兩個選項繪製地圖的方式完全相同。",
+      "**搶蛋：儀表板會將你撤離的對局顯示為「成功撤離」，** 這是遊戲本身的用詞（之前顯示為「逃脫」）。"
+     ]
+    },
+    {
+     "heading": "修正",
+     "items": [
+      "**即使隊伍畫面後方的角色在移動，也能讀取隊長的本期限定，** 並在位置變動後重新讀取。",
+      "**可讀取一百萬以上的搶蛋收獲（最高 999,999,999）：** 七位數的收獲會被截掉最後一位，導致對局傳送時沒有收獲資料，也不會出現在收獲排行榜上。",
+      "**全像訓練：MVP 不會再被排除在隊伍之外，** 即使另一隻 Aniimo 與它非常相似：MVP 卡片會與訓練詳情畫面中的隊伍進行比對。"
+     ]
+    }
+   ]
+  }
+ ]
+};

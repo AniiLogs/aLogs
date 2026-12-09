@@ -4,6 +4,8 @@
 // Enter and Esc (Esc keeps the previous choice); clicking outside closes. Picking sets the select and fires its
 // normal "change", so the page's own handlers work as before. window.makeCombobox(select) -> { refresh } or null.
 (() => {
+  // its two texts, in aLogs' language (i18n.js; English where that isn't loaded)
+  const t = (id, english) => (window.alogsI18n ? window.alogsI18n.t(id) : english);
   const fold = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
   function makeCombobox(select) {
@@ -40,7 +42,7 @@
         row.addEventListener("mousedown", (event) => { event.preventDefault(); pick(option.value); });
         list.append(row); shown.push(option);
       }
-      if (!shown.length) { const none = document.createElement("div"); none.className = "combobox-empty"; none.textContent = "No matches"; list.append(none); }
+      if (!shown.length) { const none = document.createElement("div"); none.className = "combobox-empty"; none.textContent = t("updater.combobox.no_matches", "No matches"); list.append(none); }
       active = shown.findIndex((o) => o.value === select.value);
       if (active < 0 && shown.length) active = 0;
       mark();
@@ -55,7 +57,7 @@
     }
     function open() {
       if (!list.hidden) return;
-      before = select.value; input.value = ""; input.placeholder = label() || "Type to filter";
+      before = select.value; input.value = ""; input.placeholder = label() || t("updater.combobox.type_to_filter", "Type to filter");
       list.hidden = false; input.setAttribute("aria-expanded", "true"); render();
     }
     function close(keep = true) {

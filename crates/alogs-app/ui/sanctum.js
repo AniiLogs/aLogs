@@ -1,8 +1,10 @@
 // Sanctum Helper page: its options as tabs across the top. The options are Sanctum Helper's own settings.json
 // (edited through sanctum_save; it reloads them live); the choices come from its hosted\info.json and what it
 // sees from hosted\status.json (see app/src-tauri/src/sanctum.rs).
-(() => {
+// (after the page's text is in: i18n.js)
+window.alogsI18n.ready.then(() => {
   const invoke = window.__TAURI__.core.invoke;
+  const { t, tn } = window.alogsI18n;
   const root = document.querySelector("[data-sanctum]");
   if (!root) return;
 
@@ -17,26 +19,29 @@
     Difficulty: "Auto", ForcedLayout: 0, TrackMinimap: true, WindowTitle: "Aniimo", SaveDebugFrames: false,
   };
   // Marker layers as Sanctum Helper's settings window groups them: (group, key, label, icon).
+  const OBJECTIVES = t("sanctum.markers.group.objectives");
+  const TREASURE = t("sanctum.markers.group.treasure");
+  const OTHER = t("sanctum.markers.group.other");
   const LAYERS = [
-    ["Objectives", "doors", "Orange & blue doors", "door_orange"],
-    ["Objectives", "nest", "Egg nests", "nest"],
-    ["Objectives", "key", "Key rooms & their doors", "key"],
-    ["Objectives", "challenge", "Timed challenge room", "challenge"],
-    ["Treasure", "legendary", "Legendary sarcophagi", "chest_gold"],
-    ["Treasure", "luxurious", "Luxurious chests", "chest_purple"],
-    ["Treasure", "exquisite", "Exquisite chests", "chest_blue"],
-    ["Treasure", "simple", "Simple chests", "chest_white"],
-    ["Everything else", "pot", "Pots & vats", "chest"],
-    ["Everything else", "pile", "Piles & fossils", "chest"],
+    [OBJECTIVES, "doors", t("sanctum.markers.layer.doors"), "door_orange"],
+    [OBJECTIVES, "nest", t("sanctum.markers.layer.nest"), "nest"],
+    [OBJECTIVES, "key", t("sanctum.markers.layer.key"), "key"],
+    [OBJECTIVES, "challenge", t("sanctum.markers.layer.challenge"), "challenge"],
+    [TREASURE, "legendary", t("sanctum.markers.layer.legendary"), "chest_gold"],
+    [TREASURE, "luxurious", t("sanctum.markers.layer.luxurious"), "chest_purple"],
+    [TREASURE, "exquisite", t("sanctum.markers.layer.exquisite"), "chest_blue"],
+    [TREASURE, "simple", t("sanctum.markers.layer.simple"), "chest_white"],
+    [OTHER, "pot", t("sanctum.markers.layer.pot"), "chest"],
+    [OTHER, "pile", t("sanctum.markers.layer.pile"), "chest"],
   ];
   const TABS = [
-    ["status", "Status", "What Sanctum Helper sees right now."],
-    ["overlay", "Map overlay", "The layout lined up on the in-game map while you hold the overlay key."],
-    ["mini", "On-screen map", "A live map that follows you while the in-game map is closed."],
-    ["markers", "Markers", "Choose what's drawn on every map. Icons are the game's own."],
-    ["detection", "Detection", "How the difficulty, the layout and your position are found."],
-    ["general", "General", "Language and notifications."],
-    ["layouts", "Layout browser", "Every Lost Sanctum layout with its doors, key rooms and nests."],
+    ["status", t("sanctum.tab.status.name"), t("sanctum.tab.status.desc")],
+    ["overlay", t("sanctum.tab.overlay.name"), t("sanctum.tab.overlay.desc")],
+    ["mini", t("sanctum.tab.mini.name"), t("sanctum.tab.mini.desc")],
+    ["markers", t("sanctum.tab.markers.name"), t("sanctum.tab.markers.desc")],
+    ["detection", t("sanctum.tab.detection.name"), t("sanctum.tab.detection.desc")],
+    ["general", t("sanctum.tab.general.name"), t("sanctum.tab.general.desc")],
+    ["layouts", t("sanctum.tab.layouts.name"), t("sanctum.tab.layouts.desc")],
   ];
 
   let state = { settings: {}, info: {}, status: null };
@@ -132,11 +137,11 @@
     const layout = st.layout;
     const nodes = [];
     if (state.standaloneRunning) {
-      nodes.push(el("p", { class: "notice" }, "Another copy of Sanctum Helper is running on its own (its tray icon). Quit it from its tray menu so aLogs can run it here; aLogs tries again every few seconds."));
+      nodes.push(el("p", { class: "notice" }, t("sanctum.status.standalone")));
     } else if (!state.installed) {
-      nodes.push(el("p", { class: "notice" }, "Sanctum Helper is not included in this build of aLogs."));
+      nodes.push(el("p", { class: "notice" }, t("sanctum.status.not_included")));
     }
-    nodes.push(group(null, toggle("__enabled", "Run Sanctum Helper", "The Egg Heist companion: the whole Lost Sanctum layout on your map, nests, key rooms and where you are.", async (on) => {
+    nodes.push(group(null, toggle("__enabled", t("sanctum.status.run.title"), t("sanctum.status.run.hint"), async (on) => {
       try {
         const settings = await invoke("get_settings");
         settings.sanctum = { ...(settings.sanctum || {}), enabled: on };
@@ -144,31 +149,31 @@
         state.enabled = on;
         document.dispatchEvent(new CustomEvent("sanctum-enabled", { detail: on }));   // the sidebar's switch follows
         // 14 Nov: it runs only while the game does, so with the game closed it waits for it
-        toast(!on ? "Sanctum Helper stopped" : state.gameOpen === false ? "Sanctum Helper will start with the game" : "Sanctum Helper is starting");
+        toast(!on ? t("sanctum.toast.stopped") : state.gameOpen === false ? t("sanctum.toast.starts_with_game") : t("sanctum.toast.starting"));
       } catch (error) {
         toast(String(error), true);
       }
     })));
     nodes.push(el("div", { class: "cards" },
       // 14 Nov, the owner's call: it starts with the game (and stops a minute after it closes), so not "Starting…" then
-      card("Game", !state.running ? (!state.enabled ? "Off" : state.waitingForGame ? "Starts with the game" : "Starting…") : found ? "Found" : "Not running", found ? "Watching the game window" : "Start Aniimo to begin", found),
-      card("Egg Heist run", inRun ? "In a run" : "Not in a run", inRun ? "Run timer on screen" : "Overlays stay hidden", inRun),
-      card("Difficulty", st.difficulty || "—", st.difficultySource ? `From ${st.difficultySource}` : ""),
-      card("Layout", layout ? layout.title : "Not found yet", layout ? `Blue door ${layout.compass} · via ${layout.source}` : inRun ? "Explore, or open the full map" : "Found during a run", Boolean(layout)),
+      card(t("sanctum.card.game.title"), !state.running ? (!state.enabled ? t("sanctum.card.game.off") : state.waitingForGame ? t("sanctum.card.game.waiting") : t("sanctum.card.game.starting")) : found ? t("sanctum.card.game.found") : t("sanctum.card.game.not_running"), found ? t("sanctum.card.game.watching") : t("sanctum.card.game.start_aniimo"), found),
+      card(t("sanctum.card.run.title"), inRun ? t("sanctum.card.run.in") : t("sanctum.card.run.out"), inRun ? t("sanctum.card.run.in_sub") : t("sanctum.card.run.out_sub"), inRun),
+      card(t("sanctum.card.difficulty.title"), st.difficulty || "—", st.difficultySource ? t("sanctum.card.difficulty.from", { source: st.difficultySource }) : ""),
+      card(t("sanctum.card.layout.title"), layout ? layout.title : t("sanctum.card.layout.not_found"), layout ? t("sanctum.card.layout.found", { compass: layout.compass, source: layout.source }) : inRun ? t("sanctum.card.layout.explore") : t("sanctum.card.layout.during_run"), Boolean(layout)),
     ));
     nodes.push(el("div", { class: "row" },
       // (these two need it running: with the game closed it isn't, 14 Nov; Open log folder works either way)
-      el("button", { class: "primary", textContent: "New run", title: "Forget the detected layout and start fresh", disabled: !state.running, onclick: () => command("new-run").then((ok) => ok && toast("New run")) }),
-      el("button", { textContent: "Position on-screen map…", disabled: !state.running, onclick: () => command("position-map").then((ok) => ok && toast("Drag the map on the game screen")) }),
-      el("button", { textContent: "Open log folder", onclick: () => command("open-logs") }),
+      el("button", { class: "primary", textContent: t("sanctum.status.new_run"), title: t("sanctum.status.new_run.title"), disabled: !state.running, onclick: () => command("new-run").then((ok) => ok && toast(t("sanctum.toast.new_run"))) }),
+      el("button", { textContent: t("sanctum.status.position_map"), disabled: !state.running, onclick: () => command("position-map").then((ok) => ok && toast(t("sanctum.toast.drag_map"))) }),
+      el("button", { textContent: t("sanctum.status.open_logs"), onclick: () => command("open-logs") }),
     ));
-    const capture = st.sharedCapture ? "Reading the game through aLogs' shared capture." : st.windowCapture === false ? "Reading the screen." : "Reading the game window.";
+    const capture = st.sharedCapture ? t("sanctum.status.capture.shared") : st.windowCapture === false ? t("sanctum.status.capture.screen") : t("sanctum.status.capture.window");
     nodes.push(el("p", { class: "hint" }, state.running ? capture : ""));
-    if (st.lastMatch) nodes.push(el("p", { class: "hint faint" }, `Last map match: ${st.lastMatch}`));
-    nodes.push(group("How it works",
-      el("p", { class: "hint" }, "1. Pick a difficulty: the party screen is read automatically before the run starts."),
-      el("p", { class: "hint" }, "2. Explore the Sanctum: the layout is recognized from your minimap. Opening the full map identifies it instantly."),
-      el("p", { class: "hint" }, `3. Hold ${st.keyName || "the overlay key"}: with the map open, the whole layout lined up on it; map closed, a big map that follows you.`),
+    if (st.lastMatch) nodes.push(el("p", { class: "hint faint" }, t("sanctum.status.last_match", { match: st.lastMatch })));
+    nodes.push(group(t("sanctum.how.title"),
+      el("p", { class: "hint" }, t("sanctum.how.step1")),
+      el("p", { class: "hint" }, t("sanctum.how.step2")),
+      el("p", { class: "hint" }, t("sanctum.how.step3", { key: st.keyName || t("sanctum.how.key_fallback") })),
     ));
     return nodes;
   }
@@ -176,7 +181,7 @@
   function keyButton(kind) {
     const st = status();
     const capturing = st.capturing === kind;
-    const label = capturing ? (kind === "key" ? "Press a key…" : "Press a button…") : (kind === "key" ? st.keyName : st.padName) || "—";
+    const label = capturing ? (kind === "key" ? t("sanctum.overlay.press_key") : t("sanctum.overlay.press_button")) : (kind === "key" ? st.keyName : st.padName) || "—";
     return el("button", {
       class: capturing ? "capturing" : "",
       textContent: label,
@@ -188,18 +193,18 @@
 
   function overlayTab() {
     return [
-      group("Hotkey",
-        el("div", { class: "setting" }, el("div", {}, el("strong", { textContent: "Overlay key" }), el("small", { textContent: "Click, then press a keyboard key or a middle / side mouse button. Esc cancels. The key still reaches the game." })), keyButton("key")),
-        el("div", { class: "setting" }, el("div", {}, el("strong", { textContent: "Controller button" }), el("small", { textContent: "A second overlay key on an Xbox-style controller. Click, then press the button (Esc cancels); right-click to clear." })), keyButton("pad")),
-        toggle("ToggleMode", "Press to toggle", "Press once to show the overlay and again to hide it, instead of holding the key."),
+      group(t("sanctum.overlay.hotkey"),
+        el("div", { class: "setting" }, el("div", {}, el("strong", { textContent: t("sanctum.overlay.key.title") }), el("small", { textContent: t("sanctum.overlay.key.hint") })), keyButton("key")),
+        el("div", { class: "setting" }, el("div", {}, el("strong", { textContent: t("sanctum.overlay.pad.title") }), el("small", { textContent: t("sanctum.overlay.pad.hint") })), keyButton("pad")),
+        toggle("ToggleMode", t("sanctum.overlay.toggle_mode.title"), t("sanctum.overlay.toggle_mode.hint")),
       ),
-      group("On the full map",
-        toggle("ShowMapImage", "Draw the whole layout", "Shows rooms that are still under fog, lined up on the in-game map."),
-        slider("MapOpacity", "Layout opacity", "How strongly the layout covers the game's map.", 0.1, 1, 0.05),
-        slider("MarkerScale", "Marker size", "Size of door, nest, key and chest icons on every map.", 0.6, 2, 0.05),
-        toggle("ShowLabels", "Labels", "Names under markers, such as Blue door, Nest or Gold key door."),
-        toggle("ShowPlayer", "Show my position", "Your arrow, tracked from the game's minimap, pointing the way you face."),
-        toggle("ShowViewCone", "Camera view cone", "The white wedge from your arrow showing where the camera looks, read from the game's minimap."),
+      group(t("sanctum.overlay.full_map"),
+        toggle("ShowMapImage", t("sanctum.overlay.map_image.title"), t("sanctum.overlay.map_image.hint")),
+        slider("MapOpacity", t("sanctum.overlay.map_opacity.title"), t("sanctum.overlay.map_opacity.hint"), 0.1, 1, 0.05),
+        slider("MarkerScale", t("sanctum.overlay.marker_scale.title"), t("sanctum.overlay.marker_scale.hint"), 0.6, 2, 0.05),
+        toggle("ShowLabels", t("sanctum.overlay.labels.title"), t("sanctum.overlay.labels.hint")),
+        toggle("ShowPlayer", t("sanctum.overlay.player.title"), t("sanctum.overlay.player.hint")),
+        toggle("ShowViewCone", t("sanctum.overlay.view_cone.title"), t("sanctum.overlay.view_cone.hint")),
       ),
     ];
   }
@@ -212,36 +217,36 @@
     const zoomKey = overlay ? "OverlayZoom" : "MiniMapZoom";
     const opacityKey = overlay ? "OverlayOpacity" : "MiniMapOpacity";
     return [
-      group("Style",
+      group(t("sanctum.mini.style"),
         el("div", { class: "style-cards" }, styles.map((style) => el("button", {
           class: `style-card${style.value === mode ? " is-active" : ""}`,
           onclick: () => { change("MiniMapMode", style.value); draw(true); },
         }, el("strong", { textContent: style.name }), el("small", { textContent: style.description })))),
-        el("p", { class: "hint" }, "Out on the island the corner map is always used; your chosen style comes back inside the Sanctum."),
+        el("p", { class: "hint" }, t("sanctum.mini.style.island_hint")),
       ),
-      group("Placement",
+      group(t("sanctum.mini.placement"),
         el("div", { class: "setting" },
-          el("div", {}, el("strong", { textContent: "Position" }), el("small", { textContent: "Pick a preset, or drag the map exactly where you want it on screen." })),
+          el("div", {}, el("strong", { textContent: t("sanctum.mini.position.title") }), el("small", { textContent: t("sanctum.mini.position.hint") })),
           el("div", { class: "row" },
-            select("MiniMapCorner", "", "", [["TopRight", "Top right"], ["TopCenter", "Top center"], ["OverGame", "Over the game's minimap (experimental)"]]).lastChild,
-            el("button", { textContent: "Drag to position…", disabled: overlay || off || !state.running, onclick: () => command("position-map") }),
+            select("MiniMapCorner", "", "", [["TopRight", t("sanctum.mini.position.top_right")], ["TopCenter", t("sanctum.mini.position.top_center")], ["OverGame", t("sanctum.mini.position.over_game")]]).lastChild,
+            el("button", { textContent: t("sanctum.mini.position.drag"), disabled: overlay || off || !state.running, onclick: () => command("position-map") }),
           ),
         ),
       ),
-      group("Caption",
-        select("CaptionPosition", "Caption", "A line above or below the map with the Sanctum number and difficulty (all styles but see-through).", [["Below", "Below the map"], ["Above", "Above the map"], ["Off", "Off"]]),
-        toggle("CaptionLayout", "Sanctum number", "Which Sanctum layout this run is, e.g. Sanctum 53."),
-        toggle("CaptionDifficulty", "Difficulty", "Normal, Hard, Nightmare or Chaos, in its own color."),
+      group(t("sanctum.mini.caption.group"),
+        select("CaptionPosition", t("sanctum.mini.caption.title"), t("sanctum.mini.caption.hint"), [["Below", t("sanctum.mini.caption.below")], ["Above", t("sanctum.mini.caption.above")], ["Off", t("sanctum.mini.caption.off")]]),
+        toggle("CaptionLayout", t("sanctum.mini.caption_layout.title"), t("sanctum.mini.caption_layout.hint")),
+        toggle("CaptionDifficulty", t("sanctum.mini.caption_difficulty.title"), t("sanctum.mini.caption_difficulty.hint")),
       ),
-      group("Look",
-        slider("MiniMapSize", "Size", "Width of the map panel (at 1080p; scales with your resolution).", 180, 520, 10, (v) => `${Math.round(v)} px`, overlay || off),
-        slider(zoomKey, "Zoom", "How much of the Sanctum fits in view. Kept separately for each style.", 0.25, 1.5, 0.05, undefined, off),
-        slider(opacityKey, "Opacity", "Lower it to see more of the game through the map.", 0.15, 1, 0.05, undefined, off),
+      group(t("sanctum.mini.look"),
+        slider("MiniMapSize", t("sanctum.mini.size.title"), t("sanctum.mini.size.hint"), 180, 520, 10, (v) => t("sanctum.mini.size.px", { n: Math.round(v) }), overlay || off),
+        slider(zoomKey, t("sanctum.mini.zoom.title"), t("sanctum.mini.zoom.hint"), 0.25, 1.5, 0.05, undefined, off),
+        slider(opacityKey, t("sanctum.mini.opacity.title"), t("sanctum.mini.opacity.hint"), 0.15, 1, 0.05, undefined, off),
       ),
-      group("Zoom map",
-        el("p", { class: "hint" }, "Hold the overlay key with the in-game map closed (inside the Sanctum) for a big map that follows you."),
-        slider("BigMapSize", "Zoom map size", "Height of the zoom map, as a share of the screen.", 0.4, 0.95, 0.05),
-        slider("BigMapZoom", "Zoom map detail", "Higher shows more detail around you.", 0.4, 1.6, 0.05),
+      group(t("sanctum.mini.zoom_map"),
+        el("p", { class: "hint" }, t("sanctum.mini.zoom_map.hint")),
+        slider("BigMapSize", t("sanctum.mini.big_map_size.title"), t("sanctum.mini.big_map_size.hint"), 0.4, 0.95, 0.05),
+        slider("BigMapZoom", t("sanctum.mini.big_map_zoom.title"), t("sanctum.mini.big_map_zoom.hint"), 0.4, 1.6, 0.05),
       ),
     ];
   }
@@ -266,25 +271,25 @@
         });
         return el("label", { class: "layer" }, input, layerIcon(icon), el("span", { textContent: label }));
       })))),
-      el("p", { class: "hint" }, "Applies to the full-map overlay, the on-screen map and the zoom map."),
+      el("p", { class: "hint" }, t("sanctum.markers.hint")),
     ];
   }
 
   function detectionTab() {
     const difficulties = (info().difficulties || []).map((d) => [d.value, d.name]);
-    const layouts = (info().layouts || []).map((l) => [l.number, `${l.title} (${l.difficulties.join("/")}, blue door ${l.compass})`]);
+    const layouts = (info().layouts || []).map((l) => [l.number, t("sanctum.detection.layout.option", { title: l.title, difficulties: l.difficulties.join("/"), compass: l.compass })]);
     return [
-      group("Run",
-        select("Difficulty", "Difficulty", "Auto reads the party goal from the party screen before the run.", [["Auto", "Auto"], ...difficulties]),
-        select("ForcedLayout", "Layout", "Auto recognizes it from your minimap as you explore, or straight away from the full map's door icons.", [[0, "Auto (detect)"], ...layouts]),
+      group(t("sanctum.detection.run"),
+        select("Difficulty", t("sanctum.detection.difficulty.title"), t("sanctum.detection.difficulty.hint"), [["Auto", t("sanctum.option.auto")], ...difficulties]),
+        select("ForcedLayout", t("sanctum.detection.layout.title"), t("sanctum.detection.layout.hint"), [[0, t("sanctum.detection.layout.auto")], ...layouts]),
       ),
-      group("Tracking",
-        toggle("TrackMinimap", "Track my position", "Follows you from the game's minimap. Needed for the on-screen and zoom maps."),
-        toggle("IslandMap", "Track me on the island", "Outside the Sanctum, show where you are on the island with its entrances and the Egg Boat."),
-        toggle("UseGameLog", "Read the game's log", "Knows at once when you step out to the island, go back into the Sanctum or start a new run, from the text log the game writes."),
+      group(t("sanctum.detection.tracking"),
+        toggle("TrackMinimap", t("sanctum.detection.track_minimap.title"), t("sanctum.detection.track_minimap.hint")),
+        toggle("IslandMap", t("sanctum.detection.island_map.title"), t("sanctum.detection.island_map.hint")),
+        toggle("UseGameLog", t("sanctum.detection.game_log.title"), t("sanctum.detection.game_log.hint")),
       ),
-      group("Troubleshooting",
-        toggle("SaveDebugFrames", "Save screenshots when matching fails", "Keeps the frames that couldn't be matched in the log folder, for bug reports."),
+      group(t("sanctum.detection.troubleshooting"),
+        toggle("SaveDebugFrames", t("sanctum.detection.debug_frames.title"), t("sanctum.detection.debug_frames.hint")),
       ),
     ];
   }
@@ -293,34 +298,35 @@
     const languages = (info().languages || []).map((l) => [l.code, l.name]);
     const st = status();
     return [
-      group("Language",
-        select("GameLanguage", "Game language", "The language you play Aniimo in, for reading the party screen. Auto reads it from the game's own settings.", [["Auto", "Auto"], ...languages]),
-        st.ocrMissingLanguage && el("p", { class: "hint warn" }, `Windows has no text recognition for the game's language (${st.ocrMissingLanguage}), so the party screen is read in English. Add it under Windows Settings › Time & language › Language (optional features), or set the difficulty by hand.`),
-        select("Language", "Sanctum Helper language", "The language of the overlay and notices. Game terms use the game's own wording in that language.", [["Auto", `Same as the game${info().gameLanguage ? ` (${info().gameLanguage})` : ""}`], ...languages]),
+      group(t("sanctum.general.language"),
+        select("GameLanguage", t("sanctum.general.game_language.title"), t("sanctum.general.game_language.hint"), [["Auto", t("sanctum.option.auto")], ...languages]),
+        st.ocrMissingLanguage && el("p", { class: "hint warn" }, t("sanctum.general.ocr_missing", { language: st.ocrMissingLanguage })),
+        // Sanctum Helper's own language is aLogs' (languages.rs hands it over: sanctum::share_language), so no picker here
+        el("p", { class: "hint" }, t("sanctum.general.language_follows_alogs")),
       ),
-      group("App",
-        toggle("ShowNotifications", "Notifications", "A short notice when the difficulty or the Sanctum is found. In aLogs it shows like every aLogs notice, where General Settings › Notifications puts it, whether or not the DPS meter is on."),
+      group(t("sanctum.general.app"),
+        toggle("ShowNotifications", t("sanctum.general.notifications.title"), t("sanctum.general.notifications.hint")),
       ),
-      el("p", { class: "hint" }, "Sanctum Helper runs while the game does: it starts with the game and stops a minute after the game closes, unless you switch it off here, in the sidebar or with the button over the game. The game window's title and whether overlays show in recordings are set once for all of aLogs, in General Settings."),
+      el("p", { class: "hint" }, t("sanctum.general.runs_with_game")),
     ];
   }
   let browserLayout = 0;
   function layoutsTab() {
     const layouts = info().layouts || [];
-    if (!layouts.length) return [el("p", { class: "hint" }, state.running ? "Loading the layouts…" : state.waitingForGame ? "The layout browser needs Sanctum Helper running: it starts with the game." : "The layout browser needs Sanctum Helper running.")];
+    if (!layouts.length) return [el("p", { class: "hint" }, state.running ? t("sanctum.layouts.loading") : state.waitingForGame ? t("sanctum.layouts.needs_running_with_game") : t("sanctum.layouts.needs_running"))];
     if (!layouts.some((l) => l.number === browserLayout)) browserLayout = layouts[0].number;
     const picked = layouts.find((l) => l.number === browserLayout);
     const image = el("img", { class: "layout-image", alt: picked.title });
-    const select = el("select", {}, layouts.map((l) => el("option", { value: l.number, textContent: `${l.title} · ${l.difficulties.join(" / ")} · blue door ${l.compass}`, selected: l.number === browserLayout })));
+    const select = el("select", {}, layouts.map((l) => el("option", { value: l.number, textContent: t("sanctum.layouts.option", { title: l.title, difficulties: l.difficulties.join(" / "), compass: l.compass }), selected: l.number === browserLayout })));
     select.addEventListener("change", () => { browserLayout = Number(select.value); draw(true); });
     if (window.makeCombobox) queueMicrotask(() => window.makeCombobox(select));   // 33 layouts: searchable
-    const keys = picked.keyRooms === 1 ? "1 key room" : `${picked.keyRooms} key rooms`;
-    const nests = picked.nests === 1 ? "1 possible egg nest spot" : `${picked.nests} possible egg nest spots`;
+    const keys = tn("sanctum.layouts.key_rooms", picked.keyRooms);
+    const nests = tn("sanctum.layouts.nests", picked.nests);
     loadLayoutImage(picked.number, image);
     return [
       el("div", { class: "field" }, select),
       el("div", { class: "layout-frame" }, image),
-      el("p", { class: "hint" }, `${picked.title}: blue door ${picked.compass} of the orange door. ${keys}, ${nests}. Small gold chests outside key rooms are spots where a legendary sarcophagus can appear.`),
+      el("p", { class: "hint" }, t("sanctum.layouts.summary", { title: picked.title, compass: picked.compass, keys, nests })),
     ];
   }
   const layoutImages = {};
@@ -368,6 +374,18 @@
     if (state.enabled !== event.detail) { state.enabled = event.detail; draw(true); }
   });
 
+  // the game's Baked Global Illumination off: a one-line tip, until hidden (sanctum_state bakedGi; null: not known, none)
+  const TIP_KEY = "alogs:sanctum-xgi-tip-hidden:v1";
+  const tip = document.querySelector("[data-xgi-tip]");
+  const tipHidden = () => { try { return localStorage.getItem(TIP_KEY) === "1"; } catch { return false; } };
+  document.querySelector("[data-xgi-dismiss]")?.addEventListener("click", () => {
+    try { localStorage.setItem(TIP_KEY, "1"); } catch { /* hidden for this session anyway */ }
+    if (tip) tip.hidden = true;
+  });
+  function drawTip() {
+    if (tip) tip.hidden = state?.bakedGi !== false || tipHidden();
+  }
+
   async function refresh() {
     if (document.hidden || !root.closest(".page").classList.contains("is-active")) return;
     try {
@@ -381,7 +399,8 @@
       // keep the last state
     }
     draw();
+    drawTip();
   }
   document.querySelector('[data-page="sanctum"]')?.addEventListener("click", () => { rendered = ""; refresh(); });
   setInterval(refresh, 1000);
-})();
+});

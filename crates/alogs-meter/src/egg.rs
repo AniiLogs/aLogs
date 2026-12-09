@@ -4,9 +4,12 @@
 //!
 //! Holding the player's inputs while a screen is read, as for Interlink and the Holo-Battle Sim: from the moment the
 //! end screen (or the rank screen after it) is spotted, keyboard, mouse buttons and the controller (the game told it
-//! is inactive) are held while it is read and sent, and let go once it is sent; at most results.hold_seconds
-//! (egg_screen_hold, egg_sent, egg_hold_end). When aLogs presses Next itself, the hold carries on through the loading
-//! to the rank screen, a new time limit from the end screen's send. One notice per match: its rank goes silently.
+//! is inactive) are held while it is captured (read, and its record queued with its pictures), and let go then: the
+//! send goes on in the background (8 Dec 2026, the owner: "hold until it's captured, not til it's sent"); at most
+//! results.hold_seconds (egg_screen_hold, egg_captured, egg_hold_end). When aLogs presses Next itself, the hold carries on
+//! through the loading to the rank screen, a new time limit from the end screen's capture, and on the rank screen at
+//! most EGG_RANK_HOLD_S: past it the hold lets go and the screen is read on without it. One notice per match: its rank
+//! goes silently.
 
 use crate::eggheist as e;
 use crate::meter::{Frames, Meter, Out};
@@ -34,6 +37,9 @@ pub const EGG_GONE_S: f64 = 4.0;
 pub const EGG_SENT_S: f64 = 60.0;
 pub const EGG_PARTY_S: f64 = 1800.0;
 pub const EGG_RANK_WAIT_S: f64 = 90.0;
+/// The rank screen after a match holds the player's inputs at most this long from when it is up (the owner, 8 Dec 2026:
+/// one read took 39 s); past it the hold lets go, and the screen is still read and its record sent once it reads.
+pub const EGG_RANK_HOLD_S: f64 = 15.0;
 pub const EGG_NEXT_TRIES: i64 = 4;
 pub const EGG_NEXT_GAP_S: f64 = 1.5;
 pub const EGG_NEXT_S: f64 = 30.0;
@@ -81,6 +87,8 @@ pub struct EggState {
     pub noticed_at: f64,
     /// What each kind of rank record last sent ('egg_rank', 'egg_gain').
     pub last: IndexMap<String, String>,
+    /// When a rank-screen read that didn't take was last said in meter.log (once a second at most).
+    pub rank_fail_said: f64,
 }
 
 /// Egg Heist's hold: one per screen visit (the end screen, on through the rank screen when aLogs presses Next).
@@ -94,6 +102,8 @@ pub struct EggHold {
     pub on_to_rank: bool,
     /// Keyboard and mouse buttons are held (Ctrl+Shift+F12 lets them go, and with them the rest).
     pub held: bool,
+    /// The rank screen's own limit (EGG_RANK_HOLD_S) is what `until` is now.
+    pub rank_capped: bool,
 }
 
 static POINTS_LINE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\s*\d{1,6}\s*/\s*\d{1,6}\s*$").unwrap());
@@ -472,7 +482,7 @@ impl Meter {
         }
     }
 
-    /// A rank record goes the leaderboards' way (held until sent with `hold` while Egg Heist's hold runs). Silent when
+    /// A rank record goes the leaderboards' way (queued, it is captured: Egg Heist's hold ends then). Silent when
     /// an Egg Heist record with a notice went within EGG_RANK_WAIT_S: its match, or an earlier read of the same screen.
     fn egg_send_rank(&mut self, p: &Value, shot: Option<&str>, hold: bool, now: f64) {
         let Some(queued) = self.send_result_held(p, shot, None, None, None, hold, &[], None) else { return };
@@ -550,10 +560,19 @@ impl Meter {
             let eggs = two(self, b(0.465, 0.7124, 0.55, 0.7824), b(0.465, 0.73, 0.55, 0.80));
             if let Some(count) = ["high", "low"].iter().filter_map(|s| eggs.get(*s)).find(|v| EGGS_LINE.is_match(v)).cloned() {
                 self.egg_emperor_count(frames, out, im, now, u, ux, h, &count);
+            } else {
+                let read = |m: &IndexMap<String, String>, k: &str| alogs_pyval::str_repr(m.get(k).map_or("", String::as_str));
+                self.egg_rank_fail(now, &format!("no points line (points boxes read {} / {}; egg count boxes {} / {})",
+                    read(&spots, "high"), read(&spots, "low"), read(&eggs, "high"), read(&eggs, "low")));
             }
             return;
         };
         if self.egg.points.as_ref() != Some(&points_text) && !once {
+            let why = match &self.egg.points {
+                Some(before) => format!("the two reads differ ({} now, {} before): waiting for two alike", alogs_pyval::str_repr(&points_text), alogs_pyval::str_repr(before)),
+                None => format!("first read {}: waiting for a second alike", alogs_pyval::str_repr(&points_text)),
+            };
+            self.egg_rank_fail(now, &why);
             self.egg.points = Some(points_text);
             return;
         }
@@ -619,6 +638,17 @@ impl Meter {
         }
         self.egg_update_after(update);
         self.egg_queued(now);
+    }
+
+    /// A read of the rank screen after a match that didn't take, said in meter.log at most once a second while the
+    /// screen is up and this match's rank isn't read yet (what the boxes read, and why; numbers only).
+    fn egg_rank_fail(&mut self, now: f64, why: &str) {
+        let after = self.egg.end_seen.max(self.egg.sent_at);
+        if (self.egg.rank_read_at > 0.0 && self.egg.rank_read_at >= after) || now - self.egg.rank_fail_said < 1.0 {
+            return;
+        }
+        self.egg.rank_fail_said = now;
+        log::info!(target: "meter", "Egg Heist rank screen not read yet: {why}");
     }
 
     /// The rank screen after a match is read: its picture goes with the match waiting for it (the rank record after it
@@ -756,7 +786,7 @@ impl Meter {
                 self.told_inactive.take(h, seconds);
             }
         }
-        self.egg.hold = Some(EggHold { until: now + seconds, screen, on_to_rank, held });
+        self.egg.hold = Some(EggHold { until: now + seconds, screen, on_to_rank, held, rank_capped: false });
         seconds
     }
 
@@ -771,8 +801,8 @@ impl Meter {
     }
 
     /// An Egg Heist end screen, or the rank screen after a match, is spotted: inputs held from now (before it is
-    /// read) until what it shows is sent, so a press can't skip past it. The hold that carries on from the end screen
-    /// to the rank screen goes on.
+    /// read) until it is captured, so a press can't skip past it. The hold that carries on from the end screen to the
+    /// rank screen goes on, from then at most EGG_RANK_HOLD_S more.
     pub fn egg_screen_hold(&mut self, spotted: Option<&str>, heads: &Heads, now: f64, foreground: bool) {
         if spotted != Some("Egg Heist") {
             return;
@@ -781,7 +811,9 @@ impl Meter {
         if let Some(h) = &mut self.egg.hold {
             if !end && h.screen == "end screen" && h.on_to_rank {
                 h.screen = "rank screen";
-                log::info!(target: "meter", "Egg Heist: the rank screen is up; inputs stay held until it is read and sent");
+                h.until = h.until.min(now + EGG_RANK_HOLD_S);
+                h.rank_capped = true;
+                log::info!(target: "meter", "Egg Heist: the rank screen is up; inputs stay held until it is captured (at most {EGG_RANK_HOLD_S} s)");
             }
             return;
         }
@@ -796,27 +828,35 @@ impl Meter {
             return;
         }
         let screen = if end { "end screen" } else { "rank screen" };
-        let seconds = self.egg_hold_take(now, screen, false);
-        log::info!(target: "meter", "Egg Heist: the {screen} is up: holding inputs until it is read and sent (at most {seconds} s)");
+        let mut seconds = self.egg_hold_take(now, screen, false);
+        if !end
+            && let Some(h) = &mut self.egg.hold
+        {
+            seconds = seconds.min(EGG_RANK_HOLD_S);
+            h.until = now + seconds;
+            h.rank_capped = true;
+        }
+        log::info!(target: "meter", "Egg Heist: the {screen} is up: holding inputs until it is captured (at most {seconds} s)");
     }
 
-    /// Something of this screen was queued (or nothing was to be): with nothing waiting to be sent, that's as sent.
+    /// Something of this screen was queued (or nothing was to be): it is captured, and the hold goes on or ends
+    /// (egg_captured); the send goes on in the background.
     fn egg_queued(&mut self, now: f64) {
-        if self.egg.hold.is_some() && self.send_waiting.is_none() {
-            self.egg_sent(now);
+        if self.egg.hold.is_some() {
+            self.egg_captured(now);
         }
     }
 
-    /// What the hold waited for is sent: the end screen's record with Next pressed by aLogs carries on to the rank
-    /// screen (a new time limit from now); anything else lets go at once.
-    pub fn egg_sent(&mut self, now: f64) {
+    /// What the hold waited for is captured: the end screen's record with Next pressed by aLogs carries on to the rank
+    /// screen (a new time limit from now, and EGG_RANK_HOLD_S once the rank screen is up); anything else lets go at once.
+    pub fn egg_captured(&mut self, now: f64) {
         let Some(h) = self.egg.hold.clone() else { return };
         if h.screen == "end screen" && !h.on_to_rank && self.egg.click.is_some() {
             let seconds = self.egg_hold_take(now, "end screen", true);
-            log::info!(target: "meter", "Egg Heist: the match is sent and aLogs presses Next: inputs stay held until the rank screen is read and sent (at most {seconds} s more)");
+            log::info!(target: "meter", "Egg Heist: the match is captured and aLogs presses Next: inputs stay held until the rank screen is captured (at most {seconds} s more; the match is sent in the background)");
             return;
         }
-        self.egg_hold_end(&format!("the {} is sent", h.screen));
+        self.egg_hold_end(&format!("captured (the {}; it is sent in the background)", h.screen));
     }
 
     /// aLogs gave up pressing Next: the player goes on, so a hold kept for the rank screen lets go.
@@ -831,7 +871,11 @@ impl Meter {
     pub fn egg_hold_tick(&mut self, now: f64, foreground: bool) {
         let Some(h) = &self.egg.hold else { return };
         if now > h.until {
-            self.egg_hold_end("time limit");
+            if h.rank_capped {
+                self.egg_hold_end(&format!("rank screen not read in {EGG_RANK_HOLD_S} s, reading on without the hold"));
+            } else {
+                self.egg_hold_end("time limit");
+            }
         } else if h.held && !self.hold.active() && now - h.until < -1.0 {
             self.egg_hold_end("you took control back (Ctrl+F12)");
         } else if !foreground {

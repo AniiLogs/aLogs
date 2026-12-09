@@ -1160,7 +1160,8 @@ impl Submitter {
                             *self.dispute.lock().unwrap() = None;
                             let _ = std::fs::remove_file(self.data.join("character_dispute.json"));
                         }
-                        *self.last_result.lock().unwrap() = Some((now(), format!("sent {}", &name[..name.len() - 5])));
+                        // (shown on the app's Dashboard: in aLogs' language)
+                        *self.last_result.lock().unwrap() = Some((now(), alogs_i18n::tf("meter.lb.last.sent", &[("name", &&name[..name.len() - 5])])));
                         if kind == "eggheist_season" {
                             self.remember_standing(item.get("payload"));
                         }
@@ -1205,7 +1206,8 @@ impl Submitter {
                         }
                         if [400, 409, 413].contains(&code) {
                             log::warn!(target: "meter", "leaderboard: rejected {name}: {code} {msg}");
-                            *self.last_result.lock().unwrap() = Some((now(), format!("rejected {}: {}", &name[..name.len() - 5], msg.chars().take(120).collect::<String>())));
+                            *self.last_result.lock().unwrap() = Some((now(), alogs_i18n::tf("meter.lb.last.rejected",
+                                &[("name", &&name[..name.len() - 5]), ("why", &msg.chars().take(120).collect::<String>())])));
                             let _ = std::fs::rename(&path, path.with_extension("json.rejected"));
                             self.drop_proof(&item);
                         } else {

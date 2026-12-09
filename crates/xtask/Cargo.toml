@@ -15,6 +15,8 @@ zip = { version = "2", default-features = false, features = ["deflate"] }   # un
 minisign = "0.10"                                                  # the update signature (sign.rs): what Tauri's own signer uses
 minisign-verify = "0.3"                                            # ...checked the way the app's updater checks it
 base64 = "0.22"
+alogs-gamedata = { path = "../alogs-gamedata" }                 # the game's words in its languages (game_words.rs)
+csv = "1"
 
 [target.'cfg(windows)'.dependencies]
 # a program's file details: its version resource read and written (exe_version.rs)

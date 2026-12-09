@@ -5,7 +5,8 @@
 // "How did it go?": a verdict and a note per switch, kept by the app (dev.rs) with how long the switch was on, and sent for all
 // every tab at once with the logs, the way Report a problem sends them.
 // Temporary: all of this comes out before a real release.
-(() => {
+// (after the page's text is in: i18n.js)
+window.alogsI18n.ready.then(() => {
   const invoke = window.__TAURI__.core.invoke;
   const root = document.querySelector("[data-dev-menu]");
   if (!root) return;
@@ -410,4 +411,4 @@
   document.querySelector('[data-page-body="beta"] [data-tab="dev"]')?.addEventListener("click", () => void refresh());
   invoke("dev_state").then((found) => { dev = found; adopt(); draw(true); }).catch(() => {});
   draw(true);
-})();
+});

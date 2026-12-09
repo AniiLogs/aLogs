@@ -513,29 +513,35 @@ pub fn sent_notice(payload: &Value, reply: Option<&Value>) -> Option<(String, St
 /// on a first send, "... updated" on an update. Other kinds: none.
 pub fn sent_notice_for(payload: &Value, reply: Option<&Value>, before: Option<&Announced>) -> Notice {
     let kind = payload.get("kind").as_str().unwrap_or("");
+    // (the notice's text is in aLogs' language, the game's names as the game writes them there; `why` stays English,
+    // for the log)
     let stars = match payload.get("stars") {
-        Value::Int(s) => Some(format!("{s} stars")),
+        Value::Int(s) => Some(alogs_i18n::tn("overlay.notice.lb.stars", *s, &[])),
         Value::Bool(b) => Some(format!("{} stars", if *b { "True" } else { "False" })),
         _ => None,
     };
-    let boss = payload.get("boss").get("name").as_str().map(str::trim).filter(|s| !s.is_empty()).map(String::from);
+    let boss = payload.get("boss").get("name").as_str().map(str::trim).filter(|s| !s.is_empty()).map(crate::language::game_name);
     let updated = reply.is_some_and(|r| r.get("updated").truthy());
-    let verb = if updated { "updated" } else { "submitted" };
-    let s = |v: &Value| if v.truthy() { Some(v.py_str()) } else { None };
-    // (the mode of "<mode> ranking updated" for run records, the title otherwise, the details' parts, accent)
-    let (mode, head, mut parts, accent): (Option<&str>, String, Vec<Option<String>>, &str) = match kind {
-        "interlink_run" => (Some("Interlink"), "Interlink run submitted".into(), vec![boss, stars, thousands(payload.get("score"))], "#7fb2ff"),
-        "sim_run" => (Some("Holo-Battle Sim"), "Holo-Battle Sim run submitted".into(), vec![s(payload.get("trial")), s(payload.get("difficulty"))], "#9be27a"),
-        "eggheist_match" => (Some("Egg Heist"), "Egg Heist match submitted".into(), vec![s(payload.get("difficulty")), thousands(payload.get("score"))], "#ffc861"),
-        "interlink_best" => (None, format!("Interlink best {verb}"), vec![boss, stars, thousands(payload.get("score"))], "#7fb2ff"),
-        "eggheist_season" => (None, format!("Egg Heist rank {verb}"), vec![s(payload.get("rank").get("name")), thousands(payload.get("score"))], "#ffc861"),
+    let s = |v: &Value| if v.truthy() { Some(crate::language::game_name(&v.py_str())) } else { None };
+    // ("<mode> ranking updated" for run records, the title otherwise, the details' parts, accent)
+    let (mode, head, mut parts, accent): (Option<String>, String, Vec<Option<String>>, &str) = match kind {
+        "interlink_run" => (Some(alogs_i18n::t("overlay.notice.lb.interlink.ranked")), alogs_i18n::t("overlay.notice.lb.interlink_run.submitted"),
+            vec![boss, stars, thousands(payload.get("score"))], "#7fb2ff"),
+        "sim_run" => (Some(alogs_i18n::t("overlay.notice.lb.sim.ranked")), alogs_i18n::t("overlay.notice.lb.sim_run.submitted"),
+            vec![s(payload.get("trial")), s(payload.get("difficulty"))], "#9be27a"),
+        "eggheist_match" => (Some(alogs_i18n::t("overlay.notice.lb.egg.ranked")), alogs_i18n::t("overlay.notice.lb.egg_match.submitted"),
+            vec![s(payload.get("difficulty")), thousands(payload.get("score"))], "#ffc861"),
+        "interlink_best" => (None, if updated { alogs_i18n::t("overlay.notice.lb.interlink_best.updated") } else { alogs_i18n::t("overlay.notice.lb.interlink_best.submitted") },
+            vec![boss, stars, thousands(payload.get("score"))], "#7fb2ff"),
+        "eggheist_season" => (None, if updated { alogs_i18n::t("overlay.notice.lb.egg_rank.updated") } else { alogs_i18n::t("overlay.notice.lb.egg_rank.submitted") },
+            vec![s(payload.get("rank").get("name")), thousands(payload.get("score"))], "#ffc861"),
         _ => {
             let what = if kind.is_empty() { "a record without a kind" } else { kind };
             return Notice { show: None, why: format!("no notice for {what}"), announce: None };
         }
     };
     let join = |parts: Vec<Option<String>>| parts.into_iter().flatten().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" \u{b7} ");
-    let Some(mode) = mode else {
+    let Some(ranked) = mode else {
         let why = if updated { "an update" } else { "a first send" };
         return Notice { show: Some((head, join(parts), accent.into())), why: why.into(), announce: None };
     };
@@ -545,6 +551,10 @@ pub fn sent_notice_for(payload: &Value, reply: Option<&Value>, before: Option<&A
     let placement = position.map(|p| match of {
         Some(o) => format!("#{} of {}", int_str(p), int_str(o)),
         None => format!("#{}", int_str(p)),
+    });
+    let placement_shown = position.map(|p| match of {
+        Some(o) => alogs_i18n::tf("overlay.notice.lb.placement_of", &[("position", &int_str(p)), ("total", &int_str(o))]),
+        None => alogs_i18n::tf("overlay.notice.lb.placement", &[("position", &int_str(p))]),
     });
     let source = match best {
         Some(true) => format!("the site's standing: {}", placement.clone().unwrap_or_else(|| "a new best, no placement given".into())),
@@ -563,8 +573,8 @@ pub fn sent_notice_for(payload: &Value, reply: Option<&Value>, before: Option<&A
         }
     }
     let head = if improved {
-        parts.push(placement);
-        format!("{mode} ranking updated")
+        parts.push(placement_shown);
+        ranked
     } else {
         head
     };

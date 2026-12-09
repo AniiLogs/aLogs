@@ -121,6 +121,11 @@ impl GameFont {
         Some(GameFont { meta, atlas, glyphs })
     }
 
+    /// Whether the font has every letter of a text (the overlay's translations: a letter it lacks would show as "?").
+    pub fn covers(&self, text: &str) -> bool {
+        text.chars().all(|c| c.is_whitespace() || self.glyphs.contains_key(&(c as u32)))
+    }
+
     fn glyph(&self, c: char) -> Option<&[f64; 7]> {
         self.glyphs.get(&(c as u32)).or_else(|| self.glyphs.get(&63))
     }

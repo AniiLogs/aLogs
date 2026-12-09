@@ -9,6 +9,7 @@ pub mod settings;
 pub mod vision;
 pub mod features;
 pub mod lang;
+pub mod game_words;
 pub mod log;
 pub mod ocr;
 pub mod detectors;

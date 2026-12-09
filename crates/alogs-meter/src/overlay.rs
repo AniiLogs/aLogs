@@ -28,7 +28,6 @@ pub const MINIMAP_RIGHT: f64 = 0.195;
 pub const BAR_LEFT: f64 = 0.32;
 pub const MAP_TOP: f64 = 0.069;
 pub const MAP_SCALE: f64 = 0.85;
-const ALERT_TEXT: &str = "You're being attacked in Aniimo";
 const ALERT_SIZE: f64 = 0.026;
 const ALERT_Y: f64 = 0.265;
 const ALERT_SHOW: f64 = 2.0;
@@ -46,15 +45,16 @@ pub fn control_mode(mode: &'static str) {
     *CONTROL_MODE.lock().unwrap() = mode;
 }
 
-/// The notice shown while aLogs holds the controls: (head, detail).
-pub fn control_notice(mode: &str) -> (&'static str, &'static str) {
-    let detail = "Please wait. Your controls will return in a moment.";
-    match mode {
-        "interlink" => ("Capturing your Interlink results", detail),
-        "egg" => ("Capturing your Egg Heist results", detail),
-        "sim" => ("Capturing your Holo-Battle Sim results", detail),
-        _ => ("Capturing your results", detail),
-    }
+/// The notice shown while aLogs holds the controls: (head, detail), in aLogs' language.
+pub fn control_notice(mode: &str) -> (String, String) {
+    let detail = alogs_i18n::t("overlay.control.detail");
+    let head = match mode {
+        "interlink" => alogs_i18n::t("overlay.control.interlink.head"),
+        "egg" => alogs_i18n::t("overlay.control.egg.head"),
+        "sim" => alogs_i18n::t("overlay.control.sim.head"),
+        _ => alogs_i18n::t("overlay.control.other.head"),
+    };
+    (head, detail)
 }
 const TOAST_OUT: f64 = 0.35;
 const TOAST_W: f64 = 360.0;
@@ -218,10 +218,14 @@ struct Text {
 impl Text {
     /// The text as RGBA, and its baseline's y in the picture.
     fn render(&self, text: &str, px: f64, fill: [u8; 3], italic: bool, bold: bool, stroke: bool, lead: Option<(usize, [u8; 3])>) -> (Image, i64) {
-        if let Some(f) = &self.game {
+        // the game's font, unless the text has letters it lacks (a translation in another script: they'd show as "?")
+        if let Some(f) = &self.game
+            && (f.covers(text) || self.plain.is_none())
+        {
             return f.render(text, px, fill, [20, 26, 44], italic, bold, stroke, lead);
         }
-        // Segoe UI standing in: white text on a mask, with a thin dark outline
+        // Segoe UI standing in (with Windows' font for the language's script: alogs_reader::text::use_script_of):
+        // white text on a mask, with a thin dark outline
         let Some(f) = &self.plain else { return (Image::new(Mode::Rgba, 1, 1, &[0, 0, 0, 0]), 1) };
         let w = (f.length(text, px as f32) + px as f32 * 0.6).ceil().max(1.0) as usize;
         let h = (px * 1.5).ceil() as usize;
@@ -375,8 +379,8 @@ pub fn ping_spot(screen: (i32, i32, i32, i32), left: i64, base: i64) -> (i32, i3
 
 pub fn ping_text(ms: Option<f64>) -> String {
     match ms {
-        Some(ms) => format!("Ping: {} ms", ms.round().max(1.0) as i64),
-        None => "Ping: no answer".into(),
+        Some(ms) => alogs_i18n::tf("overlay.ping.ms", &[("ms", &(ms.round().max(1.0) as i64))]),
+        None => alogs_i18n::t("overlay.ping.none"),
     }
 }
 
@@ -645,8 +649,9 @@ impl Overlay {
         let gap = (h * 0.012).round_ties_even() as i64;
         let mut width = if rows {
             let px0 = (h * 0.015).round_ties_even().max(11.0);
-            let least = span(&self.text.render("Last 5s", px0, [255; 3], false, false, false, None).0, false) + gap
-                + span(&self.text.render("888.8K / 8.88M HP", px0, [255; 3], false, false, false, None).0, false);
+            let widest = alogs_i18n::tf("overlay.dps.team_value", &[("damage", &"888.8K"), ("max", &"8.88M")]);
+            let least = span(&self.text.render(&alogs_i18n::t("overlay.dps.last5"), px0, [255; 3], false, false, false, None).0, false) + gap
+                + span(&self.text.render(&widest, px0, [255; 3], false, false, false, None).0, false);
             parts.iter().map(|(p, _)| match p {
                 Part::One(im, _, it) => span(im, *it),
                 Part::Row(a, b) => span(&a.0, false) + gap + span(&b.0, false),
@@ -805,12 +810,13 @@ impl Overlay {
         let (_, fx, fy, anchor, fs) = *HP_SPOTS.iter().find(|s| s.0 == name).unwrap();
         let (bx, by, span) = bar;
         let px = (span * fs).round_ties_even().max(11.0);
-        let lead = if text.starts_with("HP ") {
-            Some((2, hp_rgb.unwrap_or_else(|| hp_colour(1.0))))
-        } else if text.starts_with("BREAK") || text.starts_with("BROKEN") {
-            Some((text.split(' ').next().unwrap_or("").chars().count(), rgb(colour)))
-        } else {
-            None
+        // the line's first word in its own colour: "HP" on the HP numbers, "BREAK"/"BROKEN" on the break line (by the
+        // label, not the text, which is in aLogs' language)
+        let first = text.split(' ').next().unwrap_or("").chars().count();
+        let lead = match name {
+            "total" => Some((first, hp_rgb.unwrap_or_else(|| hp_colour(1.0)))),
+            "break" => Some((first, rgb(colour))),
+            _ => None,
         };
         let (plain, _) = self.text.render(text, px, rgb(colour), false, name == "pct", true, lead);
         let (w, h) = (plain.width as f64, plain.height as f64);
@@ -873,7 +879,7 @@ impl Overlay {
         }
         let shown = if seg { f("seg_left") / f("seg_size") } else { left / max_hp };
         // the HP numbers first: the % stands in front of them, wherever they are
-        self.draw_hp("total", &format!("HP {} / {}", fmt(left), fmt(max_hp)), bar, "#ffffff", Some(hp_colour(shown)));
+        self.draw_hp("total", &alogs_i18n::tf("overlay.hp.total", &[("left", &fmt(left)), ("max", &fmt(max_hp))]), bar, "#ffffff", Some(hp_colour(shown)));
         self.pct_inset = 0.0;
         self.draw_hp("pct", &format!("{:.1}% \u{b7}", left / max_hp * 100.0), bar, "#ffffff", None);
         match break_text(d.get("break")) {
@@ -919,7 +925,7 @@ impl Overlay {
 
     fn draw_alert_text(&mut self, ox: f64, oy: f64, w: f64, hud: f64) {
         let px = (hud * ALERT_SIZE).round_ties_even().max(14.0);
-        let (text, _) = self.text.render(ALERT_TEXT, px, [255, 255, 255], false, true, false, None);
+        let (text, _) = self.text.render(&alogs_i18n::t("overlay.alert.attacked"), px, [255, 255, 255], false, true, false, None);
         let (dx, dy) = (((px * 0.03).round_ties_even() as i64).max(1), ((px * 0.07).round_ties_even() as i64).max(1));
         let mut img = Image::new(Mode::Rgba, text.width + dx as usize, text.height + dy as usize, &[0, 0, 0, 0]);
         let mut under = Image::new(Mode::Rgba, text.width, text.height, &[0, 0, 0, 0]);
@@ -1400,7 +1406,7 @@ impl Overlay {
             }
         } else if self.toast.sample.is_none() && self.toast.drag.is_none() {
             let (screen, s) = toast_screen(v);
-            let img = self.toast_image("Drag me where aLogs notices should show", "Lock it in General Settings \u{203a} Notifications. Double-click: top right", "#c4cad8", s);
+            let img = self.toast_image(&alogs_i18n::t("overlay.notice.sample.head"), &alogs_i18n::t("overlay.notice.sample.detail"), "#c4cad8", s);
             let (x, y, _) = self.toast_spot(if self.pos.contains_key("notice") { "custom" } else { "top-right" }, screen, img.width as f64, img.height as f64, s);
             let (xi, yi) = (x.round_ties_even() as i32, y.round_ties_even() as i32);
             self.toast.sample = Some((xi, yi));
@@ -1421,7 +1427,7 @@ impl Overlay {
                 self.toast.control = Some((from, true));
             } else if !shown && t - from >= 0.4 {
                 let (head, detail) = control_notice(&CONTROL_MODE.lock().unwrap());
-                self.toast.queue.push((head.into(), detail.into(), "#9be27a".into(), None, "control".into()));
+                self.toast.queue.push((head, detail, "#9be27a".into(), None, "control".into()));
                 self.toast.control = Some((from, true));
             }
         }
@@ -1433,7 +1439,7 @@ impl Overlay {
             let records = self.toast.queue.iter().take_while(|q| q.4 == "record").count();
             let (head, detail, accent) = if records >= 3 {
                 self.toast.queue.drain(..records);
-                (format!("{records} records sent to the leaderboards"), String::new(), "#7fb2ff".to_string())
+                (alogs_i18n::tn("overlay.notice.records_sent", records as i64, &[]), String::new(), "#7fb2ff".to_string())
             } else {
                 self.toast.queue.remove(0);
                 (first.0.clone(), first.1.clone(), first.2.clone())
@@ -1564,9 +1570,20 @@ fn edge_image(sw: usize, sh: usize) -> Image {
 
 fn boss_row(d: &Value) -> Vec<Line> {
     match d.get("boss").as_list() {
-        Some(b) if b.len() == 2 => vec![row("Boss", &format!("{}/{}", b[0].py_str(), b[1].py_str()), 0.015)],
+        Some(b) if b.len() == 2 => vec![row(&alogs_i18n::t("overlay.dps.boss"), &format!("{}/{}", b[0].py_str(), b[1].py_str()), 0.015)],
         _ => vec![],
     }
+}
+
+/// "12.3K DPS", in aLogs' language.
+fn dps(value: &str) -> String {
+    alogs_i18n::tf("overlay.dps.dps", &[("dps", &value)])
+}
+
+/// "1.23M / 2.50M HP": the team's damage of the boss's HP.
+fn team_value(d: &Value) -> String {
+    let f = |k: &str| d.get(k).as_f64().unwrap_or(0.0);
+    alogs_i18n::tf("overlay.dps.team_value", &[("damage", &fmt(f("damage"))), ("max", &fmt(f("max_hp")))])
 }
 
 /// DPS, then rows for the last 5 s, team damage and the fight's time (dashes until the first hit).
@@ -1574,10 +1591,10 @@ pub fn stat_lines(d: &Value) -> Vec<Line> {
     let f = |k: &str| d.get(k).as_f64().unwrap_or(0.0);
     let hit = f("damage") > 0.0;
     let mut v = vec![
-        line(&if hit { format!("{} DPS", fmt(f("avg"))) } else { "— DPS".into() }, "#ffd36a", 0.0235, "ib"),
-        row("Last 5s", &if hit { format!("{} DPS", fmt(f("recent"))) } else { "waiting...".into() }, 0.015),
-        row("Team", &format!("{} / {} HP", fmt(f("damage")), fmt(f("max_hp"))), 0.015),
-        row("Time", &clock(f("elapsed")), 0.015),
+        line(&dps(&if hit { fmt(f("avg")) } else { "—".into() }), "#ffd36a", 0.0235, "ib"),
+        row(&alogs_i18n::t("overlay.dps.last5"), &if hit { dps(&fmt(f("recent"))) } else { alogs_i18n::t("overlay.dps.waiting") }, 0.015),
+        row(&alogs_i18n::t("overlay.dps.team"), &team_value(d), 0.015),
+        row(&alogs_i18n::t("overlay.dps.time"), &clock(f("elapsed")), 0.015),
     ];
     v.extend(boss_row(d));
     v
@@ -1586,12 +1603,18 @@ pub fn stat_lines(d: &Value) -> Vec<Line> {
 /// The fight's result, left in the stats spot for a few seconds.
 pub fn final_lines(d: &Value) -> Vec<Line> {
     let f = |k: &str| d.get(k).as_f64().unwrap_or(0.0);
-    let result = if d.get("defeated").truthy() && d.get("title").truthy() { format!("Defeated {}", d.get("title").py_str()) } else if d.get("defeated").truthy() { "Defeated".into() } else { "Fight over".into() };
+    let result = if d.get("defeated").truthy() && d.get("title").truthy() {
+        alogs_i18n::tf("overlay.dps.defeated_boss", &[("boss", &crate::language::game_name(&d.get("title").py_str()))])
+    } else if d.get("defeated").truthy() {
+        alogs_i18n::t("overlay.dps.defeated")
+    } else {
+        alogs_i18n::t("overlay.dps.fight_over")
+    };
     let mut v = vec![
-        line(&format!("{} DPS", fmt(f("avg"))), "#ffd36a", 0.0235, "ib"),
-        row("Result", &result, 0.015),
-        row("Team", &format!("{} / {} HP", fmt(f("damage")), fmt(f("max_hp"))), 0.015),
-        row("Time", &clock(f("elapsed")), 0.015),
+        line(&dps(&fmt(f("avg"))), "#ffd36a", 0.0235, "ib"),
+        row(&alogs_i18n::t("overlay.dps.result"), &result, 0.015),
+        row(&alogs_i18n::t("overlay.dps.team"), &team_value(d), 0.015),
+        row(&alogs_i18n::t("overlay.dps.time"), &clock(f("elapsed")), 0.015),
     ];
     v.extend(boss_row(d));
     v
@@ -1604,15 +1627,17 @@ pub fn break_text(b: &Value) -> Option<(String, &'static str)> {
     }
     let rate = if b.get("rate_now").is_none() { b.get("rate").as_f64() } else { b.get("rate_now").as_f64() };
     let n = b.get("breaks").as_i64().unwrap_or(0);
-    let count = if n != 0 { format!(" · {n} break{}", if n != 1 { "s" } else { "" }) } else { String::new() };
+    let count = if n != 0 { format!(" · {}", alogs_i18n::tn("overlay.break.count", n, &[])) } else { String::new() };
     let left = b.get("left").as_f64().unwrap_or(0.0);
     Some(match b.get("phase").as_str() {
-        Some("broken") => (format!("BROKEN{count}"), "#ffe066"),
-        Some("refill") => (format!("BREAK gauge refilling{count}"), "#c8d0dc"),
+        Some("broken") => (format!("{}{count}", alogs_i18n::t("overlay.break.broken")), "#ffe066"),
+        Some("refill") => (format!("{}{count}", alogs_i18n::t("overlay.break.refill")), "#c8d0dc"),
         _ => {
             let text = match b.get("size").as_f64().filter(|s| *s != 0.0) {
-                Some(size) => format!("BREAK {} / {}{}{count}", fmt(left * size), fmt(size), rate.map_or(String::new(), |r| format!(" · {}/s", fmt(r * size / 100.0)))),
-                None => format!("BREAK {:.0}% left{}{count}", left * 100.0, rate.map_or(String::new(), |r| format!(" · {r:.1}%/s"))),
+                Some(size) => format!("{}{}{count}", alogs_i18n::tf("overlay.break.amount", &[("left", &fmt(left * size)), ("size", &fmt(size))]),
+                    rate.map_or(String::new(), |r| format!(" · {}", alogs_i18n::tf("overlay.break.rate", &[("rate", &fmt(r * size / 100.0))])))),
+                None => format!("{}{}{count}", alogs_i18n::tf("overlay.break.percent", &[("pct", &format!("{:.0}", left * 100.0))]),
+                    rate.map_or(String::new(), |r| format!(" · {}", alogs_i18n::tf("overlay.break.rate_percent", &[("rate", &format!("{r:.1}"))])))),
             };
             (text, if b.get("kind").as_str() == Some("orange") { "#ffc58a" } else { "#dfe8f5" })
         }
@@ -1622,9 +1647,10 @@ pub fn break_text(b: &Value) -> Option<(String, &'static str)> {
 /// 'result recorded: Omega Sherro - score 11232, 11 stars, 180s' -> 'Result saved\nOmega Sherro · 11,232 · 11 stars · 3:00'.
 pub fn end_note_result(d: &str) -> String {
     let re = regex::Regex::new(r"^result recorded: (.*) - score (\w+), (\w+) stars, (\w+)s$").unwrap();
-    let Some(m) = re.captures(d) else { return "Result saved".into() };
+    let saved = alogs_i18n::t("overlay.end.result.saved");
+    let Some(m) = re.captures(d) else { return saved };
     let num = |s: &str| s.chars().all(|c| c.is_ascii_digit()) && !s.is_empty();
-    let mut parts = vec![m[1].to_string()];
+    let mut parts = vec![crate::language::game_name(&m[1])];
     if num(&m[2]) {
         let n = m[2].to_string();
         let mut o = String::new();
@@ -1637,32 +1663,52 @@ pub fn end_note_result(d: &str) -> String {
         parts.push(o);
     }
     if num(&m[3]) {
-        parts.push(format!("{} stars", &m[3]));
+        parts.push(alogs_i18n::tn("overlay.end.stars", m[3].parse().unwrap_or(0), &[]));
     }
     if num(&m[4]) {
         let s: i64 = m[4].parse().unwrap_or(0);
         parts.push(format!("{}:{:02}", s / 60, s % 60));
     }
-    format!("Result saved\n{}", parts.join(" · "))
+    format!("{saved}\n{}", parts.join(" · "))
+}
+
+/// The meter's note of a Gizmo screen read ("43 gizmos", "40 of 43 gizmos", made in English by sim_tour) in aLogs'
+/// language; any other note as it is.
+pub fn gizmos_shown(note: &str) -> String {
+    let re = regex::Regex::new(r"^(\d+)(?: of (\d+))? gizmos$").unwrap();
+    let Some(m) = re.captures(note) else { return note.to_string() };
+    let got: i64 = m[1].parse().unwrap_or(0);
+    match m.get(2).and_then(|w| w.as_str().parse::<i64>().ok()) {
+        Some(want) => alogs_i18n::tn("overlay.sim.gizmos_of", want, &[("got", &got)]),
+        None => alogs_i18n::tn("overlay.sim.gizmos", got, &[]),
+    }
 }
 
 pub fn end_note_sim(d: &str) -> String {
     let re = regex::Regex::new(r"^Holo-Battle Sim recorded: (.*) in (\d+) s(?: \((.*)\))?$").unwrap();
-    let Some(m) = re.captures(d) else { return "Holo-Battle Sim saved".into() };
+    let saved = alogs_i18n::t("overlay.end.sim.saved");
+    let Some(m) = re.captures(d) else { return saved };
     let s: i64 = m[2].parse().unwrap_or(0);
     let mut parts = vec![m[1].to_string(), format!("{}:{:02}", s / 60, s % 60)];
     if let Some(e) = m.get(3) {
-        parts.push(e.as_str().to_string());
+        parts.push(gizmos_shown(e.as_str()));
     }
-    format!("Holo-Battle Sim saved\n{}", parts.join(" · "))
+    format!("{saved}\n{}", parts.join(" · "))
 }
 
 pub fn end_note_battle_data(d: &str) -> String {
     let game = regex::Regex::new(r"game team DPS ([\d,]+)").unwrap().captures(d).map(|m| m[1].to_string());
     let meter = regex::Regex::new(r"vs meter ([\d,]+)").unwrap().captures(d).map(|m| m[1].to_string());
+    let saved = alogs_i18n::t("overlay.end.battle_data.saved");
     match game {
-        None => "Battle Data saved".into(),
-        Some(g) => format!("Battle Data saved\nTeam DPS {g}{}", meter.map_or(String::new(), |m| format!(" · meter {m}"))),
+        None => saved,
+        Some(g) => {
+            let mut line = alogs_i18n::tf("overlay.end.battle_data.team", &[("dps", &g)]);
+            if let Some(m) = meter {
+                line = format!("{line} · {}", alogs_i18n::tf("overlay.end.battle_data.meter", &[("dps", &m)]));
+            }
+            format!("{saved}\n{line}")
+        }
     }
 }
 

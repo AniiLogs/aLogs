@@ -14,6 +14,7 @@ alogs-protocol = { path = "../alogs-protocol" }
 alogs-pyval = { path = "../alogs-pyval" }
 alogs-capture = { path = "../alogs-capture" }
 alogs-pcstats = { path = "../alogs-pcstats" }
+alogs-i18n = { path = "../alogs-i18n" }
 serde_json.workspace = true
 indexmap = { version = "2", features = ["serde"] }
 csv = "1"

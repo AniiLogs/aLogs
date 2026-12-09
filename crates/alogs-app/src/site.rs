@@ -53,6 +53,9 @@ pub async fn site_view(app: AppHandle, path: Option<String>, theme: Option<Strin
     }
     let mut url: Url = format!("{SITE}{path}").parse().map_err(|e: url::ParseError| e.to_string())?;
     url.query_pairs_mut().append_pair("embed", "app");
+    // the app's language (docs/languages.md): the site shows itself in it too
+    let lang = alogs_i18n::language();
+    url.query_pairs_mut().append_pair("lang", lang);
     if let Some(theme) = theme.filter(|t| t.chars().all(|c| c.is_ascii_alphanumeric()) && !t.is_empty()) {
         url.query_pairs_mut().append_pair("theme", &theme);
     }
@@ -65,7 +68,7 @@ pub async fn site_view(app: AppHandle, path: Option<String>, theme: Option<Strin
     if let Some(auth) = &auth {
         url.set_fragment(Some(&format!("aniilogs_auth={auth}")));
     }
-    let page = format!("{path}#{}{}", uid.as_deref().unwrap_or(""), if auth.is_some() { "#auth" } else { "" });    // another character, or a sign-in, reloads the page
+    let page = format!("{path}#{lang}#{}{}", uid.as_deref().unwrap_or(""), if auth.is_some() { "#auth" } else { "" });    // another character, language or a sign-in reloads the page
     let (position, size) = (LogicalPosition::new(x, y), LogicalSize::new(w.max(1.0), h.max(1.0)));
     if let Some(view) = existing {
         view.set_position(position).map_err(|e| e.to_string())?;

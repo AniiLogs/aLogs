@@ -63,7 +63,11 @@ Each part has its own switch, and none needs another.
   turns aLogs' parts off, the next brings them back.
 - **It rests while Aniimo isn't running:** nothing over your screen and no keyboard or mouse watching. The meter
   and Sanctum Helper start with the game and stop a minute after it closes.
-- **Player names are read in Latin, Korean and Cyrillic letters.**
+- **In your language, and the game's:** the game's screens are read in all 13 of its languages, with nothing to
+  install ([docs/game-languages-test.md](docs/game-languages-test.md)); player names in Latin, Korean, Cyrillic,
+  Chinese, Japanese and Thai letters. All of aLogs shows in the game's 13 languages, following the language you play
+  Aniimo in (or the one you pick, the same as on the AniiLogs website when signed in;
+  [docs/languages.md](docs/languages.md)).
 - **Overlays in recordings and screenshots, or not:** you choose.
 - **Also:** a tray icon, start with Windows, where notices show, a Performance tab that makes aLogs lighter or
   finer, and a setup guide on the first start.
@@ -140,6 +144,8 @@ checkout, the Tauri CLI line above, and that key.
   pull request that merges itself once the tests pass. AI agents start at [AGENTS.md](AGENTS.md).
 - **The plug-ins** and what each owns: [docs/plugins.md](docs/plugins.md). How the game's picture is shared between
   them: [docs/shared-capture.md](docs/shared-capture.md).
+- **Languages:** every player-facing text has an id in `crates/alogs-i18n/lang/<language>/`; how to add one and how
+  the language is chosen and shared with the website: [docs/languages.md](docs/languages.md).
 - **Fixing what players report:** [docs/log-reports.md](docs/log-reports.md). Players' logs are private: they never
   go into the repository, an issue or a pull request.
 

@@ -395,8 +395,9 @@ impl Meter {
             self.sim.test = false;
             self.sim_species_team(&mut sim);
             self.sim_details_into(&mut sim);
-            out.out("toast", alogs_pyval::dict([("head", s("Holo-Battle Sim test done")),
-                ("detail", s(&format!("{} · nothing sent", note.unwrap_or("no Gizmo screen read")))),
+            let read = note.map_or_else(|| alogs_i18n::t("overlay.notice.sim_test.no_gizmos"), crate::overlay::gizmos_shown);
+            out.out("toast", alogs_pyval::dict([("head", Value::Str(alogs_i18n::t("overlay.notice.sim_test.head"))),
+                ("detail", Value::Str(alogs_i18n::tf("overlay.notice.sim_test.detail", &[("note", &read)]))),
                 ("accent", s("#9be27a")), ("screen", Value::None), ("kind", s("notice"))]));
             self.sim_release("the test is done");
             return;
