@@ -76,6 +76,7 @@ itself.
 | `updater.json` | the update and install windows, `update.rs`, the searchable lists (`combobox.js`) |
 | `overlay.json` | the meter: overlay, notices, Dashboard status lines |
 | `system.json` | the app's Rust: tray, the button over the game, messages from commands |
+| `server.json` | the AniiLogs server's messages, `server.<code>` for the `code` its error replies carry (`serverText` in `i18n.js`, `alogs_i18n::server_message` in the meter); a copy of the website's `public/i18n/<code>/api.json` (`api.<code>` there): copy it again when the site adds codes. An unknown code shows the server's English. |
 
 - Ids are lowercase and dotted (`dps.overlay.show.title`), named after where they show; one id, one meaning.
 - `{name}` placeholders, filled in by the code. Plurals: `<id>.one`, `.few`, `.many`, `.other` by the language's

@@ -427,6 +427,11 @@ mod tests {
         assert_eq!(server_message_in("en", r#"{"ok":false}"#), None);
         assert_eq!(server_message_in("en", "not json"), None);
         assert_eq!(server_message_in("en", r#"{"error":"  "}"#), None);
+        // a known code: the catalogue's text, its placeholder filled from params (lang/<code>/server.json)
+        let body = r#"{"error":"At most 10 records a day; try again after 00:00 UTC.","code":"at_most_limit_records_a_day_try_again","params":{"limit":10}}"#;
+        assert_eq!(server_message_in("en", body).as_deref(), Some("At most 10 records a day; try again after 00:00 UTC."));
+        let de = server_message_in("de-DE", body).unwrap();
+        assert!(de.contains("10") && !de.contains("{limit}") && de != "At most 10 records a day; try again after 00:00 UTC.", "{de}");
     }
 
     #[test]
