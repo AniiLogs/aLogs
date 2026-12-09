@@ -255,7 +255,7 @@
             <div><strong data-i18n="lb.automation.sim_gizmos.title">Holo-Battle Sim: read the gizmos</strong><small data-i18n="lb.automation.sim_gizmos.desc">After a win, opens the Gizmo screen from the Victory screen, reads every gizmo you picked, takes a picture of each part of the list as proof, and goes back.</small></div></label>
           <label class="toggle"><input type="checkbox" data-k="results.sim_gate"><span></span>
             <div><strong data-i18n="lb.automation.sim_gate.title">Holo-Battle Sim: take over at the exit gate</strong><small data-i18n="lb.automation.sim_gate.desc">On the last level, when you press End Holo-Battle Sim at the exit gate (Y on a controller, F on the keyboard), aLogs takes control from that press: it keeps the Victory screen from being skipped, reads the gizmos, and gives control back once everything is saved. aLogs only reads your controller to see the press; it never presses anything on it. Off by default.</small></div></label>
-          <p class="hint" data-i18n="lb.automation.egg_hint">Egg Heist: aLogs takes control from the moment the end screen shows (and the rank screen after it) until it is read and sent. Pressing Next for you is set on the Sanctum Helper page.</p>
+          <p class="hint" data-i18n="lb.automation.egg_hint">Egg Heist: aLogs takes control from the moment the end screen shows (and the rank screen after it) until it is captured: read, with its screenshots kept. It is sent afterwards, in the background. Pressing Next for you is set on the Sanctum Helper page.</p>
         </div>
         <div class="group">
           <h2 data-i18n="lb.automation.blocking.title">Blocking</h2>
@@ -321,14 +321,14 @@
           <p data-elev-state hidden></p>
         </div>
         <!-- the game's Baked Global Illumination off: a tip (sanctum_state bakedGi, alogs_i18n::game_baked_gi) -->
-        <p class="hint" data-xgi-tip hidden><span data-i18n="sanctum.tip.baked_gi">Tip: in the game, turn on Settings › Graphics › Baked Global Illumination. The game then says which map it loads, so Sanctum Helper shows that map at once.</span> <button type="button" class="link" data-xgi-dismiss data-i18n="sanctum.tip.dismiss">Hide</button></p>
+        <p class="hint" data-xgi-tip hidden><span data-i18n="sanctum.tip.baked_gi">Tip: in the game, turn on Settings › Display › Baked Global Illumination. The game then says which map it loads, so Sanctum Helper shows that map at once.</span> <button type="button" class="link" data-xgi-dismiss data-i18n="sanctum.tip.dismiss">Hide</button></p>
         <div data-sanctum></div>
         <div class="group">
           <h2 data-i18n="sanctum.page.egg.title">Egg Heist on the leaderboards</h2>
           <label class="toggle"><input type="checkbox" data-k="results.egg_auto_next"><span></span>
             <div><strong data-i18n="sanctum.page.egg_auto_next.title">Press Next after the end screen</strong><small data-i18n="sanctum.page.egg_auto_next.desc">Once the end screen is read, aLogs presses Next for you, on to the rank screen, which is read and sent too. One notice shows per match.</small></div>
           </label>
-          <p class="hint" data-i18n="sanctum.page.egg.hint">As with Interlink and the Holo-Battle Sim, aLogs takes control from the moment the end screen shows (and the rank screen after it) until it is read and sent, then gives control back at once. When it presses Next for you, it keeps control through the loading to the rank screen. It needs Leaderboards › Automation on; what is blocked, and for how long at most, is set there.</p>
+          <p class="hint" data-i18n="sanctum.page.egg.hint">As with Interlink and the Holo-Battle Sim, aLogs takes control from the moment the end screen shows (and the rank screen after it) until it is captured (read, with its screenshots kept), then gives control back at once; it is sent afterwards, in the background. When it presses Next for you, it keeps control through the loading to the rank screen, and on the rank screen 15 s at most. It needs Leaderboards › Automation on; what is blocked, and for how long at most, is set there.</p>
         </div>
       </section>
 

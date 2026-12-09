@@ -18,8 +18,6 @@ pub const MAX_FOLLOWUPS: i64 = 3;
 pub const RESULT_PAUSE: f64 = 5.0;
 pub const BATTLE_DATA_PAUSE: f64 = 5.0;
 pub const HOLD_MIN: f64 = RESULT_PAUSE + BATTLE_DATA_PAUSE;
-/// Inputs held at most this long while a result is sent.
-pub const SEND_HOLD_S: f64 = 10.0;
 /// How many runs the meter remembers its leaderboard notice of (Meter::noticed_runs), in memory only.
 pub const NOTICED_RUNS: usize = 16;
 /// A run's fight evidence (fight_shots.rs) goes in a request of its own that holds nothing, never in the first send
@@ -154,10 +152,12 @@ impl Meter {
         self.send_result_held(payload, evidence, battle, party, gizmos, true, &[], None);
     }
 
-    /// Queue a record (with an Interlink run's fight evidence, when given); with `hold` (and holding_for_send), the
-    /// player's inputs are held until this copy is sent. While Egg Heist's hold runs, it is the one held: its own time
-    /// limit stays, and it ends (or carries on to the rank screen) once this copy is sent (egg_sent). The copy as
-    /// queued, if it was.
+    /// Queue a record (with an Interlink run's fight evidence, when given). Queued, it is captured: its screens are read
+    /// and its pictures kept with it, so nothing holds the player's inputs for its send (the owner, 8 Dec 2026: "hold
+    /// until it's captured, not til it's sent"); the queue sends it in the background, retrying as it always has, and
+    /// its notice comes when it is through. `hold` (a record that a hold was kept for: the first copy of a run, a match)
+    /// only says so in meter.log now; Egg Heist's hold ends (or carries on to the rank screen) as its screen's record is
+    /// queued (egg_captured). The copy as queued, if it was.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn send_result_held(&mut self, payload: &Value, evidence: Option<&str>, battle: Option<&str>, party: Option<&str>, gizmos: Option<&[String]>,
                                    hold: bool, fight: &[(i64, String)], fightlog: Option<&str>) -> Option<Value> {
@@ -166,24 +166,14 @@ impl Meter {
         if queued.is_some() {
             self.clips_send(payload);
         }
-        let egg = self.egg.hold.is_some();
-        if !hold || !(egg || self.holding_for_send()) {
-            return queued;
-        }
-        self.send_waiting = Some(payload.get("clientRunId").py_str());
-        self.send_waiting_copy = queued.clone();
-        if egg {
-            log::info!(target: "meter", "Egg Heist: inputs stay held until this is sent");
-        } else {
-            let kind = payload.get("kind").py_str();
-            crate::overlay::control_mode(if kind.starts_with("interlink") { "interlink" } else if kind.starts_with("sim") { "sim" } else if kind.starts_with("eggheist") { "egg" } else { "" });
-            self.hold.start(SEND_HOLD_S);
-            log::info!(target: "meter", "holding inputs until this is sent (at most {SEND_HOLD_S} s)");
+        if hold && queued.is_some() && (self.egg.hold.is_some() || self.holding_for_send()) {
+            log::info!(target: "meter", "captured: {} is queued; inputs aren't held for its send, which goes on in the background", payload.get("kind").py_str());
         }
         queued
     }
 
-    /// Does a record sent now hold the player's inputs until it is sent? Only with Automation and "hold inputs" on,
+    /// Would a record queued now have been held for? (Inputs are held while a screen is captured, never for a send:
+    /// send_result_held.) Only with Automation and "hold inputs" on,
     /// the game in front, and not while the automatic Battle Data session runs: its own hold lasts until Battle Data
     /// is read, and a send must neither shorten nor end it.
     pub fn holding_for_send(&self) -> bool {
@@ -204,18 +194,18 @@ impl Meter {
     }
 
     /// The send's hold ends; the automatic Battle Data session's, if one runs now, stays until Battle Data is read.
-    /// Egg Heist's hold decides for itself (egg_sent).
+    /// Egg Heist's hold decides for itself (egg_captured).
     fn stop_send_hold(&mut self) {
         if self.egg.hold.is_some() {
             let now = self.env.now();
-            self.egg_sent(now);
+            self.egg_captured(now);
         } else if self.auto.auto_until == 0.0 {
             self.hold.stop();
         }
     }
 
     /// Battle Data read complete after its run was sent: the run's update goes at once (if the site's copy differs),
-    /// holding the inputs until it is sent as a first send does.
+    /// as a first send does (nothing held for it: send_result_held).
     pub fn send_late_battle_data(&mut self, csv_name: &str) {
         let path = self.run_path(csv_name);
         self.send_followup(&path, true);

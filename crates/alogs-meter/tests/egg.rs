@@ -112,11 +112,22 @@ fn toasts(out: &Log) -> Vec<String> {
     out.0.iter().filter(|(k, _)| k == "toast").map(|(_, v)| v.as_list().unwrap()[0].py_str()).collect()
 }
 
-/// The standard: held from the moment the end screen is spotted (before it is read), not let go when its record is
-/// queued but when it is sent; with Next pressed by aLogs, on through the loading to the rank screen; the rank sent the
-/// same held way; let go once that is sent. One notice for the match and its rank.
+/// The Egg Heist records in the send queue, by kind ("eggheist_match", "eggheist_season"): what is captured.
+fn queued_kind(m: &Meter, kind: &str) -> Vec<Value> {
+    let q = m.env.data.join("logs").join("submit_queue");
+    let Ok(rd) = std::fs::read_dir(&q) else { return vec![] };
+    rd.flatten()
+        .filter(|e| e.file_name().to_string_lossy().starts_with(kind))
+        .map(|e| Value::json_loads(&std::fs::read_to_string(e.path()).unwrap()).unwrap().get("payload").clone())
+        .collect()
+}
+
+/// The standard (8 Dec 2026, the owner: "hold until it's captured, not til it's sent"): held from the moment the end
+/// screen is spotted (before it is read) until it is captured (read, its record queued with its pictures), not until it
+/// is sent; with Next pressed by aLogs, on through the loading to the rank screen, and let go once that is captured too.
+/// The records are sent afterwards, in the background, with one notice for the match and its rank.
 #[test]
-fn an_egg_heist_match_and_its_rank_are_held_until_sent_with_one_notice() {
+fn an_egg_heist_match_and_its_rank_are_held_until_captured_with_one_notice() {
     let mut ocr: Vec<(&str, &str)> = END.to_vec();
     ocr.extend([("high", "1337/1350"), ("title", "Pro Egg Snatcher")]);
     let mut m = holding("egg-hold-flow", &ocr, &[("hold_seconds", Value::Int(30))]);
@@ -128,49 +139,74 @@ fn an_egg_heist_match_and_its_rank_are_held_until_sent_with_one_notice() {
     assert_eq!((h.screen, h.until, h.on_to_rank), ("end screen", T + 30.0, false), "results.hold_seconds is the time limit");
     assert!(m.hold.active());
     m.egg_result(&mut NoFrames, &mut out, &im, T, 1920.0, 0.0, 1080.0, "Adventure Successful");
+    assert!(m.egg.hold.is_some() && queued_kind(&m, "eggheist_match").is_empty(), "one read isn't a capture");
     m.egg_result(&mut NoFrames, &mut out, &im, T + 0.5, 1920.0, 0.0, 1080.0, "Adventure Successful");
-    let first = m.send_waiting_copy.clone().expect("the match is queued, and the hold waits for it");
-    assert_eq!(first.get("kind").py_str(), "eggheist_match");
-    assert!(m.egg.hold.is_some() && m.hold.active(), "queued is not sent: still held");
+    let first = queued_kind(&m, "eggheist_match").pop().expect("the match is captured (queued)");
+    assert_eq!(m.send_waiting, None, "nothing waits for its send");
+    let h = m.egg.hold.clone().expect("captured, and aLogs presses Next: held on to the rank screen");
+    assert_eq!((h.screen, h.on_to_rank, h.until), ("end screen", true, T + 30.5), "a new time limit from the capture");
 
-    m.egg_hold_tick(T + 10.0, true);
-    assert!(m.egg.hold.is_some(), "a picture coming back doesn't end it; only the send or the time limit does");
-    m.env.fixed_now.set(Some(T + 2.0));
-    arrived(&mut m, &mut out, first, r#"{"submissionId": "s1"}"#);
-    let h = m.egg.hold.clone().expect("aLogs presses Next: held on to the rank screen");
-    assert_eq!((h.screen, h.on_to_rank, h.until), ("end screen", true, T + 32.0), "a new time limit from the send");
-    assert_eq!(toasts(&out), ["Egg Heist match submitted"]);
-
-    // the loading, then the rank screen ("Tap anywhere to continue")
+    // the loading, then the rank screen ("Tap anywhere to continue"): at most EGG_RANK_HOLD_S from now
     m.egg_screen_hold(Some("Egg Heist"), &heads("et", "Tap anywhere to continue"), T + 5.0, true);
-    assert_eq!(m.egg.hold.as_ref().map(|h| h.screen), Some("rank screen"));
+    let h = m.egg.hold.clone().unwrap();
+    assert_eq!((h.screen, h.until), ("rank screen", T + 5.0 + alogs_meter::egg::EGG_RANK_HOLD_S));
     m.egg_rank_gain(&mut NoFrames, &mut out, &im, T + 5.0, 1920.0, 0.0, 1080.0, false);
+    assert!(m.egg.hold.is_some(), "one read of the rank isn't a capture");
     m.egg_rank_gain(&mut NoFrames, &mut out, &im, T + 6.0, 1920.0, 0.0, 1080.0, false);
-    let rank = m.send_waiting_copy.clone().expect("the rank goes the held way too");
-    assert_eq!(rank.get("kind").py_str(), "eggheist_season");
-    assert!(m.egg.hold.is_some(), "still held until the rank is sent");
+    let rank = queued_kind(&m, "eggheist_season").pop().expect("the rank is captured (queued)");
+    assert!(m.egg.hold.is_none() && !m.hold.active(), "let go once captured, before anything is sent");
+    // sent afterwards, in the background
+    arrived(&mut m, &mut out, first, r#"{"submissionId": "s1"}"#);
     arrived(&mut m, &mut out, rank, r#"{"submissionId": "s2"}"#);
-    assert!(m.egg.hold.is_none() && !m.hold.active(), "let go at once once sent");
     assert_eq!(toasts(&out), ["Egg Heist match submitted"], "one notice per match: its rank goes silently");
 }
 
-/// Without Next pressed by aLogs the end screen's hold lets go once its record is sent; and nothing but the time limit
-/// (results.hold_seconds) ends a hold whose record isn't sent.
+/// The rank screen holds the inputs at most EGG_RANK_HOLD_S (the owner's run, 8 Dec 2026: 39 s before it read); past
+/// it the hold lets go, and the screen is still read on and its rank sent once it reads.
 #[test]
-fn an_egg_heist_hold_ends_when_sent_or_at_its_time_limit() {
+fn the_rank_screen_holds_at_most_15_s_and_is_read_on() {
+    let mut m = holding("egg-rank-cap", &END, &[("hold_seconds", Value::Int(60))]);
+    let im = Image::new(Mode::Rgb, 1920, 1080, &[40, 40, 40]);
+    let mut out = Log::default();
+    m.egg_screen_hold(Some("Egg Heist"), &heads("eh", "Adventure Successful"), T, true);
+    m.egg_result(&mut NoFrames, &mut out, &im, T, 1920.0, 0.0, 1080.0, "Adventure Successful");
+    m.egg_result(&mut NoFrames, &mut out, &im, T + 0.5, 1920.0, 0.0, 1080.0, "Adventure Successful");
+    assert!(m.egg.hold.as_ref().is_some_and(|h| h.on_to_rank), "on to the rank screen");
+    m.egg_screen_hold(Some("Egg Heist"), &heads("et", "Tap anywhere to continue"), T + 3.0, true);
+    // the points don't read (this OCR has none): the hold stays to its 15 s, not the 60 s of results.hold_seconds
+    m.egg_rank_gain(&mut NoFrames, &mut out, &im, T + 4.0, 1920.0, 0.0, 1080.0, false);
+    m.egg_hold_tick(T + 17.9, true);
+    assert!(m.egg.hold.is_some(), "held within the 15 s");
+    m.egg_hold_tick(T + 18.1, true);
+    assert!(m.egg.hold.is_none() && !m.hold.active(), "let go 15 s after the rank screen came up");
+    assert!(queued_kind(&m, "eggheist_season").is_empty());
+    // it reads later: still sent
+    m.ocr = Box::new(FakeOcr([("high", "1337/1350"), ("title", "Pro Egg Snatcher")].iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()));
+    m.egg_rank_gain(&mut NoFrames, &mut out, &im, T + 25.0, 1920.0, 0.0, 1080.0, false);
+    m.egg_rank_gain(&mut NoFrames, &mut out, &im, T + 26.0, 1920.0, 0.0, 1080.0, false);
+    assert_eq!(queued_kind(&m, "eggheist_season").len(), 1, "read after the hold: its rank is still sent");
+    // a rank screen that comes up on its own (no hold carried on to it) is held at most 15 s too
+    let mut m = holding("egg-rank-cap-own", &END, &[("hold_seconds", Value::Int(60))]);
+    m.egg.end_seen = T;
+    m.egg_screen_hold(Some("Egg Heist"), &heads("et", "Tap anywhere to continue"), T + 2.0, true);
+    assert_eq!(m.egg.hold.as_ref().map(|h| h.until), Some(T + 2.0 + alogs_meter::egg::EGG_RANK_HOLD_S));
+}
+
+/// Without Next pressed by aLogs the end screen's hold lets go once it is captured; and nothing but the time limit
+/// (results.hold_seconds) ends a hold whose screen never reads.
+#[test]
+fn an_egg_heist_hold_ends_when_captured_or_at_its_time_limit() {
     let mut m = holding("egg-hold-limit", &END, &[("egg_auto_next", Value::Bool(false)), ("hold_seconds", Value::Int(20))]);
     let im = Image::new(Mode::Rgb, 1920, 1080, &[40, 40, 40]);
     let mut out = Log::default();
     m.egg_screen_hold(Some("Egg Heist"), &heads("eh", "Adventure Failed"), T, true);
     m.egg_result(&mut NoFrames, &mut out, &im, T, 1920.0, 0.0, 1080.0, "Adventure Failed");
     m.egg_result(&mut NoFrames, &mut out, &im, T + 0.5, 1920.0, 0.0, 1080.0, "Adventure Failed");
-    let first = m.send_waiting_copy.clone().unwrap();
-    arrived(&mut m, &mut out, first, r#"{"submissionId": "s1"}"#);
-    assert!(m.egg.hold.is_none() && !m.hold.active(), "Next is the player's: let go once sent");
+    assert_eq!(queued_kind(&m, "eggheist_match").len(), 1, "captured");
+    assert!(m.egg.hold.is_none() && !m.hold.active(), "Next is the player's: let go once captured, not sent yet");
 
-    // a match whose send never gets through: held to the time limit, not past it
+    // a match whose screen never reads: held to the time limit, not past it
     m.egg.sent_at = 0.0;
-    m.send_waiting = None;
     m.egg_screen_hold(Some("Egg Heist"), &heads("eh", "Adventure Successful"), T + 100.0, true);
     m.egg_hold_tick(T + 119.0, true);
     assert!(m.egg.hold.is_some());
@@ -233,7 +269,7 @@ fn a_rank_screen_is_due_after_a_match_so_the_homeland_does_not_rest() {
     assert!(!m.egg_rank_due(t + 91.0), "past the rank screen's wait");
     m.egg.rank_read_at = t + 20.0;
     assert!(!m.egg_rank_due(t + 21.0), "its rank screen is read: the homeland may rest");
-    m.egg.hold = Some(alogs_meter::egg::EggHold { until: t + 200.0, screen: "end screen", on_to_rank: true, held: true });
+    m.egg.hold = Some(alogs_meter::egg::EggHold { until: t + 200.0, screen: "end screen", on_to_rank: true, held: true, rank_capped: false });
     assert!(m.egg_rank_due(t + 150.0), "a hold that is on always reads on");
 }
 
