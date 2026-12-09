@@ -504,6 +504,7 @@
         <div class="tabs" role="tablist" aria-label="Beta Menu">
           <button type="button" role="tab" data-tab="tests" data-beta-tester aria-selected="true">Tests <span class="tab-count" data-beta-count></span></button>
           <button type="button" role="tab" data-tab="bugs" data-beta-tester aria-selected="false">Bug reports <span class="tab-count" data-bug-count></span></button>
+          <button type="button" role="tab" data-tab="formulas" data-beta-tester aria-selected="false">Formulas <span class="tab-count" data-formula-count></span></button>
           <button type="button" role="tab" data-tab="dev" data-beta-build-only aria-selected="false" hidden>Dev</button>
         </div>
         <div class="dps-panel is-active" data-panel="tests">
@@ -530,6 +531,25 @@
           </div>
         </div>
         <div class="dps-panel" data-panel="dev"><div data-dev-menu></div></div>
+        <!-- the formula guide's "Needs verification" cards, tested in the game; everyone's answers show as they come in -->
+        <div class="dps-panel" data-panel="formulas">
+          <p class="lead">What the formula guide can't prove from the game's files yet. Each card says which skills and Aniimo
+            cause the effect, what we're testing and how. Pick your answer and add a comment: it's saved for everyone at once,
+            and you see the others' answers as they come in.</p>
+          <p class="hint warn" data-formula-error hidden></p>
+          <div class="formula-filter">
+            <select data-formula-show aria-label="Show">
+              <option value="open">Still open</option>
+              <option value="unanswered">Not answered yet</option>
+              <option value="settled">Settled</option>
+              <option value="all">All</option>
+            </select>
+            <input type="search" data-formula-search placeholder="Search a skill, Aniimo or effect" aria-label="Search the checks">
+          </div>
+          <p class="hint" data-formula-summary></p>
+          <div class="beta-list" data-formula-list></div>
+          <p class="hint" data-formula-build></p>
+        </div>
         <div class="dps-panel" data-panel="bugs">
           <p class="lead">One card per bug. Found more than one? <strong>+ Another bug</strong> adds a card; they all go
             up together, with your logs.</p>

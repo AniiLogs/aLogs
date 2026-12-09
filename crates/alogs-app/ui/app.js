@@ -1268,6 +1268,7 @@ window.alogsI18n.ready.then(() => {
     $$("[data-beta-tester]").forEach((tab) => { tab.hidden = !on; });
     betaOwner = on && permissions.includes("beta.manage");
     if (on) void refreshBetaList();
+    formulaChecksShown(on);
     if (!on && betaBuild) showTab("beta", "dev");
     if (!on && !betaBuild && $('[data-page-body="beta"]').classList.contains("is-active")) $('[data-page="dashboard"]').click();
   }
@@ -1282,6 +1283,259 @@ window.alogsI18n.ready.then(() => {
     try { localStorage.setItem(BETA_HIDE_KEY, hideWorking ? "1" : "0"); } catch { /* this session only */ }
     renderTests();
   });
+
+  // ---------------------------------------------------------------- Beta Menu > Formulas (testers only)
+  // The formula guide's "Needs verification" cards, to test in the game: one card per check, with the skills and the
+  // Aniimo that cause the effect, what is being tested and how, an answer and a comment. The list is the guide's own
+  // guides/verification.json (rebuilt with the guide); the answers live on the server (/beta/formula-checks), so every
+  // tester sees everyone's answers and what's left. While the tab is open it asks for what changed every few seconds.
+  const FORMULA_LIST_URL = () => `${api()}/content/releases/3535596/guides/verification.json`;
+  const FORMULA_POLL_MS = 5000;
+  const FORMULA_LIST_MS = 5 * 60 * 1000;
+  let formulaOn = false;
+  let formulaList = { build: "", checks: [] };
+  let formulaListAt = 0;
+  let formulaSince = 0;
+  let formulaManager = false;
+  let formulaTimer = 0;
+  let formulaError = "";
+  const formulaAnswers = new Map();   // check id -> Map(tester key -> { answer, note, by, mine, at })
+  const formulaStatus = new Map();    // check id -> { settled, note, at }
+  const formulaCards = new Map();     // check id -> { card, update }
+  const formulaView = { show: "open", search: "" };
+  const formulaTabOpen = () => formulaOn && !document.hidden
+    && $('[data-page-body="beta"]').classList.contains("is-active") && $('[data-panel="formulas"]').classList.contains("is-active");
+
+  function formulaChecksShown(on) {
+    formulaOn = on;
+    clearTimeout(formulaTimer);
+    if (on) void formulaTick();
+  }
+  async function formulaTick() {
+    clearTimeout(formulaTimer);
+    if (!formulaOn) return;
+    if (formulaTabOpen()) {
+      if (!formulaList.checks.length || Date.now() - formulaListAt > FORMULA_LIST_MS) await loadFormulaList();
+      await pollFormulaAnswers();
+    }
+    formulaTimer = setTimeout(() => void formulaTick(), FORMULA_POLL_MS);
+  }
+  async function loadFormulaList() {
+    try {
+      const response = await fetch(FORMULA_LIST_URL(), { cache: "no-cache" });
+      if (!response.ok) throw new Error(response.status === 404 ? "The list isn't published yet." : `The server answered ${response.status}.`);
+      const body = await response.json();
+      formulaList = { build: String(body.build || ""), checks: Array.isArray(body.checks) ? body.checks.filter((c) => c && typeof c.id === "string") : [] };
+      formulaListAt = Date.now();
+      formulaError = "";
+    } catch (error) {
+      formulaError = `Couldn't load the checks: ${error.message || error}`;
+    }
+    renderFormulas();
+  }
+  async function pollFormulaAnswers() {
+    try {
+      const response = await fetch(`${api()}/beta/formula-checks?since=${formulaSince}`, { headers: authHeaders(), cache: "no-store" });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(serverText(body, `The server answered ${response.status}.`));
+      formulaManager = body.manager === true;
+      for (const row of body.answers || []) {
+        const forCheck = formulaAnswers.get(row.checkId) || new Map();
+        if (!row.answer && !row.note) forCheck.delete(row.tester); else forCheck.set(row.tester, row);
+        formulaAnswers.set(row.checkId, forCheck);
+      }
+      for (const row of body.status || []) formulaStatus.set(row.checkId, row);
+      const changed = (body.answers || []).length + (body.status || []).length;
+      formulaSince = Number(body.now) || formulaSince;
+      if (formulaError) { formulaError = ""; renderFormulas(); } else if (changed) updateFormulaCards();
+    } catch (error) {
+      formulaError = `Couldn't reach AniiLogs: ${error.message || error}. Answers can't be saved until it's back.`;
+      renderFormulas();
+    }
+  }
+  async function sendFormulaAnswer(check, answer, note) {
+    const response = await fetch(`${api()}/beta/formula-checks/${encodeURIComponent(check.id)}`, {
+      method: "POST", headers: { ...authHeaders(), "content-type": "application/json" },
+      body: JSON.stringify({ answer, note, build: formulaList.build }),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(serverText(body, `The server answered ${response.status}.`));
+  }
+  async function settleFormulaCheck(check, settled, note) {
+    const response = await fetch(`${api()}/beta/formula-checks/${encodeURIComponent(check.id)}/settle`, {
+      method: "POST", headers: { ...authHeaders(), "content-type": "application/json" }, body: JSON.stringify({ settled, note }),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(serverText(body, `The server answered ${response.status}.`));
+    await pollFormulaAnswers();
+  }
+  const formulaIcon = (path) => (typeof path === "string" && /^assets\/[A-Za-z0-9_./ -]+\.png$/u.test(path)
+    ? el("img", "formula-icon", { src: `${api()}/content/releases/3535596/${path.split("/").map(encodeURIComponent).join("/")}`, alt: "", loading: "lazy" })
+    : null);
+  const answerLabel = (check, id) => (check.answers || []).find((a) => a.id === id)?.label || id;
+  const formulaSettled = (check) => formulaStatus.get(check.id)?.settled === true;
+  const formulaMine = (check) => [...(formulaAnswers.get(check.id)?.values() || [])].find((row) => row.mine);
+
+  function formulaCard(check) {
+    const card = el("article", "beta-card formula-card");
+    card.dataset.id = check.id;
+    // who causes it: each skill with its Aniimo
+    const skills = el("div", "formula-skills");
+    for (const skill of Array.isArray(check.skills) ? check.skills : []) {
+      const row = el("div", "formula-skill");
+      const icon = formulaIcon(skill.icon);
+      if (icon) row.append(icon);
+      const text = el("div");
+      text.append(el("strong", "", { textContent: skill.name || skill.id || "" }),
+        el("small", "", { textContent: [Array.isArray(skill.aniimo) && skill.aniimo.length ? skill.aniimo.join(", ") : "", skill.type || ""].filter(Boolean).join(" · ") }));
+      row.append(text);
+      skills.append(row);
+    }
+    const effect = check.effect && typeof check.effect === "object" ? check.effect : null;
+    const facts = [effect?.name ? `Effect: ${effect.name}` : effect?.id ? `Effect ${effect.id}` : "",
+      effect?.duration ? `lasts ${effect.duration} s` : "", effect?.cooldown ? `skill wait ${effect.cooldown} s` : "",
+      check.cards ? `${check.cards === 1 ? "1 guide card" : `${check.cards} guide cards`}${check.lead ? " settled by this one" : ""}` : ""].filter(Boolean);
+    const question = el("div", "beta-title");
+    question.append(el("strong", "", { textContent: check.question || "" }), el("small", "", { textContent: facts.join(" · ") }));
+    // what the game's code says so far (the guide's proof), for whoever wants it
+    if (typeof check.proof === "string" && check.proof) question.append(el("small", "formula-proof", { textContent: `From the game's code: ${check.proof}` }));
+    const how = el("p", "formula-how", { textContent: check.testable === false ? `Nothing on screen shows this: ${check.why || "no icon or timer"}.` : (check.how || "") });
+    const effectIcon = formulaIcon(effect?.icon);
+    const top = el("div", "formula-top");
+    top.append(skills, effectIcon ? el("div", "formula-effect-icon", { title: "The effect's icon" }) : el("span"));
+    if (effectIcon) top.lastChild.append(effectIcon);
+
+    // this tester's answer and comment
+    const mine = formulaMine(check);
+    const answer = el("select", "beta-result");
+    answer.setAttribute("aria-label", `Answer: ${check.question || check.id}`);
+    answer.append(el("option", "", { value: "", textContent: "Your answer" }),
+      ...(Array.isArray(check.answers) ? check.answers : []).map((a) => el("option", "", { value: a.id, textContent: a.label || a.id })));
+    answer.value = mine?.answer || "";
+    answer.disabled = check.testable === false;
+    const note = el("input", "beta-note formula-note", { type: "text", maxLength: 2000, value: mine?.note || "",
+      placeholder: "Comment: what you saw, which Aniimo and level, anything odd" });
+    const saved = el("span", "hint formula-saved");
+    const mineRow = el("div", "formula-mine");
+    mineRow.append(answer, note, saved);
+    let noteTimer = 0;
+    let sentNote = mine?.note || "";
+    const save = async () => {
+      clearTimeout(noteTimer);
+      saved.textContent = "Saving…";
+      try {
+        await sendFormulaAnswer(check, answer.value, note.value.trim());
+        sentNote = note.value.trim();
+        saved.textContent = "Saved";
+        void pollFormulaAnswers();
+      } catch (error) {
+        saved.textContent = "";
+        toast(`Couldn't save your answer: ${error.message || error}`, true);
+      }
+    };
+    answer.addEventListener("change", () => void save());
+    note.addEventListener("input", () => { saved.textContent = ""; clearTimeout(noteTimer); noteTimer = setTimeout(() => void save(), 1500); });
+    note.addEventListener("blur", () => { if (note.value.trim() !== sentNote) void save(); });
+
+    // everyone's answers, live
+    const others = el("ul", "formula-answers");
+    const status = el("p", "formula-status");
+    card.append(top, question, how, mineRow, others, status);
+
+    let ownerRow = null;
+    const update = () => {
+      const rows = [...(formulaAnswers.get(check.id)?.values() || [])].sort((a, b) => b.at - a.at);
+      others.replaceChildren(...rows.map((row) => {
+        const li = el("li");
+        li.append(el("strong", "", { textContent: row.mine ? "You" : row.by }),
+          el("span", `formula-answer${row.answer ? "" : " is-empty"}`, { textContent: row.answer ? answerLabel(check, row.answer) : "no answer" }),
+          row.note ? el("span", "formula-answer-note", { textContent: row.note }) : el("span"),
+          el("small", "", { textContent: dayLabel(row.at) }));
+        return li;
+      }));
+      others.hidden = !rows.length;
+      const settled = formulaStatus.get(check.id);
+      status.hidden = !settled?.settled;
+      status.textContent = settled?.settled ? `Settled${settled.note ? `: ${settled.note}` : ""}` : "";
+      card.classList.toggle("is-tested", rows.length > 0 && !settled?.settled);
+      card.classList.toggle("is-settled", settled?.settled === true);
+      // a fresh answer from this tester's other window: shown unless they're typing here
+      const own = rows.find((row) => row.mine);
+      if (document.activeElement !== answer) answer.value = own?.answer || "";
+      if (document.activeElement !== note && note.value.trim() === sentNote) { note.value = own?.note || ""; sentNote = note.value; }
+      if (formulaManager && !ownerRow) {
+        ownerRow = el("div", "beta-owner-row");
+        const ownerNote = el("input", "beta-note formula-owner-note", { type: "text", maxLength: 2000, placeholder: "What decided it (shown to everyone)" });
+        const settle = el("button", "", { type: "button" });
+        settle.addEventListener("click", async () => {
+          settle.disabled = true;
+          try { await settleFormulaCheck(check, !formulaSettled(check), ownerNote.value.trim()); ownerNote.value = ""; } catch (error) {
+            toast(`Couldn't change it: ${error.message || error}`, true);
+          } finally { settle.disabled = false; }
+        });
+        ownerRow.append(ownerNote, settle);
+        card.append(ownerRow);
+      }
+      if (ownerRow) ownerRow.lastChild.textContent = formulaSettled(check) ? "Open again" : "Settle for everyone";
+    };
+    update();
+    formulaCards.set(check.id, { card, update });
+    return card;
+  }
+  function formulaShown(check) {
+    const settled = formulaSettled(check);
+    if (formulaView.show === "open" && settled) return false;
+    if (formulaView.show === "settled" && !settled) return false;
+    if (formulaView.show === "unanswered" && (settled || formulaAnswers.get(check.id)?.size)) return false;
+    const search = formulaView.search.trim().toLowerCase();
+    if (!search) return true;
+    const words = [check.question, check.group, check.how, check.effect?.name,
+      ...(check.skills || []).flatMap((s) => [s.name, ...(Array.isArray(s.aniimo) ? s.aniimo : [])])].join(" ").toLowerCase();
+    return words.includes(search);
+  }
+  function renderFormulas() {
+    formulaCards.clear();
+    $("[data-formula-error]").hidden = !formulaError;
+    $("[data-formula-error]").textContent = formulaError;
+    $("[data-formula-build]").textContent = formulaList.build ? `Guide built from game build ${formulaList.build}.` : "";
+    const groups = new Map();
+    for (const check of formulaList.checks.filter(formulaShown)) {
+      const name = check.group || "Other checks";
+      if (!groups.has(name)) groups.set(name, []);
+      groups.get(name).push(check);
+    }
+    // the check that settles a whole group first
+    $("[data-formula-list]").replaceChildren(...[...groups].flatMap(([name, checks]) => [
+      el("h3", "beta-section", { textContent: `${name} (${checks.length})` }),
+      ...checks.sort((a, b) => Number(b.lead === true) - Number(a.lead === true)).map(formulaCard),
+    ]));
+    if (!groups.size && formulaList.checks.length) {
+      $("[data-formula-list]").replaceChildren(el("p", "hint", { textContent: "Nothing to show with these filters." }));
+    }
+    formulaSummary();
+  }
+  function updateFormulaCards() {
+    // a check that just got settled (or answered, under "Not answered yet") leaves the list at the next full draw;
+    // here only the cards change, so nobody loses what they're typing
+    for (const { update } of formulaCards.values()) update();
+    formulaSummary();
+  }
+  function formulaSummary() {
+    const checks = formulaList.checks;
+    const settled = checks.filter(formulaSettled).length;
+    const open = checks.length - settled;
+    const answered = checks.filter((check) => !formulaSettled(check) && formulaAnswers.get(check.id)?.size).length;
+    const testable = checks.filter((check) => !formulaSettled(check) && check.testable !== false).length;
+    $("[data-formula-count]").textContent = open ? String(open) : "";
+    $("[data-formula-summary]").textContent = checks.length
+      ? `${open} of ${checks.length} still open (${testable} can be tested in game), ${answered} answered by someone, ${settled} settled.`
+      : "";
+  }
+  $("[data-formula-show]").addEventListener("change", (event) => { formulaView.show = event.target.value; renderFormulas(); });
+  $("[data-formula-search]").addEventListener("input", (event) => { formulaView.search = event.target.value; renderFormulas(); });
+  $('[data-page-body="beta"] [data-tab="formulas"]').addEventListener("click", () => void formulaTick());
+  $('[data-page="beta"]').addEventListener("click", () => void formulaTick());
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) void formulaTick(); });
 
   // The owner's part: publish this build's list (new tests added, wording updated, retired ones stay retired) and
   // retire or bring back a test for everyone.
