@@ -1397,6 +1397,8 @@ window.alogsI18n.ready.then(() => {
       check.cards ? `${check.cards === 1 ? "1 guide card" : `${check.cards} guide cards`}${check.lead ? " settled by this one" : ""}` : ""].filter(Boolean);
     const question = el("div", "beta-title");
     question.append(el("strong", "", { textContent: check.question || "" }), el("small", "", { textContent: facts.join(" · ") }));
+    // what the game's code says so far (the guide's proof), for whoever wants it
+    if (typeof check.proof === "string" && check.proof) question.append(el("small", "formula-proof", { textContent: `From the game's code: ${check.proof}` }));
     const how = el("p", "formula-how", { textContent: check.testable === false ? `Nothing on screen shows this: ${check.why || "no icon or timer"}.` : (check.how || "") });
     const effectIcon = formulaIcon(effect?.icon);
     const top = el("div", "formula-top");
