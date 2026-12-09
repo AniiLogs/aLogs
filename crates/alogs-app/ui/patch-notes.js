@@ -13,6 +13,14 @@ window.PATCH_NOTES = [
     ]
    },
    {
+    "heading": "Improved",
+    "items": [
+     "**A tip for instant Sanctum maps:** with the game's Settings › Graphics › Baked Global Illumination off, the Sanctum Helper page suggests turning it on. The game then says which Sanctum it loads, and Sanctum Helper shows its map at once instead of waiting to recognise your minimap.",
+     "**Sanctum Helper tells lookalike Sanctums apart more safely:** where two layouts look alike from your minimap, it compares the parts where their maps differ, and waits instead of guessing while two still fit what you've explored.",
+     "**Report a problem sends the game's own area-loading lines** from its log, so a Sanctum that was named wrong can be checked against what the game loaded."
+    ]
+   },
+   {
     "heading": "Fixed",
     "items": [
      "**Europe server: Sanctum Helper sees your Egg Heist runs.** The Europe server names its game servers differently from Americas and Asia-Pacific, so aLogs never knew you were in a match there."
@@ -197,6 +205,14 @@ window.PATCH_NOTES_I18N = {
      ]
     },
     {
+     "heading": "Verbessert",
+     "items": [
+      "**Ein Tipp für sofortige Sanctum-Karten:** Ist im Spiel Einstellungen › Grafik › Globale Beleuchtung (Statisch) aus, schlägt die Sanctum-Helper-Seite vor, sie einzuschalten. Das Spiel sagt dann, welches Sanctum es lädt, und Sanctum Helper zeigt dessen Karte sofort, statt zu warten, bis es deine Minikarte erkennt.",
+      "**Sanctum Helper unterscheidet ähnliche Sanctums sicherer:** Wo zwei Layouts auf deiner Minikarte gleich aussehen, vergleicht es die Stellen, an denen sich ihre Karten unterscheiden, und wartet, statt zu raten, solange noch zwei zu dem passen, was du erkundet hast.",
+      "**„Problem melden“ sendet die Zeilen, in denen das Spiel seine Gebiete lädt,** aus seinem Log mit, damit ein falsch erkanntes Sanctum mit dem verglichen werden kann, was das Spiel geladen hat."
+     ]
+    },
+    {
      "heading": "Behoben",
      "items": [
       "**Europa-Server: Sanctum Helper erkennt deine Eierraub-Runden.** Der Europa-Server benennt seine Spielserver anders als Amerika und Asien-Pazifik, daher wusste aLogs dort nie, dass du in einem Match warst."
@@ -250,6 +266,14 @@ window.PATCH_NOTES_I18N = {
       "**aLogs en tu idioma:** la app, todo lo que muestra sobre el juego, los mapas y avisos de Sanctum Helper, la bandeja del sistema, las ventanas de actualización, el instalador y estas notas del parche, en los 13 idiomas del juego. **Usar el idioma del juego** (Ajustes generales › General, activado por defecto) sigue el idioma que elegiste en Aniimo y cambia con él cuando lo cambias allí. Desactívalo para elegir tú un idioma; con la sesión iniciada, ese es el idioma de tu cuenta de AniiLogs, el mismo que el de la web, así que cambiarlo en uno de los dos lo cambia en ambos. Los nombres propios del juego usan los términos del juego en ese idioma.",
       "**Las pantallas del juego se leen en todos los idiomas:** con Aniimo en cualquiera de sus 13 idiomas, aLogs ahora lee sus pantallas (barra del jefe, pantallas de resultados, Datos de batalla, Holosimulador de batalla, Robo de huevos, tu Perfil) en ese idioma, con las propias palabras del juego, así que tus partidas se registran y se envían juegues en el idioma que juegues. Nada que instalar: cuando Windows no tiene reconocimiento de texto para el idioma (tailandés, o chino, japonés, coreano y ruso sin su OCR de Windows), aLogs lo lee con su propio lector de texto integrado. Los nombres de los jugadores también se leen en caracteres chinos, japoneses y tailandeses.",
       "**Cuando el juego se ejecuta como administrador,** el Panel y la página de Sanctum Helper lo indican: Windows no deja entonces que la tecla de mantener y el botón del mando de Sanctum Helper ni las pulsaciones automáticas de aLogs lleguen al juego. Inicia el juego de forma normal o pulsa **Dejar que aLogs llegue al juego**: tras un aviso de administrador de Windows, el medidor y Sanctum Helper se ejecutan como administrador hasta que se cierra el juego (la ventana de aLogs nunca)."
+     ]
+    },
+    {
+     "heading": "Mejoras",
+     "items": [
+      "**Un consejo para ver al instante los mapas de los Sanctum:** con Ajustes › Gráficos › Iluminación global precalculada desactivada en el juego, la página de Sanctum Helper sugiere activarla. El juego indica entonces qué Sanctum carga, y Sanctum Helper muestra su mapa al instante en lugar de esperar a reconocer tu minimapa.",
+      "**Sanctum Helper distingue con más seguridad los Sanctum que se parecen:** cuando dos disposiciones se ven iguales en tu minimapa, compara las zonas en las que sus mapas difieren, y espera en vez de adivinar mientras dos sigan encajando con lo que has explorado.",
+      "**Informar de un problema envía las líneas en las que el juego carga sus zonas,** de su propio registro, para comprobar un Sanctum mal identificado con lo que cargó el juego."
      ]
     },
     {
@@ -309,6 +333,14 @@ window.PATCH_NOTES_I18N = {
      ]
     },
     {
+     "heading": "Améliorations",
+     "items": [
+      "**Une astuce pour des cartes de Sanctum instantanées :** quand Paramètres › Graphismes › Illumination globale précalculée est désactivée dans le jeu, la page de Sanctum Helper propose de l’activer. Le jeu indique alors quel Sanctum il charge, et Sanctum Helper affiche sa carte aussitôt au lieu d’attendre de reconnaître votre mini-carte.",
+      "**Sanctum Helper distingue plus sûrement les Sanctums qui se ressemblent :** quand deux agencements se ressemblent sur votre mini-carte, il compare les endroits où leurs cartes diffèrent, et attend au lieu de deviner tant que deux correspondent encore à ce que vous avez exploré.",
+      "**Signaler un problème envoie les lignes où le jeu charge ses zones,** tirées de son propre journal, pour vérifier un Sanctum mal identifié par rapport à ce que le jeu a chargé."
+     ]
+    },
+    {
      "heading": "Corrections",
      "items": [
       "**Serveur Europe : Sanctum Helper voit vos parties de Chasse aux œufs.** Le serveur Europe nomme ses serveurs de jeu autrement que les serveurs Amériques et Asie-Pacifique, si bien qu’aLogs ne savait jamais que vous étiez en partie là-bas."
@@ -362,6 +394,14 @@ window.PATCH_NOTES_I18N = {
       "**aLogs dalam bahasamu:** aplikasi, semua yang ditampilkannya di atas game, peta dan notifikasi Sanctum Helper, ikon tray, jendela pembaruan, installer, dan patch notes ini, dalam ke-13 bahasa game. **Gunakan bahasa game** (Pengaturan Umum › Umum, menyala secara default) mengikuti bahasa yang kamu pilih di Aniimo, dan ikut berubah saat kamu mengubahnya di sana. Matikan untuk memilih bahasa sendiri; jika kamu masuk, itu adalah bahasa akun AniiLogs-mu, sama dengan bahasa situs web, jadi mengubahnya di salah satu tempat akan mengubah keduanya. Nama-nama dari game memakai istilah game dalam bahasa itu.",
       "**Layar game dibaca dalam semua bahasa:** dengan Aniimo dalam salah satu dari 13 bahasanya, aLogs kini membaca layarnya (bilah bos, layar hasil, Data Pertempuran, Sim Tempur Holo, Curi Telur, Profil-mu) dalam bahasa itu, dengan kata-kata game sendiri, jadi run-mu tercatat dan terkirim apa pun bahasa yang kamu mainkan. Tidak perlu memasang apa pun: jika Windows tidak punya pengenalan teks untuk bahasa itu (Thai, atau Mandarin, Jepang, Korea, dan Rusia tanpa OCR Windows-nya), aLogs membacanya dengan pembaca teks bawaannya sendiri. Nama pemain kini juga dibaca dalam huruf Mandarin, Jepang, dan Thai.",
       "**Saat game berjalan sebagai administrator,** Dasbor dan halaman Sanctum Helper memberitahukannya: Windows lalu mencegah tombol tahan dan tombol kontroler Sanctum Helper serta tekanan otomatis aLogs menjangkau game. Jalankan game secara normal, atau tekan **Biarkan aLogs menjangkau game**: setelah satu permintaan admin Windows, meter dan Sanctum Helper berjalan sebagai administrator sampai game ditutup (jendela aLogs tidak pernah)."
+     ]
+    },
+    {
+     "heading": "Peningkatan",
+     "items": [
+      "**Tips agar peta Sanctum langsung muncul:** jika Pengaturan › Grafik › Penerangan Global Prakomputasi di game mati, halaman Sanctum Helper menyarankan untuk menyalakannya. Game lalu menyebut Sanctum yang dimuatnya, dan Sanctum Helper langsung menampilkan petanya tanpa menunggu mengenali minimap-mu.",
+      "**Sanctum Helper membedakan Sanctum yang mirip dengan lebih aman:** saat dua tata letak tampak sama di minimap-mu, ia membandingkan bagian di mana peta keduanya berbeda, dan menunggu alih-alih menebak selama keduanya masih cocok dengan yang sudah kamu jelajahi.",
+      "**Laporkan masalah mengirim baris-baris saat game memuat areanya** dari log game sendiri, agar Sanctum yang salah dikenali bisa dicek terhadap apa yang dimuat game."
      ]
     },
     {
@@ -421,6 +461,14 @@ window.PATCH_NOTES_I18N = {
      ]
     },
     {
+     "heading": "改善",
+     "items": [
+      "**Sanctumのマップをすぐ表示するためのヒント：** ゲームの 設定 › 画質 › ベイクGI がオフのとき、Sanctum Helperのページでオンにするよう提案します。ゲームが読み込むSanctumを知らせるので、Sanctum Helperはミニマップの認識を待たずにすぐマップを表示します。",
+      "**Sanctum Helperが似たSanctumをより確実に見分けるように：** ミニマップ上で2つのレイアウトが似て見える場合、マップが異なる部分を比べ、探索した範囲に2つとも当てはまる間は推測せずに待ちます。",
+      "**「問題を報告」で、ゲームがエリアを読み込んだ行をゲーム自身のログから送信するように：** 誤って判別されたSanctumを、ゲームが読み込んだものと照らし合わせられます。"
+     ]
+    },
+    {
      "heading": "修正",
      "items": [
       "**ヨーロッパサーバー：Sanctum Helper がタマゴ争奪のプレイを認識するようになりました。**ヨーロッパサーバーはゲームサーバーの名前の付け方がアメリカやアジア太平洋と異なるため、aLogs はそこで対戦中であることを認識できていませんでした。"
@@ -474,6 +522,14 @@ window.PATCH_NOTES_I18N = {
       "**내 언어로 쓰는 aLogs:** 앱 자체, 게임 위에 표시하는 모든 것, Sanctum Helper의 지도와 알림, 트레이, 업데이트 창, 설치 프로그램, 그리고 이 패치 노트까지 게임의 13개 언어를 모두 지원합니다. **게임 언어 사용**(일반 설정 › 일반, 기본값 켜짐)은 Aniimo에서 선택한 언어를 따르며, 게임에서 언어를 바꾸면 함께 바뀝니다. 끄면 언어를 직접 고를 수 있습니다. 로그인한 상태라면 그것이 AniiLogs 계정의 언어가 되며 웹사이트의 언어와 같으므로, 어느 쪽에서 바꾸든 둘 다 바뀝니다. 게임 속 이름은 해당 언어의 게임 표기를 따릅니다.",
       "**모든 언어로 게임 화면 읽기:** Aniimo를 13개 언어 중 어느 언어로 설정해도 aLogs가 그 언어 그대로 화면(보스 바, 결과 화면, 전투 데이터, 홀로그램 훈련, 알 쟁탈, 프로필)을 게임 자체의 단어로 읽습니다. 어떤 언어로 플레이하든 플레이가 기록되고 전송됩니다. 설치할 것은 없습니다. Windows에 그 언어의 문자 인식이 없으면(태국어, 또는 Windows OCR이 없는 중국어·일본어·한국어·러시아어) aLogs에 내장된 문자 인식으로 읽습니다. 플레이어 이름도 이제 중국어, 일본어, 태국어 문자로 읽습니다.",
       "**게임이 관리자 권한으로 실행 중이면** 대시보드와 Sanctum Helper 페이지에서 알려 줍니다. 이때 Windows가 Sanctum Helper의 누르고 있기 키와 컨트롤러 버튼, aLogs의 자동 입력이 게임에 닿지 못하게 막습니다. 게임을 일반 권한으로 실행하거나 **aLogs가 게임을 조작할 수 있게 하기**를 누르세요. Windows 관리자 권한 요청을 한 번 승인하면 게임을 닫을 때까지 미터와 Sanctum Helper가 관리자 권한으로 실행됩니다(aLogs 창은 그렇지 않습니다)."
+     ]
+    },
+    {
+     "heading": "개선",
+     "items": [
+      "**Sanctum 지도를 바로 보기 위한 팁:** 게임의 설정 › 그래픽 › 베이크된 전역 조명이 꺼져 있으면 Sanctum Helper 페이지에서 켜도록 권합니다. 그러면 게임이 불러오는 Sanctum을 알려 주어, Sanctum Helper가 미니맵을 알아볼 때까지 기다리지 않고 바로 지도를 보여 줍니다.",
+      "**Sanctum Helper가 비슷한 Sanctum을 더 안전하게 구별합니다:** 미니맵에서 두 배치가 비슷해 보이면 지도가 다른 부분을 비교하고, 탐색한 곳에 두 배치가 모두 맞는 동안에는 추측하지 않고 기다립니다.",
+      "**문제 신고에 게임이 지역을 불러온 줄이 게임 자체 로그에서 함께 전송됩니다:** 잘못 인식된 Sanctum을 게임이 불러온 것과 비교할 수 있습니다."
      ]
     },
     {
@@ -533,6 +589,14 @@ window.PATCH_NOTES_I18N = {
      ]
     },
     {
+     "heading": "Melhorias",
+     "items": [
+      "**Uma dica para mapas de Sanctum imediatos:** com Configurações › Gráficos › Iluminação Global Pré-calculada desligada no jogo, a página do Sanctum Helper sugere ligá-la. O jogo passa a indicar que Sanctum carrega, e o Sanctum Helper mostra logo o seu mapa em vez de esperar até reconhecer o seu minimapa.",
+      "**O Sanctum Helper distingue com mais segurança Sanctums parecidos:** quando dois esquemas parecem iguais no seu minimapa, compara as partes em que os mapas diferem, e espera em vez de adivinhar enquanto ambos ainda corresponderem ao que explorou.",
+      "**Comunicar um problema envia as linhas em que o jogo carrega as suas áreas,** do próprio registo do jogo, para que um Sanctum mal identificado possa ser comparado com o que o jogo carregou."
+     ]
+    },
+    {
      "heading": "Correções",
      "items": [
       "**Servidor da Europa: o Sanctum Helper vê as suas partidas do Roubo dos Ovos.** O servidor da Europa dá nomes aos servidores de jogo de forma diferente das Américas e da Ásia-Pacífico, por isso o aLogs nunca sabia que estava numa partida lá."
@@ -586,6 +650,14 @@ window.PATCH_NOTES_I18N = {
       "**aLogs на вашем языке:** приложение, всё, что оно показывает поверх игры, карты и уведомления Sanctum Helper, значок в трее, окна обновления, установщик и эти примечания к обновлению — на всех 13 языках игры. **Использовать язык игры** (Общие настройки › Общие, включено по умолчанию) следует за языком, выбранным вами в Aniimo, и меняется вместе с ним, когда вы меняете его там. Выключите, чтобы выбрать язык самостоятельно; если вы вошли в аккаунт, это язык вашего аккаунта AniiLogs, тот же, что и на сайте, поэтому его изменение в одном месте меняет его в обоих. Игровые названия используют формулировки игры на этом языке.",
       "**Экраны игры читаются на любом языке:** если в Aniimo выбран любой из 13 языков, aLogs теперь читает её экраны (полоса босса, экраны результатов, «О бое», Голосимулятор боя, «Кража яиц», ваш профиль) на этом языке, по собственным словам игры, поэтому ваши забеги записываются и отправляются, на каком бы языке вы ни играли. Ничего устанавливать не нужно: если у Windows нет распознавания текста для этого языка (тайский, а также китайский, японский, корейский и русский без их OCR Windows), aLogs читает его своим встроенным распознаванием текста. Имена игроков теперь читаются и китайскими, японскими и тайскими буквами.",
       "**Если игра запущена от имени администратора,** панель и страница Sanctum Helper сообщают об этом: Windows тогда не пропускает к игре клавишу удержания и кнопку контроллера Sanctum Helper и автоматические нажатия aLogs. Запустите игру обычным образом или нажмите **Дать aLogs доступ к игре**: после одного запроса администратора Windows счетчик и Sanctum Helper работают от имени администратора, пока игра не закроется (окно aLogs — никогда)."
+     ]
+    },
+    {
+     "heading": "Улучшено",
+     "items": [
+      "**Совет для мгновенных карт Sanctum:** если в игре выключено Настройки › Графика › Предварительно рассчитанное глобальное освещение, страница Sanctum Helper предлагает его включить. Тогда игра сообщает, какой Sanctum загружает, и Sanctum Helper сразу показывает его карту, не дожидаясь, пока узнает вашу мини-карту.",
+      "**Sanctum Helper надежнее различает похожие Sanctum:** когда две раскладки выглядят одинаково на вашей мини-карте, он сравнивает места, где их карты различаются, и ждет вместо догадки, пока обе еще подходят к тому, что вы исследовали.",
+      "**«Сообщить о проблеме» отправляет строки, в которых игра загружает свои зоны,** из ее собственного журнала, чтобы неверно определенный Sanctum можно было сверить с тем, что загрузила игра."
      ]
     },
     {
@@ -645,6 +717,14 @@ window.PATCH_NOTES_I18N = {
      ]
     },
     {
+     "heading": "ปรับปรุง",
+     "items": [
+      "**เคล็ดลับให้แผนที่ Sanctum ขึ้นทันที:** เมื่อปิด การตั้งค่า › กราฟิก › แสงถาวรทั่วทั้งฉาก ไว้ในเกม หน้า Sanctum Helper จะแนะนำให้เปิด แล้วเกมจะบอกว่ากำลังโหลด Sanctum ใด Sanctum Helper จึงแสดงแผนที่ได้ทันทีโดยไม่ต้องรอจดจำมินิแมปของคุณ",
+      "**Sanctum Helper แยก Sanctum ที่หน้าตาคล้ายกันได้ปลอดภัยขึ้น:** เมื่อสองเลย์เอาต์ดูเหมือนกันบนมินิแมปของคุณ จะเปรียบเทียบส่วนที่แผนที่ต่างกัน และรอแทนการเดาตราบที่ทั้งสองยังตรงกับส่วนที่คุณสำรวจแล้ว",
+      "**รายงานปัญหาจะส่งบรรทัดที่เกมโหลดพื้นที่ต่าง ๆ** จากบันทึกของเกมเอง เพื่อให้ตรวจ Sanctum ที่ระบุผิดเทียบกับสิ่งที่เกมโหลดได้"
+     ]
+    },
+    {
      "heading": "แก้ไข",
      "items": [
       "**เซิร์ฟเวอร์ยุโรป: Sanctum Helper เห็นรอบขโมยไข่ของคุณแล้ว** เซิร์ฟเวอร์ยุโรปตั้งชื่อเซิร์ฟเวอร์เกมต่างจากอเมริกาและเอเชียแปซิฟิก aLogs จึงไม่เคยรู้ว่าคุณอยู่ในแมตช์ที่นั่น"
@@ -698,6 +778,14 @@ window.PATCH_NOTES_I18N = {
       "**aLogs bằng ngôn ngữ của bạn:** ứng dụng, mọi thứ nó hiển thị trên trò chơi, bản đồ và thông báo của Sanctum Helper, biểu tượng khay hệ thống, các cửa sổ cập nhật, trình cài đặt và các ghi chú cập nhật này, bằng cả 13 ngôn ngữ của trò chơi. **Dùng ngôn ngữ của trò chơi** (Cài đặt chung › Chung, bật theo mặc định) đi theo ngôn ngữ bạn đã chọn trong Aniimo, và thay đổi theo khi bạn đổi ngôn ngữ ở đó. Tắt mục này để tự chọn ngôn ngữ; khi đã đăng nhập, đó là ngôn ngữ của tài khoản AniiLogs của bạn, giống với ngôn ngữ của trang web, nên đổi ở một nơi sẽ đổi cả hai. Các tên trong trò chơi dùng đúng cách gọi của trò chơi trong ngôn ngữ đó.",
       "**Màn hình trò chơi được đọc ở mọi ngôn ngữ:** khi Aniimo đặt ở bất kỳ ngôn ngữ nào trong 13 ngôn ngữ của nó, aLogs giờ đọc các màn hình (thanh máu trùm, màn hình kết quả, Dữ Liệu Chiến Đấu, Mô Phỏng Chiến Đấu Holo, Trộm Trứng, Trang Cá Nhân của bạn) bằng chính ngôn ngữ đó, với từ ngữ của trò chơi, nên lượt chơi của bạn được ghi lại và gửi đi dù bạn chơi bằng ngôn ngữ nào. Không cần cài gì: khi Windows không có nhận dạng chữ cho ngôn ngữ đó (tiếng Thái, hoặc tiếng Trung, Nhật, Hàn và Nga khi chưa có OCR của Windows), aLogs đọc bằng bộ đọc chữ có sẵn của riêng nó. Tên người chơi giờ cũng được đọc bằng chữ Trung, Nhật và Thái.",
       "**Khi trò chơi chạy với quyền quản trị,** Bảng điều khiển và trang Sanctum Helper sẽ báo cho bạn: khi đó Windows không cho phím giữ và nút tay cầm của Sanctum Helper cùng các thao tác bấm tự động của aLogs tác động đến trò chơi. Hãy khởi động trò chơi bình thường, hoặc nhấn **Cho aLogs tác động đến trò chơi**: sau một lần Windows hỏi quyền quản trị, bộ đo và Sanctum Helper chạy với quyền quản trị cho đến khi trò chơi đóng (cửa sổ aLogs thì không bao giờ)."
+     ]
+    },
+    {
+     "heading": "Cải thiện",
+     "items": [
+      "**Mẹo để bản đồ Sanctum hiện ngay:** khi Cài Đặt › Đồ Họa › Chiếu Sáng Toàn Cục Tính Toán Trước trong trò chơi đang tắt, trang Sanctum Helper gợi ý bật nó. Khi đó trò chơi cho biết Sanctum đang tải, và Sanctum Helper hiện bản đồ ngay thay vì chờ nhận ra bản đồ nhỏ của bạn.",
+      "**Sanctum Helper phân biệt các Sanctum trông giống nhau an toàn hơn:** khi hai bố cục trông giống nhau trên bản đồ nhỏ của bạn, nó so sánh những chỗ bản đồ của chúng khác nhau, và chờ thay vì đoán khi cả hai vẫn khớp với những gì bạn đã khám phá.",
+      "**Báo cáo sự cố gửi kèm các dòng trò chơi tải khu vực** từ nhật ký của chính trò chơi, để một Sanctum bị nhận sai có thể được đối chiếu với những gì trò chơi đã tải."
      ]
     },
     {
@@ -757,6 +845,14 @@ window.PATCH_NOTES_I18N = {
      ]
     },
     {
+     "heading": "改进",
+     "items": [
+      "**让 Sanctum 地图立刻显示的提示：** 游戏中的 设置 › 画质 › 烘焙全局光照 关闭时，Sanctum Helper 页面会建议开启。开启后游戏会说明正在加载哪个 Sanctum，Sanctum Helper 就能立刻显示它的地图，无需等待识别你的小地图。",
+      "**Sanctum Helper 更稳妥地区分相似的 Sanctum：** 当两种布局在你的小地图上看起来相同时，它会比较两张地图不同的地方；只要两者仍都符合你已探索的部分，它就等待而不去猜测。",
+      "**报告问题会附上游戏自己日志中加载区域的行，** 以便将识别错误的 Sanctum 与游戏实际加载的内容进行核对。"
+     ]
+    },
+    {
      "heading": "修复",
      "items": [
       "**欧洲服务器：Sanctum Helper 能识别你的抢蛋对局了。**欧洲服务器给游戏服务器的命名方式与美洲和亚太不同，所以 aLogs 一直不知道你在那里正处于对局中。"
@@ -810,6 +906,14 @@ window.PATCH_NOTES_I18N = {
       "**aLogs 支援你的語言：** 應用程式本身、它在遊戲上顯示的所有內容、Sanctum Helper 的地圖和通知、系統匣、更新視窗、安裝程式以及這些更新說明，現在支援遊戲的全部 13 種語言。**使用遊戲的語言**（一般設定 › 一般，預設開啟）會跟隨你在 Aniimo 中選擇的語言，你在遊戲中更改時它也會跟著改變。關閉它就能自行選擇語言；登入後，這就是你 AniiLogs 帳號的語言，與網站的語言相同，因此在任一處更改都會同時改變兩者。遊戲中的名稱使用遊戲在該語言下的用詞。",
       "**遊戲畫面支援所有語言讀取：** 無論 Aniimo 設定為 13 種語言中的哪一種，aLogs 現在都會用遊戲自己的用語依該語言讀取遊戲畫面（BOSS 血條、結算畫面、戰鬥資訊、全像訓練、搶蛋、你的個人資料），無論你用哪種語言遊玩，對局都會被記錄並傳送。不需要安裝任何東西：當 Windows 沒有該語言的文字辨識時（泰文，或未安裝 Windows OCR 的中文、日文、韓文和俄文），aLogs 會用內建的文字辨識讀取。玩家名稱現在也能以中文、日文和泰文字元讀取。",
       "**遊戲以系統管理員身分執行時，** 儀表板和 Sanctum Helper 頁面會提示：此時 Windows 會阻止 Sanctum Helper 的按住鍵和手把按鍵以及 aLogs 的自動按鍵作用於遊戲。請正常啟動遊戲，或按下 **讓 aLogs 能操作遊戲**：核准一次 Windows 系統管理員提示後，計量器和 Sanctum Helper 會以系統管理員身分執行，直到遊戲關閉（aLogs 視窗永遠不會）。"
+     ]
+    },
+    {
+     "heading": "改進",
+     "items": [
+      "**讓 Sanctum 地圖立刻顯示的提示：** 遊戲中的 設定 › 畫質 › 烘焙全局光照 關閉時，Sanctum Helper 頁面會建議開啟。開啟後遊戲會說明正在載入哪個 Sanctum，Sanctum Helper 就能立刻顯示它的地圖，不必等待辨識你的小地圖。",
+      "**Sanctum Helper 更穩妥地區分相似的 Sanctum：** 當兩種配置在你的小地圖上看起來相同時，它會比較兩張地圖不同的地方；只要兩者仍都符合你已探索的部分，它就會等待而不去猜測。",
+      "**回報問題會附上遊戲自己記錄中載入區域的行，** 以便將辨識錯誤的 Sanctum 與遊戲實際載入的內容進行核對。"
      ]
     },
     {

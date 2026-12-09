@@ -1,4 +1,6 @@
 {
+  "sanctum.tip.baked_gi": "Mẹo: trong trò chơi, hãy bật Cài Đặt › Đồ Họa › Chiếu Sáng Toàn Cục Tính Toán Trước. Khi đó trò chơi cho biết bản đồ đang tải, nên Sanctum Helper hiện bản đồ đó ngay.",
+  "sanctum.tip.dismiss": "Ẩn",
   "elev.title": "Trò chơi đang chạy với quyền quản trị, nên Windows không cho aLogs tác động đến nó.",
   "elev.what": "Phím giữ của Sanctum Helper (Ctrl trái) và nút tay cầm của nó không hoạt động, và các thao tác bấm tự động của aLogs (Xem Dữ Liệu Chiến Đấu, Tiếp Theo sau trận Trộm Trứng, giữ thao tác của bạn) không bấm được gì.",
   "elev.fix": "Cách đơn giản nhất: khởi động trò chơi bình thường. Trên lối tắt của Aniimo hoặc Steam, mở Thuộc tính › Tương thích, bỏ chọn “Chạy chương trình này với tư cách quản trị viên”, rồi khởi động lại trò chơi.",

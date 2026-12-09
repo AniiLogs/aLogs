@@ -1,4 +1,6 @@
 {
+  "sanctum.tip.baked_gi": "Astuce : dans le jeu, activez Paramètres › Graphismes › Illumination globale précalculée. Le jeu indique alors quelle carte il charge, et Sanctum Helper affiche cette carte aussitôt.",
+  "sanctum.tip.dismiss": "Masquer",
   "elev.title": "Le jeu s’exécute en tant qu’administrateur, Windows empêche donc aLogs de l’atteindre.",
   "elev.what": "La touche de maintien de Sanctum Helper (Ctrl gauche) et son bouton de manette ne font rien, et les appuis automatiques d’aLogs (Voir les données de combat, Suivant après une partie de Chasse aux œufs, le blocage de vos commandes) ne peuvent rien appuyer.",
   "elev.fix": "La solution la plus simple : lancez le jeu normalement. Dans le raccourci d’Aniimo ou de Steam, ouvrez Propriétés › Compatibilité, décochez « Exécuter ce programme en tant qu’administrateur », puis relancez le jeu.",

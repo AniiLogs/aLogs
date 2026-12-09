@@ -1,4 +1,6 @@
 {
+  "sanctum.tip.baked_gi": "Tipp: Schalte im Spiel Einstellungen › Grafik › Globale Beleuchtung (Statisch) ein. Das Spiel sagt dann, welche Karte es lädt, und Sanctum Helper zeigt diese Karte sofort.",
+  "sanctum.tip.dismiss": "Ausblenden",
   "elev.title": "Das Spiel läuft als Administrator, daher lässt Windows aLogs nicht an das Spiel heran.",
   "elev.what": "Die Haltetaste von Sanctum Helper (linke Strg-Taste) und seine Controllertaste tun nichts, und die automatischen Eingaben von aLogs (Kampfdaten anzeigen, Weiter nach einem Eierraub-Match, das Zurückhalten deiner Eingaben) können nichts drücken.",
   "elev.fix": "Die einfachste Lösung: Starte das Spiel normal. Öffne in der Verknüpfung von Aniimo oder Steam Eigenschaften › Kompatibilität, entferne den Haken bei „Programm als Administrator ausführen“ und starte das Spiel neu.",

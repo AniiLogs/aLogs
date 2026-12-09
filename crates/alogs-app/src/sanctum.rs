@@ -135,6 +135,7 @@ pub fn ensure(app: &AppHandle, settings: &Value) {
         if want && !wanted {
             let assets = exe(app).and_then(|(_, a)| a);
             crate::elevated_session::want_sanctum(Some((assets, crate::update::build_beta() > 0)));
+            let _ = baked_gi();
         } else if !want && wanted {
             quit_hosted();   // it saves and quits; the broker ends it if it doesn't
             crate::elevated_session::want_sanctum(None);
@@ -193,6 +194,7 @@ pub fn ensure(app: &AppHandle, settings: &Value) {
             state.blocked.store(false, Ordering::SeqCst);
             crate::set_priority(Some(&child), settings);
             crate::app_log("Sanctum Helper: started (it's on and the game's window is open)");
+            let _ = baked_gi();   // app.log: whether the game names each Sanctum as it loads
             *guard = Some(child);
         }
         Err(e) => crate::app_log(&format!("Sanctum Helper: could not start ({e})")),
@@ -221,6 +223,31 @@ pub fn restart(app: &AppHandle, settings: &Value) {
         crate::app_log("Sanctum Helper: stopped (restarting it, for the OCR language)");
     }
     ensure(app, settings);
+}
+
+/// The game's "Baked Global Illumination" setting (alogs_i18n::game_baked_gi), read again at most every 10 s; app.log
+/// says what it is the first time and whenever it changes. With it on, the game names each Sanctum in its log as it
+/// loads, and Sanctum Helper shows that Sanctum's map at once; off, it waits to recognise the minimap. None: not known.
+pub fn baked_gi() -> Option<bool> {
+    use std::sync::Mutex;
+    static CACHE: Mutex<Option<(u64, Option<bool>)>> = Mutex::new(None); // (read at, value)
+    let now = now_ms();
+    let mut c = CACHE.lock().unwrap();
+    if let Some((at, v)) = *c {
+        if now.saturating_sub(at) < 10_000 {
+            return v;
+        }
+    }
+    let v = alogs_i18n::game_baked_gi();
+    if c.map_or(true, |(_, old)| old != v) {
+        crate::app_log(&format!("Sanctum Helper: the game's Baked Global Illumination is {}", match v {
+            Some(true) => "on (the game names each Sanctum in its log as it loads: its map shows at once)",
+            Some(false) => "off (the Sanctum Helper page suggests turning it on: the game then names each Sanctum as it loads)",
+            None => "not known (the game's settings can't be read)",
+        }));
+    }
+    *c = Some((now, v));
+    v
 }
 
 /// Asks the running Sanctum Helper to save and quit (its command files: an elevated one reads them too).
@@ -279,6 +306,8 @@ pub fn sanctum_state(app: AppHandle, state: State<Sanctum>) -> Value {
         "status": status,
         "folder": sh_dir().to_string_lossy(),
         "beta": crate::update::build_beta() > 0,
+        // the game's Baked Global Illumination (null: not known): the page's tip when it's off
+        "bakedGi": baked_gi(),
     })
 }
 

@@ -291,9 +291,103 @@ pub fn game_language() -> Option<&'static str> {
     None
 }
 
+/// Whether the game's "Baked Global Illumination" graphics setting is on (Settings › Graphics; the game's
+/// video_setting_data row 116, key `supportXGIProbe`, text id 1659295488). Only with it on does the game write the
+/// Lost Sanctum's layout to Player.log as the Sanctum loads ("[XGIProbe.Load] ... scene='Level_FB_Random_Map_200NN'"),
+/// which Sanctum Helper names the Sanctum from at once. None: the game's settings can't be read.
+///
+/// From the game's saved preferences (as `game_language`): its graphics quality `<p>VideoQuality_h<hash>` (1-4), then
+/// the setting saved for that quality `<p>supportXGIProbe<quality>_h<hash>` (the game saves it only once it differs from
+/// the default, and deletes it when set back), else the game's own default for that quality on Windows
+/// (video_setting_data row 116: on at 1, off at 2-4). The unsuffixed `<p>supportXGIProbe_h<hash>` is not the live value
+/// and is ignored. `<p>` is the prefix the language's value has (`CBT2_`).
+pub fn game_baked_gi() -> Option<bool> {
+    baked_gi_from(&game_prefs())
+}
+
+/// [`game_baked_gi`] from the game's preferences as (name, number): see there.
+pub fn baked_gi_from(values: &[(String, i64)]) -> Option<bool> {
+    let lower = |s: &str| s.to_ascii_lowercase();
+    // the prefix of the profile the game uses ("CBT2_"), from its language value; none found: any
+    let prefix = values.iter().map(|(n, _)| lower(n)).find_map(|n| n.find("language_h").filter(|_| !n.contains("audio")).map(|i| n[..i].to_string()));
+    let get = |key: &str| -> Option<i64> {
+        let key = lower(key);
+        values.iter().find(|(n, _)| {
+            let n = lower(n);
+            match &prefix {
+                Some(p) => n.starts_with(&format!("{p}{key}_h")),
+                None => n.contains(&format!("{key}_h")) && !n.contains(&format!("recommend{key}")),
+            }
+        }).map(|(_, v)| *v)
+    };
+    let quality = get("VideoQuality");
+    if let Some(q) = quality
+        && let Some(v) = get(&format!("supportXGIProbe{q}"))
+    {
+        return Some(v != 0);
+    }
+    // (the value saved for every quality, `<p>supportXGIProbe_h<hash>`, isn't the live one: the owner's PC kept it at 1
+    // with the setting off, 8 Dec 2026)
+    quality.map(|q| q == 1)
+}
+
+/// The game's saved preferences that are numbers (REG_DWORD, or a number saved as text), by name.
+#[cfg(windows)]
+fn game_prefs() -> Vec<(String, i64)> {
+    use winreg::RegKey;
+    use winreg::enums::{HKEY_CURRENT_USER, RegType};
+    let Ok(key) = RegKey::predef(HKEY_CURRENT_USER).open_subkey("Software\\Aniimo\\Aniimo") else { return vec![] };
+    key.enum_values()
+        .filter_map(Result::ok)
+        .filter_map(|(name, raw)| {
+            let v = match raw.vtype {
+                RegType::REG_DWORD if raw.bytes.len() >= 4 => i64::from(i32::from_le_bytes([raw.bytes[0], raw.bytes[1], raw.bytes[2], raw.bytes[3]])),
+                RegType::REG_QWORD if raw.bytes.len() >= 8 => i64::from_le_bytes(raw.bytes[..8].try_into().ok()?),
+                _ => String::from_utf8_lossy(&raw.bytes).trim_end_matches(['\0', ' ']).trim().parse().ok()?,
+            };
+            Some((name, v))
+        })
+        .collect()
+}
+
+#[cfg(not(windows))]
+fn game_prefs() -> Vec<(String, i64)> {
+    vec![]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn prefs(v: &[(&str, i64)]) -> Vec<(String, i64)> {
+        v.iter().map(|(n, x)| (n.to_string(), *x)).collect()
+    }
+
+    #[test]
+    fn this_pcs_baked_gi_reads() {
+        eprintln!("baked GI here: {:?}", game_baked_gi());   // None without the game; never panics
+    }
+
+    #[test]
+    fn baked_gi_as_the_game_saves_it() {
+        let base = |extra: &[(&str, i64)]| {
+            let mut v = prefs(&[("CBT2_language_h351251663", 2), ("VideoQuality_h247548761", 4), ("CBT2_VideoQualityRecommend_h261847701", 4),
+                ("CBT2_supportXGIProbe_h3576054414", 1)]);   // the unsuffixed value: never the live one
+            v.extend(prefs(extra));
+            v
+        };
+        // saved for the quality in use: that one, on or off
+        assert_eq!(baked_gi_from(&base(&[("CBT2_VideoQuality_h3343041345", 4), ("CBT2_supportXGIProbe4_h1", 1)])), Some(true));
+        assert_eq!(baked_gi_from(&base(&[("CBT2_VideoQuality_h3343041345", 4), ("CBT2_supportXGIProbe4_h1", 0)])), Some(false));
+        // not saved: the game's default for that quality on Windows (the owner's PC with it off: quality 4, no key)
+        assert_eq!(baked_gi_from(&base(&[("CBT2_VideoQuality_h3343041345", 4)])), Some(false));
+        assert_eq!(baked_gi_from(&base(&[("CBT2_VideoQuality_h3343041345", 1)])), Some(true));
+        // a key saved for another quality doesn't count
+        assert_eq!(baked_gi_from(&base(&[("CBT2_VideoQuality_h3343041345", 2), ("CBT2_supportXGIProbe4_h1", 1)])), Some(false));
+        // no quality of the game's profile: not known
+        assert_eq!(baked_gi_from(&base(&[])), None);
+        assert_eq!(baked_gi_from(&[]), None);
+    }
 
     #[test]
     fn codes_from_the_site_the_game_and_windows() {

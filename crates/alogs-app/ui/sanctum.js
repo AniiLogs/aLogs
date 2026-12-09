@@ -374,6 +374,18 @@ window.alogsI18n.ready.then(() => {
     if (state.enabled !== event.detail) { state.enabled = event.detail; draw(true); }
   });
 
+  // the game's Baked Global Illumination off: a one-line tip, until hidden (sanctum_state bakedGi; null: not known, none)
+  const TIP_KEY = "alogs:sanctum-xgi-tip-hidden:v1";
+  const tip = document.querySelector("[data-xgi-tip]");
+  const tipHidden = () => { try { return localStorage.getItem(TIP_KEY) === "1"; } catch { return false; } };
+  document.querySelector("[data-xgi-dismiss]")?.addEventListener("click", () => {
+    try { localStorage.setItem(TIP_KEY, "1"); } catch { /* hidden for this session anyway */ }
+    if (tip) tip.hidden = true;
+  });
+  function drawTip() {
+    if (tip) tip.hidden = state?.bakedGi !== false || tipHidden();
+  }
+
   async function refresh() {
     if (document.hidden || !root.closest(".page").classList.contains("is-active")) return;
     try {
@@ -387,6 +399,7 @@ window.alogsI18n.ready.then(() => {
       // keep the last state
     }
     draw();
+    drawTip();
   }
   document.querySelector('[data-page="sanctum"]')?.addEventListener("click", () => { rendered = ""; refresh(); });
   setInterval(refresh, 1000);

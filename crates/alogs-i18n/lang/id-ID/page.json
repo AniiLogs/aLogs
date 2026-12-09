@@ -1,4 +1,6 @@
 {
+  "sanctum.tip.baked_gi": "Tips: di game, nyalakan Pengaturan › Grafik › Penerangan Global Prakomputasi. Game lalu menyebut peta yang dimuatnya, jadi Sanctum Helper langsung menampilkan peta itu.",
+  "sanctum.tip.dismiss": "Sembunyikan",
   "elev.title": "Game berjalan sebagai administrator, jadi Windows mencegah aLogs menjangkaunya.",
   "elev.what": "Tombol tahan Sanctum Helper (Ctrl Kiri) dan tombol kontrolernya tidak berfungsi, dan tekanan otomatis aLogs (Lihat Data Pertempuran, Berikutnya setelah pertandingan Curi Telur, menahan inputmu) tidak bisa menekan apa pun.",
   "elev.fix": "Cara termudah: jalankan game secara normal. Di pintasan Aniimo atau Steam, buka Properti › Kompatibilitas, hapus centang “Jalankan program ini sebagai administrator”, lalu jalankan game lagi.",

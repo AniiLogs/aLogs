@@ -1,4 +1,6 @@
 {
+  "sanctum.tip.baked_gi": "Consejo: en el juego, activa Ajustes › Gráficos › Iluminación global precalculada. El juego indica entonces qué mapa carga, y Sanctum Helper muestra ese mapa al instante.",
+  "sanctum.tip.dismiss": "Ocultar",
   "elev.title": "El juego se ejecuta como administrador, así que Windows no deja que aLogs llegue a él.",
   "elev.what": "La tecla de mantener de Sanctum Helper (Ctrl izquierdo) y su botón del mando no hacen nada, y las pulsaciones automáticas de aLogs (Ver datos de batalla, Siguiente tras una partida de Robo de huevos, retener tus entradas) no pueden pulsar nada.",
   "elev.fix": "La solución más sencilla: inicia el juego de forma normal. En el acceso directo de Aniimo o de Steam, abre Propiedades › Compatibilidad, desmarca «Ejecutar este programa como administrador» y vuelve a iniciar el juego.",

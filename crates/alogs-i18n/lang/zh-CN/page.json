@@ -1,4 +1,6 @@
 {
+  "sanctum.tip.baked_gi": "提示：在游戏中开启 设置 › 画质 › 烘焙全局光照。游戏会说明正在加载哪张地图，Sanctum Helper 就能立刻显示这张地图。",
+  "sanctum.tip.dismiss": "隐藏",
   "elev.title": "游戏正以管理员身份运行，因此 Windows 阻止 aLogs 操作游戏。",
   "elev.what": "Sanctum Helper 的按住键（左 Ctrl）和手柄按键不起作用，aLogs 的自动按键（查看战斗数据、抢蛋对局结束后的“下一步”、暂停你的输入）也无法按下任何东西。",
   "elev.fix": "最简单的解决方法：正常启动游戏。在 Aniimo 或 Steam 的快捷方式上打开 属性 › 兼容性，取消勾选“以管理员身份运行此程序”，然后重新启动游戏。",
