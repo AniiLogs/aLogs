@@ -96,6 +96,7 @@
   "account.sign_in.cancel": "Hủy đăng nhập",
   "account.sign_in.failed": "Đăng nhập thất bại ({status}).",
   "account.presence.failed": "Không đổi được trạng thái trực tuyến: {error}",
+  "general.account.visibility.failed": "Không thể đổi ai có thể xem hồ sơ của bạn: {error}",
 
   "photos.state.no_folder": "Chưa tìm thấy thư mục ảnh của Aniimo: hãy mở trò chơi một lần khi aLogs đang chạy.",
   "photos.state.none": "Chưa có ảnh nào. Hãy chụp một tấm trong Aniimo (với Kho đặt là Trên Thiết Bị, hoặc Trên Thiết Bị và Đám Mây), ảnh sẽ hiện ở đây.",

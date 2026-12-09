@@ -636,7 +636,7 @@ window.alogsI18n.ready.then(() => {
     closeAccountMenu();
     const go = item.dataset.accountGo;
     if (go === "profile") { $('[data-page="site"]').click(); $('[data-site-tab="/?view=profile"]').click(); }
-    else if (go === "account") { $('[data-page="leaderboards"]').click(); showTab("leaderboards", "account"); }
+    else if (go === "account") { $('[data-page="general"]').click(); showTab("general", "account"); }
     else $("[data-sign-out]").click();
   }));
   document.addEventListener("click", (event) => { if (!event.target.closest(".nav-account-wrap")) closeAccountMenu(); });
@@ -648,6 +648,7 @@ window.alogsI18n.ready.then(() => {
     accountShown = token;
     showNavAccount(null);
     $("[data-sign-out]").hidden = !token;
+    $("[data-account-sign-in]").hidden = Boolean(token);
     showBeta(false);
     if (!token) { state.textContent = t("account.state.signed_out"); return; }
     state.textContent = t("account.state.checking");
@@ -706,7 +707,7 @@ window.alogsI18n.ready.then(() => {
       try { await fetch(`${api()}/auth/app/sign-out`, { method: "POST", headers: { authorization: `Bearer ${token}` } }); } catch { /* signed out here anyway */ }
     }
     siteSignedIn = false;   // signed out: the site view mustn't keep the old account's sign-in for the next one
-    set("leaderboard.token", ""); fill(); scheduleSave(t("save.signed_out"));
+    set("leaderboard.token", ""); fill(); showPrivacy(null); scheduleSave(t("save.signed_out"));
   });
 
   let saveTimer = 0;
@@ -740,13 +741,52 @@ window.alogsI18n.ready.then(() => {
       // offline: it's shared the next time it changes
     }
   }
+  // General Settings › Account: who can see the profile (Public, Custom with its parts, Private) and Show my online
+  // status. Usable only signed in; filled from the account, so a change on the site shows here too.
+  function showPrivacy(prefs) {
+    const signedIn = Boolean(get("leaderboard.token"));
+    for (const control of $$("[data-presence-toggle], [data-profile-visibility], [data-profile-part], [data-profile-name-shown], [data-profile-runs], [data-profile-switch]")) {
+      control.disabled = !signedIn;
+    }
+    if (prefs) {
+      $("[data-presence-toggle]").checked = prefs.showPresence;
+      if (prefs.visibility) {
+        $("[data-profile-visibility]").value = prefs.visibility;
+        $$("[data-profile-part]").forEach((part) => { part.checked = (prefs.publicParts || []).includes(part.value); });
+      }
+      if (prefs.nameShown) $("[data-profile-name-shown]").value = prefs.nameShown;
+      if (typeof prefs.runsPublic === "boolean") $("[data-profile-runs]").value = prefs.runsPublic ? "public" : "private";
+      $$("[data-profile-switch]").forEach((box) => { if (typeof prefs[box.dataset.profileSwitch] === "boolean") box.checked = prefs[box.dataset.profileSwitch]; });
+    }
+    $("[data-profile-parts]").hidden = $("[data-profile-visibility]").value !== "custom";
+  }
+  // one change at a time to the account; the answer is what the account now has (the site shows the same)
+  async function saveProfileSetting(body) {
+    try {
+      showPrivacy(await accountPrefs(body));
+      toast(t("save.saved"));
+    } catch (error) {
+      toast(t("general.account.visibility.failed", { error: error.message || error }), true);
+      void syncAccountPrefs();     // back to what the account has
+    }
+  }
+  function saveVisibility() {
+    const visibility = $("[data-profile-visibility]").value;
+    $("[data-profile-parts]").hidden = visibility !== "custom";
+    return saveProfileSetting({ visibility, ...(visibility === "custom" ? { publicParts: $$("[data-profile-part]").filter((part) => part.checked).map((part) => part.value) } : {}) });
+  }
+  $("[data-profile-visibility]").addEventListener("change", () => void saveVisibility());
+  $$("[data-profile-part]").forEach((part) => part.addEventListener("change", () => void saveVisibility()));
+  $("[data-profile-name-shown]").addEventListener("change", (event) => void saveProfileSetting({ nameShown: event.target.value }));
+  $("[data-profile-runs]").addEventListener("change", (event) => void saveProfileSetting({ runsPublic: event.target.value === "public" }));
+  $$("[data-profile-switch]").forEach((box) => box.addEventListener("change", () => void saveProfileSetting({ [box.dataset.profileSwitch]: box.checked })));
+  $("[data-account-sign-in]").addEventListener("click", (event) => signIn(event.currentTarget));
   async function syncAccountPrefs() {
-    const box = $("[data-presence-toggle]");
-    box.disabled = !get("leaderboard.token");
+    showPrivacy(null);
     let prefs;
     try { prefs = await accountPrefs(); } catch { return; }
     if (!prefs) return;
-    box.checked = prefs.showPresence;
+    showPrivacy(prefs);
     void syncLanguage(prefs.language || null);
     const { theme, custom } = savedTheme();
     const shared = prefs.theme;

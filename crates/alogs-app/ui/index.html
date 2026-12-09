@@ -224,7 +224,6 @@
         <div class="tabs" role="tablist" aria-label="Leaderboards" data-i18n-aria-label="lb.title">
           <button type="button" role="tab" data-tab="sending" aria-selected="true" data-i18n="lb.tabs.sending">Sending</button>
           <button type="button" role="tab" data-tab="automation" aria-selected="false" data-i18n="lb.tabs.automation">Automation</button>
-          <button type="button" role="tab" data-tab="account" aria-selected="false" data-i18n="lb.tabs.account">Account</button>
         </div>
       <div class="dps-panel is-active" data-panel="sending">
         <p class="lead" data-i18n="lb.sending.lead">Optional. Send your records to the AniiLogs leaderboards (Holo-Battle Interlink, Holo-Battle Sim and Operation: Egg Heist). They show under your in-game name, linked to your AniiLogs account (you sign in with Discord). Nothing is sent unless you turn this on. It works on its own: the DPS meter can be on or off.</p>
@@ -267,45 +266,6 @@
         </div>
       </div>
 
-      <div class="dps-panel" data-panel="account">
-        <div class="group">
-          <h2 data-i18n="lb.account.title">Your AniiLogs account</h2>
-          <p class="hint" data-account-state>Not signed in.</p>
-          <div class="row">
-            <button type="button" data-sign-out hidden data-i18n="lb.account.sign_out">Sign out</button>
-          </div>
-          <p class="hint" data-i18n-html="lb.account.sign_in_hint">To sign in, use the <strong>Discord</strong> button at the bottom of the sidebar: Discord's own sign-in page opens in a window of aLogs; approve it there and the window closes by itself. aLogs never reads what you type there: it only gets a one-time code from Discord.</p>
-          <p class="hint"><span data-i18n="lb.account.records_link.before">Your records then appear on the</span> <button type="button" class="link" data-open="https://aniilogs.app/leaderboard/" data-i18n="lb.account.records_link.link">AniiLogs leaderboards</button><span data-i18n="lb.account.records_link.after">.</span></p>
-          <label class="toggle"><input type="checkbox" checked data-presence-toggle><span></span>
-            <div><strong data-i18n="lb.account.presence.title">Show my online status</strong><small data-i18n="lb.account.presence.desc">Your profile shows Online while Aniimo and aLogs run, AFK after 20 minutes with the game not in front or no keyboard, mouse or controller input, and Offline otherwise. The same setting as the website's Edit profile: change it in either. You need to be signed in.</small></div></label>
-          <details>
-            <summary data-i18n="lb.account.advanced">Advanced</summary>
-            <label class="field"><span data-i18n="lb.account.token.label">Desktop token (instead of signing in: create one in your AniiLogs settings, Desktop app tab)</span>
-              <span class="inline"><input type="password" placeholder="alb_…" autocomplete="off" spellcheck="false" data-k="leaderboard.token" data-validate="token"><button type="button" data-reveal data-i18n="account.token.show">Show</button></span></label>
-            <p class="hint" data-token-hint></p>
-            <label class="field"><span data-i18n="lb.account.api_url.label">Leaderboard API</span><input type="url" data-k="leaderboard.api_url"></label>
-          </details>
-        </div>
-        <div class="group">
-          <div class="card-head"><h2 data-i18n="lb.account.character.title">Your character</h2><button type="button" data-link-start data-i18n="lb.account.character.link">Link character</button></div>
-          <p data-s="character">Not detected yet</p>
-          <small data-s="character-proof"></small>
-          <p class="hint" data-i18n="lb.account.character.hint">Your UID comes from the game log each session (so it's always the right character on the right server). Your name is read from the menu you open with Esc or Start, or your Profile, next to your UID; that's also your proof for the leaderboards. Once proven, your name only changes when you link it again here.</p>
-          <div class="notice" data-link hidden>
-            <p data-link-text></p>
-            <div class="row">
-              <button type="button" class="primary" data-link-confirm hidden data-i18n="lb.account.character.confirm">Link this name</button>
-              <button type="button" data-link-retry hidden data-i18n="lb.account.character.retry">Try again</button>
-              <button type="button" data-link-cancel data-i18n="character.link.cancel">Cancel</button>
-            </div>
-          </div>
-          <div class="notice" data-dispute hidden>
-            <p data-dispute-text></p>
-            <label class="field"><span data-i18n="lb.account.dispute.note_label">Anything a developer should know (optional)</span><input type="text" maxlength="500" data-dispute-note></label>
-            <div class="row"><button type="button" class="primary" data-dispute-send data-i18n="lb.account.dispute.send">Send a dispute</button></div>
-          </div>
-        </div>
-      </div>
       </section>
 
       <!-- Sanctum Helper: tabs across the top, built by sanctum.js -->
@@ -373,6 +333,7 @@
           <button type="button" role="tab" data-tab="notifications" aria-selected="false" data-i18n="general.tabs.notifications">Notifications</button>
           <button type="button" role="tab" data-tab="network" aria-selected="false" data-i18n="general.tabs.network">Network</button>
           <button type="button" role="tab" data-tab="themes" aria-selected="false" data-i18n="general.tabs.themes">Themes</button>
+          <button type="button" role="tab" data-tab="account" aria-selected="false" data-i18n="general.tabs.account">Account</button>
         </div>
       <div class="dps-panel is-active" data-panel="general">
         <!-- the app's language (app.language; app.js language section, docs/languages.md) -->
@@ -493,6 +454,86 @@
           <h2 data-i18n="themes.custom.title">Custom colors</h2>
           <div class="theme-colors" data-theme-colors></div>
           <div class="row"><button type="button" data-theme-reset data-i18n="themes.custom.reset">Start again from Night</button></div>
+        </div>
+      </div>
+      <!-- General Settings › Account: who can see your profile and your online status, kept with your AniiLogs account
+           (the site's Edit profile has the same settings; app.js "shared with the website") -->
+      <div class="dps-panel" data-panel="account">
+        <p class="lead" data-i18n="general.account.lead">Kept with your AniiLogs account, the same settings as Edit profile on the website: change them here or there and both follow.</p>
+        <div class="group">
+          <h2 data-i18n="lb.account.title">Your AniiLogs account</h2>
+          <p class="hint" data-account-state>Not signed in.</p>
+          <div class="row">
+            <button type="button" class="discord-button" data-account-sign-in hidden><svg class="discord-logo" viewBox="0 0 127.14 96.36" aria-hidden="true"><path fill="currentColor" d="M107.7 8.07A105.15 105.15 0 0 0 81.47 0a72.06 72.06 0 0 0-3.36 6.83 97.68 97.68 0 0 0-29.11 0A72.37 72.37 0 0 0 45.64 0a105.89 105.89 0 0 0-26.25 8.09C2.79 32.65-1.71 56.6.54 80.21a105.73 105.73 0 0 0 32.17 16.15 77.7 77.7 0 0 0 6.89-11.11 68.42 68.42 0 0 1-10.85-5.18c.91-.66 1.8-1.34 2.66-2a75.57 75.57 0 0 0 64.32 0c.87.71 1.76 1.39 2.66 2a68.68 68.68 0 0 1-10.87 5.19 77 77 0 0 0 6.89 11.1 105.25 105.25 0 0 0 32.19-16.14c2.64-27.38-4.51-51.11-18.9-72.15ZM42.45 65.69C36.18 65.69 31 60 31 53s5-12.74 11.43-12.74S54 46 53.89 53s-5.05 12.69-11.44 12.69Zm42.24 0C78.41 65.69 73.25 60 73.25 53s5-12.74 11.44-12.74S96.23 46 96.12 53s-5.04 12.69-11.43 12.69Z"/></svg><span data-i18n="nav.sign_in.label">Sign in with Discord</span></button>
+            <button type="button" data-sign-out hidden data-i18n="lb.account.sign_out">Sign out</button>
+          </div>
+          <p class="hint" data-i18n-html="lb.account.sign_in_hint">To sign in, use the <strong>Discord</strong> button at the bottom of the sidebar: Discord's own sign-in page opens in a window of aLogs; approve it there and the window closes by itself. aLogs never reads what you type there: it only gets a one-time code from Discord.</p>
+          <p class="hint"><span data-i18n="lb.account.records_link.before">Your records then appear on the</span> <button type="button" class="link" data-open="https://aniilogs.app/leaderboard/" data-i18n="lb.account.records_link.link">AniiLogs leaderboards</button><span data-i18n="lb.account.records_link.after">.</span></p>
+          <details>
+            <summary data-i18n="lb.account.advanced">Advanced</summary>
+            <label class="field"><span data-i18n="lb.account.token.label">Desktop token (instead of signing in: create one in your AniiLogs settings, Desktop app tab)</span>
+              <span class="inline"><input type="password" placeholder="alb_…" autocomplete="off" spellcheck="false" data-k="leaderboard.token" data-validate="token"><button type="button" data-reveal data-i18n="account.token.show">Show</button></span></label>
+            <p class="hint" data-token-hint></p>
+            <label class="field"><span data-i18n="lb.account.api_url.label">Leaderboard API</span><input type="url" data-k="leaderboard.api_url"></label>
+          </details>
+        </div>
+        <div class="group">
+          <div class="card-head"><h2 data-i18n="lb.account.character.title">Your character</h2><button type="button" data-link-start data-i18n="lb.account.character.link">Link character</button></div>
+          <p data-s="character">Not detected yet</p>
+          <small data-s="character-proof"></small>
+          <p class="hint" data-i18n="lb.account.character.hint">Your UID comes from the game log each session (so it's always the right character on the right server). Your name is read from the menu you open with Esc or Start, or your Profile, next to your UID; that's also your proof for the leaderboards. Once proven, your name only changes when you link it again here.</p>
+          <div class="notice" data-link hidden>
+            <p data-link-text></p>
+            <div class="row">
+              <button type="button" class="primary" data-link-confirm hidden data-i18n="lb.account.character.confirm">Link this name</button>
+              <button type="button" data-link-retry hidden data-i18n="lb.account.character.retry">Try again</button>
+              <button type="button" data-link-cancel data-i18n="character.link.cancel">Cancel</button>
+            </div>
+          </div>
+          <div class="notice" data-dispute hidden>
+            <p data-dispute-text></p>
+            <label class="field"><span data-i18n="lb.account.dispute.note_label">Anything a developer should know (optional)</span><input type="text" maxlength="500" data-dispute-note></label>
+            <div class="row"><button type="button" class="primary" data-dispute-send data-i18n="lb.account.dispute.send">Send a dispute</button></div>
+          </div>
+        </div>
+        <div class="group">
+          <h2 data-i18n="general.account.profile.title">Your profile</h2>
+          <label class="field"><span data-i18n="general.account.visibility.label">Who can see my profile</span>
+            <select data-profile-visibility disabled>
+              <option value="public" data-i18n="general.account.visibility.public">Public: anyone with the link</option>
+              <option value="custom" data-i18n="general.account.visibility.custom">Custom: only the parts I pick</option>
+              <option value="private" data-i18n="general.account.visibility.private">Private: only me</option>
+            </select></label>
+          <div class="profile-parts" data-profile-parts hidden>
+            <p class="hint" data-i18n="general.account.parts.title">Public parts</p>
+            <label class="toggle"><input type="checkbox" value="standings" data-profile-part><span></span><div><strong data-i18n="general.account.parts.standings">Leaderboard standing</strong></div></label>
+            <label class="toggle"><input type="checkbox" value="collection" data-profile-part><span></span><div><strong data-i18n="general.account.parts.collection">Collection</strong></div></label>
+            <label class="toggle"><input type="checkbox" value="photos" data-profile-part><span></span><div><strong data-i18n="general.account.parts.photos">Photos</strong></div></label>
+            <label class="toggle"><input type="checkbox" value="about" data-profile-part><span></span><div><strong data-i18n="general.account.parts.about">About me and characters</strong></div></label>
+            <label class="toggle"><input type="checkbox" value="directory" data-profile-part><span></span><div><strong data-i18n="general.account.parts.directory">Show me in Online now, Recently joined and the player search</strong></div></label>
+          </div>
+          <p class="hint" data-i18n="general.account.visibility.hint">Private: nobody else sees your profile, and you're left out of the player lists and the player search. Your runs on the leaderboards are public either way.</p>
+          <label class="field"><span data-i18n="general.account.show_me_by.label">Show me by</span>
+            <select data-profile-name-shown disabled>
+              <option value="game" data-i18n="general.account.show_me_by.game">My in-game name</option>
+              <option value="discord" data-i18n="general.account.show_me_by.discord">My Discord name</option>
+            </select></label>
+          <p class="hint" data-i18n="general.account.show_me_by.hint">How the site names you everywhere: your profile, Online now, Recently joined, the player search and your leaderboard rows. In-game name (the default): your main character's name, or your display name while "Let players find me by my display name" is on. Discord name: your Discord name with the Discord logo, and players can search for it. Your Discord name is never shown unless you pick it here.</p>
+          <label class="field"><span data-i18n="general.account.runs.label">Who can see My runs</span>
+            <select data-profile-runs disabled>
+              <option value="private" data-i18n="general.account.runs.private">Private: only me</option>
+              <option value="public" data-i18n="general.account.runs.public">Public: on my public profile</option>
+            </select></label>
+          <p class="hint" data-i18n="general.account.runs.hint">Every run aLogs captured for you, with your teammates and the pictures. Public shows the list and its link on your profile; hidden runs and invalid ones stay private.</p>
+          <label class="toggle"><input type="checkbox" disabled data-profile-switch="findableByName"><span></span>
+            <div><strong data-i18n="general.account.findable.title">Let players find me by my display name</strong><small data-i18n="general.account.findable.desc">Your public profile shows your display name, and the player search matches it. Off: only your character names and UIDs.</small></div></label>
+          <label class="toggle"><input type="checkbox" disabled data-profile-switch="listedInSearch"><span></span>
+            <div><strong data-i18n="general.account.search_engines.title">List my profile in search engines</strong><small data-i18n="general.account.search_engines.desc">Google and other search engines may show your public profile. Off: they're asked to leave it out.</small></div></label>
+        </div>
+        <div class="group">
+          <h2 data-i18n="general.account.online.title">Online status</h2>
+          <label class="toggle"><input type="checkbox" checked disabled data-presence-toggle><span></span>
+            <div><strong data-i18n="lb.account.presence.title">Show my online status</strong><small data-i18n="lb.account.presence.desc">Your profile shows Online while Aniimo and aLogs run, AFK after 20 minutes with the game not in front or no keyboard, mouse or controller input, and Offline otherwise. The same setting as the website's Edit profile: change it in either. You need to be signed in.</small></div></label>
         </div>
       </div>
       </section>

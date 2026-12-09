@@ -96,6 +96,7 @@
   "account.sign_in.cancel": "로그인 취소",
   "account.sign_in.failed": "로그인에 실패했습니다 ({status}).",
   "account.presence.failed": "온라인 상태를 변경하지 못했습니다: {error}",
+  "general.account.visibility.failed": "프로필 공개 범위를 바꾸지 못했습니다: {error}",
 
   "photos.state.no_folder": "아직 Aniimo의 사진 폴더를 찾지 못했습니다. aLogs를 실행한 상태로 게임을 한 번 시작하세요.",
   "photos.state.none": "아직 사진이 없습니다. Aniimo에서 사진을 찍으면 (저장 설정이 로컬 또는 로컬 및 클라우드일 때) 여기에 표시됩니다.",

@@ -96,6 +96,7 @@
   "account.sign_in.cancel": "Anmeldung abbrechen",
   "account.sign_in.failed": "Anmeldung fehlgeschlagen ({status}).",
   "account.presence.failed": "Dein Online-Status konnte nicht geändert werden: {error}",
+  "general.account.visibility.failed": "Konnte nicht ändern, wer dein Profil sehen kann: {error}",
 
   "photos.state.no_folder": "Der Fotoordner von Aniimo wurde noch nicht gefunden: Starte das Spiel einmal, während aLogs läuft.",
   "photos.state.none": "Noch keine Fotos. Mach eins in Aniimo (mit Lager auf Lokal oder Lokal und Cloud), dann erscheint es hier.",

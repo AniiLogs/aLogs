@@ -96,6 +96,7 @@
   "account.sign_in.cancel": "Annuler la connexion",
   "account.sign_in.failed": "Échec de la connexion ({status}).",
   "account.presence.failed": "Impossible de changer votre statut en ligne : {error}",
+  "general.account.visibility.failed": "Impossible de changer qui peut voir ton profil : {error}",
 
   "photos.state.no_folder": "Le dossier de photos d’Aniimo est introuvable pour l’instant : lancez le jeu une fois avec aLogs ouvert.",
   "photos.state.none": "Pas encore de photos. Prenez-en une dans Aniimo (avec Stockage réglé sur Local, ou Local et cloud) et elle apparaîtra ici.",
