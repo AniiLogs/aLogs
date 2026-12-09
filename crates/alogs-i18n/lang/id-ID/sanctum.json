@@ -48,7 +48,6 @@
   "sanctum.card.run.in_sub": "Timer run ada di layar",
   "sanctum.card.run.out_sub": "Overlay tetap tersembunyi",
   "sanctum.card.difficulty.title": "Tingkat kesulitan",
-  "sanctum.card.difficulty.from": "Dari {source}",
   "sanctum.card.layout.title": "Denah",
   "sanctum.card.layout.not_found": "Belum ditemukan",
   "sanctum.card.layout.found": "Pintu biru {compass} · lewat {source}",
@@ -167,5 +166,11 @@
   "sanctum.layouts.option": "{title} · {difficulties} · pintu biru {compass}",
   "sanctum.layouts.key_rooms.other": "{n} ruang kunci",
   "sanctum.layouts.nests.other": "{n} kemungkinan lokasi sarang telur",
-  "sanctum.layouts.summary": "{title}: pintu biru di {compass} pintu oranye. {keys}, {nests}. Peti emas kecil di luar ruang kunci adalah lokasi tempat sarkofagus legendaris bisa muncul."
+  "sanctum.layouts.summary": "{title}: pintu biru di {compass} pintu oranye. {keys}, {nests}. Peti emas kecil di luar ruang kunci adalah lokasi tempat sarkofagus legendaris bisa muncul.",
+  "sanctum.card.difficulty.from_party": "Dibaca dari layar tim",
+  "sanctum.card.difficulty.from_party_once": "Buka layar tim sekali untuk membacanya",
+  "sanctum.card.difficulty.from_hand": "Diatur manual",
+  "sanctum.error.not_running": "Sanctum Helper tidak berjalan: ia mulai bersama game.",
+  "sanctum.error.unknown_command": "Sanctum Helper tidak mengenal perintah itu.",
+  "sanctum.error.bad_settings": "Pengaturan Sanctum Helper tidak bisa diubah."
 }

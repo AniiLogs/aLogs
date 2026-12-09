@@ -1206,8 +1206,9 @@ impl Submitter {
                         }
                         if [400, 409, 413].contains(&code) {
                             log::warn!(target: "meter", "leaderboard: rejected {name}: {code} {msg}");
-                            *self.last_result.lock().unwrap() = Some((now(), alogs_i18n::tf("meter.lb.last.rejected",
-                                &[("name", &&name[..name.len() - 5]), ("why", &msg.chars().take(120).collect::<String>())])));
+                            // (the Dashboard's line: the server's reason in aLogs' language, its English when it has no code)
+                            let why = alogs_i18n::server_message(&msg).map_or_else(|| alogs_i18n::tf("meter.lb.why.status", &[("code", &code)]), |w| w.chars().take(160).collect());
+                            *self.last_result.lock().unwrap() = Some((now(), alogs_i18n::tf("meter.lb.last.rejected", &[("why", &why)])));
                             let _ = std::fs::rename(&path, path.with_extension("json.rejected"));
                             self.drop_proof(&item);
                         } else {
@@ -1215,7 +1216,14 @@ impl Submitter {
                                 self.unreachable.store(true, Ordering::SeqCst);
                             }
                             log::warn!(target: "meter", "leaderboard: {name} not sent yet: {code} {msg}");
-                            *self.last_result.lock().unwrap() = Some((now(), format!("waiting: server said {code}")));
+                            let line = if code == 429 {
+                                alogs_i18n::t("meter.lb.last.daily_limit")
+                            } else if let Some(why) = alogs_i18n::server_message(&msg) {
+                                alogs_i18n::tf("meter.lb.last.waiting", &[("why", &why.chars().take(160).collect::<String>())])
+                            } else {
+                                alogs_i18n::tf("meter.lb.last.waiting", &[("why", &alogs_i18n::tf("meter.lb.why.status", &[("code", &code)]))])
+                            };
+                            *self.last_result.lock().unwrap() = Some((now(), line));
                             break;
                         }
                     }

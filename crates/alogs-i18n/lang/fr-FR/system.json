@@ -42,5 +42,11 @@
   "driver.removed": "Le pilote de manette d’aLogs est supprimé. Windows termine au prochain redémarrage.",
   "driver.failed.declined": "La demande d’administrateur de Windows a été refusée, le pilote n’a donc pas été supprimé. Vous pourrez le supprimer plus tard dans Paramètres généraux.",
   "driver.failed.code": "La suppression du pilote a échoué (code {code}). Vous pouvez réessayer dans Paramètres généraux.",
-  "driver.failed.not_started": "La suppression du pilote a échoué (Windows n’a pas pu la lancer : erreur {code}). Vous pouvez réessayer dans Paramètres généraux."
+  "driver.failed.not_started": "La suppression du pilote a échoué (Windows n’a pas pu la lancer : erreur {code}). Vous pouvez réessayer dans Paramètres généraux.",
+  "plugins.about.dps": "La fenêtre de DPS, les étiquettes de PV sur la barre du boss, les notes sur les écrans de fin et l’alerte « Vous êtes attaqué ».",
+  "plugins.about.sanctum": "Le compagnon de la Chasse aux œufs : le plan du Sanctuaire perdu sur votre carte, les nids, les salles de clé et votre position.",
+  "plugins.about.leaderboards": "Envoie vos records aux classements AniiLogs, avec l’automatisation des preuves et le lien de votre personnage.",
+  "site.error.not_ours": "Seules les pages d’AniiLogs peuvent s’afficher ici.",
+  "site.error.no_window": "La fenêtre principale d’aLogs a disparu : redémarrez aLogs.",
+  "report.error.zip": "Impossible de compresser les journaux ({error})."
 }

@@ -354,13 +354,13 @@ impl Core {
             .or_else(|| self.current_layout.clone())
             .or_else(|| if cands.len() == 1 { Some(cands[0].clone()) } else { None });
         let status = if let Some(p) = &pose {
-            format!("{}  ·  aligned", self.db.by_number(p.layout).map_or(String::new(), |l| l.title()))
+            lang::f("{0}  ·  aligned", &[&self.db.by_number(p.layout).map_or(String::new(), |l| l.display_title())])
         } else if let Some(l) = &layout {
-            format!("{}  ·  open the full map to align", l.title())
+            lang::f("{0}  ·  open the full map to align", &[&l.display_title()])
         } else {
             match self.effective_difficulty() {
-                None => "Open the in-game map. Tip: open the party screen once so I can read the difficulty.".into(),
-                Some(d) => format!("{d}: open the in-game map so I can find the layout"),
+                None => lang::t("Open the in-game map. Tip: open the party screen once so I can read the difficulty."),
+                Some(d) => lang::f("{0}: open the in-game map so I can find the layout", &[&lang::difficulty(Some(&d))]),
             }
         };
         let fresh = self.player.is_some() && since(self.player_time) < 5.0;
@@ -411,7 +411,7 @@ impl Core {
             self.island_tracker().seed(ip);
         }
         self.on_island = true;
-        let fr = OverlayFrame { pose: Some(pose), player: self.island_player, player_fresh: true, ..self.frame(true, Some(isl), "Egg Heist island · aligned") };
+        let fr = OverlayFrame { pose: Some(pose), player: self.island_player, player_fresh: true, ..self.frame(true, Some(isl), &lang::f("{0}  ·  aligned", &[&lang::t("Egg Heist island")])) };
         self.emit(fr);
         true
     }

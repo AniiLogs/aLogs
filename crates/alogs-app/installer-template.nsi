@@ -82,7 +82,8 @@ Var OldMainBinaryName
 
 ; The version is in the window title and on the pages ("aLogs 0.1.22 Setup"), so you can see what you are installing
 Name "${PRODUCTNAME} ${VERSION}"
-BrandingText "${COPYRIGHT}"
+; aLogs: in the installer's language (alogsBranding, after the languages below)
+BrandingText "$(alogsBranding)"
 OutFile "${OUTFILE}"
 
 ; We don't actually use this value as default install path,
@@ -517,6 +518,51 @@ LangString choowHowToInstall 0 ""
 {{#each language_files}}
   !include "{{this}}"
 {{/each}}
+
+; aLogs: the line at the bottom of every page (tauri.conf.json's copyright in English) and the language box, in the
+; installer's language. The box comes up in the game's language (ALogsGameLanguage sets $LANGUAGE first), so its
+; title and text are language strings too. (This file is written with a BOM by the bundler, so it may hold any letter.)
+LangString alogsBranding ${LANG_ENGLISH} "Unofficial community project. Not affiliated with Aniimo or its developers."
+LangString alogsBranding ${LANG_GERMAN} "Inoffizielles Community-Projekt. Nicht mit Aniimo oder seinen Entwicklern verbunden."
+LangString alogsBranding ${LANG_SPANISH} "Proyecto no oficial de la comunidad. Sin relación con Aniimo ni con sus desarrolladores."
+LangString alogsBranding ${LANG_FRENCH} "Projet communautaire non officiel. Non affilié à Aniimo ni à ses développeurs."
+LangString alogsBranding ${LANG_INDONESIAN} "Proyek komunitas tidak resmi. Tidak berafiliasi dengan Aniimo atau developernya."
+LangString alogsBranding ${LANG_SIMPCHINESE} "非官方社区项目。与 Aniimo 及其开发者无关。"
+LangString alogsBranding ${LANG_TRADCHINESE} "非官方社群專案。與 Aniimo 及其開發商無關。"
+LangString alogsBranding ${LANG_JAPANESE} "非公式のコミュニティプロジェクトです。Aniimoおよびその開発元とは関係ありません。"
+LangString alogsBranding ${LANG_KOREAN} "비공식 커뮤니티 프로젝트입니다. Aniimo 및 그 개발사와 관련이 없습니다."
+LangString alogsBranding ${LANG_PORTUGUESE} "Projeto comunitário não oficial. Sem afiliação ao Aniimo nem aos seus programadores."
+LangString alogsBranding ${LANG_RUSSIAN} "Неофициальный проект сообщества. Не связан с Aniimo или ее разработчиками."
+LangString alogsBranding ${LANG_THAI} "โปรเจกต์จากชุมชนผู้เล่นอย่างไม่เป็นทางการ ไม่มีส่วนเกี่ยวข้องกับ Aniimo หรือผู้พัฒนาเกม"
+LangString alogsBranding ${LANG_VIETNAMESE} "Dự án cộng đồng không chính thức. Không liên kết với Aniimo hay nhà phát triển của trò chơi."
+LangString alogsLangTitle ${LANG_ENGLISH} "${PRODUCTNAME} · Language"
+LangString alogsLangTitle ${LANG_GERMAN} "${PRODUCTNAME} · Sprache"
+LangString alogsLangTitle ${LANG_SPANISH} "${PRODUCTNAME} · Idioma"
+LangString alogsLangTitle ${LANG_FRENCH} "${PRODUCTNAME} · Langue"
+LangString alogsLangTitle ${LANG_INDONESIAN} "${PRODUCTNAME} · Bahasa"
+LangString alogsLangTitle ${LANG_SIMPCHINESE} "${PRODUCTNAME} · 语言"
+LangString alogsLangTitle ${LANG_TRADCHINESE} "${PRODUCTNAME} · 語言"
+LangString alogsLangTitle ${LANG_JAPANESE} "${PRODUCTNAME} · 言語"
+LangString alogsLangTitle ${LANG_KOREAN} "${PRODUCTNAME} · 언어"
+LangString alogsLangTitle ${LANG_PORTUGUESE} "${PRODUCTNAME} · Idioma"
+LangString alogsLangTitle ${LANG_RUSSIAN} "${PRODUCTNAME} · Язык"
+LangString alogsLangTitle ${LANG_THAI} "${PRODUCTNAME} · ภาษา"
+LangString alogsLangTitle ${LANG_VIETNAMESE} "${PRODUCTNAME} · Ngôn ngữ"
+LangString alogsLangInfo ${LANG_ENGLISH} "Pick the language of the ${PRODUCTNAME} installer."
+LangString alogsLangInfo ${LANG_GERMAN} "Wähle die Sprache des Installationsprogramms von ${PRODUCTNAME}."
+LangString alogsLangInfo ${LANG_SPANISH} "Elige el idioma del instalador de ${PRODUCTNAME}."
+LangString alogsLangInfo ${LANG_FRENCH} "Choisissez la langue du programme d'installation d'${PRODUCTNAME}."
+LangString alogsLangInfo ${LANG_INDONESIAN} "Pilih bahasa penginstal ${PRODUCTNAME}."
+LangString alogsLangInfo ${LANG_SIMPCHINESE} "请选择 ${PRODUCTNAME} 安装程序的语言。"
+LangString alogsLangInfo ${LANG_TRADCHINESE} "請選擇 ${PRODUCTNAME} 安裝程式的語言。"
+LangString alogsLangInfo ${LANG_JAPANESE} "${PRODUCTNAME} インストーラーの言語を選んでください。"
+LangString alogsLangInfo ${LANG_KOREAN} "${PRODUCTNAME} 설치 프로그램의 언어를 선택하세요."
+LangString alogsLangInfo ${LANG_PORTUGUESE} "Escolha o idioma do instalador do ${PRODUCTNAME}."
+LangString alogsLangInfo ${LANG_RUSSIAN} "Выберите язык установщика ${PRODUCTNAME}."
+LangString alogsLangInfo ${LANG_THAI} "เลือกภาษาของตัวติดตั้ง ${PRODUCTNAME}"
+LangString alogsLangInfo ${LANG_VIETNAMESE} "Chọn ngôn ngữ cho trình cài đặt ${PRODUCTNAME}."
+!define MUI_LANGDLL_WINDOWTITLE "$(alogsLangTitle)"
+!define MUI_LANGDLL_INFO "$(alogsLangInfo)"
 
 ; aLogs: the installer's language (aLogs' docs/languages.md). The language Aniimo is set to, from its own saved
 ; settings (HKCU\Software\Aniimo\Aniimo, the value named "<...>_language_h<hash>" that isn't the audio language; the

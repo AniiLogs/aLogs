@@ -48,7 +48,6 @@
   "sanctum.card.run.in_sub": "Cronómetro da partida no ecrã",
   "sanctum.card.run.out_sub": "As sobreposições ficam ocultas",
   "sanctum.card.difficulty.title": "Dificuldade",
-  "sanctum.card.difficulty.from": "Por {source}",
   "sanctum.card.layout.title": "Planta",
   "sanctum.card.layout.not_found": "Ainda não encontrada",
   "sanctum.card.layout.found": "Porta azul {compass} · via {source}",
@@ -169,5 +168,11 @@
   "sanctum.layouts.key_rooms.other": "{n} salas das chaves",
   "sanctum.layouts.nests.one": "{n} local possível para Ninho de Ovos",
   "sanctum.layouts.nests.other": "{n} locais possíveis para Ninhos de Ovos",
-  "sanctum.layouts.summary": "{title}: porta azul a {compass} da porta laranja. {keys}, {nests}. Os pequenos baús dourados fora das salas das chaves são locais onde pode aparecer um Sarcófago Lendário."
+  "sanctum.layouts.summary": "{title}: porta azul a {compass} da porta laranja. {keys}, {nests}. Os pequenos baús dourados fora das salas das chaves são locais onde pode aparecer um Sarcófago Lendário.",
+  "sanctum.card.difficulty.from_party": "Lida do ecrã de Formação",
+  "sanctum.card.difficulty.from_party_once": "Abra uma vez o ecrã de Formação para a ler",
+  "sanctum.card.difficulty.from_hand": "Definida à mão",
+  "sanctum.error.not_running": "O Sanctum Helper não está a correr: inicia com o jogo.",
+  "sanctum.error.unknown_command": "O Sanctum Helper não conhece esse comando.",
+  "sanctum.error.bad_settings": "Não foi possível alterar as definições do Sanctum Helper."
 }

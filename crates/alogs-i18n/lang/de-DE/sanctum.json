@@ -48,7 +48,6 @@
   "sanctum.card.run.in_sub": "Durchlauf-Timer auf dem Bildschirm",
   "sanctum.card.run.out_sub": "Overlays bleiben verborgen",
   "sanctum.card.difficulty.title": "Schwierigkeit",
-  "sanctum.card.difficulty.from": "Aus {source}",
   "sanctum.card.layout.title": "Layout",
   "sanctum.card.layout.not_found": "Noch nicht gefunden",
   "sanctum.card.layout.found": "Blaue Tür {compass} · über {source}",
@@ -169,5 +168,11 @@
   "sanctum.layouts.key_rooms.other": "{n} Schlüsselzimmer",
   "sanctum.layouts.nests.one": "{n} möglicher Platz für ein Eiernest",
   "sanctum.layouts.nests.other": "{n} mögliche Plätze für Eiernester",
-  "sanctum.layouts.summary": "{title}: blaue Tür {compass} der orangen Tür. {keys}, {nests}. Kleine goldene Truhen außerhalb von Schlüsselzimmern sind Plätze, an denen ein legendärer Sarkophag erscheinen kann."
+  "sanctum.layouts.summary": "{title}: blaue Tür {compass} der orangen Tür. {keys}, {nests}. Kleine goldene Truhen außerhalb von Schlüsselzimmern sind Plätze, an denen ein legendärer Sarkophag erscheinen kann.",
+  "sanctum.card.difficulty.from_party": "Vom Team-Bildschirm gelesen",
+  "sanctum.card.difficulty.from_party_once": "Öffne einmal den Team-Bildschirm, um sie zu lesen",
+  "sanctum.card.difficulty.from_hand": "Von Hand eingestellt",
+  "sanctum.error.not_running": "Sanctum Helper läuft nicht: Er startet mit dem Spiel.",
+  "sanctum.error.unknown_command": "Diesen Befehl kennt Sanctum Helper nicht.",
+  "sanctum.error.bad_settings": "Die Einstellungen von Sanctum Helper konnten nicht geändert werden."
 }

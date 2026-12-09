@@ -17,6 +17,7 @@ the English source, and the GitHub Release notes are English.
 - **Sanctum Helper tells lookalike Sanctums apart more safely:** where two layouts look alike from your minimap, it compares the parts where their maps differ, and waits instead of guessing while two still fit what you've explored.
 - **Report a problem sends the game's own area-loading lines** from its log, so a Sanctum that was named wrong can be checked against what the game loaded.
 - **Your controls come back as soon as aLogs has captured the screen:** in Egg Heist, Interlink and the Holo-Battle Sim, aLogs holds your controls only until the screen is read and its screenshots are kept; sending happens in the background. On Egg Heist's rank screen they come back after 15 s at most, and the screen is still read and sent.
+- **Everything aLogs shows is now in your language,** including messages from the AniiLogs server (signing in, profile photos, Report a problem, the leaderboards' line on the Dashboard), Sanctum Helper's map labels, compass and key names, the plug-ins' descriptions and the installer's language box.
 
 ### Fixed
 - **Europe server: Sanctum Helper sees your Egg Heist runs.** The Europe server names its game servers differently from Americas and Asia-Pacific, so aLogs never knew you were in a match there.

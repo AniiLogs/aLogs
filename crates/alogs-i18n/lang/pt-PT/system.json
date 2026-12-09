@@ -42,5 +42,11 @@
   "driver.removed": "O controlador de comando do aLogs foi removido. O Windows conclui no próximo reinício.",
   "driver.failed.declined": "O pedido de administrador do Windows foi recusado, por isso o controlador não foi removido. Pode removê-lo mais tarde em Definições gerais.",
   "driver.failed.code": "A remoção do controlador falhou (código {code}). Pode tentar novamente em Definições gerais.",
-  "driver.failed.not_started": "A remoção do controlador falhou (o Windows não a conseguiu iniciar: erro {code}). Pode tentar novamente em Definições gerais."
+  "driver.failed.not_started": "A remoção do controlador falhou (o Windows não a conseguiu iniciar: erro {code}). Pode tentar novamente em Definições gerais.",
+  "plugins.about.dps": "A janela de DPS, as etiquetas de PV na barra do chefe, as notas nos ecrãs finais e o alerta «Está a ser atacado».",
+  "plugins.about.sanctum": "O companheiro do Roubo dos Ovos: a planta do Santuário Perdido no seu mapa, os ninhos, as salas das chaves e onde está.",
+  "plugins.about.leaderboards": "Envia os seus recordes para as classificações do AniiLogs, com a automatização das provas e a ligação da sua personagem.",
+  "site.error.not_ours": "Aqui só podem ser mostradas páginas do AniiLogs.",
+  "site.error.no_window": "A janela principal do aLogs desapareceu: reinicie o aLogs.",
+  "report.error.zip": "Não foi possível compactar os registos ({error})."
 }

@@ -42,7 +42,6 @@
   "network.ping.start_game": "Hãy mở Aniimo để đo.",
   "network.ping.no_log": "Không tìm thấy nhật ký của trò chơi (Chung › Trò chơi).",
   "network.ping.waiting": "Đang chờ trò chơi kết nối.",
-  "network.ping.no_answer": "Không có phản hồi: {error}.",
   "network.stats": "Phút vừa qua: thấp nhất {low} ms, trung bình {avg} ms, cao nhất {high} ms.",
   "network.server.unknown": "Chưa biết: trò chơi sẽ cho biết khi kết nối.",
   "network.area.line": "Thế giới chung, kênh {n}",
@@ -226,5 +225,11 @@
   "update.toast.later": "Bản cập nhật sẽ được cài vào lần tới aLogs mở",
   "update.check.checking": "Đang kiểm tra…",
   "update.check.up_to_date": "aLogs đã là bản mới nhất.",
-  "update.check.failed": "Không kiểm tra được: {error}"
+  "update.check.failed": "Không kiểm tra được: {error}",
+  "network.ping.failed.bad_address": "Không có phản hồi: không đọc được địa chỉ máy chủ trong nhật ký game.",
+  "network.ping.failed.no_answer": "Không có phản hồi trong 2 giây.",
+  "network.ping.failed.refused": "Không có phản hồi: máy chủ từ chối kết nối.",
+  "dash.capture.method.window_copy": "sao chép cửa sổ (chỉ cửa sổ game)",
+  "dash.capture.method.duplication": "nhân bản màn hình",
+  "dash.capture.method.window_capture": "chụp cửa sổ"
 }

@@ -42,7 +42,6 @@
   "network.ping.start_game": "Запустите Aniimo, чтобы измерить пинг.",
   "network.ping.no_log": "Лог игры не найден (Общие › Игра).",
   "network.ping.waiting": "Ожидание подключения игры.",
-  "network.ping.no_answer": "Нет ответа: {error}.",
   "network.stats": "За последнюю минуту: минимум {low} ms, в среднем {avg} ms, максимум {high} ms.",
   "network.server.unknown": "Пока неизвестно: игра сообщает его при подключении.",
   "network.area.line": "Общий мир, линия {n}",
@@ -248,5 +247,11 @@
   "update.toast.later": "Обновление установится при следующем запуске aLogs",
   "update.check.checking": "Проверка…",
   "update.check.up_to_date": "У вас последняя версия aLogs.",
-  "update.check.failed": "Не удалось проверить: {error}"
+  "update.check.failed": "Не удалось проверить: {error}",
+  "network.ping.failed.bad_address": "Нет ответа: адрес сервера в журнале игры не читается.",
+  "network.ping.failed.no_answer": "Нет ответа в течение 2 секунд.",
+  "network.ping.failed.refused": "Нет ответа: сервер отклонил подключение.",
+  "dash.capture.method.window_copy": "копия окна (только окно игры)",
+  "dash.capture.method.duplication": "дублирование рабочего стола",
+  "dash.capture.method.window_capture": "захват окна"
 }

@@ -50,6 +50,16 @@ pub fn source_name(flags: u32) -> &'static str {
     }
 }
 
+/// The same source as a code, for the app's Dashboard, which names it in its language (`dash.capture.method.<code>`).
+pub fn source_code(source_name: &str) -> &'static str {
+    match source_name {
+        "window copy (game window alone)" => "window_copy",
+        "Desktop Duplication" => "duplication",
+        "window capture" => "window_capture",
+        _ => "",
+    }
+}
+
 /// A mapped view of a named shared memory block.
 pub struct View {
     base: *mut u8,
@@ -777,5 +787,7 @@ mod tests {
         assert_eq!(source_name(4 << 4 | 1), "window capture");
         assert_eq!(source_name(0), "?");
         assert!(![1, 3, 4].iter().any(|s| source_name(s << 4).contains("tabbed")));
+        assert_eq!([1, 3, 4].map(|s| source_code(source_name(s << 4))), ["window_copy", "duplication", "window_capture"]);
+        assert_eq!(source_code(source_name(0)), "");
     }
 }

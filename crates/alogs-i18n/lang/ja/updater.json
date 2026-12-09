@@ -23,5 +23,6 @@
   "updater.error.signature": "ダウンロードしたアップデートが署名と一致しません",
 
   "updater.combobox.no_matches": "一致なし",
-  "updater.combobox.type_to_filter": "入力して絞り込み"
+  "updater.combobox.type_to_filter": "入力して絞り込み",
+  "updater.error.check_failed": "アップデートを確認できませんでした（{error}）。"
 }

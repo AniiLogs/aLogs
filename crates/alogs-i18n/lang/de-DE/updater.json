@@ -23,5 +23,6 @@
   "updater.error.signature": "das heruntergeladene Update passt nicht zu seiner Signatur",
 
   "updater.combobox.no_matches": "Keine Treffer",
-  "updater.combobox.type_to_filter": "Tippen zum Filtern"
+  "updater.combobox.type_to_filter": "Tippen zum Filtern",
+  "updater.error.check_failed": "Konnte nicht nach Updates suchen ({error})."
 }

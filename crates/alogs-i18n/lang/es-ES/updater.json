@@ -23,5 +23,6 @@
   "updater.error.signature": "la actualización descargada no coincide con su firma",
 
   "updater.combobox.no_matches": "Sin coincidencias",
-  "updater.combobox.type_to_filter": "Escribe para filtrar"
+  "updater.combobox.type_to_filter": "Escribe para filtrar",
+  "updater.error.check_failed": "No se pudo buscar actualizaciones ({error})."
 }

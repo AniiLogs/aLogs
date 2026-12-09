@@ -42,5 +42,11 @@
   "driver.removed": "Der Controller-Treiber von aLogs ist entfernt. Windows schließt das beim nächsten Neustart ab.",
   "driver.failed.declined": "Die Administratoranfrage von Windows wurde abgelehnt, daher wurde der Treiber nicht entfernt. Du kannst ihn später in den Allgemeinen Einstellungen entfernen.",
   "driver.failed.code": "Das Entfernen des Treibers ist fehlgeschlagen (Code {code}). Du kannst es in den Allgemeinen Einstellungen erneut versuchen.",
-  "driver.failed.not_started": "Das Entfernen des Treibers ist fehlgeschlagen (Windows konnte es nicht starten: Fehler {code}). Du kannst es in den Allgemeinen Einstellungen erneut versuchen."
+  "driver.failed.not_started": "Das Entfernen des Treibers ist fehlgeschlagen (Windows konnte es nicht starten: Fehler {code}). Du kannst es in den Allgemeinen Einstellungen erneut versuchen.",
+  "plugins.about.dps": "Das DPS-Fenster, die HP-Beschriftungen an der Bossleiste, die Hinweise auf Endbildschirmen und die Warnung „Du wirst angegriffen“.",
+  "plugins.about.sanctum": "Der Begleiter für Eierraub: der Grundriss des Verlorenen Heiligtums auf deiner Karte, Nester, Schlüsselzimmer und wo du bist.",
+  "plugins.about.leaderboards": "Sendet deine Rekorde an die AniiLogs-Bestenlisten, mit der Nachweis-Automatik und der Verknüpfung deines Charakters.",
+  "site.error.not_ours": "Hier können nur Seiten von AniiLogs angezeigt werden.",
+  "site.error.no_window": "Das Hauptfenster von aLogs fehlt: Starte aLogs neu.",
+  "report.error.zip": "Die Logs konnten nicht gepackt werden ({error})."
 }

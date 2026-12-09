@@ -48,7 +48,6 @@
   "sanctum.card.run.in_sub": "ตัวจับเวลารอบอยู่บนหน้าจอ",
   "sanctum.card.run.out_sub": "โอเวอร์เลย์ซ่อนอยู่",
   "sanctum.card.difficulty.title": "ระดับความยาก",
-  "sanctum.card.difficulty.from": "จาก {source}",
   "sanctum.card.layout.title": "เลย์เอาต์",
   "sanctum.card.layout.not_found": "ยังไม่พบ",
   "sanctum.card.layout.found": "ประตูสีฟ้า {compass} · ผ่าน {source}",
@@ -167,5 +166,11 @@
   "sanctum.layouts.option": "{title} · {difficulties} · ประตูสีฟ้า {compass}",
   "sanctum.layouts.key_rooms.other": "ห้องกุญแจ {n} ห้อง",
   "sanctum.layouts.nests.other": "จุดที่อาจมีรังวางไข่ {n} จุด",
-  "sanctum.layouts.summary": "{title}: ประตูสีฟ้าอยู่ทาง {compass} ของประตูสีส้ม {keys}, {nests} กล่องทองเล็กนอกห้องกุญแจคือจุดที่โลงในตำนานอาจปรากฏ"
+  "sanctum.layouts.summary": "{title}: ประตูสีฟ้าอยู่ทาง {compass} ของประตูสีส้ม {keys}, {nests} กล่องทองเล็กนอกห้องกุญแจคือจุดที่โลงในตำนานอาจปรากฏ",
+  "sanctum.card.difficulty.from_party": "อ่านจากหน้าปาร์ตี้",
+  "sanctum.card.difficulty.from_party_once": "เปิดหน้าปาร์ตี้หนึ่งครั้งเพื่ออ่าน",
+  "sanctum.card.difficulty.from_hand": "ตั้งเอง",
+  "sanctum.error.not_running": "Sanctum Helper ไม่ได้ทำงาน: จะเริ่มพร้อมกับเกม",
+  "sanctum.error.unknown_command": "Sanctum Helper ไม่รู้จักคำสั่งนี้",
+  "sanctum.error.bad_settings": "เปลี่ยนการตั้งค่าของ Sanctum Helper ไม่ได้"
 }

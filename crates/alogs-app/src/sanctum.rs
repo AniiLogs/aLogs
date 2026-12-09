@@ -337,7 +337,7 @@ pub fn share_language(lang: &str) {
 /// Changes some of Sanctum Helper's settings (a partial object, merged into its settings.json).
 #[tauri::command]
 pub fn sanctum_save(changes: Value) -> Result<Value, String> {
-    let Value::Object(changes) = changes else { return Err("Expected an object.".into()) };
+    let Value::Object(changes) = changes else { return Err(alogs_i18n::t("sanctum.error.bad_settings")) };
     let path = sh_dir().join("settings.json");
     let mut settings = match read_json(&path) {
         Value::Object(map) => map,
@@ -369,7 +369,7 @@ pub fn sanctum_save(changes: Value) -> Result<Value, String> {
 pub fn sanctum_command(state: State<Sanctum>, command: String, args: Option<Value>) -> Result<(), String> {
     const ALLOWED: [&str; 9] = ["dev-set", "dev-persistent", "new-run", "position-map", "capture-key", "capture-pad", "clear-pad", "render-layout", "open-logs"];
     if !ALLOWED.contains(&command.as_str()) {
-        return Err("Unknown command.".into());
+        return Err(alogs_i18n::t("sanctum.error.unknown_command"));
     }
     let running = state.child.lock().unwrap().as_mut().map_or(false, |c| matches!(c.try_wait(), Ok(None)))
         || crate::elevated_session::sanctum_running();
@@ -379,7 +379,7 @@ pub fn sanctum_command(state: State<Sanctum>, command: String, args: Option<Valu
             Command::new("explorer").arg(sh_dir()).spawn().map_err(|e| e.to_string())?;
             return Ok(());
         }
-        return Err("Sanctum Helper isn't running: it starts with the game.".into());
+        return Err(alogs_i18n::t("sanctum.error.not_running"));
     }
     let mut body = match args {
         Some(Value::Object(map)) => map,

@@ -68,6 +68,32 @@ pub fn apply(app_setting: &str, game_setting: &str) {
             Err(e) => crate::log::write(&format!("language {}: {e}", s.code)),
         }
     }
+    // the texts aLogs' port added, until Sanctum Helper's own files have them (its translations win)
+    for (en, text) in added(&s.code) {
+        s.map.entry(en).or_insert(text);
+    }
+}
+
+/// Translations of the texts aLogs' port of Sanctum Helper shows that Sanctum Helper's own lang files don't have yet
+/// (crates/alogs-sanctum/lang/<code>.json, the same English-keyed form, built in). Sanctum Helper's author is told
+/// which; once its files have them, they can go from here.
+fn added(code: &str) -> HashMap<String, String> {
+    let json = match code {
+        "zh_CN" => include_str!("../lang/zh_CN.json"),
+        "zh_TW" => include_str!("../lang/zh_TW.json"),
+        "ko_KR" => include_str!("../lang/ko_KR.json"),
+        "ja_JP" => include_str!("../lang/ja_JP.json"),
+        "vi_VN" => include_str!("../lang/vi_VN.json"),
+        "ru_RU" => include_str!("../lang/ru_RU.json"),
+        "de_DE" => include_str!("../lang/de_DE.json"),
+        "fr_FR" => include_str!("../lang/fr_FR.json"),
+        "es_ES" => include_str!("../lang/es_ES.json"),
+        "pt_PT" => include_str!("../lang/pt_PT.json"),
+        "id_ID" => include_str!("../lang/id_ID.json"),
+        "th_TH" => include_str!("../lang/th_TH.json"),
+        _ => return HashMap::new(),
+    };
+    serde_json::from_str(json).unwrap_or_default()
 }
 
 pub fn code() -> String {
@@ -158,4 +184,32 @@ pub fn ocr_tag(code: &str) -> Option<&'static str> {
         "en" => "en-US",
         _ => return None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The port's added texts: every language has every one, with the English's placeholders, none empty.
+    #[test]
+    fn added_texts_are_complete() {
+        let de = added("de_DE");
+        assert!(de.len() >= 30, "{}", de.len());
+        let marks = |s: &str| {
+            let mut m: Vec<String> = regex::Regex::new(r"\{\d+\}").unwrap().find_iter(s).map(|x| x.as_str().to_string()).collect();
+            m.sort();
+            m
+        };
+        for (code, _) in LANGUAGES.iter().filter(|l| l.0 != "en") {
+            let got = added(code);
+            assert_eq!(got.len(), de.len(), "{code}");
+            for (en, text) in &got {
+                assert!(de.contains_key(en), "{code}: {en} isn't in de_DE");
+                assert!(!text.trim().is_empty(), "{code}: {en} is empty");
+                assert_eq!(marks(text), marks(en), "{code}: {en}");
+                assert!(!text.contains('\u{200B}'), "{code}: {en} has a zero-width space");
+            }
+        }
+        assert!(added("en").is_empty());
+    }
 }

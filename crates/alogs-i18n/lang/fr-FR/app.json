@@ -42,7 +42,6 @@
   "network.ping.start_game": "Lancez Aniimo pour le mesurer.",
   "network.ping.no_log": "Le journal du jeu est introuvable (Général › Jeu).",
   "network.ping.waiting": "En attente de la connexion du jeu.",
-  "network.ping.no_answer": "Pas de réponse : {error}.",
   "network.stats": "Dernière minute : minimum {low} ms, moyenne {avg} ms, maximum {high} ms.",
   "network.server.unknown": "Pas encore connu : le jeu l’indique quand il se connecte.",
   "network.area.line": "Monde partagé, ligne {n}",
@@ -234,5 +233,11 @@
   "update.toast.later": "La mise à jour s’installera à la prochaine ouverture d’aLogs",
   "update.check.checking": "Vérification…",
   "update.check.up_to_date": "aLogs est à jour.",
-  "update.check.failed": "Échec de la vérification : {error}"
+  "update.check.failed": "Échec de la vérification : {error}",
+  "network.ping.failed.bad_address": "Pas de réponse : l’adresse du serveur dans le journal du jeu est illisible.",
+  "network.ping.failed.no_answer": "Pas de réponse en 2 secondes.",
+  "network.ping.failed.refused": "Pas de réponse : le serveur a refusé la connexion.",
+  "dash.capture.method.window_copy": "copie de fenêtre (fenêtre du jeu seule)",
+  "dash.capture.method.duplication": "duplication du bureau",
+  "dash.capture.method.window_capture": "capture de fenêtre"
 }

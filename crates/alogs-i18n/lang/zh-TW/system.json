@@ -42,5 +42,11 @@
   "driver.removed": "aLogs 的控制器驅動程式已移除。Windows 會在下次重新啟動時完成。",
   "driver.failed.declined": "Windows 的系統管理員提示遭到拒絕，因此未移除驅動程式。你之後可以在一般設定中移除。",
   "driver.failed.code": "移除驅動程式失敗（代碼 {code}）。你可以在一般設定中再試一次。",
-  "driver.failed.not_started": "移除驅動程式失敗（Windows 無法啟動移除程序：錯誤 {code}）。你可以在一般設定中再試一次。"
+  "driver.failed.not_started": "移除驅動程式失敗（Windows 無法啟動移除程序：錯誤 {code}）。你可以在一般設定中再試一次。",
+  "plugins.about.dps": "DPS 視窗、BOSS 血條上的 HP 標籤、結算畫面上的提示，以及「正遭受攻擊」提醒。",
+  "plugins.about.sanctum": "搶蛋助手：在地圖上顯示失落地宮的配置、蛋巢、鑰匙房間和你的位置。",
+  "plugins.about.leaderboards": "將你的紀錄傳送到 AniiLogs 排行榜，包含證明自動化和角色連結。",
+  "site.error.not_ours": "這裡只能顯示 AniiLogs 的頁面。",
+  "site.error.no_window": "aLogs 主視窗不見了：請重新啟動 aLogs。",
+  "report.error.zip": "無法打包日誌（{error}）。"
 }

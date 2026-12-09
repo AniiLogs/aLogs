@@ -48,7 +48,6 @@
   "sanctum.card.run.in_sub": "畫面上有對局計時器",
   "sanctum.card.run.out_sub": "覆蓋層保持隱藏",
   "sanctum.card.difficulty.title": "難度",
-  "sanctum.card.difficulty.from": "來源：{source}",
   "sanctum.card.layout.title": "配置",
   "sanctum.card.layout.not_found": "尚未找到",
   "sanctum.card.layout.found": "藍門 {compass} · 來源：{source}",
@@ -167,5 +166,11 @@
   "sanctum.layouts.option": "{title} · {difficulties} · 藍門 {compass}",
   "sanctum.layouts.key_rooms.other": "{n} 個鑰匙房間",
   "sanctum.layouts.nests.other": "{n} 個可能的蛋巢位置",
-  "sanctum.layouts.summary": "{title}：藍門位於橘門的 {compass}。{keys}，{nests}。鑰匙房間外的小型金色寶箱，是可能出現金色石棺的位置。"
+  "sanctum.layouts.summary": "{title}：藍門位於橘門的 {compass}。{keys}，{nests}。鑰匙房間外的小型金色寶箱，是可能出現金色石棺的位置。",
+  "sanctum.card.difficulty.from_party": "從隊伍畫面讀取",
+  "sanctum.card.difficulty.from_party_once": "打開一次隊伍畫面即可讀取",
+  "sanctum.card.difficulty.from_hand": "手動設定",
+  "sanctum.error.not_running": "Sanctum Helper 未執行：它會隨遊戲一起啟動。",
+  "sanctum.error.unknown_command": "Sanctum Helper 不認得這個指令。",
+  "sanctum.error.bad_settings": "無法變更 Sanctum Helper 的設定。"
 }

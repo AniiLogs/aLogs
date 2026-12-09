@@ -287,6 +287,28 @@ fn thousands(v: i64) -> String {
     if v < 0 { format!("-{out}") } else { out }
 }
 
+/// Why a fight ended (`end_fight`'s reason, English in meter.log) as the Dashboard shows it: in aLogs' language, the
+/// game's screens by their names there.
+fn why_shown(why: &str) -> String {
+    why_id(why).map_or_else(|| why.to_string(), alogs_i18n::t)
+}
+
+fn why_id(why: &str) -> Option<&'static str> {
+    Some(match why {
+        "different boss" => "meter.why.different_boss",
+        "scene changed (game log)" => "meter.why.scene_changed",
+        "the DPS meter was switched off" => "meter.why.switched_off",
+        "Holo-Battle Sim test" => "meter.why.sim_test",
+        "caught (Catch Countdown)" => "meter.why.caught",
+        "boss bar gone" => "meter.why.bar_gone",
+        "result screen" => "meter.why.result_screen",
+        "Battle Data screen" => "meter.why.battle_data",
+        "Victory screen" => "meter.why.victory",
+        "meter closed" => "meter.why.meter_closed",
+        _ => return None,
+    })
+}
+
 fn get<'a>(r: &'a Row, k: &str) -> &'a str {
     r.get(k).map_or("", String::as_str)
 }
@@ -645,7 +667,11 @@ impl Meter {
                     self.level_unread_said = true;
                     log::info!(target: "meter", "fight level: unread (running on the bar alone; title read {})", alogs_pyval::str_repr(title_text.unwrap_or("")));
                 }
-                let shown = alogs_i18n::tf("meter.status.reading_name", &[("title", &title), ("level", &lvs)]);
+                // (the Dashboard's line names no level while it is unread; meter.log keeps "Lv None")
+                let shown = match level {
+                    Some(l) => alogs_i18n::tf("meter.status.reading_name", &[("title", &title), ("level", &l)]),
+                    None => alogs_i18n::tf("meter.status.reading_name_no_level", &[("title", &title)]),
+                };
                 self.status(out, format!("reading boss name... (\"{title}\" Lv {lvs})"), shown);
             }
             return;
@@ -1051,7 +1077,8 @@ impl Meter {
                 msg += &format!(" = {d} DPS");
             }
             let (boss, damage, secs, rate) = (crate::language::game_name(&f.title), thousands(f.damage), format!("{:.0}", f.elapsed), dps.clone().unwrap_or_default());
-            let args: [(&str, &dyn std::fmt::Display); 6] = [("why", &why), ("boss", &boss), ("level", &f.level), ("damage", &damage), ("secs", &secs), ("dps", &rate)];
+            let why_shown = why_shown(why);
+            let args: [(&str, &dyn std::fmt::Display); 6] = [("why", &why_shown), ("boss", &boss), ("level", &f.level), ("damage", &damage), ("secs", &secs), ("dps", &rate)];
             let shown = match (f.defeated, dps.is_some()) {
                 (false, false) => alogs_i18n::tf("meter.status.over", &args),
                 (false, true) => alogs_i18n::tf("meter.status.over_dps", &args),
@@ -1943,5 +1970,27 @@ impl Meter {
         });
         self.ends.last_read = Some(e);
         moved
+    }
+}
+
+#[cfg(test)]
+mod why_tests {
+    /// Every reason a fight is ended with is said in aLogs' language on the Dashboard.
+    #[test]
+    fn every_fight_end_reason_is_translated() {
+        let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let re = regex::Regex::new(r#"end_fight\(\s*[a-z&]+[^,]*,\s*"([^"]+)"\)"#).unwrap();
+        let mut found = Vec::new();
+        let mut files = vec![src.join("bin").join("alogs-meter.rs")];
+        files.extend(std::fs::read_dir(&src).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "rs")));
+        for f in files {
+            let text = std::fs::read_to_string(&f).unwrap();
+            found.extend(re.captures_iter(&text).map(|c| c[1].to_string()));
+        }
+        assert!(found.len() >= 10, "{found:?}");
+        for why in found {
+            let id = super::why_id(&why).unwrap_or_else(|| panic!("{why}: no catalogue id in why_id"));
+            assert!(alogs_i18n::lookup("en", id).is_some(), "{id} isn't in lang/en");
+        }
     }
 }

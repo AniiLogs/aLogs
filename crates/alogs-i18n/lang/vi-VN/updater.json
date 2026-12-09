@@ -23,5 +23,6 @@
   "updater.error.signature": "bản cập nhật đã tải không khớp với chữ ký",
 
   "updater.combobox.no_matches": "Không có kết quả",
-  "updater.combobox.type_to_filter": "Gõ để lọc"
+  "updater.combobox.type_to_filter": "Gõ để lọc",
+  "updater.error.check_failed": "Không thể kiểm tra cập nhật ({error})."
 }

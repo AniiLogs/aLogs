@@ -23,5 +23,6 @@
   "updater.error.signature": "pembaruan yang diunduh tidak cocok dengan tanda tangannya",
 
   "updater.combobox.no_matches": "Tidak ada yang cocok",
-  "updater.combobox.type_to_filter": "Ketik untuk menyaring"
+  "updater.combobox.type_to_filter": "Ketik untuk menyaring",
+  "updater.error.check_failed": "Tidak bisa memeriksa pembaruan ({error})."
 }

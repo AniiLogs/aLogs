@@ -197,6 +197,36 @@ pub fn plural_form(lang: &str, n: i64) -> &'static str {
     }
 }
 
+/// A message from the AniiLogs server (its reply's body) in a language: its `code` as the catalogue says it
+/// (`server.<code>` in lang/<language>/server.json; the reply's `params` and its other plain fields fill the
+/// placeholders), else the server's own English `error` (an older server, or a code this build doesn't know). None
+/// when the body says neither. The pages do the same (`serverText` in ui/i18n.js).
+pub fn server_message_in(lang: &str, body: &str) -> Option<String> {
+    let reply: Value = serde_json::from_str(body).ok()?;
+    let error = reply.get("error").and_then(Value::as_str).map(str::trim).filter(|e| !e.is_empty()).map(str::to_string);
+    let text = reply.get("code").and_then(Value::as_str).and_then(|code| lookup(lang, &format!("server.{code}")));
+    let Some(text) = text else { return error };
+    let mut args: Vec<(String, String)> = Vec::new();
+    for fields in [reply.as_object(), reply.get("params").and_then(Value::as_object)].into_iter().flatten() {
+        for (k, v) in fields {
+            let v = match v {
+                Value::String(s) => s.clone(),
+                Value::Number(n) => n.to_string(),
+                _ => continue,
+            };
+            args.retain(|(name, _)| name != k);
+            args.push((k.clone(), v));
+        }
+    }
+    let refs: Vec<(&str, &dyn Display)> = args.iter().map(|(k, v)| (k.as_str(), v as &dyn Display)).collect();
+    Some(fill(&text, &refs))
+}
+
+/// [`server_message_in`] in this process's language.
+pub fn server_message(body: &str) -> Option<String> {
+    server_message_in(language(), body)
+}
+
 /// Puts each `{name}` of `args` into a text.
 pub fn fill(text: &str, args: &[(&str, &dyn Display)]) -> String {
     let mut s = text.to_string();
@@ -387,6 +417,16 @@ mod tests {
         // no quality of the game's profile: not known
         assert_eq!(baked_gi_from(&base(&[])), None);
         assert_eq!(baked_gi_from(&[]), None);
+    }
+
+    #[test]
+    fn server_messages_by_code_else_the_servers_english() {
+        // no code, or one this build doesn't know: the server's own English
+        assert_eq!(server_message_in("de-DE", r#"{"error":"At most 10 records a day."}"#).as_deref(), Some("At most 10 records a day."));
+        assert_eq!(server_message_in("de-DE", r#"{"code":"no_such_code_yet","error":"Something new."}"#).as_deref(), Some("Something new."));
+        assert_eq!(server_message_in("en", r#"{"ok":false}"#), None);
+        assert_eq!(server_message_in("en", "not json"), None);
+        assert_eq!(server_message_in("en", r#"{"error":"  "}"#), None);
     }
 
     #[test]

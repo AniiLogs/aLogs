@@ -48,7 +48,7 @@ pub async fn network_state() -> Value {
             "log": true,
             "message": message.as_ref().map(server_json),
             "ping_ms": result.as_ref().and_then(|r| r.as_ref().ok()),
-            "ping_error": result.as_ref().and_then(|r| r.as_ref().err()).map(|e| e.text()),
+            "ping_error": result.as_ref().and_then(|r| r.as_ref().err()).map(|e| e.code()),
             "areas": areas.iter().rev().map(|a| json!({
                 "server": server_json(&a.server),
                 "kind": a.kind.key(),

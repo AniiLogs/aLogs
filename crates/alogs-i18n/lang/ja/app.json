@@ -42,7 +42,6 @@
   "network.ping.start_game": "測定するにはAniimoを起動してください。",
   "network.ping.no_log": "ゲームのログが見つかりません（一般 › ゲーム）。",
   "network.ping.waiting": "ゲームの接続を待っています。",
-  "network.ping.no_answer": "応答なし：{error}。",
   "network.stats": "直近1分間：最小 {low} ms、平均 {avg} ms、最大 {high} ms。",
   "network.server.unknown": "まだ不明です。ゲームが接続するとサーバー名が分かります。",
   "network.area.line": "共有ワールド、ライン{n}",
@@ -226,5 +225,11 @@
   "update.toast.later": "アップデートはaLogsの次回起動時にインストールされます",
   "update.check.checking": "確認中…",
   "update.check.up_to_date": "aLogsは最新です。",
-  "update.check.failed": "確認できませんでした：{error}"
+  "update.check.failed": "確認できませんでした：{error}",
+  "network.ping.failed.bad_address": "応答なし：ゲームのログにあるサーバーのアドレスを読み取れません。",
+  "network.ping.failed.no_answer": "2秒以内に応答がありません。",
+  "network.ping.failed.refused": "応答なし：サーバーが接続を拒否しました。",
+  "dash.capture.method.window_copy": "ウィンドウコピー（ゲームウィンドウのみ）",
+  "dash.capture.method.duplication": "デスクトップ複製",
+  "dash.capture.method.window_capture": "ウィンドウキャプチャ"
 }

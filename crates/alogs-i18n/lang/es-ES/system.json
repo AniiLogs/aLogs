@@ -42,5 +42,11 @@
   "driver.removed": "Se ha quitado el controlador de mando de aLogs. Windows terminará en el próximo reinicio.",
   "driver.failed.declined": "Se rechazó el aviso de administrador de Windows, así que no se quitó el controlador. Puedes quitarlo más tarde en Ajustes generales.",
   "driver.failed.code": "No se ha podido quitar el controlador (código {code}). Puedes volver a intentarlo en Ajustes generales.",
-  "driver.failed.not_started": "No se ha podido quitar el controlador (Windows no pudo iniciarlo: error {code}). Puedes volver a intentarlo en Ajustes generales."
+  "driver.failed.not_started": "No se ha podido quitar el controlador (Windows no pudo iniciarlo: error {code}). Puedes volver a intentarlo en Ajustes generales.",
+  "plugins.about.dps": "La ventana de DPS, las etiquetas de PV en la barra del jefe, las notas en las pantallas finales y el aviso «Te están atacando».",
+  "plugins.about.sanctum": "El compañero del Robo de huevos: el plano del Santuario Perdido en tu mapa, los nidos, las salas de llave y dónde estás.",
+  "plugins.about.leaderboards": "Envía tus récords a las clasificaciones de AniiLogs, con la automatización de pruebas y el vínculo de tu personaje.",
+  "site.error.not_ours": "Aquí solo se pueden mostrar páginas de AniiLogs.",
+  "site.error.no_window": "La ventana principal de aLogs ya no está: reinicia aLogs.",
+  "report.error.zip": "No se pudieron empaquetar los registros ({error})."
 }

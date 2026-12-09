@@ -48,7 +48,6 @@
   "sanctum.card.run.in_sub": "Temporizador de la partida en pantalla",
   "sanctum.card.run.out_sub": "Las superposiciones siguen ocultas",
   "sanctum.card.difficulty.title": "Dificultad",
-  "sanctum.card.difficulty.from": "Desde {source}",
   "sanctum.card.layout.title": "Plano",
   "sanctum.card.layout.not_found": "Aún no encontrado",
   "sanctum.card.layout.found": "Puerta azul al {compass} · mediante {source}",
@@ -169,5 +168,11 @@
   "sanctum.layouts.key_rooms.other": "{n} salas de llave",
   "sanctum.layouts.nests.one": "{n} posible ubicación de nido de huevo",
   "sanctum.layouts.nests.other": "{n} posibles ubicaciones de nidos de huevo",
-  "sanctum.layouts.summary": "{title}: puerta azul al {compass} de la puerta naranja. {keys}, {nests}. Los cofres dorados pequeños fuera de las salas de llave son lugares donde puede aparecer un sarcófago legendario."
+  "sanctum.layouts.summary": "{title}: puerta azul al {compass} de la puerta naranja. {keys}, {nests}. Los cofres dorados pequeños fuera de las salas de llave son lugares donde puede aparecer un sarcófago legendario.",
+  "sanctum.card.difficulty.from_party": "Leída en la pantalla de Alineación",
+  "sanctum.card.difficulty.from_party_once": "Abre una vez la pantalla de Alineación para leerla",
+  "sanctum.card.difficulty.from_hand": "Elegida a mano",
+  "sanctum.error.not_running": "Sanctum Helper no está en marcha: se inicia con el juego.",
+  "sanctum.error.unknown_command": "Sanctum Helper no conoce esa orden.",
+  "sanctum.error.bad_settings": "No se pudieron cambiar los ajustes de Sanctum Helper."
 }

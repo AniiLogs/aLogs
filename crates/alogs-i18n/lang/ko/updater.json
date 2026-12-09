@@ -23,5 +23,6 @@
   "updater.error.signature": "다운로드한 업데이트가 서명과 일치하지 않습니다",
 
   "updater.combobox.no_matches": "일치하는 항목 없음",
-  "updater.combobox.type_to_filter": "입력하여 필터링"
+  "updater.combobox.type_to_filter": "입력하여 필터링",
+  "updater.error.check_failed": "업데이트를 확인하지 못했습니다 ({error})."
 }

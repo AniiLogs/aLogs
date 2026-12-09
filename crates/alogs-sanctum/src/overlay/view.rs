@@ -476,7 +476,7 @@ impl OverlayView {
             cv.pop_layer();
         }
         cv.stroke(rounded_rect(panel.0, panel.1, panel.2, panel.3, 18.0 * ui), Pen::new(Rgba(255, 255, 255, 160), 1.5 * ui));
-        self.label(cv, "N", (panel.0 + panel.2 / 2.0, panel.1 + 4.0 * ui), Rgba::WHITE, 13.0 * ui, false);
+        self.label(cv, &lang::t("N"), (panel.0 + panel.2 / 2.0, panel.1 + 4.0 * ui), Rgba::WHITE, 13.0 * ui, false);
         self.caption(cv, s, f, l, panel, ui, 0.0);
         cv.pop_layer();
     }
@@ -543,7 +543,7 @@ impl OverlayView {
         let a = turn.to_radians();
         let n = (c.0 + a.sin() * r, c.1 - a.cos() * r);
         cv.draw(ellipse(n.0, n.1, 10.0 * ui, 10.0 * ui), Some(&Fill::Solid(DISC)), Some(Pen::new(DISC_RING, 1.2)));
-        self.label(cv, "N", (n.0, n.1 - 8.0 * ui), Rgba::rgb(0xFF, 0x6B, 0x5E), 12.0 * ui, false);
+        self.label(cv, &lang::t("N"), (n.0, n.1 - 8.0 * ui), Rgba::rgb(0xFF, 0x6B, 0x5E), 12.0 * ui, false);
         self.caption(cv, s, f, l, panel, ui, 0.0);
         cv.pop_layer();
     }
@@ -667,7 +667,7 @@ impl OverlayView {
         self.view_cone(cv, s, c, f.camera, r * 0.45);
         self.player(cv, c, f.heading, 32.0 * ui, true);
         cv.stroke(ellipse(c.0, c.1, r, r), Pen::new(Rgba(120, 210, 255, 170), 1.5 * ui));
-        self.label(cv, "N", (c.0, panel.1 + 4.0 * ui), Rgba::WHITE, 12.0 * ui, false);
+        self.label(cv, &lang::t("N"), (c.0, panel.1 + 4.0 * ui), Rgba::WHITE, 12.0 * ui, false);
         self.caption(cv, s, f, l, panel, ui, 0.0);
         cv.pop_layer();
     }
@@ -700,7 +700,7 @@ impl OverlayView {
             );
             if major {
                 let col = if deg == 0 { Rgba::rgb(0xFF, 0x6B, 0x5E) } else { Rgba::WHITE };
-                self.label(cv, NAMES[(deg / 45) as usize], (x, panel.1 + 14.0 * ui), col, if deg % 90 == 0 { 13.0 } else { 10.5 } * ui, false);
+                self.label(cv, &lang::t(NAMES[(deg / 45) as usize]), (x, panel.1 + 14.0 * ui), col, if deg % 90 == 0 { 13.0 } else { 10.5 } * ui, false);
             }
         }
         cv.pop_layer();
@@ -947,7 +947,7 @@ impl OverlayView {
                         self.label(cv, &lang::t("Rare chest"), (q.0, q.1 + icon * 0.55), color("legendary"), 11.0 * ms, false);
                     }
                 }
-                "area" if labels => self.label(cv, &m.name, q, Rgba::rgb(0xF2, 0xEE, 0xE0), 14.0 * ms, true),
+                "area" if labels => self.label(cv, &lang::t(&m.name), q, Rgba::rgb(0xF2, 0xEE, 0xE0), 14.0 * ms, true),
                 _ => {}
             }
         }
