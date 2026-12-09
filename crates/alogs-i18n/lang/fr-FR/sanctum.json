@@ -48,7 +48,6 @@
   "sanctum.card.run.in_sub": "Chrono de partie à l’écran",
   "sanctum.card.run.out_sub": "Les superpositions restent masquées",
   "sanctum.card.difficulty.title": "Difficulté",
-  "sanctum.card.difficulty.from": "D’après {source}",
   "sanctum.card.layout.title": "Plan",
   "sanctum.card.layout.not_found": "Pas encore trouvé",
   "sanctum.card.layout.found": "Porte bleue côté {compass} · via {source}",
@@ -169,5 +168,11 @@
   "sanctum.layouts.key_rooms.other": "{n} salles de clé",
   "sanctum.layouts.nests.one": "{n} emplacement possible de nid d’œufs",
   "sanctum.layouts.nests.other": "{n} emplacements possibles de nid d’œufs",
-  "sanctum.layouts.summary": "{title} : porte bleue côté {compass} par rapport à la porte orange. {keys}, {nests}. Les petits coffres dorés hors des salles de clé sont des emplacements où un sarcophage légendaire peut apparaître."
+  "sanctum.layouts.summary": "{title} : porte bleue côté {compass} par rapport à la porte orange. {keys}, {nests}. Les petits coffres dorés hors des salles de clé sont des emplacements où un sarcophage légendaire peut apparaître.",
+  "sanctum.card.difficulty.from_party": "Lue sur l’écran du groupe",
+  "sanctum.card.difficulty.from_party_once": "Ouvrez une fois l’écran du groupe pour la lire",
+  "sanctum.card.difficulty.from_hand": "Choisie à la main",
+  "sanctum.error.not_running": "Sanctum Helper n’est pas lancé : il démarre avec le jeu.",
+  "sanctum.error.unknown_command": "Sanctum Helper ne connaît pas cette commande.",
+  "sanctum.error.bad_settings": "Les réglages de Sanctum Helper n’ont pas pu être modifiés."
 }

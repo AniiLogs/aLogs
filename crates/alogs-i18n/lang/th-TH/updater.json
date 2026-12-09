@@ -23,5 +23,6 @@
   "updater.error.signature": "อัปเดตที่ดาวน์โหลดมาไม่ตรงกับลายเซ็น",
 
   "updater.combobox.no_matches": "ไม่พบรายการที่ตรงกัน",
-  "updater.combobox.type_to_filter": "พิมพ์เพื่อกรอง"
+  "updater.combobox.type_to_filter": "พิมพ์เพื่อกรอง",
+  "updater.error.check_failed": "ตรวจหาอัปเดตไม่ได้ ({error})"
 }

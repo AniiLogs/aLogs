@@ -48,7 +48,6 @@
   "sanctum.card.run.in_sub": "屏幕上有对局计时",
   "sanctum.card.run.out_sub": "叠加层保持隐藏",
   "sanctum.card.difficulty.title": "难度",
-  "sanctum.card.difficulty.from": "来源：{source}",
   "sanctum.card.layout.title": "布局",
   "sanctum.card.layout.not_found": "尚未找到",
   "sanctum.card.layout.found": "蓝门：{compass} · 来源：{source}",
@@ -167,5 +166,11 @@
   "sanctum.layouts.option": "{title} · {difficulties} · 蓝门：{compass}",
   "sanctum.layouts.key_rooms.other": "{n} 个钥匙房",
   "sanctum.layouts.nests.other": "{n} 个可能的蛋巢位置",
-  "sanctum.layouts.summary": "{title}：相对橙门，蓝门在{compass}。{keys}，{nests}。钥匙房外的小金色宝箱是可能出现金色石棺的位置。"
+  "sanctum.layouts.summary": "{title}：相对橙门，蓝门在{compass}。{keys}，{nests}。钥匙房外的小金色宝箱是可能出现金色石棺的位置。",
+  "sanctum.card.difficulty.from_party": "从队伍界面读取",
+  "sanctum.card.difficulty.from_party_once": "打开一次队伍界面即可读取",
+  "sanctum.card.difficulty.from_hand": "手动设置",
+  "sanctum.error.not_running": "Sanctum Helper 未运行：它会随游戏一起启动。",
+  "sanctum.error.unknown_command": "Sanctum Helper 不认识这个命令。",
+  "sanctum.error.bad_settings": "无法更改 Sanctum Helper 的设置。"
 }

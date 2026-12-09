@@ -189,24 +189,26 @@ async fn read_feed_retrying(app: &AppHandle, url: &str) -> Result<(Option<tauri_
 /// One feed: the build it offers if that's newer than this one (None when it isn't, or when the feed isn't published
 /// yet), and the version the feed gives either way.
 async fn read_feed(app: &AppHandle, url: &str) -> Result<(Option<tauri_plugin_updater::Update>, Option<(u64, u64, u64, u64)>), String> {
+    // (the library's error is English: a sentence in aLogs' language, with it as the detail)
+    let failed = |e: &dyn std::fmt::Display| alogs_i18n::tf("updater.error.check_failed", &[("error", e)]);
     let have = this_build(app);
     let offered = std::sync::Arc::new(Mutex::new(None));
     let seen = offered.clone();
     let updater = app
         .updater_builder()
-        .endpoints(vec![url.parse().map_err(|e| format!("{e}"))?])
-        .map_err(|e| e.to_string())?
+        .endpoints(vec![url.parse().map_err(|e: url::ParseError| failed(&e))?])
+        .map_err(|e| failed(&e))?
         .version_comparator(move |_, remote| {
             let r = rank(&remote.version.to_string());
             *seen.lock().unwrap() = r;
             r.is_some_and(|r| r > have)
         })
         .build()
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| failed(&e))?;
     let found = match updater.check().await {
         Ok(found) => found,
         Err(tauri_plugin_updater::Error::ReleaseNotFound) => None,   // not published yet: nothing to update to
-        Err(e) => return Err(e.to_string()),
+        Err(e) => return Err(failed(&e)),
     };
     let version = *offered.lock().unwrap();
     Ok((found, version))

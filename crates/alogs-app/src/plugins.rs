@@ -72,10 +72,34 @@ pub fn controlled(p: &Plugin, settings: &Value) -> bool {
     settings.pointer(&format!("/button/controls/{}", p.id)).and_then(Value::as_bool).unwrap_or(true)
 }
 
-/// The list, for the app (its plug-in controls and statuses).
+/// What it does, in aLogs' language (General Settings, the button over the game's list).
+pub fn shown_about(id: &str) -> Option<String> {
+    Some(match id {
+        "dps" => alogs_i18n::t("plugins.about.dps"),
+        "sanctum" => alogs_i18n::t("plugins.about.sanctum"),
+        "leaderboards" => alogs_i18n::t("plugins.about.leaderboards"),
+        _ => return None,
+    })
+}
+
+/// The list, for the app (its plug-in controls and statuses), with each one's name and about in aLogs' language (the
+/// page reloads when the language changes).
 #[tauri::command]
 pub fn plugins() -> Value {
-    manifest().clone()
+    let shown: Vec<Plugin> = list();
+    let mut out = manifest().clone();
+    if let Some(items) = out["plugins"].as_array_mut() {
+        for item in items {
+            let id = item["id"].as_str().unwrap_or_default().to_string();
+            if let Some(p) = shown.iter().find(|p| p.id == id) {
+                item["name"] = Value::String(shown_name(p));
+            }
+            if let Some(about) = shown_about(&id) {
+                item["about"] = Value::String(about);
+            }
+        }
+    }
+    out
 }
 
 #[cfg(test)]
@@ -92,5 +116,7 @@ mod tests {
         assert!(list().iter().all(|p| p.switch == "meter" || p.switch.starts_with('/')), "switches are pointers or the meter's");
         assert_eq!(controlled(&lb, &serde_json::json!({ "button": { "controls": { "leaderboards": false } } })), false);
         assert!(controlled(&lb, &serde_json::json!({})), "every plug-in by default");
+        let shown = plugins();
+        assert!(shown["plugins"].as_array().unwrap().iter().all(|p| p["about"].as_str().is_some_and(|a| !a.is_empty())), "every plug-in says what it does");
     }
 }

@@ -42,7 +42,6 @@
   "network.ping.start_game": "เปิด Aniimo เพื่อวัดค่า",
   "network.ping.no_log": "ไม่พบล็อกของเกม (ทั่วไป › เกม)",
   "network.ping.waiting": "กำลังรอให้เกมเชื่อมต่อ",
-  "network.ping.no_answer": "ไม่มีการตอบกลับ: {error}",
   "network.stats": "นาทีล่าสุด: ต่ำสุด {low} ms เฉลี่ย {avg} ms สูงสุด {high} ms",
   "network.server.unknown": "ยังไม่ทราบ: เกมจะระบุชื่อเมื่อเชื่อมต่อ",
   "network.area.line": "โลกที่ใช้ร่วมกัน สาย {n}",
@@ -226,5 +225,11 @@
   "update.toast.later": "อัปเดตจะติดตั้งเมื่อเปิด aLogs ครั้งถัดไป",
   "update.check.checking": "กำลังตรวจสอบ…",
   "update.check.up_to_date": "aLogs เป็นเวอร์ชันล่าสุดแล้ว",
-  "update.check.failed": "ตรวจสอบไม่ได้: {error}"
+  "update.check.failed": "ตรวจสอบไม่ได้: {error}",
+  "network.ping.failed.bad_address": "ไม่มีการตอบกลับ: อ่านที่อยู่เซิร์ฟเวอร์ในบันทึกของเกมไม่ได้",
+  "network.ping.failed.no_answer": "ไม่มีการตอบกลับภายใน 2 วินาที",
+  "network.ping.failed.refused": "ไม่มีการตอบกลับ: เซิร์ฟเวอร์ปฏิเสธการเชื่อมต่อ",
+  "dash.capture.method.window_copy": "คัดลอกหน้าต่าง (เฉพาะหน้าต่างเกม)",
+  "dash.capture.method.duplication": "ทำสำเนาเดสก์ท็อป",
+  "dash.capture.method.window_capture": "จับภาพหน้าต่าง"
 }

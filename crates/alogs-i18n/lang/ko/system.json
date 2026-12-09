@@ -42,5 +42,11 @@
   "driver.removed": "aLogs의 컨트롤러 드라이버를 제거했습니다. 다음에 다시 시작할 때 Windows가 마무리합니다.",
   "driver.failed.declined": "Windows 관리자 권한 요청이 거부되어 드라이버를 제거하지 않았습니다. 나중에 일반 설정에서 제거할 수 있습니다.",
   "driver.failed.code": "드라이버 제거에 실패했습니다 (코드 {code}). 일반 설정에서 다시 시도할 수 있습니다.",
-  "driver.failed.not_started": "드라이버 제거에 실패했습니다 (Windows가 시작하지 못함: 오류 {code}). 일반 설정에서 다시 시도할 수 있습니다."
+  "driver.failed.not_started": "드라이버 제거에 실패했습니다 (Windows가 시작하지 못함: 오류 {code}). 일반 설정에서 다시 시도할 수 있습니다.",
+  "plugins.about.dps": "DPS 창, 보스 체력 바의 HP 표시, 종료 화면의 메모, \"공격받고 있습니다\" 알림.",
+  "plugins.about.sanctum": "알 쟁탈 도우미: 소실된 지하 궁전의 구조, 둥지, 열쇠 방, 현재 위치를 지도에 표시합니다.",
+  "plugins.about.leaderboards": "기록을 AniiLogs 리더보드로 보냅니다. 증명 자동화와 캐릭터 연결을 포함합니다.",
+  "site.error.not_ours": "여기에는 AniiLogs 페이지만 표시할 수 있습니다.",
+  "site.error.no_window": "aLogs 기본 창이 없습니다. aLogs를 다시 시작하세요.",
+  "report.error.zip": "로그를 묶지 못했습니다 ({error})."
 }

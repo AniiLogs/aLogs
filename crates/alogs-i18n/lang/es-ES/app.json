@@ -42,7 +42,6 @@
   "network.ping.start_game": "Inicia Aniimo para medirlo.",
   "network.ping.no_log": "No se ha encontrado el registro del juego (General › Juego).",
   "network.ping.waiting": "Esperando a que el juego se conecte.",
-  "network.ping.no_answer": "Sin respuesta: {error}.",
   "network.stats": "Último minuto: mínimo {low} ms, media {avg} ms, máximo {high} ms.",
   "network.server.unknown": "Aún no se conoce: el juego lo indica al conectarse.",
   "network.area.line": "Mundo compartido, línea {n}",
@@ -234,5 +233,11 @@
   "update.toast.later": "La actualización se instalará la próxima vez que se abra aLogs",
   "update.check.checking": "Comprobando…",
   "update.check.up_to_date": "aLogs está actualizado.",
-  "update.check.failed": "No se ha podido comprobar: {error}"
+  "update.check.failed": "No se ha podido comprobar: {error}",
+  "network.ping.failed.bad_address": "Sin respuesta: no se puede leer la dirección del servidor en el registro del juego.",
+  "network.ping.failed.no_answer": "Sin respuesta en 2 segundos.",
+  "network.ping.failed.refused": "Sin respuesta: el servidor rechazó la conexión.",
+  "dash.capture.method.window_copy": "copia de ventana (solo la ventana del juego)",
+  "dash.capture.method.duplication": "duplicación del escritorio",
+  "dash.capture.method.window_capture": "captura de ventana"
 }

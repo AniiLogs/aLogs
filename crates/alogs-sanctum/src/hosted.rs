@@ -348,9 +348,10 @@ impl Hosted {
             "gameFound": st.game_found,
             "inRun": st.game_found && st.in_run,
             "difficulty": effective.map(|d| lang::difficulty(Some(&d))),
-            "difficultySource": if s.difficulty == "Auto" { if st.detected_difficulty.is_some() { "party screen" } else { "open the party screen once" } } else { "set by hand" },
+            // (a code: aLogs' Sanctum Helper page says it in its language, sanctum.card.difficulty.from_<code>)
+            "difficultySource": if s.difficulty == "Auto" { if st.detected_difficulty.is_some() { "party" } else { "party_once" } } else { "hand" },
             "layout": layout,
-            "keyName": input::key_name(s.hold_key as i32),
+            "keyName": input::key_name_shown(s.hold_key as i32),
             "padName": lang::t(&input::button_name(s.hold_button as i32)),
             "capturing": self.capturing,
             "ocrLanguage": st.ocr_language,

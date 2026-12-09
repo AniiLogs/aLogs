@@ -961,12 +961,14 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
     // Each file is compressed on its own first to see what it adds, and only added if the report stays under the
     // limit (writing it and then aborting it left stray bytes that could make the whole zip unreadable).
     let scrub = Scrubber::new();
+    // (the zip library's errors are English: a sentence in aLogs' language, with it as the detail)
+    let zip_failed = |e: &dyn std::fmt::Display| alogs_i18n::tf("report.error.zip", &[("error", e)]);
     let options = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
     let measure = |name: &str, text: &[u8]| -> Result<u64, String> {
         let mut probe = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
-        probe.start_file(name, options).map_err(|e| e.to_string())?;
-        probe.write_all(text).map_err(|e| e.to_string())?;
-        Ok(probe.finish().map_err(|e| e.to_string())?.into_inner().len() as u64)
+        probe.start_file(name, options).map_err(|e| zip_failed(&e))?;
+        probe.write_all(text).map_err(|e| zip_failed(&e))?;
+        Ok(probe.finish().map_err(|e| zip_failed(&e))?.into_inner().len() as u64)
     };
     let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     let mut total = 0u64;
@@ -982,10 +984,10 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
             continue; // too big for what's left: the rest (smaller) may still fit
         }
         total += adds;
-        zip.start_file(name, options).map_err(|e| e.to_string())?;
-        zip.write_all(&body).map_err(|e| e.to_string())?;
+        zip.start_file(name, options).map_err(|e| zip_failed(&e))?;
+        zip.write_all(&body).map_err(|e| zip_failed(&e))?;
     }
-    let bytes = zip.finish().map_err(|e| e.to_string())?.into_inner();
+    let bytes = zip.finish().map_err(|e| zip_failed(&e))?.into_inner();
     Ok(base64::engine::general_purpose::STANDARD.encode(bytes))
 }
 

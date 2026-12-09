@@ -42,7 +42,6 @@
   "network.ping.start_game": "Starte Aniimo, um ihn zu messen.",
   "network.ping.no_log": "Das Log des Spiels wurde nicht gefunden (Allgemein › Spiel).",
   "network.ping.waiting": "Warte, bis sich das Spiel verbindet.",
-  "network.ping.no_answer": "Keine Antwort: {error}.",
   "network.stats": "Letzte Minute: niedrigster {low} ms, Durchschnitt {avg} ms, höchster {high} ms.",
   "network.server.unknown": "Noch unbekannt: Das Spiel nennt ihn beim Verbinden.",
   "network.area.line": "Gemeinsame Welt, Linie {n}",
@@ -234,5 +233,11 @@
   "update.toast.later": "Das Update wird beim nächsten Öffnen von aLogs installiert",
   "update.check.checking": "Wird geprüft…",
   "update.check.up_to_date": "aLogs ist auf dem neuesten Stand.",
-  "update.check.failed": "Prüfung fehlgeschlagen: {error}"
+  "update.check.failed": "Prüfung fehlgeschlagen: {error}",
+  "network.ping.failed.bad_address": "Keine Antwort: Die Serveradresse im Log des Spiels ist nicht lesbar.",
+  "network.ping.failed.no_answer": "Keine Antwort innerhalb von 2 Sekunden.",
+  "network.ping.failed.refused": "Keine Antwort: Der Server hat die Verbindung abgelehnt.",
+  "dash.capture.method.window_copy": "Fensterkopie (nur das Spielfenster)",
+  "dash.capture.method.duplication": "Desktop-Duplizierung",
+  "dash.capture.method.window_capture": "Fensteraufnahme"
 }

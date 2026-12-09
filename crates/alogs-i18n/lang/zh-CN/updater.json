@@ -23,5 +23,6 @@
   "updater.error.signature": "下载的更新与其签名不符",
 
   "updater.combobox.no_matches": "无匹配项",
-  "updater.combobox.type_to_filter": "输入以筛选"
+  "updater.combobox.type_to_filter": "输入以筛选",
+  "updater.error.check_failed": "无法检查更新（{error}）。"
 }

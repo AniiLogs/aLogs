@@ -48,7 +48,6 @@
   "sanctum.card.run.in_sub": "화면에 플레이 타이머 있음",
   "sanctum.card.run.out_sub": "오버레이 숨김",
   "sanctum.card.difficulty.title": "난이도",
-  "sanctum.card.difficulty.from": "출처: {source}",
   "sanctum.card.layout.title": "구조",
   "sanctum.card.layout.not_found": "아직 찾지 못함",
   "sanctum.card.layout.found": "파란 문 {compass} · {source}(으)로 감지",
@@ -167,5 +166,11 @@
   "sanctum.layouts.option": "{title} · {difficulties} · 파란 문 {compass}",
   "sanctum.layouts.key_rooms.other": "열쇠 방 {n}개",
   "sanctum.layouts.nests.other": "알 둥지 후보 위치 {n}곳",
-  "sanctum.layouts.summary": "{title}: 파란 문은 주황 문 기준 {compass} 방향. {keys}, {nests}. 열쇠 방 밖의 작은 금색 보물 상자는 황금 석관이 나타날 수 있는 위치입니다."
+  "sanctum.layouts.summary": "{title}: 파란 문은 주황 문 기준 {compass} 방향. {keys}, {nests}. 열쇠 방 밖의 작은 금색 보물 상자는 황금 석관이 나타날 수 있는 위치입니다.",
+  "sanctum.card.difficulty.from_party": "편성 화면에서 읽음",
+  "sanctum.card.difficulty.from_party_once": "편성 화면을 한 번 열면 읽습니다",
+  "sanctum.card.difficulty.from_hand": "직접 설정함",
+  "sanctum.error.not_running": "Sanctum Helper가 실행 중이 아닙니다. 게임과 함께 시작됩니다.",
+  "sanctum.error.unknown_command": "Sanctum Helper가 알 수 없는 명령입니다.",
+  "sanctum.error.bad_settings": "Sanctum Helper 설정을 바꾸지 못했습니다."
 }

@@ -255,11 +255,12 @@ pub enum PingError {
 }
 
 impl PingError {
-    pub fn text(self) -> &'static str {
+    /// For the app (General Settings › Network), which says it in its language (`network.ping.failed.<code>`).
+    pub fn code(self) -> &'static str {
         match self {
-            PingError::BadAddress => "the log's address can't be read",
-            PingError::NoAnswer => "no answer within 2 s",
-            PingError::Refused => "the server refused the connection",
+            PingError::BadAddress => "bad_address",
+            PingError::NoAnswer => "no_answer",
+            PingError::Refused => "refused",
         }
     }
 }

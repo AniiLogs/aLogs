@@ -42,7 +42,6 @@
   "network.ping.start_game": "启动 Aniimo 后即可测量。",
   "network.ping.no_log": "未找到游戏日志（常规 › 游戏）。",
   "network.ping.waiting": "正在等待游戏连接。",
-  "network.ping.no_answer": "无响应：{error}。",
   "network.stats": "最近一分钟：最低 {low} ms，平均 {avg} ms，最高 {high} ms。",
   "network.server.unknown": "暂时未知：游戏连接时会给出名称。",
   "network.area.line": "共享世界，{n} 线",
@@ -226,5 +225,11 @@
   "update.toast.later": "更新将在下次打开 aLogs 时安装",
   "update.check.checking": "正在检查…",
   "update.check.up_to_date": "aLogs 已是最新版本。",
-  "update.check.failed": "无法检查：{error}"
+  "update.check.failed": "无法检查：{error}",
+  "network.ping.failed.bad_address": "无响应：无法读取游戏日志中的服务器地址。",
+  "network.ping.failed.no_answer": "2 秒内无响应。",
+  "network.ping.failed.refused": "无响应：服务器拒绝了连接。",
+  "dash.capture.method.window_copy": "窗口复制（仅游戏窗口）",
+  "dash.capture.method.duplication": "桌面复制",
+  "dash.capture.method.window_capture": "窗口捕获"
 }

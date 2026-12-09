@@ -26,6 +26,24 @@
     const text = strings[`${key}.${form}`] ?? strings[`${key}.other`] ?? key;
     return fill(text, { n, ...(vars || {}) });
   };
+  // A message from the AniiLogs server (a reply's JSON body) in aLogs' language: its `code` as the catalogue says it
+  // (`server.<code>`, lang/<language>/server.json; its `params` and other plain fields fill the placeholders), else the
+  // server's own English `error` (an older server, or a code this build doesn't know), else `fallback`. alogs_i18n
+  // server_message does the same for the meter.
+  const serverText = (body, fallback = "") => {
+    const code = body && typeof body.code === "string" ? `server.${body.code}` : null;
+    if (code && Object.hasOwn(strings, code)) {
+      const vars = {};
+      for (const fields of [body, body.params]) {
+        for (const [k, v] of Object.entries(fields && typeof fields === "object" ? fields : {})) {
+          if (typeof v === "string" || typeof v === "number") vars[k] = v;
+        }
+      }
+      return fill(strings[code], vars);
+    }
+    const error = body && typeof body.error === "string" ? body.error.trim() : "";
+    return error || fallback;
+  };
   const ATTRS = ["title", "placeholder", "aria-label", "alt"];
   function apply(root = document) {
     const scope = root.querySelectorAll ? root : document;
@@ -60,6 +78,7 @@
     t,
     tn,
     apply,
+    serverText,
     get lang() { return lang; },
     get languages() { return languages; },
     get info() { return info; },

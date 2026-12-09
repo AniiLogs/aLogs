@@ -158,7 +158,8 @@ window.alogsI18n.ready.then(() => {
       // 14 Nov, the owner's call: it starts with the game (and stops a minute after it closes), so not "Starting…" then
       card(t("sanctum.card.game.title"), !state.running ? (!state.enabled ? t("sanctum.card.game.off") : state.waitingForGame ? t("sanctum.card.game.waiting") : t("sanctum.card.game.starting")) : found ? t("sanctum.card.game.found") : t("sanctum.card.game.not_running"), found ? t("sanctum.card.game.watching") : t("sanctum.card.game.start_aniimo"), found),
       card(t("sanctum.card.run.title"), inRun ? t("sanctum.card.run.in") : t("sanctum.card.run.out"), inRun ? t("sanctum.card.run.in_sub") : t("sanctum.card.run.out_sub"), inRun),
-      card(t("sanctum.card.difficulty.title"), st.difficulty || "—", st.difficultySource ? t("sanctum.card.difficulty.from", { source: st.difficultySource }) : ""),
+      card(t("sanctum.card.difficulty.title"), st.difficulty || "—", { party: t("sanctum.card.difficulty.from_party"), party_once: t("sanctum.card.difficulty.from_party_once"),
+        hand: t("sanctum.card.difficulty.from_hand") }[st.difficultySource] || ""),
       card(t("sanctum.card.layout.title"), layout ? layout.title : t("sanctum.card.layout.not_found"), layout ? t("sanctum.card.layout.found", { compass: layout.compass, source: layout.source }) : inRun ? t("sanctum.card.layout.explore") : t("sanctum.card.layout.during_run"), Boolean(layout)),
     ));
     nodes.push(el("div", { class: "row" },
@@ -169,7 +170,8 @@ window.alogsI18n.ready.then(() => {
     ));
     const capture = st.sharedCapture ? t("sanctum.status.capture.shared") : st.windowCapture === false ? t("sanctum.status.capture.screen") : t("sanctum.status.capture.window");
     nodes.push(el("p", { class: "hint" }, state.running ? capture : ""));
-    if (st.lastMatch) nodes.push(el("p", { class: "hint faint" }, t("sanctum.status.last_match", { match: st.lastMatch })));
+    // the map matcher's last result: a diagnostic in English, so on beta builds only (for testers' reports)
+    if (st.lastMatch && state.beta === true) nodes.push(el("p", { class: "hint faint" }, t("sanctum.status.last_match", { match: st.lastMatch })));
     nodes.push(group(t("sanctum.how.title"),
       el("p", { class: "hint" }, t("sanctum.how.step1")),
       el("p", { class: "hint" }, t("sanctum.how.step2")),

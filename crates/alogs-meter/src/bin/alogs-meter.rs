@@ -415,7 +415,7 @@ fn write_status(m: &Meter, sub: Option<&Submitter>, live: &Live, t: f64) {
     let f = m.fight.as_ref();
     let fight = f.map_or(Value::None, |f| {
         dict([
-            ("boss", Value::Str(f.title.clone())),
+            ("boss", Value::Str(alogs_meter::language::game_name(&f.title))),   // (the Dashboard's: in aLogs' language)
             ("level", Value::Int(f.level)),
             ("segment", f.seg.map_or(Value::None, Value::Int)),
             ("damage", Value::Int(f.damage)),
@@ -433,6 +433,8 @@ fn write_status(m: &Meter, sub: Option<&Submitter>, live: &Live, t: f64) {
         ("status", Value::Str(m.status_text.clone())),
         ("game_window", Value::Bool(m.hwnd.is_some())),
         ("capture", if live.cap.source.is_empty() { Value::None } else { Value::Str(live.cap.source.clone()) }),
+        // (the same as a code: the Dashboard names it in aLogs' language)
+        ("capture_code", Value::Str(alogs_capture::shared::source_code(&live.cap.source).into())),
         ("homeland", Value::Bool(m.homeland_rest)),
         // Sanctum Helper hands its notices over while the overlay's windows are up
         ("notices", Value::Bool(alogs_meter::overlay::TAKES_NOTICES.load(std::sync::atomic::Ordering::SeqCst))),

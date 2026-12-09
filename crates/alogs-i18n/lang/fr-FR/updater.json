@@ -23,5 +23,6 @@
   "updater.error.signature": "la mise à jour téléchargée ne correspond pas à sa signature",
 
   "updater.combobox.no_matches": "Aucun résultat",
-  "updater.combobox.type_to_filter": "Tapez pour filtrer"
+  "updater.combobox.type_to_filter": "Tapez pour filtrer",
+  "updater.error.check_failed": "Impossible de rechercher les mises à jour ({error})."
 }

@@ -48,7 +48,6 @@
   "sanctum.card.run.in_sub": "Run timer on screen",
   "sanctum.card.run.out_sub": "Overlays stay hidden",
   "sanctum.card.difficulty.title": "Difficulty",
-  "sanctum.card.difficulty.from": "From {source}",
   "sanctum.card.layout.title": "Layout",
   "sanctum.card.layout.not_found": "Not found yet",
   "sanctum.card.layout.found": "Blue door {compass} · via {source}",
@@ -169,5 +168,11 @@
   "sanctum.layouts.key_rooms.other": "{n} key rooms",
   "sanctum.layouts.nests.one": "{n} possible egg nest spot",
   "sanctum.layouts.nests.other": "{n} possible egg nest spots",
-  "sanctum.layouts.summary": "{title}: blue door {compass} of the orange door. {keys}, {nests}. Small gold chests outside key rooms are spots where a legendary sarcophagus can appear."
+  "sanctum.layouts.summary": "{title}: blue door {compass} of the orange door. {keys}, {nests}. Small gold chests outside key rooms are spots where a legendary sarcophagus can appear.",
+  "sanctum.card.difficulty.from_party": "Read from the party screen",
+  "sanctum.card.difficulty.from_party_once": "Open the party screen once to read it",
+  "sanctum.card.difficulty.from_hand": "Set by hand",
+  "sanctum.error.not_running": "Sanctum Helper isn't running: it starts with the game.",
+  "sanctum.error.unknown_command": "Sanctum Helper doesn't know that command.",
+  "sanctum.error.bad_settings": "Sanctum Helper's settings couldn't be changed."
 }

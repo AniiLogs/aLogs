@@ -49,7 +49,7 @@ pub async fn site_view(app: AppHandle, path: Option<String>, theme: Option<Strin
         return Ok(());
     };
     if !path.starts_with('/') {
-        return Err("Only AniiLogs pages can be shown here.".into());
+        return Err(alogs_i18n::t("site.error.not_ours"));
     }
     let mut url: Url = format!("{SITE}{path}").parse().map_err(|e: url::ParseError| e.to_string())?;
     url.query_pairs_mut().append_pair("embed", "app");
@@ -82,7 +82,7 @@ pub async fn site_view(app: AppHandle, path: Option<String>, theme: Option<Strin
         view.show().map_err(|e| e.to_string())?;
         return Ok(());
     }
-    let window = app.get_window("main").ok_or("The main window is gone.")?;
+    let window = app.get_window("main").ok_or_else(|| alogs_i18n::t("site.error.no_window"))?;
     let builder = WebviewBuilder::new(LABEL, WebviewUrl::External(url))
         .on_navigation(|url| {
             if stays_inside(url) {

@@ -42,7 +42,6 @@
   "network.ping.start_game": "Jalankan Aniimo untuk mengukurnya.",
   "network.ping.no_log": "Log game tidak ditemukan (Umum › Game).",
   "network.ping.waiting": "Menunggu game terhubung.",
-  "network.ping.no_answer": "Tidak ada jawaban: {error}.",
   "network.stats": "Semenit terakhir: terendah {low} ms, rata-rata {avg} ms, tertinggi {high} ms.",
   "network.server.unknown": "Belum diketahui: game menyebutkannya saat terhubung.",
   "network.area.line": "Dunia bersama, jalur {n}",
@@ -226,5 +225,11 @@
   "update.toast.later": "Pembaruan terpasang saat aLogs dibuka berikutnya",
   "update.check.checking": "Memeriksa…",
   "update.check.up_to_date": "aLogs sudah versi terbaru.",
-  "update.check.failed": "Tidak bisa memeriksa: {error}"
+  "update.check.failed": "Tidak bisa memeriksa: {error}",
+  "network.ping.failed.bad_address": "Tidak ada jawaban: alamat server di log game tidak bisa dibaca.",
+  "network.ping.failed.no_answer": "Tidak ada jawaban dalam 2 detik.",
+  "network.ping.failed.refused": "Tidak ada jawaban: server menolak koneksi.",
+  "dash.capture.method.window_copy": "salinan jendela (jendela game saja)",
+  "dash.capture.method.duplication": "duplikasi desktop",
+  "dash.capture.method.window_capture": "tangkapan jendela"
 }

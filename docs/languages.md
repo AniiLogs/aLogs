@@ -76,6 +76,7 @@ itself.
 | `updater.json` | the update and install windows, `update.rs`, the searchable lists (`combobox.js`) |
 | `overlay.json` | the meter: overlay, notices, Dashboard status lines |
 | `system.json` | the app's Rust: tray, the button over the game, messages from commands |
+| `server.json` | the AniiLogs server's messages, `server.<code>` for the `code` its error replies carry (`serverText` in `i18n.js`, `alogs_i18n::server_message` in the meter); a copy of the website's `public/i18n/<code>/api.json` (`api.<code>` there): copy it again when the site adds codes. An unknown code shows the server's English. |
 
 - Ids are lowercase and dotted (`dps.overlay.show.title`), named after where they show; one id, one meaning.
 - `{name}` placeholders, filled in by the code. Plurals: `<id>.one`, `.few`, `.many`, `.other` by the language's
@@ -135,9 +136,27 @@ translated and says as much as the English; otherwise (not translated yet, or an
 that version shows in English, and `cargo xtask notes` lists it. Translate a version's notes once its English
 section is final for the release (betas may show the newest version in English meanwhile).
 
+## Messages from the server
+
+The AniiLogs server answers an error with a stable `code` beside its English `error` (`{ "error": "...", "code":
+"...", "params": { ... } }`). aLogs shows the catalogue's `server.<code>` (`lang/<code>/server.json`), its
+placeholders filled from `params` and the reply's other plain fields; without a code (an older server) or with one
+this build doesn't know yet, the server's English `error`. The pages use `serverText(body, fallback)` (`ui/i18n.js`:
+sign-in, presence and theme, photos, Report a problem), the meter `alogs_i18n::server_message` (the Dashboard's
+Leaderboards line: "not taken by the server: …", "waiting: …"; a 429 there is the daily record limit and has its own
+text). Library errors (the updater's, the zip's) show as a sentence in aLogs' language with the library's English as
+the detail in parentheses.
+
+## Sanctum Helper's strings
+
+Sanctum Helper's own strings are its translations (`SanctumHelper/.../Assets/lang/<code>.json`, English-keyed), kept
+by its author; aLogs sets its language. Texts aLogs' port shows that those files don't have yet are in
+`crates/alogs-sanctum/lang/<code>.json` (the same form, built into the port; Sanctum Helper's own translation wins
+when both have one): tell its author which, so they can move into its files. The Sanctum Helper page's own lines
+(difficulty source, key names) come from the port as codes or in its language.
+
 ## Not covered yet
 
-- Text the meter's leaderboard notices and the Dashboard get from the server or the game (rank names read by OCR,
-  error strings from Windows or the network) is shown as it comes.
-- Sanctum Helper's own strings are its translations (`SanctumHelper/.../Assets/lang/<code>.json`), kept by its
-  author; aLogs only sets its language.
+- What the meter reads from the game (rank names read by OCR) shows as the game wrote it.
+- Log files, the Beta Menu and its Dev tab, and the Sanctum Helper page's "Last map match" (beta builds only) stay
+  English.

@@ -1,7 +1,7 @@
 // (after the page's text is in: i18n.js)
 window.alogsI18n.ready.then(() => {
   const invoke = window.__TAURI__.core.invoke;
-  const { t, tn } = window.alogsI18n;   // the text in aLogs' language (i18n.js, docs/languages.md)
+  const { t, tn, serverText } = window.alogsI18n;   // the text in aLogs' language (i18n.js, docs/languages.md); serverText: the server's messages
   // Same defaults as bossbar/settings.py (the meter fills in anything missing the same way).
   const DEFAULTS = {
     // language_follow_game: aLogs in the game's language; language: "auto" or a website language code (when not following
@@ -178,7 +178,9 @@ window.alogsI18n.ready.then(() => {
       note.textContent = !net.playing ? t("network.ping.start_game")
         : !net.log ? t("network.ping.no_log")
         : !net.message ? t("network.ping.waiting")
-        : net.ping_error ? t("network.ping.no_answer", { error: net.ping_error }) : "";
+        : net.ping_error === "bad_address" ? t("network.ping.failed.bad_address")
+        : net.ping_error === "refused" ? t("network.ping.failed.refused")
+        : net.ping_error ? t("network.ping.failed.no_answer") : "";
       const ms = netPings.map((p) => p.ms);
       $("[data-net-stats]").textContent = ms.length > 1
         ? t("network.stats", { low: Math.round(Math.min(...ms)), avg: Math.round(ms.reduce((a, b) => a + b, 0) / ms.length),
@@ -684,7 +686,7 @@ window.alogsI18n.ready.then(() => {
       const response = await fetch(`${api()}/auth/app/exchange`, {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, verifier, device: "this PC" }) });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok || !body.token) throw new Error(body.error || t("account.sign_in.failed", { status: response.status }));
+      if (!response.ok || !body.token) throw new Error(serverText(body, t("account.sign_in.failed", { status: response.status })));
       set("leaderboard.token", body.token);
       setTimeout(() => void syncAccountPrefs(), 0);
       fill(); scheduleSave(body.account?.name ? t("save.signed_in", { name: body.account.name }) : t("save.signed_in_unnamed"));
@@ -728,7 +730,7 @@ window.alogsI18n.ready.then(() => {
     const response = await fetch(`${api()}/account/preferences`, body
       ? { method: "POST", headers: { ...authHeaders(), "content-type": "application/json" }, body: JSON.stringify(body) }
       : { headers: authHeaders() });
-    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || t("error.server_answered", { status: response.status }));
+    if (!response.ok) throw new Error(serverText(await response.json().catch(() => ({})), t("error.server_answered", { status: response.status })));
     return response.json();
   }
   async function shareTheme(theme, custom) {
@@ -934,7 +936,7 @@ window.alogsI18n.ready.then(() => {
       pos: photo.pos, aniimo: photo.aniimo, width, height }));
     const response = await fetch(`${api()}/profile/photos`, { method: "POST", headers: authHeaders(), body: form });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || t("error.server_answered", { status: response.status }));
+    if (!response.ok) throw new Error(serverText(result, t("error.server_answered", { status: response.status })));
     photos.uploaded.set(photo.id, result.id);
   }
 
@@ -964,7 +966,7 @@ window.alogsI18n.ready.then(() => {
   async function removePhoto(photo, uploadedId) {
     try {
       const response = await fetch(`${api()}/profile/photos/${encodeURIComponent(uploadedId)}`, { method: "DELETE", headers: authHeaders() });
-      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || t("error.server_answered", { status: response.status }));
+      if (!response.ok) throw new Error(serverText(await response.json().catch(() => ({})), t("error.server_answered", { status: response.status })));
       photos.uploaded.delete(photo.id);
       renderPhotos();
       toast(t("photos.toast.removed"));
@@ -1157,7 +1159,7 @@ window.alogsI18n.ready.then(() => {
     shots.forEach((shot, index) => form.append("screenshot", shot, `screenshot-${index + 1}`));
     const response = await fetch(`${api()}/logs/reports`, { method: "POST", body: form });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || t("error.server_answered", { status: response.status }));
+    if (!response.ok) throw new Error(serverText(result, t("error.server_answered", { status: response.status })));
   }
   window.alogsSendReport = sendReport;
 
@@ -1699,7 +1701,10 @@ window.alogsI18n.ready.then(() => {
     text("game", !meterOn ? t("dash.game.meter_off")
       : waiting ? t("dash.game.waiting_aniimo") : !running ? t("dash.game.meter_starting") : !fresh ? t("dash.game.starting")
       : status.game_window ? t("dash.game.found") : t("dash.game.waiting_game"));
-    text("capture", fresh && status.frame ? t("dash.capture.frame", { width: status.frame[0], height: status.frame[1], method: status.capture }) : "");
+    // the meter's capture_code, named in aLogs' language (an older meter's English name otherwise)
+    const method = { window_copy: t("dash.capture.method.window_copy"), duplication: t("dash.capture.method.duplication"),
+      window_capture: t("dash.capture.method.window_capture") }[status.capture_code] || status.capture || "?";
+    text("capture", fresh && status.frame ? t("dash.capture.frame", { width: status.frame[0], height: status.frame[1], method }) : "");
     text("bar", fresh ? (status.boss_bar ? t("dash.bar.on") : t("dash.bar.none")) : "—");
     const line = fresh ? String(status.status || "").replace("...", "…") : "";
     text("status", line.charAt(0).toUpperCase() + line.slice(1));   // the meter writes some lines lowercase

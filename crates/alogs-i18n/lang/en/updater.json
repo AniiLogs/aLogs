@@ -23,5 +23,6 @@
   "updater.error.signature": "the downloaded update doesn't match its signature",
 
   "updater.combobox.no_matches": "No matches",
-  "updater.combobox.type_to_filter": "Type to filter"
+  "updater.combobox.type_to_filter": "Type to filter",
+  "updater.error.check_failed": "Couldn't check for updates ({error})."
 }

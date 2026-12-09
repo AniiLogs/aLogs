@@ -302,6 +302,15 @@ pub fn key_name(vk: i32) -> String {
     }
 }
 
+/// A key's name as aLogs' Sanctum Helper page shows it, in the app's language (`key_name` stays English, for the log).
+pub fn key_name_shown(vk: i32) -> String {
+    match vk {
+        0x14 | 0x20 | 0xA0..=0xA5 | 0x04..=0x06 => crate::lang::t(&key_name(vk)),
+        0x60..=0x69 => crate::lang::f("Numpad {0}", &[&(vk - 0x60)]),
+        _ => key_name(vk),
+    }
+}
+
 pub const LEFT_TRIGGER: i32 = 0x10000;
 pub const RIGHT_TRIGGER: i32 = 0x20000;
 

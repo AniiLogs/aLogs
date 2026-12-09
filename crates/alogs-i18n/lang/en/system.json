@@ -42,5 +42,11 @@
   "driver.removed": "aLogs' controller driver is removed. Windows finishes at the next restart.",
   "driver.failed.declined": "Windows' admin prompt was declined, so the driver wasn't removed. You can remove it later in General Settings.",
   "driver.failed.code": "Removing the driver failed (code {code}). You can try again in General Settings.",
-  "driver.failed.not_started": "Removing the driver failed (Windows couldn't start it: error {code}). You can try again in General Settings."
+  "driver.failed.not_started": "Removing the driver failed (Windows couldn't start it: error {code}). You can try again in General Settings.",
+  "plugins.about.dps": "The DPS window, the HP labels on the boss bar, the notes on end screens and the \"You're being attacked\" alert.",
+  "plugins.about.sanctum": "The Egg Heist companion: the Lost Sanctum's layout on your map, nests, key rooms and where you are.",
+  "plugins.about.leaderboards": "Sends your records to the AniiLogs leaderboards, with the proof automation and your character link.",
+  "site.error.not_ours": "Only AniiLogs pages can be shown here.",
+  "site.error.no_window": "aLogs' main window is gone: restart aLogs.",
+  "report.error.zip": "Couldn't pack the logs ({error})."
 }

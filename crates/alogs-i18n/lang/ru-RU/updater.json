@@ -23,5 +23,6 @@
   "updater.error.signature": "загруженное обновление не совпадает со своей подписью",
 
   "updater.combobox.no_matches": "Нет совпадений",
-  "updater.combobox.type_to_filter": "Введите текст для фильтра"
+  "updater.combobox.type_to_filter": "Введите текст для фильтра",
+  "updater.error.check_failed": "Не удалось проверить обновления ({error})."
 }

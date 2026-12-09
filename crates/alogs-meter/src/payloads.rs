@@ -517,7 +517,6 @@ pub fn sent_notice_for(payload: &Value, reply: Option<&Value>, before: Option<&A
     // for the log)
     let stars = match payload.get("stars") {
         Value::Int(s) => Some(alogs_i18n::tn("overlay.notice.lb.stars", *s, &[])),
-        Value::Bool(b) => Some(format!("{} stars", if *b { "True" } else { "False" })),
         _ => None,
     };
     let boss = payload.get("boss").get("name").as_str().map(str::trim).filter(|s| !s.is_empty()).map(crate::language::game_name);

@@ -48,7 +48,6 @@
   "sanctum.card.run.in_sub": "Đồng hồ lượt đang hiện",
   "sanctum.card.run.out_sub": "Lớp phủ vẫn ẩn",
   "sanctum.card.difficulty.title": "Độ khó",
-  "sanctum.card.difficulty.from": "Từ {source}",
   "sanctum.card.layout.title": "Sơ đồ",
   "sanctum.card.layout.not_found": "Chưa tìm thấy",
   "sanctum.card.layout.found": "Cửa xanh lam hướng {compass} · qua {source}",
@@ -167,5 +166,11 @@
   "sanctum.layouts.option": "{title} · {difficulties} · cửa xanh lam hướng {compass}",
   "sanctum.layouts.key_rooms.other": "{n} phòng chìa khóa",
   "sanctum.layouts.nests.other": "{n} vị trí có thể có ổ trứng",
-  "sanctum.layouts.summary": "{title}: cửa xanh lam nằm hướng {compass} so với cửa cam. {keys}, {nests}. Các rương vàng nhỏ bên ngoài phòng chìa khóa là vị trí có thể xuất hiện Quan Tài Huyền Thoại."
+  "sanctum.layouts.summary": "{title}: cửa xanh lam nằm hướng {compass} so với cửa cam. {keys}, {nests}. Các rương vàng nhỏ bên ngoài phòng chìa khóa là vị trí có thể xuất hiện Quan Tài Huyền Thoại.",
+  "sanctum.card.difficulty.from_party": "Đọc từ màn hình Đội Hình",
+  "sanctum.card.difficulty.from_party_once": "Mở màn hình Đội Hình một lần để đọc",
+  "sanctum.card.difficulty.from_hand": "Đặt thủ công",
+  "sanctum.error.not_running": "Sanctum Helper chưa chạy: nó khởi động cùng game.",
+  "sanctum.error.unknown_command": "Sanctum Helper không biết lệnh đó.",
+  "sanctum.error.bad_settings": "Không thể thay đổi cài đặt của Sanctum Helper."
 }

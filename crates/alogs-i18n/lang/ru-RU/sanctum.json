@@ -48,7 +48,6 @@
   "sanctum.card.run.in_sub": "Таймер забега на экране",
   "sanctum.card.run.out_sub": "Оверлеи скрыты",
   "sanctum.card.difficulty.title": "Сложность",
-  "sanctum.card.difficulty.from": "Источник: {source}",
   "sanctum.card.layout.title": "Планировка",
   "sanctum.card.layout.not_found": "Пока не найдена",
   "sanctum.card.layout.found": "Синяя дверь {compass} · через {source}",
@@ -173,5 +172,11 @@
   "sanctum.layouts.nests.few": "{n} возможных места гнезда",
   "sanctum.layouts.nests.many": "{n} возможных мест гнезда",
   "sanctum.layouts.nests.other": "{n} возможного места гнезда",
-  "sanctum.layouts.summary": "{title}: синяя дверь {compass} от оранжевой. {keys}, {nests}. Маленькие золотые сундуки вне ключевых комнат — места, где может появиться легендарный саркофаг."
+  "sanctum.layouts.summary": "{title}: синяя дверь {compass} от оранжевой. {keys}, {nests}. Маленькие золотые сундуки вне ключевых комнат — места, где может появиться легендарный саркофаг.",
+  "sanctum.card.difficulty.from_party": "Прочитано с экрана группы",
+  "sanctum.card.difficulty.from_party_once": "Откройте экран группы хотя бы раз, чтобы её прочитать",
+  "sanctum.card.difficulty.from_hand": "Задана вручную",
+  "sanctum.error.not_running": "Sanctum Helper не запущен: он запускается вместе с игрой.",
+  "sanctum.error.unknown_command": "Sanctum Helper не знает этой команды.",
+  "sanctum.error.bad_settings": "Не удалось изменить настройки Sanctum Helper."
 }

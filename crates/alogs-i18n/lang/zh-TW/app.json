@@ -42,7 +42,6 @@
   "network.ping.start_game": "啟動 Aniimo 後即可測量。",
   "network.ping.no_log": "找不到遊戲的記錄檔（一般 › 遊戲）。",
   "network.ping.waiting": "正在等待遊戲連線。",
-  "network.ping.no_answer": "沒有回應：{error}。",
   "network.stats": "最近一分鐘：最低 {low} ms，平均 {avg} ms，最高 {high} ms。",
   "network.server.unknown": "尚不知道：遊戲連線時會顯示名稱。",
   "network.area.line": "共享世界，第 {n} 線",
@@ -226,5 +225,11 @@
   "update.toast.later": "更新會在下次開啟 aLogs 時安裝",
   "update.check.checking": "正在檢查…",
   "update.check.up_to_date": "aLogs 已是最新版本。",
-  "update.check.failed": "無法檢查：{error}"
+  "update.check.failed": "無法檢查：{error}",
+  "network.ping.failed.bad_address": "沒有回應：無法讀取遊戲日誌中的伺服器位址。",
+  "network.ping.failed.no_answer": "2 秒內沒有回應。",
+  "network.ping.failed.refused": "沒有回應：伺服器拒絕了連線。",
+  "dash.capture.method.window_copy": "視窗複製（僅遊戲視窗）",
+  "dash.capture.method.duplication": "桌面複製",
+  "dash.capture.method.window_capture": "視窗擷取"
 }

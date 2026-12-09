@@ -23,5 +23,6 @@
   "updater.error.signature": "a atualização transferida não corresponde à sua assinatura",
 
   "updater.combobox.no_matches": "Sem resultados",
-  "updater.combobox.type_to_filter": "Escreva para filtrar"
+  "updater.combobox.type_to_filter": "Escreva para filtrar",
+  "updater.error.check_failed": "Não foi possível procurar atualizações ({error})."
 }

@@ -48,7 +48,6 @@
   "sanctum.card.run.in_sub": "画面にタイマーあり",
   "sanctum.card.run.out_sub": "オーバーレイは非表示のまま",
   "sanctum.card.difficulty.title": "難易度",
-  "sanctum.card.difficulty.from": "{source}から取得",
   "sanctum.card.layout.title": "レイアウト",
   "sanctum.card.layout.not_found": "まだ見つかっていません",
   "sanctum.card.layout.found": "青いドア：{compass} · {source}で検出",
@@ -167,5 +166,11 @@
   "sanctum.layouts.option": "{title} · {difficulties} · 青いドア：{compass}",
   "sanctum.layouts.key_rooms.other": "カギ部屋{n}か所",
   "sanctum.layouts.nests.other": "タマゴの巣の候補地点{n}か所",
-  "sanctum.layouts.summary": "{title}：青いドアはオレンジのドアの{compass}。{keys}、{nests}。カギ部屋の外にある小さな金色の宝箱は、金色の石棺が出現しうる地点です。"
+  "sanctum.layouts.summary": "{title}：青いドアはオレンジのドアの{compass}。{keys}、{nests}。カギ部屋の外にある小さな金色の宝箱は、金色の石棺が出現しうる地点です。",
+  "sanctum.card.difficulty.from_party": "チーム画面から読み取り",
+  "sanctum.card.difficulty.from_party_once": "チーム画面を一度開くと読み取ります",
+  "sanctum.card.difficulty.from_hand": "手動で設定",
+  "sanctum.error.not_running": "Sanctum Helper は起動していません。ゲームと一緒に起動します。",
+  "sanctum.error.unknown_command": "Sanctum Helper はそのコマンドを知りません。",
+  "sanctum.error.bad_settings": "Sanctum Helper の設定を変更できませんでした。"
 }

@@ -42,5 +42,11 @@
   "driver.removed": "aLogs 的手柄驱动已移除。Windows 将在下次重启时完成。",
   "driver.failed.declined": "Windows 的管理员提示被拒绝，驱动未移除。你可以稍后在常规设置中移除。",
   "driver.failed.code": "移除驱动失败（代码 {code}）。你可以在常规设置中重试。",
-  "driver.failed.not_started": "移除驱动失败（Windows 无法启动移除：错误 {code}）。你可以在常规设置中重试。"
+  "driver.failed.not_started": "移除驱动失败（Windows 无法启动移除：错误 {code}）。你可以在常规设置中重试。",
+  "plugins.about.dps": "DPS 窗口、BOSS 血条上的 HP 标签、结算画面上的提示，以及“正遭受攻击”提醒。",
+  "plugins.about.sanctum": "抢蛋助手：在地图上显示失落地宫的布局、蛋巢、钥匙房和你的位置。",
+  "plugins.about.leaderboards": "将你的记录发送到 AniiLogs 排行榜，包括证明自动化和角色绑定。",
+  "site.error.not_ours": "这里只能显示 AniiLogs 的页面。",
+  "site.error.no_window": "aLogs 主窗口不见了：请重新启动 aLogs。",
+  "report.error.zip": "无法打包日志（{error}）。"
 }
