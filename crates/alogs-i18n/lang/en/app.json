@@ -96,6 +96,7 @@
   "account.sign_in.cancel": "Cancel sign-in",
   "account.sign_in.failed": "Sign-in failed ({status}).",
   "account.presence.failed": "Couldn't change your online status: {error}",
+  "general.account.visibility.failed": "Couldn't change who can see your profile: {error}",
 
   "photos.state.no_folder": "Aniimo's photo folder wasn't found yet: start the game once with aLogs running.",
   "photos.state.none": "No photos yet. Take one in Aniimo (with Storage set to Local, or Local and cloud) and it shows up here.",

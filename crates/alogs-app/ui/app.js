@@ -706,7 +706,7 @@ window.alogsI18n.ready.then(() => {
       try { await fetch(`${api()}/auth/app/sign-out`, { method: "POST", headers: { authorization: `Bearer ${token}` } }); } catch { /* signed out here anyway */ }
     }
     siteSignedIn = false;   // signed out: the site view mustn't keep the old account's sign-in for the next one
-    set("leaderboard.token", ""); fill(); scheduleSave(t("save.signed_out"));
+    set("leaderboard.token", ""); fill(); showPrivacy(null); scheduleSave(t("save.signed_out"));
   });
 
   let saveTimer = 0;
@@ -740,13 +740,46 @@ window.alogsI18n.ready.then(() => {
       // offline: it's shared the next time it changes
     }
   }
+  // General Settings › Account: who can see the profile (Public, Custom with its parts, Private) and Show my online
+  // status. Usable only signed in; filled from the account, so a change on the site shows here too.
+  function showPrivacy(prefs) {
+    const signedIn = Boolean(get("leaderboard.token"));
+    $("[data-privacy-signed-out]").hidden = signedIn;
+    $("[data-presence-toggle]").disabled = !signedIn;
+    $("[data-profile-visibility]").disabled = !signedIn;
+    $$("[data-profile-part]").forEach((part) => { part.disabled = !signedIn; });
+    if (!prefs) { $("[data-profile-parts]").hidden = $("[data-profile-visibility]").value !== "custom"; return; }
+    $("[data-presence-toggle]").checked = prefs.showPresence;
+    if (prefs.visibility) {
+      $("[data-profile-visibility]").value = prefs.visibility;
+      $$("[data-profile-part]").forEach((part) => { part.checked = (prefs.publicParts || []).includes(part.value); });
+    }
+    $("[data-profile-parts]").hidden = $("[data-profile-visibility]").value !== "custom";
+  }
+  async function saveVisibility() {
+    const visibility = $("[data-profile-visibility]").value;
+    const body = { visibility, ...(visibility === "custom" ? { publicParts: $$("[data-profile-part]").filter((part) => part.checked).map((part) => part.value) } : {}) };
+    $("[data-profile-parts]").hidden = visibility !== "custom";
+    try {
+      showPrivacy(await accountPrefs(body));
+      toast(t("save.saved"));
+    } catch (error) {
+      toast(t("general.account.visibility.failed", { error: error.message || error }), true);
+      void syncAccountPrefs();     // back to what the account has
+    }
+  }
+  $("[data-profile-visibility]").addEventListener("change", () => void saveVisibility());
+  $$("[data-profile-part]").forEach((part) => part.addEventListener("change", () => void saveVisibility()));
+  $("[data-open-account-settings]").addEventListener("click", () => {
+    $('[data-page="general"]').click();
+    showTab("general", "account");
+  });
   async function syncAccountPrefs() {
-    const box = $("[data-presence-toggle]");
-    box.disabled = !get("leaderboard.token");
+    showPrivacy(null);
     let prefs;
     try { prefs = await accountPrefs(); } catch { return; }
     if (!prefs) return;
-    box.checked = prefs.showPresence;
+    showPrivacy(prefs);
     void syncLanguage(prefs.language || null);
     const { theme, custom } = savedTheme();
     const shared = prefs.theme;

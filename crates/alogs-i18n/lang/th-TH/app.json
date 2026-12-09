@@ -96,6 +96,7 @@
   "account.sign_in.cancel": "ยกเลิกการเข้าสู่ระบบ",
   "account.sign_in.failed": "เข้าสู่ระบบไม่สำเร็จ ({status})",
   "account.presence.failed": "เปลี่ยนสถานะออนไลน์ไม่ได้: {error}",
+  "general.account.visibility.failed": "เปลี่ยนผู้ที่เห็นโปรไฟล์ของคุณไม่สำเร็จ: {error}",
 
   "photos.state.no_folder": "ยังไม่พบโฟลเดอร์รูปภาพของ Aniimo: เปิดเกมหนึ่งครั้งขณะที่ aLogs ทำงานอยู่",
   "photos.state.none": "ยังไม่มีรูปภาพ ถ่ายรูปใน Aniimo (โดยตั้งค่าเก็บเป็นในเครื่อง หรือในเครื่องและคลาวด์) แล้วรูปจะแสดงที่นี่",

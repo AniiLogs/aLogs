@@ -96,6 +96,7 @@
   "account.sign_in.cancel": "ログインをキャンセル",
   "account.sign_in.failed": "ログインに失敗しました（{status}）。",
   "account.presence.failed": "オンライン状態を変更できませんでした：{error}",
+  "general.account.visibility.failed": "プロフィールの公開範囲を変更できませんでした：{error}",
 
   "photos.state.no_folder": "Aniimoの写真フォルダーがまだ見つかりません。aLogsを起動した状態で一度ゲームを起動してください。",
   "photos.state.none": "写真はまだありません。Aniimoで写真を撮ると（保存先をローカル、またはローカルおよびクラウドにした場合）、ここに表示されます。",

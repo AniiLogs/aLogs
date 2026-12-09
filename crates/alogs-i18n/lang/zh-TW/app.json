@@ -96,6 +96,7 @@
   "account.sign_in.cancel": "取消登入",
   "account.sign_in.failed": "登入失敗（{status}）。",
   "account.presence.failed": "無法變更你的線上狀態：{error}",
+  "general.account.visibility.failed": "無法變更誰能看到你的個人檔案：{error}",
 
   "photos.state.no_folder": "尚未找到 Aniimo 的照片資料夾：請在 aLogs 執行時啟動一次遊戲。",
   "photos.state.none": "還沒有照片。在 Aniimo 中拍一張（儲存設定需為「本機」或「本機及雲端」），就會顯示在這裡。",

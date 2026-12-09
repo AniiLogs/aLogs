@@ -96,6 +96,7 @@
   "account.sign_in.cancel": "Cancelar início de sessão",
   "account.sign_in.failed": "O início de sessão falhou ({status}).",
   "account.presence.failed": "Não foi possível alterar o seu estado online: {error}",
+  "general.account.visibility.failed": "Não foi possível mudar quem pode ver o teu perfil: {error}",
 
   "photos.state.no_folder": "A pasta de fotos do Aniimo ainda não foi encontrada: inicie o jogo uma vez com o aLogs aberto.",
   "photos.state.none": "Ainda não há fotos. Tire uma no Aniimo (com Armazenamento em Local, ou Local e nuvem) e ela aparece aqui.",

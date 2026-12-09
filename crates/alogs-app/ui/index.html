@@ -276,8 +276,7 @@
           </div>
           <p class="hint" data-i18n-html="lb.account.sign_in_hint">To sign in, use the <strong>Discord</strong> button at the bottom of the sidebar: Discord's own sign-in page opens in a window of aLogs; approve it there and the window closes by itself. aLogs never reads what you type there: it only gets a one-time code from Discord.</p>
           <p class="hint"><span data-i18n="lb.account.records_link.before">Your records then appear on the</span> <button type="button" class="link" data-open="https://aniilogs.app/leaderboard/" data-i18n="lb.account.records_link.link">AniiLogs leaderboards</button><span data-i18n="lb.account.records_link.after">.</span></p>
-          <label class="toggle"><input type="checkbox" checked data-presence-toggle><span></span>
-            <div><strong data-i18n="lb.account.presence.title">Show my online status</strong><small data-i18n="lb.account.presence.desc">Your profile shows Online while Aniimo and aLogs run, AFK after 20 minutes with the game not in front or no keyboard, mouse or controller input, and Offline otherwise. The same setting as the website's Edit profile: change it in either. You need to be signed in.</small></div></label>
+          <p class="hint"><span data-i18n="lb.account.privacy_link.before">Who can see your profile, and your online status:</span> <button type="button" class="link" data-open-account-settings data-i18n="lb.account.privacy_link.link">General Settings › Account</button></p>
           <details>
             <summary data-i18n="lb.account.advanced">Advanced</summary>
             <label class="field"><span data-i18n="lb.account.token.label">Desktop token (instead of signing in: create one in your AniiLogs settings, Desktop app tab)</span>
@@ -373,6 +372,7 @@
           <button type="button" role="tab" data-tab="notifications" aria-selected="false" data-i18n="general.tabs.notifications">Notifications</button>
           <button type="button" role="tab" data-tab="network" aria-selected="false" data-i18n="general.tabs.network">Network</button>
           <button type="button" role="tab" data-tab="themes" aria-selected="false" data-i18n="general.tabs.themes">Themes</button>
+          <button type="button" role="tab" data-tab="account" aria-selected="false" data-i18n="general.tabs.account">Account</button>
         </div>
       <div class="dps-panel is-active" data-panel="general">
         <!-- the app's language (app.language; app.js language section, docs/languages.md) -->
@@ -493,6 +493,35 @@
           <h2 data-i18n="themes.custom.title">Custom colors</h2>
           <div class="theme-colors" data-theme-colors></div>
           <div class="row"><button type="button" data-theme-reset data-i18n="themes.custom.reset">Start again from Night</button></div>
+        </div>
+      </div>
+      <!-- General Settings › Account: who can see your profile and your online status, kept with your AniiLogs account
+           (the site's Edit profile has the same settings; app.js "shared with the website") -->
+      <div class="dps-panel" data-panel="account">
+        <p class="lead" data-i18n="general.account.lead">Kept with your AniiLogs account, the same settings as Edit profile on the website: change them here or there and both follow.</p>
+        <p class="notice" data-privacy-signed-out data-i18n="general.account.signed_out">Sign in with the Discord button at the bottom of the sidebar to change these.</p>
+        <div class="group">
+          <h2 data-i18n="general.account.profile.title">Your profile</h2>
+          <label class="field"><span data-i18n="general.account.visibility.label">Who can see my profile</span>
+            <select data-profile-visibility disabled>
+              <option value="public" data-i18n="general.account.visibility.public">Public: anyone with the link</option>
+              <option value="custom" data-i18n="general.account.visibility.custom">Custom: only the parts I pick</option>
+              <option value="private" data-i18n="general.account.visibility.private">Private: only me</option>
+            </select></label>
+          <div class="profile-parts" data-profile-parts hidden>
+            <p class="hint" data-i18n="general.account.parts.title">Public parts</p>
+            <label class="toggle"><input type="checkbox" value="standings" data-profile-part><span></span><div><strong data-i18n="general.account.parts.standings">Leaderboard standing</strong></div></label>
+            <label class="toggle"><input type="checkbox" value="collection" data-profile-part><span></span><div><strong data-i18n="general.account.parts.collection">Collection</strong></div></label>
+            <label class="toggle"><input type="checkbox" value="photos" data-profile-part><span></span><div><strong data-i18n="general.account.parts.photos">Photos</strong></div></label>
+            <label class="toggle"><input type="checkbox" value="about" data-profile-part><span></span><div><strong data-i18n="general.account.parts.about">About me and characters</strong></div></label>
+            <label class="toggle"><input type="checkbox" value="directory" data-profile-part><span></span><div><strong data-i18n="general.account.parts.directory">Show me in Online now, Recently joined and the player search</strong></div></label>
+          </div>
+          <p class="hint" data-i18n="general.account.visibility.hint">Private: nobody else sees your profile, and you're left out of the player lists and the player search. Your runs on the leaderboards are public either way.</p>
+        </div>
+        <div class="group">
+          <h2 data-i18n="general.account.online.title">Online status</h2>
+          <label class="toggle"><input type="checkbox" checked disabled data-presence-toggle><span></span>
+            <div><strong data-i18n="lb.account.presence.title">Show my online status</strong><small data-i18n="lb.account.presence.desc">Your profile shows Online while Aniimo and aLogs run, AFK after 20 minutes with the game not in front or no keyboard, mouse or controller input, and Offline otherwise. The same setting as the website's Edit profile: change it in either. You need to be signed in.</small></div></label>
         </div>
       </div>
       </section>

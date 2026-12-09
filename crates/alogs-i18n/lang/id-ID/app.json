@@ -96,6 +96,7 @@
   "account.sign_in.cancel": "Batalkan masuk",
   "account.sign_in.failed": "Gagal masuk ({status}).",
   "account.presence.failed": "Tidak bisa mengubah status online-mu: {error}",
+  "general.account.visibility.failed": "Tidak bisa mengubah siapa yang bisa melihat profilmu: {error}",
 
   "photos.state.no_folder": "Folder foto Aniimo belum ditemukan: jalankan game sekali saat aLogs berjalan.",
   "photos.state.none": "Belum ada foto. Ambil satu di Aniimo (dengan Penyimpanan diatur ke Lokal, atau Lokal dan Cloud) dan foto itu muncul di sini.",

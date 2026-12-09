@@ -96,6 +96,7 @@
   "account.sign_in.cancel": "Отменить вход",
   "account.sign_in.failed": "Не удалось войти ({status}).",
   "account.presence.failed": "Не удалось изменить статус в сети: {error}",
+  "general.account.visibility.failed": "Не удалось изменить, кто видит ваш профиль: {error}",
 
   "photos.state.no_folder": "Папка с фото Aniimo пока не найдена: запустите игру хотя бы раз при работающем aLogs.",
   "photos.state.none": "Фото пока нет. Сделайте снимок в Aniimo (когда в «Хранилище» выбрано «Локально» или «Локально и в облаке»), и он появится здесь.",
