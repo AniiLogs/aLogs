@@ -18,6 +18,7 @@
 - **Mọi thứ aLogs hiển thị giờ đều bằng ngôn ngữ của bạn,** kể cả tin nhắn từ máy chủ AniiLogs (đăng nhập, ảnh hồ sơ, Báo cáo sự cố, dòng bảng xếp hạng trên Bảng điều khiển), nhãn bản đồ, la bàn và tên phím của Sanctum Helper, mô tả plug-in và hộp chọn ngôn ngữ của trình cài đặt.
 
 ### Sửa lỗi
+- **Trình xem bố cục của Sanctum Helper hiện mọi bố cục khi đã đóng game:** khi Aniimo không chạy, bố cục nào cũng hiện ảnh lỗi.
 - **Máy chủ Châu Âu: Sanctum Helper nhận ra các lượt Trộm Trứng của bạn.** Máy chủ Châu Âu đặt tên máy chủ trò chơi khác với Châu Mỹ và Châu Á - Thái Bình Dương, nên aLogs chưa bao giờ biết bạn đang ở trong trận tại đó.
 
 ## 0.1.39

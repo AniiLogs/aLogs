@@ -18,6 +18,7 @@
 - **Todo lo que muestra aLogs está ahora en tu idioma,** también los mensajes del servidor de AniiLogs (inicio de sesión, fotos del perfil, Informar de un problema, la línea de las clasificaciones en el Panel), las etiquetas del mapa, la brújula y los nombres de teclas de Sanctum Helper, las descripciones de los complementos y la ventana de idioma del instalador.
 
 ### Correcciones
+- **El explorador de distribuciones de Sanctum Helper muestra todas con el juego cerrado:** sin Aniimo abierto mostraba una imagen rota en cada una.
 - **Servidor de Europa: Sanctum Helper ve tus partidas de Robo de huevos.** El servidor de Europa nombra sus servidores de juego de forma distinta a América y Asia-Pacífico, así que aLogs nunca sabía que estabas en una partida allí.
 
 ## 0.1.39

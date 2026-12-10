@@ -334,7 +334,12 @@ window.alogsI18n.ready.then(() => {
   const layoutImages = {};
   async function loadLayoutImage(number, img) {
     if (layoutImages[number]) { img.src = layoutImages[number]; return; }
-    if (!state.running) return;
+    if (!state.running) {
+      // Sanctum Helper runs only with the game: draw the layout with its one-shot render instead.
+      const url = await invoke("sanctum_render_layout", { layout: number }).catch(() => null);
+      if (url && browserLayout === number) { layoutImages[number] = url; img.src = url; }
+      return;
+    }
     await command("render-layout", { layout: number, width: 900, height: 600 });
     for (let i = 0; i < 20 && browserLayout === number; i++) {
       await new Promise((resolve) => setTimeout(resolve, 250));

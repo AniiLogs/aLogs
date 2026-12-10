@@ -412,6 +412,31 @@ pub fn sanctum_layout_image(layout: u32) -> Option<String> {
     data_url(&hosted_dir().join(format!("layout-{layout}.png")))
 }
 
+/// The layout browser's picture of one layout while Sanctum Helper isn't running (it only runs with the game, since
+/// 0.1.38): Sanctum Helper's one-shot `--render-layout <n> <out.png>` draws it and exits, so the browser works with
+/// the game closed. Drawn fresh each time, so a picture left from an older build's layouts is never shown.
+#[tauri::command]
+pub async fn sanctum_render_layout(app: AppHandle, layout: u32) -> Option<String> {
+    let (path, assets) = exe(&app)?;
+    let dir = hosted_dir();
+    fs::create_dir_all(&dir).ok()?;
+    let out = dir.join(format!("layout-{layout}.png"));
+    let mut cmd = Command::new(&path);
+    cmd.arg("--render-layout").arg(layout.to_string()).arg(&out).creation_flags(NO_WINDOW);
+    if let Some(a) = assets {
+        cmd.arg("--assets").arg(a);
+    }
+    if let Some(parent) = path.parent() {
+        cmd.current_dir(parent);
+    }
+    let _ = fs::remove_file(&out);
+    let status = tauri::async_runtime::spawn_blocking(move || cmd.status()).await.ok()?.ok()?;
+    if !status.success() {
+        return None;
+    }
+    data_url(&out)
+}
+
 /// One of Sanctum Helper's marker icons (Assets/icons/<name>.png).
 #[tauri::command]
 pub fn sanctum_icon(app: AppHandle, name: String) -> Option<String> {
