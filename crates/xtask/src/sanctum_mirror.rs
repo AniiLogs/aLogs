@@ -15,8 +15,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// alogs-sanctum and the aLogs crates it builds with (its path dependencies, and theirs).
-const CRATES: &[&str] = &["alogs-sanctum", "alogs-pil", "alogs-capture", "alogs-gamedata", "alogs-pyval", "alogs-i18n"];
+/// alogs-sanctum and the aLogs crates it builds with (its path dependencies, and theirs), and alogs-plugins, whose
+/// `plugin-pack` packs its download there (that repository's build workflow).
+const CRATES: &[&str] = &["alogs-sanctum", "alogs-pil", "alogs-capture", "alogs-gamedata", "alogs-pyval", "alogs-i18n", "alogs-plugins"];
 
 pub fn run(paths: &Paths, args: &[String]) -> Result<()> {
     let check = args.iter().any(|a| a == "--check");

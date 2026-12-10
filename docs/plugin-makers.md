@@ -1,0 +1,135 @@
+# Making a plug-in for aLogs
+
+aLogs can run plug-ins made by anyone. A plug-in gets its own entry in aLogs' sidebar with an on/off switch, its own
+page, a General Settings tab if it has settings, and "Update available" under its name when a newer approved version is
+out. aLogs installs only plug-ins on its **approved list**, which the AniiLogs owner signs after looking at each one.
+While you make one, aLogs' **developer mode** runs yours unsigned.
+
+How aLogs does all this, for its own developers: [plugins.md](plugins.md#plug-ins-of-their-own).
+
+## What a plug-in is
+
+A folder with `plugin.json` at its top, the files it names, and anything else it needs:
+
+```
+my-plugin\
+  plugin.json
+  my-plugin.exe          (optional: a program that runs while the game does)
+  page\index.html        (its page in aLogs)
+  page\settings.html     (optional: its General Settings tab)
+  page\app.js, icon.png, ...
+```
+
+`plugin.json`:
+
+```json
+{
+  "id": "my-plugin",
+  "name": "My plug-in",
+  "version": "1.0.0",
+  "icon": "icon.png",
+  "page": "page/index.html",
+  "settings": "page/settings.html",
+  "needs": ["capture"],
+  "notices": { "my-plugin": null },
+  "min_alogs": "0.1.40",
+  "updates": "approved",
+  "exe": "my-plugin.exe",
+  "args": [],
+  "default": true,
+  "opt_in": false,
+  "about": "One line on what it does, shown in aLogs."
+}
+```
+
+- `id`: a-z, 0-9 and `-`, at most 32 characters. It can't be one of aLogs' own (`dps`, `leaderboards`).
+- `version`: semver (`1.2.3`). Raise it for every build you send in.
+- `page`, `settings`, `icon`, `exe`: files inside the folder (no `..`, no drive letters). `settings` and `icon` may be
+  `null`.
+- `needs`: `capture` (the game picture from aLogs' shared capture) and `input` (it may press keys or buttons for the
+  player, only where the rules below allow). `reader` (the meter's reads of the game) isn't offered to plug-ins yet.
+- `notices`: each notice kind you send (below). `button` and `record` are aLogs' own.
+- `min_alogs`: the oldest aLogs it works with.
+- `default`: whether its switch starts on; `opt_in: true` keeps it off until the player turns it on.
+
+`cargo xtask plugin-pack <folder>` (in a checkout of github.com/AniiLogs/aLogs) checks `plugin.json` and packs the
+folder as the zip aLogs downloads.
+
+## How a plug-in talks to aLogs
+
+**Its program** (if it has an `exe`) runs only while the game's window is there and its switch is on. aLogs starts it as
+
+```
+my-plugin.exe <args> --parent <aLogs' process id> --data <its data folder>
+```
+
+with its folder as the working folder and no window. Quit when the parent process is gone.
+
+- **Its data folder** (`--data`, also `ALOGS_PLUGIN_DATA`; `%LOCALAPPDATA%\aLogs\plugin-data\<id>\`) is where it keeps
+  everything it writes. Don't write into its install folder: aLogs checks those files against the approved download
+  and refuses a changed copy.
+- `settings.json` there holds its settings. Its page changes them (below); re-read the file when it changes.
+- `hosted\status.json`: what it wants its page to show. Write it whole (to a `.tmp`, then rename) at least every few
+  seconds, with `"time"` (milliseconds since 1970): one older than 5 s counts as not running.
+- `hosted\cmd-*.json`: commands from its page, `{"command": "...", "from": "page", ...}`. Pick each up and delete it.
+  `{"command": "quit"}` comes from aLogs itself: save and exit within 3 s, or it is ended.
+- **The game picture:** read aLogs' shared capture (`Local\aLogs.Capture.v2`, [shared-capture.md](shared-capture.md));
+  never capture the screen on your own while aLogs runs.
+- **Notices over the game:** a JSON file in `%LOCALAPPDATA%\aLogs\meter\notices\`, written whole then renamed, named so
+  it sorts by time: `{head, detail, accent: "#rrggbb", screen: null, from: "<a kind from your notices>"}`. Only while
+  `%LOCALAPPDATA%\aLogs\meter\status.json` says `"notices": true` and is under 5 s old.
+
+**Its page and settings tab** are its own HTML, shown in a sandboxed frame: scripts run, but the frame has no access to
+aLogs, the player's files or the network beyond what HTML allows. It talks to aLogs with `postMessage`; each answer
+carries back the `request` you sent:
+
+```js
+let n = 0;
+const ask = (message) => parent.postMessage({ ...message, request: ++n }, "*");
+window.addEventListener("message", (event) => {
+  if (!event.data || !event.data.alogs) return;
+  // {alogs: 1, request, ok: true, state | settings} or {alogs: 1, request, ok: false, error}
+});
+ask({ type: "state" });                                   // -> state: {id, version, language, running, status, settings}
+ask({ type: "command", body: { command: "new-run" } });   // -> a hosted\cmd-*.json file for its program
+ask({ type: "save", changes: { opacity: 0.8 } });          // -> merged into its settings.json; settings: the whole file
+```
+
+`status` is the program's `hosted\status.json` (null while it isn't running), `settings` its `settings.json`. Ask for the
+state every second or two while the page is open.
+
+## Developer mode
+
+Start aLogs with `--dev-plugins` (in a shortcut: Target `"...\aLogs\alogs-app.exe" --dev-plugins`). For that launch only:
+
+- aLogs also loads unsigned plug-ins from `%LOCALAPPDATA%\aLogs\plugins-dev\<id>\` (the folder named as its `id`). Put
+  your plug-in's folder there, and restart aLogs (with `--dev-plugins` again) to load your changes.
+- A banner across aLogs says developer mode is on and names the unsigned plug-ins.
+- **Nothing is sent to the leaderboards** while it is on, because an unsigned plug-in could change what aLogs reads. Runs
+  played then are never sent; anything queued before waits for a normal start.
+- Plug-ins in `plugins-dev` are never downloaded or updated. One there takes the place of an approved copy of the same id.
+
+## What isn't allowed
+
+A plug-in is refused, or taken off the approved list, if it:
+
+- reads or changes the game's memory, files the game is using, or its network traffic (including packet capture or
+  proxies);
+- plays for the player: aiming, moving, fighting, farming or answering for them, or anything that acts without the
+  player in front of it. `input` is for the kind of help aLogs itself gives (opening a screen the player asked for),
+  nothing more;
+- changes what aLogs reads or sends to the leaderboards, or sends anything about other players;
+- sends the player's data anywhere they weren't clearly told about (say what, where and why on its page), or takes their
+  Discord sign-in or any password;
+- hides what it does, downloads and runs code that wasn't approved, or updates itself outside aLogs.
+
+## Sending one in
+
+1. Put the source in a public repository (GitHub is easiest), with a short README: what it does, what it reads, what it
+   writes, and what it sends anywhere.
+2. Make a release build and pack it (`cargo xtask plugin-pack <folder>`), or build the zip in your repository's
+   workflow (no signing key needed there: see github.com/AniiLogs/SanctumHelper's `.github/workflows/build.yml`).
+3. Open an issue at github.com/AniiLogs/aLogs titled "Plug-in: <name>" with the repository, the version and the zip.
+4. AniiLogs looks at the code and the build. Once approved, the owner adds it to the approved list
+   (`cargo xtask plugin-approve`) and players can install it from General Settings › Plug-ins.
+5. For each update: raise `version`, send the new zip the same way. Players see "Update available" once it is approved.

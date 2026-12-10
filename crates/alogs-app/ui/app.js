@@ -109,11 +109,13 @@ window.alogsI18n.ready.then(() => {
   window.alogsToast = toast;   // Sanctum Helper's page uses the same notice, so errors stay until closed there too
 
   // ---------------------------------------------------------------- navigation
-  $$("[data-page]").forEach((button) => button.addEventListener("click", () => {
+  // (a plug-in of its own adds its button later: loadPlugins binds it with this too)
+  const bindPage = (button) => button.addEventListener("click", () => {
     $$("[data-page]").forEach((b) => b.classList.toggle("is-active", b === button));
     $$("[data-page-body]").forEach((page) => page.classList.toggle("is-active", page.dataset.pageBody === button.dataset.page));
     placeSite();
-  }));
+  });
+  $$("[data-page]").forEach(bindPage);
 
   // ---------------------------------------------------------------- the AniiLogs website
   // The live site in a second webview (site.rs) laid exactly over the frame under the tabs, so it is always the same as
@@ -404,17 +406,22 @@ window.alogsI18n.ready.then(() => {
   });
   const showSanctumSwitch = (on) => $('[data-nav-switch="sanctum"]').setAttribute("aria-checked", String(on !== false));
   document.addEventListener("sanctum-enabled", (event) => showSanctumSwitch(event.detail));
-  for (const sw of $$("[data-nav-switch]")) {
+  const bindNavSwitch = (sw) => {
     const flip = (event) => {
       event.preventDefault(); event.stopPropagation();
       const on = sw.getAttribute("aria-checked") !== "true";
       if (sw.dataset.navSwitch === "dps") void setSwitch({ captureOn: on });
       else if (sw.dataset.navSwitch === "leaderboards") { set("leaderboard.submit", on); markUserSet("leaderboard.submit"); fill(); scheduleSave(on ? t("save.leaderboards.on") : t("save.leaderboards.off")); }
+      else if (sw.dataset.navSwitch.startsWith("plugin:")) {   // a plug-in of its own: its /plugins/<id>/enabled
+        const key = `plugins.${sw.dataset.navSwitch.slice(7)}.enabled`;
+        set(key, on); markUserSet(key); fill(); scheduleSave();
+      }
       else void setSanctum(on);
     };
     sw.addEventListener("click", flip);
     sw.addEventListener("keydown", (event) => { if (event.key === " " || event.key === "Enter") flip(event); });
-  }
+  };
+  $$("[data-nav-switch]").forEach(bindNavSwitch);
   $("[data-capture-button]").addEventListener("change", (event) => setSwitch({ show: event.target.checked }));
   $("[data-capture-lock]").addEventListener("change", (event) => setSwitch({ locked: event.target.checked }));
   $("[data-capture-always]").addEventListener("change", (event) => setSwitch({ always: event.target.checked }));
@@ -524,8 +531,10 @@ window.alogsI18n.ready.then(() => {
         bindSetting(input);
       }
     }
+    try { hosting = await invoke("plugin_hosting"); } catch { hosting = null; }
+    for (const p of pluginList.filter((p) => p.outside)) addOwnPlugin(p);
     for (const p of pluginList) {
-      const nav = $(`.nav [data-page="${p.page}"] > span:first-child`);
+      const nav = $(`.nav [data-page="${navPage(p)}"] > span:first-child`);
       if (nav && !nav.querySelector("[data-plugin-status]")) {
         const line = document.createElement("small");
         line.className = "nav-status";
@@ -534,7 +543,227 @@ window.alogsI18n.ready.then(() => {
       }
     }
     fill();
+    if (hosting) showHosting();
   }
+  // the sidebar button of a plug-in: its own page's, or the one aLogs keeps for it (Sanctum Helper's)
+  const navPage = (p) => (String(p.page).endsWith(".html") ? `plugin-${p.id}` : p.page);
+
+  // ---------------------------------------------------------------- plug-ins of their own (plugin_host.rs)
+  // Installed from the owner's signed list of approved plug-ins (or, with --dev-plugins, unsigned ones from
+  // plugins-dev): each its own sidebar entry with a switch, its own page and General Settings tab (its .html files, in a
+  // sandboxed frame), and "Update available" under its name when the list has a newer one. docs/plugin-makers.md.
+  let hosting = null;
+  const pluginFrames = new Map();   // a plug-in frame's window -> its plug-in's id
+  const frameFor = (id, file) => {
+    const frame = document.createElement("iframe");
+    frame.className = "plugin-frame";
+    frame.setAttribute("sandbox", "allow-scripts");   // no same origin: it reaches aLogs only through messages
+    frame.src = window.__TAURI__.core.convertFileSrc(file);
+    return frame;
+  };
+  // A sidebar entry, a page and (if it has settings) a General Settings tab, made once per plug-in.
+  function addOwnPlugin(p) {
+    const page = navPage(p);
+    const hostInfo = (hosting?.plugins || []).find((h) => h.id === p.id) || {};
+    if (page === `plugin-${p.id}` && !$(`.nav [data-page="${page}"]`)) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.page = page;
+      const name = document.createElement("span");
+      name.textContent = p.name;
+      const sw = document.createElement("span");
+      sw.className = "nav-switch";
+      sw.setAttribute("role", "switch");
+      sw.tabIndex = 0;
+      sw.dataset.navSwitch = `plugin:${p.id}`;
+      sw.title = t("plugins.switch", { name: p.name });
+      button.append(name, sw);
+      $('.nav [data-page="site"]').before(button);
+      bindPage(button);
+      bindNavSwitch(sw);
+      const section = document.createElement("section");
+      section.className = "page page-wide page-plugin";
+      section.dataset.pageBody = page;
+      const head = document.createElement("header");
+      head.className = "page-head";
+      const h1 = document.createElement("h1");
+      h1.textContent = p.name;
+      head.append(h1);
+      const lead = document.createElement("p");
+      lead.className = "lead";
+      lead.textContent = p.about || "";
+      section.append(head, lead);
+      if (hostInfo.pageFile) {
+        const frame = frameFor(p.id, hostInfo.pageFile);
+        section.append(frame);
+        pluginFrames.set(frame.contentWindow, p.id);
+      }
+      $("main").append(section);
+    }
+    if (hostInfo.settingsFile && !$(`[data-page-body="general"] [data-tab="plugin-${p.id}"]`)) {
+      const tab = document.createElement("button");
+      tab.type = "button";
+      tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-selected", "false");
+      tab.dataset.tab = `plugin-${p.id}`;
+      tab.textContent = p.name;
+      $('[data-page-body="general"] .tabs').append(tab);
+      tab.addEventListener("click", () => showTab("general", tab.dataset.tab));
+      const panel = document.createElement("div");
+      panel.className = "dps-panel";
+      panel.dataset.panel = `plugin-${p.id}`;
+      const frame = frameFor(p.id, hostInfo.settingsFile);
+      panel.append(frame);
+      $('[data-page-body="general"]').append(panel);
+      pluginFrames.set(frame.contentWindow, p.id);
+    }
+  }
+  // What a plug-in's page asks (docs/plugin-makers.md): {type: "state"} its status and settings, {type: "command",
+  // body} a command to its program, {type: "save", changes} some of its settings. Each answer carries the request's
+  // `request` back. Nothing else of aLogs is reachable from the frame.
+  window.addEventListener("message", async (event) => {
+    const id = pluginFrames.get(event.source);
+    const data = event.data;
+    if (!id || !data || typeof data !== "object") return;
+    const reply = (body) => event.source.postMessage({ alogs: 1, request: data.request ?? null, ...body }, "*");
+    try {
+      if (data.type === "state") reply({ ok: true, state: await invoke("plugin_state", { id }) });
+      else if (data.type === "command") { await invoke("plugin_command", { id, body: data.body }); reply({ ok: true }); }
+      else if (data.type === "save") reply({ ok: true, settings: await invoke("plugin_save", { id, changes: data.changes }) });
+      else reply({ ok: false, error: "unknown type" });
+    } catch (error) {
+      reply({ ok: false, error: String(error) });
+    }
+  });
+  async function loadHosting() {
+    try { hosting = await invoke("plugin_hosting"); } catch { hosting = null; }
+    if (!hosting) return;
+    // a plug-in installed, or one changed copy: its sidebar entry and page are made (or remade) from the list
+    const own = hosting.plugins.filter((p) => !p.builtInPage);
+    if (own.some((p) => !$(`.nav [data-page="plugin-${p.id}"]`) || (p.settingsFile && !$(`[data-tab="plugin-${p.id}"]`)))) {
+      try { pluginList = (await invoke("plugins")).plugins || pluginList; } catch { /* keep */ }
+      for (const p of pluginList.filter((p) => p.outside)) addOwnPlugin(p);
+      fill();
+    }
+    showHosting();
+  }
+  function showHosting() {
+    const banner = $("[data-dev-banner]");
+    banner.hidden = !hosting.dev;
+    if (hosting.dev) {
+      banner.textContent = t("plugins.dev.banner", { names: hosting.devLoaded.length ? hosting.devLoaded.join(", ") : t("plugins.dev.none", { folder: hosting.devFolder }) });
+    }
+    $("[data-lb-dev]").hidden = !hosting.dev;
+    for (const p of hosting.plugins) {
+      const nav = $(`.nav [data-page="${p.builtInPage ? p.page : `plugin-${p.id}`}"] > span:first-child`);
+      if (!nav) continue;
+      let line = nav.querySelector("[data-plugin-update]");
+      if (!line) {
+        line = document.createElement("small");
+        line.className = "nav-status nav-plugin-update";
+        line.dataset.pluginUpdate = p.id;
+        line.setAttribute("role", "button");
+        line.tabIndex = 0;
+        const go = (event) => { event.preventDefault(); event.stopPropagation(); void updatePlugin(line.dataset.pluginUpdate); };
+        line.addEventListener("click", go);
+        line.addEventListener("keydown", (event) => { if (event.key === " " || event.key === "Enter") go(event); });
+        nav.append(line);
+      }
+      line.textContent = pluginLine(p);
+      line.title = p.error || (p.update ? t("plugins.update.title", { name: p.name, version: p.latest }) : "");
+      line.dataset.state = p.busy ? "busy" : p.error ? "attention" : p.update || p.waiting ? "update" : "";
+    }
+    pluginTab();
+  }
+  const pluginLine = (p) => p.busy ? t("plugins.update.updating")
+    : p.error ? t("plugins.update.failed")
+    : p.waiting || p.needsAlogs ? t("plugins.update.needs_alogs_short", { version: p.needsAlogs })
+    : p.update ? t("plugins.update.available") : "";
+  async function updatePlugin(id) {
+    const p = (hosting?.plugins || []).find((x) => x.id === id) || (hosting?.available || []).find((x) => x.id === id);
+    if (!p || p.busy) return;
+    if (p.waiting) {   // downloaded; it waits for a newer aLogs: aLogs' own update, which restarts aLogs
+      let ready = null;
+      try { ready = await invoke("update_state"); } catch { /* none */ }
+      if (ready) { await invoke("install_update").catch((e) => toast(String(e), true)); return; }
+      toast(t("plugins.update.needs_alogs", { name: p.name, version: p.needsAlogs }), true);
+      return;
+    }
+    if (!p.update && p.source) return;   // nothing newer
+    const busy = { ...hosting };
+    try {
+      busy.plugins = hosting.plugins.map((x) => (x.id === id ? { ...x, busy: "downloading", error: null } : x));
+      hosting = busy;
+      showHosting();
+      const done = await invoke("plugin_update", { id });
+      if (done?.needsAlogs) toast(t("plugins.update.needs_alogs", { name: p.name, version: done.needsAlogs }), true);
+      else toast(t("plugins.update.done", { name: p.name, version: done?.installed ?? "" }));
+    } catch (error) {
+      toast(t("plugins.update.failed_named", { name: p.name, error: String(error) }), true);
+    }
+    await loadHosting();
+  }
+  // General Settings › Plug-ins: each plug-in of its own (version, where it came from, its update), the approved ones not
+  // installed (Install), the refused ones and why, and when the approved list was last read.
+  function pluginTab() {
+    const rows = $("[data-plugin-rows]");
+    if (!rows) return;
+    rows.replaceChildren();
+    const row = (name, detail, action, onClick, attention) => {
+      const item = document.createElement("div");
+      item.className = "plugin-row";
+      const text = document.createElement("div");
+      const strong = document.createElement("strong");
+      strong.textContent = name;
+      const small = document.createElement("small");
+      small.textContent = detail;
+      if (attention) small.dataset.state = "attention";
+      text.append(strong, small);
+      item.append(text);
+      if (action) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn";
+        button.textContent = action;
+        button.addEventListener("click", onClick);
+        item.append(button);
+      }
+      rows.append(item);
+    };
+    for (const p of hosting.plugins) {
+      const from = t(`plugins.source.${p.source}`);
+      const line = pluginLine(p);
+      const detail = [t("plugins.version", { version: p.version }), from, p.error || line].filter(Boolean).join(" · ");
+      row(p.name, detail, p.update && !p.busy ? (p.waiting ? t("plugins.update.alogs_first") : t("plugins.update.button")) : null, () => void updatePlugin(p.id), Boolean(p.error));
+    }
+    for (const p of hosting.available) {
+      const detail = [t("plugins.version", { version: p.version }), p.busy ? t("plugins.update.updating") : p.error || (p.needsAlogs ? t("plugins.update.needs_alogs_short", { version: p.needsAlogs }) : t("plugins.available"))].join(" · ");
+      row(p.name, detail, p.busy || p.needsAlogs ? null : t("plugins.install"), () => void installPlugin(p), Boolean(p.error));
+    }
+    for (const r of hosting.refused) row(r.id, t("plugins.refused", { why: r.why }), null, null, true);
+    $("[data-plugin-list-state]").textContent = hosting.listIssued
+      ? t("plugins.list.issued", { date: new Date(hosting.listIssued * 1000).toLocaleString() }) + (hosting.listError ? ` · ${hosting.listError}` : "")
+      : t("plugins.list.none") + (hosting.listError ? ` (${hosting.listError})` : "");
+  }
+  async function installPlugin(p) {
+    try {
+      hosting = { ...hosting, available: hosting.available.map((x) => (x.id === p.id ? { ...x, busy: "downloading", error: null } : x)) };
+      showHosting();
+      const done = await invoke("plugin_update", { id: p.id });
+      if (done?.needsAlogs) toast(t("plugins.update.needs_alogs", { name: p.name, version: done.needsAlogs }), true);
+      else toast(t("plugins.update.done", { name: p.name, version: done?.installed ?? "" }));
+    } catch (error) {
+      toast(t("plugins.update.failed_named", { name: p.name, error: String(error) }), true);
+    }
+    await loadHosting();
+  }
+  $("[data-plugin-check]").addEventListener("click", async (event) => {
+    event.currentTarget.disabled = true;
+    try { hosting = await invoke("plugin_check"); showHosting(); } catch { /* shown on the tab */ }
+    event.currentTarget.disabled = false;
+    await loadHosting();
+  });
+  void window.__TAURI__.event.listen("plugins-changed", () => void loadHosting()).catch(() => {});
   // Each plug-in's state, from the meter (status.json: the DPS meter, the leaderboards) and Sanctum Helper (its own):
   // nothing shown while it's simply on or off, a short line when it needs a look ("Not signed in", "Stopped: errors").
   let sanctumLook = { at: 0, state: null };
@@ -582,6 +811,11 @@ window.alogsI18n.ready.then(() => {
     const sending = Boolean(get("leaderboard.submit"));
     const auto = sending && Boolean(get("leaderboard.automation"));
     $('[data-nav-switch="leaderboards"]').setAttribute("aria-checked", String(sending));
+    for (const sw of $$('[data-nav-switch^="plugin:"]')) {   // plug-ins of their own: /plugins/<id>/enabled
+      const id = sw.dataset.navSwitch.slice(7);
+      const p = pluginList.find((x) => x.id === id) || {};
+      sw.setAttribute("aria-checked", String(get(`plugins.${id}.enabled`) ?? Boolean(p.default && !p.opt_in)));
+    }
     $('[data-k="leaderboard.automation"]').disabled = !sending;
     $('[data-guide-k="leaderboard.automation"]').disabled = !sending;   // the setup guide's copy (fill() runs on its changes)
     for (const key of ["results.auto_open_battle_data", "results.sim_gizmos", "results.sim_gate", "results.egg_auto_next",

@@ -56,6 +56,8 @@
     </aside>
 
     <main>
+      <!-- plug-in developer mode (--dev-plugins, plugin_host.rs): across every page while it is on -->
+      <div class="dev-banner" data-dev-banner role="status" hidden></div>
       <!-- Dashboard -->
       <section class="page is-active" data-page-body="dashboard">
         <header class="page-head">
@@ -226,6 +228,7 @@
           <button type="button" role="tab" data-tab="automation" aria-selected="false" data-i18n="lb.tabs.automation">Automation</button>
         </div>
       <div class="dps-panel is-active" data-panel="sending">
+        <div class="notice" data-lb-dev hidden><p data-i18n="lb.dev_mode">aLogs runs in plug-in developer mode (--dev-plugins): nothing is sent to the leaderboards while it is on, because an unsigned plug-in could change what aLogs reads. Start aLogs normally to send your records again; what was waiting goes then.</p></div>
         <p class="lead" data-i18n="lb.sending.lead">Optional. Send your records to the AniiLogs leaderboards (Holo-Battle Interlink, Holo-Battle Sim and Operation: Egg Heist). They show under your in-game name, linked to your AniiLogs account (you sign in with Discord). Nothing is sent unless you turn this on. It works on its own: the DPS meter can be on or off.</p>
         <div class="group">
           <label class="toggle"><input type="checkbox" data-k="leaderboard.submit"><span></span>
@@ -333,6 +336,7 @@
           <button type="button" role="tab" data-tab="notifications" aria-selected="false" data-i18n="general.tabs.notifications">Notifications</button>
           <button type="button" role="tab" data-tab="network" aria-selected="false" data-i18n="general.tabs.network">Network</button>
           <button type="button" role="tab" data-tab="themes" aria-selected="false" data-i18n="general.tabs.themes">Themes</button>
+          <button type="button" role="tab" data-tab="plugins" aria-selected="false" data-i18n="general.tabs.plugins">Plug-ins</button>
           <button type="button" role="tab" data-tab="account" aria-selected="false" data-i18n="general.tabs.account">Account</button>
         </div>
       <div class="dps-panel is-active" data-panel="general">
@@ -458,6 +462,14 @@
       </div>
       <!-- General Settings › Account: who can see your profile and your online status, kept with your AniiLogs account
            (the site's Edit profile has the same settings; app.js "shared with the website") -->
+      <!-- plug-ins of their own: approved, signed and installed by aLogs (plugin_host.rs, app.js pluginTab) -->
+      <div class="dps-panel" data-panel="plugins">
+        <p class="lead" data-i18n="plugins.tab.lead">Plug-ins made by others for aLogs. aLogs installs only the ones AniiLogs has looked at and signed, and checks each download before it runs. An update shows under the plug-in's name in the sidebar: one click installs it.</p>
+        <div class="group">
+          <div class="plugin-rows" data-plugin-rows></div>
+          <div class="row"><button type="button" data-plugin-check data-i18n="plugins.check">Check now</button><small class="hint" data-plugin-list-state></small></div>
+        </div>
+      </div>
       <div class="dps-panel" data-panel="account">
         <p class="lead" data-i18n="general.account.lead">Kept with your AniiLogs account, the same settings as Edit profile on the website: change them here or there and both follow.</p>
         <div class="group">

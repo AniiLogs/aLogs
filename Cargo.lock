@@ -65,8 +65,10 @@ dependencies = [
  "alogs-gamelog",
  "alogs-i18n",
  "alogs-pil",
+ "alogs-plugins",
  "backtrace",
  "base64 0.22.1",
+ "minisign",
  "minisign-verify",
  "regex",
  "rustfft",
@@ -77,6 +79,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
+ "ureq",
  "url",
  "wasapi",
  "windows",
@@ -174,6 +177,21 @@ dependencies = [
  "png 0.17.16",
  "serde_json",
  "sha2",
+]
+
+[[package]]
+name = "alogs-plugins"
+version = "0.1.40"
+dependencies = [
+ "base64 0.22.1",
+ "crc32fast",
+ "minisign",
+ "minisign-verify",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2",
+ "zip 2.6.1",
 ]
 
 [[package]]
@@ -5991,6 +6009,7 @@ name = "xtask"
 version = "0.1.40"
 dependencies = [
  "alogs-gamedata",
+ "alogs-plugins",
  "base64 0.22.1",
  "csv",
  "minisign",

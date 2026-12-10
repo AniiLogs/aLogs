@@ -12,6 +12,7 @@ mod loader_art;
 mod log_reports;
 mod notes;
 mod paths;
+mod plugin;
 mod preview;
 mod rc;
 mod release;
@@ -57,6 +58,9 @@ Other:
   log-reports       players' log reports: list | get <id> | note <id> \"<text>\" | clear <id> (docs/log-reports.md)
   sanctum-mirror    Sanctum Helper's code (crates/alogs-sanctum and the crates it uses) into a checkout of
                     github.com/AniiLogs/SanctumHelper: [<checkout>] [--check]
+  plugin-pack       a plug-in's folder as the zip aLogs downloads: <folder> | sanctum [<out.zip>]
+  plugin-approve    put a plug-in on the approved list and sign it with the owner's key (nothing is uploaded):
+                    <id> <version> <file-or-url> [--url <download url>] [--list <approved.json>]
 
   --root <folder> first: work on another checkout of the repository than the one this was built in";
 
@@ -89,6 +93,8 @@ fn main() -> ExitCode {
         Some("game-words") => game_words::run(&paths, &args[1..]).map(|()| 0),
         Some("log-reports") => log_reports::run(&paths, &args[1..]),
         Some("sanctum-mirror") => sanctum_mirror::run(&paths, &args[1..]).map(|()| 0),
+        Some("plugin-pack") => plugin::run_pack(&paths, &args[1..]).map(|()| 0),
+        Some("plugin-approve") => plugin::run_approve(&paths, &args[1..]).map(|()| 0),
         _ => {
             eprintln!("{USAGE}");
             return ExitCode::from(2);

@@ -385,6 +385,9 @@ fn refresh_once(data: &Path, res: &Path, player_log: Option<&Path>, keep: &[(Str
 
 /// Developer accounts: send the schedule to the site once per game data version (the site refuses others).
 fn upload_cycles(data: &Path, res: &Path, cycles: &J, changed: bool) {
+    if crate::submit::dev_plugins_from_env() {
+        return;   // plug-in developer mode: nothing goes to the leaderboards
+    }
     let Some(cfg) = crate::submit::load_config(data) else { return };
     let marker = data.join("game_cycles.uploaded");
     let stamp = std::fs::read_to_string(data.join("game_cycles.json")).ok().and_then(|s| serde_json::from_str::<J>(&s).ok()).and_then(|v| v.get("stamp").and_then(J::as_str).map(String::from)).unwrap_or_default();

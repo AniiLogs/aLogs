@@ -2,7 +2,8 @@
 
 - Layout, building and testing: see README.md.
 - Plug-ins (DPS meter, Sanctum Helper, leaderboards) and what each owns, and what aLogs and Sanctum Helper agree on:
-  see docs/plugins.md.
+  see docs/plugins.md. Plug-ins made outside aLogs (installed from the signed approved list, `--dev-plugins`): the
+  same file, and docs/plugin-makers.md for the people who make one.
 - **Two developers share these repositories:** follow docs/working-together.md: claim a GitHub issue first, work on
   a `<github-name>/<topic>` branch, land it by PR with auto-merge (`main` is protected). Start every session with
   `gh pr list --author @me` and fix your own red or conflicted PRs first. Follow its "keep it cheap" rules
