@@ -81,25 +81,20 @@ pub(crate) fn dev_switches() -> (Vec<(String, u64, String)>, Vec<String>) {
     (on, ids(&status["devPersistent"]))
 }
 
-/// The Sanctum Helper aLogs runs (plugin_host.rs: the newest checked copy downloaded from the approved list, else the
-/// installer's in resources/sanctumhelper, laid out by `cargo xtask resources` from its approved release; in developer
-/// mode an unsigned one from plugins-dev), its Assets beside it. Its code lives in github.com/AniiLogs/SanctumHelper.
-/// The second value is an Assets folder to pass when it isn't beside the exe (none now: every copy carries its own).
-fn exe(app: &AppHandle) -> Option<(PathBuf, Option<PathBuf>)> {
-    if let Some(r) = crate::plugin_host::current("sanctum") {
-        if let Some(exe) = r.exe() {
-            return Some((exe, None));
-        }
-    }
-    let res = app.path().resource_dir().ok()?;
-    let bundled = res.join("resources").join("sanctumhelper").join("SanctumHelper.exe");
-    bundled.exists().then_some((bundled, None))
+/// The Sanctum Helper aLogs runs: the copy in its plug-ins folder that plugin_host.rs checked (installed there from the
+/// installer's approved release at aLogs' start, or a newer approved release downloaded since; in developer mode an
+/// unsigned one from plugins-dev), its Assets beside it. One place, one way, as for every plug-in (owner, 10 Dec 2026).
+/// Its code lives in github.com/AniiLogs/SanctumHelper. The second value is an Assets folder to pass when it isn't
+/// beside the exe (none now).
+fn exe(_app: &AppHandle) -> Option<(PathBuf, Option<PathBuf>)> {
+    crate::plugin_host::current("sanctum").and_then(|r| r.exe()).map(|exe| (exe, None))
 }
 
 /// Sanctum Helper's own switch alone: it doesn't depend on the DPS meter or the leaderboards (the button over the game
 /// turns it off and back on through this same setting).
 pub fn enabled(settings: &Value) -> bool {
-    settings.pointer("/sanctum/enabled").and_then(Value::as_bool).unwrap_or(true)
+    // and loaded at all (General Settings › Plug-ins, developer mode): one not loaded never runs
+    settings.pointer("/sanctum/enabled").and_then(Value::as_bool).unwrap_or(true) && crate::plugin_host::loaded("sanctum", settings)
 }
 
 /// General › Priority for a running Sanctum Helper.

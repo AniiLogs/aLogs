@@ -339,5 +339,8 @@
   "lb.dev_mode": "aLogs läuft im Plug-in-Entwicklermodus (--dev-plugins): Solange er an ist, wird nichts an die Bestenlisten gesendet, denn ein unsigniertes Plug-in könnte ändern, was aLogs liest. Starte aLogs normal, um deine Rekorde wieder zu senden; was gewartet hat, geht dann raus.",
   "general.tabs.plugins": "Plug-ins",
   "plugins.tab.lead": "Plug-ins, die andere für aLogs gemacht haben. aLogs installiert nur die, die AniiLogs geprüft und signiert hat, und prüft jeden Download, bevor er läuft. Ein Update erscheint unter dem Namen des Plug-ins in der Seitenleiste: Ein Klick installiert es.",
-  "plugins.check": "Jetzt prüfen"
+  "plugins.check": "Jetzt prüfen",
+
+  "plugins.open_folder": "Plug-in-Ordner öffnen",
+  "plugins.loaded.hint": "Der Schalter neben jedem Plug-in lädt es in aLogs. Aus lädt aLogs es gar nicht: Es läuft nicht und hat keinen Platz in der Seitenleiste, keine Seite und nichts über dem Spiel. Das bleibt auch nach einem Neustart so."
 }

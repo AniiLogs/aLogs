@@ -10,6 +10,7 @@
 //! `plugin-approve` (crates/xtask) make and sign them. docs/plugins.md and docs/plugin-makers.md explain it all.
 
 pub mod approved;
+pub mod installed;
 pub mod manifest;
 pub mod package;
 

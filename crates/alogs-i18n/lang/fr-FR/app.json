@@ -263,5 +263,9 @@
   "plugins.install": "Installer",
   "plugins.refused": "Non lancé : {why}",
   "plugins.list.issued": "Liste approuvée du {date}",
-  "plugins.list.none": "La liste approuvée n'a pas encore été obtenue : les plug-ins fournis avec aLogs tournent."
+  "plugins.list.none": "La liste approuvée n'a pas encore été obtenue : les plug-ins fournis avec aLogs tournent.",
+
+  "plugins.loaded": "Charger dans aLogs",
+  "plugins.unloaded": "Non chargé",
+  "plugins.unloaded.update": "la version {version} est sortie : chargez-le pour le mettre à jour"
 }

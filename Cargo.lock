@@ -140,6 +140,7 @@ dependencies = [
  "alogs-i18n",
  "alogs-pcstats",
  "alogs-pil",
+ "alogs-plugins",
  "alogs-protocol",
  "alogs-pyval",
  "alogs-reader",

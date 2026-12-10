@@ -477,3 +477,5 @@ button.capturing { border-color: var(--gold); color: var(--gold-text); }
 .plugin-row small { display: block; color: var(--muted); }
 .plugin-row small[data-state="attention"] { color: var(--gold-text); }
 .plugin-rows:empty { display: none; }
+.plugin-row .plugin-load { flex: 0 0 auto; margin: 0; }
+.plugin-row > div { flex: 1 1 auto; }

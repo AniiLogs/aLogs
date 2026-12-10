@@ -255,5 +255,9 @@
   "plugins.install": "Pasang",
   "plugins.refused": "Tidak dijalankan: {why}",
   "plugins.list.issued": "Daftar yang disetujui per {date}",
-  "plugins.list.none": "Daftar yang disetujui belum bisa diambil: plug-in bawaan aLogs yang berjalan."
+  "plugins.list.none": "Daftar yang disetujui belum bisa diambil: plug-in bawaan aLogs yang berjalan.",
+
+  "plugins.loaded": "Muat di aLogs",
+  "plugins.unloaded": "Tidak dimuat",
+  "plugins.unloaded.update": "versi {version} sudah keluar: muat untuk memperbaruinya"
 }

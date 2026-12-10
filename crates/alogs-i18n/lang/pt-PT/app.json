@@ -263,5 +263,9 @@
   "plugins.install": "Instalar",
   "plugins.refused": "Não executado: {why}",
   "plugins.list.issued": "Lista aprovada de {date}",
-  "plugins.list.none": "Ainda não foi possível obter a lista aprovada: correm os plug-ins que vieram com o aLogs."
+  "plugins.list.none": "Ainda não foi possível obter a lista aprovada: correm os plug-ins que vieram com o aLogs.",
+
+  "plugins.loaded": "Carregar no aLogs",
+  "plugins.unloaded": "Não carregado",
+  "plugins.unloaded.update": "já saiu a versão {version}: carrega-o para o atualizar"
 }

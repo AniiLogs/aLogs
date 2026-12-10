@@ -339,5 +339,8 @@
   "lb.dev_mode": "aLogs đang chạy ở chế độ nhà phát triển plug-in (--dev-plugins): khi bật, không gửi gì lên bảng xếp hạng, vì plug-in chưa ký có thể thay đổi những gì aLogs đọc. Hãy khởi động aLogs bình thường để gửi lại kỷ lục; những gì đang chờ sẽ được gửi lúc đó.",
   "general.tabs.plugins": "Plug-in",
   "plugins.tab.lead": "Plug-in do người khác làm cho aLogs. aLogs chỉ cài những plug-in AniiLogs đã xem xét và ký, và kiểm tra mỗi bản tải về trước khi chạy. Bản cập nhật hiện dưới tên plug-in ở thanh bên: một cú nhấp để cài.",
-  "plugins.check": "Kiểm tra ngay"
+  "plugins.check": "Kiểm tra ngay",
+
+  "plugins.open_folder": "Mở thư mục plug-in",
+  "plugins.loaded.hint": "Công tắc bên cạnh mỗi plug-in sẽ tải nó vào aLogs. Khi tắt, aLogs hoàn toàn không tải nó: nó không chạy, không có chỗ ở thanh bên, không có trang và không hiện gì trên game. Vẫn giữ nguyên sau khi khởi động lại."
 }

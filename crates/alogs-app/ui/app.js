@@ -674,6 +674,7 @@ window.alogsI18n.ready.then(() => {
       line.dataset.state = p.busy ? "busy" : p.error ? "attention" : p.update || p.waiting ? "update" : "";
     }
     pluginTab();
+    pluginPresence();
   }
   const pluginLine = (p) => p.busy ? t("plugins.update.updating")
     : p.error ? t("plugins.update.failed")
@@ -706,12 +707,28 @@ window.alogsI18n.ready.then(() => {
   // General Settings › Plug-ins: each plug-in of its own (version, where it came from, its update), the approved ones not
   // installed (Install), the refused ones and why, and when the approved list was last read.
   function pluginTab() {
+    // developer mode only (owner, 10 Dec 2026): the tab, its folder button and the load switches
+    $('[data-page-body="general"] [data-tab="plugins"]').hidden = !hosting.dev;
     const rows = $("[data-plugin-rows]");
     if (!rows) return;
     rows.replaceChildren();
-    const row = (name, detail, action, onClick, attention) => {
+    // id: its load switch (plugins.<id>.loaded, on unless turned off: off, aLogs doesn't load it at all)
+    const row = (name, detail, action, onClick, attention, id) => {
       const item = document.createElement("div");
       item.className = "plugin-row";
+      if (id) {
+        const key = `plugins.${id}.loaded`;
+        const label = document.createElement("label");
+        label.className = "toggle plugin-load";
+        label.title = t("plugins.loaded");
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.checked = get(key) !== false;
+        input.setAttribute("aria-label", t("plugins.loaded"));
+        input.addEventListener("change", () => { set(key, input.checked); markUserSet(key); scheduleSave(); });
+        label.append(input, document.createElement("span"));
+        item.append(label);
+      }
       const text = document.createElement("div");
       const strong = document.createElement("strong");
       strong.textContent = name;
@@ -734,7 +751,12 @@ window.alogsI18n.ready.then(() => {
       const from = t(`plugins.source.${p.source}`);
       const line = pluginLine(p);
       const detail = [t("plugins.version", { version: p.version }), from, p.error || line].filter(Boolean).join(" · ");
-      row(p.name, detail, p.update && !p.busy ? (p.waiting ? t("plugins.update.alogs_first") : t("plugins.update.button")) : null, () => void updatePlugin(p.id), Boolean(p.error));
+      row(p.name, detail, p.update && !p.busy ? (p.waiting ? t("plugins.update.alogs_first") : t("plugins.update.button")) : null, () => void updatePlugin(p.id), Boolean(p.error), p.id);
+    }
+    // not loaded: no badge anywhere else; here, whether a newer approved one is out
+    for (const p of hosting.unloaded || []) {
+      const detail = [t("plugins.version", { version: p.version }), t("plugins.unloaded"), p.latest ? t("plugins.unloaded.update", { version: p.latest }) : ""].filter(Boolean).join(" · ");
+      row(p.name, detail, null, null, false, p.id);
     }
     for (const p of hosting.available) {
       const detail = [t("plugins.version", { version: p.version }), p.busy ? t("plugins.update.updating") : p.error || (p.needsAlogs ? t("plugins.update.needs_alogs_short", { version: p.needsAlogs }) : t("plugins.available"))].join(" · ");
@@ -744,6 +766,19 @@ window.alogsI18n.ready.then(() => {
     $("[data-plugin-list-state]").textContent = hosting.listIssued
       ? t("plugins.list.issued", { date: new Date(hosting.listIssued * 1000).toLocaleString() }) + (hosting.listError ? ` · ${hosting.listError}` : "")
       : t("plugins.list.none") + (hosting.listError ? ` (${hosting.listError})` : "");
+  }
+  $("[data-plugin-folder]").addEventListener("click", () => void invoke("plugin_open_folder").catch((e) => toast(String(e), true)));
+  // A plug-in that isn't loaded (or isn't there) shows nowhere: its sidebar entry, page and settings tab are hidden, and
+  // come back when it is loaded again (plugins-changed).
+  function pluginPresence() {
+    const here = new Set(hosting.plugins.map((p) => p.id));
+    const sanctum = $('.nav [data-page="sanctum"]');
+    if (sanctum) sanctum.hidden = !here.has("sanctum");
+    for (const button of $$('.nav [data-page^="plugin-"]')) button.hidden = !here.has(button.dataset.page.slice(7));
+    for (const tab of $$('[data-page-body="general"] [data-tab^="plugin-"]')) tab.hidden = !here.has(tab.dataset.tab.slice(7));
+    // the page open now went away: back to the Dashboard
+    const open = $(".nav [data-page].is-active");
+    if (open?.hidden) $('.nav [data-page="dashboard"]').click();
   }
   async function installPlugin(p) {
     try {

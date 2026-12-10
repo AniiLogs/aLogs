@@ -263,5 +263,9 @@
   "plugins.install": "Install",
   "plugins.refused": "Not run: {why}",
   "plugins.list.issued": "Approved list of {date}",
-  "plugins.list.none": "The approved list hasn't been reached yet: the plug-ins that came with aLogs run."
+  "plugins.list.none": "The approved list hasn't been reached yet: the plug-ins that came with aLogs run.",
+
+  "plugins.loaded": "Load in aLogs",
+  "plugins.unloaded": "Not loaded",
+  "plugins.unloaded.update": "version {version} is out: load it to update it"
 }

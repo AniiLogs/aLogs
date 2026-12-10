@@ -255,5 +255,9 @@
   "plugins.install": "安裝",
   "plugins.refused": "未執行：{why}",
   "plugins.list.issued": "{date} 的核准清單",
-  "plugins.list.none": "尚未取得核准清單：正在執行隨 aLogs 附帶的外掛。"
+  "plugins.list.none": "尚未取得核准清單：正在執行隨 aLogs 附帶的外掛。",
+
+  "plugins.loaded": "在 aLogs 中載入",
+  "plugins.unloaded": "未載入",
+  "plugins.unloaded.update": "版本 {version} 已推出：載入後即可更新"
 }

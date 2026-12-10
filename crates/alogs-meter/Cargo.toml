@@ -15,6 +15,7 @@ alogs-pyval = { path = "../alogs-pyval" }
 alogs-capture = { path = "../alogs-capture" }
 alogs-pcstats = { path = "../alogs-pcstats" }
 alogs-i18n = { path = "../alogs-i18n" }
+alogs-plugins = { path = "../alogs-plugins" }                   # Sanctum Helper checked before the elevated broker starts it
 serde_json.workspace = true
 indexmap = { version = "2", features = ["serde"] }
 csv = "1"

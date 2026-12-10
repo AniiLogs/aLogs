@@ -17,8 +17,9 @@
 //!
 //! The broker ends when the app asks (`end`: the game closed, or runs normally again), or when the app's process is
 //! gone, stopping what it started: nothing stays elevated after the game session. A request can't name a program or
-//! arguments of its own: the broker runs only its own exe (the meter) and Sanctum Helper next to it, with arguments it
-//! builds itself and environment variables from a fixed list.
+//! arguments of its own: the broker runs only its own exe (the meter) and Sanctum Helper from aLogs' plug-ins folder,
+//! checked against the owner's signed list first, with arguments it builds itself and environment variables from a
+//! fixed list.
 
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
@@ -83,11 +84,17 @@ pub fn end_reason(app_alive: bool, request: Option<&Request>) -> Option<&'static
     }
 }
 
-/// Sanctum Helper next to the meter: installed, resources\meter\alogs-meter.exe and resources\sanctumhelper; a
-/// workspace build, both in target\<profile>.
-pub fn sanctum_exe(meter_exe: &Path) -> Option<PathBuf> {
-    let dir = meter_exe.parent()?;
-    [dir.join("..").join("sanctumhelper").join("SanctumHelper.exe"), dir.join("SanctumHelper.exe")].into_iter().find(|p| p.is_file())
+/// Sanctum Helper as aLogs runs it: the copy in aLogs' plug-ins folder (`<localappdata>\aLogs\plugins\sanctum`, where
+/// every plug-in lives since 10 Dec 2026), checked against the owner's signed approved list right before it is started
+/// as administrator (alogs_plugins::installed: the list's signature with the key compiled in, the release zip's sha256,
+/// every unpacked file). Never an unsigned or changed one. Err: why not.
+pub fn sanctum_exe(localappdata: &Path) -> Result<PathBuf, String> {
+    use alogs_plugins::installed;
+    match installed::check(&installed::home(localappdata, "sanctum"), "sanctum", installed::OWNER_KEY) {
+        Ok(Some((manifest, dir, _))) => manifest.exe.map(|e| dir.join(e)).filter(|p| p.is_file()).ok_or_else(|| "its exe is missing".to_string()),
+        Ok(None) => Err("it isn't installed in the plug-ins folder".into()),
+        Err(why) => Err(why.to_string()),
+    }
 }
 
 fn now_ms() -> u64 {
@@ -207,8 +214,9 @@ pub fn run_broker(app_pid: u32, data: &Path, localappdata: Option<&str>) -> i32 
         }
         match &want.sanctum {
             Some((assets, dev)) if !sanctum.running() && sanctum.next_start.is_none_or(|t| Instant::now() >= t) => {
-                match sanctum_exe(&me) {
-                    Some(exe) => {
+                let lad = localappdata.map(PathBuf::from).or_else(|| std::env::var_os("LOCALAPPDATA").map(PathBuf::from)).unwrap_or_default();
+                match sanctum_exe(&lad) {
+                    Ok(exe) => {
                         let mut cmd = Command::new(&exe);
                         cmd.args(["--hosted", "--parent", &app_pid.to_string()]);
                         if let Some(a) = assets {
@@ -232,7 +240,10 @@ pub fn run_broker(app_pid: u32, data: &Path, localappdata: Option<&str>) -> i32 
                             Err(e) => log(&format!("elevated: Sanctum Helper could not start ({e})")),
                         }
                     }
-                    None => log("elevated: Sanctum Helper isn't next to the meter: not started"),
+                    Err(why) => {
+                        log(&format!("elevated: Sanctum Helper not started ({why})"));
+                        sanctum.next_start = Some(Instant::now() + Duration::from_secs(15));
+                    }
                 }
                 sanctum.next_start = Some(Instant::now() + Duration::from_secs(5));
             }

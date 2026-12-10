@@ -339,5 +339,8 @@
   "lb.dev_mode": "aLogs 正以外掛開發者模式（--dev-plugins）執行：開啟期間不會向排行榜傳送任何內容，因為未簽署的外掛可能改變 aLogs 讀取的內容。正常啟動 aLogs 即可重新傳送你的紀錄；等待中的紀錄屆時會送出。",
   "general.tabs.plugins": "外掛",
   "plugins.tab.lead": "其他人為 aLogs 製作的外掛。aLogs 只安裝經 AniiLogs 審查並簽署的外掛，並在執行前檢查每次下載。有更新時會顯示在側邊欄外掛名稱下方：點一下即可安裝。",
-  "plugins.check": "立即檢查"
+  "plugins.check": "立即檢查",
+
+  "plugins.open_folder": "開啟外掛資料夾",
+  "plugins.loaded.hint": "每個外掛旁的開關決定是否將其載入 aLogs。關閉後 aLogs 完全不載入它：它不會執行，側邊欄沒有它的位置，沒有頁面，遊戲上也不顯示任何內容。重新啟動後依然保持。"
 }

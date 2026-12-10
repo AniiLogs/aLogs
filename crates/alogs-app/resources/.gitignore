@@ -1,4 +1,4 @@
-# what the build copies in (the meter, Sanctum Helper): never committed
+# what the build copies in (the meter, the default plug-ins' release zips): never committed
 *
 !.gitignore
 !*/

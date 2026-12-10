@@ -204,10 +204,11 @@ pub fn list_pubkey(paths: &Paths) -> Result<String> {
     std::env::var("ALOGS_UPDATER_PUBKEY").ok().filter(|k| !k.is_empty()).map_or_else(|| crate::sign::pubkey(paths), Ok)
 }
 
-/// The newest approved copy of plug-in `id`, laid out in `dest` for the installer (a default plug-in, on out of the
-/// box: Sanctum Helper): the signed list read from `source` and checked with `pubkey`, its download (kept in
-/// target/plugin-cache, fetched again only when missing or changed) checked against the list's size and sha256, and
-/// its plugin.json against the entry. `dest` is emptied first (its .gitkeep stays). Gives (version, list issued).
+/// The newest approved release of plug-in `id`, put in `dest` (resources/plugins) for the installer, a default plug-in
+/// (installed and on out of the box: Sanctum Helper): the signed list read from `source` and checked with `pubkey`,
+/// its release zip (kept in target/plugin-cache, fetched again only when missing or changed) checked against the
+/// list's size and sha256 and its plugin.json against the entry; the zip and the list (with its .sig) go into `dest`.
+/// Gives (version, list issued).
 pub fn bundle_approved(paths: &Paths, id: &str, dest: &Path, source: &str, pubkey: &str) -> Result<(String, u64)> {
     let list_bytes = fetch(source, 1 << 20)?;
     let sig = String::from_utf8(fetch(&format!("{source}.sig"), 1 << 14)?).map_err(|_| format!("{source}.sig isn't text"))?;
@@ -229,11 +230,12 @@ pub fn bundle_approved(paths: &Paths, id: &str, dest: &Path, source: &str, pubke
     if manifest.id != id || manifest.version.as_deref() != Some(entry.version.as_str()) {
         return Err(format!("{}: its plugin.json says {} {}, the list {id} {}", entry.url, manifest.id, manifest.version.unwrap_or_default(), entry.version));
     }
-    let unpacked = cache.join(format!("{id}-{}", entry.version));
-    package::unpack(&zip, &unpacked)?;
-    crate::resources::empty(dest)?;
-    crate::resources::copy(&unpacked, dest)?;
-    package::check_unpacked(&zip, dest)?;
+    // the installer carries the release zip and the signed list that approved it (aLogs installs it into its plug-ins
+    // folder at its start, plugin_host.rs seed_from_installer), never an unpacked copy
+    std::fs::create_dir_all(dest).map_err(|e| format!("{}: {e}", dest.display()))?;
+    crate::resources::copy(&zip, &dest.join(format!("{id}-{}.zip", entry.version)))?;
+    std::fs::write(dest.join("approved.json"), &list_bytes).map_err(|e| format!("{}: {e}", dest.display()))?;
+    std::fs::write(dest.join("approved.json.sig"), sig.as_bytes()).map_err(|e| format!("{}: {e}", dest.display()))?;
     Ok((entry.version.clone(), list.issued))
 }
 

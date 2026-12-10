@@ -1262,7 +1262,7 @@ fn main() {
             languages::i18n_catalogue,
             network::network_state,
             plugins::plugins,
-            plugin_host::plugin_hosting, plugin_host::plugin_update, plugin_host::plugin_check, plugin_host::plugin_state, plugin_host::plugin_command, plugin_host::plugin_save,
+            plugin_host::plugin_hosting, plugin_host::plugin_open_folder, plugin_host::plugin_update, plugin_host::plugin_check, plugin_host::plugin_state, plugin_host::plugin_command, plugin_host::plugin_save,
             elevated_session::elevation_state, elevated_session::elevate_helpers,
             dev::dev_state, dev::dev_set, dev::dev_persistent, dev::dev_feedback_set, dev::dev_feedback_sent,
             sanctum::sanctum_state, sanctum::sanctum_save, sanctum::sanctum_command,

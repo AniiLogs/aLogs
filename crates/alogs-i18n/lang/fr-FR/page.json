@@ -339,5 +339,8 @@
   "lb.dev_mode": "aLogs tourne en mode développeur des plug-ins (--dev-plugins) : rien n'est envoyé aux classements tant qu'il est activé, car un plug-in non signé pourrait modifier ce que lit aLogs. Démarrez aLogs normalement pour renvoyer vos records ; ce qui attendait partira alors.",
   "general.tabs.plugins": "Plug-ins",
   "plugins.tab.lead": "Des plug-ins créés par d'autres pour aLogs. aLogs n'installe que ceux qu'AniiLogs a examinés et signés, et vérifie chaque téléchargement avant de le lancer. Une mise à jour s'affiche sous le nom du plug-in dans la barre latérale : un clic l'installe.",
-  "plugins.check": "Vérifier maintenant"
+  "plugins.check": "Vérifier maintenant",
+
+  "plugins.open_folder": "Ouvrir le dossier des plug-ins",
+  "plugins.loaded.hint": "L'interrupteur à côté de chaque plug-in le charge dans aLogs. Désactivé, aLogs ne le charge pas du tout : il ne tourne pas, et il n'a ni place dans la barre latérale, ni page, ni rien par-dessus le jeu. Cela reste après un redémarrage."
 }

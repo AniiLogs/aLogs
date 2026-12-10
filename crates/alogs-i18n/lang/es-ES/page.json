@@ -339,5 +339,8 @@
   "lb.dev_mode": "aLogs se ejecuta en modo de desarrollador de plug-ins (--dev-plugins): mientras esté activado no se envía nada a las clasificaciones, porque un plug-in sin firmar podría cambiar lo que lee aLogs. Inicia aLogs con normalidad para volver a enviar tus récords; lo que estaba en espera se enviará entonces.",
   "general.tabs.plugins": "Plug-ins",
   "plugins.tab.lead": "Plug-ins creados por otras personas para aLogs. aLogs solo instala los que AniiLogs ha revisado y firmado, y comprueba cada descarga antes de ejecutarla. Las actualizaciones aparecen bajo el nombre del plug-in en la barra lateral: un clic la instala.",
-  "plugins.check": "Comprobar ahora"
+  "plugins.check": "Comprobar ahora",
+
+  "plugins.open_folder": "Abrir la carpeta de plug-ins",
+  "plugins.loaded.hint": "El interruptor junto a cada plug-in lo carga en aLogs. Desactivado, aLogs no lo carga en absoluto: no se ejecuta, no tiene sitio en la barra lateral, ni página, ni nada sobre el juego. Se mantiene tras reiniciar."
 }

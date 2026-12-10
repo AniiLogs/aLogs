@@ -255,5 +255,9 @@
   "plugins.install": "Cài đặt",
   "plugins.refused": "Không chạy: {why}",
   "plugins.list.issued": "Danh sách đã duyệt ngày {date}",
-  "plugins.list.none": "Chưa lấy được danh sách đã duyệt: các plug-in đi kèm aLogs đang chạy."
+  "plugins.list.none": "Chưa lấy được danh sách đã duyệt: các plug-in đi kèm aLogs đang chạy.",
+
+  "plugins.loaded": "Tải vào aLogs",
+  "plugins.unloaded": "Không tải",
+  "plugins.unloaded.update": "đã có phiên bản {version}: hãy tải để cập nhật"
 }
