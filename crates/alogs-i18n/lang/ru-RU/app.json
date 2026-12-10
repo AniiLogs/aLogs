@@ -277,5 +277,9 @@
   "plugins.install": "Установить",
   "plugins.refused": "Не запущен: {why}",
   "plugins.list.issued": "Список одобренных от {date}",
-  "plugins.list.none": "Список одобренных пока не получен: работают плагины, входящие в aLogs."
+  "plugins.list.none": "Список одобренных пока не получен: работают плагины, входящие в aLogs.",
+
+  "plugins.loaded": "Загружать в aLogs",
+  "plugins.unloaded": "Не загружен",
+  "plugins.unloaded.update": "вышла версия {version}: загрузите его, чтобы обновить"
 }

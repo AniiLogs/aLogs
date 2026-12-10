@@ -23,6 +23,12 @@ pub struct Plugin {
     pub opt_in: bool,
 }
 
+/// Whether a plugins.json entry counts: a built-in one always; one of its own (`"updates": "approved"`) while aLogs has it
+/// and loads it (plugin_host.rs).
+fn present(p: &Value) -> bool {
+    p["updates"] != "approved" || crate::plugin_host::present(p["id"].as_str().unwrap_or_default())
+}
+
 /// plugins.json's plug-ins, then the ones of their own aLogs runs besides Sanctum Helper (plugin_host.rs).
 pub fn list() -> Vec<Plugin> {
     let entry = |p: &Value| Plugin {
@@ -32,7 +38,8 @@ pub fn list() -> Vec<Plugin> {
         default: p["default"].as_bool().unwrap_or(false),
         opt_in: p["opt_in"].as_bool().unwrap_or(false),
     };
-    let mut out: Vec<Plugin> = manifest()["plugins"].as_array().map(|a| a.iter().map(entry).collect()).unwrap_or_default();
+    // a plug-in of its own whose aLogs side is kept here (Sanctum Helper) counts only while it is there and loaded
+    let mut out: Vec<Plugin> = manifest()["plugins"].as_array().map(|a| a.iter().filter(|p| present(p)).map(entry).collect()).unwrap_or_default();
     out.extend(crate::plugin_host::list_entries().iter().map(entry));
     out
 }
@@ -90,6 +97,7 @@ pub fn plugins() -> Value {
         if let (Some(sanctum), Some(r)) = (items.iter_mut().find(|p| p["id"] == "sanctum"), crate::plugin_host::current("sanctum")) {
             sanctum["version"] = Value::String(r.version().into());
         }
+        items.retain(present);
         items.extend(crate::plugin_host::list_entries());
     }
     if let Some(items) = out["plugins"].as_array_mut() {

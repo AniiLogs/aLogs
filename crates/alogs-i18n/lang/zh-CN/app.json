@@ -255,5 +255,9 @@
   "plugins.install": "安装",
   "plugins.refused": "未运行：{why}",
   "plugins.list.issued": "{date} 的批准列表",
-  "plugins.list.none": "尚未获取到批准列表：正在运行随 aLogs 附带的插件。"
+  "plugins.list.none": "尚未获取到批准列表：正在运行随 aLogs 附带的插件。",
+
+  "plugins.loaded": "在 aLogs 中加载",
+  "plugins.unloaded": "未加载",
+  "plugins.unloaded.update": "版本 {version} 已推出：加载后即可更新"
 }

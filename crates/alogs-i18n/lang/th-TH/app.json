@@ -255,5 +255,9 @@
   "plugins.install": "ติดตั้ง",
   "plugins.refused": "ไม่ได้เรียกใช้: {why}",
   "plugins.list.issued": "รายการที่อนุมัติเมื่อ {date}",
-  "plugins.list.none": "ยังดึงรายการที่อนุมัติไม่ได้: ปลั๊กอินที่มาพร้อม aLogs ทำงานอยู่"
+  "plugins.list.none": "ยังดึงรายการที่อนุมัติไม่ได้: ปลั๊กอินที่มาพร้อม aLogs ทำงานอยู่",
+
+  "plugins.loaded": "โหลดใน aLogs",
+  "plugins.unloaded": "ไม่ได้โหลด",
+  "plugins.unloaded.update": "เวอร์ชัน {version} ออกแล้ว: โหลดเพื่ออัปเดต"
 }

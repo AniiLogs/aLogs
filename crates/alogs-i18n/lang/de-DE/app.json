@@ -263,5 +263,9 @@
   "plugins.install": "Installieren",
   "plugins.refused": "Nicht ausgeführt: {why}",
   "plugins.list.issued": "Freigabeliste vom {date}",
-  "plugins.list.none": "Die Freigabeliste wurde noch nicht erreicht: Die Plug-ins, die mit aLogs kamen, laufen."
+  "plugins.list.none": "Die Freigabeliste wurde noch nicht erreicht: Die Plug-ins, die mit aLogs kamen, laufen.",
+
+  "plugins.loaded": "In aLogs laden",
+  "plugins.unloaded": "Nicht geladen",
+  "plugins.unloaded.update": "Version {version} ist da: lade es, um es zu aktualisieren"
 }

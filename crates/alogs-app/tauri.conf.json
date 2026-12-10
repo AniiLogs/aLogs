@@ -48,7 +48,7 @@
     ],
     "resources": {
       "resources/meter/": "resources/meter/",
-      "resources/sanctumhelper/": "resources/sanctumhelper/"
+      "resources/plugins/": "resources/plugins/"
     },
     "windows": {
       "nsis": {

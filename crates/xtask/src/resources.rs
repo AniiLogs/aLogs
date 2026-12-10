@@ -5,10 +5,11 @@
 //!                                             data files (crates/alogs-meter/res) and the list of plug-ins
 //!                                             (crates/alogs-protocol/plugins.json, the one copy the meter and the app
 //!                                             also build in)
-//!   crates/alogs-app/resources/sanctumhelper  Sanctum Helper, a default plug-in (installed and on out of the box): the
-//!                                             newest approved release on the signed approved list, downloaded and
-//!                                             checked (plugin.rs bundle_approved). Its code lives in
-//!                                             github.com/AniiLogs/SanctumHelper; nothing of it is built here.
+//!   crates/alogs-app/resources/plugins        the default plug-ins (Sanctum Helper, installed and on out of the box): each
+//!                                             one's newest approved release zip and the signed list that approved
+//!                                             them, downloaded and checked (plugin.rs bundle_approved); aLogs installs
+//!                                             them into its plug-ins folder at its start. Sanctum Helper's code lives
+//!                                             in github.com/AniiLogs/SanctumHelper; nothing of it is built here.
 //! (resources/vendor, HidHide's driver for the controller blocking earlier versions had, is gone: its folder is
 //! removed so an older build's copy never ships)
 //! The UI's pictures are tracked where the UI uses them (crates/alogs-app/ui/img): nothing to copy.
@@ -95,16 +96,22 @@ fn lay_out_from(paths: &Paths, list: &str, pubkey: &str) -> Result<String> {
     }
     copy(&need(plugin_list, "it comes with crates/alogs-protocol")?, &meter.join("plugins.json"))?;
 
-    // Sanctum Helper, a default plug-in: the newest approved release (it runs until a newer approved one is
-    // downloaded, plugin_host.rs)
-    let sanctum = resources.join("sanctumhelper");
-    let (version, issued) = crate::plugin::bundle_approved(paths, "sanctum", &sanctum, list, pubkey)?;
+    // the default plug-ins (Sanctum Helper): their newest approved release zips and the list that approved them, which
+    // aLogs installs into its plug-ins folder at its start (plugin_host.rs seed_from_installer)
+    let plugins = resources.join("plugins");
+    empty(&plugins)?;
+    let (version, issued) = crate::plugin::bundle_approved(paths, "sanctum", &plugins, list, pubkey)?;
+    // (until 10 Dec 2026 the installer carried Sanctum Helper unpacked: an older build's copy never ships)
+    let old = resources.join("sanctumhelper");
+    if old.exists() {
+        std::fs::remove_dir_all(&old).map_err(|e| format!("{}: {e}", old.display()))?;
+    }
 
     let vendor = resources.join("vendor");
     if vendor.exists() {
         std::fs::remove_dir_all(&vendor).map_err(|e| format!("{}: {e}", vendor.display()))?;
     }
-    Ok(format!("resources: meter {}, sanctumhelper {version} {} (approved list of {issued})", megabytes(size(&meter)), megabytes(size(&sanctum))))
+    Ok(format!("resources: meter {}, plugins: sanctum {version} {} (approved list of {issued})", megabytes(size(&meter)), megabytes(size(&plugins))))
 }
 
 pub fn run(paths: &Paths) -> Result<()> {
@@ -167,8 +174,9 @@ mod tests {
         put("crates/alogs-app/resources/meter/.gitkeep", "");
         put("crates/alogs-app/resources/meter/old.exe", "old");
         put("crates/alogs-app/resources/meter/old/deep.txt", "old");
-        put("crates/alogs-app/resources/sanctumhelper/.gitkeep", "");
-        put("crates/alogs-app/resources/sanctumhelper/Assets/gone.png", "old");
+        put("crates/alogs-app/resources/plugins/.gitkeep", "");
+        put("crates/alogs-app/resources/plugins/old-0.9.0.zip", "old");
+        put("crates/alogs-app/resources/sanctumhelper/SanctumHelper.exe", "an older build's unpacked copy");
         put("crates/alogs-app/resources/vendor/hidhide/driver.sys", "old");
 
         // a list signed by another key isn't taken
@@ -178,7 +186,7 @@ mod tests {
         assert!(lay_out_from(&paths, &list, &other_pubkey).unwrap_err().contains("isn't the owner's"));
 
         let line = lay_out(&paths).unwrap();
-        assert_eq!(line, "resources: meter 0.0 MB, sanctumhelper 1.0.0 0.0 MB (approved list of 1)");
+        assert_eq!(line, "resources: meter 0.0 MB, plugins: sanctum 1.0.0 0.0 MB (approved list of 1)");
         let mut found = Vec::new();
         fn walk(dir: &Path, under: &Path, found: &mut Vec<String>) {
             for entry in std::fs::read_dir(dir).unwrap().flatten() {
@@ -192,10 +200,11 @@ mod tests {
         assert_eq!(found, [
             "meter/.gitkeep", "meter/LICENSE-model.txt", "meter/alogs-meter.exe", "meter/boss_break.json", "meter/boss_catalog.csv", "meter/boss_rush_cycles.json",
             "meter/boss_rush_grades.csv", "meter/game_words.json", "meter/ocr-helper.exe", "meter/plugins.json", "meter/xn_templates.json",
-            "sanctumhelper/.gitkeep", "sanctumhelper/Assets/layouts.json", "sanctumhelper/Assets/maps/deep/a.png", "sanctumhelper/SanctumHelper.exe", "sanctumhelper/plugin.json",
+            "plugins/.gitkeep", "plugins/approved.json", "plugins/approved.json.sig", "plugins/sanctum-1.0.0.zip",
         ]);
         assert_eq!(std::fs::read_to_string(resources.join("meter/ocr-helper.exe")).unwrap(), "ocr");
-        assert_eq!(std::fs::read_to_string(resources.join("sanctumhelper/Assets/maps/deep/a.png")).unwrap(), "art");
+        assert_eq!(std::fs::read(resources.join("plugins/sanctum-1.0.0.zip")).unwrap(), std::fs::read(&zip).unwrap(), "the release zip itself");
+        assert_eq!(std::fs::read(resources.join("plugins/approved.json")).unwrap(), std::fs::read(&list_file).unwrap());
         // a download that isn't the one the list names: refused (the cache and the address both hold the changed one)
         std::fs::write(&zip, b"changed").unwrap();
         let _ = std::fs::remove_dir_all(dir.join("target/plugin-cache"));

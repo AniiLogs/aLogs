@@ -336,7 +336,7 @@
           <button type="button" role="tab" data-tab="notifications" aria-selected="false" data-i18n="general.tabs.notifications">Notifications</button>
           <button type="button" role="tab" data-tab="network" aria-selected="false" data-i18n="general.tabs.network">Network</button>
           <button type="button" role="tab" data-tab="themes" aria-selected="false" data-i18n="general.tabs.themes">Themes</button>
-          <button type="button" role="tab" data-tab="plugins" aria-selected="false" data-i18n="general.tabs.plugins">Plug-ins</button>
+          <button type="button" role="tab" data-tab="plugins" aria-selected="false" data-i18n="general.tabs.plugins" hidden>Plug-ins</button>
           <button type="button" role="tab" data-tab="account" aria-selected="false" data-i18n="general.tabs.account">Account</button>
         </div>
       <div class="dps-panel is-active" data-panel="general">
@@ -462,9 +462,12 @@
       </div>
       <!-- General Settings › Account: who can see your profile and your online status, kept with your AniiLogs account
            (the site's Edit profile has the same settings; app.js "shared with the website") -->
-      <!-- plug-ins of their own: approved, signed and installed by aLogs (plugin_host.rs, app.js pluginTab) -->
+      <!-- plug-ins: approved, signed and installed by aLogs (plugin_host.rs, app.js pluginTab); shown in developer mode
+           (--dev-plugins) only: the tab button is unhidden there -->
       <div class="dps-panel" data-panel="plugins">
         <p class="lead" data-i18n="plugins.tab.lead">Plug-ins made by others for aLogs. aLogs installs only the ones AniiLogs has looked at and signed, and checks each download before it runs. An update shows under the plug-in's name in the sidebar: one click installs it.</p>
+        <p class="hint" data-i18n="plugins.loaded.hint">The switch beside each plug-in loads it into aLogs. Off, aLogs doesn't load it at all: it doesn't run, and it has no place in the sidebar, no page and nothing over the game. That stays after a restart.</p>
+        <div class="row"><button type="button" data-plugin-folder data-i18n="plugins.open_folder">Open plug-ins folder</button></div>
         <div class="group">
           <div class="plugin-rows" data-plugin-rows></div>
           <div class="row"><button type="button" data-plugin-check data-i18n="plugins.check">Check now</button><small class="hint" data-plugin-list-state></small></div>

@@ -339,5 +339,8 @@
   "lb.dev_mode": "aLogs 正以插件开发者模式（--dev-plugins）运行：开启期间不会向排行榜发送任何内容，因为未签名的插件可能改变 aLogs 读取的内容。正常启动 aLogs 即可重新发送你的记录；等待中的记录届时会发送。",
   "general.tabs.plugins": "插件",
   "plugins.tab.lead": "其他人为 aLogs 制作的插件。aLogs 只安装经 AniiLogs 审核并签名的插件，并在运行前检查每次下载。有更新时会显示在侧边栏插件名称下方：点击一下即可安装。",
-  "plugins.check": "立即检查"
+  "plugins.check": "立即检查",
+
+  "plugins.open_folder": "打开插件文件夹",
+  "plugins.loaded.hint": "每个插件旁的开关决定是否将其加载到 aLogs。关闭后 aLogs 完全不加载它：它不会运行，侧边栏没有它的位置，没有页面，游戏上也不显示任何内容。重启后依然保持。"
 }

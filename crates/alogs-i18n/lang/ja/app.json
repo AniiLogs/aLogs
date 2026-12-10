@@ -255,5 +255,9 @@
   "plugins.install": "インストール",
   "plugins.refused": "実行しません：{why}",
   "plugins.list.issued": "{date} の承認リスト",
-  "plugins.list.none": "承認リストをまだ取得できていません：aLogs に同梱のプラグインが動作します。"
+  "plugins.list.none": "承認リストをまだ取得できていません：aLogs に同梱のプラグインが動作します。",
+
+  "plugins.loaded": "aLogs に読み込む",
+  "plugins.unloaded": "読み込まない",
+  "plugins.unloaded.update": "バージョン {version} が出ています：アップデートするには読み込んでください"
 }

@@ -6,10 +6,14 @@
 //!   sha256 it names. Each installed copy keeps the signed list that approved it; before aLogs runs it, that list's
 //!   signature, the download's checksum and every unpacked file (size and CRC-32 against the download) are checked
 //!   again. A plug-in the newest list no longer names isn't run.
-//! - **Where they live:** `%LOCALAPPDATA%\aLogs\plugins\<id>\`: `current.json` (the version aLogs runs), and per version
-//!   `<version>\` (unpacked), `<version>.zip` (the download) and `<version>.approved.json(.sig)`. No admin rights.
-//! - **The installer's copy** (Sanctum Helper's in resources\sanctumhelper) runs until a newer approved one is
-//!   downloaded.
+//! - **Where they live, every one of them** (owner, 10 Dec 2026: one place, one way): `%LOCALAPPDATA%\aLogs\plugins\<id>\`
+//!   (alogs_plugins::installed): `current.json` (the version aLogs runs), and per version `<version>\` (unpacked),
+//!   `<version>.zip` (its release asset) and `<version>.approved.json(.sig)`. No admin rights.
+//! - **Default plug-ins** (Sanctum Helper): the installer carries their approved release zips, not the plug-ins
+//!   (resources\plugins, with the signed list that approved them); at aLogs' start each is installed here when newer
+//!   than what is (`seed_from_installer`), and from then on it is updated like any other.
+//! - **Loaded or not** (General Settings › Plug-ins, developer mode only: `/plugins/<id>/loaded`): one not loaded
+//!   doesn't run and shows nowhere but that tab.
 //! - **Updating** (`plugin_update`): download, check, unpack, stop the plug-in, swap `current.json`, start it again. An
 //!   update that needs a newer aLogs waits in `pending.json` and is swapped in at the next start of an aLogs new enough.
 //! - **Developer mode** (`--dev-plugins`, that launch only): also unsigned plug-ins from
@@ -21,6 +25,7 @@
 //!   settings tab are its own .html files, shown in a sandboxed frame; they talk to aLogs only through messages
 //!   (docs/plugin-makers.md).
 
+use alogs_plugins::installed::{self, Refusal};
 use alogs_plugins::{approved, package, Approved, ApprovedList, Manifest};
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeSet, HashMap};
@@ -40,6 +45,8 @@ const CHECK_EVERY: Duration = Duration::from_secs(6 * 3600);
 const RESTART_GAP_MS: u64 = 10_000;
 
 static DEV_MODE: AtomicBool = AtomicBool::new(false);
+/// start() has worked out what runs (until then, as in tests, every plug-in counts as there).
+static STARTED: AtomicBool = AtomicBool::new(false);
 static PUBKEY: OnceLock<String> = OnceLock::new();
 static RESOURCES: OnceLock<PathBuf> = OnceLock::new();
 static ALOGS_VERSION: OnceLock<String> = OnceLock::new();
@@ -98,6 +105,9 @@ struct Host {
     /// Plug-ins of their own that aren't Sanctum Helper: their running programs, and when each was last started.
     procs: HashMap<String, Child>,
     started: HashMap<String, u64>,
+    /// Plug-ins found but not loaded (General Settings › Plug-ins), and their ids as of the last resolve.
+    unloaded: Vec<Resolved>,
+    off: Vec<String>,
 }
 
 static HOST: LazyLock<Mutex<Host>> = LazyLock::new(|| Mutex::new(Host::default()));
@@ -144,7 +154,7 @@ fn pubkey() -> String {
     if let Some(key) = std::env::var("ALOGS_PLUGINS_PUBKEY").ok().filter(|k| !k.is_empty()) {
         return key;
     }
-    PUBKEY.get().cloned().unwrap_or_default()
+    PUBKEY.get().cloned().unwrap_or_else(|| installed::OWNER_KEY.to_string())
 }
 
 /// Where the approved list is fetched from: alogs_plugins::LIST_URL, or ALOGS_PLUGINS_LIST (a URL or a file; its
@@ -218,43 +228,55 @@ fn alogs_version() -> &'static str {
     ALOGS_VERSION.get().map_or("0.0.0", String::as_str)
 }
 
-/// The copy aLogs' installer carried, if any (only Sanctum Helper has one): resources\sanctumhelper with its plugin.json
-/// (the description built in when an older layout has none).
-fn bundled(id: &str) -> Option<Resolved> {
-    if id != "sanctum" {
-        return None;
+/// A refusal of alogs_plugins::installed, in aLogs' language.
+fn refusal(r: Refusal) -> String {
+    match r {
+        Refusal::NotListed => alogs_i18n::t("plugins.error.not_listed"),
+        Refusal::Checksum => alogs_i18n::t("plugins.error.checksum"),
+        Refusal::Other(s) => s,
     }
-    let dir = RESOURCES.get()?.join("resources").join("sanctumhelper");
-    if !dir.join("SanctumHelper.exe").exists() {
-        return None;
-    }
-    let manifest = fs::read_to_string(dir.join("plugin.json")).ok().and_then(|t| Manifest::parse(&t).ok())?;
-    Some(Resolved { manifest, dir, source: Source::Bundled })
 }
 
-/// The downloaded copy `current.json` names, checked against the signed list that approved it.
+/// The approved release zips the installer carries (resources\plugins: each `<id>-<version>.zip` with the signed list
+/// that approved them), installed into the plug-ins folder at aLogs' start when newer than what is there (or nothing
+/// is): from then on each is a plug-in like any other, updated the same way. A zip the list doesn't name, or that
+/// isn't what it names, is left out (app.log says so).
+fn seed_from_installer() {
+    let Some(dir) = RESOURCES.get().map(|r| r.join("resources").join("plugins")) else { return };
+    let list_file = dir.join("approved.json");
+    let (Ok(bytes), Ok(sig)) = (fs::read(&list_file), fs::read_to_string(sig_path(&list_file))) else { return };
+    let list = match approved::verify(&bytes, &sig, &pubkey()) {
+        Ok(list) => list,
+        Err(why) => return crate::app_log(&format!("plug-ins: the installer's approved list isn't taken ({why})")),
+    };
+    for entry in &list.plugins {
+        let zip = dir.join(format!("{}-{}.zip", entry.id, entry.version));
+        let Ok(release) = fs::read(&zip) else { continue };
+        let home = plugins_dir().join(&entry.id);
+        let have = installed::current_version(&home);
+        if have.as_deref().is_some_and(|v| !alogs_plugins::newer(&entry.version, v)) {
+            continue;   // what is installed is as new (an update, or this same release from an earlier start)
+        }
+        match installed::install(&home, &entry.id, entry, &release, &bytes, &sig, &pubkey())
+            .and_then(|()| installed::set_current(&home, &entry.version, true))
+        {
+            Ok(()) => {
+                tidy(&entry.id, &entry.version);
+                crate::app_log(&format!("plug-ins: {} {} installed from the installer's release{}", entry.id, entry.version,
+                    have.map(|v| format!(" (was {v})")).unwrap_or_default()));
+            }
+            Err(why) => crate::app_log(&format!("plug-ins: the installer's {} {} isn't installed ({why})", entry.id, entry.version)),
+        }
+    }
+}
+
+/// The copy `current.json` names in the plug-ins folder, checked against the signed list that approved it.
 fn installed(id: &str) -> Result<Option<Resolved>, String> {
-    let home = plugins_dir().join(id);
-    let Ok(text) = fs::read_to_string(home.join("current.json")) else { return Ok(None) };
-    let version = serde_json::from_str::<Value>(&text).ok().and_then(|v| v["version"].as_str().map(str::to_string))
-        .filter(|v| semver::Version::parse(v).is_ok()).ok_or_else(|| "current.json doesn't read".to_string())?;
-    let list = read_list(&home.join(format!("{version}.approved.json")))?;
-    let entry = list.get(id).filter(|e| e.version == version).ok_or_else(|| alogs_i18n::t("plugins.error.not_listed"))?;
-    let zip = home.join(format!("{version}.zip"));
-    if package::sha256_file(&zip)? != entry.sha256 {
-        return Err(alogs_i18n::t("plugins.error.checksum"));
-    }
-    let dir = home.join(&version);
-    package::check_unpacked(&zip, &dir)?;
-    let manifest = package::manifest_in(&zip)?;
-    manifest.check_outside()?;
-    if manifest.id != id || manifest.version.as_deref() != Some(version.as_str()) {
-        return Err(alogs_i18n::t("plugins.error.not_listed"));
-    }
+    let Some((manifest, dir, from_installer)) = installed::check(&plugins_dir().join(id), id, &pubkey()).map_err(refusal)? else { return Ok(None) };
     if !alogs_plugins::alogs_at_least(alogs_version(), manifest.min_alogs.as_deref().unwrap_or("")) {
         return Err(alogs_i18n::tf("plugins.error.needs_alogs", &[("version", &manifest.min_alogs.clone().unwrap_or_default())]));
     }
-    Ok(Some(Resolved { manifest, dir, source: Source::Approved }))
+    Ok(Some(Resolved { manifest, dir, source: if from_installer { Source::Bundled } else { Source::Approved } }))
 }
 
 /// An unsigned plug-in in plugins-dev (developer mode).
@@ -274,55 +296,67 @@ fn subdirs(dir: &Path) -> Vec<String> {
     fs::read_dir(dir).into_iter().flatten().flatten().filter(|e| e.path().is_dir()).map(|e| e.file_name().to_string_lossy().into_owned()).collect()
 }
 
-/// Works out which copy of each plug-in runs (and which are refused), from what is on disk.
+/// Whether aLogs loads a plug-in at all (General Settings › Plug-ins, developer mode: `/plugins/<id>/loaded`, on unless
+/// turned off). One that isn't loaded doesn't run and has no sidebar entry, page, settings tab, button-over-the-game
+/// place or notices. Its own switch (`/sanctum/enabled`, `/plugins/<id>/enabled`) is the other, everyday one.
+pub fn loaded(id: &str, settings: &Value) -> bool {
+    settings.pointer(&format!("/plugins/{id}/loaded")).and_then(Value::as_bool) != Some(false)
+}
+
+/// Works out which copy of each plug-in runs (and which are refused or not loaded), from what is on disk.
 pub fn resolve() {
     let newest = HOST.lock().unwrap().list.clone();
+    let settings = crate::read_settings();
     let mut ids: BTreeSet<String> = subdirs(&plugins_dir()).into_iter().collect();
-    ids.insert("sanctum".into());
     if dev_mode() {
         ids.extend(subdirs(&dev_dir()));
     }
-    let (mut resolved, mut refused) = (Vec::new(), Vec::new());
+    let (mut resolved, mut refused, mut unloaded) = (Vec::new(), Vec::new(), Vec::new());
     for id in ids {
+        let mut pick = None;
         if dev_mode() {
             match dev_copy(&id) {
-                Some(Ok(r)) => {
-                    resolved.push(r);
-                    continue;
-                }
+                Some(Ok(r)) => pick = Some(r),
                 Some(Err(why)) => refused.push((id.clone(), why)),
                 None => {}
             }
         }
-        let built_in = bundled(&id);
-        let downloaded = match installed(&id) {
-            // the newest list no longer names it: never run again (the installer's copy is aLogs' own)
-            Ok(Some(r)) if newest.as_ref().is_some_and(|l| l.get(&id).is_none()) => {
-                refused.push((id.clone(), alogs_i18n::t("plugins.error.withdrawn")));
-                drop(r);
-                None
-            }
-            Ok(r) => r,
-            Err(why) => {
-                crate::app_log(&format!("plug-ins: {id}'s download isn't run ({why})"));
-                refused.push((id.clone(), why));
-                None
-            }
-        };
-        let pick = match (downloaded, built_in) {
-            (Some(d), Some(b)) => Some(if alogs_plugins::newer(d.version(), b.version()) { d } else { b }),
-            (d, b) => d.or(b),
-        };
-        if let Some(r) = pick {
-            resolved.push(r);
+        if pick.is_none() {
+            pick = match installed(&id) {
+                // the newest list no longer names it: never run again
+                Ok(Some(_)) if newest.as_ref().is_some_and(|l| l.get(&id).is_none()) => {
+                    refused.push((id.clone(), alogs_i18n::t("plugins.error.withdrawn")));
+                    None
+                }
+                Ok(r) => r,
+                Err(why) => {
+                    crate::app_log(&format!("plug-ins: {id} isn't run ({why})"));
+                    refused.push((id.clone(), why));
+                    None
+                }
+            };
+        }
+        match pick {
+            Some(r) if !loaded(&id, &settings) => unloaded.push(r),
+            Some(r) => resolved.push(r),
+            None => {}
         }
     }
     let said: Vec<String> = resolved.iter().map(|r| format!("{} {} ({})", r.manifest.id, r.version(), r.source.name())).collect();
-    crate::app_log(&format!("plug-ins: {}{}", if said.is_empty() { "none of their own".into() } else { said.join(", ") },
+    let off: Vec<String> = unloaded.iter().map(|r| r.manifest.id.clone()).collect();
+    crate::app_log(&format!("plug-ins: {}{}{}", if said.is_empty() { "none".into() } else { said.join(", ") },
+        if off.is_empty() { String::new() } else { format!("; not loaded: {}", off.join(", ")) },
         if dev_mode() { " [developer mode]" } else { "" }));
     let mut host = HOST.lock().unwrap();
+    host.off = off;
     host.resolved = resolved;
     host.refused = refused;
+    host.unloaded = unloaded;
+}
+
+/// Whether aLogs has plug-in `id` and loads it (plugins.rs: the plug-in list, the button over the game, the sidebar).
+pub fn present(id: &str) -> bool {
+    !STARTED.load(Ordering::SeqCst) || current(id).is_some()
 }
 
 /// The copy of a plug-in aLogs runs now, if any.
@@ -344,7 +378,7 @@ fn promote_pending() {
         let Some(version) = serde_json::from_str::<Value>(&text).ok().and_then(|v| v["version"].as_str().map(str::to_string)) else { continue };
         let min = package::manifest_in(&home.join(format!("{version}.zip"))).ok().and_then(|m| m.min_alogs).unwrap_or_default();
         if alogs_plugins::alogs_at_least(alogs_version(), &min) {
-            let _ = write_atomic(&home.join("current.json"), json!({ "version": version }).to_string().as_bytes());
+            let _ = installed::set_current(&home, &version, false);
             let _ = fs::remove_file(home.join("pending.json"));
             crate::app_log(&format!("plug-ins: {id} {version} swapped in (it waited for aLogs {min})"));
         } else {
@@ -374,8 +408,10 @@ pub fn start(app: &AppHandle) {
         crate::app_log(&format!("plug-ins: developer mode is on (--dev-plugins): unsigned plug-ins from {} load, and nothing is sent to the leaderboards", dev_dir().display()));
     }
     HOST.lock().unwrap().list = read_list(&plugins_dir().join("approved.json")).ok();
+    seed_from_installer();
     promote_pending();
     resolve();
+    STARTED.store(true, Ordering::SeqCst);
     let app = app.clone();
     std::thread::spawn(move || loop {
         refresh_list(&app);
@@ -410,41 +446,21 @@ fn refresh_list(app: &AppHandle) {
 /// A plug-in's download, from the approved list: checked against it, unpacked and kept with the list that approved it.
 fn download(id: &str, entry: &Approved, list: &ApprovedList) -> Result<(), String> {
     let set = |step: &'static str| { HOST.lock().unwrap().busy.insert(id.to_string(), step); };
-    let home = plugins_dir().join(id);
-    fs::create_dir_all(&home).map_err(|e| e.to_string())?;
     set("downloading");
     let bytes = fetch(&entry.url, package::MAX_SIZE).map_err(|e| alogs_i18n::tf("plugins.error.download", &[("error", &e)]))?;
     set("checking");
-    if bytes.len() as u64 != entry.size || package::sha256(&bytes) != entry.sha256 {
-        crate::app_log(&format!("plug-ins: {id} {}: the download doesn't match the approved list (not installed)", entry.version));
-        return Err(alogs_i18n::t("plugins.error.checksum"));
-    }
-    let zip = home.join(format!("{}.zip", entry.version));
-    write_atomic(&zip, &bytes)?;
-    let manifest = package::manifest_in(&zip)?;
-    manifest.check_outside()?;
-    if manifest.id != id || manifest.version.as_deref() != Some(entry.version.as_str()) {
-        let _ = fs::remove_file(&zip);
-        return Err(alogs_i18n::t("plugins.error.not_listed"));
-    }
-    let dir = home.join(&entry.version);
-    let fresh = home.join(format!("{}.new", entry.version));
-    package::unpack(&zip, &fresh)?;
-    package::check_unpacked(&zip, &fresh)?;
-    if dir.exists() {
-        fs::remove_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    }
-    fs::rename(&fresh, &dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     // the signed list that approved it, kept with it: checked again each time it is about to run
     let cached = plugins_dir().join("approved.json");
-    let (list_bytes, sig) = (fs::read(&cached).map_err(|e| e.to_string())?, fs::read(sig_path(&cached)).map_err(|e| e.to_string())?);
-    if approved::verify(&list_bytes, &String::from_utf8_lossy(&sig), &pubkey()).ok().as_ref() != Some(list) {
+    let (list_bytes, sig) = (fs::read(&cached).map_err(|e| e.to_string())?, fs::read_to_string(sig_path(&cached)).map_err(|e| e.to_string())?);
+    if approved::verify(&list_bytes, &sig, &pubkey()).ok().as_ref() != Some(list) {
         return Err(alogs_i18n::t("plugins.error.not_listed"));
     }
-    let kept = home.join(format!("{}.approved.json", entry.version));
-    write_atomic(&kept, &list_bytes)?;
-    write_atomic(&sig_path(&kept), &sig)?;
-    Ok(())
+    installed::install(&plugins_dir().join(id), id, entry, &bytes, &list_bytes, &sig, &pubkey()).map_err(|r| {
+        if r == Refusal::Checksum {
+            crate::app_log(&format!("plug-ins: {id} {}: the download doesn't match the approved list (not installed)", entry.version));
+        }
+        refusal(r)
+    })
 }
 
 /// Stops a plug-in's program (to swap it); the next look (ensure) starts the new one.
@@ -514,7 +530,7 @@ fn fetch_checked(id: &str) -> Result<Got, String> {
 /// Makes a downloaded version the one that runs (its program stopped first), and drops the others.
 fn swap(id: &str, version: &str, was: Option<Resolved>) -> Result<(), String> {
     let home = plugins_dir().join(id);
-    write_atomic(&home.join("current.json"), json!({ "version": version }).to_string().as_bytes())?;
+    installed::set_current(&home, version, false).map_err(refusal)?;
     let _ = fs::remove_file(home.join("pending.json"));
     HOST.lock().unwrap().pending.remove(id);
     resolve();
@@ -571,6 +587,20 @@ fn stop_child(id: &str, child: &mut Child) {
 /// Starts and stops the plug-ins of their own besides Sanctum Helper, as sanctum::ensure does it: with the game while
 /// their switch is on (called from there, at each look for the game and each change of settings).
 pub fn ensure(settings: &Value) {
+    // a plug-in loaded or unloaded (General Settings › Plug-ins): worked out again (one turned off stops below), and the
+    // window told, so its sidebar entry, page and tab come or go without a restart
+    let off_now: Vec<String> = {
+        let host = HOST.lock().unwrap();
+        let mut ids: Vec<String> = host.resolved.iter().chain(&host.unloaded).map(|r| r.manifest.id.clone()).collect();
+        ids.sort();
+        ids.into_iter().filter(|id| !loaded(id, settings)).collect()
+    };
+    if off_now != HOST.lock().unwrap().off {
+        resolve();
+        if let Some(app) = APP.get() {
+            let _ = app.emit("plugins-changed", ());
+        }
+    }
     let phase = crate::game_gate::phase();
     let wanted: Vec<Resolved> = others();
     let mut to_stop = Vec::new();
@@ -675,9 +705,13 @@ pub fn plugin_hosting() -> Value {
             "builtInPage": !r.manifest.own_page(),
         })
     };
-    let installed: Vec<Value> = host.resolved.iter().map(shown).collect();
+    let running: Vec<Value> = host.resolved.iter().map(shown).collect();
+    // found but not loaded: no badge anywhere but the Plug-ins tab, which says when a newer approved one exists
+    let unloaded: Vec<Value> = host.unloaded.iter().map(|r| json!({ "id": r.manifest.id, "name": r.manifest.name, "version": r.version(),
+        "source": r.source.name(), "latest": list.and_then(|l| l.get(&r.manifest.id)).map(|l| l.version.clone())
+            .filter(|v| r.source != Source::Dev && alogs_plugins::newer(v, r.version())) })).collect();
     let available: Vec<Value> = list.map(|l| l.plugins.iter()
-        .filter(|p| !host.resolved.iter().any(|r| r.manifest.id == p.id))
+        .filter(|p| !host.resolved.iter().chain(&host.unloaded).any(|r| r.manifest.id == p.id))
         .map(|p| json!({ "id": p.id, "name": p.name, "version": p.version, "busy": host.busy.get(&p.id), "error": host.errors.get(&p.id),
                          "needsAlogs": (!alogs_plugins::alogs_at_least(alogs_version(), &p.min_alogs)).then(|| p.min_alogs.clone()) }))
         .collect()).unwrap_or_default();
@@ -687,10 +721,19 @@ pub fn plugin_hosting() -> Value {
         "devLoaded": host.resolved.iter().filter(|r| r.source == Source::Dev).map(|r| r.manifest.name.clone()).collect::<Vec<_>>(),
         "listIssued": list.map(|l| l.issued),
         "listError": host.list_error,
-        "plugins": installed,
+        "plugins": running,
+        "unloaded": unloaded,
+        "pluginsFolder": plugins_dir().to_string_lossy(),
         "available": available,
         "refused": host.refused.iter().map(|(id, why)| json!({ "id": id, "why": why })).collect::<Vec<_>>(),
     })
+}
+
+/// General Settings › Plug-ins › Open plug-ins folder (developer mode): %LOCALAPPDATA%\aLogs\plugins in Explorer.
+#[tauri::command]
+pub fn plugin_open_folder() -> Result<(), String> {
+    let _ = fs::create_dir_all(plugins_dir());
+    Command::new("explorer").arg(plugins_dir()).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
 /// Installs or updates a plug-in from the approved list (the sidebar's "Update available", General Settings › Plug-ins).
@@ -830,19 +873,25 @@ mod tests {
         let pair = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
         PUBKEY.set(b64(pair.pk.to_box().unwrap().to_string())).unwrap();
         let _ = ALOGS_VERSION.set("0.1.40".into());
-        // the installer's copy: 1.0.0
-        let (bundled_src, _) = sanctum(&dir, "1.0.0");
+        // the installer carries Sanctum Helper 1.0.0's release zip and the list that approved it, not the plug-in
+        let (_, v100) = sanctum(&dir, "1.0.0");
         let res = dir.join("install");
-        let carried = res.join("resources").join("sanctumhelper");
+        let carried = res.join("resources").join("plugins");
         fs::create_dir_all(&carried).unwrap();
-        for f in ["SanctumHelper.exe", "plugin.json"] {
-            fs::copy(bundled_src.join(f), carried.join(f)).unwrap();
-        }
+        fs::copy(&v100.url, carried.join("sanctum-1.0.0.zip")).unwrap();
+        publish(&carried, &pair.sk, &ApprovedList { format: 1, issued: 50, plugins: vec![v100.clone()] }, "alogs-plugins-list\tissued:50");
         RESOURCES.set(res).unwrap();
         let web = dir.join("web");
         fs::create_dir_all(&web).unwrap();
         resolve();
+        assert_eq!(running("sanctum"), None, "nothing runs from the installer's folder");
+        // aLogs' start: installed into the plug-ins folder, then like any plug-in
+        seed_from_installer();
+        resolve();
         assert_eq!(running("sanctum"), Some(("1.0.0".into(), Source::Bundled)));
+        assert!(current("sanctum").unwrap().dir.starts_with(plugins_dir().join("sanctum")));
+        seed_from_installer();
+        assert_eq!(installed::current_version(&plugins_dir().join("sanctum")).as_deref(), Some("1.0.0"), "the same release again: nothing to do");
 
         // the list offers 1.0.1: "Update available"
         let (_, v101) = sanctum(&dir, "1.0.1");
@@ -864,10 +913,12 @@ mod tests {
         assert_eq!(plugin_hosting()["plugins"][0]["update"], false);
         assert!(fetch_checked("sanctum").is_err(), "up to date");
 
-        // a file changed after it was installed: refused, the installer's copy runs again
+        // a file changed after it was installed: refused, nothing of it runs (no second copy to fall back on)
         fs::write(r.exe().unwrap(), "MZ 6.6.6").unwrap();
         resolve();
-        assert_eq!(running("sanctum"), Some(("1.0.0".into(), Source::Bundled)));
+        assert_eq!(running("sanctum"), None);
+        seed_from_installer();
+        assert_eq!(installed::current_version(&plugins_dir().join("sanctum")).as_deref(), Some("1.0.1"), "an older installer release never replaces an update");
         assert!(HOST.lock().unwrap().refused.iter().any(|(id, why)| id == "sanctum" && why.contains("changed")), "{:?}", HOST.lock().unwrap().refused);
         fs::write(r.exe().unwrap(), "MZ 1.0.1").unwrap();
         resolve();
@@ -897,12 +948,12 @@ mod tests {
         assert_eq!(check_list().unwrap_err(), alogs_i18n::t("plugins.error.older_list"));
         assert_eq!(read_list(&plugins_dir().join("approved.json")).unwrap().issued, 200);
 
-        // taken off the list: the downloaded copy no longer runs (the installer's does)
+        // taken off the list: it no longer runs
         let list = ApprovedList { format: 1, issued: 400, plugins: vec![] };
         *LIST.lock().unwrap() = Some(publish(&web, &pair.sk, &list, "alogs-plugins-list\tissued:400"));
         HOST.lock().unwrap().list = Some(check_list().unwrap());
         resolve();
-        assert_eq!(running("sanctum"), Some(("1.0.0".into(), Source::Bundled)));
+        assert_eq!(running("sanctum"), None);
 
         // developer mode: an unsigned plug-in from plugins-dev, named for the banner; gone again without it
         let demo = dev_dir().join("demo");
@@ -921,9 +972,20 @@ mod tests {
         set_dev_mode(false);
         resolve();
         assert_eq!(running("demo"), None);
+        // not loaded (General Settings › Plug-ins): its own choice, on unless turned off
+        assert!(loaded("demo", &json!({})));
+        assert!(loaded("demo", &json!({ "plugins": { "demo": { "enabled": false } } })), "its everyday switch is another one");
+        assert!(!loaded("demo", &json!({ "plugins": { "demo": { "loaded": false } } })));
         let _ = fs::remove_dir_all(&dir);
     }
 
+
+    /// The owner's key compiled into the plug-in checks (and the meter's broker) is the updater's in tauri.conf.json.
+    #[test]
+    fn the_owner_key_is_the_updaters() {
+        let conf: Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert_eq!(conf["plugins"]["updater"]["pubkey"].as_str(), Some(installed::OWNER_KEY));
+    }
 
     #[test]
     fn fetch_reads_files_and_refuses_big_ones() {

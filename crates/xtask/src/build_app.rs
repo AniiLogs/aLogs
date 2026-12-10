@@ -24,8 +24,8 @@ use crate::paths::Paths;
 use crate::tauri_cli::{self, Cli};
 use crate::{installers, notes, rc, resources, sign, version, Result};
 
-/// The programs the installer must carry, under crates/alogs-app/resources (Sanctum Helper's from its approved release).
-const CARRIED: [&str; 3] = ["meter/alogs-meter.exe", "meter/ocr-helper.exe", "sanctumhelper/SanctumHelper.exe"];
+/// What the installer must carry, under crates/alogs-app/resources (the default plug-ins: their approved list and release zips).
+const CARRIED: [&str; 3] = ["meter/alogs-meter.exe", "meter/ocr-helper.exe", "plugins/approved.json"];
 
 /// The programs built before the app, each by cargo, run in app/ (as app/package.json's steps ran them until
 /// Dec 2026): what it is, and cargo's arguments.

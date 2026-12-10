@@ -255,5 +255,9 @@
   "plugins.install": "설치",
   "plugins.refused": "실행 안 함: {why}",
   "plugins.list.issued": "{date} 승인 목록",
-  "plugins.list.none": "승인 목록을 아직 받지 못했습니다: aLogs에 포함된 플러그인이 실행됩니다."
+  "plugins.list.none": "승인 목록을 아직 받지 못했습니다: aLogs에 포함된 플러그인이 실행됩니다.",
+
+  "plugins.loaded": "aLogs에 불러오기",
+  "plugins.unloaded": "불러오지 않음",
+  "plugins.unloaded.update": "버전 {version}이(가) 나왔습니다: 업데이트하려면 불러오세요"
 }
