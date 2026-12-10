@@ -125,7 +125,7 @@ pub fn game_language() -> Option<String> {
 }
 
 /// The game's English phrases the meter and Sanctum Helper look for on its screens, exactly as the game's English
-/// text has them (each was checked against the game's text, build 4057889). `{0}`, `%s` and `%d` are the game's
+/// text has them (each was checked against the game's text, build 4157649). `{0}`, `%s` and `%d` are the game's
 /// own placeholders: those phrases are templates whose number is carried over. The order is the priority when one
 /// localized wording stands for two phrases.
 pub const PHRASES: &[&str] = &[
@@ -135,7 +135,7 @@ pub const PHRASES: &[&str] = &[
     "Challenge Completion Time", "Score:", "Time", "Battle time {0}", "Tap anywhere to continue", "Press anywhere to close",
     "Party", "Profile", "Environment",
     // the Interlink battle prep's slot label (party.rs prep_screen)
-    "Holo-Battle Interlink - Left", "Holo-Battle Interlink - Middle", "Holo-Battle Interlink - Right", "Left", "Middle", "Right",
+    "Holo-Battle Interlink - Left", "Holo-Battle Interlink - Center", "Holo-Battle Interlink - Right", "Left", "Center", "Right",
     // Egg Heist (egg.rs, eggheist.rs, party.rs; Sanctum Helper's party line)
     "Adventure Successful", "Adventure Failed", "Loot This Match", "Rank Points", "Egg Heist", "Operation: Egg Heist",
     "Operation: Egg Heist Team Mode", "Rookie Egg Hunter", "Rising Egg Scout", "Pro Egg Snatcher", "Elite Egg Seeker",
