@@ -2,11 +2,11 @@
 //! the Rust workspace without the update-signing key (a developer's PC, or a build for testers that published
 //! builds of the same version mustn't replace). tools/package-preview.ps1 until Dec 2026.
 //!
-//! The same steps as `cargo xtask build-rc` (patch notes, the OCR helper, the game-data check, meter and Sanctum
-//! Helper, then `cargo xtask resources` laying out what the installer carries), then build.json with a high RC
+//! The same steps as `cargo xtask build-rc` (patch notes, the OCR helper, the game-data check, the meter, then
+//! `cargo xtask resources` laying out what the installer carries), then build.json with a high RC
 //! number, so the app's updater doesn't replace this build with a published one of the same version (a newer version
 //! still does), and `tauri build` without update artifacts: nothing is signed, and no RC counter or betas.json is
-//! touched. Needs the Tauri CLI (tauri_cli.rs) and Sanctum Helper's checkout as SanctumHelper/ (see resources.rs).
+//! touched. Needs the Tauri CLI (tauri_cli.rs) and the approved list (Sanctum Helper's release, see resources.rs).
 //! The installer lands in target/release/bundle/nsis/ as aLogs_<version>_preview-RC<n>_x64-setup.exe, a name the
 //! publish scripts never pick up.
 //! `--bundle-only`: the programs are built and laid out already; only build the app and its installer.

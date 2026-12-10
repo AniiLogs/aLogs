@@ -2,15 +2,18 @@
 //!
 //!   cargo xtask plugin-pack <folder> [<out.zip>]
 //!       a plug-in's folder (plugin.json at its top) as the zip aLogs downloads; checks its plugin.json first
-//!   cargo xtask plugin-pack sanctum [<out.zip>]
-//!       Sanctum Helper as aLogs builds it: target/release/SanctumHelper.exe, its Assets and crates/alogs-sanctum/plugin.json
-//!   cargo xtask plugin-approve <id> <version> <file-or-url> [--url <download url>] [--list <approved.json>]
-//!       hashes the download, puts it on the approved list (in place of that plug-in's last version) and signs the list
+//!   cargo xtask plugin-approve <id> <version> <release-url | download-url | file> [--url <download url>] [--list <approved.json>]
+//!       downloads the plug-in's release asset (a GitHub release page names it: <id>-<version>.zip), hashes it, puts it
+//!       on the approved list (in place of that plug-in's last version) with the asset's address, and signs the list
 //!       with the owner's key (the updater's, %USERPROFILE%\.tauri\alogs-updater.key, or the file ALOGS_UPDATER_KEY
-//!       names). Nothing is uploaded: it says which files go where.
+//!       names). Nothing is uploaded: it says which files go where (the list, to R2).
 //!
-//! The list is kept on this PC, in builds/plugins/ at the top of the main checkout (git-ignored), with each download
-//! approved from a file beside it. The private key never leaves this PC: approving happens here, never in CI.
+//! The standard (owner, 10 Dec 2026): a plug-in lives in its own repository and ships as a GitHub release there, its
+//! zip a release asset; the owner approves a release here. The list is kept on this PC, in builds/plugins/ at the top
+//! of the main checkout (git-ignored), with a copy of each download approved. The private key never leaves this PC.
+//!
+//! `bundle_approved` lays out the newest approved copy of a plug-in for the installer (Sanctum Helper, a default
+//! plug-in: `cargo xtask resources`).
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -33,8 +36,8 @@ fn list_dir(paths: &Paths) -> PathBuf {
 }
 
 pub fn run_pack(paths: &Paths, args: &[String]) -> Result<()> {
-    let [what, rest @ ..] = args else { return Err("usage: cargo xtask plugin-pack <folder>|sanctum [<out.zip>]".into()) };
-    let folder = if what == "sanctum" { sanctum_folder(paths)? } else { PathBuf::from(what) };
+    let [what, rest @ ..] = args else { return Err("usage: cargo xtask plugin-pack <folder> [<out.zip>]".into()) };
+    let folder = PathBuf::from(what);
     let manifest = alogs_plugins::Manifest::parse(&crate::read(&folder.join("plugin.json"))?)?;
     let version = manifest.version.clone().unwrap_or_default();
     let out = rest.first().map(PathBuf::from).unwrap_or_else(|| list_dir(paths).join(format!("{}-{version}.zip", manifest.id)));
@@ -45,23 +48,6 @@ pub fn run_pack(paths: &Paths, args: &[String]) -> Result<()> {
     let size = std::fs::metadata(&out).map(|m| m.len()).unwrap_or(0);
     println!("{} {version}: {} ({:.1} MB, sha256 {})", manifest.id, out.display(), size as f64 / 1e6, package::sha256_file(&out)?);
     Ok(())
-}
-
-/// Sanctum Helper laid out as its download: the release build, its Assets (as `cargo xtask resources` finds them) and
-/// its plugin.json, in target/plugin-sanctum.
-fn sanctum_folder(paths: &Paths) -> Result<PathBuf> {
-    let exe = paths.release().join("SanctumHelper.exe");
-    if !exe.exists() {
-        return Err(format!("{} is missing: build it with cargo build --release -p alogs-sanctum", exe.display()));
-    }
-    let assets = crate::resources::sanctum_assets(paths)?;
-    let dir = paths.root.join("target").join("plugin-sanctum");
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    crate::resources::copy(&exe, &dir.join("SanctumHelper.exe"))?;
-    crate::resources::copy(&assets, &dir.join("Assets"))?;
-    crate::resources::copy(&paths.root.join("crates").join("alogs-sanctum").join("plugin.json"), &dir.join("plugin.json"))?;
-    Ok(dir)
 }
 
 pub fn run_approve(paths: &Paths, args: &[String]) -> Result<()> {
@@ -94,9 +80,10 @@ pub fn approve(id: &str, version: &str, source: &str, url: Option<&str>, list_fi
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let name = format!("{id}-{version}.zip");
     let (file, url) = if source.starts_with("https://") || source.starts_with("http://") {
+        let asset = release_asset(source, &name)?;
         let file = dir.join(&name);
-        download(source, &file)?;
-        (file, url.unwrap_or(source).to_string())
+        download(&asset, &file)?;
+        (file, url.unwrap_or(&asset).to_string())
     } else {
         let given = PathBuf::from(source);
         let file = dir.join(&name);
@@ -141,13 +128,19 @@ pub fn approve(id: &str, version: &str, source: &str, url: Option<&str>, list_fi
     approved::verify(text.as_bytes(), &signature, pubkey).map_err(|e| format!("the new signature doesn't check against the app's public key ({e}): is {} the owner's key?", key.display()))?;
     crate::write(list_file, &text)?;
     crate::write(&sig_file, &signature)?;
+    let publish = if url.starts_with("https://github.com/") {
+        format!("the download is its release asset ({url}); upload both list files to R2 (plugins/approved.json and \
+                 plugins/approved.json.sig), served at {}", alogs_plugins::LIST_URL)
+    } else {
+        format!("upload {} to {url}, then both list files beside {}", file.display(), alogs_plugins::LIST_URL)
+    };
     Ok(format!(
         "approved: {id} {version}{} (sha256 {}, {:.1} MB, aLogs {} or newer)\n\
          signed: {} and {}\n\
-         to publish (ask the owner first): upload {} to {url}, then both list files beside {}",
+         to publish (ask the owner first): {publish}",
         before.map(|b| format!(" (was {b})")).unwrap_or_default(), entry.sha256, size as f64 / 1e6,
         if entry.min_alogs.is_empty() { "any" } else { &entry.min_alogs },
-        list_file.display(), sig_file.display(), file.display(), alogs_plugins::LIST_URL,
+        list_file.display(), sig_file.display(),
     ))
 }
 
@@ -168,10 +161,80 @@ fn sign(bytes: &[u8], comment: &str, key_file: &Path) -> Result<String> {
 }
 
 fn download(url: &str, to: &Path) -> Result<()> {
-    let response = ureq::get(url).call().map_err(|e| format!("{url}: {e}"))?;
-    let mut bytes = Vec::new();
-    std::io::Read::read_to_end(&mut std::io::Read::take(response.into_reader(), package::MAX_SIZE + 1), &mut bytes).map_err(|e| format!("{url}: {e}"))?;
+    let bytes = fetch(url, package::MAX_SIZE)?;
     std::fs::write(to, &bytes).map_err(|e| format!("{}: {e}", to.display()))
+}
+
+/// A URL (http/https, redirects followed: GitHub's assets) or a local file, read whole, refused past `limit` bytes.
+fn fetch(source: &str, limit: u64) -> Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    if source.starts_with("https://") || source.starts_with("http://") {
+        let response = ureq::get(source).set("user-agent", "aLogs-xtask").call().map_err(|e| format!("{source}: {e}"))?;
+        std::io::Read::read_to_end(&mut std::io::Read::take(response.into_reader(), limit + 1), &mut bytes).map_err(|e| format!("{source}: {e}"))?;
+    } else {
+        let file = std::fs::File::open(source).map_err(|e| format!("{source}: {e}"))?;
+        std::io::Read::read_to_end(&mut std::io::Read::take(file, limit + 1), &mut bytes).map_err(|e| format!("{source}: {e}"))?;
+    }
+    if bytes.len() as u64 > limit {
+        return Err(format!("{source}: more than {limit} bytes"));
+    }
+    Ok(bytes)
+}
+
+/// A GitHub release page (https://github.com/<owner>/<repo>/releases/tag/<tag>) -> the address of its asset `name`
+/// (what aLogs downloads); any other URL is taken as the download itself.
+fn release_asset(url: &str, name: &str) -> Result<String> {
+    let Some(rest) = url.strip_prefix("https://github.com/") else { return Ok(url.to_string()) };
+    let parts: Vec<&str> = rest.trim_end_matches('/').splitn(5, '/').collect();
+    let [owner, repo, "releases", "tag", tag] = parts.as_slice() else { return Ok(url.to_string()) };
+    let api = format!("https://api.github.com/repos/{owner}/{repo}/releases/tags/{tag}");
+    let release: serde_json::Value = serde_json::from_slice(&fetch(&api, 1 << 22)?).map_err(|e| format!("{api}: {e}"))?;
+    release["assets"].as_array().into_iter().flatten().find(|a| a["name"] == name)
+        .and_then(|a| a["browser_download_url"].as_str()).map(str::to_string)
+        .ok_or_else(|| format!("{url} has no asset named {name}"))
+}
+
+/// Where `cargo xtask resources` reads the approved list: ALOGS_PLUGINS_LIST (a URL or a file, for tests) or aLogs' own.
+pub fn list_source() -> String {
+    std::env::var("ALOGS_PLUGINS_LIST").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| alogs_plugins::LIST_URL.to_string())
+}
+
+/// The key the list is checked with: ALOGS_UPDATER_PUBKEY (tests), else the app's (tauri.conf.json).
+pub fn list_pubkey(paths: &Paths) -> Result<String> {
+    std::env::var("ALOGS_UPDATER_PUBKEY").ok().filter(|k| !k.is_empty()).map_or_else(|| crate::sign::pubkey(paths), Ok)
+}
+
+/// The newest approved copy of plug-in `id`, laid out in `dest` for the installer (a default plug-in, on out of the
+/// box: Sanctum Helper): the signed list read from `source` and checked with `pubkey`, its download (kept in
+/// target/plugin-cache, fetched again only when missing or changed) checked against the list's size and sha256, and
+/// its plugin.json against the entry. `dest` is emptied first (its .gitkeep stays). Gives (version, list issued).
+pub fn bundle_approved(paths: &Paths, id: &str, dest: &Path, source: &str, pubkey: &str) -> Result<(String, u64)> {
+    let list_bytes = fetch(source, 1 << 20)?;
+    let sig = String::from_utf8(fetch(&format!("{source}.sig"), 1 << 14)?).map_err(|_| format!("{source}.sig isn't text"))?;
+    let list = approved::verify(&list_bytes, &sig, pubkey).map_err(|e| format!("{source}: {e}"))?;
+    let entry = list.get(id).ok_or_else(|| format!("{id} isn't on the approved list ({source}): approve a release of it first (cargo xtask plugin-approve)"))?;
+    let cache = paths.root.join("target").join("plugin-cache");
+    std::fs::create_dir_all(&cache).map_err(|e| format!("{}: {e}", cache.display()))?;
+    let zip = cache.join(format!("{id}-{}.zip", entry.version));
+    let fits = |file: &Path| std::fs::metadata(file).is_ok_and(|m| m.len() == entry.size) && package::sha256_file(file).ok().as_deref() == Some(entry.sha256.as_str());
+    if !fits(&zip) {
+        download(&entry.url, &zip)?;
+        if !fits(&zip) {
+            let _ = std::fs::remove_file(&zip);
+            return Err(format!("{}: the download doesn't match the approved list's size and sha256", entry.url));
+        }
+    }
+    let manifest = package::manifest_in(&zip)?;
+    manifest.check_outside()?;
+    if manifest.id != id || manifest.version.as_deref() != Some(entry.version.as_str()) {
+        return Err(format!("{}: its plugin.json says {} {}, the list {id} {}", entry.url, manifest.id, manifest.version.unwrap_or_default(), entry.version));
+    }
+    let unpacked = cache.join(format!("{id}-{}", entry.version));
+    package::unpack(&zip, &unpacked)?;
+    crate::resources::empty(dest)?;
+    crate::resources::copy(&unpacked, dest)?;
+    package::check_unpacked(&zip, dest)?;
+    Ok((entry.version.clone(), list.issued))
 }
 
 #[cfg(test)]

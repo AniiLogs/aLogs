@@ -228,8 +228,7 @@ fn bundled(id: &str) -> Option<Resolved> {
     if !dir.join("SanctumHelper.exe").exists() {
         return None;
     }
-    let manifest = fs::read_to_string(dir.join("plugin.json")).ok().and_then(|t| Manifest::parse(&t).ok())
-        .or_else(|| Manifest::parse(alogs_plugins::SANCTUM).ok())?;
+    let manifest = fs::read_to_string(dir.join("plugin.json")).ok().and_then(|t| Manifest::parse(&t).ok())?;
     Some(Resolved { manifest, dir, source: Source::Bundled })
 }
 
@@ -776,6 +775,11 @@ mod tests {
     use super::*;
     use base64::Engine as _;
 
+    /// Sanctum Helper's plugin.json, as its repository has it.
+    const SANCTUM_JSON: &str = r#"{"id": "sanctum", "name": "Sanctum Helper", "version": "1.0.0", "page": "sanctum", "needs": ["capture"],
+        "notices": {"sanctum": null}, "min_alogs": "0.1.40", "updates": "approved", "exe": "SanctumHelper.exe", "args": ["--hosted"],
+        "switch": "/sanctum/enabled", "default": true}"#;
+
     /// The plug-in folder and approved list of this test (never %LOCALAPPDATA%).
     pub(super) static ROOT: OnceLock<PathBuf> = OnceLock::new();
     pub(super) static LIST: Mutex<Option<String>> = Mutex::new(None);
@@ -800,7 +804,7 @@ mod tests {
         fs::create_dir_all(src.join("Assets")).unwrap();
         fs::write(src.join("SanctumHelper.exe"), format!("MZ {version}")).unwrap();
         fs::write(src.join("Assets").join("layouts.json"), "{}").unwrap();
-        fs::write(src.join("plugin.json"), alogs_plugins::SANCTUM.replace("\"version\": \"1.0.0\"", &format!("\"version\": \"{version}\""))).unwrap();
+        fs::write(src.join("plugin.json"), SANCTUM_JSON.replace("\"version\": \"1.0.0\"", &format!("\"version\": \"{version}\""))).unwrap();
         let zip = dir.join(format!("sanctum-{version}.zip"));
         package::pack(&src, &zip).unwrap();
         let entry = Approved {

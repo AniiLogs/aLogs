@@ -2,7 +2,8 @@
 //!
 //! `cargo xtask build-rc [--bump] [--dry-run]` and `cargo xtask build-release [--dry-run]`: a whole test build, or a
 //! release build, with nothing but cargo (`--bump`: the version is bumped first): the patch notes, the OCR helper,
-//! the game-data check (a difference stops the build), the meter, Sanctum Helper, the installer's resources, the app
+//! the game-data check (a difference stops the build), the meter, the installer's resources (Sanctum Helper: its newest
+//! approved release, downloaded and checked), the app
 //! and its installer, and the installer named by its RC. A chain of npm steps in app/package.json until Dec 2026.
 //!
 //! `cargo xtask build [--release] [--dry-run]`: only the app and its installer (`tauri build` of crates/alogs-app),
@@ -23,16 +24,15 @@ use crate::paths::Paths;
 use crate::tauri_cli::{self, Cli};
 use crate::{installers, notes, rc, resources, sign, version, Result};
 
-/// The programs the installer must carry, under crates/alogs-app/resources.
+/// The programs the installer must carry, under crates/alogs-app/resources (Sanctum Helper's from its approved release).
 const CARRIED: [&str; 3] = ["meter/alogs-meter.exe", "meter/ocr-helper.exe", "sanctumhelper/SanctumHelper.exe"];
 
 /// The programs built before the app, each by cargo, run in app/ (as app/package.json's steps ran them until
 /// Dec 2026): what it is, and cargo's arguments.
-pub const PROGRAM_STEPS: [(&str, &str); 4] = [
+pub const PROGRAM_STEPS: [(&str, &str); 3] = [
     ("the OCR helper", "build --release --manifest-path ocr-helper/Cargo.toml"),
     ("the game-data check", "run --release --quiet --manifest-path ../Cargo.toml -p alogs-gamedata --example check_data -- ../crates/alogs-meter/res"),
     ("the meter", "build --release --manifest-path ../Cargo.toml -p alogs-meter"),
-    ("Sanctum Helper", "build --release --manifest-path ../Cargo.toml -p alogs-sanctum"),
 ];
 
 /// What players see: the beta this build would be (B1, B2, ...), one past the last one published (betas.json); the

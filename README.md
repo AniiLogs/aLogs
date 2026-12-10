@@ -55,7 +55,8 @@ Each part has its own switch, and none needs another.
 ### Sanctum Helper (Egg Heist)
 
 - **The Lost Sanctum's layout on your map:** nests, key rooms and where you are. Sanctum Helper is
-  [sargeeva's project](https://github.com/sargeeva/SanctumHelper) (MIT), built into aLogs.
+  [sargeeva's project](https://github.com/sargeeva/SanctumHelper) (MIT), a default plug-in that comes with aLogs and
+  updates on its own from its repository's releases ([AniiLogs/SanctumHelper](https://github.com/AniiLogs/SanctumHelper)).
 
 ### The app itself
 
@@ -93,13 +94,12 @@ After that it updates itself. What changed in each version: [app/CHANGELOG.md](a
 On Windows. Everything is built by Cargo: no Node.js, Python or .NET SDK.
 
 1. Install Git and Rust (stable, MSVC: [rustup.rs](https://rustup.rs)).
-2. Get the code, with Sanctum Helper's checkout inside it (its map art goes into the installer; it is git-ignored
-   and never committed here):
+2. Get the code. Sanctum Helper isn't built here: the build downloads its newest approved release
+   (docs/plugins.md).
 
    ```
    git clone https://github.com/AniiLogs/aLogs
    cd aLogs
-   git clone https://github.com/AniiLogs/SanctumHelper SanctumHelper
    ```
 
 3. Install the Tauri CLI, itself a Rust program. Every PC that builds runs this once, a second build PC too:
