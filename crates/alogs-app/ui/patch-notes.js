@@ -13,7 +13,9 @@ window.PATCH_NOTES = [
      "**General Settings › Account:** your AniiLogs account in one place: sign in and out, your linked character, who can see your profile (Public, Custom or Private), the name the site shows you by, who can see My runs, being found by your display name or in search engines, and Show my online status. They're kept with your account, so the website's Edit profile and aLogs always match. (They were under Leaderboards › Account and on the website only.)",
      "**Beta Menu › Formulas** (testers): the formula guide's checks that still need testing in game, one card each: which skill of which Aniimo causes the effect, what to try, and an answer and a comment box. Everyone's answers show up live, so you can see what's left to test.",
      "**Plug-ins made by others:** aLogs can now install plug-ins made outside it, once AniiLogs has looked at them and signed them. Each gets its own place in the sidebar with its own switch and page, and when a newer approved version is out, **Update available** shows under its name: one click installs it, without restarting aLogs. General Settings › Plug-ins lists them. Sanctum Helper is the first: its updates, new Sanctum maps included, can now come on their own, between aLogs updates.",
-     "**Developer mode, for plug-in makers:** start aLogs with `--dev-plugins` to also run your own unsigned plug-in from `%LOCALAPPDATA%\\aLogs\\plugins-dev`. A banner says it's on, and nothing is sent to the leaderboards until aLogs starts normally again."
+     "**Developer mode, for plug-in makers:** start aLogs with `--dev-plugins` to also run your own unsigned plug-in from `%LOCALAPPDATA%\\aLogs\\plugins-dev`. A banner says it's on, and nothing is sent to the leaderboards until aLogs starts normally again.",
+     "**Sanctum Helper updates on its own:** it now comes from its own releases (github.com/AniiLogs/SanctumHelper) and lives in aLogs' plug-ins folder like every plug-in. When AniiLogs approves a new release, **Update available** shows under its name.",
+     "**Developer mode adds General Settings › Plug-ins:** with `--dev-plugins`, open the plug-ins folder, and turn any plug-in off completely (no place in the sidebar, nothing over the game) until you turn it back on."
     ]
    },
    {
@@ -213,7 +215,9 @@ window.PATCH_NOTES_I18N = {
       "**Allgemeine Einstellungen › Konto:** dein AniiLogs-Konto an einem Ort: An- und Abmelden, dein verknüpfter Charakter, wer dein Profil sehen kann (Öffentlich, Individuell oder Privat), unter welchem Namen dich die Website zeigt, wer „Meine Durchläufe“ sehen kann, ob man dich über deinen Anzeigenamen oder in Suchmaschinen findet, und „Meinen Online-Status zeigen“. Alles wird bei deinem Konto gespeichert, sodass „Profil bearbeiten“ auf der Website und aLogs immer übereinstimmen. (Bisher unter Bestenlisten › Konto und nur auf der Website.)",
       "**Beta Menu › Formulas** (Tester): die Prüfungen des Formel-Guides, die noch im Spiel getestet werden müssen, je eine Karte: welche Fähigkeit welches Aniimo den Effekt auslöst, was du ausprobieren sollst, dazu ein Antwort- und ein Kommentarfeld. Die Antworten aller erscheinen sofort, so siehst du, was noch zu testen ist.",
       "**Plug-ins von anderen:** aLogs kann jetzt Plug-ins installieren, die außerhalb von aLogs entstanden sind, sobald AniiLogs sie geprüft und signiert hat. Jedes bekommt einen eigenen Platz in der Seitenleiste mit eigenem Schalter und eigener Seite, und wenn eine neuere freigegebene Version da ist, steht **Update verfügbar** unter seinem Namen: Ein Klick installiert es, ohne aLogs neu zu starten. Allgemeine Einstellungen › Plug-ins listet sie auf. Sanctum Helper ist das erste: Seine Updates, auch neue Sanctum-Karten, können jetzt eigenständig kommen, zwischen den aLogs-Updates.",
-      "**Entwicklermodus für Plug-in-Macher:** Starte aLogs mit `--dev-plugins`, um zusätzlich dein eigenes unsigniertes Plug-in aus `%LOCALAPPDATA%\\aLogs\\plugins-dev` laufen zu lassen. Ein Banner zeigt, dass er an ist, und nichts wird an die Bestenlisten gesendet, bis aLogs wieder normal startet."
+      "**Entwicklermodus für Plug-in-Macher:** Starte aLogs mit `--dev-plugins`, um zusätzlich dein eigenes unsigniertes Plug-in aus `%LOCALAPPDATA%\\aLogs\\plugins-dev` laufen zu lassen. Ein Banner zeigt, dass er an ist, und nichts wird an die Bestenlisten gesendet, bis aLogs wieder normal startet.",
+      "**Sanctum Helper aktualisiert sich selbst:** Es kommt jetzt aus seinen eigenen Releases (github.com/AniiLogs/SanctumHelper) und liegt wie jedes Plug-in im Plug-in-Ordner von aLogs. Hat AniiLogs ein neues Release freigegeben, steht **Update verfügbar** unter seinem Namen.",
+      "**Der Entwicklermodus bringt Allgemeine Einstellungen › Plug-ins:** Mit `--dev-plugins` öffnest du den Plug-in-Ordner und schaltest jedes Plug-in ganz ab (kein Platz in der Seitenleiste, nichts über dem Spiel), bis du es wieder einschaltest."
      ]
     },
     {
@@ -285,7 +289,9 @@ window.PATCH_NOTES_I18N = {
       "**Ajustes generales › Cuenta:** tu cuenta de AniiLogs en un solo lugar: iniciar y cerrar sesión, tu personaje vinculado, quién puede ver tu perfil (Público, Personalizado o Privado), el nombre con el que te muestra la web, quién puede ver Mis partidas, si te encuentran por tu nombre visible o en buscadores, y Mostrar mi estado en línea. Se guardan con tu cuenta, así que Editar perfil en la web y aLogs siempre coinciden. (Antes estaban en Clasificaciones › Cuenta y solo en la web.)",
       "**Beta Menu › Formulas** (testers): las comprobaciones de la guía de fórmulas que aún hay que probar en el juego, una tarjeta por cada una: qué habilidad de qué Aniimo causa el efecto, qué probar, y una casilla de respuesta y otra de comentario. Las respuestas de todos aparecen al momento, así ves qué queda por probar.",
       "**Plug-ins hechos por otras personas:** aLogs ya puede instalar plug-ins creados fuera de aLogs, una vez que AniiLogs los ha revisado y firmado. Cada uno tiene su propio sitio en la barra lateral, con su interruptor y su página, y cuando sale una versión aprobada más nueva aparece **Actualización disponible** bajo su nombre: un clic la instala, sin reiniciar aLogs. Ajustes generales › Plug-ins los muestra. Sanctum Helper es el primero: sus actualizaciones, incluidos los nuevos mapas de Sanctum, ya pueden llegar por su cuenta, entre actualizaciones de aLogs.",
-      "**Modo de desarrollador, para quienes crean plug-ins:** inicia aLogs con `--dev-plugins` para ejecutar también tu propio plug-in sin firmar desde `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Un aviso indica que está activado, y no se envía nada a las clasificaciones hasta que aLogs vuelva a iniciarse con normalidad."
+      "**Modo de desarrollador, para quienes crean plug-ins:** inicia aLogs con `--dev-plugins` para ejecutar también tu propio plug-in sin firmar desde `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Un aviso indica que está activado, y no se envía nada a las clasificaciones hasta que aLogs vuelva a iniciarse con normalidad.",
+      "**Sanctum Helper se actualiza por su cuenta:** ahora llega desde sus propias versiones (github.com/AniiLogs/SanctumHelper) y está en la carpeta de plug-ins de aLogs, como todos. Cuando AniiLogs aprueba una versión nueva, aparece **Actualización disponible** bajo su nombre.",
+      "**El modo de desarrollador añade Ajustes generales › Plug-ins:** con `--dev-plugins`, abre la carpeta de plug-ins y desactiva por completo cualquier plug-in (sin sitio en la barra lateral, nada sobre el juego) hasta que lo vuelvas a activar."
      ]
     },
     {
@@ -357,7 +363,9 @@ window.PATCH_NOTES_I18N = {
       "**Paramètres généraux › Compte :** ton compte AniiLogs au même endroit : connexion et déconnexion, ton personnage lié, qui peut voir ton profil (Public, Personnalisé ou Privé), le nom sous lequel le site t’affiche, qui peut voir Mes parties, être trouvé par ton nom d’affichage ou dans les moteurs de recherche, et Afficher mon statut en ligne. Ils sont enregistrés avec ton compte : Modifier le profil sur le site et aLogs restent toujours identiques. (Avant : Classements › Compte, et sur le site seulement.)",
       "**Beta Menu › Formulas** (testeurs) : les vérifications du guide des formules qui restent à tester en jeu, une carte chacune : quelle compétence de quel Aniimo cause l’effet, quoi essayer, avec une case de réponse et une de commentaire. Les réponses de tous s’affichent en direct, pour voir ce qu’il reste à tester.",
       "**Des plug-ins faits par d'autres :** aLogs peut désormais installer des plug-ins créés en dehors d'aLogs, une fois qu'AniiLogs les a examinés et signés. Chacun a sa place dans la barre latérale, avec son interrupteur et sa page, et quand une version approuvée plus récente sort, **Mise à jour disponible** s'affiche sous son nom : un clic l'installe, sans redémarrer aLogs. Paramètres généraux › Plug-ins les liste. Sanctum Helper est le premier : ses mises à jour, nouvelles cartes de Sanctum comprises, peuvent désormais arriver d'elles-mêmes, entre deux mises à jour d'aLogs.",
-      "**Mode développeur, pour les créateurs de plug-ins :** lancez aLogs avec `--dev-plugins` pour faire aussi tourner votre propre plug-in non signé depuis `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Une bannière indique qu'il est activé, et rien n'est envoyé aux classements tant qu'aLogs ne redémarre pas normalement."
+      "**Mode développeur, pour les créateurs de plug-ins :** lancez aLogs avec `--dev-plugins` pour faire aussi tourner votre propre plug-in non signé depuis `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Une bannière indique qu'il est activé, et rien n'est envoyé aux classements tant qu'aLogs ne redémarre pas normalement.",
+      "**Sanctum Helper se met à jour tout seul :** il vient désormais de ses propres versions (github.com/AniiLogs/SanctumHelper) et se trouve dans le dossier des plug-ins d'aLogs, comme tous les plug-ins. Quand AniiLogs approuve une nouvelle version, **Mise à jour disponible** s'affiche sous son nom.",
+      "**Le mode développeur ajoute Paramètres généraux › Plug-ins :** avec `--dev-plugins`, ouvrez le dossier des plug-ins et désactivez complètement n'importe quel plug-in (aucune place dans la barre latérale, rien par-dessus le jeu) jusqu'à ce que vous le réactiviez."
      ]
     },
     {
@@ -429,7 +437,9 @@ window.PATCH_NOTES_I18N = {
       "**Pengaturan Umum › Akun:** akun AniiLogs-mu di satu tempat: masuk dan keluar, karakter yang tertaut, siapa yang bisa melihat profilmu (Publik, Kustom, atau Pribadi), nama yang dipakai situs untukmu, siapa yang bisa melihat Run-ku, bisa ditemukan lewat nama tampilan atau mesin pencari, dan Tampilkan status online-ku. Semuanya disimpan di akunmu, jadi Edit profil di situs dan aLogs selalu sama. (Sebelumnya di Papan Peringkat › Akun dan hanya di situs.)",
       "**Beta Menu › Formulas** (tester): pemeriksaan panduan rumus yang masih perlu diuji di game, satu kartu masing-masing: skill apa dari Aniimo mana yang memicu efeknya, apa yang perlu dicoba, serta kotak jawaban dan komentar. Jawaban semua orang langsung muncul, jadi kamu bisa melihat apa yang masih perlu diuji.",
       "**Plug-in buatan orang lain:** aLogs kini bisa memasang plug-in yang dibuat di luar aLogs, setelah diperiksa dan ditandatangani AniiLogs. Masing-masing punya tempat sendiri di bilah samping dengan sakelar dan halamannya sendiri, dan saat versi baru yang disetujui keluar, **Pembaruan tersedia** muncul di bawah namanya: satu klik memasangnya, tanpa memulai ulang aLogs. Pengaturan Umum › Plug-in mencantumkannya. Sanctum Helper yang pertama: pembaruannya, termasuk peta Sanctum baru, kini bisa datang sendiri, di antara pembaruan aLogs.",
-      "**Mode pengembang, untuk pembuat plug-in:** mulai aLogs dengan `--dev-plugins` untuk juga menjalankan plug-in buatanmu yang belum ditandatangani dari `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Sebuah spanduk menandakan mode ini aktif, dan tidak ada yang dikirim ke papan peringkat sampai aLogs dimulai secara normal lagi."
+      "**Mode pengembang, untuk pembuat plug-in:** mulai aLogs dengan `--dev-plugins` untuk juga menjalankan plug-in buatanmu yang belum ditandatangani dari `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Sebuah spanduk menandakan mode ini aktif, dan tidak ada yang dikirim ke papan peringkat sampai aLogs dimulai secara normal lagi.",
+      "**Sanctum Helper memperbarui dirinya sendiri:** kini berasal dari rilisnya sendiri (github.com/AniiLogs/SanctumHelper) dan berada di folder plug-in aLogs seperti plug-in lainnya. Saat AniiLogs menyetujui rilis baru, **Pembaruan tersedia** muncul di bawah namanya.",
+      "**Mode pengembang menambahkan Pengaturan Umum › Plug-in:** dengan `--dev-plugins`, buka folder plug-in, dan matikan plug-in apa pun sepenuhnya (tanpa tempat di bilah samping, tidak ada apa pun di atas game) sampai kamu menyalakannya lagi."
      ]
     },
     {
@@ -501,7 +511,9 @@ window.PATCH_NOTES_I18N = {
       "**一般設定 › アカウント：** AniiLogsアカウントの設定を1か所に：サインインとサインアウト、リンクしたキャラクター、プロフィールの公開範囲（公開・カスタム・非公開）、サイトでの表示名、「自分のプレイ」の公開範囲、表示名や検索エンジンで見つけられるかどうか、オンライン状態の表示。アカウントに保存されるので、サイトの「プロフィールを編集」とaLogsは常に同じです。（これまではリーダーボード › アカウントとサイトのみにありました。）",
       "**Beta Menu › Formulas**（テスター向け）：数式ガイドのうち、まだゲーム内で確かめる必要がある項目を1枚ずつのカードで表示：どのAniimoのどのスキルが効果を起こすか、何を試すか、回答欄とコメント欄。全員の回答がすぐに表示されるので、残りのテスト項目がわかります。",
       "**ほかの人が作ったプラグイン：** AniiLogs が確認して署名したプラグインなら、aLogs の外で作られたものもインストールできるようになりました。それぞれサイドバーに専用の場所（スイッチとページ）があり、新しい承認済みバージョンが出ると名前の下に **アップデートあり** と表示されます。クリックひとつで、aLogs を再起動せずにインストールできます。一覧は 一般設定 › プラグイン にあります。最初のプラグインは Sanctum Helper です：新しい Sanctum マップを含むアップデートが、aLogs のアップデートを待たずに届くようになりました。",
-      "**プラグイン作者向けの開発者モード：** aLogs を `--dev-plugins` 付きで起動すると、`%LOCALAPPDATA%\\aLogs\\plugins-dev` にある署名なしの自作プラグインも動かせます。オンの間はバナーが表示され、aLogs を通常どおり起動し直すまでランキングには何も送信されません。"
+      "**プラグイン作者向けの開発者モード：** aLogs を `--dev-plugins` 付きで起動すると、`%LOCALAPPDATA%\\aLogs\\plugins-dev` にある署名なしの自作プラグインも動かせます。オンの間はバナーが表示され、aLogs を通常どおり起動し直すまでランキングには何も送信されません。",
+      "**Sanctum Helper が単独でアップデート：** 専用のリリース（github.com/AniiLogs/SanctumHelper）から届くようになり、ほかのプラグインと同じく aLogs のプラグインフォルダーに置かれます。AniiLogs が新しいリリースを承認すると、名前の下に **アップデートあり** と表示されます。",
+      "**開発者モードに 一般設定 › プラグイン を追加：** `--dev-plugins` で起動すると、プラグインフォルダーを開いたり、どのプラグインも完全にオフ（サイドバーにもゲーム上にも出ない）にしたりできます。オンに戻すまでそのままです。"
      ]
     },
     {
@@ -573,7 +585,9 @@ window.PATCH_NOTES_I18N = {
       "**일반 설정 › 계정:** AniiLogs 계정을 한곳에서: 로그인과 로그아웃, 연결된 캐릭터, 내 프로필을 볼 수 있는 사람(공개, 사용자 지정, 비공개), 사이트에 표시되는 이름, 내 플레이를 볼 수 있는 사람, 표시 이름이나 검색 엔진으로 찾을 수 있는지, 온라인 상태 표시. 계정에 저장되므로 웹사이트의 프로필 편집과 aLogs가 항상 같습니다. (전에는 리더보드 › 계정과 웹사이트에만 있었습니다.)",
       "**Beta Menu › Formulas** (테스터): 공식 가이드 중 아직 게임에서 확인해야 하는 항목을 하나씩 카드로 보여 줍니다. 어떤 Aniimo의 어떤 스킬이 효과를 일으키는지, 무엇을 해 볼지, 답변 칸과 댓글 칸이 있습니다. 모두의 답변이 바로 표시되어 남은 테스트를 알 수 있습니다.",
       "**다른 사람이 만든 플러그인:** 이제 aLogs 밖에서 만든 플러그인도 AniiLogs가 검토하고 서명하면 설치할 수 있습니다. 각각 사이드바에 자체 스위치와 페이지가 있는 자리가 생기고, 승인된 새 버전이 나오면 이름 아래에 **업데이트 있음**이 표시됩니다. 한 번 클릭하면 aLogs를 다시 시작하지 않고 설치됩니다. 목록은 일반 설정 › 플러그인에 있습니다. 첫 플러그인은 Sanctum Helper입니다. 새 Sanctum 지도를 포함한 업데이트가 이제 aLogs 업데이트와 별도로 올 수 있습니다.",
-      "**플러그인 제작자를 위한 개발자 모드:** aLogs를 `--dev-plugins`로 시작하면 `%LOCALAPPDATA%\\aLogs\\plugins-dev`에 있는 서명되지 않은 자신의 플러그인도 실행할 수 있습니다. 켜져 있다는 배너가 표시되며, aLogs를 다시 일반적으로 시작할 때까지 순위표에는 아무것도 전송되지 않습니다."
+      "**플러그인 제작자를 위한 개발자 모드:** aLogs를 `--dev-plugins`로 시작하면 `%LOCALAPPDATA%\\aLogs\\plugins-dev`에 있는 서명되지 않은 자신의 플러그인도 실행할 수 있습니다. 켜져 있다는 배너가 표시되며, aLogs를 다시 일반적으로 시작할 때까지 순위표에는 아무것도 전송되지 않습니다.",
+      "**Sanctum Helper가 스스로 업데이트됩니다:** 이제 자체 릴리스(github.com/AniiLogs/SanctumHelper)에서 오며, 다른 플러그인처럼 aLogs의 플러그인 폴더에 있습니다. AniiLogs가 새 릴리스를 승인하면 이름 아래에 **업데이트 있음**이 표시됩니다.",
+      "**개발자 모드에 일반 설정 › 플러그인 추가:** `--dev-plugins`로 플러그인 폴더를 열고, 어떤 플러그인이든 다시 켤 때까지 완전히 끌 수 있습니다(사이드바 자리도, 게임 위 표시도 없음)."
      ]
     },
     {
@@ -645,7 +659,9 @@ window.PATCH_NOTES_I18N = {
       "**Definições gerais › Conta:** a tua conta AniiLogs num só sítio: iniciar e terminar sessão, a tua personagem ligada, quem pode ver o teu perfil (Público, Personalizado ou Privado), o nome com que o site te mostra, quem pode ver As minhas partidas, ser encontrado pelo nome de apresentação ou em motores de busca, e Mostrar o meu estado online. Ficam guardadas na tua conta, por isso Editar perfil no site e o aLogs coincidem sempre. (Antes estavam em Classificações › Conta e só no site.)",
       "**Beta Menu › Formulas** (testers): as verificações do guia de fórmulas que ainda precisam de ser testadas no jogo, um cartão cada: que habilidade de que Aniimo causa o efeito, o que experimentar, e uma caixa de resposta e outra de comentário. As respostas de todos aparecem logo, para veres o que falta testar.",
       "**Plug-ins feitos por outras pessoas:** o aLogs já pode instalar plug-ins criados fora do aLogs, depois de a AniiLogs os analisar e assinar. Cada um tem o seu lugar na barra lateral, com interruptor e página próprios, e quando sai uma versão aprovada mais recente aparece **Atualização disponível** por baixo do nome: um clique instala-a, sem reiniciar o aLogs. Definições gerais › Plug-ins mostra a lista. O Sanctum Helper é o primeiro: as suas atualizações, incluindo novos mapas do Sanctum, já podem chegar sozinhas, entre atualizações do aLogs.",
-      "**Modo de programador, para quem cria plug-ins:** arranca o aLogs com `--dev-plugins` para correres também o teu próprio plug-in não assinado a partir de `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Uma faixa indica que está ligado, e nada é enviado para as classificações até o aLogs voltar a arrancar normalmente."
+      "**Modo de programador, para quem cria plug-ins:** arranca o aLogs com `--dev-plugins` para correres também o teu próprio plug-in não assinado a partir de `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Uma faixa indica que está ligado, e nada é enviado para as classificações até o aLogs voltar a arrancar normalmente.",
+      "**O Sanctum Helper atualiza-se sozinho:** agora vem das suas próprias versões (github.com/AniiLogs/SanctumHelper) e fica na pasta de plug-ins do aLogs, como todos os plug-ins. Quando a AniiLogs aprova uma versão nova, aparece **Atualização disponível** por baixo do nome.",
+      "**O modo de programador acrescenta Definições gerais › Plug-ins:** com `--dev-plugins`, abre a pasta de plug-ins e desliga por completo qualquer plug-in (sem lugar na barra lateral, nada por cima do jogo) até o voltares a ligar."
      ]
     },
     {
@@ -717,7 +733,9 @@ window.PATCH_NOTES_I18N = {
       "**Общие настройки › Учётная запись:** ваша учётная запись AniiLogs в одном месте: вход и выход, привязанный персонаж, кто видит ваш профиль (публичный, выборочный или закрытый), имя, под которым вас показывает сайт, кто видит «Мои забеги», можно ли найти вас по отображаемому имени или в поисковиках, и показ статуса в сети. Всё хранится в учётной записи, поэтому «Редактировать профиль» на сайте и aLogs всегда совпадают. (Раньше это было в Таблицы лидеров › Учётная запись и только на сайте.)",
       "**Beta Menu › Formulas** (для тестеров): проверки из гайда по формулам, которые ещё нужно испытать в игре, по карточке на каждую: какое умение какого Aniimo вызывает эффект, что попробовать, поле для ответа и для комментария. Ответы всех появляются сразу, так видно, что осталось проверить.",
       "**Плагины от других людей:** теперь aLogs может устанавливать плагины, созданные вне aLogs, после того как AniiLogs их проверит и подпишет. У каждого своё место на боковой панели со своим переключателем и страницей, а когда выходит новая одобренная версия, под названием появляется **Есть обновление**: один щелчок — и она установлена, без перезапуска aLogs. Список — в Общих настройках › Плагины. Первым стал Sanctum Helper: его обновления, включая новые карты Sanctum, теперь могут приходить сами, между обновлениями aLogs.",
-      "**Режим разработчика для авторов плагинов:** запустите aLogs с `--dev-plugins`, чтобы также запускать свой неподписанный плагин из `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Баннер показывает, что режим включён, и в рейтинги ничего не отправляется, пока aLogs снова не запущен в обычном режиме."
+      "**Режим разработчика для авторов плагинов:** запустите aLogs с `--dev-plugins`, чтобы также запускать свой неподписанный плагин из `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Баннер показывает, что режим включён, и в рейтинги ничего не отправляется, пока aLogs снова не запущен в обычном режиме.",
+      "**Sanctum Helper обновляется сам:** теперь он приходит из собственных релизов (github.com/AniiLogs/SanctumHelper) и лежит в папке плагинов aLogs, как любой плагин. Когда AniiLogs одобряет новый релиз, под его названием появляется **Есть обновление**.",
+      "**В режиме разработчика появились Общие настройки › Плагины:** с `--dev-plugins` можно открыть папку плагинов и полностью отключить любой плагин (ни места на боковой панели, ни чего-либо поверх игры), пока не включите его снова."
      ]
     },
     {
@@ -789,7 +807,9 @@ window.PATCH_NOTES_I18N = {
       "**การตั้งค่าทั่วไป › บัญชี:** บัญชี AniiLogs ของคุณในที่เดียว: ลงชื่อเข้าและออก ตัวละครที่เชื่อมไว้ ใครเห็นโปรไฟล์ของคุณได้ (สาธารณะ กำหนดเอง หรือส่วนตัว) ชื่อที่เว็บไซต์ใช้แสดงคุณ ใครเห็นรอบของฉันได้ การให้ค้นหาคุณด้วยชื่อที่แสดงหรือในเครื่องมือค้นหา และการแสดงสถานะออนไลน์ ทั้งหมดเก็บไว้กับบัญชีของคุณ แก้ไขโปรไฟล์บนเว็บไซต์กับ aLogs จึงตรงกันเสมอ (ก่อนหน้านี้อยู่ที่กระดานจัดอันดับ › บัญชี และบนเว็บไซต์เท่านั้น)",
       "**Beta Menu › Formulas** (ผู้ทดสอบ): รายการตรวจสอบจากคู่มือสูตรที่ยังต้องทดสอบในเกม รายการละการ์ด: สกิลไหนของ Aniimo ตัวไหนทำให้เกิดเอฟเฟกต์ ต้องลองอะไร พร้อมช่องคำตอบและช่องความคิดเห็น คำตอบของทุกคนขึ้นทันที จึงเห็นว่าเหลืออะไรต้องทดสอบ",
       "**ปลั๊กอินที่คนอื่นสร้าง:** ตอนนี้ aLogs ติดตั้งปลั๊กอินที่สร้างนอก aLogs ได้แล้ว เมื่อ AniiLogs ตรวจและลงลายเซ็นแล้ว แต่ละตัวจะมีที่ของตัวเองในแถบด้านข้างพร้อมสวิตช์และหน้าของตัวเอง และเมื่อมีเวอร์ชันใหม่ที่อนุมัติแล้ว จะแสดง **มีอัปเดต** ใต้ชื่อ คลิกครั้งเดียวเพื่อติดตั้งโดยไม่ต้องรีสตาร์ต aLogs ดูรายการได้ที่ การตั้งค่าทั่วไป › ปลั๊กอิน Sanctum Helper เป็นตัวแรก: อัปเดตของมัน รวมถึงแผนที่ Sanctum ใหม่ มาได้เองแล้ว ระหว่างอัปเดตของ aLogs",
-      "**โหมดนักพัฒนา สำหรับผู้สร้างปลั๊กอิน:** เริ่ม aLogs ด้วย `--dev-plugins` เพื่อเรียกใช้ปลั๊กอินของคุณเองที่ไม่มีลายเซ็นจาก `%LOCALAPPDATA%\\aLogs\\plugins-dev` ได้ด้วย จะมีแถบแจ้งว่าเปิดอยู่ และจะไม่มีการส่งข้อมูลไปยังกระดานอันดับจนกว่า aLogs จะเริ่มแบบปกติอีกครั้ง"
+      "**โหมดนักพัฒนา สำหรับผู้สร้างปลั๊กอิน:** เริ่ม aLogs ด้วย `--dev-plugins` เพื่อเรียกใช้ปลั๊กอินของคุณเองที่ไม่มีลายเซ็นจาก `%LOCALAPPDATA%\\aLogs\\plugins-dev` ได้ด้วย จะมีแถบแจ้งว่าเปิดอยู่ และจะไม่มีการส่งข้อมูลไปยังกระดานอันดับจนกว่า aLogs จะเริ่มแบบปกติอีกครั้ง",
+      "**Sanctum Helper อัปเดตได้เอง:** ตอนนี้มาจากรีลีสของตัวเอง (github.com/AniiLogs/SanctumHelper) และอยู่ในโฟลเดอร์ปลั๊กอินของ aLogs เหมือนปลั๊กอินอื่น ๆ เมื่อ AniiLogs อนุมัติรีลีสใหม่ จะแสดง **มีอัปเดต** ใต้ชื่อ",
+      "**โหมดนักพัฒนาเพิ่ม การตั้งค่าทั่วไป › ปลั๊กอิน:** ด้วย `--dev-plugins` คุณเปิดโฟลเดอร์ปลั๊กอิน และปิดปลั๊กอินใดก็ได้อย่างสมบูรณ์ (ไม่มีที่ในแถบด้านข้าง ไม่มีอะไรบนเกม) จนกว่าจะเปิดอีกครั้ง"
      ]
     },
     {
@@ -861,7 +881,9 @@ window.PATCH_NOTES_I18N = {
       "**Cài đặt chung › Tài khoản:** tài khoản AniiLogs của bạn ở một nơi: đăng nhập và đăng xuất, nhân vật đã liên kết, ai có thể xem hồ sơ của bạn (Công khai, Tùy chỉnh hoặc Riêng tư), tên trang web dùng để hiển thị bạn, ai có thể xem Lượt của tôi, cho phép tìm bạn bằng tên hiển thị hay trên công cụ tìm kiếm, và Hiện trạng thái trực tuyến. Tất cả được lưu cùng tài khoản, nên Sửa hồ sơ trên trang web và aLogs luôn khớp nhau. (Trước đây nằm ở Bảng xếp hạng › Tài khoản và chỉ có trên trang web.)",
       "**Beta Menu › Formulas** (người thử nghiệm): các mục kiểm tra trong hướng dẫn công thức vẫn cần thử trong game, mỗi mục một thẻ: kỹ năng nào của Aniimo nào gây ra hiệu ứng, cần thử gì, cùng ô trả lời và ô bình luận. Câu trả lời của mọi người hiện ngay, nên bạn thấy còn gì cần thử.",
       "**Plug-in do người khác làm:** aLogs giờ có thể cài plug-in được làm bên ngoài aLogs, sau khi AniiLogs đã xem xét và ký. Mỗi plug-in có chỗ riêng ở thanh bên với công tắc và trang riêng, và khi có phiên bản mới đã duyệt, **Có bản cập nhật** hiện dưới tên: một cú nhấp để cài, không cần khởi động lại aLogs. Danh sách ở Cài đặt chung › Plug-in. Sanctum Helper là plug-in đầu tiên: các bản cập nhật của nó, kể cả bản đồ Sanctum mới, giờ có thể tự đến, giữa các lần cập nhật aLogs.",
-      "**Chế độ nhà phát triển, cho người làm plug-in:** khởi động aLogs với `--dev-plugins` để chạy thêm plug-in chưa ký của riêng bạn từ `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Một biểu ngữ cho biết chế độ đang bật, và không gửi gì lên bảng xếp hạng cho đến khi aLogs khởi động bình thường trở lại."
+      "**Chế độ nhà phát triển, cho người làm plug-in:** khởi động aLogs với `--dev-plugins` để chạy thêm plug-in chưa ký của riêng bạn từ `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Một biểu ngữ cho biết chế độ đang bật, và không gửi gì lên bảng xếp hạng cho đến khi aLogs khởi động bình thường trở lại.",
+      "**Sanctum Helper tự cập nhật:** giờ nó đến từ các bản phát hành riêng (github.com/AniiLogs/SanctumHelper) và nằm trong thư mục plug-in của aLogs như mọi plug-in. Khi AniiLogs duyệt bản phát hành mới, **Có bản cập nhật** hiện dưới tên của nó.",
+      "**Chế độ nhà phát triển thêm Cài đặt chung › Plug-in:** với `--dev-plugins`, mở thư mục plug-in và tắt hẳn bất kỳ plug-in nào (không có chỗ ở thanh bên, không hiện gì trên game) cho đến khi bạn bật lại."
      ]
     },
     {
@@ -933,7 +955,9 @@ window.PATCH_NOTES_I18N = {
       "**常规设置 › 账号：** 你的 AniiLogs 账号设置集中在一处：登录和退出、已关联的角色、谁能查看你的个人主页（公开、自定义或私密）、网站显示你的名字、谁能查看我的对局、能否通过显示名称或搜索引擎找到你，以及显示我的在线状态。它们保存在你的账号中，因此网站的“编辑个人主页”与 aLogs 始终一致。（以前在排行榜 › 账号中，以及仅在网站上。）",
       "**Beta Menu › Formulas**（测试人员）：公式指南中仍需在游戏里验证的检查项，每项一张卡片：哪只 Aniimo 的哪个技能引发该效果、要尝试什么，以及回答框和评论框。所有人的回答会即时显示，方便看出还剩哪些要测试。",
       "**他人制作的插件：** aLogs 现在可以安装在 aLogs 之外制作、并经 AniiLogs 审核和签名的插件。每个插件在侧边栏都有自己的位置、开关和页面；有新的已批准版本时，名称下方会显示 **有可用更新**：点一下即可安装，无需重启 aLogs。列表在 常规设置 › 插件。Sanctum Helper 是第一个：它的更新（包括新的 Sanctum 地图）现在可以在 aLogs 更新之间单独到来。",
-      "**面向插件作者的开发者模式：** 使用 `--dev-plugins` 启动 aLogs，即可同时运行 `%LOCALAPPDATA%\\aLogs\\plugins-dev` 中你自己的未签名插件。开启时会显示横幅，在 aLogs 再次正常启动之前，不会向排行榜发送任何内容。"
+      "**面向插件作者的开发者模式：** 使用 `--dev-plugins` 启动 aLogs，即可同时运行 `%LOCALAPPDATA%\\aLogs\\plugins-dev` 中你自己的未签名插件。开启时会显示横幅，在 aLogs 再次正常启动之前，不会向排行榜发送任何内容。",
+      "**Sanctum Helper 自行更新：** 它现在来自自己的发布版本（github.com/AniiLogs/SanctumHelper），并像所有插件一样放在 aLogs 的插件文件夹中。AniiLogs 批准新版本后，名称下方会显示 **有可用更新**。",
+      "**开发者模式新增 常规设置 › 插件：** 使用 `--dev-plugins` 时，可以打开插件文件夹，并完全关闭任意插件（侧边栏没有位置，游戏上不显示任何内容），直到你重新打开它。"
      ]
     },
     {
@@ -1005,7 +1029,9 @@ window.PATCH_NOTES_I18N = {
       "**一般設定 › 帳號：** 你的 AniiLogs 帳號設定集中在一處：登入與登出、已連結的角色、誰能看到你的個人檔案（公開、自訂或私人）、網站顯示你的名字、誰能看到我的對局、能否透過顯示名稱或搜尋引擎找到你，以及顯示我的線上狀態。它們儲存在你的帳號中，因此網站的「編輯個人檔案」與 aLogs 永遠一致。（以前在排行榜 › 帳號中，以及只在網站上。）",
       "**Beta Menu › Formulas**（測試人員）：公式指南中仍需在遊戲裡驗證的檢查項目，每項一張卡片：哪隻 Aniimo 的哪個技能造成該效果、要嘗試什麼，以及回答欄與留言欄。所有人的回答會即時顯示，方便看出還剩哪些要測試。",
       "**他人製作的外掛：** aLogs 現在可以安裝在 aLogs 之外製作、並經 AniiLogs 審查與簽署的外掛。每個外掛在側邊欄都有自己的位置、開關和頁面；有新的已核准版本時，名稱下方會顯示 **有可用更新**：點一下即可安裝，不必重新啟動 aLogs。清單在 一般設定 › 外掛。Sanctum Helper 是第一個：它的更新（包括新的 Sanctum 地圖）現在可以在 aLogs 更新之間單獨送達。",
-      "**給外掛作者的開發者模式：** 以 `--dev-plugins` 啟動 aLogs，即可同時執行 `%LOCALAPPDATA%\\aLogs\\plugins-dev` 中你自己的未簽署外掛。開啟時會顯示橫幅，在 aLogs 再次正常啟動之前，不會向排行榜傳送任何內容。"
+      "**給外掛作者的開發者模式：** 以 `--dev-plugins` 啟動 aLogs，即可同時執行 `%LOCALAPPDATA%\\aLogs\\plugins-dev` 中你自己的未簽署外掛。開啟時會顯示橫幅，在 aLogs 再次正常啟動之前，不會向排行榜傳送任何內容。",
+      "**Sanctum Helper 自行更新：** 它現在來自自己的發行版本（github.com/AniiLogs/SanctumHelper），並像所有外掛一樣放在 aLogs 的外掛資料夾中。AniiLogs 核准新版本後，名稱下方會顯示 **有可用更新**。",
+      "**開發者模式新增 一般設定 › 外掛：** 使用 `--dev-plugins` 時，可以開啟外掛資料夾，並完全關閉任何外掛（側邊欄沒有位置，遊戲上不顯示任何內容），直到你重新開啟它。"
      ]
     },
     {
