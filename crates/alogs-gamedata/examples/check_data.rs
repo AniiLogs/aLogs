@@ -46,6 +46,20 @@ fn main() {
                 std::process::exit(1);
             }
         }
+        // the fallback week schedule too (the meter reads the install's at run time; this is what it uses when it can't)
+        match PmData::open(p).map_err(|e| e.to_string()).and_then(|mut pm| g::read_cycles(&mut pm).map_err(|e| e.to_string())) {
+            Ok(cycles) => match g::write_json(&dir.join("boss_rush_cycles.json"), &cycles) {
+                Ok(()) => println!("boss_rush_cycles.json written from {place}"),
+                Err(e) => {
+                    eprintln!("boss_rush_cycles.json not written: {e}");
+                    std::process::exit(1);
+                }
+            },
+            Err(e) => {
+                eprintln!("boss_rush_cycles.json not read: {e}");
+                std::process::exit(1);
+            }
+        }
     }
     let catalog = g::catalog_drift(game.as_deref(), &dir.join("boss_catalog.csv"), None);
     let grades = match &game {
