@@ -232,14 +232,20 @@ Made outside aLogs, installed and updated by it, one by one (GitHub issue 340). 
   and never takes one older (`issued`) than the one it has.
 - aLogs installs nothing the list doesn't name, and no download whose size and sha256 aren't the list's. A plug-in the
   newest list no longer names isn't run any more.
-- **Approving** happens on the owner's PC: `cargo xtask plugin-approve <id> <version> <file-or-url> [--url <download
-  url>]` checks the download's own `plugin.json` (same id and version, a valid description), hashes it, puts it on the
-  list in place of the plug-in's last version, signs the list and checks the signature against the app's public key.
-  It keeps the list and the download in `builds/plugins/` at the top of the main checkout (git-ignored) and uploads
+- **How a plug-in ships** (the standard, owner, 10 Dec 2026): it lives in its own repository and ships as a **GitHub
+  release** there, its zip (`<id>-<version>.zip`, `plugin.json` at its top) a release asset. The approved list's `url`
+  is that asset's address: aLogs downloads it from GitHub.
+- **Approving** happens on the owner's PC: `cargo xtask plugin-approve <id> <version> <release-url>` (the release's
+  page, `https://github.com/<owner>/<repo>/releases/tag/<tag>`; an asset's own address or a file work too) downloads
+  the asset, checks its own `plugin.json` (same id and version, a valid description), hashes it, puts it on the list in
+  place of the plug-in's last version, signs the list and checks the signature against the app's public key. It keeps
+  the list and a copy of the download in `builds/plugins/` at the top of the main checkout (git-ignored) and uploads
   nothing: it says what goes where.
-- **Hosting** (proposed, waiting for the owner): the site's data bucket (R2 `aniilogs-data-prod`, keys
-  `plugins/approved.json`, `plugins/approved.json.sig`, `plugins/<id>/<id>-<version>.zip`), served read-only by the
-  site's API at `https://aniilogs.app/api/plugins/...`. Until then aLogs finds no list and runs what its installer carried.
+- **Hosting:** only the signed list is ours: R2 `aniilogs-data-prod`, keys `plugins/approved.json` and
+  `plugins/approved.json.sig`, served read-only by the site's API at `https://aniilogs.app/api/plugins/...`
+  (aniilogs.github.io PR 254; uploaded with `npx wrangler r2 object put ... --remote`, the owner's say-so). The
+  route also serves `plugins/<id>/<id>-<version>.zip`, where Sanctum Helper 1.0.0's download is, from before releases
+  were the standard; new versions aren't copied there.
 
 ### Installing and updating
 - Plug-ins live in `%LOCALAPPDATA%\aLogs\plugins\<id>\` (no admin rights): `current.json` names the version that runs;
@@ -249,8 +255,11 @@ Made outside aLogs, installed and updated by it, one by one (GitHub issue 340). 
 - Before aLogs runs a downloaded copy (at its start, after each update and each new list) it checks it again: the kept
   list's signature, the download's sha256, and every unpacked file's size and CRC-32 against the download. A copy
   changed since it was installed is refused (General Settings › Plug-ins says why) and the installer's copy runs, if any.
-- **The installer's copy** (Sanctum Helper's, `resources\sanctumhelper` with its `plugin.json`) runs until a newer
-  approved one is downloaded.
+- **Default plug-ins** ship with every install, installed and on. Sanctum Helper is one: `cargo xtask resources` (in
+  `build-rc`, `build-release` and `preview`) downloads its newest approved release from the signed list (checked with
+  the app's public key; size and sha256 against the list; kept in `target/plugin-cache`) and unpacks it into
+  `resources\sanctumhelper`. Nothing of it is built in aLogs. That copy runs until a newer approved one is downloaded.
+  `ALOGS_PLUGINS_LIST` (a URL or a file) and `ALOGS_UPDATER_PUBKEY` point the build at a test list.
 - When the list has a newer version, **"Update available"** shows under the plug-in's name in the sidebar (and in General
   Settings › Plug-ins). A click downloads it, checks it, stops the plug-in, swaps `current.json` and starts it again
   (with the game, as always). Nothing else restarts.
@@ -294,12 +303,11 @@ ported to `crates/alogs-sanctum/src/hosted.rs`, `shared_capture.rs` and `notices
 - aLogs bundles it as `resources\sanctumhelper\SanctumHelper.exe`: since 17 Nov 2026 the Rust port
   (`crates/alogs-sanctum`, laid out with its `Assets` by `cargo xtask resources` (crates/xtask)), which needs no .NET; B16 and older
   bundled this project's .NET build (made by `app/build-sanctum.ps1`, which left the repository with the B16 app).
-- Since 0.1.40 it is also a plug-in of its own (above): its description is `crates/alogs-sanctum/plugin.json` (its
-  own version, carried beside the bundled exe), a newer approved copy downloaded into `%LOCALAPPDATA%\aLogs\plugins\sanctum\`
-  runs in place of the bundled one, and layouts and map art (its `Assets`) come with each download.
-  `cargo xtask plugin-pack sanctum` packs the release build the way its download is laid out. The
-  github.com/AniiLogs/SanctumHelper repository builds the same zip on each merge to its main
-  (`.github/workflows/build.yml`; no signing key there), and the owner approves a build with `plugin-approve`.
+- Since 0.1.40 it is a plug-in of its own (above), and a default one: the installer carries its newest approved
+  release, and a newer approved release downloaded into `%LOCALAPPDATA%\aLogs\plugins\sanctum\` runs in place of it.
+  Layouts and map art (its `Assets`) come with each release. Its code, its `plugin.json` and its releases live in
+  github.com/AniiLogs/SanctumHelper (owner, 10 Dec 2026): that repository's workflow publishes a GitHub release when
+  `plugin.json`'s version goes up on its main, and the owner approves it with `plugin-approve`.
 - aLogs starts it as `SanctumHelper.exe --hosted --parent <aLogs pid>`, with the working folder set to the exe's
   folder and no console window. Hosted, it has no tray icon or settings window of its own. It quits when the parent
   is gone.

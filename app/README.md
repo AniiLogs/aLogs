@@ -12,7 +12,8 @@ This folder holds its patch notes (`CHANGELOG.md`), the beta bookkeeping (`betas
   comes with Windows.
 - Runs the boss DPS meter as a helper process (`resources/meter/alogs-meter.exe`, built from `../crates/alogs-meter`,
   with the data files in `../crates/alogs-meter/res`), and Sanctum Helper as another
-  (`resources/sanctumhelper/SanctumHelper.exe`, built from `../crates/alogs-sanctum`).
+  (`resources/sanctumhelper/SanctumHelper.exe`, its newest approved release, downloaded by `cargo xtask resources`;
+  its code is github.com/AniiLogs/SanctumHelper).
 - Pages: Dashboard (live status, Report a problem), DPS Meter (Meter, Overlay, Captures & logs), Leaderboards,
   Sanctum Helper, AniiLogs (the website), Photos, General Settings, About, and for testers the Beta Menu.
 - First run asks whether to submit to the leaderboards (off by default).

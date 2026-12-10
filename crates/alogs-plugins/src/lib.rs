@@ -16,16 +16,14 @@ pub mod package;
 pub use approved::{Approved, ApprovedList};
 pub use manifest::{Manifest, Updates};
 
-/// Where aLogs fetches the approved list (and `approved.json.sig` beside it). Proposed, 10 Dec 2026: the site's data
-/// bucket (R2 `aniilogs-data-prod`, keys `plugins/approved.json`, `plugins/<id>/<id>-<version>.zip`), served read-only
-/// by the site's API. Until it is there, aLogs finds no list and runs the copies its installer carried.
+/// Where aLogs fetches the approved list (and `approved.json.sig` beside it): the site's data bucket (R2
+/// `aniilogs-data-prod`, key `plugins/approved.json`), served read-only by the site's API (aniilogs.github.io PR 254).
+/// The downloads it names are each plug-in's GitHub release assets (Sanctum Helper 1.0.0's is in R2 too, from before).
 pub const LIST_URL: &str = "https://aniilogs.app/api/plugins/approved.json";
 
-/// Where `cargo xtask plugin-approve` says a download will be, unless told otherwise (`--url`).
+/// Where `cargo xtask plugin-approve` says a download approved from a file will be, unless told otherwise (`--url`).
+/// Plug-ins ship as GitHub releases: approve the release URL instead.
 pub const DOWNLOAD_BASE: &str = "https://aniilogs.app/api/plugins";
-
-/// Sanctum Helper's description (this repository's copy, beside its code; the installer carries it beside the exe).
-pub const SANCTUM: &str = include_str!("../../alogs-sanctum/plugin.json");
 
 /// Whether version `a` is newer than `b` (semver; a version that doesn't read is never newer, and anything is newer
 /// than one that doesn't read).

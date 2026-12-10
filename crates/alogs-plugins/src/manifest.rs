@@ -172,7 +172,7 @@ mod tests {
 
     #[test]
     fn sanctum_helper_passes() {
-        let shipped = Manifest::parse(crate::SANCTUM).unwrap();
+        let shipped = sanctum();   // as its own repository (github.com/AniiLogs/SanctumHelper) describes it
         shipped.check_outside().unwrap();
         let built_in: Value = serde_json::from_str(include_str!("../../alogs-protocol/plugins.json")).unwrap();
         let kept: Manifest = serde_json::from_value(built_in["plugins"][1].clone()).unwrap();

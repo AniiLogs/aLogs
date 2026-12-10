@@ -125,11 +125,20 @@ A plug-in is refused, or taken off the approved list, if it:
 
 ## Sending one in
 
-1. Put the source in a public repository (GitHub is easiest), with a short README: what it does, what it reads, what it
-   writes, and what it sends anywhere.
-2. Make a release build and pack it (`cargo xtask plugin-pack <folder>`), or build the zip in your repository's
-   workflow (no signing key needed there: see github.com/AniiLogs/SanctumHelper's `.github/workflows/build.yml`).
-3. Open an issue at github.com/AniiLogs/aLogs titled "Plug-in: <name>" with the repository, the version and the zip.
-4. AniiLogs looks at the code and the build. Once approved, the owner adds it to the approved list
-   (`cargo xtask plugin-approve`) and players can install it from General Settings › Plug-ins.
-5. For each update: raise `version`, send the new zip the same way. Players see "Update available" once it is approved.
+Every plug-in ships the same way: **its own GitHub repository, and a GitHub release there for each version.**
+
+1. Put the source in a public GitHub repository, with a short README: what it does, what it reads, what it writes, and
+   what it sends anywhere.
+2. For each version, publish a **GitHub release** whose assets include the plug-in's zip, named `<id>-<version>.zip`
+   (for example `sanctum-1.0.1.zip`), with `plugin.json` at its top. Pack it with `plugin-pack` (aLogs'
+   `cargo xtask plugin-pack <folder> <id>-<version>.zip`, or `cargo install --git https://github.com/AniiLogs/aLogs
+   alogs-plugins --bin plugin-pack`), which checks `plugin.json` first. Your repository's workflow can do all of it on
+   its own, with no key: see github.com/AniiLogs/SanctumHelper's `.github/workflows/build.yml`, which publishes a
+   release whenever `plugin.json`'s version goes up on main.
+3. Open an issue at github.com/AniiLogs/aLogs titled "Plug-in: <name>", with the release's link.
+4. AniiLogs looks at the code and the release. Once approved, the owner adds that release to the signed approved list
+   (`cargo xtask plugin-approve <id> <version> <release link>` on his PC). aLogs then downloads it straight from your
+   release, and players can install it from General Settings › Plug-ins.
+5. For each update: raise `version`, publish the next release, and send its link the same way. Players see "Update
+   available" under your plug-in's name once it is approved. Never replace a release's asset after it is approved:
+   aLogs refuses a download whose sha256 isn't the approved one.

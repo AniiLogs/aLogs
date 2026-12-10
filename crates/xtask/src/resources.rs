@@ -1,20 +1,20 @@
 //! `cargo xtask resources`: lays out what the Rust app's installer carries, after the programs are built (the OCR
-//! helper, the meter, Sanctum Helper: build_app.rs's PROGRAM_STEPS) and before `tauri build`. All of it is
-//! git-ignored and replaced as a whole on every build:
+//! helper, the meter: build_app.rs's PROGRAM_STEPS) and before `tauri build`. All of it is git-ignored and replaced
+//! as a whole on every build:
 //!   crates/alogs-app/resources/meter          alogs-meter.exe, ocr-helper.exe and its model's licence, the meter's
 //!                                             data files (crates/alogs-meter/res) and the list of plug-ins
 //!                                             (crates/alogs-protocol/plugins.json, the one copy the meter and the app
 //!                                             also build in)
-//!   crates/alogs-app/resources/sanctumhelper  SanctumHelper.exe and its Assets (the game's map art: from the Sanctum
-//!                                             Helper checkout, SanctumHelper/ at the top of the repository, never
-//!                                             committed)
+//!   crates/alogs-app/resources/sanctumhelper  Sanctum Helper, a default plug-in (installed and on out of the box): the
+//!                                             newest approved release on the signed approved list, downloaded and
+//!                                             checked (plugin.rs bundle_approved). Its code lives in
+//!                                             github.com/AniiLogs/SanctumHelper; nothing of it is built here.
 //! (resources/vendor, HidHide's driver for the controller blocking earlier versions had, is gone: its folder is
 //! removed so an older build's copy never ships)
 //! The UI's pictures are tracked where the UI uses them (crates/alogs-app/ui/img): nothing to copy.
 //! app/resources.mjs until Dec 2026.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use crate::paths::Paths;
 use crate::Result;
@@ -24,29 +24,12 @@ const DATA_FILES: [&str; 6] = [
     "game_words.json",   // the game's words in its 13 languages (cargo xtask game-words)
 ];
 
-/// Sanctum Helper's Assets: the checkout at the top of this repository, or, in a git worktree
-/// (.claude/worktrees/...), the one at the top of the main checkout.
-pub(crate) fn sanctum_assets(paths: &Paths) -> Result<PathBuf> {
-    let rel = Path::new("SanctumHelper").join("app").join("SanctumHelper").join("Assets");
-    let mut tops = vec![paths.root.clone()];
-    // (not a git checkout, or no git: only the folder itself)
-    if let Ok(git) = Command::new("git").args(["rev-parse", "--path-format=absolute", "--git-common-dir"]).current_dir(&paths.root).output() {
-        let common = String::from_utf8_lossy(&git.stdout).trim().to_string();
-        if git.status.success() && !common.is_empty() {
-            tops.push(Path::new(&common).join(".."));
-        }
-    }
-    tops.iter().map(|top| top.join(&rel)).find(|dir| dir.join("layouts.json").exists()).ok_or_else(|| format!(
-        "Sanctum Helper's Assets (its map art) aren't here: check out https://github.com/AniiLogs/SanctumHelper as SanctumHelper/ at the top of the repository ({}). It is git-ignored: the game's art is never committed.",
-        paths.root.join("SanctumHelper").display()))
-}
-
 fn need(file: PathBuf, how: &str) -> Result<PathBuf> {
     if file.exists() { Ok(file) } else { Err(format!("{} is missing: {how}", file.display())) }
 }
 
 /// A folder emptied (the .gitkeep that keeps it in git stays).
-fn empty(dir: &Path) -> Result<()> {
+pub(crate) fn empty(dir: &Path) -> Result<()> {
     let failed = |e: std::io::Error| format!("{}: {e}", dir.display());
     std::fs::create_dir_all(dir).map_err(failed)?;
     for entry in std::fs::read_dir(dir).map_err(failed)?.flatten() {
@@ -87,6 +70,11 @@ pub fn megabytes(bytes: u64) -> String {
 
 /// Lays the resources out; the line that says what went in.
 pub fn lay_out(paths: &Paths) -> Result<String> {
+    lay_out_from(paths, &crate::plugin::list_source(), &crate::plugin::list_pubkey(paths)?)
+}
+
+/// lay_out, with the approved list read from `list` and checked with `pubkey`.
+fn lay_out_from(paths: &Paths, list: &str, pubkey: &str) -> Result<String> {
     let meter_res = paths.root.join("crates").join("alogs-meter").join("res");
     let plugin_list = paths.root.join("crates").join("alogs-protocol").join("plugins.json");
     let resources = paths.krate().join("resources");
@@ -95,8 +83,6 @@ pub fn lay_out(paths: &Paths) -> Result<String> {
     // each program's own cargo line, from the top of the repository (build_app.rs's PROGRAM_STEPS run the same from app/)
     let meter_exe = need(paths.release().join("alogs-meter.exe"), "build it with cargo build --release -p alogs-meter")?;
     let ocr_exe = need(ocr_helper.join("target").join("release").join("ocr-helper.exe"), "build it with cargo build --release --manifest-path app/ocr-helper/Cargo.toml")?;
-    let sanctum_exe = need(paths.release().join("SanctumHelper.exe"), "build it with cargo build --release -p alogs-sanctum")?;
-    let assets = sanctum_assets(paths)?;
 
     let meter = resources.join("meter");
     empty(&meter)?;
@@ -109,18 +95,16 @@ pub fn lay_out(paths: &Paths) -> Result<String> {
     }
     copy(&need(plugin_list, "it comes with crates/alogs-protocol")?, &meter.join("plugins.json"))?;
 
+    // Sanctum Helper, a default plug-in: the newest approved release (it runs until a newer approved one is
+    // downloaded, plugin_host.rs)
     let sanctum = resources.join("sanctumhelper");
-    empty(&sanctum)?;
-    copy(&sanctum_exe, &sanctum.join("SanctumHelper.exe"))?;
-    copy(&assets, &sanctum.join("Assets"))?;
-    // its plug-in description: the version aLogs runs until a newer approved one is downloaded (plugin_host.rs)
-    copy(&need(paths.root.join("crates").join("alogs-sanctum").join("plugin.json"), "it comes with crates/alogs-sanctum")?, &sanctum.join("plugin.json"))?;
+    let (version, issued) = crate::plugin::bundle_approved(paths, "sanctum", &sanctum, list, pubkey)?;
 
     let vendor = resources.join("vendor");
     if vendor.exists() {
         std::fs::remove_dir_all(&vendor).map_err(|e| format!("{}: {e}", vendor.display()))?;
     }
-    Ok(format!("resources: meter {}, sanctumhelper {} (Assets from {})", megabytes(size(&meter)), megabytes(size(&sanctum)), assets.display()))
+    Ok(format!("resources: meter {}, sanctumhelper {version} {} (approved list of {issued})", megabytes(size(&meter)), megabytes(size(&sanctum))))
 }
 
 pub fn run(paths: &Paths) -> Result<()> {
@@ -154,20 +138,31 @@ mod tests {
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
             std::fs::write(path, text).unwrap();
         };
+        std::fs::create_dir_all(&dir).unwrap();
+        // Sanctum Helper's approved release, on a list signed by a throwaway key
+        let (key, pubkey) = crate::sign::tests::test_key(&dir);
+        put("release/sanctum/plugin.json", r#"{"id": "sanctum", "name": "Sanctum Helper", "version": "1.0.0", "page": "sanctum",
+            "needs": ["capture"], "notices": {"sanctum": null}, "min_alogs": "0.1.40", "updates": "approved",
+            "exe": "SanctumHelper.exe", "args": ["--hosted"], "switch": "/sanctum/enabled", "default": true}"#);
+        put("release/sanctum/SanctumHelper.exe", "sanctum");
+        put("release/sanctum/Assets/layouts.json", "{}");
+        put("release/sanctum/Assets/maps/deep/a.png", "art");
+        let zip = dir.join("release/sanctum-1.0.0.zip");
+        alogs_plugins::package::pack(&dir.join("release/sanctum"), &zip).unwrap();
+        let list_file = dir.join("web/approved.json");
+        crate::plugin::approve("sanctum", "1.0.0", zip.to_str().unwrap(), Some(zip.to_str().unwrap()), &list_file, &key, &pubkey, 1).unwrap();
+        let list = list_file.to_string_lossy().into_owned();
+        let lay_out = |paths: &Paths| lay_out_from(paths, &list, &pubkey);
+
         put("target/release/alogs-meter.exe", "meter");
         assert!(lay_out(&paths).unwrap_err().ends_with("ocr-helper.exe is missing: build it with cargo build --release --manifest-path app/ocr-helper/Cargo.toml"));
         put("app/ocr-helper/target/release/ocr-helper.exe", "ocr");
-        put("target/release/SanctumHelper.exe", "sanctum");
-        assert!(lay_out(&paths).unwrap_err().starts_with("Sanctum Helper's Assets (its map art) aren't here: check out https://github.com/AniiLogs/SanctumHelper as SanctumHelper/"));
-        put("SanctumHelper/app/SanctumHelper/Assets/layouts.json", "{}");
-        put("SanctumHelper/app/SanctumHelper/Assets/maps/deep/a.png", "art");
         assert!(lay_out(&paths).unwrap_err().ends_with("LICENSE-model.txt is missing: it comes with app/ocr-helper"));
         put("app/ocr-helper/model/LICENSE-model.txt", "licence");
         for name in DATA_FILES {
             put(&format!("crates/alogs-meter/res/{name}"), name);
         }
         put("crates/alogs-protocol/plugins.json", "[]");
-        put("crates/alogs-sanctum/plugin.json", "{}");
         // what an earlier build left: all of it goes, but for the .gitkeep files
         put("crates/alogs-app/resources/meter/.gitkeep", "");
         put("crates/alogs-app/resources/meter/old.exe", "old");
@@ -176,8 +171,14 @@ mod tests {
         put("crates/alogs-app/resources/sanctumhelper/Assets/gone.png", "old");
         put("crates/alogs-app/resources/vendor/hidhide/driver.sys", "old");
 
+        // a list signed by another key isn't taken
+        let other = dir.join("other");
+        std::fs::create_dir_all(&other).unwrap();
+        let (_, other_pubkey) = crate::sign::tests::test_key(&other);
+        assert!(lay_out_from(&paths, &list, &other_pubkey).unwrap_err().contains("isn't the owner's"));
+
         let line = lay_out(&paths).unwrap();
-        assert_eq!(line, format!("resources: meter 0.0 MB, sanctumhelper 0.0 MB (Assets from {})", dir.join("SanctumHelper").join("app").join("SanctumHelper").join("Assets").display()));
+        assert_eq!(line, "resources: meter 0.0 MB, sanctumhelper 1.0.0 0.0 MB (approved list of 1)");
         let mut found = Vec::new();
         fn walk(dir: &Path, under: &Path, found: &mut Vec<String>) {
             for entry in std::fs::read_dir(dir).unwrap().flatten() {
@@ -195,6 +196,10 @@ mod tests {
         ]);
         assert_eq!(std::fs::read_to_string(resources.join("meter/ocr-helper.exe")).unwrap(), "ocr");
         assert_eq!(std::fs::read_to_string(resources.join("sanctumhelper/Assets/maps/deep/a.png")).unwrap(), "art");
+        // a download that isn't the one the list names: refused (the cache and the address both hold the changed one)
+        std::fs::write(&zip, b"changed").unwrap();
+        let _ = std::fs::remove_dir_all(dir.join("target/plugin-cache"));
+        assert!(lay_out(&paths).unwrap_err().contains("doesn't match the approved list"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
