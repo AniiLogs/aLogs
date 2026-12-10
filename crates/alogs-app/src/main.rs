@@ -1254,7 +1254,7 @@ fn main() {
             elevated_session::elevation_state, elevated_session::elevate_helpers,
             dev::dev_state, dev::dev_set, dev::dev_persistent, dev::dev_feedback_set, dev::dev_feedback_sent,
             sanctum::sanctum_state, sanctum::sanctum_save, sanctum::sanctum_command,
-            sanctum::sanctum_layout_image, sanctum::sanctum_icon,
+            sanctum::sanctum_layout_image, sanctum::sanctum_render_layout, sanctum::sanctum_icon,
             update::update_state, update::check_update, update::install_update, update::install_update_later,
             update::build_number, update::build_label
             ]);
