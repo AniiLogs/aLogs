@@ -31,6 +31,7 @@ mod hidhide;
 mod languages;
 mod network;
 mod overlay_button;
+mod plugin_host;
 mod plugins;
 mod sanctum;
 mod site;
@@ -339,6 +340,9 @@ fn ensure_meter(app: &AppHandle) -> Result<(), String> {
                     if update::build_beta() > 0 {
                         env.push(("ALOGS_DEV_ON".to_string(), dev::on_file().to_string_lossy().into_owned()));
                     }
+                    if plugin_host::dev_mode() {
+                        env.push(("ALOGS_DEV_PLUGINS".to_string(), "1".to_string()));   // nothing goes to the leaderboards
+                    }
                     elevated_session::want_meter(Some((env, res)));
                 }
             }
@@ -378,6 +382,9 @@ fn ensure_meter(app: &AppHandle) -> Result<(), String> {
         .creation_flags(NO_WINDOW);
     if update::build_beta() > 0 {
         cmd.env("ALOGS_DEV_ON", dev::on_file());   // the Dev tab's switches: the meter never looks on a release build
+    }
+    if plugin_host::dev_mode() {
+        cmd.env("ALOGS_DEV_PLUGINS", "1");   // plug-in developer mode: the meter sends nothing to the leaderboards
     }
     let child = cmd.spawn().map_err(|e| alogs_i18n::tf("meter.start.failed", &[("error", &e)]))?;
     set_priority(Some(&child), &read_settings());
@@ -430,6 +437,7 @@ fn quit_app(app: &AppHandle) {
         let _ = window.hide();
     }
     signal_meter_stop(true);
+    plugin_host::quit_all();
     app.exit(0);
 }
 
@@ -1235,6 +1243,9 @@ fn main() {
         return;
     }
     let minimized = std::env::args().any(|a| a == "--minimized");
+    // plug-in developer mode, for this launch only (a shortcut's Target: alogs-app.exe --dev-plugins): unsigned plug-ins from
+    // %LOCALAPPDATA%\aLogs\plugins-dev load, and nothing is sent to the leaderboards (plugin_host.rs)
+    plugin_host::set_dev_mode(args.iter().any(|a| a == "--dev-plugins"));
     tauri::Builder::default()
         // opening aLogs while it runs (hidden in the tray, say) shows that window instead of nothing happening (1 Nov:
         // "I can't get aLogs to appear again even though it's running"); registered first, as the plugin asks
@@ -1251,6 +1262,7 @@ fn main() {
             languages::i18n_catalogue,
             network::network_state,
             plugins::plugins,
+            plugin_host::plugin_hosting, plugin_host::plugin_update, plugin_host::plugin_check, plugin_host::plugin_state, plugin_host::plugin_command, plugin_host::plugin_save,
             elevated_session::elevation_state, elevated_session::elevate_helpers,
             dev::dev_state, dev::dev_set, dev::dev_persistent, dev::dev_feedback_set, dev::dev_feedback_sent,
             sanctum::sanctum_state, sanctum::sanctum_save, sanctum::sanctum_command,
@@ -1295,6 +1307,7 @@ fn main() {
             // hotkey), the shared capture and audio cues, the meter and Sanctum Helper all start at the first look that
             // finds the game's window; with no game, nothing of them runs.
             update::at_start(app.handle());      // an update set for "next time aLogs opens" installs before the meter starts
+            plugin_host::start(app.handle());   // which copy of each plug-in runs, before Sanctum Helper is started
             sanctum::share_settings(&read_settings());
             gpu_capture::apply_settings(&read_settings());
             update::start(app.handle());

@@ -16,6 +16,7 @@ minisign = "0.10"                                                  # the update 
 minisign-verify = "0.3"                                            # ...checked the way the app's updater checks it
 base64 = "0.22"
 alogs-gamedata = { path = "../alogs-gamedata" }                 # the game's words in its languages (game_words.rs)
+alogs-plugins = { path = "../alogs-plugins" }                   # plug-ins of their own: packing one, the approved list (plugin.rs)
 csv = "1"
 
 [target.'cfg(windows)'.dependencies]

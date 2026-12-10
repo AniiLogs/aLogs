@@ -23,21 +23,18 @@ pub struct Plugin {
     pub opt_in: bool,
 }
 
+/// plugins.json's plug-ins, then the ones of their own aLogs runs besides Sanctum Helper (plugin_host.rs).
 pub fn list() -> Vec<Plugin> {
-    manifest()["plugins"]
-        .as_array()
-        .map(|a| {
-            a.iter()
-                .map(|p| Plugin {
-                    id: p["id"].as_str().unwrap_or_default().into(),
-                    name: p["name"].as_str().unwrap_or_default().into(),
-                    switch: p["switch"].as_str().unwrap_or_default().into(),
-                    default: p["default"].as_bool().unwrap_or(false),
-                    opt_in: p["opt_in"].as_bool().unwrap_or(false),
-                })
-                .collect()
-        })
-        .unwrap_or_default()
+    let entry = |p: &Value| Plugin {
+        id: p["id"].as_str().unwrap_or_default().into(),
+        name: p["name"].as_str().unwrap_or_default().into(),
+        switch: p["switch"].as_str().unwrap_or_default().into(),
+        default: p["default"].as_bool().unwrap_or(false),
+        opt_in: p["opt_in"].as_bool().unwrap_or(false),
+    };
+    let mut out: Vec<Plugin> = manifest()["plugins"].as_array().map(|a| a.iter().map(entry).collect()).unwrap_or_default();
+    out.extend(crate::plugin_host::list_entries().iter().map(entry));
+    out
 }
 
 /// Its name as aLogs shows it (the button's notices), in aLogs' language; Sanctum Helper's is a proper name.
@@ -88,6 +85,13 @@ pub fn shown_about(id: &str) -> Option<String> {
 pub fn plugins() -> Value {
     let shown: Vec<Plugin> = list();
     let mut out = manifest().clone();
+    if let Some(items) = out["plugins"].as_array_mut() {
+        // the copy of Sanctum Helper that runs, then the plug-ins of their own besides it (their own page and switch)
+        if let (Some(sanctum), Some(r)) = (items.iter_mut().find(|p| p["id"] == "sanctum"), crate::plugin_host::current("sanctum")) {
+            sanctum["version"] = Value::String(r.version().into());
+        }
+        items.extend(crate::plugin_host::list_entries());
+    }
     if let Some(items) = out["plugins"].as_array_mut() {
         for item in items {
             let id = item["id"].as_str().unwrap_or_default().to_string();

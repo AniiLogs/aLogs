@@ -26,7 +26,7 @@ const DATA_FILES: [&str; 6] = [
 
 /// Sanctum Helper's Assets: the checkout at the top of this repository, or, in a git worktree
 /// (.claude/worktrees/...), the one at the top of the main checkout.
-fn sanctum_assets(paths: &Paths) -> Result<PathBuf> {
+pub(crate) fn sanctum_assets(paths: &Paths) -> Result<PathBuf> {
     let rel = Path::new("SanctumHelper").join("app").join("SanctumHelper").join("Assets");
     let mut tops = vec![paths.root.clone()];
     // (not a git checkout, or no git: only the folder itself)
@@ -59,7 +59,7 @@ fn empty(dir: &Path) -> Result<()> {
 }
 
 /// A file, or a folder with everything in it, copied over whatever is there.
-fn copy(from: &Path, to: &Path) -> Result<()> {
+pub(crate) fn copy(from: &Path, to: &Path) -> Result<()> {
     let failed = |e: std::io::Error| format!("{} -> {}: {e}", from.display(), to.display());
     if from.is_dir() {
         std::fs::create_dir_all(to).map_err(failed)?;
@@ -113,6 +113,8 @@ pub fn lay_out(paths: &Paths) -> Result<String> {
     empty(&sanctum)?;
     copy(&sanctum_exe, &sanctum.join("SanctumHelper.exe"))?;
     copy(&assets, &sanctum.join("Assets"))?;
+    // its plug-in description: the version aLogs runs until a newer approved one is downloaded (plugin_host.rs)
+    copy(&need(paths.root.join("crates").join("alogs-sanctum").join("plugin.json"), "it comes with crates/alogs-sanctum")?, &sanctum.join("plugin.json"))?;
 
     let vendor = resources.join("vendor");
     if vendor.exists() {
@@ -165,6 +167,7 @@ mod tests {
             put(&format!("crates/alogs-meter/res/{name}"), name);
         }
         put("crates/alogs-protocol/plugins.json", "[]");
+        put("crates/alogs-sanctum/plugin.json", "{}");
         // what an earlier build left: all of it goes, but for the .gitkeep files
         put("crates/alogs-app/resources/meter/.gitkeep", "");
         put("crates/alogs-app/resources/meter/old.exe", "old");
@@ -188,7 +191,7 @@ mod tests {
         assert_eq!(found, [
             "meter/.gitkeep", "meter/LICENSE-model.txt", "meter/alogs-meter.exe", "meter/boss_break.json", "meter/boss_catalog.csv", "meter/boss_rush_cycles.json",
             "meter/boss_rush_grades.csv", "meter/game_words.json", "meter/ocr-helper.exe", "meter/plugins.json", "meter/xn_templates.json",
-            "sanctumhelper/.gitkeep", "sanctumhelper/Assets/layouts.json", "sanctumhelper/Assets/maps/deep/a.png", "sanctumhelper/SanctumHelper.exe",
+            "sanctumhelper/.gitkeep", "sanctumhelper/Assets/layouts.json", "sanctumhelper/Assets/maps/deep/a.png", "sanctumhelper/SanctumHelper.exe", "sanctumhelper/plugin.json",
         ]);
         assert_eq!(std::fs::read_to_string(resources.join("meter/ocr-helper.exe")).unwrap(), "ocr");
         assert_eq!(std::fs::read_to_string(resources.join("sanctumhelper/Assets/maps/deep/a.png")).unwrap(), "art");

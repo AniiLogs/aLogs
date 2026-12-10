@@ -450,6 +450,14 @@ pub struct Submitter {
     /// by the next record that goes through. What waits stays queued and goes then.
     pub unreachable: AtomicBool,
     dev: Mutex<DevFlags>,
+    /// aLogs runs in plug-in developer mode (`--dev-plugins`, ALOGS_DEV_PLUGINS): unsigned plug-ins may be running, so
+    /// nothing is queued or sent to the leaderboards (owner, 10 Dec 2026). What was queued before waits for a normal start.
+    pub dev_plugins: bool,
+}
+
+/// Whether aLogs started this meter in plug-in developer mode (`--dev-plugins`).
+pub fn dev_plugins_from_env() -> bool {
+    std::env::var("ALOGS_DEV_PLUGINS").is_ok_and(|v| v == "1")
 }
 
 fn read_json(path: &Path) -> Option<Value> {
@@ -478,9 +486,13 @@ impl Submitter {
             busy: AtomicBool::new(false),
             unreachable: AtomicBool::new(false),
             dev: Mutex::new(DevFlags::from_env()),
+            dev_plugins: dev_plugins_from_env(),
             queue,
             data,
         };
+        if s.dev_plugins {
+            log::info!(target: "meter", "leaderboard submissions: held (aLogs runs in plug-in developer mode: no run is queued or sent)");
+        }
         match s.config.lock().unwrap().as_ref() {
             Some(c) => log::info!(target: "meter", "leaderboard submissions: on ({})", c.api_url),
             None => log::info!(target: "meter", "leaderboard submissions: off (opt in from the app)"),
@@ -618,6 +630,9 @@ impl Submitter {
     /// `at` (unix seconds), `t` seconds into its fight or match.
     #[allow(clippy::too_many_arguments)]
     pub fn enqueue_clip(&self, kind: &str, run_id: &str, n: i64, of: i64, at: f64, t: f64, file: &str) {
+        if self.dev_plugins {
+            return;
+        }
         let p = dict([("kind", Value::Str(kind.into())), ("clientRunId", Value::Str(run_id.into())), ("n", Value::Int(n)), ("of", Value::Int(of)),
                       ("at", Value::Float(at)), ("t", Value::Float(t))]);
         let item = dict([("endpoint", Value::Str("submissions/clips".into())), ("payload", p), ("clip", Value::Str(file.into())), ("queued_at", Value::Float(now()))]);
@@ -629,6 +644,9 @@ impl Submitter {
     fn enqueue_item(&self, payload: &Value, evidence: Option<&str>, battle: Option<&str>, party: Option<&str>, gizmos: Option<&[String]>,
                     fight: &[(i64, String)], fightlog: Option<&str>, fightlogs: &[(i64, String)], name: Option<String>) -> Option<Value> {
         self.refresh();
+        if self.dev_plugins {
+            return None;
+        }
         let Some(cfg) = self.config.lock().unwrap().clone() else { return None };
         let species = species_names(&self.data.join("icons").join("icons.json"));
         let mut p = send_check(payload, species.as_ref());
@@ -741,6 +759,9 @@ impl Submitter {
     /// Online / AFK / offline for your profile, sent straight away (not queued).
     pub fn presence(self: &Arc<Self>, uid: &str, state: &str, wait: bool) {
         self.refresh();
+        if self.dev_plugins {
+            return;
+        }
         let Some(acct) = self.account.lock().unwrap().clone().filter(|a| a.link_character) else { return };
         if uid.is_empty() {
             return;
@@ -795,6 +816,9 @@ impl Submitter {
     }
 
     fn post_for(&self, acct: &Account, path: &str, body: Vec<u8>, ctype: &str, seconds: u64) -> Sent {
+        if self.dev_plugins {
+            return Sent::Io("held: aLogs runs in plug-in developer mode".into());
+        }
         let r = ureq::post(&format!("{}/leaderboard/{path}", acct.api_url))
             .set("authorization", &format!("Bearer {}", acct.token))
             .set("content-type", ctype)
@@ -1087,6 +1111,10 @@ impl Submitter {
             }
             self.refresh();
             self.expire();
+            if self.dev_plugins {
+                delay = 60.0;   // developer mode: the queue waits for a normal start
+                continue;
+            }
             let Some(acct) = self.account.lock().unwrap().clone() else {
                 delay = 60.0;
                 continue;
@@ -1295,6 +1323,22 @@ mod finish_tests {
         let _ = std::fs::create_dir_all(&dir);
         let s = Submitter::new(dir.clone());
         (dir, s)
+    }
+
+    /// `--dev-plugins`: no run (or clip) is queued, with sending on and signed in.
+    #[test]
+    fn developer_mode_queues_nothing() {
+        let (dir, mut s) = fresh("devplugins");
+        Arc::get_mut(&mut s).unwrap().dev_plugins = true;
+        let acct = Account { api_url: "https://example.invalid".into(), token: "alb_x".into(), screenshots: true, link_character: true, submit: true };
+        *s.config.lock().unwrap() = Some(acct.clone());
+        *s.account.lock().unwrap() = Some(acct.clone());
+        let run = dict([("kind", Value::Str("interlink_run".into())), ("clientRunId", Value::Str("r1".into()))]);
+        assert!(s.enqueue(&run, None, None, None, None).is_none());
+        s.enqueue_clip("interlink_run", "r1", 1, 1, 0.0, 0.0, "clip.mp4");
+        assert_eq!(std::fs::read_dir(&s.queue).unwrap().count(), 0, "nothing queued");
+        assert!(matches!(s.post(&acct, "runs", Vec::new(), "application/json"), Sent::Io(why) if why.contains("developer mode")));
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

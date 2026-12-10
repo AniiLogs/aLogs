@@ -14,6 +14,10 @@ need new wiring there:
 - the toast owners;
 - whether the meter process reads the game.
 
+Plug-ins can also be made **outside aLogs**, by anyone, and installed and updated by aLogs on their own (GitHub issue
+340; the owner's decisions of 10 Dec 2026). See [Plug-ins of their own](#plug-ins-of-their-own) below, and
+[plugin-makers.md](plugin-makers.md) for the people who make one. Sanctum Helper is the first.
+
 ## Who owns what
 
 | Part | Owner | Code |
@@ -131,6 +135,14 @@ or **Let aLogs reach the game** (`elevate_helpers`).
 | `needs` | `reader`: the meter process must read the game. `capture`: the app's screen capture. `input`: aLogs may take control of the game. |
 | `notices` | Each notice kind it owns, with the setting that turns it off (`null`: only its switch). |
 | `log` | Its tag in `meter.log` (`[leaderboards] run sent`). The core's lines have none. |
+| `icon` | A picture in its folder for its sidebar entry, or `null`. |
+| `settings` | Its General Settings tab: an .html file in its folder (plug-ins of their own), or `null` (the built-in ones keep their settings on their page). |
+| `min_alogs` | The lowest aLogs it works with, or `null`. |
+| `updates` | Where its updates come from: `"alogs"` (built in: it updates with aLogs) or `"approved"` (a plug-in of its own, from the owner's signed list; Sanctum Helper's entry stays here because aLogs keeps its page and switch). |
+
+Every plug-in description has these fields: the built-in entries here and each plug-in's own `plugin.json`
+(`crates/alogs-plugins/src/manifest.rs`, which a test holds this list to). A plug-in of its own also has `version`, and
+`exe` and `args` when it has a program.
 
 ## Rules every plug-in follows
 
@@ -204,6 +216,72 @@ On a release build `dev::start` loads nothing, every switch reads off and the me
 now, for the meter). Sanctum Helper's own switches (`Dev.cs` in its C# program) were not ported and are dropped for
 now: its Rust port lists none and has none on, so the tab shows only aLogs' own.
 
+## Plug-ins of their own
+
+Made outside aLogs, installed and updated by it, one by one (GitHub issue 340). The code: `crates/alogs-plugins`
+(the description, the approved list and its signature, the checks on a download), `crates/alogs-app/src/plugin_host.rs`
+(installing, updating, running, developer mode) and `crates/xtask/src/plugin.rs` (`plugin-pack`, `plugin-approve`).
+
+### The approved list (owner, 10 Dec 2026: approved list only)
+- One JSON file, `approved.json`, names each approved plug-in: id, name, version, lowest aLogs, download URL, sha256 and
+  size. `approved.json.sig` beside it is its minisign signature, made with the owner's key (the updater's, kept on his
+  PC in `%USERPROFILE%\.tauri`; never in CI or any repository). The signed comment starts with `alogs-plugins-list`, so
+  no other signature of that key (an installer's) passes for a list.
+- The public key is aLogs' own updater key (`tauri.conf.json`), compiled in. aLogs fetches the list from
+  `alogs_plugins::LIST_URL` at its start and every 6 hours (General Settings › Plug-ins › Check now fetches it at once),
+  and never takes one older (`issued`) than the one it has.
+- aLogs installs nothing the list doesn't name, and no download whose size and sha256 aren't the list's. A plug-in the
+  newest list no longer names isn't run any more.
+- **Approving** happens on the owner's PC: `cargo xtask plugin-approve <id> <version> <file-or-url> [--url <download
+  url>]` checks the download's own `plugin.json` (same id and version, a valid description), hashes it, puts it on the
+  list in place of the plug-in's last version, signs the list and checks the signature against the app's public key.
+  It keeps the list and the download in `builds/plugins/` at the top of the main checkout (git-ignored) and uploads
+  nothing: it says what goes where.
+- **Hosting** (proposed, waiting for the owner): the site's data bucket (R2 `aniilogs-data-prod`, keys
+  `plugins/approved.json`, `plugins/approved.json.sig`, `plugins/<id>/<id>-<version>.zip`), served read-only by the
+  site's API at `https://aniilogs.app/api/plugins/...`. Until then aLogs finds no list and runs what its installer carried.
+
+### Installing and updating
+- Plug-ins live in `%LOCALAPPDATA%\aLogs\plugins\<id>\` (no admin rights): `current.json` names the version that runs;
+  each version keeps its folder `<version>\`, its download `<version>.zip` and the signed list that approved it
+  (`<version>.approved.json(.sig)`). Their data goes in `%LOCALAPPDATA%\aLogs\plugin-data\<id>\` (Sanctum Helper keeps
+  `%LOCALAPPDATA%\SanctumHelper\`).
+- Before aLogs runs a downloaded copy (at its start, after each update and each new list) it checks it again: the kept
+  list's signature, the download's sha256, and every unpacked file's size and CRC-32 against the download. A copy
+  changed since it was installed is refused (General Settings › Plug-ins says why) and the installer's copy runs, if any.
+- **The installer's copy** (Sanctum Helper's, `resources\sanctumhelper` with its `plugin.json`) runs until a newer
+  approved one is downloaded.
+- When the list has a newer version, **"Update available"** shows under the plug-in's name in the sidebar (and in General
+  Settings › Plug-ins). A click downloads it, checks it, stops the plug-in, swaps `current.json` and starts it again
+  (with the game, as always). Nothing else restarts.
+- An update that needs a newer aLogs (`min_alogs`) is downloaded and waits (`pending.json`); the line says "Needs aLogs
+  x.y.z", and a click then installs aLogs' own update, which restarts aLogs. The waiting update is swapped in at the next
+  start of an aLogs new enough.
+- An approved plug-in that isn't installed shows in General Settings › Plug-ins with **Install**.
+- app.log says each step (`plug-ins: ...`).
+
+### Running one
+- Sanctum Helper as before (below); `sanctum.rs exe()` asks `plugin_host` which copy runs. The elevated session (the game
+  runs as administrator) still runs only the installer's copy: its broker never runs a program a request names.
+- Any other with an `exe`: started with the game while its switch (`/plugins/<id>/enabled`, in the sidebar) is on, as
+  `<exe> <args> --parent <aLogs pid> --data <its data folder>` (also `ALOGS_PLUGIN_DATA`), from its folder, with no
+  window; stopped like Sanctum Helper (a `quit` command file, then ended after 3 s); started at most every 10 s.
+- Its page and its settings tab are its own .html files, shown in a sandboxed frame (scripts only, no same origin, so no
+  `window.__TAURI__`). They talk to aLogs only through messages: [plugin-makers.md](plugin-makers.md).
+- A plug-in of its own may need `capture` and `input`; `reader` isn't offered to them yet (nothing of the meter's reads
+  reaches a plug-in), and `plugin.json` is refused with it.
+
+### Developer mode (`--dev-plugins`)
+- A launch option, like a game's `-dx12`: `alogs-app.exe --dev-plugins` (a shortcut's Target). For that launch only;
+  nothing is saved. A second start while aLogs runs only shows the running one, in the mode it started in.
+- It also loads unsigned plug-ins from `%LOCALAPPDATA%\aLogs\plugins-dev\<id>\` (its `plugin.json` must still pass the
+  same checks). These are never downloaded or updated, and one there takes the place of the approved copy of the same id.
+- A banner across aLogs says it is on and names the unsigned plug-ins.
+- **No leaderboard runs are sent while it is on** (owner, 10 Dec 2026): the app starts the meter with
+  `ALOGS_DEV_PLUGINS=1` (also through the elevated broker), and the meter's sender (`submit.rs`) then queues no run and
+  no clip, sends nothing (presence, character link and the schedule upload included) and leaves what was queued before
+  for a normal start. meter.log: `leaderboard submissions: held`. The Leaderboards page says why.
+
 ## Sanctum Helper: what aLogs and it agree on
 
 Sanctum Helper is its own program. Its author's project is C# (.NET 9); aLogs runs its Rust port
@@ -216,6 +294,12 @@ ported to `crates/alogs-sanctum/src/hosted.rs`, `shared_capture.rs` and `notices
 - aLogs bundles it as `resources\sanctumhelper\SanctumHelper.exe`: since 17 Nov 2026 the Rust port
   (`crates/alogs-sanctum`, laid out with its `Assets` by `cargo xtask resources` (crates/xtask)), which needs no .NET; B16 and older
   bundled this project's .NET build (made by `app/build-sanctum.ps1`, which left the repository with the B16 app).
+- Since 0.1.40 it is also a plug-in of its own (above): its description is `crates/alogs-sanctum/plugin.json` (its
+  own version, carried beside the bundled exe), a newer approved copy downloaded into `%LOCALAPPDATA%\aLogs\plugins\sanctum\`
+  runs in place of the bundled one, and layouts and map art (its `Assets`) come with each download.
+  `cargo xtask plugin-pack sanctum` packs the release build the way its download is laid out. The
+  github.com/AniiLogs/SanctumHelper repository builds the same zip on each merge to its main
+  (`.github/workflows/build.yml`; no signing key there), and the owner approves a build with `plugin-approve`.
 - aLogs starts it as `SanctumHelper.exe --hosted --parent <aLogs pid>`, with the working folder set to the exe's
   folder and no console window. Hosted, it has no tray icon or settings window of its own. It quits when the parent
   is gone.

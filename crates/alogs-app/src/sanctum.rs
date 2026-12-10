@@ -81,10 +81,17 @@ pub(crate) fn dev_switches() -> (Vec<(String, u64, String)>, Vec<String>) {
     (on, ids(&status["devPersistent"]))
 }
 
-/// The bundled Sanctum Helper (resources/sanctumhelper, Assets beside it), or, while developing, the workspace's own
+/// The Sanctum Helper aLogs runs (plugin_host.rs: the newest checked copy downloaded from the approved list, else the
+/// installer's in resources/sanctumhelper; in developer mode an unsigned one from plugins-dev), Assets beside it;
+/// or, while developing, the workspace's own
 /// Rust build next to this exe (crates/alogs-sanctum), with the reference's Assets (the map art is the game's: never
 /// in the repo). The second value is the Assets folder to pass, when it isn't beside the exe.
 fn exe(app: &AppHandle) -> Option<(PathBuf, Option<PathBuf>)> {
+    if let Some(r) = crate::plugin_host::current("sanctum") {
+        if let Some(exe) = r.exe() {
+            return Some((exe, None));
+        }
+    }
     if let Ok(res) = app.path().resource_dir() {
         let bundled = res.join("resources").join("sanctumhelper").join("SanctumHelper.exe");
         if bundled.exists() {
@@ -120,6 +127,7 @@ pub fn set_priority(app: &AppHandle, settings: &Value) {
 /// turned off, or GAME_GONE_GRACE_MS after the game's window went (14 Nov, the owner's call: it used to run whenever
 /// aLogs did), by the app's last look at the game (game_gate). app.log says why each time it starts or stops.
 pub fn ensure(app: &AppHandle, settings: &Value) {
+    crate::plugin_host::ensure(settings);   // the plug-ins of their own besides this one, the same way
     let state = app.state::<Sanctum>();
     let phase = crate::game_gate::phase();
     let mut guard = state.child.lock().unwrap();
@@ -134,6 +142,8 @@ pub fn ensure(app: &AppHandle, settings: &Value) {
         let want = enabled(settings) && (phase == crate::game_gate::Phase::Playing || (wanted && phase.helpers()));
         if want && !wanted {
             let assets = exe(app).and_then(|(_, a)| a);
+            // the broker runs only the Sanctum Helper beside it (the installer's): a request never names a program, so a
+            // copy downloaded from the approved list runs in normal sessions only
             crate::elevated_session::want_sanctum(Some((assets, crate::update::build_beta() > 0)));
             let _ = baked_gi();
         } else if !want && wanted {
@@ -295,6 +305,9 @@ pub fn sanctum_state(app: AppHandle, state: State<Sanctum>) -> Value {
     }
     json!({
         "installed": exe(&app).is_some(),
+        // which copy runs (plugin_host.rs): its version, and bundled / approved / dev
+        "version": crate::plugin_host::current("sanctum").map(|r| r.version().to_string()),
+        "source": crate::plugin_host::current("sanctum").map(|r| format!("{:?}", r.source).to_lowercase()),
         "running": running && fresh,
         "starting": running && !fresh,
         "standaloneRunning": state.blocked.load(Ordering::SeqCst),

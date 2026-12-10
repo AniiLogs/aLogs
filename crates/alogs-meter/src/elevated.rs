@@ -25,7 +25,7 @@ use std::process::{Child, Command};
 use std::time::{Duration, Instant};
 
 /// The environment variables the app may hand the meter (ensure_meter's), and nothing else.
-pub const METER_ENV: [&str; 5] = ["ALOGS_DATA", "ALOGS_STOP_EVENT", "ALOGS_PARENT", "ALOGS_VERSION", "ALOGS_DEV_ON"];
+pub const METER_ENV: [&str; 6] = ["ALOGS_DATA", "ALOGS_STOP_EVENT", "ALOGS_PARENT", "ALOGS_VERSION", "ALOGS_DEV_ON", "ALOGS_DEV_PLUGINS"];
 /// How long a meter told to stop may take to finish (its last record's send), as the app gives a normal one.
 pub const METER_FINISH: Duration = Duration::from_secs(45);
 /// How long Sanctum Helper may take to quit after the app's quit command.

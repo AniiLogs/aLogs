@@ -15,6 +15,8 @@ tauri = { version = "2", features = ["tray-icon", "unstable", "protocol-asset"] 
 tauri-plugin-updater = "2"                                         # self-update from the signed GitHub feeds (update.rs)
 tauri-plugin-single-instance = "2"                                 # opening aLogs again shows the one already running
 semver = "1"
+ureq = "2"                                                        # plug-ins of their own: the approved list and their downloads (plugin_host.rs)
+alogs-plugins = { path = "../alogs-plugins" }                      # ...and the checks on them
 minisign-verify = "0.3"                                            # checks a kept update again before it runs
 url = "2"
 serde = { version = "1", features = ["derive"] }
@@ -46,3 +48,4 @@ backtrace = "0.3"   # names for the addresses in a stuck window's stack (watchdo
 # the meter's own reader of the shared picture, for the hand-run capture tests (capture.rs: meter_reads_*)
 alogs-capture = { path = "../alogs-capture" }
 alogs-pil = { path = "../alogs-pil" }
+minisign = "0.10"                                                  # signs the approved lists of plugin_host's test
