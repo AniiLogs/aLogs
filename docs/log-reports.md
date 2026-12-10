@@ -66,7 +66,8 @@ A report holds at most about 7.5 MB: files go in most useful first, and one that
 out.
 
 Where the code lives: the Rust workspace in `crates/`: the meter is `crates/alogs-meter`, the app `crates/alogs-app`
-(Rust in `src/`, UI in `ui/`), Sanctum Helper `crates/alogs-sanctum`. Every build since 0.1.37 B19 (17 Nov 2026) is
+(Rust in `src/`, UI in `ui/`); Sanctum Helper is in github.com/AniiLogs/SanctumHelper (`crates/alogs-sanctum` there).
+Every build since 0.1.37 B19 (17 Nov 2026) is
 built from it. A report from 0.1.37 B16 or older comes from the Python meter and the app that left the repository
 that day: that code is gone, so the report can't lead to a fix. Leave a note saying which build it is, for the
 maintainer to clear it.

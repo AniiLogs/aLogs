@@ -151,7 +151,8 @@ the detail in parentheses.
 
 Sanctum Helper's own strings are its translations (`SanctumHelper/.../Assets/lang/<code>.json`, English-keyed), kept
 by its author; aLogs sets its language. Texts aLogs' port shows that those files don't have yet are in
-`crates/alogs-sanctum/lang/<code>.json` (the same form, built into the port; Sanctum Helper's own translation wins
+`crates/alogs-sanctum/lang/<code>.json` in its repository, github.com/AniiLogs/SanctumHelper (the same form, built into
+the program; Sanctum Helper's own translation wins
 when both have one): tell its author which, so they can move into its files. The Sanctum Helper page's own lines
 (difficulty source, key names) come from the port as codes or in its language.
 

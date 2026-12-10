@@ -34,7 +34,7 @@ Plug-ins can also be made **outside aLogs**, by anyone, and installed and update
 | Deciding and sending runs, proof automation, character link, online status | Leaderboards | `crates/alogs-meter/src/leaderboards.rs`, `submit.rs` |
 | A Holo-Battle Sim run's levels (`extra.stages`, below) | core (the leaderboards send it with the win) | `crates/alogs-meter/src/sim_stages.rs` |
 | A Holo-Battle Sim run's Training Details (`extra.setup.prep`, below) | core (the leaderboards send it with the win) | `crates/alogs-meter/src/sim_details.rs` |
-| The Lost Sanctum layout, nests, key rooms | Sanctum Helper | its own program, ported to Rust in `crates/alogs-sanctum` (its map art from the `SanctumHelper/` checkout) |
+| The Lost Sanctum layout, nests, key rooms | Sanctum Helper | its own program and repository, github.com/AniiLogs/SanctumHelper; aLogs keeps its page and launcher (`crates/alogs-app/src/sanctum.rs`, `ui/sanctum.js`) |
 
 ## A Holo-Battle Sim run's levels (`extra.stages`)
 
@@ -293,16 +293,18 @@ Made outside aLogs, installed and updated by it, one by one (GitHub issue 340). 
 
 ## Sanctum Helper: what aLogs and it agree on
 
-Sanctum Helper is its own program. Its author's project is C# (.NET 9); aLogs runs its Rust port
-(`crates/alogs-sanctum`, no .NET needed) and talks to it only through what's listed below, so it can change freely
-inside as long as these hold. The aLogs side is
-`crates/alogs-app/src/sanctum.rs`. The Sanctum Helper side is `Hosted.cs`, `SharedCapture.cs` and `SharedNotices.cs`,
-ported to `crates/alogs-sanctum/src/hosted.rs`, `shared_capture.rs` and `notices.rs`.
+Sanctum Helper is its own program, in its own repository, github.com/AniiLogs/SanctumHelper (Rust, `crates/alogs-sanctum`
+there, no .NET needed; its author's first version was C#). aLogs talks to it only through what's listed below, so it can
+change freely inside as long as these hold. The aLogs side is `crates/alogs-app/src/sanctum.rs`; the Sanctum Helper side
+is its `src/hosted.rs`, `shared_capture.rs` and `notices.rs` (ports of its `Hosted.cs`, `SharedCapture.cs` and
+`SharedNotices.cs`). It uses aLogs' shared crates (`alogs-pil`, `alogs-capture`, `alogs-gamedata`) as git dependencies
+pinned to an aLogs commit: a change to them reaches it when that repository moves its pin.
 
 ### Starting and stopping
-- aLogs bundles it as `resources\sanctumhelper\SanctumHelper.exe`: since 17 Nov 2026 the Rust port
-  (`crates/alogs-sanctum`, laid out with its `Assets` by `cargo xtask resources` (crates/xtask)), which needs no .NET; B16 and older
-  bundled this project's .NET build (made by `app/build-sanctum.ps1`, which left the repository with the B16 app).
+- aLogs bundles it as `resources\sanctumhelper\SanctumHelper.exe` with its `Assets` and `plugin.json`: its newest
+  approved release, laid out by `cargo xtask resources`. From 17 Nov to 10 Dec 2026 aLogs built the Rust port itself
+  (`crates/alogs-sanctum`, mirrored to that repository by the retired `cargo xtask sanctum-mirror`); B16 and older
+  bundled its .NET build.
 - Since 0.1.40 it is a plug-in of its own (above), and a default one: the installer carries its newest approved
   release, and a newer approved release downloaded into `%LOCALAPPDATA%\aLogs\plugins\sanctum\` runs in place of it.
   Layouts and map art (its `Assets`) come with each release. Its code, its `plugin.json` and its releases live in

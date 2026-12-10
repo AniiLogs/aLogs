@@ -1,6 +1,6 @@
 # aLogs: Aniiloger's Companion App — what never goes in the repository
 
-# Sanctum Helper is its own project (github.com/sargeeva/SanctumHelper), checked out next to this one
+# Sanctum Helper is its own project and repository (github.com/AniiLogs/SanctumHelper); a checkout of it next to this one stays out of git
 /SanctumHelper/
 
 # built output and downloads
