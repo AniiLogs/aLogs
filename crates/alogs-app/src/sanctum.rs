@@ -82,32 +82,18 @@ pub(crate) fn dev_switches() -> (Vec<(String, u64, String)>, Vec<String>) {
 }
 
 /// The Sanctum Helper aLogs runs (plugin_host.rs: the newest checked copy downloaded from the approved list, else the
-/// installer's in resources/sanctumhelper; in developer mode an unsigned one from plugins-dev), Assets beside it;
-/// or, while developing, the workspace's own
-/// Rust build next to this exe (crates/alogs-sanctum), with the reference's Assets (the map art is the game's: never
-/// in the repo). The second value is the Assets folder to pass, when it isn't beside the exe.
+/// installer's in resources/sanctumhelper, laid out by `cargo xtask resources` from its approved release; in developer
+/// mode an unsigned one from plugins-dev), its Assets beside it. Its code lives in github.com/AniiLogs/SanctumHelper.
+/// The second value is an Assets folder to pass when it isn't beside the exe (none now: every copy carries its own).
 fn exe(app: &AppHandle) -> Option<(PathBuf, Option<PathBuf>)> {
     if let Some(r) = crate::plugin_host::current("sanctum") {
         if let Some(exe) = r.exe() {
             return Some((exe, None));
         }
     }
-    if let Ok(res) = app.path().resource_dir() {
-        let bundled = res.join("resources").join("sanctumhelper").join("SanctumHelper.exe");
-        if bundled.exists() {
-            return Some((bundled, None));
-        }
-    }
-    let me = std::env::current_exe().ok()?;
-    let dev = me.with_file_name("SanctumHelper.exe");
-    if !dev.exists() {
-        return None;
-    }
-    // target/<profile>/alogs-app.exe -> the workspace
-    let assets = me.parent().and_then(|p| p.parent()).and_then(|p| p.parent())
-        .map(|root| root.join("reference").join("SanctumHelper").join("app").join("SanctumHelper").join("Assets"))
-        .filter(|a| a.exists());
-    Some((dev, assets))
+    let res = app.path().resource_dir().ok()?;
+    let bundled = res.join("resources").join("sanctumhelper").join("SanctumHelper.exe");
+    bundled.exists().then_some((bundled, None))
 }
 
 /// Sanctum Helper's own switch alone: it doesn't depend on the DPS meter or the leaderboards (the button over the game

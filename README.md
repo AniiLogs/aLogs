@@ -137,7 +137,6 @@ checkout, the Tauri CLI line above, and that key.
 
   ```
   git clone https://github.com/AniiLogs/aLogs reference/aLogs && git -C reference/aLogs checkout e340b39
-  git clone https://github.com/AniiLogs/SanctumHelper reference/SanctumHelper && git -C reference/SanctumHelper checkout 8cd1c6a
   ```
 
 - **How we work:** [docs/working-together.md](docs/working-together.md): claim an issue, a branch of your own, a

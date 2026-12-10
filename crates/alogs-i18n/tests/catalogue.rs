@@ -112,7 +112,7 @@ fn every_id_asked_for_exists() {
         }
     }
     let mut rs = Vec::new();
-    for c in ["alogs-app", "alogs-meter", "alogs-sanctum", "alogs-protocol"] {
+    for c in ["alogs-app", "alogs-meter", "alogs-protocol"] {   // (Sanctum Helper's ids: its own repository, github.com/AniiLogs/SanctumHelper)
         sources(&crates.join(c).join("src"), &["rs"], &mut rs);
     }
     for f in &rs {

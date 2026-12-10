@@ -17,7 +17,6 @@ mod preview;
 mod rc;
 mod release;
 mod resources;
-mod sanctum_mirror;
 mod share;
 mod sign;
 mod tauri_cli;
@@ -56,11 +55,9 @@ Other:
   game-words        the game's words in its 13 languages, from its text, into crates/alogs-meter/res/game_words.json:
                     [--xdf <LuaScripts.xdf> | --dump <text folder>] [--check]
   log-reports       players' log reports: list | get <id> | note <id> \"<text>\" | clear <id> (docs/log-reports.md)
-  sanctum-mirror    Sanctum Helper's code (crates/alogs-sanctum and the crates it uses) into a checkout of
-                    github.com/AniiLogs/SanctumHelper: [<checkout>] [--check]
-  plugin-pack       a plug-in's folder as the zip aLogs downloads: <folder> | sanctum [<out.zip>]
+  plugin-pack       a plug-in's folder as the zip aLogs downloads: <folder> [<out.zip>]
   plugin-approve    put a plug-in on the approved list and sign it with the owner's key (nothing is uploaded):
-                    <id> <version> <file-or-url> [--url <download url>] [--list <approved.json>]
+                    <id> <version> <release-url | download-url | file> [--url <download url>] [--list <approved.json>]
 
   --root <folder> first: work on another checkout of the repository than the one this was built in";
 
@@ -92,7 +89,6 @@ fn main() -> ExitCode {
         Some("loader-art") => loader_art::run(&paths).map(|()| 0),
         Some("game-words") => game_words::run(&paths, &args[1..]).map(|()| 0),
         Some("log-reports") => log_reports::run(&paths, &args[1..]),
-        Some("sanctum-mirror") => sanctum_mirror::run(&paths, &args[1..]).map(|()| 0),
         Some("plugin-pack") => plugin::run_pack(&paths, &args[1..]).map(|()| 0),
         Some("plugin-approve") => plugin::run_approve(&paths, &args[1..]).map(|()| 0),
         _ => {

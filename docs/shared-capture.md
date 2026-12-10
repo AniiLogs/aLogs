@@ -3,7 +3,7 @@
 The aLogs app captures the game once for every module (the meter, Sanctum Helper, later ones) and shares the
 pictures through the named shared memory `Local\aLogs.Capture.v2`. Writer: `crates/alogs-app/src/capture.rs` (with
 `gpu_capture.rs`). Readers: the meter's `crates/alogs-capture/src/shared.rs` (`SharedCapture`) and Sanctum Helper's
-`crates/alogs-sanctum/src/shared_capture.rs` (ports of B16's `bossbar/wincapture.py` and Sanctum Helper's
+`crates/alogs-sanctum/src/shared_capture.rs` in github.com/AniiLogs/SanctumHelper (ports of B16's `bossbar/wincapture.py` and Sanctum Helper's
 `SharedCapture.cs`).
 
 The mapping exists only with the game (since 0.1.38, `crates/alogs-app/src/game_gate.rs`): the app makes it when the

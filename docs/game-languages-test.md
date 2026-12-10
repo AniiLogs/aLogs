@@ -38,7 +38,7 @@ what is known to work, what is still untested, and which screenshots would test 
   (`crates/alogs-meter/res/game_words.json`, `cargo xtask game-words`), used until the game's own words are read or
   when they can't be.
 - **Sanctum Helper** reads its party line with the game's terms already (`game_terms.json`); its "Victory Conditions"
-  check goes through the same table now (`crates/alogs-sanctum/src/game_words.rs`).
+  check goes through the same table now (`crates/alogs-sanctum/src/game_words.rs` in github.com/AniiLogs/SanctumHelper).
 
 ## Per language
 
