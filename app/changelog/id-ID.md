@@ -18,6 +18,7 @@
 - **Semua yang ditampilkan aLogs kini dalam bahasamu,** termasuk pesan dari server AniiLogs (masuk, foto profil, Laporkan masalah, baris papan peringkat di Dasbor), label peta, kompas, dan nama tombol Sanctum Helper, deskripsi plug-in, dan jendela bahasa penginstal.
 
 ### Perbaikan
+- **Penjelajah tata letak Sanctum Helper menampilkan setiap tata letak saat game tertutup:** tanpa Aniimo berjalan, setiap tata letak tampil sebagai gambar rusak.
 - **Server Eropa: Sanctum Helper melihat permainan Curi Telur-mu.** Server Eropa menamai server game-nya berbeda dari Amerika dan Asia-Pasifik, jadi aLogs tidak pernah tahu kamu sedang dalam pertandingan di sana.
 
 ## 0.1.39
