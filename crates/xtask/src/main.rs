@@ -16,6 +16,7 @@ mod preview;
 mod rc;
 mod release;
 mod resources;
+mod sanctum_mirror;
 mod share;
 mod sign;
 mod tauri_cli;
@@ -54,6 +55,8 @@ Other:
   game-words        the game's words in its 13 languages, from its text, into crates/alogs-meter/res/game_words.json:
                     [--xdf <LuaScripts.xdf> | --dump <text folder>] [--check]
   log-reports       players' log reports: list | get <id> | note <id> \"<text>\" | clear <id> (docs/log-reports.md)
+  sanctum-mirror    Sanctum Helper's code (crates/alogs-sanctum and the crates it uses) into a checkout of
+                    github.com/AniiLogs/SanctumHelper: [<checkout>] [--check]
 
   --root <folder> first: work on another checkout of the repository than the one this was built in";
 
@@ -85,6 +88,7 @@ fn main() -> ExitCode {
         Some("loader-art") => loader_art::run(&paths).map(|()| 0),
         Some("game-words") => game_words::run(&paths, &args[1..]).map(|()| 0),
         Some("log-reports") => log_reports::run(&paths, &args[1..]),
+        Some("sanctum-mirror") => sanctum_mirror::run(&paths, &args[1..]).map(|()| 0),
         _ => {
             eprintln!("{USAGE}");
             return ExitCode::from(2);
