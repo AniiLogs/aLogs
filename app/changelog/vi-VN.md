@@ -10,6 +10,8 @@
 - **Beta Menu › Formulas** (người thử nghiệm): các mục kiểm tra trong hướng dẫn công thức vẫn cần thử trong game, mỗi mục một thẻ: kỹ năng nào của Aniimo nào gây ra hiệu ứng, cần thử gì, cùng ô trả lời và ô bình luận. Câu trả lời của mọi người hiện ngay, nên bạn thấy còn gì cần thử.
 - **Plug-in do người khác làm:** aLogs giờ có thể cài plug-in được làm bên ngoài aLogs, sau khi AniiLogs đã xem xét và ký. Mỗi plug-in có chỗ riêng ở thanh bên với công tắc và trang riêng, và khi có phiên bản mới đã duyệt, **Có bản cập nhật** hiện dưới tên: một cú nhấp để cài, không cần khởi động lại aLogs. Danh sách ở Cài đặt chung › Plug-in. Sanctum Helper là plug-in đầu tiên: các bản cập nhật của nó, kể cả bản đồ Sanctum mới, giờ có thể tự đến, giữa các lần cập nhật aLogs.
 - **Chế độ nhà phát triển, cho người làm plug-in:** khởi động aLogs với `--dev-plugins` để chạy thêm plug-in chưa ký của riêng bạn từ `%LOCALAPPDATA%\aLogs\plugins-dev`. Một biểu ngữ cho biết chế độ đang bật, và không gửi gì lên bảng xếp hạng cho đến khi aLogs khởi động bình thường trở lại.
+- **Sanctum Helper tự cập nhật:** giờ nó đến từ các bản phát hành riêng (github.com/AniiLogs/SanctumHelper) và nằm trong thư mục plug-in của aLogs như mọi plug-in. Khi AniiLogs duyệt bản phát hành mới, **Có bản cập nhật** hiện dưới tên của nó.
+- **Chế độ nhà phát triển thêm Cài đặt chung › Plug-in:** với `--dev-plugins`, mở thư mục plug-in và tắt hẳn bất kỳ plug-in nào (không có chỗ ở thanh bên, không hiện gì trên game) cho đến khi bạn bật lại.
 
 ### Cải thiện
 - **Sẵn sàng cho bản cập nhật Mùa 2 của Aniimo (10/12):** đồng hồ đo và bảng xếp hạng nhận biết các boss mới và đã thay đổi, các tuần Interlink kéo dài đến 18/1, và Sanctum Helper có bản đồ cho các bố cục Sanctum mới.
