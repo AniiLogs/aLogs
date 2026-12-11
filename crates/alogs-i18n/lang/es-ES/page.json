@@ -342,5 +342,7 @@
   "plugins.check": "Comprobar ahora",
 
   "plugins.open_folder": "Abrir la carpeta de plug-ins",
-  "plugins.loaded.hint": "El interruptor junto a cada plug-in lo carga en aLogs. Desactivado, aLogs no lo carga en absoluto: no se ejecuta, no tiene sitio en la barra lateral, ni página, ni nada sobre el juego. Se mantiene tras reiniciar."
+  "plugins.loaded.hint": "El interruptor junto a cada plug-in lo carga en aLogs. Desactivado, aLogs no lo carga en absoluto: no se ejecuta, no tiene sitio en la barra lateral, ni página, ni nada sobre el juego. Se mantiene tras reiniciar.",
+
+  "plugins.tab.install": "Aquí también aparecen los plug-ins aprobados que no has instalado: Instalar añade uno a aLogs, con su propio sitio en la barra lateral, y se actualiza igual."
 }

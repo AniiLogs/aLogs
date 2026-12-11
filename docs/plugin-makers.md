@@ -108,10 +108,10 @@ Start aLogs with `--dev-plugins` (in a shortcut: Target `"...\aLogs\alogs-app.ex
 - **Nothing is sent to the leaderboards** while it is on, because an unsigned plug-in could change what aLogs reads. Runs
   played then are never sent; anything queued before waits for a normal start.
 - Plug-ins in `plugins-dev` are never downloaded or updated. One there takes the place of an approved copy of the same id.
-- **General Settings › Plug-ins** shows (only in developer mode): every plug-in with a switch that loads it into aLogs or
-  not at all (off: no sidebar entry, page or anything over the game; kept after a restart), **Open plug-ins folder**
-  (`%LOCALAPPDATA%\aLogs\plugins`, where installed plug-ins live, each unpacked from its approved release), and Install
-  for approved plug-ins not installed yet.
+- **General Settings › Plug-ins** (where every player installs and updates approved plug-ins) adds, in developer mode
+  only: a switch per plug-in that loads it into aLogs or not at all (off: no sidebar entry, page or anything over the
+  game; kept after a restart), and **Open plug-ins folder** (`%LOCALAPPDATA%\aLogs\plugins`, where installed plug-ins
+  live, each unpacked from its approved release).
 
 ## What isn't allowed
 

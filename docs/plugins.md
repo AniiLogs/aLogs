@@ -272,11 +272,14 @@ Made outside aLogs, installed and updated by it, one by one (GitHub issue 340). 
   start of an aLogs new enough.
 - app.log says each step (`plug-ins: ...`).
 
-### General Settings › Plug-ins (developer mode only)
-- The tab shows only with `--dev-plugins` (owner, 10 Dec 2026). It lists every plug-in (version, where it came from,
-  its update, why one is refused), the approved ones not installed (**Install**), **Open plug-ins folder** and **Check
-  now**.
-- **Each plug-in has a load switch** (`/plugins/<id>/loaded` in settings.json, on unless turned off, kept across
+### General Settings › Plug-ins
+- **For everyone** (owner, 11 Dec 2026: "let players install approved plugins normally"). It lists every plug-in
+  (version, where it came from, its update, why one is refused), the approved ones not installed (**Install**, one
+  click: downloaded, checked and installed like an update, then it has its own sidebar entry) and **Check now**. It's a
+  tab here rather than a sidebar entry because the sidebar is where each plug-in has its own place; this is the list
+  that manages them, next to aLogs' other settings.
+- **Developer mode adds** (`--dev-plugins`, 10 Dec 2026) **Open plug-ins folder** and the load switches below.
+- **Each plug-in has a load switch** (developer mode only) (`/plugins/<id>/loaded` in settings.json, on unless turned off, kept across
   restarts and applied in every start, developer mode or not). Off, aLogs doesn't load it at all: it isn't started, and
   it has no sidebar entry, page, settings tab, place on the button over the game or notices. Turning it back on loads it
   at once: the next look (`plugin_host::ensure`, on every save of the settings) works out what runs again and the window
@@ -307,7 +310,7 @@ Made outside aLogs, installed and updated by it, one by one (GitHub issue 340). 
 - It also loads unsigned plug-ins from `%LOCALAPPDATA%\aLogs\plugins-dev\<id>\` (its `plugin.json` must still pass the
   same checks). These are never downloaded or updated, and one there takes the place of the approved copy of the same id.
 - A banner across aLogs says it is on and names the unsigned plug-ins.
-- General Settings › Plug-ins shows (above): the load switches, Open plug-ins folder, Install and Check now.
+- General Settings › Plug-ins (above) adds the load switches and Open plug-ins folder.
 - **No leaderboard runs are sent while it is on** (owner, 10 Dec 2026): the app starts the meter with
   `ALOGS_DEV_PLUGINS=1` (also through the elevated broker), and the meter's sender (`submit.rs`) then queues no run and
   no clip, sends nothing (presence, character link and the schedule upload included) and leaves what was queued before

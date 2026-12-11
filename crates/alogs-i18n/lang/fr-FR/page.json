@@ -342,5 +342,7 @@
   "plugins.check": "Vérifier maintenant",
 
   "plugins.open_folder": "Ouvrir le dossier des plug-ins",
-  "plugins.loaded.hint": "L'interrupteur à côté de chaque plug-in le charge dans aLogs. Désactivé, aLogs ne le charge pas du tout : il ne tourne pas, et il n'a ni place dans la barre latérale, ni page, ni rien par-dessus le jeu. Cela reste après un redémarrage."
+  "plugins.loaded.hint": "L'interrupteur à côté de chaque plug-in le charge dans aLogs. Désactivé, aLogs ne le charge pas du tout : il ne tourne pas, et il n'a ni place dans la barre latérale, ni page, ni rien par-dessus le jeu. Cela reste après un redémarrage.",
+
+  "plugins.tab.install": "Les plug-ins approuvés que vous n'avez pas installés sont aussi listés ici : Installer en ajoute un à aLogs, avec sa propre place dans la barre latérale, et il se met à jour de la même façon."
 }

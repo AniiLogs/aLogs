@@ -342,5 +342,7 @@
   "plugins.check": "Periksa sekarang",
 
   "plugins.open_folder": "Buka folder plug-in",
-  "plugins.loaded.hint": "Sakelar di samping tiap plug-in memuatnya ke aLogs. Jika nonaktif, aLogs sama sekali tidak memuatnya: tidak berjalan, dan tidak punya tempat di bilah samping, tidak ada halaman, dan tidak ada apa pun di atas game. Tetap begitu setelah dimulai ulang."
+  "plugins.loaded.hint": "Sakelar di samping tiap plug-in memuatnya ke aLogs. Jika nonaktif, aLogs sama sekali tidak memuatnya: tidak berjalan, dan tidak punya tempat di bilah samping, tidak ada halaman, dan tidak ada apa pun di atas game. Tetap begitu setelah dimulai ulang.",
+
+  "plugins.tab.install": "Plug-in yang disetujui tapi belum kamu pasang juga tercantum di sini: Pasang menambahkannya ke aLogs, dengan tempatnya sendiri di bilah samping, dan diperbarui dengan cara yang sama."
 }
