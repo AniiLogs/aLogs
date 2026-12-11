@@ -12,6 +12,7 @@
 - **Modo de desarrollador, para quienes crean plug-ins:** inicia aLogs con `--dev-plugins` para ejecutar también tu propio plug-in sin firmar desde `%LOCALAPPDATA%\aLogs\plugins-dev`. Un aviso indica que está activado, y no se envía nada a las clasificaciones hasta que aLogs vuelva a iniciarse con normalidad.
 - **Sanctum Helper se actualiza por su cuenta:** ahora llega desde sus propias versiones (github.com/AniiLogs/SanctumHelper) y está en la carpeta de plug-ins de aLogs, como todos. Cuando AniiLogs aprueba una versión nueva, aparece **Actualización disponible** bajo su nombre.
 - **El modo de desarrollador añade Ajustes generales › Plug-ins:** con `--dev-plugins`, abre la carpeta de plug-ins y desactiva por completo cualquier plug-in (sin sitio en la barra lateral, nada sobre el juego) hasta que lo vuelvas a activar.
+- **Instala tú mismo los plug-ins aprobados:** Ajustes generales › Plug-ins muestra los plug-ins que AniiLogs ha aprobado. **Instalar** añade uno con un clic; tiene su propio sitio en la barra lateral y se actualiza igual. (El modo de desarrollador sigue añadiendo la carpeta de plug-ins y los interruptores que desactivan un plug-in por completo.)
 
 ### Mejoras
 - **Listo para la actualización de la Temporada 2 de Aniimo (10 dic.):** el medidor y las clasificaciones conocen los jefes nuevos y modificados, las semanas de Interlink llegan hasta el 18 de enero y Sanctum Helper tiene mapas de las nuevas distribuciones de Sanctum.
@@ -20,6 +21,7 @@
 - **Informar de un problema envía las líneas en las que el juego carga sus zonas,** de su propio registro, para comprobar un Sanctum mal identificado con lo que cargó el juego.
 - **Recuperas los controles en cuanto aLogs ha capturado la pantalla:** en Robo de huevos, Interconexión y el Holosimulador de batalla, aLogs retiene tus controles solo hasta leer la pantalla y guardar sus capturas; el envío se hace en segundo plano. En la pantalla de rango de Robo de huevos vuelven tras 15 s como máximo, y la pantalla se sigue leyendo y enviando.
 - **Todo lo que muestra aLogs está ahora en tu idioma,** también los mensajes del servidor de AniiLogs (inicio de sesión, fotos del perfil, Informar de un problema, la línea de las clasificaciones en el Panel), las etiquetas del mapa, la brújula y los nombres de teclas de Sanctum Helper, las descripciones de los complementos y la ventana de idioma del instalador.
+- **Al día con la actualización del juego del 11 de dic. (build 4168523):** los jefes renombrados (Alpha Thunderstorm Turbo, Alpha Jartillary) y los nombres nuevos que añadió el juego se conocen en los 13 idiomas, así que el medidor y las clasificaciones los muestran como el juego.
 
 ### Correcciones
 - **El explorador de distribuciones de Sanctum Helper muestra todas con el juego cerrado:** sin Aniimo abierto mostraba una imagen rota en cada una.

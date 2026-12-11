@@ -12,6 +12,7 @@
 - **Entwicklermodus für Plug-in-Macher:** Starte aLogs mit `--dev-plugins`, um zusätzlich dein eigenes unsigniertes Plug-in aus `%LOCALAPPDATA%\aLogs\plugins-dev` laufen zu lassen. Ein Banner zeigt, dass er an ist, und nichts wird an die Bestenlisten gesendet, bis aLogs wieder normal startet.
 - **Sanctum Helper aktualisiert sich selbst:** Es kommt jetzt aus seinen eigenen Releases (github.com/AniiLogs/SanctumHelper) und liegt wie jedes Plug-in im Plug-in-Ordner von aLogs. Hat AniiLogs ein neues Release freigegeben, steht **Update verfügbar** unter seinem Namen.
 - **Der Entwicklermodus bringt Allgemeine Einstellungen › Plug-ins:** Mit `--dev-plugins` öffnest du den Plug-in-Ordner und schaltest jedes Plug-in ganz ab (kein Platz in der Seitenleiste, nichts über dem Spiel), bis du es wieder einschaltest.
+- **Freigegebene Plug-ins selbst installieren:** Allgemeine Einstellungen › Plug-ins listet die Plug-ins, die AniiLogs freigegeben hat. **Installieren** fügt eines mit einem Klick hinzu; es bekommt einen eigenen Platz in der Seitenleiste und aktualisiert sich genauso. (Der Entwicklermodus bringt weiterhin den Plug-in-Ordner und die Schalter, die ein Plug-in ganz abschalten.)
 
 ### Verbessert
 - **Bereit für Aniimos Season-2-Update (10. Dez.):** die neuen und geänderten Bosse sind dem Meter und den Ranglisten bekannt, die Interlink-Wochen reichen bis zum 18. Januar, und Sanctum Helper hat Karten für die neuen Sanctum-Layouts.
@@ -20,6 +21,7 @@
 - **„Problem melden“ sendet die Zeilen, in denen das Spiel seine Gebiete lädt,** aus seinem Log mit, damit ein falsch erkanntes Sanctum mit dem verglichen werden kann, was das Spiel geladen hat.
 - **Deine Steuerung kommt zurück, sobald aLogs den Bildschirm erfasst hat:** In Eierraub, Interlink und der Holo-Kampfsimulation hält aLogs deine Steuerung nur, bis der Bildschirm gelesen ist und seine Screenshots aufgenommen sind; gesendet wird im Hintergrund. Auf dem Rang-Bildschirm von Eierraub kommt sie nach höchstens 15 s zurück, und der Bildschirm wird trotzdem gelesen und gesendet.
 - **Alles, was aLogs zeigt, ist jetzt in deiner Sprache,** auch die Meldungen des AniiLogs-Servers (Anmeldung, Profilfotos, „Problem melden“, die Bestenlisten-Zeile in der Übersicht), die Kartenbeschriftungen, der Kompass und die Tastennamen von Sanctum Helper, die Beschreibungen der Plug-ins und das Sprachfenster des Installationsprogramms.
+- **Auf dem Stand des Spiel-Updates vom 11. Dez. (Build 4168523):** Die umbenannten Bosse (Alpha Thunderstorm Turbo, Alpha Jartillary) und die neuen Namen, die das Spiel hinzugefügt hat, sind in allen 13 Sprachen bekannt, sodass das Meter und die Bestenlisten sie so zeigen wie das Spiel.
 
 ### Behoben
 - **Der Layout-Browser von Sanctum Helper zeigt jedes Layout auch bei geschlossenem Spiel:** ohne laufendes Aniimo zeigte er für jedes ein defektes Bild.

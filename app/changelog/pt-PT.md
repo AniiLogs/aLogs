@@ -12,6 +12,7 @@
 - **Modo de programador, para quem cria plug-ins:** arranca o aLogs com `--dev-plugins` para correres também o teu próprio plug-in não assinado a partir de `%LOCALAPPDATA%\aLogs\plugins-dev`. Uma faixa indica que está ligado, e nada é enviado para as classificações até o aLogs voltar a arrancar normalmente.
 - **O Sanctum Helper atualiza-se sozinho:** agora vem das suas próprias versões (github.com/AniiLogs/SanctumHelper) e fica na pasta de plug-ins do aLogs, como todos os plug-ins. Quando a AniiLogs aprova uma versão nova, aparece **Atualização disponível** por baixo do nome.
 - **O modo de programador acrescenta Definições gerais › Plug-ins:** com `--dev-plugins`, abre a pasta de plug-ins e desliga por completo qualquer plug-in (sem lugar na barra lateral, nada por cima do jogo) até o voltares a ligar.
+- **Instala tu mesmo os plug-ins aprovados:** Definições gerais › Plug-ins mostra os plug-ins que a AniiLogs aprovou. **Instalar** acrescenta um com um clique; fica com o seu lugar na barra lateral e atualiza-se da mesma forma. (O modo de programador continua a acrescentar a pasta de plug-ins e os interruptores que desligam um plug-in por completo.)
 
 ### Melhorias
 - **Pronto para a atualização da Temporada 2 de Aniimo (10 dez.):** o medidor e as classificações conhecem os chefes novos e alterados, as semanas de Interlink vão até 18 de janeiro e o Sanctum Helper tem mapas das novas disposições de Sanctum.
@@ -20,6 +21,7 @@
 - **Comunicar um problema envia as linhas em que o jogo carrega as suas áreas,** do próprio registo do jogo, para que um Sanctum mal identificado possa ser comparado com o que o jogo carregou.
 - **Os seus controlos voltam assim que o aLogs captura o ecrã:** no Roubo dos Ovos, na Interligação e no Simulador de Holobatalha, o aLogs retém os seus controlos só até o ecrã ser lido e as capturas de ecrã guardadas; o envio é feito em segundo plano. No ecrã de ranque do Roubo dos Ovos, voltam após 15 s no máximo, e o ecrã continua a ser lido e enviado.
 - **Tudo o que o aLogs mostra está agora no seu idioma,** incluindo as mensagens do servidor do AniiLogs (início de sessão, fotos do perfil, Comunicar um problema, a linha das classificações no Painel), as etiquetas do mapa, a bússola e os nomes das teclas do Sanctum Helper, as descrições dos plug-ins e a janela de idioma do instalador.
+- **Atualizado com a atualização do jogo de 11 de dez. (build 4168523):** os chefes renomeados (Alpha Thunderstorm Turbo, Alpha Jartillary) e os nomes novos que o jogo acrescentou são conhecidos nas 13 línguas, por isso o medidor e as classificações mostram-nos como o jogo.
 
 ### Correções
 - **O navegador de disposições do Sanctum Helper mostra todas com o jogo fechado:** sem o Aniimo aberto, mostrava uma imagem partida em cada uma.
