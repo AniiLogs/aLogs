@@ -19,6 +19,9 @@ pub const CLIP_S: f64 = 10.0;
 pub const MAX_CLIPS: usize = 6;
 /// The most an Egg Heist match sends: one a minute for 20 minutes (a match ran 10:53 on 5 Dec).
 pub const EGG_MAX_CLIPS: usize = 20;
+/// How long after the Egg Heist Party screen was last seen an area can still be the match it queued for. A player's
+/// matches on 10-11 Dec 2026 began 4-67 s after it; the next area after a look at it with no match was an hour later.
+pub const EGG_QUEUE_S: f64 = 300.0;
 
 /// The most clips of `of` a run records and sends.
 pub fn max_clips(of: Of) -> usize {
@@ -167,6 +170,44 @@ impl Clips {
 }
 
 impl Meter {
+    /// The Egg Heist Party screen is up: the next area can be the match it queues for.
+    pub fn egg_party_seen(&mut self, now: f64) {
+        self.egg_party_at = now;
+    }
+
+    /// The match's result was read: no area after it is part of it.
+    pub fn egg_match_over(&mut self) {
+        self.egg_party_at = 0.0;
+        self.egg_screen_areas = 0;
+    }
+
+    /// An area entered, while the game's log names no dungeon server (since build 4157649): the first area after the
+    /// Egg Heist Party screen is the match's island and the next its Sanctum. A homeland, or the match's result, ends it.
+    /// Coming back to the island is already known.
+    pub fn egg_area_from_screen(&mut self, space: &str) {
+        if self.log_names_dungeons || self.dungeon_spaces.contains(space) {
+            return;
+        }
+        if alogs_gamelog::scene_of(Some(space)).is_some() {
+            self.egg_match_over();
+            return;
+        }
+        let now = self.env.now();
+        if self.egg_party_at > 0.0 && now - self.egg_party_at < EGG_QUEUE_S {
+            self.egg_party_at = 0.0;
+            self.egg_screen_areas = 1;
+        } else if self.egg_screen_areas > 0 {
+            self.egg_screen_areas -= 1;
+        } else {
+            return;
+        }
+        log::info!(target: "meter", "game log names no dungeon server: area {space} counted as an Egg Heist match (Party screen)");
+        if self.dungeon_spaces.len() > 500 {
+            self.dungeon_spaces.clear();
+        }
+        self.dungeon_spaces.insert(space.to_string());
+    }
+
     /// Are runs sent? (Submissions on; a replay records nothing.)
     fn clips_on(&self) -> bool {
         !self.args.replay && self.submitter.as_ref().is_some_and(|s| s.config.lock().unwrap().is_some())

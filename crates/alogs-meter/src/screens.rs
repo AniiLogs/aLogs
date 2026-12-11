@@ -405,6 +405,9 @@ impl Meter {
         if party {
             self.test_frame(im, "party", now);
             self.party_layout(heads.get("ph").map_or("", String::as_str));
+            if self.ps.egg_party {
+                self.egg_party_seen(now);
+            }
             self.party_circle(im, now, u, ux, h);
             // (the Python reads new names first on its helper, names_first: that only shortens the wait, the reads are the same)
             if now - self.ps.party_seen >= 2.0 {

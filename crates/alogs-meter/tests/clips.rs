@@ -258,3 +258,59 @@ fn a_result_never_waits_for_the_clip_being_recorded() {
     assert_eq!(n, 1);
     assert!(t0.elapsed().as_secs_f64() < 3.0, "the clip was ended, not waited out: {:?}", t0.elapsed());
 }
+
+/// Since build 4157649 (10 Dec 2026) the game's log names no area's server, so no area is known as a match from it.
+/// Until it names a dungeon server, the screen decides: the first area after the Egg Heist Party screen is the match's
+/// island, the next its Sanctum; the result screen or a homeland ends it, and the open world is never a match.
+#[test]
+fn with_no_dungeon_server_named_the_party_screen_starts_the_match() {
+    use alogs_gamelog::Event;
+    let (mut m, _data) = meter("clips-egg-no-server");
+    let (tx, rx) = std::sync::mpsc::channel();
+    m.events = Some(rx);
+    let enter = |m: &mut Meter, id: &str| {
+        tx.send(Event::Enter(id.into(), None)).unwrap();
+        m.game_events(&mut Quiet);
+    };
+    // the open world, no Party screen: not a match
+    enter(&mut m, "axOpenWorld1");
+    m.clips_tick(1_000.0);
+    assert!(!m.clips.egg_match());
+    // a look at the Party screen long ago starts nothing
+    let now = m.env.now();
+    m.egg_party_seen(now - 3_600.0);
+    enter(&mut m, "axOpenWorld2");
+    m.clips_tick(1_100.0);
+    assert!(!m.clips.egg_match(), "an hour after the Party screen: not its match");
+    // the Party screen, then the match: island, Sanctum, back to the island
+    m.egg_party_seen(m.env.now());
+    enter(&mut m, "axIsland");
+    m.clips_tick(2_000.0);
+    assert!(m.clips.egg_match(), "the first area after the Party screen is the island");
+    enter(&mut m, "axSanctum");
+    m.clips_tick(2_400.0);
+    assert!(m.clips.egg_match(), "the next is its Sanctum");
+    assert_eq!(m.clips.egg_since().map(|e| e.1), Some(2_000.0), "one match");
+    enter(&mut m, "axIsland");
+    m.clips_tick(2_700.0);
+    assert!(m.clips.egg_match(), "back on the island for the result");
+    // the result is read; the open world after it is no match
+    m.egg_match_over();
+    enter(&mut m, "axOpenWorld3");
+    m.clips_tick(3_000.0);
+    assert!(!m.clips.egg_match(), "the open world after the match");
+    // a match left early for a homeland: the area after the homeland is no match either
+    m.egg_party_seen(m.env.now());
+    enter(&mut m, "axIsland2");
+    enter(&mut m, "100-1234-550");
+    enter(&mut m, "axOpenWorld4");
+    m.clips_tick(4_000.0);
+    assert!(!m.clips.egg_match(), "a homeland ends the match");
+    // once the log names a dungeon server, it decides again
+    tx.send(Event::Dungeon("axIsland3".into(), None)).unwrap();
+    enter(&mut m, "axIsland3");
+    m.egg_party_seen(m.env.now());
+    enter(&mut m, "axOpenWorld5");
+    m.clips_tick(5_000.0);
+    assert!(!m.clips.egg_match(), "the log names its servers: the Party screen marks nothing");
+}
