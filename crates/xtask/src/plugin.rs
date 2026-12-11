@@ -79,10 +79,17 @@ pub fn approve(id: &str, version: &str, source: &str, url: Option<&str>, list_fi
     let dir = list_file.parent().map(Path::to_path_buf).unwrap_or_default();
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let name = format!("{id}-{version}.zip");
+    let mut from_repo = None;   // (owner/repo, GitHub's sha256) for a GitHub release page
     let (file, url) = if source.starts_with("https://") || source.starts_with("http://") {
-        let asset = release_asset(source, &name)?;
+        let (asset, github) = release_asset(source, &name)?;
         let file = dir.join(&name);
         download(&asset, &file)?;
+        if let Some((repo, digest)) = github {
+            if package::sha256_file(&file)? != digest {
+                return Err(format!("{asset}: the download isn't what GitHub's digest says ({digest})"));
+            }
+            from_repo = Some(repo);
+        }
         (file, url.unwrap_or(&asset).to_string())
     } else {
         let given = PathBuf::from(source);
@@ -111,9 +118,14 @@ pub fn approve(id: &str, version: &str, source: &str, url: Option<&str>, list_fi
     } else {
         ApprovedList { format: approved::FORMAT, issued: 0, plugins: Vec::new() }
     };
+    // approval is per plug-in (owner, 11 Dec 2026): its repository (from the release page, or kept from the list) lets
+    // every later release reach players; versions the owner blocked stay blocked
+    let earlier = list.get(id);
     let entry = Approved {
         id: id.into(), name: manifest.name.clone(), version: version.into(), min_alogs: manifest.min_alogs.clone().unwrap_or_default(),
         url: url.clone(), sha256: package::sha256_file(&file)?, size,
+        repo: from_repo.or_else(|| earlier.and_then(|e| e.repo.clone())),
+        blocked_versions: earlier.map(|e| e.blocked_versions.iter().filter(|v| *v != version).cloned().collect()).unwrap_or_default(),
     };
     let before = list.get(id).map(|p| p.version.clone());
     if before.as_deref().is_some_and(|b| alogs_plugins::newer(b, version)) {
@@ -142,6 +154,50 @@ pub fn approve(id: &str, version: &str, source: &str, url: Option<&str>, list_fi
         if entry.min_alogs.is_empty() { "any" } else { &entry.min_alogs },
         list_file.display(), sig_file.display(),
     ))
+}
+
+/// `cargo xtask plugin-block <id> <version> [--undo] [--list <approved.json>]`: withdraws a version of an approved
+/// plug-in (aLogs never installs or runs it, whatever its repository publishes; one that runs it stops) or gives it
+/// back, and signs the list again. Uploads nothing.
+pub fn run_block(paths: &Paths, args: &[String]) -> Result<()> {
+    let usage = "usage: cargo xtask plugin-block <id> <version> [--undo] [--list <approved.json>]";
+    let mut plain = Vec::new();
+    let (mut undo, mut list) = (false, None);
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "--undo" => undo = true,
+            "--list" => list = Some(PathBuf::from(it.next().ok_or(usage)?)),
+            other if other.starts_with("--") => return Err(format!("{other}: {usage}")),
+            _ => plain.push(a.clone()),
+        }
+    }
+    let [id, version] = plain.as_slice() else { return Err(usage.into()) };
+    let list_file = list.unwrap_or_else(|| list_dir(paths).join("approved.json"));
+    let pubkey = std::env::var("ALOGS_UPDATER_PUBKEY").ok().filter(|k| !k.is_empty()).map_or_else(|| crate::sign::pubkey(paths), Ok)?;
+    println!("{}", block(id, version, undo, &list_file, &crate::sign::key_file(), &pubkey, crate::sign::now())?);
+    Ok(())
+}
+
+pub fn block(id: &str, version: &str, undo: bool, list_file: &Path, key: &Path, pubkey: &str, now: u64) -> Result<String> {
+    semver::Version::parse(version).map_err(|e| format!("{version}: {e}"))?;
+    let sig_file = signature_file(list_file);
+    let text = std::fs::read(list_file).map_err(|e| format!("{}: {e}", list_file.display()))?;
+    let mut list = approved::verify(&text, &crate::read(&sig_file)?, pubkey).map_err(|e| format!("{}: {e}; not signing on top of it", list_file.display()))?;
+    let entry = list.plugins.iter_mut().find(|p| p.id == id).ok_or_else(|| format!("{id} isn't on the list"))?;
+    entry.blocked_versions.retain(|v| v != version);
+    if !undo {
+        entry.blocked_versions.push(version.to_string());
+        entry.blocked_versions.sort();
+    }
+    list.issued = now.max(list.issued + 1);
+    let text = list.to_text();
+    let signature = sign(text.as_bytes(), &format!("{COMMENT}\tissued:{}", list.issued), key)?;
+    approved::verify(text.as_bytes(), &signature, pubkey).map_err(|e| format!("the new signature doesn't check against the app's public key ({e})"))?;
+    crate::write(list_file, &text)?;
+    crate::write(&sig_file, &signature)?;
+    Ok(format!("{id} {version} {}; signed {} and its .sig: upload both to R2 (plugins/approved.json, .sig first)",
+        if undo { "is allowed again" } else { "is blocked" }, list_file.display()))
 }
 
 fn signature_file(list: &Path) -> PathBuf {
@@ -182,16 +238,20 @@ fn fetch(source: &str, limit: u64) -> Result<Vec<u8>> {
 }
 
 /// A GitHub release page (https://github.com/<owner>/<repo>/releases/tag/<tag>) -> the address of its asset `name`
-/// (what aLogs downloads); any other URL is taken as the download itself.
-fn release_asset(url: &str, name: &str) -> Result<String> {
-    let Some(rest) = url.strip_prefix("https://github.com/") else { return Ok(url.to_string()) };
+/// (what aLogs downloads), the repository ("owner/repo") and GitHub's sha256 digest of the asset; any other URL is
+/// taken as the download itself.
+fn release_asset(url: &str, name: &str) -> Result<(String, Option<(String, String)>)> {
+    let Some(rest) = url.strip_prefix("https://github.com/") else { return Ok((url.to_string(), None)) };
     let parts: Vec<&str> = rest.trim_end_matches('/').splitn(5, '/').collect();
-    let [owner, repo, "releases", "tag", tag] = parts.as_slice() else { return Ok(url.to_string()) };
+    let [owner, repo, "releases", "tag", tag] = parts.as_slice() else { return Ok((url.to_string(), None)) };
     let api = format!("https://api.github.com/repos/{owner}/{repo}/releases/tags/{tag}");
     let release: serde_json::Value = serde_json::from_slice(&fetch(&api, 1 << 22)?).map_err(|e| format!("{api}: {e}"))?;
-    release["assets"].as_array().into_iter().flatten().find(|a| a["name"] == name)
-        .and_then(|a| a["browser_download_url"].as_str()).map(str::to_string)
-        .ok_or_else(|| format!("{url} has no asset named {name}"))
+    let asset = release["assets"].as_array().into_iter().flatten().find(|a| a["name"] == name)
+        .ok_or_else(|| format!("{url} has no asset named {name}"))?;
+    let address = asset["browser_download_url"].as_str().ok_or_else(|| format!("{name}: no download address"))?.to_string();
+    let digest = asset["digest"].as_str().and_then(|d| d.strip_prefix("sha256:")).map(str::to_ascii_lowercase)
+        .ok_or_else(|| format!("{name}: GitHub gives no sha256 digest for it"))?;
+    Ok((address, Some((format!("{owner}/{repo}"), digest))))
 }
 
 /// Where `cargo xtask resources` reads the approved list: ALOGS_PLUGINS_LIST (a URL or a file, for tests) or aLogs' own.
@@ -210,33 +270,50 @@ pub fn list_pubkey(paths: &Paths) -> Result<String> {
 /// list's size and sha256 and its plugin.json against the entry; the zip and the list (with its .sig) go into `dest`.
 /// Gives (version, list issued).
 pub fn bundle_approved(paths: &Paths, id: &str, dest: &Path, source: &str, pubkey: &str) -> Result<(String, u64)> {
+    use alogs_plugins::release::{allowed, Release};
     let list_bytes = fetch(source, 1 << 20)?;
     let sig = String::from_utf8(fetch(&format!("{source}.sig"), 1 << 14)?).map_err(|_| format!("{source}.sig isn't text"))?;
     let list = approved::verify(&list_bytes, &sig, pubkey).map_err(|e| format!("{source}: {e}"))?;
-    let entry = list.get(id).ok_or_else(|| format!("{id} isn't on the approved list ({source}): approve a release of it first (cargo xtask plugin-approve)"))?;
+    let entry = list.get(id).ok_or_else(|| format!("{id} isn't on the approved list ({source}): approve it first (cargo xtask plugin-approve)"))?;
+    // the release aLogs would offer (plugin_host.rs offered): the approved repository's latest that passes, else the
+    // version the list pins; never a blocked one
+    let pinned = Release::pinned(entry);
+    let mut release = allowed(id, entry, &pinned).ok().map(|()| pinned);
+    if let Some(repo) = &entry.repo {
+        let api = format!("https://api.github.com/repos/{repo}/releases/latest");
+        let latest = fetch(&api, 1 << 22).and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).map_err(|e| format!("{api}: {e}")))
+            .and_then(|r| Release::from_github(repo, id, &r));
+        match latest {
+            Ok(l) if allowed(id, entry, &l).is_ok() && release.as_ref().is_none_or(|r| alogs_plugins::newer(&l.version, &r.version)) => release = Some(l),
+            Ok(_) => {}
+            Err(why) => println!("{id}: {repo}'s latest release isn't taken ({why}); the list's version is bundled"),
+        }
+    }
+    let release = release.ok_or_else(|| format!("{id}: no release of it may be installed (every one is blocked)"))?;
     let cache = paths.root.join("target").join("plugin-cache");
     std::fs::create_dir_all(&cache).map_err(|e| format!("{}: {e}", cache.display()))?;
-    let zip = cache.join(format!("{id}-{}.zip", entry.version));
-    let fits = |file: &Path| std::fs::metadata(file).is_ok_and(|m| m.len() == entry.size) && package::sha256_file(file).ok().as_deref() == Some(entry.sha256.as_str());
+    let zip = cache.join(format!("{id}-{}.zip", release.version));
+    let fits = |file: &Path| std::fs::metadata(file).is_ok_and(|m| m.len() == release.size) && package::sha256_file(file).ok().as_deref() == Some(release.sha256.as_str());
     if !fits(&zip) {
-        download(&entry.url, &zip)?;
+        download(&release.url, &zip)?;
         if !fits(&zip) {
             let _ = std::fs::remove_file(&zip);
-            return Err(format!("{}: the download doesn't match the approved list's size and sha256", entry.url));
+            return Err(format!("{}: the download doesn't match the approved list's size and sha256", release.url));
         }
     }
     let manifest = package::manifest_in(&zip)?;
     manifest.check_outside()?;
-    if manifest.id != id || manifest.version.as_deref() != Some(entry.version.as_str()) {
-        return Err(format!("{}: its plugin.json says {} {}, the list {id} {}", entry.url, manifest.id, manifest.version.unwrap_or_default(), entry.version));
+    if manifest.id != id || manifest.version.as_deref() != Some(release.version.as_str()) {
+        return Err(format!("{}: its plugin.json says {} {}, the release {id} {}", release.url, manifest.id, manifest.version.unwrap_or_default(), release.version));
     }
-    // the installer carries the release zip and the signed list that approved it (aLogs installs it into its plug-ins
-    // folder at its start, plugin_host.rs seed_from_installer), never an unpacked copy
+    // the installer carries the release zip, its record and the signed list that approved it (aLogs installs it into
+    // its plug-ins folder at its start, plugin_host.rs seed_from_installer), never an unpacked copy
     std::fs::create_dir_all(dest).map_err(|e| format!("{}: {e}", dest.display()))?;
-    crate::resources::copy(&zip, &dest.join(format!("{id}-{}.zip", entry.version)))?;
+    crate::resources::copy(&zip, &dest.join(format!("{id}-{}.zip", release.version)))?;
+    crate::write(&dest.join(format!("{id}.release.json")), &serde_json::to_string_pretty(&release).map_err(|e| e.to_string())?)?;
     std::fs::write(dest.join("approved.json"), &list_bytes).map_err(|e| format!("{}: {e}", dest.display()))?;
     std::fs::write(dest.join("approved.json.sig"), sig.as_bytes()).map_err(|e| format!("{}: {e}", dest.display()))?;
-    Ok((entry.version.clone(), list.issued))
+    Ok((release.version, list.issued))
 }
 
 #[cfg(test)]
@@ -281,11 +358,24 @@ mod tests {
         assert_eq!((read.plugins.len(), read.issued, read.get("demo").unwrap().version.as_str()), (1, 101, "1.1.0"));
         assert_eq!(read.get("demo").unwrap().url, "https://example.invalid/demo.zip");
 
+        // a version blocked, then given back; blocks are kept when the next version is approved
+        block("demo", "1.2.0", false, &list, &key, &pubkey, 60).unwrap();
+        let read = approved::verify(&std::fs::read(&list).unwrap(), &std::fs::read_to_string(signature_file(&list)).unwrap(), &pubkey).unwrap();
+        assert_eq!((read.issued, read.get("demo").unwrap().blocked_versions.clone()), (102, vec!["1.2.0".to_string()]));
+        let v3 = plugin_zip(&dir, "1.1.1");
+        approve("demo", "1.1.1", v3.to_str().unwrap(), Some("https://example.invalid/demo3.zip"), &list, &key, &pubkey, 70).unwrap();
+        let read = approved::verify(&std::fs::read(&list).unwrap(), &std::fs::read_to_string(signature_file(&list)).unwrap(), &pubkey).unwrap();
+        assert_eq!(read.get("demo").unwrap().blocked_versions, vec!["1.2.0".to_string()]);
+        block("demo", "1.2.0", true, &list, &key, &pubkey, 80).unwrap();
+        let read = approved::verify(&std::fs::read(&list).unwrap(), &std::fs::read_to_string(signature_file(&list)).unwrap(), &pubkey).unwrap();
+        assert!(read.get("demo").unwrap().blocked_versions.is_empty());
+        assert!(block("other", "1.0.0", false, &list, &key, &pubkey, 90).unwrap_err().contains("isn't on the list"));
+
         // what it says about itself must match; an older version isn't approved over a newer one
         assert!(approve("demo", "2.0.0", v2.to_str().unwrap(), None, &list, &key, &pubkey, 200).unwrap_err().contains("not demo 2.0.0"));
         assert!(approve("demo", "1.0.0", v1.to_str().unwrap(), None, &list, &key, &pubkey, 200).unwrap_err().contains("newer than"));
         // a list changed by hand is never signed over
-        std::fs::write(&list, std::fs::read_to_string(&list).unwrap().replace("1.1.0", "9.9.9")).unwrap();
+        std::fs::write(&list, std::fs::read_to_string(&list).unwrap().replace("1.1.1", "9.9.9")).unwrap();
         assert!(approve("demo", "1.1.0", v2.to_str().unwrap(), None, &list, &key, &pubkey, 300).unwrap_err().contains("not signing on top of it"));
         // another key than the app's
         let other = dir.join("other");

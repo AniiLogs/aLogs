@@ -60,5 +60,7 @@
   "plugins.error.busy": "이미 업데이트 중입니다.",
   "plugins.error.no_list": "승인 목록을 아직 받지 못했습니다.",
   "plugins.error.dev_copy": "개발자 모드에서 서명되지 않은 사본이 실행 중입니다: 업데이트되지 않습니다.",
-  "plugins.error.up_to_date": "최신 상태입니다."
+  "plugins.error.up_to_date": "최신 상태입니다.",
+
+  "plugins.error.blocked": "AniiLogs가 이 버전을 철회했습니다: 실행되지 않습니다. 다음 승인된 릴리스가 업데이트로 제공됩니다."
 }

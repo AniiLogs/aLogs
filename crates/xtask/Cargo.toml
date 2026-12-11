@@ -18,6 +18,7 @@ base64 = "0.22"
 alogs-gamedata = { path = "../alogs-gamedata" }                 # the game's words in its languages (game_words.rs)
 alogs-plugins = { path = "../alogs-plugins" }                   # plug-ins of their own: packing one, the approved list (plugin.rs)
 csv = "1"
+semver = "1"                                                       # plug-in versions (plugin.rs)
 
 [target.'cfg(windows)'.dependencies]
 # a program's file details: its version resource read and written (exe_version.rs)

@@ -13,6 +13,7 @@ pub mod approved;
 pub mod installed;
 pub mod manifest;
 pub mod package;
+pub mod release;
 
 pub use approved::{Approved, ApprovedList};
 pub use manifest::{Manifest, Updates};

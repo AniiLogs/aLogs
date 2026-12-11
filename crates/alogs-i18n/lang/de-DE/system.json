@@ -60,5 +60,7 @@
   "plugins.error.busy": "Es wird bereits aktualisiert.",
   "plugins.error.no_list": "Die Freigabeliste wurde noch nicht erreicht.",
   "plugins.error.dev_copy": "Im Entwicklermodus läuft eine unsignierte Kopie: Sie wird nicht aktualisiert.",
-  "plugins.error.up_to_date": "Es ist auf dem neuesten Stand."
+  "plugins.error.up_to_date": "Es ist auf dem neuesten Stand.",
+
+  "plugins.error.blocked": "AniiLogs hat diese Version zurückgezogen: Sie wird nicht ausgeführt. Das nächste freigegebene Release wird als Update angeboten."
 }

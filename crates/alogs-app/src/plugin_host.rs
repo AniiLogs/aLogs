@@ -26,6 +26,7 @@
 //!   (docs/plugin-makers.md).
 
 use alogs_plugins::installed::{self, Refusal};
+use alogs_plugins::release::Release;
 use alogs_plugins::{approved, package, Approved, ApprovedList, Manifest};
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeSet, HashMap};
@@ -39,8 +40,13 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
 
 const NO_WINDOW: u32 = 0x0800_0000;
-/// How often the approved list is fetched again while aLogs runs.
-const CHECK_EVERY: Duration = Duration::from_secs(6 * 3600);
+/// How often the approved list and each approved plug-in's latest release are checked while aLogs runs (owner, 11 Dec
+/// 2026: 15 minutes), minimized or in the tray too; also at start, when the Plug-ins tab or a plug-in's page opens, and
+/// on Check now.
+const CHECK_EVERY: Duration = Duration::from_secs(15 * 60);
+/// A check asked for by opening a page is skipped when the last one is this recent (Check now never is).
+const CHECK_GAP_MS: u64 = 60_000;
+static LAST_CHECK: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 /// The least time between two starts of one plug-in's program (one that keeps ending isn't started in a loop).
 const RESTART_GAP_MS: u64 = 10_000;
 
@@ -108,6 +114,8 @@ struct Host {
     /// Plug-ins found but not loaded (General Settings › Plug-ins), and their ids as of the last resolve.
     unloaded: Vec<Resolved>,
     off: Vec<String>,
+    /// Each listed plug-in's offered release (its repository's latest that passes, or the list's pinned version).
+    releases: HashMap<String, Release>,
 }
 
 static HOST: LazyLock<Mutex<Host>> = LazyLock::new(|| Mutex::new(Host::default()));
@@ -232,6 +240,7 @@ fn alogs_version() -> &'static str {
 fn refusal(r: Refusal) -> String {
     match r {
         Refusal::NotListed => alogs_i18n::t("plugins.error.not_listed"),
+        Refusal::Blocked => alogs_i18n::t("plugins.error.blocked"),
         Refusal::Checksum => alogs_i18n::t("plugins.error.checksum"),
         Refusal::Other(s) => s,
     }
@@ -250,22 +259,25 @@ fn seed_from_installer() {
         Err(why) => return crate::app_log(&format!("plug-ins: the installer's approved list isn't taken ({why})")),
     };
     for entry in &list.plugins {
-        let zip = dir.join(format!("{}-{}.zip", entry.id, entry.version));
-        let Ok(release) = fs::read(&zip) else { continue };
+        // the release the installer carries: its record (`<id>.release.json`, since 0.1.40 B12), else the version the
+        // list pins
+        let release = fs::read_to_string(dir.join(format!("{}.release.json", entry.id))).ok()
+            .and_then(|t| serde_json::from_str::<Release>(&t).ok()).unwrap_or_else(|| Release::pinned(entry));
+        let Ok(zip) = fs::read(dir.join(format!("{}-{}.zip", entry.id, release.version))) else { continue };
         let home = plugins_dir().join(&entry.id);
         let have = installed::current_version(&home);
-        if have.as_deref().is_some_and(|v| !alogs_plugins::newer(&entry.version, v)) {
+        if have.as_deref().is_some_and(|v| !alogs_plugins::newer(&release.version, v)) {
             continue;   // what is installed is as new (an update, or this same release from an earlier start)
         }
-        match installed::install(&home, &entry.id, entry, &release, &bytes, &sig, &pubkey())
-            .and_then(|()| installed::set_current(&home, &entry.version, true))
+        match installed::install(&home, &entry.id, &release, &zip, &bytes, &sig, &pubkey())
+            .and_then(|()| installed::set_current(&home, &release.version, true))
         {
             Ok(()) => {
-                tidy(&entry.id, &entry.version);
-                crate::app_log(&format!("plug-ins: {} {} installed from the installer's release{}", entry.id, entry.version,
+                tidy(&entry.id, &release.version);
+                crate::app_log(&format!("plug-ins: {} {} installed from the installer's release{}", entry.id, release.version,
                     have.map(|v| format!(" (was {v})")).unwrap_or_default()));
             }
-            Err(why) => crate::app_log(&format!("plug-ins: the installer's {} {} isn't installed ({why})", entry.id, entry.version)),
+            Err(why) => crate::app_log(&format!("plug-ins: the installer's {} {} isn't installed ({why})", entry.id, release.version)),
         }
     }
 }
@@ -326,6 +338,11 @@ pub fn resolve() {
                 // the newest list no longer names it: never run again
                 Ok(Some(_)) if newest.as_ref().is_some_and(|l| l.get(&id).is_none()) => {
                     refused.push((id.clone(), alogs_i18n::t("plugins.error.withdrawn")));
+                    None
+                }
+                // the owner withdrew this version since it was installed: not run (its next release is offered)
+                Ok(Some(r)) if newest.as_ref().and_then(|l| l.get(&id)).is_some_and(|e| e.blocked_versions.iter().any(|v| v == r.version())) => {
+                    refused.push((id.clone(), alogs_i18n::t("plugins.error.blocked")));
                     None
                 }
                 Ok(r) => r,
@@ -414,13 +431,19 @@ pub fn start(app: &AppHandle) {
     STARTED.store(true, Ordering::SeqCst);
     let app = app.clone();
     std::thread::spawn(move || loop {
-        refresh_list(&app);
+        refresh_list(&app, true);
         std::thread::sleep(CHECK_EVERY);
     });
 }
 
-/// Fetches the list again; what runs is worked out again and the window told.
-fn refresh_list(app: &AppHandle) {
+/// Fetches the list again (and each approved plug-in's latest release); what runs is worked out again and the window
+/// told. Not `forced` (a page opened): skipped when the last check is under CHECK_GAP_MS old.
+fn refresh_list(app: &AppHandle, forced: bool) {
+    let last = LAST_CHECK.load(Ordering::SeqCst);
+    if !forced && now_ms().saturating_sub(last) < CHECK_GAP_MS {
+        return;
+    }
+    LAST_CHECK.store(now_ms(), Ordering::SeqCst);
     match check_list() {
         Ok(list) => {
             let changed = HOST.lock().unwrap().list.as_ref() != Some(&list);
@@ -430,10 +453,11 @@ fn refresh_list(app: &AppHandle) {
                 host.list_error = None;
             }
             if changed {
-                let said: Vec<String> = list.plugins.iter().map(|p| format!("{} {}", p.id, p.version)).collect();
+                let said: Vec<String> = list.plugins.iter().map(|p| format!("{} ({})", p.id, p.repo.as_deref().unwrap_or(&p.version))).collect();
                 crate::app_log(&format!("plug-ins: approved list of {} ({})", list.issued, said.join(", ")));
                 resolve();
             }
+            refresh_releases(&list);
         }
         Err(why) => {
             crate::app_log(&format!("plug-ins: the approved list wasn't read ({why})"));
@@ -443,21 +467,108 @@ fn refresh_list(app: &AppHandle) {
     let _ = app.emit("plugins-changed", ());
 }
 
-/// A plug-in's download, from the approved list: checked against it, unpacked and kept with the list that approved it.
-fn download(id: &str, entry: &Approved, list: &ApprovedList) -> Result<(), String> {
+/// When GitHub said to wait, from its answer: Retry-After (seconds), else x-ratelimit-reset (unix seconds) when
+/// x-ratelimit-remaining is 0. Unix milliseconds to wait until.
+fn github_wait(status: u16, retry_after: Option<&str>, remaining: Option<&str>, reset: Option<&str>, now: u64) -> Option<u64> {
+    if let Some(s) = retry_after.and_then(|s| s.trim().parse::<u64>().ok()) {
+        return Some(now + s * 1000);
+    }
+    if remaining.is_some_and(|r| r.trim() == "0") || status == 429 {
+        let reset = reset.and_then(|r| r.trim().parse::<u64>().ok()).map(|s| s * 1000);
+        return Some(reset.filter(|r| *r > now).unwrap_or(now + 60_000));
+    }
+    None
+}
+
+/// A repository's latest GitHub release (the unauthenticated API: 60 requests an hour per address). Kept with its ETag
+/// in plugins\github-cache.json and asked again with If-None-Match, so an unchanged release costs GitHub a 304 (which
+/// doesn't count against the limit); asked at every check (CHECK_EVERY, page opens). When GitHub says to wait
+/// (Retry-After, or the limit used up) nothing is asked until then. Offline, limited or waiting: the copy kept last time.
+fn github_latest(repo: &str) -> Result<Value, String> {
+    let cache_file = plugins_dir().join("github-cache.json");
+    let mut cache: Map<String, Value> = fs::read_to_string(&cache_file).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    let kept = cache.get(repo).cloned();
+    if kept.as_ref().and_then(|k| k["wait_until"].as_u64()).is_some_and(|w| now_ms() < w) {
+        return kept.map(|k| k["release"].clone()).filter(|r| !r.is_null()).ok_or_else(|| "GitHub asked to wait".into());
+    }
+    let url = format!("https://api.github.com/repos/{repo}/releases/latest");
+    let mut request = ureq::get(&url).set("accept", "application/vnd.github+json").set("x-github-api-version", "2022-11-28")
+        .set("user-agent", &format!("aLogs/{}", alogs_version())).timeout(Duration::from_secs(20));
+    if let Some(etag) = kept.as_ref().and_then(|k| k["etag"].as_str()) {
+        request = request.set("if-none-match", etag);
+    }
+    match request.call() {
+        Ok(response) if response.status() == 304 => kept.map(|k| k["release"].clone()).ok_or_else(|| "304 with nothing kept".into()),
+        Ok(response) => {
+            let etag = response.header("etag").map(str::to_string);
+            let release: Value = serde_json::from_reader(std::io::Read::take(response.into_reader(), 1 << 22)).map_err(|e| e.to_string())?;
+            cache.insert(repo.to_string(), json!({ "etag": etag, "release": release }));
+            let _ = write_atomic(&cache_file, Value::Object(cache).to_string().as_bytes());
+            Ok(release)
+        }
+        Err(e) => {
+            // GitHub says to wait: nothing is asked of it until then
+            if let ureq::Error::Status(status, response) = &e {
+                if let Some(until) = github_wait(*status, response.header("retry-after"), response.header("x-ratelimit-remaining"),
+                    response.header("x-ratelimit-reset"), now_ms())
+                {
+                    let mut entry = kept.clone().unwrap_or_else(|| json!({ "release": null }));
+                    entry["wait_until"] = json!(until);
+                    cache.insert(repo.to_string(), entry);
+                    let _ = write_atomic(&cache_file, Value::Object(cache).to_string().as_bytes());
+                    crate::app_log(&format!("plug-ins: GitHub asks aLogs to wait {} s before asking about {repo} again", until.saturating_sub(now_ms()) / 1000));
+                }
+            }
+            match kept.map(|k| k["release"].clone()).filter(|r| !r.is_null()) {
+                Some(release) => {
+                    crate::app_log(&format!("plug-ins: {repo}'s releases weren't read ({e}); the copy kept last time is used"));
+                    Ok(release)
+                }
+                None => Err(e.to_string()),
+            }
+        }
+    }
+}
+
+/// The release of a plug-in on the list that aLogs offers (owner, 11 Dec 2026: approval is per plug-in): the latest
+/// release of its approved repository when GitHub's answer passes (crate alogs_plugins::release), else the version the
+/// list pins; never a blocked version. Whichever is newer of the two that pass.
+fn offered(entry: &Approved) -> Option<Release> {
+    let pinned = Release::pinned(entry);
+    let mut best = alogs_plugins::release::allowed(&entry.id, entry, &pinned).ok().map(|()| pinned);
+    if let Some(repo) = &entry.repo {
+        match github_latest(repo).and_then(|r| Release::from_github(repo, &entry.id, &r)) {
+            Ok(latest) => match alogs_plugins::release::allowed(&entry.id, entry, &latest) {
+                Ok(()) if best.as_ref().is_none_or(|b| alogs_plugins::newer(&latest.version, &b.version)) => best = Some(latest),
+                Ok(()) => {}
+                Err(why) => crate::app_log(&format!("plug-ins: {} {} isn't offered ({why})", entry.id, latest.version)),
+            },
+            Err(why) => crate::app_log(&format!("plug-ins: {}'s latest release isn't taken ({why})", entry.id)),
+        }
+    }
+    best
+}
+
+/// Works out each listed plug-in's offered release (the window's "Update available", Install).
+fn refresh_releases(list: &ApprovedList) {
+    let offered: HashMap<String, Release> = list.plugins.iter().filter_map(|e| offered(e).map(|r| (e.id.clone(), r))).collect();
+    let said: Vec<String> = offered.iter().map(|(id, r)| format!("{id} {}", r.version)).collect();
+    crate::app_log(&format!("plug-ins: offered {}", if said.is_empty() { "nothing".into() } else { said.join(", ") }));
+    HOST.lock().unwrap().releases = offered;
+}
+
+/// A plug-in's release, downloaded: checked against it and the signed list, unpacked and kept with both.
+fn download(id: &str, release: &Release) -> Result<(), String> {
     let set = |step: &'static str| { HOST.lock().unwrap().busy.insert(id.to_string(), step); };
     set("downloading");
-    let bytes = fetch(&entry.url, package::MAX_SIZE).map_err(|e| alogs_i18n::tf("plugins.error.download", &[("error", &e)]))?;
+    let bytes = fetch(&release.url, package::MAX_SIZE).map_err(|e| alogs_i18n::tf("plugins.error.download", &[("error", &e)]))?;
     set("checking");
     // the signed list that approved it, kept with it: checked again each time it is about to run
     let cached = plugins_dir().join("approved.json");
     let (list_bytes, sig) = (fs::read(&cached).map_err(|e| e.to_string())?, fs::read_to_string(sig_path(&cached)).map_err(|e| e.to_string())?);
-    if approved::verify(&list_bytes, &sig, &pubkey()).ok().as_ref() != Some(list) {
-        return Err(alogs_i18n::t("plugins.error.not_listed"));
-    }
-    installed::install(&plugins_dir().join(id), id, entry, &bytes, &list_bytes, &sig, &pubkey()).map_err(|r| {
+    installed::install(&plugins_dir().join(id), id, release, &bytes, &list_bytes, &sig, &pubkey()).map_err(|r| {
         if r == Refusal::Checksum {
-            crate::app_log(&format!("plug-ins: {id} {}: the download doesn't match the approved list (not installed)", entry.version));
+            crate::app_log(&format!("plug-ins: {id} {}: the download isn't what its release names (not installed)", release.version));
         }
         refusal(r)
     })
@@ -480,7 +591,7 @@ fn tidy(id: &str, keep: &str) {
     let home = plugins_dir().join(id);
     for entry in fs::read_dir(&home).into_iter().flatten().flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
-        let version = name.trim_end_matches(".sig").trim_end_matches(".approved.json").trim_end_matches(".zip").trim_end_matches(".new");
+        let version = name.trim_end_matches(".sig").trim_end_matches(".approved.json").trim_end_matches(".release.json").trim_end_matches(".zip").trim_end_matches(".new");
         if semver::Version::parse(version).is_ok() && version != keep {
             let path = entry.path();
             let _ = if path.is_dir() { fs::remove_dir_all(&path) } else { fs::remove_file(&path) };
@@ -503,28 +614,32 @@ fn fetch_checked(id: &str) -> Result<Got, String> {
     }
     let list = HOST.lock().unwrap().list.clone().ok_or_else(|| alogs_i18n::t("plugins.error.no_list"))?;
     let entry = list.get(id).cloned().ok_or_else(|| alogs_i18n::t("plugins.error.not_listed"))?;
+    let release = HOST.lock().unwrap().releases.get(id).cloned().ok_or_else(|| alogs_i18n::t("plugins.error.not_listed"))?;
     let now = current(id);
     if now.as_ref().is_some_and(|r| r.source == Source::Dev) {
         return Err(alogs_i18n::t("plugins.error.dev_copy"));
     }
-    if now.as_ref().is_some_and(|r| !alogs_plugins::newer(&entry.version, r.version())) {
+    if now.as_ref().is_some_and(|r| !alogs_plugins::newer(&release.version, r.version())) {
         return Err(alogs_i18n::t("plugins.error.up_to_date"));
     }
     HOST.lock().unwrap().errors.remove(id);
-    let result = download(id, &entry, &list);
+    let result = download(id, &release);
     HOST.lock().unwrap().busy.remove(id);
     if let Err(why) = result {
         HOST.lock().unwrap().errors.insert(id.to_string(), why.clone());
-        crate::app_log(&format!("plug-ins: {id} {} not installed ({why})", entry.version));
+        crate::app_log(&format!("plug-ins: {id} {} not installed ({why})", release.version));
         return Err(why);
     }
-    if !alogs_plugins::alogs_at_least(alogs_version(), &entry.min_alogs) {
-        write_atomic(&plugins_dir().join(id).join("pending.json"), json!({ "version": entry.version }).to_string().as_bytes())?;
-        HOST.lock().unwrap().pending.insert(id.to_string(), (entry.version.clone(), entry.min_alogs.clone()));
-        crate::app_log(&format!("plug-ins: {id} {} downloaded; it needs aLogs {} (swapped in once aLogs is updated)", entry.version, entry.min_alogs));
-        return Ok(Got::Waits(entry.min_alogs));
+    // the plug-in's lowest aLogs: the list's, or its own plugin.json's if higher
+    let own_min = package::manifest_in(&plugins_dir().join(id).join(format!("{}.zip", release.version))).ok().and_then(|m| m.min_alogs).unwrap_or_default();
+    let min = if alogs_plugins::newer(&own_min, &entry.min_alogs) { own_min } else { entry.min_alogs.clone() };
+    if !alogs_plugins::alogs_at_least(alogs_version(), &min) {
+        write_atomic(&plugins_dir().join(id).join("pending.json"), json!({ "version": release.version }).to_string().as_bytes())?;
+        HOST.lock().unwrap().pending.insert(id.to_string(), (release.version.clone(), min.clone()));
+        crate::app_log(&format!("plug-ins: {id} {} downloaded; it needs aLogs {min} (swapped in once aLogs is updated)", release.version));
+        return Ok(Got::Waits(min));
     }
-    Ok(Got::Ready(entry.version, now))
+    Ok(Got::Ready(release.version, now))
 }
 
 /// Makes a downloaded version the one that runs (its program stopped first), and drops the others.
@@ -687,14 +802,16 @@ pub fn plugin_hosting() -> Value {
     let list = host.list.as_ref();
     let shown = |r: &Resolved| -> Value {
         let id = &r.manifest.id;
-        let latest = list.and_then(|l| l.get(id));
-        let update = r.source != Source::Dev && latest.is_some_and(|l| alogs_plugins::newer(&l.version, r.version()));
+        let entry = list.and_then(|l| l.get(id));
+        // the offered release: the repository's latest that passes, or the version the list pins (refresh_releases)
+        let latest = host.releases.get(id).map(|rel| rel.version.clone());
+        let update = r.source != Source::Dev && latest.as_deref().is_some_and(|v| alogs_plugins::newer(v, r.version()));
         let pending = host.pending.get(id);
         let file = |f: &Option<String>| f.as_ref().filter(|f| f.ends_with(".html")).map(|f| r.dir.join(f).to_string_lossy().into_owned());
         json!({
             "id": id, "name": r.manifest.name, "version": r.version(), "source": r.source.name(),
-            "latest": latest.map(|l| l.version.clone()), "update": update,
-            "needsAlogs": latest.filter(|l| update && !alogs_plugins::alogs_at_least(alogs_version(), &l.min_alogs)).map(|l| l.min_alogs.clone())
+            "latest": latest, "update": update,
+            "needsAlogs": entry.filter(|e| update && !alogs_plugins::alogs_at_least(alogs_version(), &e.min_alogs)).map(|e| e.min_alogs.clone())
                 .or_else(|| pending.map(|p| p.1.clone())),
             "waiting": pending.map(|p| p.0.clone()),
             "busy": host.busy.get(id), "error": host.errors.get(id),
@@ -708,11 +825,12 @@ pub fn plugin_hosting() -> Value {
     let running: Vec<Value> = host.resolved.iter().map(shown).collect();
     // found but not loaded: no badge anywhere but the Plug-ins tab, which says when a newer approved one exists
     let unloaded: Vec<Value> = host.unloaded.iter().map(|r| json!({ "id": r.manifest.id, "name": r.manifest.name, "version": r.version(),
-        "source": r.source.name(), "latest": list.and_then(|l| l.get(&r.manifest.id)).map(|l| l.version.clone())
+        "source": r.source.name(), "latest": host.releases.get(&r.manifest.id).map(|rel| rel.version.clone())
             .filter(|v| r.source != Source::Dev && alogs_plugins::newer(v, r.version())) })).collect();
     let available: Vec<Value> = list.map(|l| l.plugins.iter()
         .filter(|p| !host.resolved.iter().chain(&host.unloaded).any(|r| r.manifest.id == p.id))
-        .map(|p| json!({ "id": p.id, "name": p.name, "version": p.version, "busy": host.busy.get(&p.id), "error": host.errors.get(&p.id),
+        .filter_map(|p| host.releases.get(&p.id).map(|rel| (p, rel)))
+        .map(|(p, rel)| json!({ "id": p.id, "name": p.name, "version": rel.version, "busy": host.busy.get(&p.id), "error": host.errors.get(&p.id),
                          "needsAlogs": (!alogs_plugins::alogs_at_least(alogs_version(), &p.min_alogs)).then(|| p.min_alogs.clone()) }))
         .collect()).unwrap_or_default();
     json!({
@@ -743,11 +861,13 @@ pub async fn plugin_update(app: AppHandle, id: String) -> Result<Value, String> 
     tauri::async_runtime::spawn_blocking(move || update_blocking(&app, &id)).await.map_err(|e| e.to_string())?
 }
 
-/// Fetches the approved list now (General Settings › Plug-ins › Check now).
+/// Fetches the approved list and the approved plug-ins' latest releases now: General Settings › Plug-ins › Check now
+/// (`forced`), or the Plug-ins tab or a plug-in's page opening (skipped when the last check is under a minute old).
 #[tauri::command]
-pub async fn plugin_check(app: AppHandle) -> Value {
+pub async fn plugin_check(app: AppHandle, forced: Option<bool>) -> Value {
     let a = app.clone();
-    let _ = tauri::async_runtime::spawn_blocking(move || refresh_list(&a)).await;
+    let forced = forced.unwrap_or(true);
+    let _ = tauri::async_runtime::spawn_blocking(move || refresh_list(&a, forced)).await;
     plugin_hosting()
 }
 
@@ -852,7 +972,7 @@ mod tests {
         package::pack(&src, &zip).unwrap();
         let entry = Approved {
             id: "sanctum".into(), name: "Sanctum Helper".into(), version: version.into(), min_alogs: "0.1.40".into(),
-            url: zip.to_string_lossy().into_owned(), sha256: package::sha256_file(&zip).unwrap(), size: fs::metadata(&zip).unwrap().len(),
+            url: zip.to_string_lossy().into_owned(), sha256: package::sha256_file(&zip).unwrap(), size: fs::metadata(&zip).unwrap().len(), repo: None, blocked_versions: vec![],
         };
         (src, entry)
     }
@@ -897,7 +1017,9 @@ mod tests {
         let (_, v101) = sanctum(&dir, "1.0.1");
         let list = ApprovedList { format: 1, issued: 100, plugins: vec![v101.clone()] };
         *LIST.lock().unwrap() = Some(publish(&web, &pair.sk, &list, "alogs-plugins-list\tissued:100"));
-        HOST.lock().unwrap().list = Some(check_list().unwrap());
+        let listed = check_list().unwrap();
+        HOST.lock().unwrap().list = Some(listed.clone());
+        refresh_releases(&listed);
         let shown = plugin_hosting();
         let sh = shown["plugins"].as_array().unwrap().iter().find(|p| p["id"] == "sanctum").unwrap();
         assert_eq!((sh["version"].as_str(), sh["latest"].as_str(), sh["update"].as_bool(), sh["source"].as_str()),
@@ -930,7 +1052,9 @@ mod tests {
         v102.url = other.url.clone();   // another build at the address the list names
         let list = ApprovedList { format: 1, issued: 200, plugins: vec![v102] };
         *LIST.lock().unwrap() = Some(publish(&web, &pair.sk, &list, "alogs-plugins-list\tissued:200"));
-        HOST.lock().unwrap().list = Some(check_list().unwrap());
+        let listed = check_list().unwrap();
+        HOST.lock().unwrap().list = Some(listed.clone());
+        refresh_releases(&listed);
         let err = fetch_checked("sanctum").err().unwrap();
         assert_eq!(err, alogs_i18n::t("plugins.error.checksum"));
         assert_eq!(running("sanctum"), Some(("1.0.1".into(), Source::Approved)));
@@ -948,10 +1072,25 @@ mod tests {
         assert_eq!(check_list().unwrap_err(), alogs_i18n::t("plugins.error.older_list"));
         assert_eq!(read_list(&plugins_dir().join("approved.json")).unwrap().issued, 200);
 
+        // the owner blocks the version that runs (1.0.1): it stops, and nothing older is offered in its place
+        let mut blocked = v101.clone();
+        blocked.blocked_versions = vec!["1.0.1".into()];
+        let list = ApprovedList { format: 1, issued: 300, plugins: vec![blocked] };
+        *LIST.lock().unwrap() = Some(publish(&web, &pair.sk, &list, "alogs-plugins-list\tissued:300"));
+        let listed = check_list().unwrap();
+        HOST.lock().unwrap().list = Some(listed.clone());
+        refresh_releases(&listed);
+        resolve();
+        assert_eq!(running("sanctum"), None);
+        assert!(HOST.lock().unwrap().refused.iter().any(|(id, why)| id == "sanctum" && *why == alogs_i18n::t("plugins.error.blocked")));
+        assert!(HOST.lock().unwrap().releases.get("sanctum").is_none(), "a blocked pinned version is never offered");
+
         // taken off the list: it no longer runs
         let list = ApprovedList { format: 1, issued: 400, plugins: vec![] };
         *LIST.lock().unwrap() = Some(publish(&web, &pair.sk, &list, "alogs-plugins-list\tissued:400"));
-        HOST.lock().unwrap().list = Some(check_list().unwrap());
+        let listed = check_list().unwrap();
+        HOST.lock().unwrap().list = Some(listed.clone());
+        refresh_releases(&listed);
         resolve();
         assert_eq!(running("sanctum"), None);
 
@@ -985,6 +1124,16 @@ mod tests {
     fn the_owner_key_is_the_updaters() {
         let conf: Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         assert_eq!(conf["plugins"]["updater"]["pubkey"].as_str(), Some(installed::OWNER_KEY));
+    }
+
+    #[test]
+    fn github_says_when_to_wait() {
+        let now = 1_000_000;
+        assert_eq!(github_wait(403, Some("120"), None, None, now), Some(now + 120_000), "Retry-After first");
+        assert_eq!(github_wait(403, None, Some("0"), Some("1100"), now), Some(1_100_000), "until the limit resets");
+        assert_eq!(github_wait(429, None, None, None, now), Some(now + 60_000), "a minute when it gives no time");
+        assert_eq!(github_wait(403, None, Some("0"), Some("10"), now), Some(now + 60_000), "a reset already past");
+        assert_eq!(github_wait(404, None, Some("57"), Some("1100"), now), None, "not a limit");
     }
 
     #[test]

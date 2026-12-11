@@ -800,6 +800,13 @@ window.alogsI18n.ready.then(() => {
     await loadHosting();
   });
   void window.__TAURI__.event.listen("plugins-changed", () => void loadHosting()).catch(() => {});
+  // the Plug-ins tab or a plug-in's page opening checks for updates too (owner, 11 Dec 2026), at most once a minute
+  // (plugin_host.rs refresh_list); the answer comes back through plugins-changed
+  const checkSoon = () => void invoke("plugin_check", { forced: false }).catch(() => {});
+  document.addEventListener("click", (event) => {
+    const target = event.target.closest?.('[data-page-body="general"] [data-tab="plugins"], .nav [data-page="sanctum"], .nav [data-page^="plugin-"]');
+    if (target) checkSoon();
+  });
   // Each plug-in's state, from the meter (status.json: the DPS meter, the leaderboards) and Sanctum Helper (its own):
   // nothing shown while it's simply on or off, a short line when it needs a look ("Not signed in", "Stopped: errors").
   let sanctumLook = { at: 0, state: null };

@@ -33,12 +33,21 @@ pub const FORMAT: u32 = 1;
 pub struct Approved {
     pub id: String,
     pub name: String,
+    /// The version the list pins, with its download (`url`, `sha256`, `size`): the latest one approved by hand. Builds
+    /// before 0.1.40 B12 install only this one; newer ones take the plug-in's latest release from `repo`.
     pub version: String,
     #[serde(default)]
     pub min_alogs: String,
     pub url: String,
     pub sha256: String,
     pub size: u64,
+    /// The plug-in's GitHub repository ("AniiLogs/SanctumHelper"). Owner, 11 Dec 2026: approval is per plug-in, so
+    /// every release published there reaches players (crate::release), checked against GitHub's own asset digest.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repo: Option<String>,
+    /// Versions the owner withdrew: never installed or run, whatever the repository publishes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub blocked_versions: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -104,7 +113,7 @@ mod tests {
     fn list() -> ApprovedList {
         ApprovedList { format: 1, issued: 1_765_400_000, plugins: vec![Approved {
             id: "sanctum".into(), name: "Sanctum Helper".into(), version: "1.0.0".into(), min_alogs: "0.1.40".into(),
-            url: "https://example.invalid/sanctum-1.0.0.zip".into(), sha256: "ab".repeat(32), size: 10,
+            url: "https://example.invalid/sanctum-1.0.0.zip".into(), sha256: "ab".repeat(32), size: 10, repo: None, blocked_versions: vec![],
         }] }
     }
 

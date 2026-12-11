@@ -60,5 +60,7 @@
   "plugins.error.busy": "すでにアップデート中です。",
   "plugins.error.no_list": "承認リストをまだ取得できていません。",
   "plugins.error.dev_copy": "開発者モードで署名のないコピーが動作中です：アップデートされません。",
-  "plugins.error.up_to_date": "最新です。"
+  "plugins.error.up_to_date": "最新です。",
+
+  "plugins.error.blocked": "AniiLogs がこのバージョンを取り下げたため、実行しません。次の承認済みリリースがアップデートとして提供されます。"
 }
