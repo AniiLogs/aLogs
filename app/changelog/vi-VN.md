@@ -31,6 +31,7 @@
 - **Máy chủ Châu Âu: Sanctum Helper nhận ra các lượt Trộm Trứng của bạn.** Máy chủ Châu Âu đặt tên máy chủ trò chơi khác với Châu Mỹ và Châu Á - Thái Bình Dương, nên aLogs chưa bao giờ biết bạn đang ở trong trận tại đó.
 - **Liên kết nhân vật hoạt động kể cả khi aLogs khởi động trước khi bạn đăng nhập game,** và ứng dụng cho biết khi đang đọc Hồ sơ của bạn.
 - **Trận Trộm Trứng gửi lại clip:** từ bản cập nhật game ngày 11/12, một số đồng hồ đo không gửi clip kèm trận Trộm Trứng.
+- **Plug-in: "Kiểm tra ngay" lại có thể nhấp sau lần kiểm tra đầu tiên.**
 
 ## 0.1.39
 
