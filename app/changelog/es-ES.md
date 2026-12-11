@@ -13,6 +13,9 @@
 - **Sanctum Helper se actualiza por su cuenta:** ahora llega desde sus propias versiones (github.com/AniiLogs/SanctumHelper) y está en la carpeta de plug-ins de aLogs, como todos. Cuando AniiLogs aprueba una versión nueva, aparece **Actualización disponible** bajo su nombre.
 - **El modo de desarrollador añade Ajustes generales › Plug-ins:** con `--dev-plugins`, abre la carpeta de plug-ins y desactiva por completo cualquier plug-in (sin sitio en la barra lateral, nada sobre el juego) hasta que lo vuelvas a activar.
 - **Instala tú mismo los plug-ins aprobados:** Ajustes generales › Plug-ins muestra los plug-ins que AniiLogs ha aprobado. **Instalar** añade uno con un clic; tiene su propio sitio en la barra lateral y se actualiza igual. (El modo de desarrollador sigue añadiendo la carpeta de plug-ins y los interruptores que desactivan un plug-in por completo.)
+- **Los plug-ins aprobados se actualizan en cuanto sus creadores publican:** AniiLogs aprueba un plug-in una vez, y cada nueva versión en su propio repositorio muestra **Actualización disponible** bajo su nombre, comprobada con la huella del archivo que da GitHub. Una versión que AniiLogs retire deja de ejecutarse hasta la siguiente.
+- **Las actualizaciones de plug-ins aparecen en unos 15 minutos:** aLogs las busca cada 15 minutos, también minimizado o en la bandeja, y cada vez que abres Ajustes generales › Plug-ins o la página de un plug-in.
+- **La versión de cada plug-in de un vistazo:** aparece bajo su nombre en la barra lateral («v1.0.2»). Cuando hay una actualización, el aviso de actualización ocupa su lugar.
 
 ### Mejoras
 - **Listo para la actualización de la Temporada 2 de Aniimo (10 dic.):** el medidor y las clasificaciones conocen los jefes nuevos y modificados, las semanas de Interlink llegan hasta el 18 de enero y Sanctum Helper tiene mapas de las nuevas distribuciones de Sanctum.
@@ -26,6 +29,8 @@
 ### Correcciones
 - **El explorador de distribuciones de Sanctum Helper muestra todas con el juego cerrado:** sin Aniimo abierto mostraba una imagen rota en cada una.
 - **Servidor de Europa: Sanctum Helper ve tus partidas de Robo de huevos.** El servidor de Europa nombra sus servidores de juego de forma distinta a América y Asia-Pacífico, así que aLogs nunca sabía que estabas en una partida allí.
+- **Vincular personaje funciona aunque aLogs se iniciara antes de que entraras en el juego,** y la app muestra cuándo se está leyendo tu Perfil.
+- **Las partidas de Robo de huevos vuelven a enviar sus clips:** desde la actualización del juego del 11 de dic., algunos medidores no enviaban clips con una partida.
 
 ## 0.1.39
 

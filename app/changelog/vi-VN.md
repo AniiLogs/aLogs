@@ -13,6 +13,9 @@
 - **Sanctum Helper tự cập nhật:** giờ nó đến từ các bản phát hành riêng (github.com/AniiLogs/SanctumHelper) và nằm trong thư mục plug-in của aLogs như mọi plug-in. Khi AniiLogs duyệt bản phát hành mới, **Có bản cập nhật** hiện dưới tên của nó.
 - **Chế độ nhà phát triển thêm Cài đặt chung › Plug-in:** với `--dev-plugins`, mở thư mục plug-in và tắt hẳn bất kỳ plug-in nào (không có chỗ ở thanh bên, không hiện gì trên game) cho đến khi bạn bật lại.
 - **Tự cài plug-in đã duyệt:** Cài đặt chung › Plug-in liệt kê các plug-in AniiLogs đã duyệt. **Cài đặt** thêm một plug-in chỉ với một cú nhấp; nó có chỗ riêng ở thanh bên và cập nhật theo cùng cách. (Chế độ nhà phát triển vẫn thêm thư mục plug-in và các công tắc tắt hẳn một plug-in.)
+- **Plug-in đã duyệt cập nhật ngay khi tác giả phát hành:** AniiLogs duyệt một plug-in một lần, và mỗi bản phát hành mới trong kho mã của nó sẽ hiện **Có bản cập nhật** dưới tên, được kiểm tra bằng dấu vân tay tệp do chính GitHub cung cấp. Phiên bản bị AniiLogs rút sẽ ngừng chạy cho đến bản tiếp theo.
+- **Bản cập nhật plug-in xuất hiện trong khoảng 15 phút:** aLogs kiểm tra mỗi 15 phút, kể cả khi thu nhỏ hoặc ở khay hệ thống, và mỗi khi bạn mở Cài đặt chung › Plug-in hoặc trang của một plug-in.
+- **Xem nhanh phiên bản của từng plug-in:** hiện dưới tên plug-in ở thanh bên ("v1.0.2"). Khi có bản cập nhật, thông báo cập nhật sẽ hiện thay vào đó.
 
 ### Cải thiện
 - **Sẵn sàng cho bản cập nhật Mùa 2 của Aniimo (10/12):** đồng hồ đo và bảng xếp hạng nhận biết các boss mới và đã thay đổi, các tuần Interlink kéo dài đến 18/1, và Sanctum Helper có bản đồ cho các bố cục Sanctum mới.
@@ -26,6 +29,8 @@
 ### Sửa lỗi
 - **Trình xem bố cục của Sanctum Helper hiện mọi bố cục khi đã đóng game:** khi Aniimo không chạy, bố cục nào cũng hiện ảnh lỗi.
 - **Máy chủ Châu Âu: Sanctum Helper nhận ra các lượt Trộm Trứng của bạn.** Máy chủ Châu Âu đặt tên máy chủ trò chơi khác với Châu Mỹ và Châu Á - Thái Bình Dương, nên aLogs chưa bao giờ biết bạn đang ở trong trận tại đó.
+- **Liên kết nhân vật hoạt động kể cả khi aLogs khởi động trước khi bạn đăng nhập game,** và ứng dụng cho biết khi đang đọc Hồ sơ của bạn.
+- **Trận Trộm Trứng gửi lại clip:** từ bản cập nhật game ngày 11/12, một số đồng hồ đo không gửi clip kèm trận Trộm Trứng.
 
 ## 0.1.39
 

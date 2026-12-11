@@ -16,7 +16,10 @@ window.PATCH_NOTES = [
      "**Developer mode, for plug-in makers:** start aLogs with `--dev-plugins` to also run your own unsigned plug-in from `%LOCALAPPDATA%\\aLogs\\plugins-dev`. A banner says it's on, and nothing is sent to the leaderboards until aLogs starts normally again.",
      "**Sanctum Helper updates on its own:** it now comes from its own releases (github.com/AniiLogs/SanctumHelper) and lives in aLogs' plug-ins folder like every plug-in. When AniiLogs approves a new release, **Update available** shows under its name.",
      "**Developer mode adds General Settings › Plug-ins:** with `--dev-plugins`, open the plug-ins folder, and turn any plug-in off completely (no place in the sidebar, nothing over the game) until you turn it back on.",
-     "**Install approved plug-ins yourself:** General Settings › Plug-ins lists the plug-ins AniiLogs has approved. **Install** adds one with one click; it gets its own place in the sidebar and updates the same way. (Developer mode still adds the plug-ins folder and the switches that turn a plug-in off completely.)"
+     "**Install approved plug-ins yourself:** General Settings › Plug-ins lists the plug-ins AniiLogs has approved. **Install** adds one with one click; it gets its own place in the sidebar and updates the same way. (Developer mode still adds the plug-ins folder and the switches that turn a plug-in off completely.)",
+     "**Approved plug-ins update as soon as their makers release:** AniiLogs approves a plug-in once, and every new release in its own repository shows **Update available** under its name, checked against GitHub's own fingerprint of the file. A version AniiLogs withdraws stops running until the next one.",
+     "**Plug-in updates show up within about 15 minutes:** aLogs looks for them every 15 minutes, also when minimized or in the tray, and whenever you open General Settings › Plug-ins or a plug-in's page.",
+     "**Each plug-in's version at a glance:** it shows under the plug-in's name in the sidebar (\"v1.0.2\"). When there's an update, the update notice takes its place."
     ]
    },
    {
@@ -35,7 +38,9 @@ window.PATCH_NOTES = [
     "heading": "Fixed",
     "items": [
      "**Sanctum Helper's Layout browser shows every layout with the game closed:** it showed a broken picture for each one unless Aniimo was running.",
-     "**Europe server: Sanctum Helper sees your Egg Heist runs.** The Europe server names its game servers differently from Americas and Asia-Pacific, so aLogs never knew you were in a match there."
+     "**Europe server: Sanctum Helper sees your Egg Heist runs.** The Europe server names its game servers differently from Americas and Asia-Pacific, so aLogs never knew you were in a match there.",
+     "**Link character works when aLogs started before you logged in,** and the app shows when your Profile is being read.",
+     "**Egg Heist matches send their clips again:** since the game's 11 Dec update, some meters sent no clips with an Egg Heist match."
     ]
    }
   ]
@@ -220,7 +225,10 @@ window.PATCH_NOTES_I18N = {
       "**Entwicklermodus für Plug-in-Macher:** Starte aLogs mit `--dev-plugins`, um zusätzlich dein eigenes unsigniertes Plug-in aus `%LOCALAPPDATA%\\aLogs\\plugins-dev` laufen zu lassen. Ein Banner zeigt, dass er an ist, und nichts wird an die Bestenlisten gesendet, bis aLogs wieder normal startet.",
       "**Sanctum Helper aktualisiert sich selbst:** Es kommt jetzt aus seinen eigenen Releases (github.com/AniiLogs/SanctumHelper) und liegt wie jedes Plug-in im Plug-in-Ordner von aLogs. Hat AniiLogs ein neues Release freigegeben, steht **Update verfügbar** unter seinem Namen.",
       "**Der Entwicklermodus bringt Allgemeine Einstellungen › Plug-ins:** Mit `--dev-plugins` öffnest du den Plug-in-Ordner und schaltest jedes Plug-in ganz ab (kein Platz in der Seitenleiste, nichts über dem Spiel), bis du es wieder einschaltest.",
-      "**Freigegebene Plug-ins selbst installieren:** Allgemeine Einstellungen › Plug-ins listet die Plug-ins, die AniiLogs freigegeben hat. **Installieren** fügt eines mit einem Klick hinzu; es bekommt einen eigenen Platz in der Seitenleiste und aktualisiert sich genauso. (Der Entwicklermodus bringt weiterhin den Plug-in-Ordner und die Schalter, die ein Plug-in ganz abschalten.)"
+      "**Freigegebene Plug-ins selbst installieren:** Allgemeine Einstellungen › Plug-ins listet die Plug-ins, die AniiLogs freigegeben hat. **Installieren** fügt eines mit einem Klick hinzu; es bekommt einen eigenen Platz in der Seitenleiste und aktualisiert sich genauso. (Der Entwicklermodus bringt weiterhin den Plug-in-Ordner und die Schalter, die ein Plug-in ganz abschalten.)",
+      "**Freigegebene Plug-ins aktualisieren sich, sobald ihre Macher ein Release veröffentlichen:** AniiLogs gibt ein Plug-in einmal frei, und jedes neue Release in seinem eigenen Repository zeigt **Update verfügbar** unter seinem Namen, geprüft gegen GitHubs eigenen Fingerabdruck der Datei. Eine Version, die AniiLogs zurückzieht, läuft bis zur nächsten nicht mehr.",
+      "**Plug-in-Updates erscheinen nach etwa 15 Minuten:** aLogs sieht alle 15 Minuten nach, auch minimiert oder im Infobereich, und immer wenn du Allgemeine Einstellungen › Plug-ins oder die Seite eines Plug-ins öffnest.",
+      "**Die Version jedes Plug-ins auf einen Blick:** Sie steht unter dem Namen des Plug-ins in der Seitenleiste („v1.0.2“). Gibt es ein Update, steht dort stattdessen der Update-Hinweis."
      ]
     },
     {
@@ -239,7 +247,9 @@ window.PATCH_NOTES_I18N = {
      "heading": "Behoben",
      "items": [
       "**Der Layout-Browser von Sanctum Helper zeigt jedes Layout auch bei geschlossenem Spiel:** ohne laufendes Aniimo zeigte er für jedes ein defektes Bild.",
-      "**Europa-Server: Sanctum Helper erkennt deine Eierraub-Runden.** Der Europa-Server benennt seine Spielserver anders als Amerika und Asien-Pazifik, daher wusste aLogs dort nie, dass du in einem Match warst."
+      "**Europa-Server: Sanctum Helper erkennt deine Eierraub-Runden.** Der Europa-Server benennt seine Spielserver anders als Amerika und Asien-Pazifik, daher wusste aLogs dort nie, dass du in einem Match warst.",
+      "**„Charakter verknüpfen“ funktioniert auch, wenn aLogs vor deiner Anmeldung im Spiel gestartet wurde,** und die App zeigt, wenn dein Profil gerade gelesen wird.",
+      "**Eierraub-Matches senden wieder ihre Clips:** Seit dem Spiel-Update vom 11. Dez. schickten manche Meter keine Clips mit einem Eierraub-Match."
      ]
     }
    ]
@@ -296,7 +306,10 @@ window.PATCH_NOTES_I18N = {
       "**Modo de desarrollador, para quienes crean plug-ins:** inicia aLogs con `--dev-plugins` para ejecutar también tu propio plug-in sin firmar desde `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Un aviso indica que está activado, y no se envía nada a las clasificaciones hasta que aLogs vuelva a iniciarse con normalidad.",
       "**Sanctum Helper se actualiza por su cuenta:** ahora llega desde sus propias versiones (github.com/AniiLogs/SanctumHelper) y está en la carpeta de plug-ins de aLogs, como todos. Cuando AniiLogs aprueba una versión nueva, aparece **Actualización disponible** bajo su nombre.",
       "**El modo de desarrollador añade Ajustes generales › Plug-ins:** con `--dev-plugins`, abre la carpeta de plug-ins y desactiva por completo cualquier plug-in (sin sitio en la barra lateral, nada sobre el juego) hasta que lo vuelvas a activar.",
-      "**Instala tú mismo los plug-ins aprobados:** Ajustes generales › Plug-ins muestra los plug-ins que AniiLogs ha aprobado. **Instalar** añade uno con un clic; tiene su propio sitio en la barra lateral y se actualiza igual. (El modo de desarrollador sigue añadiendo la carpeta de plug-ins y los interruptores que desactivan un plug-in por completo.)"
+      "**Instala tú mismo los plug-ins aprobados:** Ajustes generales › Plug-ins muestra los plug-ins que AniiLogs ha aprobado. **Instalar** añade uno con un clic; tiene su propio sitio en la barra lateral y se actualiza igual. (El modo de desarrollador sigue añadiendo la carpeta de plug-ins y los interruptores que desactivan un plug-in por completo.)",
+      "**Los plug-ins aprobados se actualizan en cuanto sus creadores publican:** AniiLogs aprueba un plug-in una vez, y cada nueva versión en su propio repositorio muestra **Actualización disponible** bajo su nombre, comprobada con la huella del archivo que da GitHub. Una versión que AniiLogs retire deja de ejecutarse hasta la siguiente.",
+      "**Las actualizaciones de plug-ins aparecen en unos 15 minutos:** aLogs las busca cada 15 minutos, también minimizado o en la bandeja, y cada vez que abres Ajustes generales › Plug-ins o la página de un plug-in.",
+      "**La versión de cada plug-in de un vistazo:** aparece bajo su nombre en la barra lateral («v1.0.2»). Cuando hay una actualización, el aviso de actualización ocupa su lugar."
      ]
     },
     {
@@ -315,7 +328,9 @@ window.PATCH_NOTES_I18N = {
      "heading": "Correcciones",
      "items": [
       "**El explorador de distribuciones de Sanctum Helper muestra todas con el juego cerrado:** sin Aniimo abierto mostraba una imagen rota en cada una.",
-      "**Servidor de Europa: Sanctum Helper ve tus partidas de Robo de huevos.** El servidor de Europa nombra sus servidores de juego de forma distinta a América y Asia-Pacífico, así que aLogs nunca sabía que estabas en una partida allí."
+      "**Servidor de Europa: Sanctum Helper ve tus partidas de Robo de huevos.** El servidor de Europa nombra sus servidores de juego de forma distinta a América y Asia-Pacífico, así que aLogs nunca sabía que estabas en una partida allí.",
+      "**Vincular personaje funciona aunque aLogs se iniciara antes de que entraras en el juego,** y la app muestra cuándo se está leyendo tu Perfil.",
+      "**Las partidas de Robo de huevos vuelven a enviar sus clips:** desde la actualización del juego del 11 de dic., algunos medidores no enviaban clips con una partida."
      ]
     }
    ]
@@ -372,7 +387,10 @@ window.PATCH_NOTES_I18N = {
       "**Mode développeur, pour les créateurs de plug-ins :** lancez aLogs avec `--dev-plugins` pour faire aussi tourner votre propre plug-in non signé depuis `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Une bannière indique qu'il est activé, et rien n'est envoyé aux classements tant qu'aLogs ne redémarre pas normalement.",
       "**Sanctum Helper se met à jour tout seul :** il vient désormais de ses propres versions (github.com/AniiLogs/SanctumHelper) et se trouve dans le dossier des plug-ins d'aLogs, comme tous les plug-ins. Quand AniiLogs approuve une nouvelle version, **Mise à jour disponible** s'affiche sous son nom.",
       "**Le mode développeur ajoute Paramètres généraux › Plug-ins :** avec `--dev-plugins`, ouvrez le dossier des plug-ins et désactivez complètement n'importe quel plug-in (aucune place dans la barre latérale, rien par-dessus le jeu) jusqu'à ce que vous le réactiviez.",
-      "**Installez vous-même les plug-ins approuvés :** Paramètres généraux › Plug-ins liste les plug-ins qu'AniiLogs a approuvés. **Installer** en ajoute un en un clic ; il a sa propre place dans la barre latérale et se met à jour de la même façon. (Le mode développeur ajoute toujours le dossier des plug-ins et les interrupteurs qui désactivent complètement un plug-in.)"
+      "**Installez vous-même les plug-ins approuvés :** Paramètres généraux › Plug-ins liste les plug-ins qu'AniiLogs a approuvés. **Installer** en ajoute un en un clic ; il a sa propre place dans la barre latérale et se met à jour de la même façon. (Le mode développeur ajoute toujours le dossier des plug-ins et les interrupteurs qui désactivent complètement un plug-in.)",
+      "**Les plug-ins approuvés se mettent à jour dès que leurs créateurs publient :** AniiLogs approuve un plug-in une fois, et chaque nouvelle version de son propre dépôt affiche **Mise à jour disponible** sous son nom, vérifiée avec l'empreinte du fichier donnée par GitHub. Une version retirée par AniiLogs ne tourne plus jusqu'à la suivante.",
+      "**Les mises à jour de plug-ins apparaissent en 15 minutes environ :** aLogs les cherche toutes les 15 minutes, même réduit ou dans la zone de notification, et chaque fois que vous ouvrez Paramètres généraux › Plug-ins ou la page d'un plug-in.",
+      "**La version de chaque plug-in d'un coup d'œil :** elle s'affiche sous son nom dans la barre latérale (« v1.0.2 »). Quand une mise à jour existe, l'avis de mise à jour prend sa place."
      ]
     },
     {
@@ -391,7 +409,9 @@ window.PATCH_NOTES_I18N = {
      "heading": "Corrections",
      "items": [
       "**Le navigateur de dispositions de Sanctum Helper affiche chaque disposition jeu fermé :** sans Aniimo lancé, il affichait une image cassée pour chacune.",
-      "**Serveur Europe : Sanctum Helper voit vos parties de Chasse aux œufs.** Le serveur Europe nomme ses serveurs de jeu autrement que les serveurs Amériques et Asie-Pacifique, si bien qu’aLogs ne savait jamais que vous étiez en partie là-bas."
+      "**Serveur Europe : Sanctum Helper voit vos parties de Chasse aux œufs.** Le serveur Europe nomme ses serveurs de jeu autrement que les serveurs Amériques et Asie-Pacifique, si bien qu’aLogs ne savait jamais que vous étiez en partie là-bas.",
+      "**Lier le personnage fonctionne même si aLogs a démarré avant votre connexion,** et l'appli indique quand votre Profil est en cours de lecture.",
+      "**Les parties de Chasse aux œufs renvoient leurs clips :** depuis la mise à jour du jeu du 11 déc., certains compteurs n'envoyaient aucun clip avec une partie."
      ]
     }
    ]
@@ -448,7 +468,10 @@ window.PATCH_NOTES_I18N = {
       "**Mode pengembang, untuk pembuat plug-in:** mulai aLogs dengan `--dev-plugins` untuk juga menjalankan plug-in buatanmu yang belum ditandatangani dari `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Sebuah spanduk menandakan mode ini aktif, dan tidak ada yang dikirim ke papan peringkat sampai aLogs dimulai secara normal lagi.",
       "**Sanctum Helper memperbarui dirinya sendiri:** kini berasal dari rilisnya sendiri (github.com/AniiLogs/SanctumHelper) dan berada di folder plug-in aLogs seperti plug-in lainnya. Saat AniiLogs menyetujui rilis baru, **Pembaruan tersedia** muncul di bawah namanya.",
       "**Mode pengembang menambahkan Pengaturan Umum › Plug-in:** dengan `--dev-plugins`, buka folder plug-in, dan matikan plug-in apa pun sepenuhnya (tanpa tempat di bilah samping, tidak ada apa pun di atas game) sampai kamu menyalakannya lagi.",
-      "**Pasang sendiri plug-in yang disetujui:** Pengaturan Umum › Plug-in mencantumkan plug-in yang sudah disetujui AniiLogs. **Pasang** menambahkannya dengan satu klik; plug-in itu punya tempat sendiri di bilah samping dan diperbarui dengan cara yang sama. (Mode pengembang tetap menambahkan folder plug-in dan sakelar untuk mematikan plug-in sepenuhnya.)"
+      "**Pasang sendiri plug-in yang disetujui:** Pengaturan Umum › Plug-in mencantumkan plug-in yang sudah disetujui AniiLogs. **Pasang** menambahkannya dengan satu klik; plug-in itu punya tempat sendiri di bilah samping dan diperbarui dengan cara yang sama. (Mode pengembang tetap menambahkan folder plug-in dan sakelar untuk mematikan plug-in sepenuhnya.)",
+      "**Plug-in yang disetujui diperbarui begitu pembuatnya merilis:** AniiLogs menyetujui plug-in sekali, dan setiap rilis baru di repositorinya sendiri menampilkan **Pembaruan tersedia** di bawah namanya, diperiksa dengan sidik jari berkas dari GitHub. Versi yang ditarik AniiLogs berhenti berjalan sampai versi berikutnya.",
+      "**Pembaruan plug-in muncul dalam sekitar 15 menit:** aLogs memeriksanya setiap 15 menit, juga saat diperkecil atau di baki, dan setiap kali kamu membuka Pengaturan Umum › Plug-in atau halaman sebuah plug-in.",
+      "**Versi tiap plug-in sekilas:** tampil di bawah nama plug-in di bilah samping (\"v1.0.2\"). Saat ada pembaruan, pemberitahuan pembaruan menggantikannya."
      ]
     },
     {
@@ -467,7 +490,9 @@ window.PATCH_NOTES_I18N = {
      "heading": "Perbaikan",
      "items": [
       "**Penjelajah tata letak Sanctum Helper menampilkan setiap tata letak saat game tertutup:** tanpa Aniimo berjalan, setiap tata letak tampil sebagai gambar rusak.",
-      "**Server Eropa: Sanctum Helper melihat permainan Curi Telur-mu.** Server Eropa menamai server game-nya berbeda dari Amerika dan Asia-Pasifik, jadi aLogs tidak pernah tahu kamu sedang dalam pertandingan di sana."
+      "**Server Eropa: Sanctum Helper melihat permainan Curi Telur-mu.** Server Eropa menamai server game-nya berbeda dari Amerika dan Asia-Pasifik, jadi aLogs tidak pernah tahu kamu sedang dalam pertandingan di sana.",
+      "**Tautkan karakter berfungsi meski aLogs dimulai sebelum kamu masuk ke game,** dan aplikasi menunjukkan saat Profilmu sedang dibaca.",
+      "**Permainan Curi Telur mengirim klipnya lagi:** sejak pembaruan game 11 Des, beberapa meter tidak mengirim klip bersama permainan Curi Telur."
      ]
     }
    ]
@@ -524,7 +549,10 @@ window.PATCH_NOTES_I18N = {
       "**プラグイン作者向けの開発者モード：** aLogs を `--dev-plugins` 付きで起動すると、`%LOCALAPPDATA%\\aLogs\\plugins-dev` にある署名なしの自作プラグインも動かせます。オンの間はバナーが表示され、aLogs を通常どおり起動し直すまでランキングには何も送信されません。",
       "**Sanctum Helper が単独でアップデート：** 専用のリリース（github.com/AniiLogs/SanctumHelper）から届くようになり、ほかのプラグインと同じく aLogs のプラグインフォルダーに置かれます。AniiLogs が新しいリリースを承認すると、名前の下に **アップデートあり** と表示されます。",
       "**開発者モードに 一般設定 › プラグイン を追加：** `--dev-plugins` で起動すると、プラグインフォルダーを開いたり、どのプラグインも完全にオフ（サイドバーにもゲーム上にも出ない）にしたりできます。オンに戻すまでそのままです。",
-      "**承認済みプラグインを自分でインストール：** 一般設定 › プラグイン に AniiLogs が承認したプラグインが表示されます。**インストール** でクリックひとつで追加でき、サイドバーに専用の場所ができ、同じ方法でアップデートされます。（開発者モードでは引き続き、プラグインフォルダーと、プラグインを完全にオフにするスイッチが追加されます。）"
+      "**承認済みプラグインを自分でインストール：** 一般設定 › プラグイン に AniiLogs が承認したプラグインが表示されます。**インストール** でクリックひとつで追加でき、サイドバーに専用の場所ができ、同じ方法でアップデートされます。（開発者モードでは引き続き、プラグインフォルダーと、プラグインを完全にオフにするスイッチが追加されます。）",
+      "**承認済みプラグインは作者がリリースするとすぐ更新：** AniiLogs がプラグインを一度承認すると、そのリポジトリの新しいリリースごとに名前の下へ **アップデートあり** と表示され、GitHub 自身によるファイルの指紋で確認されます。AniiLogs が取り下げたバージョンは、次のバージョンまで実行されません。",
+      "**プラグインのアップデートは約 15 分以内に表示：** aLogs は 15 分ごとに確認します（最小化中やトレイにあるときも）。一般設定 › プラグイン やプラグインのページを開いたときにも確認します。",
+      "**各プラグインのバージョンがひと目でわかる：** サイドバーのプラグイン名の下に表示されます（「v1.0.2」）。アップデートがあるときは、その場所にアップデートの通知が表示されます。"
      ]
     },
     {
@@ -543,7 +571,9 @@ window.PATCH_NOTES_I18N = {
      "heading": "修正",
      "items": [
       "**Sanctum Helper の配置ブラウザがゲームを閉じていても全配置を表示：** Aniimo が起動していないと、どの配置も壊れた画像になっていました。",
-      "**ヨーロッパサーバー：Sanctum Helper がタマゴ争奪のプレイを認識するようになりました。**ヨーロッパサーバーはゲームサーバーの名前の付け方がアメリカやアジア太平洋と異なるため、aLogs はそこで対戦中であることを認識できていませんでした。"
+      "**ヨーロッパサーバー：Sanctum Helper がタマゴ争奪のプレイを認識するようになりました。**ヨーロッパサーバーはゲームサーバーの名前の付け方がアメリカやアジア太平洋と異なるため、aLogs はそこで対戦中であることを認識できていませんでした。",
+      "**ゲームにログインする前に aLogs を起動していても、「キャラクターを紐付け」が動作するようになりました。** プロフィールを読み取っている間はアプリに表示されます。",
+      "**タマゴ争奪の試合でクリップが再び送られるように：** 12月11日のゲームアップデート以降、一部のメーターが試合のクリップを送っていませんでした。"
      ]
     }
    ]
@@ -600,7 +630,10 @@ window.PATCH_NOTES_I18N = {
       "**플러그인 제작자를 위한 개발자 모드:** aLogs를 `--dev-plugins`로 시작하면 `%LOCALAPPDATA%\\aLogs\\plugins-dev`에 있는 서명되지 않은 자신의 플러그인도 실행할 수 있습니다. 켜져 있다는 배너가 표시되며, aLogs를 다시 일반적으로 시작할 때까지 순위표에는 아무것도 전송되지 않습니다.",
       "**Sanctum Helper가 스스로 업데이트됩니다:** 이제 자체 릴리스(github.com/AniiLogs/SanctumHelper)에서 오며, 다른 플러그인처럼 aLogs의 플러그인 폴더에 있습니다. AniiLogs가 새 릴리스를 승인하면 이름 아래에 **업데이트 있음**이 표시됩니다.",
       "**개발자 모드에 일반 설정 › 플러그인 추가:** `--dev-plugins`로 플러그인 폴더를 열고, 어떤 플러그인이든 다시 켤 때까지 완전히 끌 수 있습니다(사이드바 자리도, 게임 위 표시도 없음).",
-      "**승인된 플러그인을 직접 설치:** 일반 설정 › 플러그인에 AniiLogs가 승인한 플러그인이 표시됩니다. **설치**를 한 번 누르면 추가되며, 사이드바에 자기 자리가 생기고 같은 방식으로 업데이트됩니다. (개발자 모드에서는 여전히 플러그인 폴더와 플러그인을 완전히 끄는 스위치가 추가됩니다.)"
+      "**승인된 플러그인을 직접 설치:** 일반 설정 › 플러그인에 AniiLogs가 승인한 플러그인이 표시됩니다. **설치**를 한 번 누르면 추가되며, 사이드바에 자기 자리가 생기고 같은 방식으로 업데이트됩니다. (개발자 모드에서는 여전히 플러그인 폴더와 플러그인을 완전히 끄는 스위치가 추가됩니다.)",
+      "**승인된 플러그인은 제작자가 릴리스하면 바로 업데이트:** AniiLogs가 플러그인을 한 번 승인하면, 자체 저장소의 새 릴리스마다 이름 아래에 **업데이트 있음**이 표시되며 GitHub가 제공하는 파일 지문으로 확인됩니다. AniiLogs가 철회한 버전은 다음 버전이 나올 때까지 실행되지 않습니다.",
+      "**플러그인 업데이트가 약 15분 안에 표시됩니다:** aLogs는 최소화되었거나 트레이에 있을 때도 15분마다 확인하며, 일반 설정 › 플러그인이나 플러그인 페이지를 열 때마다 확인합니다.",
+      "**각 플러그인의 버전을 한눈에:** 사이드바의 플러그인 이름 아래에 표시됩니다(\"v1.0.2\"). 업데이트가 있으면 그 자리에 업데이트 알림이 표시됩니다."
      ]
     },
     {
@@ -619,7 +652,9 @@ window.PATCH_NOTES_I18N = {
      "heading": "수정",
      "items": [
       "**Sanctum Helper 배치 브라우저가 게임이 꺼져 있어도 모든 배치를 표시:** Aniimo가 실행 중이 아니면 모든 배치가 깨진 그림으로 보였습니다.",
-      "**유럽 서버: Sanctum Helper가 알 쟁탈 플레이를 인식합니다.** 유럽 서버는 게임 서버 이름을 아메리카 및 아시아 태평양과 다르게 붙이기 때문에, aLogs는 그곳에서 매치 중이라는 것을 알지 못했습니다."
+      "**유럽 서버: Sanctum Helper가 알 쟁탈 플레이를 인식합니다.** 유럽 서버는 게임 서버 이름을 아메리카 및 아시아 태평양과 다르게 붙이기 때문에, aLogs는 그곳에서 매치 중이라는 것을 알지 못했습니다.",
+      "**게임에 로그인하기 전에 aLogs를 시작해도 캐릭터 연결이 작동합니다.** 프로필을 읽는 중일 때 앱에 표시됩니다.",
+      "**알 쟁탈 경기가 다시 클립을 보냅니다:** 12월 11일 게임 업데이트 이후 일부 미터가 경기 클립을 보내지 않았습니다."
      ]
     }
    ]
@@ -676,7 +711,10 @@ window.PATCH_NOTES_I18N = {
       "**Modo de programador, para quem cria plug-ins:** arranca o aLogs com `--dev-plugins` para correres também o teu próprio plug-in não assinado a partir de `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Uma faixa indica que está ligado, e nada é enviado para as classificações até o aLogs voltar a arrancar normalmente.",
       "**O Sanctum Helper atualiza-se sozinho:** agora vem das suas próprias versões (github.com/AniiLogs/SanctumHelper) e fica na pasta de plug-ins do aLogs, como todos os plug-ins. Quando a AniiLogs aprova uma versão nova, aparece **Atualização disponível** por baixo do nome.",
       "**O modo de programador acrescenta Definições gerais › Plug-ins:** com `--dev-plugins`, abre a pasta de plug-ins e desliga por completo qualquer plug-in (sem lugar na barra lateral, nada por cima do jogo) até o voltares a ligar.",
-      "**Instala tu mesmo os plug-ins aprovados:** Definições gerais › Plug-ins mostra os plug-ins que a AniiLogs aprovou. **Instalar** acrescenta um com um clique; fica com o seu lugar na barra lateral e atualiza-se da mesma forma. (O modo de programador continua a acrescentar a pasta de plug-ins e os interruptores que desligam um plug-in por completo.)"
+      "**Instala tu mesmo os plug-ins aprovados:** Definições gerais › Plug-ins mostra os plug-ins que a AniiLogs aprovou. **Instalar** acrescenta um com um clique; fica com o seu lugar na barra lateral e atualiza-se da mesma forma. (O modo de programador continua a acrescentar a pasta de plug-ins e os interruptores que desligam um plug-in por completo.)",
+      "**Os plug-ins aprovados atualizam-se assim que os criadores publicam:** a AniiLogs aprova um plug-in uma vez, e cada nova versão no seu próprio repositório mostra **Atualização disponível** por baixo do nome, verificada com a impressão digital do ficheiro dada pelo GitHub. Uma versão que a AniiLogs retire deixa de correr até à seguinte.",
+      "**As atualizações de plug-ins aparecem em cerca de 15 minutos:** o aLogs procura-as a cada 15 minutos, também minimizado ou na bandeja, e sempre que abres Definições gerais › Plug-ins ou a página de um plug-in.",
+      "**A versão de cada plug-in num relance:** aparece por baixo do nome do plug-in na barra lateral («v1.0.2»). Quando há uma atualização, o aviso de atualização ocupa o seu lugar."
      ]
     },
     {
@@ -695,7 +733,9 @@ window.PATCH_NOTES_I18N = {
      "heading": "Correções",
      "items": [
       "**O navegador de disposições do Sanctum Helper mostra todas com o jogo fechado:** sem o Aniimo aberto, mostrava uma imagem partida em cada uma.",
-      "**Servidor da Europa: o Sanctum Helper vê as suas partidas do Roubo dos Ovos.** O servidor da Europa dá nomes aos servidores de jogo de forma diferente das Américas e da Ásia-Pacífico, por isso o aLogs nunca sabia que estava numa partida lá."
+      "**Servidor da Europa: o Sanctum Helper vê as suas partidas do Roubo dos Ovos.** O servidor da Europa dá nomes aos servidores de jogo de forma diferente das Américas e da Ásia-Pacífico, por isso o aLogs nunca sabia que estava numa partida lá.",
+      "**Associar personagem funciona mesmo que o aLogs tenha arrancado antes de entrares no jogo,** e a app mostra quando o teu Perfil está a ser lido.",
+      "**As partidas do Roubo dos Ovos voltam a enviar os clips:** desde a atualização do jogo de 11 de dez., alguns medidores não enviavam clips com uma partida."
      ]
     }
    ]
@@ -752,7 +792,10 @@ window.PATCH_NOTES_I18N = {
       "**Режим разработчика для авторов плагинов:** запустите aLogs с `--dev-plugins`, чтобы также запускать свой неподписанный плагин из `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Баннер показывает, что режим включён, и в рейтинги ничего не отправляется, пока aLogs снова не запущен в обычном режиме.",
       "**Sanctum Helper обновляется сам:** теперь он приходит из собственных релизов (github.com/AniiLogs/SanctumHelper) и лежит в папке плагинов aLogs, как любой плагин. Когда AniiLogs одобряет новый релиз, под его названием появляется **Есть обновление**.",
       "**В режиме разработчика появились Общие настройки › Плагины:** с `--dev-plugins` можно открыть папку плагинов и полностью отключить любой плагин (ни места на боковой панели, ни чего-либо поверх игры), пока не включите его снова.",
-      "**Устанавливайте одобренные плагины сами:** в Общих настройках › Плагины перечислены плагины, одобренные AniiLogs. «Установить» добавляет плагин в один щелчок; у него появляется своё место на боковой панели, и обновляется он так же. (Режим разработчика по-прежнему добавляет папку плагинов и переключатели, полностью отключающие плагин.)"
+      "**Устанавливайте одобренные плагины сами:** в Общих настройках › Плагины перечислены плагины, одобренные AniiLogs. «Установить» добавляет плагин в один щелчок; у него появляется своё место на боковой панели, и обновляется он так же. (Режим разработчика по-прежнему добавляет папку плагинов и переключатели, полностью отключающие плагин.)",
+      "**Одобренные плагины обновляются, как только авторы выпускают релиз:** AniiLogs одобряет плагин один раз, и каждый новый релиз в его собственном репозитории показывает **Есть обновление** под его названием, с проверкой по отпечатку файла от самого GitHub. Версия, отозванная AniiLogs, не запускается до следующей.",
+      "**Обновления плагинов появляются примерно за 15 минут:** aLogs проверяет их каждые 15 минут, даже свёрнутый или в трее, а также при каждом открытии Общих настроек › Плагины или страницы плагина.",
+      "**Версия каждого плагина видна сразу:** она показывается под названием плагина на боковой панели («v1.0.2»). Когда есть обновление, на её месте появляется уведомление об обновлении."
      ]
     },
     {
@@ -771,7 +814,9 @@ window.PATCH_NOTES_I18N = {
      "heading": "Исправлено",
      "items": [
       "**Обозреватель раскладок Sanctum Helper показывает все раскладки при закрытой игре:** без запущенной Aniimo вместо каждой была битая картинка.",
-      "**Европейский сервер: Sanctum Helper видит ваши забеги в «Краже яиц».** Европейский сервер называет свои игровые серверы иначе, чем Америка и Азиатско-Тихоокеанский регион, поэтому aLogs не знал, что вы там в матче."
+      "**Европейский сервер: Sanctum Helper видит ваши забеги в «Краже яиц».** Европейский сервер называет свои игровые серверы иначе, чем Америка и Азиатско-Тихоокеанский регион, поэтому aLogs не знал, что вы там в матче.",
+      "**Привязка персонажа работает, даже если aLogs был запущен до входа в игру,** а приложение показывает, когда читается ваш профиль.",
+      "**Матчи «Кражи яиц» снова отправляют клипы:** после обновления игры 11 дек. некоторые измерители не отправляли клипы с матчем."
      ]
     }
    ]
@@ -828,7 +873,10 @@ window.PATCH_NOTES_I18N = {
       "**โหมดนักพัฒนา สำหรับผู้สร้างปลั๊กอิน:** เริ่ม aLogs ด้วย `--dev-plugins` เพื่อเรียกใช้ปลั๊กอินของคุณเองที่ไม่มีลายเซ็นจาก `%LOCALAPPDATA%\\aLogs\\plugins-dev` ได้ด้วย จะมีแถบแจ้งว่าเปิดอยู่ และจะไม่มีการส่งข้อมูลไปยังกระดานอันดับจนกว่า aLogs จะเริ่มแบบปกติอีกครั้ง",
       "**Sanctum Helper อัปเดตได้เอง:** ตอนนี้มาจากรีลีสของตัวเอง (github.com/AniiLogs/SanctumHelper) และอยู่ในโฟลเดอร์ปลั๊กอินของ aLogs เหมือนปลั๊กอินอื่น ๆ เมื่อ AniiLogs อนุมัติรีลีสใหม่ จะแสดง **มีอัปเดต** ใต้ชื่อ",
       "**โหมดนักพัฒนาเพิ่ม การตั้งค่าทั่วไป › ปลั๊กอิน:** ด้วย `--dev-plugins` คุณเปิดโฟลเดอร์ปลั๊กอิน และปิดปลั๊กอินใดก็ได้อย่างสมบูรณ์ (ไม่มีที่ในแถบด้านข้าง ไม่มีอะไรบนเกม) จนกว่าจะเปิดอีกครั้ง",
-      "**ติดตั้งปลั๊กอินที่อนุมัติแล้วได้เอง:** การตั้งค่าทั่วไป › ปลั๊กอิน แสดงปลั๊กอินที่ AniiLogs อนุมัติแล้ว กด **ติดตั้ง** ครั้งเดียวเพื่อเพิ่ม จะมีที่ของตัวเองในแถบด้านข้างและอัปเดตด้วยวิธีเดียวกัน (โหมดนักพัฒนายังคงเพิ่มโฟลเดอร์ปลั๊กอินและสวิตช์ที่ปิดปลั๊กอินได้อย่างสมบูรณ์)"
+      "**ติดตั้งปลั๊กอินที่อนุมัติแล้วได้เอง:** การตั้งค่าทั่วไป › ปลั๊กอิน แสดงปลั๊กอินที่ AniiLogs อนุมัติแล้ว กด **ติดตั้ง** ครั้งเดียวเพื่อเพิ่ม จะมีที่ของตัวเองในแถบด้านข้างและอัปเดตด้วยวิธีเดียวกัน (โหมดนักพัฒนายังคงเพิ่มโฟลเดอร์ปลั๊กอินและสวิตช์ที่ปิดปลั๊กอินได้อย่างสมบูรณ์)",
+      "**ปลั๊กอินที่อนุมัติแล้วอัปเดตทันทีที่ผู้สร้างออกรีลีส:** AniiLogs อนุมัติปลั๊กอินครั้งเดียว และทุกรีลีสใหม่ในรีโพของมันจะแสดง **มีอัปเดต** ใต้ชื่อ โดยตรวจสอบกับลายนิ้วมือไฟล์ของ GitHub เอง เวอร์ชันที่ AniiLogs ถอนจะหยุดทำงานจนกว่าจะมีเวอร์ชันถัดไป",
+      "**อัปเดตปลั๊กอินแสดงภายในประมาณ 15 นาที:** aLogs ตรวจทุก 15 นาที แม้ย่อหน้าต่างหรืออยู่ในถาด และทุกครั้งที่คุณเปิด การตั้งค่าทั่วไป › ปลั๊กอิน หรือหน้าของปลั๊กอิน",
+      "**ดูเวอร์ชันของปลั๊กอินแต่ละตัวได้ทันที:** แสดงใต้ชื่อปลั๊กอินในแถบด้านข้าง (\"v1.0.2\") เมื่อมีอัปเดต ข้อความแจ้งอัปเดตจะแสดงแทน"
      ]
     },
     {
@@ -847,7 +895,9 @@ window.PATCH_NOTES_I18N = {
      "heading": "แก้ไข",
      "items": [
       "**ตัวเรียกดูผังของ Sanctum Helper แสดงทุกผังแม้ปิดเกมอยู่:** ถ้าไม่ได้เปิด Aniimo ทุกผังจะแสดงเป็นภาพเสีย",
-      "**เซิร์ฟเวอร์ยุโรป: Sanctum Helper เห็นรอบขโมยไข่ของคุณแล้ว** เซิร์ฟเวอร์ยุโรปตั้งชื่อเซิร์ฟเวอร์เกมต่างจากอเมริกาและเอเชียแปซิฟิก aLogs จึงไม่เคยรู้ว่าคุณอยู่ในแมตช์ที่นั่น"
+      "**เซิร์ฟเวอร์ยุโรป: Sanctum Helper เห็นรอบขโมยไข่ของคุณแล้ว** เซิร์ฟเวอร์ยุโรปตั้งชื่อเซิร์ฟเวอร์เกมต่างจากอเมริกาและเอเชียแปซิฟิก aLogs จึงไม่เคยรู้ว่าคุณอยู่ในแมตช์ที่นั่น",
+      "**ลิงก์ตัวละครใช้งานได้แม้ aLogs เริ่มก่อนที่คุณจะล็อกอินเข้าเกม** และแอปจะแสดงเมื่อกำลังอ่านโปรไฟล์ของคุณ",
+      "**รอบขโมยไข่ส่งคลิปได้อีกครั้ง:** ตั้งแต่อัปเดตเกมวันที่ 11 ธ.ค. มิเตอร์บางเครื่องไม่ส่งคลิปไปกับแมตช์"
      ]
     }
    ]
@@ -904,7 +954,10 @@ window.PATCH_NOTES_I18N = {
       "**Chế độ nhà phát triển, cho người làm plug-in:** khởi động aLogs với `--dev-plugins` để chạy thêm plug-in chưa ký của riêng bạn từ `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Một biểu ngữ cho biết chế độ đang bật, và không gửi gì lên bảng xếp hạng cho đến khi aLogs khởi động bình thường trở lại.",
       "**Sanctum Helper tự cập nhật:** giờ nó đến từ các bản phát hành riêng (github.com/AniiLogs/SanctumHelper) và nằm trong thư mục plug-in của aLogs như mọi plug-in. Khi AniiLogs duyệt bản phát hành mới, **Có bản cập nhật** hiện dưới tên của nó.",
       "**Chế độ nhà phát triển thêm Cài đặt chung › Plug-in:** với `--dev-plugins`, mở thư mục plug-in và tắt hẳn bất kỳ plug-in nào (không có chỗ ở thanh bên, không hiện gì trên game) cho đến khi bạn bật lại.",
-      "**Tự cài plug-in đã duyệt:** Cài đặt chung › Plug-in liệt kê các plug-in AniiLogs đã duyệt. **Cài đặt** thêm một plug-in chỉ với một cú nhấp; nó có chỗ riêng ở thanh bên và cập nhật theo cùng cách. (Chế độ nhà phát triển vẫn thêm thư mục plug-in và các công tắc tắt hẳn một plug-in.)"
+      "**Tự cài plug-in đã duyệt:** Cài đặt chung › Plug-in liệt kê các plug-in AniiLogs đã duyệt. **Cài đặt** thêm một plug-in chỉ với một cú nhấp; nó có chỗ riêng ở thanh bên và cập nhật theo cùng cách. (Chế độ nhà phát triển vẫn thêm thư mục plug-in và các công tắc tắt hẳn một plug-in.)",
+      "**Plug-in đã duyệt cập nhật ngay khi tác giả phát hành:** AniiLogs duyệt một plug-in một lần, và mỗi bản phát hành mới trong kho mã của nó sẽ hiện **Có bản cập nhật** dưới tên, được kiểm tra bằng dấu vân tay tệp do chính GitHub cung cấp. Phiên bản bị AniiLogs rút sẽ ngừng chạy cho đến bản tiếp theo.",
+      "**Bản cập nhật plug-in xuất hiện trong khoảng 15 phút:** aLogs kiểm tra mỗi 15 phút, kể cả khi thu nhỏ hoặc ở khay hệ thống, và mỗi khi bạn mở Cài đặt chung › Plug-in hoặc trang của một plug-in.",
+      "**Xem nhanh phiên bản của từng plug-in:** hiện dưới tên plug-in ở thanh bên (\"v1.0.2\"). Khi có bản cập nhật, thông báo cập nhật sẽ hiện thay vào đó."
      ]
     },
     {
@@ -923,7 +976,9 @@ window.PATCH_NOTES_I18N = {
      "heading": "Sửa lỗi",
      "items": [
       "**Trình xem bố cục của Sanctum Helper hiện mọi bố cục khi đã đóng game:** khi Aniimo không chạy, bố cục nào cũng hiện ảnh lỗi.",
-      "**Máy chủ Châu Âu: Sanctum Helper nhận ra các lượt Trộm Trứng của bạn.** Máy chủ Châu Âu đặt tên máy chủ trò chơi khác với Châu Mỹ và Châu Á - Thái Bình Dương, nên aLogs chưa bao giờ biết bạn đang ở trong trận tại đó."
+      "**Máy chủ Châu Âu: Sanctum Helper nhận ra các lượt Trộm Trứng của bạn.** Máy chủ Châu Âu đặt tên máy chủ trò chơi khác với Châu Mỹ và Châu Á - Thái Bình Dương, nên aLogs chưa bao giờ biết bạn đang ở trong trận tại đó.",
+      "**Liên kết nhân vật hoạt động kể cả khi aLogs khởi động trước khi bạn đăng nhập game,** và ứng dụng cho biết khi đang đọc Hồ sơ của bạn.",
+      "**Trận Trộm Trứng gửi lại clip:** từ bản cập nhật game ngày 11/12, một số đồng hồ đo không gửi clip kèm trận Trộm Trứng."
      ]
     }
    ]
@@ -980,7 +1035,10 @@ window.PATCH_NOTES_I18N = {
       "**面向插件作者的开发者模式：** 使用 `--dev-plugins` 启动 aLogs，即可同时运行 `%LOCALAPPDATA%\\aLogs\\plugins-dev` 中你自己的未签名插件。开启时会显示横幅，在 aLogs 再次正常启动之前，不会向排行榜发送任何内容。",
       "**Sanctum Helper 自行更新：** 它现在来自自己的发布版本（github.com/AniiLogs/SanctumHelper），并像所有插件一样放在 aLogs 的插件文件夹中。AniiLogs 批准新版本后，名称下方会显示 **有可用更新**。",
       "**开发者模式新增 常规设置 › 插件：** 使用 `--dev-plugins` 时，可以打开插件文件夹，并完全关闭任意插件（侧边栏没有位置，游戏上不显示任何内容），直到你重新打开它。",
-      "**自己安装已批准的插件：** 常规设置 › 插件 会列出 AniiLogs 已批准的插件。点一下 **安装** 即可添加；它会在侧边栏有自己的位置，并以同样的方式更新。（开发者模式仍会额外提供插件文件夹和完全关闭插件的开关。）"
+      "**自己安装已批准的插件：** 常规设置 › 插件 会列出 AniiLogs 已批准的插件。点一下 **安装** 即可添加；它会在侧边栏有自己的位置，并以同样的方式更新。（开发者模式仍会额外提供插件文件夹和完全关闭插件的开关。）",
+      "**已批准的插件在作者发布后即可更新：** AniiLogs 对插件批准一次后，其仓库中的每个新发布版本都会在名称下方显示 **有可用更新**，并用 GitHub 自己提供的文件指纹校验。被 AniiLogs 撤回的版本在下一个版本出现前不会运行。",
+      "**插件更新约 15 分钟内即可看到：** aLogs 每 15 分钟检查一次（最小化或在托盘中也会），每次打开 常规设置 › 插件 或插件页面时也会检查。",
+      "**一眼看到每个插件的版本：** 显示在侧边栏插件名称下方（“v1.0.2”）。有更新时，会改为显示更新提示。"
      ]
     },
     {
@@ -999,7 +1057,9 @@ window.PATCH_NOTES_I18N = {
      "heading": "修复",
      "items": [
       "**Sanctum Helper 的布局浏览器在关闭游戏时也能显示所有布局：** 之前 Aniimo 未运行时，每个布局都显示为损坏的图片。",
-      "**欧洲服务器：Sanctum Helper 能识别你的抢蛋对局了。**欧洲服务器给游戏服务器的命名方式与美洲和亚太不同，所以 aLogs 一直不知道你在那里正处于对局中。"
+      "**欧洲服务器：Sanctum Helper 能识别你的抢蛋对局了。**欧洲服务器给游戏服务器的命名方式与美洲和亚太不同，所以 aLogs 一直不知道你在那里正处于对局中。",
+      "**即使 aLogs 在你登录游戏前就已启动，关联角色也能正常使用，** 并且应用会显示正在读取你的个人资料。",
+      "**抢蛋对局重新发送片段：** 自 12 月 11 日游戏更新后，部分计量器没有随抢蛋对局发送片段。"
      ]
     }
    ]
@@ -1056,7 +1116,10 @@ window.PATCH_NOTES_I18N = {
       "**給外掛作者的開發者模式：** 以 `--dev-plugins` 啟動 aLogs，即可同時執行 `%LOCALAPPDATA%\\aLogs\\plugins-dev` 中你自己的未簽署外掛。開啟時會顯示橫幅，在 aLogs 再次正常啟動之前，不會向排行榜傳送任何內容。",
       "**Sanctum Helper 自行更新：** 它現在來自自己的發行版本（github.com/AniiLogs/SanctumHelper），並像所有外掛一樣放在 aLogs 的外掛資料夾中。AniiLogs 核准新版本後，名稱下方會顯示 **有可用更新**。",
       "**開發者模式新增 一般設定 › 外掛：** 使用 `--dev-plugins` 時，可以開啟外掛資料夾，並完全關閉任何外掛（側邊欄沒有位置，遊戲上不顯示任何內容），直到你重新開啟它。",
-      "**自行安裝已核准的外掛：** 一般設定 › 外掛 會列出 AniiLogs 已核准的外掛。點一下 **安裝** 即可加入；它會在側邊欄有自己的位置，並以同樣的方式更新。（開發者模式仍會額外提供外掛資料夾和完全關閉外掛的開關。）"
+      "**自行安裝已核准的外掛：** 一般設定 › 外掛 會列出 AniiLogs 已核准的外掛。點一下 **安裝** 即可加入；它會在側邊欄有自己的位置，並以同樣的方式更新。（開發者模式仍會額外提供外掛資料夾和完全關閉外掛的開關。）",
+      "**已核准的外掛在作者發行後即可更新：** AniiLogs 對外掛核准一次後，其儲存庫中的每個新發行版本都會在名稱下方顯示 **有可用更新**，並用 GitHub 自己提供的檔案指紋驗證。被 AniiLogs 撤回的版本在下一個版本出現前不會執行。",
+      "**外掛更新約 15 分鐘內即可看到：** aLogs 每 15 分鐘檢查一次（最小化或在系統匣中也會），每次開啟 一般設定 › 外掛 或外掛頁面時也會檢查。",
+      "**一眼看到每個外掛的版本：** 顯示在側邊欄外掛名稱下方（「v1.0.2」）。有更新時，會改為顯示更新提示。"
      ]
     },
     {
@@ -1075,7 +1138,9 @@ window.PATCH_NOTES_I18N = {
      "heading": "修正",
      "items": [
       "**Sanctum Helper 的配置瀏覽器在關閉遊戲時也能顯示所有配置：** 之前 Aniimo 未執行時，每個配置都顯示為損壞的圖片。",
-      "**歐洲伺服器：Sanctum Helper 能辨識你的搶蛋對局了。**歐洲伺服器為遊戲伺服器命名的方式與美洲和亞太不同，因此 aLogs 一直不知道你在那裡正處於對局中。"
+      "**歐洲伺服器：Sanctum Helper 能辨識你的搶蛋對局了。**歐洲伺服器為遊戲伺服器命名的方式與美洲和亞太不同，因此 aLogs 一直不知道你在那裡正處於對局中。",
+      "**即使 aLogs 在你登入遊戲前就已啟動，連結角色也能正常使用，** 並且應用程式會顯示正在讀取你的個人資料。",
+      "**搶蛋對局重新傳送片段：** 自 12 月 11 日遊戲更新後，部分計量器沒有隨搶蛋對局傳送片段。"
      ]
     }
    ]
