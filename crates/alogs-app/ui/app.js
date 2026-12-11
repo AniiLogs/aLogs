@@ -664,14 +664,21 @@ window.alogsI18n.ready.then(() => {
         line.dataset.pluginUpdate = p.id;
         line.setAttribute("role", "button");
         line.tabIndex = 0;
-        const go = (event) => { event.preventDefault(); event.stopPropagation(); void updatePlugin(line.dataset.pluginUpdate); };
+        const go = (event) => {
+          if (line.dataset.state === "version") return;   // just its version: the click opens its page as usual
+          event.preventDefault(); event.stopPropagation(); void updatePlugin(line.dataset.pluginUpdate);
+        };
         line.addEventListener("click", go);
         line.addEventListener("keydown", (event) => { if (event.key === " " || event.key === "Enter") go(event); });
         nav.append(line);
       }
-      line.textContent = pluginLine(p);
+      // its installed version at a glance (owner, 11 Dec 2026), until an update or a problem takes the line's place
+      const notice = pluginLine(p);
+      line.textContent = notice || (p.version ? `v${p.version}` : "");
       line.title = p.error || (p.update ? t("plugins.update.title", { name: p.name, version: p.latest }) : "");
-      line.dataset.state = p.busy ? "busy" : p.error ? "attention" : p.update || p.waiting ? "update" : "";
+      line.dataset.state = p.busy ? "busy" : p.error ? "attention" : p.update || p.waiting ? "update" : notice ? "" : "version";
+      if (line.dataset.state === "version") { line.removeAttribute("role"); line.tabIndex = -1; }
+      else { line.setAttribute("role", "button"); line.tabIndex = 0; }
     }
     pluginTab();
     pluginPresence();

@@ -295,6 +295,9 @@ Made outside aLogs, installed and updated by it, one by one (GitHub issue 340). 
   each is installed into the plug-ins folder when it is newer than what is there, or nothing is; from then on it is
   updated like any other. An older installer never replaces a newer update. Nothing of Sanctum Helper is built in
   aLogs. `ALOGS_PLUGINS_LIST` (a URL or a file) and `ALOGS_UPDATER_PUBKEY` point the build at a test list.
+- Under each plug-in's name in the sidebar, a small line shows its installed version ("v1.0.2"; owner, 11 Dec 2026:
+  what version they have at a glance). An update, an update under way or a problem takes that line's place, and the
+  version comes back once it is done.
 - When the list has a newer version, **"Update available"** shows under the plug-in's name in the sidebar (and in General
   Settings › Plug-ins). A click downloads it, checks it, stops the plug-in, swaps `current.json` and starts it again
   (with the game, as always). Nothing else restarts.
