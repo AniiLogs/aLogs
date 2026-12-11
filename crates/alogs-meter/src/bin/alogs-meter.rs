@@ -454,6 +454,7 @@ fn write_status(m: &Meter, sub: Option<&Submitter>, live: &Live, t: f64) {
                     ("state", Value::Str(l.state.into())),
                     ("name", l.name.clone().map_or(Value::None, Value::Str)),
                     ("uid", l.uid.clone().map_or(Value::None, Value::Str)),
+                    ("seen", Value::Bool(l.seen)),
                 ]))),
             ]),
         ),

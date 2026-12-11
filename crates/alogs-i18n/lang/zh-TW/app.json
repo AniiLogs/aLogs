@@ -164,6 +164,7 @@
   "character.dispute.text": "另一個 AniiLogs 帳號已將 UID {uid} 證明為其角色。如果「{name}」是你的，請提出申訴：開發人員會比對雙方的遊戲選單證明，並將角色移至正確的帳號。",
   "character.dispute.saved": "申訴已儲存：會在幾分鐘內連同你的遊戲選單證明一起傳送。",
   "character.link.waiting": "請在 Aniimo 中開啟你的個人資訊（Esc › 個人資訊），並讓它在畫面上停留幾秒。",
+  "character.link.reading": "你的個人資訊已在畫面上：正在讀取……請保持開啟幾秒。",
   "character.link.found": "從你的個人資訊讀取到：「{name}」，UID {uid}。要將此名稱連結到你的角色嗎？",
   "character.link.done": "已連結：{name} 現在是你的角色名稱。",
   "character.link.timeout": "2 分鐘內未出現你的個人資訊。",

@@ -164,6 +164,7 @@
   "character.dispute.text": "別のAniiLogsアカウントが、UID {uid}を自分のキャラクターとしてすでに証明しています。「{name}」があなたのキャラクターなら、異議を申し立ててください。開発者が双方のゲームメニューの証明を比べ、正しいアカウントにキャラクターを移します。",
   "character.dispute.saved": "異議を保存しました。数分以内にゲームメニューの証明と一緒に送信されます。",
   "character.link.waiting": "Aniimoでプロフィールを開き（Esc › プロフィール）、数秒間そのまま表示してください。",
+  "character.link.reading": "プロフィールが表示されています：読み取り中…数秒間そのまま開いておいてください。",
   "character.link.found": "プロフィールから読み取りました：「{name}」、UID {uid}。この名前をキャラクターに紐付けますか？",
   "character.link.done": "紐付けました。{name}があなたのキャラクター名になりました。",
   "character.link.timeout": "2分以内にプロフィールが表示されませんでした。",

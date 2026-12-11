@@ -86,6 +86,65 @@ fn link_character_reads_then_waits_for_the_player() {
     assert!(m.menu.link.is_none());
 }
 
+/// 11 Dec: a meter started before login had no UID for two hours, and Link character waited out its two minutes on an
+/// open Profile without a line in the log. A request now takes the UID from the game log's end, the app is told the
+/// Profile is being read, and the link goes through.
+#[test]
+fn link_character_without_a_uid_takes_it_from_the_game_log() {
+    let mut m = meter("menu-link-no-uid");
+    m.uid = None;
+    let log = m.env.data.join("Player.log");
+    std::fs::write(&log, "[0x21 connect to http://assets.example.com:80/us/prod/pet_jewelry/123456789?x-oss-date=1\n").unwrap();
+    m.args.player_log = log;
+    let t = 1_800_000_000.0;
+    std::fs::write(m.env.data.join("character_link.json"), format!(r#"{{"request": {t}}}"#)).unwrap();
+    m.link_poll(t);
+    assert_eq!(m.uid.as_deref(), Some("123456789"));
+    let link = m.menu.link.as_ref().unwrap();
+    assert_eq!((link.state, link.seen), ("waiting", false));
+    m.game_menu("Mira", "UID 123456789", None, 0.0, 0.0, 0.0, "profile", true);
+    assert!(m.menu.link.as_ref().unwrap().seen, "the app says the Profile is being read");
+    for _ in 0..2 { m.game_menu("Mira", "UID 123456789", None, 0.0, 0.0, 0.0, "profile", true); }
+    assert_eq!(m.menu.link.as_ref().unwrap().state, "found");
+}
+
+/// A Profile up while the UID is still unknown is seen (and logged), and the UID is looked for again.
+#[test]
+fn link_character_profile_seen_before_the_uid_comes() {
+    let mut m = meter("menu-link-late-uid");
+    m.uid = None;
+    let log = m.env.data.join("Player.log");
+    std::fs::write(&log, "before login\n").unwrap();
+    m.args.player_log = log.clone();
+    let t = 1_800_000_000.0;
+    std::fs::write(m.env.data.join("character_link.json"), format!(r#"{{"request": {t}}}"#)).unwrap();
+    m.link_poll(t);
+    assert_eq!(m.uid, None);
+    std::fs::write(&log, "[0x22 connect to http://assets.example.com:443/us/prod/ClientInfo/123456789_client_info_bin?x=1\n").unwrap();
+    m.game_menu("Mira", "UID 123456789", None, 0.0, 0.0, 0.0, "profile", true);
+    assert!(m.menu.link.as_ref().unwrap().seen);
+    assert_eq!(m.uid.as_deref(), Some("123456789"), "taken from the game log while the Profile waits");
+    for _ in 0..3 { m.game_menu("Mira", "UID 123456789", None, 0.0, 0.0, 0.0, "profile", true); }
+    assert_eq!(m.menu.link.as_ref().unwrap().state, "found");
+}
+
+/// A request older than LINK_SECONDS when the meter first sees it (left from before a restart) is a timeout at once,
+/// not an ask; a new click is a fresh wait.
+#[test]
+fn an_old_link_request_is_not_waited_for() {
+    let mut m = meter("menu-link-old");
+    let t = 1_800_000_000.0;
+    let file = m.env.data.join("character_link.json");
+    std::fs::write(&file, format!(r#"{{"request": {}}}"#, t - 300.0)).unwrap();
+    m.link_poll(t);
+    assert_eq!(m.menu.link.as_ref().unwrap().state, "timeout");
+    m.game_menu("Mira", "UID 123456789", None, 0.0, 0.0, 0.0, "profile", true);
+    assert!(!m.menu.link.as_ref().unwrap().seen);
+    std::fs::write(&file, format!(r#"{{"request": {t}}}"#)).unwrap();
+    m.link_poll(t + 1.0);
+    assert_eq!(m.menu.link.as_ref().unwrap().state, "waiting");
+}
+
 #[test]
 fn the_exp_card_is_noted_once_it_goes() {
     let mut m = meter("menu-exp");

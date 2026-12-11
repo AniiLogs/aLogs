@@ -322,7 +322,17 @@ impl LogWatcher {
 
     /// One whole line (bytes, without its newline): the UID, a scene entered or left, an Interlink or Sim scene.
     fn line(&mut self, raw: &[u8]) {
+        // Your UID first: since build 4168523 it comes only on the asset downloads after login, which are "connect to"
+        // lines themselves (`connect to http://…/prod/pet_jewelry/<uid>?…`, `…/prod/ClientInfo/<uid>_client_info_bin`).
+        // Taken as server lines only, they never gave the UID: a meter started before login never had one (11 Dec).
         if has(raw, b"connect to ") {
+            if has(raw, b"/prod/")
+                && let Some(uid) = uid_in(raw)
+                && Some(&uid) != self.uid.as_ref()
+            {
+                self.uid = Some(uid.clone());
+                self.events.push(Event::Uid(uid));
+            }
             if let Some(c) = RX_SERVER.captures(&String::from_utf8_lossy(raw)) {
                 self.dungeon = Some(&c[1] == "dungeon");
             }

@@ -170,6 +170,7 @@
   "character.dispute.text": "Un autre compte AniiLogs a déjà prouvé que l’UID {uid} est son personnage. Si « {name} » est le vôtre, envoyez une contestation : un développeur compare les deux preuves du menu du jeu et attribue le personnage au bon compte.",
   "character.dispute.saved": "Contestation enregistrée : elle sera envoyée avec votre preuve du menu du jeu d’ici quelques minutes.",
   "character.link.waiting": "Ouvrez votre Profil dans Aniimo (Esc › Profil) et laissez-le à l’écran quelques secondes.",
+  "character.link.reading": "Votre Profil est à l’écran : lecture en cours… laissez-le ouvert quelques secondes.",
   "character.link.found": "Lu sur votre Profil : « {name} » avec l’UID {uid}. Lier ce nom à votre personnage ?",
   "character.link.done": "Lié : {name} est désormais le nom de votre personnage.",
   "character.link.timeout": "Votre Profil ne s’est pas affiché dans les 2 minutes.",
