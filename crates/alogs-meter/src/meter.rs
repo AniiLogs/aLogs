@@ -144,6 +144,13 @@ pub struct Meter {
     pub dungeon_space: bool,
     /// ...as are these (the game log says so right before the space's Enter).
     pub dungeon_spaces: std::collections::BTreeSet<String>,
+    /// The game log has named a dungeon server since the meter started. Until it does, the screen decides which areas
+    /// are an Egg Heist match: since build 4157649 (10 Dec 2026) the game names no area's server.
+    pub log_names_dungeons: bool,
+    /// When an Egg Heist Party screen was last seen (unix seconds, 0: none since the last match began).
+    pub egg_party_at: f64,
+    /// Areas still to count as the match the screen began: its island, then its Sanctum.
+    pub egg_screen_areas: u8,
     pub duds: Vec<Dud>,
     pub dud_cand: Option<Dud>,
     pub hidden_drop: Option<(f64, i64, f64)>,
@@ -354,6 +361,9 @@ impl Meter {
             sim_spaces: Default::default(),
             dungeon_space: false,
             dungeon_spaces: Default::default(),
+            log_names_dungeons: false,
+            egg_party_at: 0.0,
+            egg_screen_areas: 0,
             duds: vec![],
             dud_cand: None,
             hidden_drop: None,
@@ -1140,6 +1150,7 @@ impl Meter {
                     let was_sim = self.holosim_space;
                     self.holosim_space = self.sim_spaces.contains(&space);
                     self.stages_enter(&space, delay, was_sim);
+                    self.egg_area_from_screen(&space);
                     self.dungeon_space = self.dungeon_spaces.contains(&space);
                     self.space = Some(space);
                     self.fight_end_off("the game entered another scene");
@@ -1171,6 +1182,7 @@ impl Meter {
                     }
                 }
                 Event::Dungeon(sid, _) => {
+                    self.log_names_dungeons = true;
                     if self.dungeon_spaces.len() > 500 {
                         self.dungeon_spaces.clear();
                     }

@@ -406,6 +406,7 @@ impl Meter {
             }
         }
         self.egg_queued(now);
+        self.egg_match_over();
         self.screen_settled("egg_result", self.env.now());
         let (outcome, loot, difficulty) = (m.at("outcome").clone(), m.at("loot").as_i64(), m.at("difficulty").clone());
         let msg = format!("Egg Heist match recorded: {}{}{}",
