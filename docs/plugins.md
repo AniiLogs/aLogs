@@ -228,8 +228,9 @@ Made outside aLogs, installed and updated by it, one by one (GitHub issue 340). 
   PC in `%USERPROFILE%\.tauri`; never in CI or any repository). The signed comment starts with `alogs-plugins-list`, so
   no other signature of that key (an installer's) passes for a list.
 - The public key is aLogs' own updater key (`tauri.conf.json`), compiled in. aLogs fetches the list from
-  `alogs_plugins::LIST_URL` at its start and every 6 hours (General Settings › Plug-ins › Check now fetches it at once),
-  and never takes one older (`issued`) than the one it has.
+  `alogs_plugins::LIST_URL` (no rate limit: our own host) at its start and every 15 minutes while it runs, minimized
+  or in the tray too (`CHECK_EVERY`; owner, 11 Dec 2026). It also checks when the Plug-ins tab or a plug-in's page
+  opens (at most once a minute) and on **Check now**. It never takes a list older (`issued`) than the one it has.
 - aLogs installs nothing the list doesn't name, and no download whose size and sha256 aren't the list's. A plug-in the
   newest list no longer names isn't run any more.
 - **How a plug-in ships** (the standard, owner, 10 Dec 2026): it lives in its own repository and ships as a **GitHub
@@ -251,9 +252,13 @@ Made outside aLogs, installed and updated by it, one by one (GitHub issue 340). 
 - **Blocking a version:** `cargo xtask plugin-block <id> <version> [--undo]` re-signs the list with it blocked. aLogs
   never installs it, and a copy that runs it stops until the next release, which is offered at once. Removing a plug-in
   from the list stops it everywhere.
-- **GitHub's limits:** the unauthenticated API allows 60 requests an hour per address. aLogs asks once per approved
-  plug-in, at its start and every 6 hours. It keeps the answer with its ETag (`plugins\github-cache.json`) and asks
-  again with `If-None-Match` (an unchanged release is a 304). Offline or limited, it uses the copy kept last time.
+- **GitHub's limits:** the unauthenticated API allows 60 requests an hour per address.
+  - aLogs asks once per approved plug-in at each check (every 15 minutes, page opens at most once a minute).
+  - It keeps the answer with its ETag (`plugins\github-cache.json`) and asks again with `If-None-Match`. An unchanged
+    release is a 304, which doesn't count against the limit.
+  - When GitHub says to wait (`Retry-After`, or `x-ratelimit-remaining: 0` until `x-ratelimit-reset`), it asks nothing
+    about that repository until then.
+  - Offline, limited or waiting, it uses the copy kept last time.
 - **The pinned version:** each entry still names one version with its download (`version`, `url`, `sha256`, `size`),
   the last one approved by hand. Builds before 0.1.40 B12 install only that, and newer builds fall back to it when
   GitHub can't be read. The list format stays 1, so older builds read the same file.

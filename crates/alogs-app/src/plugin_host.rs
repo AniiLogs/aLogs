@@ -40,8 +40,13 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
 
 const NO_WINDOW: u32 = 0x0800_0000;
-/// How often the approved list is fetched again while aLogs runs.
-const CHECK_EVERY: Duration = Duration::from_secs(6 * 3600);
+/// How often the approved list and each approved plug-in's latest release are checked while aLogs runs (owner, 11 Dec
+/// 2026: 15 minutes), minimized or in the tray too; also at start, when the Plug-ins tab or a plug-in's page opens, and
+/// on Check now.
+const CHECK_EVERY: Duration = Duration::from_secs(15 * 60);
+/// A check asked for by opening a page is skipped when the last one is this recent (Check now never is).
+const CHECK_GAP_MS: u64 = 60_000;
+static LAST_CHECK: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 /// The least time between two starts of one plug-in's program (one that keeps ending isn't started in a loop).
 const RESTART_GAP_MS: u64 = 10_000;
 
@@ -426,13 +431,19 @@ pub fn start(app: &AppHandle) {
     STARTED.store(true, Ordering::SeqCst);
     let app = app.clone();
     std::thread::spawn(move || loop {
-        refresh_list(&app);
+        refresh_list(&app, true);
         std::thread::sleep(CHECK_EVERY);
     });
 }
 
-/// Fetches the list again; what runs is worked out again and the window told.
-fn refresh_list(app: &AppHandle) {
+/// Fetches the list again (and each approved plug-in's latest release); what runs is worked out again and the window
+/// told. Not `forced` (a page opened): skipped when the last check is under CHECK_GAP_MS old.
+fn refresh_list(app: &AppHandle, forced: bool) {
+    let last = LAST_CHECK.load(Ordering::SeqCst);
+    if !forced && now_ms().saturating_sub(last) < CHECK_GAP_MS {
+        return;
+    }
+    LAST_CHECK.store(now_ms(), Ordering::SeqCst);
     match check_list() {
         Ok(list) => {
             let changed = HOST.lock().unwrap().list.as_ref() != Some(&list);
@@ -456,14 +467,30 @@ fn refresh_list(app: &AppHandle) {
     let _ = app.emit("plugins-changed", ());
 }
 
+/// When GitHub said to wait, from its answer: Retry-After (seconds), else x-ratelimit-reset (unix seconds) when
+/// x-ratelimit-remaining is 0. Unix milliseconds to wait until.
+fn github_wait(status: u16, retry_after: Option<&str>, remaining: Option<&str>, reset: Option<&str>, now: u64) -> Option<u64> {
+    if let Some(s) = retry_after.and_then(|s| s.trim().parse::<u64>().ok()) {
+        return Some(now + s * 1000);
+    }
+    if remaining.is_some_and(|r| r.trim() == "0") || status == 429 {
+        let reset = reset.and_then(|r| r.trim().parse::<u64>().ok()).map(|s| s * 1000);
+        return Some(reset.filter(|r| *r > now).unwrap_or(now + 60_000));
+    }
+    None
+}
+
 /// A repository's latest GitHub release (the unauthenticated API: 60 requests an hour per address). Kept with its ETag
-/// in plugins\github-cache.json and asked again with If-None-Match, so an unchanged release costs GitHub a 304 and
-/// aLogs nothing; asked at aLogs' start and every 6 hours (CHECK_EVERY), as the list is. Offline or limited: the copy
-/// kept last time.
+/// in plugins\github-cache.json and asked again with If-None-Match, so an unchanged release costs GitHub a 304 (which
+/// doesn't count against the limit); asked at every check (CHECK_EVERY, page opens). When GitHub says to wait
+/// (Retry-After, or the limit used up) nothing is asked until then. Offline, limited or waiting: the copy kept last time.
 fn github_latest(repo: &str) -> Result<Value, String> {
     let cache_file = plugins_dir().join("github-cache.json");
     let mut cache: Map<String, Value> = fs::read_to_string(&cache_file).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
     let kept = cache.get(repo).cloned();
+    if kept.as_ref().and_then(|k| k["wait_until"].as_u64()).is_some_and(|w| now_ms() < w) {
+        return kept.map(|k| k["release"].clone()).filter(|r| !r.is_null()).ok_or_else(|| "GitHub asked to wait".into());
+    }
     let url = format!("https://api.github.com/repos/{repo}/releases/latest");
     let mut request = ureq::get(&url).set("accept", "application/vnd.github+json").set("x-github-api-version", "2022-11-28")
         .set("user-agent", &format!("aLogs/{}", alogs_version())).timeout(Duration::from_secs(20));
@@ -479,13 +506,27 @@ fn github_latest(repo: &str) -> Result<Value, String> {
             let _ = write_atomic(&cache_file, Value::Object(cache).to_string().as_bytes());
             Ok(release)
         }
-        Err(e) => match kept {
-            Some(k) => {
-                crate::app_log(&format!("plug-ins: {repo}'s releases weren't read ({e}); the copy kept last time is used"));
-                Ok(k["release"].clone())
+        Err(e) => {
+            // GitHub says to wait: nothing is asked of it until then
+            if let ureq::Error::Status(status, response) = &e {
+                if let Some(until) = github_wait(*status, response.header("retry-after"), response.header("x-ratelimit-remaining"),
+                    response.header("x-ratelimit-reset"), now_ms())
+                {
+                    let mut entry = kept.clone().unwrap_or_else(|| json!({ "release": null }));
+                    entry["wait_until"] = json!(until);
+                    cache.insert(repo.to_string(), entry);
+                    let _ = write_atomic(&cache_file, Value::Object(cache).to_string().as_bytes());
+                    crate::app_log(&format!("plug-ins: GitHub asks aLogs to wait {} s before asking about {repo} again", until.saturating_sub(now_ms()) / 1000));
+                }
             }
-            None => Err(e.to_string()),
-        },
+            match kept.map(|k| k["release"].clone()).filter(|r| !r.is_null()) {
+                Some(release) => {
+                    crate::app_log(&format!("plug-ins: {repo}'s releases weren't read ({e}); the copy kept last time is used"));
+                    Ok(release)
+                }
+                None => Err(e.to_string()),
+            }
+        }
     }
 }
 
@@ -820,11 +861,13 @@ pub async fn plugin_update(app: AppHandle, id: String) -> Result<Value, String> 
     tauri::async_runtime::spawn_blocking(move || update_blocking(&app, &id)).await.map_err(|e| e.to_string())?
 }
 
-/// Fetches the approved list now (General Settings › Plug-ins › Check now).
+/// Fetches the approved list and the approved plug-ins' latest releases now: General Settings › Plug-ins › Check now
+/// (`forced`), or the Plug-ins tab or a plug-in's page opening (skipped when the last check is under a minute old).
 #[tauri::command]
-pub async fn plugin_check(app: AppHandle) -> Value {
+pub async fn plugin_check(app: AppHandle, forced: Option<bool>) -> Value {
     let a = app.clone();
-    let _ = tauri::async_runtime::spawn_blocking(move || refresh_list(&a)).await;
+    let forced = forced.unwrap_or(true);
+    let _ = tauri::async_runtime::spawn_blocking(move || refresh_list(&a, forced)).await;
     plugin_hosting()
 }
 
@@ -1081,6 +1124,16 @@ mod tests {
     fn the_owner_key_is_the_updaters() {
         let conf: Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         assert_eq!(conf["plugins"]["updater"]["pubkey"].as_str(), Some(installed::OWNER_KEY));
+    }
+
+    #[test]
+    fn github_says_when_to_wait() {
+        let now = 1_000_000;
+        assert_eq!(github_wait(403, Some("120"), None, None, now), Some(now + 120_000), "Retry-After first");
+        assert_eq!(github_wait(403, None, Some("0"), Some("1100"), now), Some(1_100_000), "until the limit resets");
+        assert_eq!(github_wait(429, None, None, None, now), Some(now + 60_000), "a minute when it gives no time");
+        assert_eq!(github_wait(403, None, Some("0"), Some("10"), now), Some(now + 60_000), "a reset already past");
+        assert_eq!(github_wait(404, None, Some("57"), Some("1100"), now), None, "not a limit");
     }
 
     #[test]

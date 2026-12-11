@@ -143,8 +143,10 @@ Every plug-in ships the same way: **its own GitHub repository, and a GitHub rele
 4. AniiLogs looks at the code and the release. **Approval is for your plug-in, not one version** (owner, 11 Dec 2026):
    the owner puts it on the signed approved list with your repository (`cargo xtask plugin-approve <id> <version>
    <release link>` on his PC). Players can then install it from General Settings › Plug-ins.
-5. **From then on, every release you publish reaches players.** aLogs looks at your repository's latest release (at its
-   start and every 6 hours) and shows "Update available" under your plug-in's name. Nobody approves each version, so
+5. **From then on, every release you publish reaches players.** aLogs looks at your repository's latest release and
+   shows "Update available" under your plug-in's name, usually within 15 minutes. It looks at its start, every 15
+   minutes while it runs (minimized or in the tray too), when a player opens General Settings › Plug-ins or your
+   plug-in's page, and on Check now. Nobody approves each version, so
    treat every release as going out to everyone. aLogs installs a release only when:
    - it is your repository's own release (no draft or pre-release), with a tag `v<version>` and an asset named
      `<id>-<version>.zip`;
