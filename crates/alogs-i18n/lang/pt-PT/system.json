@@ -60,5 +60,7 @@
   "plugins.error.busy": "Já está a ser atualizado.",
   "plugins.error.no_list": "Ainda não foi possível obter a lista aprovada.",
   "plugins.error.dev_copy": "Uma cópia não assinada corre em modo de programador: não é atualizada.",
-  "plugins.error.up_to_date": "Está atualizado."
+  "plugins.error.up_to_date": "Está atualizado.",
+
+  "plugins.error.blocked": "A AniiLogs retirou esta versão: não é executada. A próxima versão aprovada é oferecida como atualização."
 }

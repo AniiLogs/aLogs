@@ -140,9 +140,18 @@ Every plug-in ships the same way: **its own GitHub repository, and a GitHub rele
    its own, with no key: see github.com/AniiLogs/SanctumHelper's `.github/workflows/build.yml`, which publishes a
    release whenever `plugin.json`'s version goes up on main.
 3. Open an issue at github.com/AniiLogs/aLogs titled "Plug-in: <name>", with the release's link.
-4. AniiLogs looks at the code and the release. Once approved, the owner adds that release to the signed approved list
-   (`cargo xtask plugin-approve <id> <version> <release link>` on his PC). aLogs then downloads it straight from your
-   release, and players can install it from General Settings › Plug-ins.
-5. For each update: raise `version`, publish the next release, and send its link the same way. Players see "Update
-   available" under your plug-in's name once it is approved. Never replace a release's asset after it is approved:
-   aLogs refuses a download whose sha256 isn't the approved one.
+4. AniiLogs looks at the code and the release. **Approval is for your plug-in, not one version** (owner, 11 Dec 2026):
+   the owner puts it on the signed approved list with your repository (`cargo xtask plugin-approve <id> <version>
+   <release link>` on his PC). Players can then install it from General Settings › Plug-ins.
+5. **From then on, every release you publish reaches players.** aLogs looks at your repository's latest release (at its
+   start and every 6 hours) and shows "Update available" under your plug-in's name. Nobody approves each version, so
+   treat every release as going out to everyone. aLogs installs a release only when:
+   - it is your repository's own release (no draft or pre-release), with a tag `v<version>` and an asset named
+     `<id>-<version>.zip`;
+   - the download matches GitHub's own sha256 digest of that asset;
+   - the zip's `plugin.json` has your id and that version;
+   - the owner hasn't blocked that version.
+6. **The owner can still stop a release.** He can block a version (`cargo xtask plugin-block <id> <version>`). aLogs then
+   never installs it, and a copy that runs it stops until your next release, which is offered at once. Taking your
+   plug-in off the list stops it everywhere.
+7. Never replace a release's asset: publish a new version instead. aLogs checks every download against GitHub's digest.

@@ -233,14 +233,40 @@ Made outside aLogs, installed and updated by it, one by one (GitHub issue 340). 
 - aLogs installs nothing the list doesn't name, and no download whose size and sha256 aren't the list's. A plug-in the
   newest list no longer names isn't run any more.
 - **How a plug-in ships** (the standard, owner, 10 Dec 2026): it lives in its own repository and ships as a **GitHub
-  release** there, its zip (`<id>-<version>.zip`, `plugin.json` at its top) a release asset. The approved list's `url`
-  is that asset's address: aLogs downloads it from GitHub.
-- **Approving** happens on the owner's PC: `cargo xtask plugin-approve <id> <version> <release-url>` (the release's
-  page, `https://github.com/<owner>/<repo>/releases/tag/<tag>`; an asset's own address or a file work too) downloads
-  the asset, checks its own `plugin.json` (same id and version, a valid description), hashes it, puts it on the list in
-  place of the plug-in's last version, signs the list and checks the signature against the app's public key. It keeps
-  the list and a copy of the download in `builds/plugins/` at the top of the main checkout (git-ignored) and uploads
-  nothing: it says what goes where.
+  release** there, its zip (`<id>-<version>.zip`, `plugin.json` at its top) a release asset. aLogs downloads it from
+  GitHub.
+- **Approval is per plug-in** (owner, 11 Dec 2026: "if it's an approved plug-in, it should go through; automatically,
+  including updates").
+  - Each list entry names the plug-in's GitHub repository (`repo`). aLogs follows that repository's latest release
+    (`GET /repos/<repo>/releases/latest`) and offers it as an update or install (`plugin_host.rs offered`).
+  - It installs a release only when (`alogs_plugins::release`):
+    - it is that repository's own release (no draft or pre-release), with tag `v<version>` and an asset named
+      `<id>-<version>.zip` at `https://github.com/<repo>/releases/download/<tag>/`;
+    - the download matches **GitHub's own sha256 digest** of the asset. GitHub computes it on upload, so it is stronger
+      than a checksum file the plug-in's own workflow could publish;
+    - the zip's `plugin.json` has the same id and version;
+    - the version isn't in the entry's `blocked_versions`.
+  - What was installed keeps its release record (`<version>.release.json`) with the signed list, and is checked
+    against both each time it is about to run.
+- **Blocking a version:** `cargo xtask plugin-block <id> <version> [--undo]` re-signs the list with it blocked. aLogs
+  never installs it, and a copy that runs it stops until the next release, which is offered at once. Removing a plug-in
+  from the list stops it everywhere.
+- **GitHub's limits:** the unauthenticated API allows 60 requests an hour per address. aLogs asks once per approved
+  plug-in, at its start and every 6 hours. It keeps the answer with its ETag (`plugins\github-cache.json`) and asks
+  again with `If-None-Match` (an unchanged release is a 304). Offline or limited, it uses the copy kept last time.
+- **The pinned version:** each entry still names one version with its download (`version`, `url`, `sha256`, `size`),
+  the last one approved by hand. Builds before 0.1.40 B12 install only that, and newer builds fall back to it when
+  GitHub can't be read. The list format stays 1, so older builds read the same file.
+- **Approving** happens on the owner's PC: `cargo xtask plugin-approve <id> <version> <release-url>`.
+  - The release's page is `https://github.com/<owner>/<repo>/releases/tag/<tag>`; an asset's own address or a file
+    work too.
+  - It records the repository, downloads the asset, checks it against GitHub's digest and its own `plugin.json` (same
+    id and version, a valid description), pins it, keeps blocked versions, signs the list and checks the signature
+    against the app's public key.
+  - It keeps the list and a copy of the download in `builds/plugins/` at the top of the main checkout (git-ignored) and
+    uploads nothing: it says what goes where.
+- **The installer's copy** of a default plug-in (`cargo xtask resources`) is the release aLogs would offer: the
+  repository's latest that passes, else the pinned version. It comes with its record (`<id>.release.json`).
 - **Hosting:** only the signed list is ours: R2 `aniilogs-data-prod`, keys `plugins/approved.json` and
   `plugins/approved.json.sig`, served read-only by the site's API at `https://aniilogs.app/api/plugins/...`
   (aniilogs.github.io PR 254; uploaded with `npx wrangler r2 object put ... --remote`, the owner's say-so). The

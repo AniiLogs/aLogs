@@ -60,5 +60,7 @@
   "plugins.error.busy": "Đang được cập nhật.",
   "plugins.error.no_list": "Chưa lấy được danh sách đã duyệt.",
   "plugins.error.dev_copy": "Một bản chưa ký đang chạy ở chế độ nhà phát triển: không được cập nhật.",
-  "plugins.error.up_to_date": "Đã là bản mới nhất."
+  "plugins.error.up_to_date": "Đã là bản mới nhất.",
+
+  "plugins.error.blocked": "AniiLogs đã rút phiên bản này: nó không được chạy. Bản phát hành đã duyệt tiếp theo sẽ được đề xuất dưới dạng cập nhật."
 }

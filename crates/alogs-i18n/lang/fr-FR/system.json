@@ -60,5 +60,7 @@
   "plugins.error.busy": "Il est déjà en cours de mise à jour.",
   "plugins.error.no_list": "La liste approuvée n'a pas encore été obtenue.",
   "plugins.error.dev_copy": "Une copie non signée tourne en mode développeur : elle n'est pas mise à jour.",
-  "plugins.error.up_to_date": "Il est à jour."
+  "plugins.error.up_to_date": "Il est à jour.",
+
+  "plugins.error.blocked": "AniiLogs a retiré cette version : elle ne tourne pas. Sa prochaine version approuvée est proposée en mise à jour."
 }

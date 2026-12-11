@@ -200,7 +200,7 @@ mod tests {
         assert_eq!(found, [
             "meter/.gitkeep", "meter/LICENSE-model.txt", "meter/alogs-meter.exe", "meter/boss_break.json", "meter/boss_catalog.csv", "meter/boss_rush_cycles.json",
             "meter/boss_rush_grades.csv", "meter/game_words.json", "meter/ocr-helper.exe", "meter/plugins.json", "meter/xn_templates.json",
-            "plugins/.gitkeep", "plugins/approved.json", "plugins/approved.json.sig", "plugins/sanctum-1.0.0.zip",
+            "plugins/.gitkeep", "plugins/approved.json", "plugins/approved.json.sig", "plugins/sanctum-1.0.0.zip", "plugins/sanctum.release.json",
         ]);
         assert_eq!(std::fs::read_to_string(resources.join("meter/ocr-helper.exe")).unwrap(), "ocr");
         assert_eq!(std::fs::read(resources.join("plugins/sanctum-1.0.0.zip")).unwrap(), std::fs::read(&zip).unwrap(), "the release zip itself");

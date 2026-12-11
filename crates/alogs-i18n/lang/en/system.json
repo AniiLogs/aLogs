@@ -60,5 +60,7 @@
   "plugins.error.busy": "It is being updated already.",
   "plugins.error.no_list": "The approved list hasn't been reached yet.",
   "plugins.error.dev_copy": "An unsigned copy runs in developer mode: it isn't updated.",
-  "plugins.error.up_to_date": "It is up to date."
+  "plugins.error.up_to_date": "It is up to date.",
+
+  "plugins.error.blocked": "AniiLogs withdrew this version: it isn't run. Its next approved release is offered as an update."
 }
