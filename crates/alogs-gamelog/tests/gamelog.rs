@@ -158,6 +158,24 @@ createVoxelScene new>>>id:axA
     assert_eq!(w.take_events(), vec![Event::Enter("axA".into(), None)]);
 }
 
+/// Build 4168523 writes your UID only on the asset downloads after login, which are "connect to" lines: they give the
+/// UID live (a meter started before login had none until it was restarted, 11 Dec), and they are no server.
+#[test]
+fn uid_from_the_asset_downloads_after_login() {
+    let mut w = LogWatcher::new(PathBuf::from("none"), Box::new(FixedClock(0.0)));
+    w.feed(b"client 0x1e0 connect to worldx-us-prod-line-3-gate.example.com 21000]
+[0x21 connect to http://worldx-global-assets.example.com:80/us/prod/pet_jewelry/123456789?x-oss-date=1&x-oss-expires=300
+[0x22 connect to http://worldx-global-assets.example.com:443/us/prod/ClientInfo/123456789_client_info_bin?x-oss-date=1
+createVoxelScene new>>>id:axOpenWorld1
+");
+    assert_eq!(w.take_events(), vec![Event::Uid("123456789".into()), Event::Enter("axOpenWorld1".into(), None)]);
+    assert_eq!(w.dungeon, Some(false));
+    // another character's login (a second server): the new UID
+    w.feed(b"[0x23 connect to http://worldx-global-assets.example.com:443/us/prod/ClientInfo/987654321_client_info_bin?x=1
+");
+    assert_eq!(w.take_events(), vec![Event::Uid("987654321".into())]);
+}
+
 /// Europe names its servers the other way round from Americas and Apac (the game's Network/conf.json, build 4057889:
 /// `eu-prod-ms.worldx-gate.<domain>` for the message server), so a dungeon area there is told from the kind in the
 /// name, wherever it sits; the message server is no area.

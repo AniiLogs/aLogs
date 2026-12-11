@@ -164,6 +164,7 @@
   "character.dispute.text": "Akun AniiLogs lain sudah membuktikan UID {uid} sebagai karakternya. Jika \"{name}\" milikmu, kirim sengketa: seorang developer membandingkan kedua bukti menu game dan memindahkan karakter ke akun yang benar.",
   "character.dispute.saved": "Sengketa disimpan: akan dikirim bersama bukti menu game-mu dalam beberapa menit.",
   "character.link.waiting": "Buka Profil-mu di Aniimo (Esc › Profil) dan biarkan di layar selama beberapa detik.",
+  "character.link.reading": "Profil-mu ada di layar: sedang dibaca… biarkan terbuka beberapa detik.",
   "character.link.found": "Dibaca dari Profil-mu: “{name}” dengan UID {uid}. Tautkan nama ini ke karaktermu?",
   "character.link.done": "Tertaut: {name} sekarang adalah nama karaktermu.",
   "character.link.timeout": "Profil-mu tidak muncul dalam 2 menit.",

@@ -164,6 +164,7 @@
   "character.dispute.text": "다른 AniiLogs 계정이 이미 UID {uid}를 자신의 캐릭터로 인증했습니다. \"{name}\"이(가) 본인의 캐릭터라면 이의를 제기하세요. 개발자가 양쪽의 게임 메뉴 증거를 비교해 캐릭터를 올바른 계정으로 옮깁니다.",
   "character.dispute.saved": "이의 제기를 저장했습니다. 몇 분 안에 게임 메뉴 증거와 함께 전송됩니다.",
   "character.link.waiting": "Aniimo에서 프로필을 열고 (Esc › 프로필) 몇 초 동안 화면에 띄워 두세요.",
+  "character.link.reading": "프로필이 화면에 있습니다: 읽는 중… 몇 초 동안 열어 두세요.",
   "character.link.found": "프로필에서 읽은 정보: “{name}”, UID {uid}. 이 이름을 캐릭터에 연결할까요?",
   "character.link.done": "연결됨: 이제 {name}이(가) 캐릭터 이름입니다.",
   "character.link.timeout": "2분 안에 프로필이 표시되지 않았습니다.",

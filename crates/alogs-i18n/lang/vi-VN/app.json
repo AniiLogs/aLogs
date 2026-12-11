@@ -164,6 +164,7 @@
   "character.dispute.text": "Một tài khoản AniiLogs khác đã xác minh UID {uid} là nhân vật của họ. Nếu “{name}” là của bạn, hãy gửi khiếu nại: nhà phát triển sẽ so sánh bằng chứng menu trò chơi của cả hai và chuyển nhân vật về đúng tài khoản.",
   "character.dispute.saved": "Đã lưu khiếu nại: sẽ được gửi kèm bằng chứng menu trò chơi của bạn trong vài phút.",
   "character.link.waiting": "Hãy mở Trang Cá Nhân trong Aniimo (Esc › Trang Cá Nhân) và để trên màn hình vài giây.",
+  "character.link.reading": "Trang Cá Nhân đang hiện trên màn hình: đang đọc… hãy để mở vài giây.",
   "character.link.found": "Đọc từ Trang Cá Nhân: “{name}” với UID {uid}. Liên kết tên này với nhân vật của bạn?",
   "character.link.done": "Đã liên kết: {name} giờ là tên nhân vật của bạn.",
   "character.link.timeout": "Trang Cá Nhân không hiện trong vòng 2 phút.",

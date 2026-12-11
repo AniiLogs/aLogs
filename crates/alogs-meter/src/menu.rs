@@ -35,6 +35,10 @@ pub struct Link {
     pub name: Option<String>,
     pub uid: Option<String>,
     pub proof: Option<PathBuf>,
+    /// The Profile screen was seen while waiting (the app then says "reading" instead of "open your Profile").
+    pub seen: bool,
+    /// When a Profile screen that could not be read for the link was last logged.
+    pub said: f64,
 }
 
 #[derive(Default)]
@@ -170,6 +174,9 @@ impl Meter {
             sure = s;
         }
         let n = name.chars().count();
+        if place == "profile" {
+            self.link_profile_seen(uid_seen, digits.len(), n);
+        }
         if !uid_seen || !(1..=40).contains(&n) || (n == 1 && !name.chars().all(char::is_alphanumeric)) {
             let now = self.env.now();
             if uid_seen && now - self.menu.miss_logged > 60.0 {
@@ -401,8 +408,23 @@ impl Meter {
             return;
         };
         if self.menu.link.as_ref().is_none_or(|l| l.request != request) {
-            self.menu.link = Some(Link { request, state: "waiting", reads: vec![], name: None, uid: self.uid.clone(), proof: None });
-            log::info!(target: "meter", "link character: asked - waiting for the Profile screen");
+            let mut link = Link { request, state: "waiting", reads: vec![], name: None, uid: self.uid.clone(), proof: None, seen: false, said: 0.0 };
+            let age = now - request;
+            if age > LINK_SECONDS {
+                // a request left from before the meter started (or stopped): not asked again only to time out at once
+                link.state = "timeout";
+                log::info!(target: "meter", "link character: the request from {age:.0} s ago is too old to wait for (Link character again in the app)");
+            } else {
+                if self.uid.is_none() {
+                    self.uid_from_game_log("link character");
+                }
+                link.uid = self.uid.clone();
+                // a Profile screen already up is read on the next screen read, not up to 2 s later
+                self.menu.profile_read = 0.0;
+                log::info!(target: "meter", "link character: asked - waiting for the Profile screen{}",
+                    if self.uid.is_some() { "" } else { " (your UID is not known yet: the game log has not given it)" });
+            }
+            self.menu.link = Some(link);
         }
         let link = self.menu.link.as_mut().unwrap();
         if link.state == "waiting" && now - request > LINK_SECONDS {
@@ -420,6 +442,43 @@ impl Meter {
             let (name, proof) = (link.name.clone().unwrap(), link.proof.clone());
             log::info!(target: "meter", "link character: {name} confirmed by the player");
             self.prove_name(&name, "profile", proof, true);
+        }
+    }
+
+    /// Your UID from the game log's end, when none came from it live (a meter started before login whose live reads
+    /// missed it: 11 Dec, two hours without one). Read only on a link request and while one waits on the Profile.
+    pub fn uid_from_game_log(&mut self, why: &str) {
+        match alogs_gamelog::last_uid(&self.args.player_log) {
+            Some(u) => {
+                log::info!(target: "meter", "{why}: your UID taken from the game log now (the meter had none)");
+                self.set_uid(&u);
+            }
+            None => log::info!(target: "meter", "{why}: the game log has no UID yet (not logged in?)"),
+        }
+    }
+
+    /// A Profile screen read while Link character waits: the app shows "reading", and a Profile that can't be read
+    /// for the link says why in the log (11 Dec: two minutes of an open Profile without a line).
+    fn link_profile_seen(&mut self, uid_seen: bool, digits: usize, name_len: usize) {
+        let now = self.env.now();
+        let no_uid = self.uid.is_none();
+        let Some(link) = self.menu.link.as_mut().filter(|l| l.state == "waiting") else { return };
+        if !link.seen {
+            link.seen = true;
+            log::info!(target: "meter", "link character: the Profile screen is up - reading it");
+        }
+        if uid_seen || now - link.said < 20.0 {
+            return;
+        }
+        link.said = now;
+        if no_uid {
+            log::info!(target: "meter", "link character: the Profile screen is up, but your UID is not known (the game log has not given it)");
+            self.uid_from_game_log("link character");
+            if let Some(l) = self.menu.link.as_mut() {
+                l.uid = self.uid.clone();
+            }
+        } else {
+            log::info!(target: "meter", "link character: the Profile screen is up, but its UID was not read as yours ({digits} digits read, name {name_len} characters)");
         }
     }
 

@@ -170,6 +170,7 @@
   "character.dispute.text": "Outra conta AniiLogs já comprovou o UID {uid} como sua personagem. Se \"{name}\" é sua, envie uma contestação: um programador compara as duas provas do menu do jogo e passa a personagem para a conta certa.",
   "character.dispute.saved": "Contestação guardada: é enviada com a sua prova do menu do jogo dentro de poucos minutos.",
   "character.link.waiting": "Abra o seu Contato no Aniimo (Esc › Contato) e deixe-o no ecrã durante alguns segundos.",
+  "character.link.reading": "O seu Contato está no ecrã: a ler… deixe-o aberto durante alguns segundos.",
   "character.link.found": "Lido no seu Contato: “{name}” com o UID {uid}. Associar este nome à sua personagem?",
   "character.link.done": "Associado: {name} é agora o nome da sua personagem.",
   "character.link.timeout": "O seu Contato não apareceu em 2 minutos.",

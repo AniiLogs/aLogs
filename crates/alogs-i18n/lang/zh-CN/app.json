@@ -164,6 +164,7 @@
   "character.dispute.text": "另一个 AniiLogs 账号已将 UID {uid} 验证为其角色。如果“{name}”是你的角色，请提交申诉：开发者会对比双方的游戏菜单凭证，并将角色移到正确的账号。",
   "character.dispute.saved": "申诉已保存：几分钟内会与你的游戏菜单凭证一起发送。",
   "character.link.waiting": "请在 Aniimo 中打开你的个人主页（Esc › 个人主页），并在屏幕上停留几秒。",
+  "character.link.reading": "你的个人主页已在屏幕上：正在读取……请保持打开几秒。",
   "character.link.found": "从你的个人主页读取到：“{name}”，UID {uid}。将此名称关联到你的角色吗？",
   "character.link.done": "已关联：{name} 现在是你的角色名称。",
   "character.link.timeout": "2 分钟内未出现你的个人主页。",

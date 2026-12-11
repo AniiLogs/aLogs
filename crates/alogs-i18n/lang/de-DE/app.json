@@ -170,6 +170,7 @@
   "character.dispute.text": "Ein anderes AniiLogs-Konto hat UID {uid} bereits als seinen Charakter bestätigt. Wenn „{name}“ dir gehört, sende einen Einspruch: Ein Entwickler vergleicht beide Spielmenü-Nachweise und verschiebt den Charakter auf das richtige Konto.",
   "character.dispute.saved": "Einspruch gespeichert: Er wird innerhalb weniger Minuten mit deinem Spielmenü-Nachweis gesendet.",
   "character.link.waiting": "Öffne dein Profil in Aniimo (Esc › Profil) und lass es ein paar Sekunden auf dem Bildschirm.",
+  "character.link.reading": "Dein Profil ist auf dem Bildschirm: wird gelesen … lass es ein paar Sekunden offen.",
   "character.link.found": "Aus deinem Profil gelesen: „{name}“ mit UID {uid}. Diesen Namen mit deinem Charakter verknüpfen?",
   "character.link.done": "Verknüpft: {name} ist jetzt der Name deines Charakters.",
   "character.link.timeout": "Dein Profil ist nicht innerhalb von 2 Minuten erschienen.",

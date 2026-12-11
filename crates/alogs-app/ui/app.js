@@ -2449,7 +2449,7 @@ window.alogsI18n.ready.then(() => {
     if (box.hidden) return;
     const found = link.state === "found";
     $("[data-link-text]").textContent = link.state === "waiting"
-      ? t("character.link.waiting")
+      ? t(link.seen ? "character.link.reading" : "character.link.waiting")
       : found ? t("character.link.found", { name: link.name, uid: link.uid })
       : link.state === "done" ? t("character.link.done", { name: link.name })
       : t("character.link.timeout");

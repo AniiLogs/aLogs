@@ -170,6 +170,7 @@
   "character.dispute.text": "Another AniiLogs account already proved UID {uid} as its character. If \"{name}\" is yours, send a dispute: a developer compares both game-menu proofs and moves the character to the right account.",
   "character.dispute.saved": "Dispute saved: it's sent with your game-menu proof within a few minutes.",
   "character.link.waiting": "Open your Profile in Aniimo (Esc › Profile) and leave it on screen for a few seconds.",
+  "character.link.reading": "Your Profile is on screen: reading it… keep it open for a few seconds.",
   "character.link.found": "Read from your Profile: “{name}” with UID {uid}. Link this name to your character?",
   "character.link.done": "Linked: {name} is your character's name now.",
   "character.link.timeout": "Your Profile didn't show up within 2 minutes.",
