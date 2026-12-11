@@ -342,5 +342,7 @@
   "plugins.check": "Jetzt prüfen",
 
   "plugins.open_folder": "Plug-in-Ordner öffnen",
-  "plugins.loaded.hint": "Der Schalter neben jedem Plug-in lädt es in aLogs. Aus lädt aLogs es gar nicht: Es läuft nicht und hat keinen Platz in der Seitenleiste, keine Seite und nichts über dem Spiel. Das bleibt auch nach einem Neustart so."
+  "plugins.loaded.hint": "Der Schalter neben jedem Plug-in lädt es in aLogs. Aus lädt aLogs es gar nicht: Es läuft nicht und hat keinen Platz in der Seitenleiste, keine Seite und nichts über dem Spiel. Das bleibt auch nach einem Neustart so.",
+
+  "plugins.tab.install": "Freigegebene Plug-ins, die du noch nicht installiert hast, stehen auch hier: Installieren fügt eines zu aLogs hinzu, mit eigenem Platz in der Seitenleiste, und es aktualisiert sich genauso."
 }

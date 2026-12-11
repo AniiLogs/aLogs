@@ -342,5 +342,7 @@
   "plugins.check": "Kiểm tra ngay",
 
   "plugins.open_folder": "Mở thư mục plug-in",
-  "plugins.loaded.hint": "Công tắc bên cạnh mỗi plug-in sẽ tải nó vào aLogs. Khi tắt, aLogs hoàn toàn không tải nó: nó không chạy, không có chỗ ở thanh bên, không có trang và không hiện gì trên game. Vẫn giữ nguyên sau khi khởi động lại."
+  "plugins.loaded.hint": "Công tắc bên cạnh mỗi plug-in sẽ tải nó vào aLogs. Khi tắt, aLogs hoàn toàn không tải nó: nó không chạy, không có chỗ ở thanh bên, không có trang và không hiện gì trên game. Vẫn giữ nguyên sau khi khởi động lại.",
+
+  "plugins.tab.install": "Các plug-in đã duyệt mà bạn chưa cài cũng được liệt kê ở đây: Cài đặt sẽ thêm plug-in vào aLogs, có chỗ riêng ở thanh bên, và cập nhật theo cùng cách."
 }

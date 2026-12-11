@@ -342,5 +342,7 @@
   "plugins.check": "Check now",
 
   "plugins.open_folder": "Open plug-ins folder",
-  "plugins.loaded.hint": "The switch beside each plug-in loads it into aLogs. Off, aLogs doesn't load it at all: it doesn't run, and it has no place in the sidebar, no page and nothing over the game. That stays after a restart."
+  "plugins.loaded.hint": "The switch beside each plug-in loads it into aLogs. Off, aLogs doesn't load it at all: it doesn't run, and it has no place in the sidebar, no page and nothing over the game. That stays after a restart.",
+
+  "plugins.tab.install": "Approved plug-ins you haven't installed are listed here too: Install adds one to aLogs, with its own place in the sidebar, and it updates the same way."
 }

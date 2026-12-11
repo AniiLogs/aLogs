@@ -707,8 +707,9 @@ window.alogsI18n.ready.then(() => {
   // General Settings › Plug-ins: each plug-in of its own (version, where it came from, its update), the approved ones not
   // installed (Install), the refused ones and why, and when the approved list was last read.
   function pluginTab() {
-    // developer mode only (owner, 10 Dec 2026): the tab, its folder button and the load switches
-    $('[data-page-body="general"] [data-tab="plugins"]').hidden = !hosting.dev;
+    // for everyone (owner, 11 Dec 2026: players install approved plug-ins normally): what is installed, its update, and
+    // the approved ones not installed (Install). Developer mode only (10 Dec): the folder button and the load switches.
+    for (const el of $$("[data-plugin-dev-only]")) el.hidden = !hosting.dev;
     const rows = $("[data-plugin-rows]");
     if (!rows) return;
     rows.replaceChildren();
@@ -716,7 +717,7 @@ window.alogsI18n.ready.then(() => {
     const row = (name, detail, action, onClick, attention, id) => {
       const item = document.createElement("div");
       item.className = "plugin-row";
-      if (id) {
+      if (id && hosting.dev) {
         const key = `plugins.${id}.loaded`;
         const label = document.createElement("label");
         label.className = "toggle plugin-load";
