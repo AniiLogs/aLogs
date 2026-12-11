@@ -17,6 +17,7 @@ the English source, and the GitHub Release notes are English.
 - **Developer mode, for plug-in makers:** start aLogs with `--dev-plugins` to also run your own unsigned plug-in from `%LOCALAPPDATA%\aLogs\plugins-dev`. A banner says it's on, and nothing is sent to the leaderboards until aLogs starts normally again.
 - **Sanctum Helper updates on its own:** it now comes from its own releases (github.com/AniiLogs/SanctumHelper) and lives in aLogs' plug-ins folder like every plug-in. When AniiLogs approves a new release, **Update available** shows under its name.
 - **Developer mode adds General Settings › Plug-ins:** with `--dev-plugins`, open the plug-ins folder, and turn any plug-in off completely (no place in the sidebar, nothing over the game) until you turn it back on.
+- **Install approved plug-ins yourself:** General Settings › Plug-ins lists the plug-ins AniiLogs has approved. **Install** adds one with one click; it gets its own place in the sidebar and updates the same way. (Developer mode still adds the plug-ins folder and the switches that turn a plug-in off completely.)
 
 ### Improved
 - **Ready for Aniimo's Season 2 update (10 Dec):** the meter and the leaderboards know the new and changed bosses, the Interlink weeks run to 18 January, and Sanctum Helper has maps for the new Sanctum layouts.
@@ -25,6 +26,7 @@ the English source, and the GitHub Release notes are English.
 - **Report a problem sends the game's own area-loading lines** from its log, so a Sanctum that was named wrong can be checked against what the game loaded.
 - **Your controls come back as soon as aLogs has captured the screen:** in Egg Heist, Interlink and the Holo-Battle Sim, aLogs holds your controls only until the screen is read and its screenshots are kept; sending happens in the background. On Egg Heist's rank screen they come back after 15 s at most, and the screen is still read and sent.
 - **Everything aLogs shows is now in your language,** including messages from the AniiLogs server (signing in, profile photos, Report a problem, the leaderboards' line on the Dashboard), Sanctum Helper's map labels, compass and key names, the plug-ins' descriptions and the installer's language box.
+- **Up to date with the game's 11 Dec update (build 4168523):** the renamed bosses (Alpha Thunderstorm Turbo, Alpha Jartillary) and the new names the game added are known in all 13 languages, so the meter and the leaderboards show them as the game does.
 
 ### Fixed
 - **Sanctum Helper's Layout browser shows every layout with the game closed:** it showed a broken picture for each one unless Aniimo was running.

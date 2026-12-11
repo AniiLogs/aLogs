@@ -15,7 +15,8 @@ window.PATCH_NOTES = [
      "**Plug-ins made by others:** aLogs can now install plug-ins made outside it, once AniiLogs has looked at them and signed them. Each gets its own place in the sidebar with its own switch and page, and when a newer approved version is out, **Update available** shows under its name: one click installs it, without restarting aLogs. General Settings › Plug-ins lists them. Sanctum Helper is the first: its updates, new Sanctum maps included, can now come on their own, between aLogs updates.",
      "**Developer mode, for plug-in makers:** start aLogs with `--dev-plugins` to also run your own unsigned plug-in from `%LOCALAPPDATA%\\aLogs\\plugins-dev`. A banner says it's on, and nothing is sent to the leaderboards until aLogs starts normally again.",
      "**Sanctum Helper updates on its own:** it now comes from its own releases (github.com/AniiLogs/SanctumHelper) and lives in aLogs' plug-ins folder like every plug-in. When AniiLogs approves a new release, **Update available** shows under its name.",
-     "**Developer mode adds General Settings › Plug-ins:** with `--dev-plugins`, open the plug-ins folder, and turn any plug-in off completely (no place in the sidebar, nothing over the game) until you turn it back on."
+     "**Developer mode adds General Settings › Plug-ins:** with `--dev-plugins`, open the plug-ins folder, and turn any plug-in off completely (no place in the sidebar, nothing over the game) until you turn it back on.",
+     "**Install approved plug-ins yourself:** General Settings › Plug-ins lists the plug-ins AniiLogs has approved. **Install** adds one with one click; it gets its own place in the sidebar and updates the same way. (Developer mode still adds the plug-ins folder and the switches that turn a plug-in off completely.)"
     ]
    },
    {
@@ -26,7 +27,8 @@ window.PATCH_NOTES = [
      "**Sanctum Helper tells lookalike Sanctums apart more safely:** where two layouts look alike from your minimap, it compares the parts where their maps differ, and waits instead of guessing while two still fit what you've explored.",
      "**Report a problem sends the game's own area-loading lines** from its log, so a Sanctum that was named wrong can be checked against what the game loaded.",
      "**Your controls come back as soon as aLogs has captured the screen:** in Egg Heist, Interlink and the Holo-Battle Sim, aLogs holds your controls only until the screen is read and its screenshots are kept; sending happens in the background. On Egg Heist's rank screen they come back after 15 s at most, and the screen is still read and sent.",
-     "**Everything aLogs shows is now in your language,** including messages from the AniiLogs server (signing in, profile photos, Report a problem, the leaderboards' line on the Dashboard), Sanctum Helper's map labels, compass and key names, the plug-ins' descriptions and the installer's language box."
+     "**Everything aLogs shows is now in your language,** including messages from the AniiLogs server (signing in, profile photos, Report a problem, the leaderboards' line on the Dashboard), Sanctum Helper's map labels, compass and key names, the plug-ins' descriptions and the installer's language box.",
+     "**Up to date with the game's 11 Dec update (build 4168523):** the renamed bosses (Alpha Thunderstorm Turbo, Alpha Jartillary) and the new names the game added are known in all 13 languages, so the meter and the leaderboards show them as the game does."
     ]
    },
    {
@@ -217,7 +219,8 @@ window.PATCH_NOTES_I18N = {
       "**Plug-ins von anderen:** aLogs kann jetzt Plug-ins installieren, die außerhalb von aLogs entstanden sind, sobald AniiLogs sie geprüft und signiert hat. Jedes bekommt einen eigenen Platz in der Seitenleiste mit eigenem Schalter und eigener Seite, und wenn eine neuere freigegebene Version da ist, steht **Update verfügbar** unter seinem Namen: Ein Klick installiert es, ohne aLogs neu zu starten. Allgemeine Einstellungen › Plug-ins listet sie auf. Sanctum Helper ist das erste: Seine Updates, auch neue Sanctum-Karten, können jetzt eigenständig kommen, zwischen den aLogs-Updates.",
       "**Entwicklermodus für Plug-in-Macher:** Starte aLogs mit `--dev-plugins`, um zusätzlich dein eigenes unsigniertes Plug-in aus `%LOCALAPPDATA%\\aLogs\\plugins-dev` laufen zu lassen. Ein Banner zeigt, dass er an ist, und nichts wird an die Bestenlisten gesendet, bis aLogs wieder normal startet.",
       "**Sanctum Helper aktualisiert sich selbst:** Es kommt jetzt aus seinen eigenen Releases (github.com/AniiLogs/SanctumHelper) und liegt wie jedes Plug-in im Plug-in-Ordner von aLogs. Hat AniiLogs ein neues Release freigegeben, steht **Update verfügbar** unter seinem Namen.",
-      "**Der Entwicklermodus bringt Allgemeine Einstellungen › Plug-ins:** Mit `--dev-plugins` öffnest du den Plug-in-Ordner und schaltest jedes Plug-in ganz ab (kein Platz in der Seitenleiste, nichts über dem Spiel), bis du es wieder einschaltest."
+      "**Der Entwicklermodus bringt Allgemeine Einstellungen › Plug-ins:** Mit `--dev-plugins` öffnest du den Plug-in-Ordner und schaltest jedes Plug-in ganz ab (kein Platz in der Seitenleiste, nichts über dem Spiel), bis du es wieder einschaltest.",
+      "**Freigegebene Plug-ins selbst installieren:** Allgemeine Einstellungen › Plug-ins listet die Plug-ins, die AniiLogs freigegeben hat. **Installieren** fügt eines mit einem Klick hinzu; es bekommt einen eigenen Platz in der Seitenleiste und aktualisiert sich genauso. (Der Entwicklermodus bringt weiterhin den Plug-in-Ordner und die Schalter, die ein Plug-in ganz abschalten.)"
      ]
     },
     {
@@ -228,7 +231,8 @@ window.PATCH_NOTES_I18N = {
       "**Sanctum Helper unterscheidet ähnliche Sanctums sicherer:** Wo zwei Layouts auf deiner Minikarte gleich aussehen, vergleicht es die Stellen, an denen sich ihre Karten unterscheiden, und wartet, statt zu raten, solange noch zwei zu dem passen, was du erkundet hast.",
       "**„Problem melden“ sendet die Zeilen, in denen das Spiel seine Gebiete lädt,** aus seinem Log mit, damit ein falsch erkanntes Sanctum mit dem verglichen werden kann, was das Spiel geladen hat.",
       "**Deine Steuerung kommt zurück, sobald aLogs den Bildschirm erfasst hat:** In Eierraub, Interlink und der Holo-Kampfsimulation hält aLogs deine Steuerung nur, bis der Bildschirm gelesen ist und seine Screenshots aufgenommen sind; gesendet wird im Hintergrund. Auf dem Rang-Bildschirm von Eierraub kommt sie nach höchstens 15 s zurück, und der Bildschirm wird trotzdem gelesen und gesendet.",
-      "**Alles, was aLogs zeigt, ist jetzt in deiner Sprache,** auch die Meldungen des AniiLogs-Servers (Anmeldung, Profilfotos, „Problem melden“, die Bestenlisten-Zeile in der Übersicht), die Kartenbeschriftungen, der Kompass und die Tastennamen von Sanctum Helper, die Beschreibungen der Plug-ins und das Sprachfenster des Installationsprogramms."
+      "**Alles, was aLogs zeigt, ist jetzt in deiner Sprache,** auch die Meldungen des AniiLogs-Servers (Anmeldung, Profilfotos, „Problem melden“, die Bestenlisten-Zeile in der Übersicht), die Kartenbeschriftungen, der Kompass und die Tastennamen von Sanctum Helper, die Beschreibungen der Plug-ins und das Sprachfenster des Installationsprogramms.",
+      "**Auf dem Stand des Spiel-Updates vom 11. Dez. (Build 4168523):** Die umbenannten Bosse (Alpha Thunderstorm Turbo, Alpha Jartillary) und die neuen Namen, die das Spiel hinzugefügt hat, sind in allen 13 Sprachen bekannt, sodass das Meter und die Bestenlisten sie so zeigen wie das Spiel."
      ]
     },
     {
@@ -291,7 +295,8 @@ window.PATCH_NOTES_I18N = {
       "**Plug-ins hechos por otras personas:** aLogs ya puede instalar plug-ins creados fuera de aLogs, una vez que AniiLogs los ha revisado y firmado. Cada uno tiene su propio sitio en la barra lateral, con su interruptor y su página, y cuando sale una versión aprobada más nueva aparece **Actualización disponible** bajo su nombre: un clic la instala, sin reiniciar aLogs. Ajustes generales › Plug-ins los muestra. Sanctum Helper es el primero: sus actualizaciones, incluidos los nuevos mapas de Sanctum, ya pueden llegar por su cuenta, entre actualizaciones de aLogs.",
       "**Modo de desarrollador, para quienes crean plug-ins:** inicia aLogs con `--dev-plugins` para ejecutar también tu propio plug-in sin firmar desde `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Un aviso indica que está activado, y no se envía nada a las clasificaciones hasta que aLogs vuelva a iniciarse con normalidad.",
       "**Sanctum Helper se actualiza por su cuenta:** ahora llega desde sus propias versiones (github.com/AniiLogs/SanctumHelper) y está en la carpeta de plug-ins de aLogs, como todos. Cuando AniiLogs aprueba una versión nueva, aparece **Actualización disponible** bajo su nombre.",
-      "**El modo de desarrollador añade Ajustes generales › Plug-ins:** con `--dev-plugins`, abre la carpeta de plug-ins y desactiva por completo cualquier plug-in (sin sitio en la barra lateral, nada sobre el juego) hasta que lo vuelvas a activar."
+      "**El modo de desarrollador añade Ajustes generales › Plug-ins:** con `--dev-plugins`, abre la carpeta de plug-ins y desactiva por completo cualquier plug-in (sin sitio en la barra lateral, nada sobre el juego) hasta que lo vuelvas a activar.",
+      "**Instala tú mismo los plug-ins aprobados:** Ajustes generales › Plug-ins muestra los plug-ins que AniiLogs ha aprobado. **Instalar** añade uno con un clic; tiene su propio sitio en la barra lateral y se actualiza igual. (El modo de desarrollador sigue añadiendo la carpeta de plug-ins y los interruptores que desactivan un plug-in por completo.)"
      ]
     },
     {
@@ -302,7 +307,8 @@ window.PATCH_NOTES_I18N = {
       "**Sanctum Helper distingue con más seguridad los Sanctum que se parecen:** cuando dos disposiciones se ven iguales en tu minimapa, compara las zonas en las que sus mapas difieren, y espera en vez de adivinar mientras dos sigan encajando con lo que has explorado.",
       "**Informar de un problema envía las líneas en las que el juego carga sus zonas,** de su propio registro, para comprobar un Sanctum mal identificado con lo que cargó el juego.",
       "**Recuperas los controles en cuanto aLogs ha capturado la pantalla:** en Robo de huevos, Interconexión y el Holosimulador de batalla, aLogs retiene tus controles solo hasta leer la pantalla y guardar sus capturas; el envío se hace en segundo plano. En la pantalla de rango de Robo de huevos vuelven tras 15 s como máximo, y la pantalla se sigue leyendo y enviando.",
-      "**Todo lo que muestra aLogs está ahora en tu idioma,** también los mensajes del servidor de AniiLogs (inicio de sesión, fotos del perfil, Informar de un problema, la línea de las clasificaciones en el Panel), las etiquetas del mapa, la brújula y los nombres de teclas de Sanctum Helper, las descripciones de los complementos y la ventana de idioma del instalador."
+      "**Todo lo que muestra aLogs está ahora en tu idioma,** también los mensajes del servidor de AniiLogs (inicio de sesión, fotos del perfil, Informar de un problema, la línea de las clasificaciones en el Panel), las etiquetas del mapa, la brújula y los nombres de teclas de Sanctum Helper, las descripciones de los complementos y la ventana de idioma del instalador.",
+      "**Al día con la actualización del juego del 11 de dic. (build 4168523):** los jefes renombrados (Alpha Thunderstorm Turbo, Alpha Jartillary) y los nombres nuevos que añadió el juego se conocen en los 13 idiomas, así que el medidor y las clasificaciones los muestran como el juego."
      ]
     },
     {
@@ -365,7 +371,8 @@ window.PATCH_NOTES_I18N = {
       "**Des plug-ins faits par d'autres :** aLogs peut désormais installer des plug-ins créés en dehors d'aLogs, une fois qu'AniiLogs les a examinés et signés. Chacun a sa place dans la barre latérale, avec son interrupteur et sa page, et quand une version approuvée plus récente sort, **Mise à jour disponible** s'affiche sous son nom : un clic l'installe, sans redémarrer aLogs. Paramètres généraux › Plug-ins les liste. Sanctum Helper est le premier : ses mises à jour, nouvelles cartes de Sanctum comprises, peuvent désormais arriver d'elles-mêmes, entre deux mises à jour d'aLogs.",
       "**Mode développeur, pour les créateurs de plug-ins :** lancez aLogs avec `--dev-plugins` pour faire aussi tourner votre propre plug-in non signé depuis `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Une bannière indique qu'il est activé, et rien n'est envoyé aux classements tant qu'aLogs ne redémarre pas normalement.",
       "**Sanctum Helper se met à jour tout seul :** il vient désormais de ses propres versions (github.com/AniiLogs/SanctumHelper) et se trouve dans le dossier des plug-ins d'aLogs, comme tous les plug-ins. Quand AniiLogs approuve une nouvelle version, **Mise à jour disponible** s'affiche sous son nom.",
-      "**Le mode développeur ajoute Paramètres généraux › Plug-ins :** avec `--dev-plugins`, ouvrez le dossier des plug-ins et désactivez complètement n'importe quel plug-in (aucune place dans la barre latérale, rien par-dessus le jeu) jusqu'à ce que vous le réactiviez."
+      "**Le mode développeur ajoute Paramètres généraux › Plug-ins :** avec `--dev-plugins`, ouvrez le dossier des plug-ins et désactivez complètement n'importe quel plug-in (aucune place dans la barre latérale, rien par-dessus le jeu) jusqu'à ce que vous le réactiviez.",
+      "**Installez vous-même les plug-ins approuvés :** Paramètres généraux › Plug-ins liste les plug-ins qu'AniiLogs a approuvés. **Installer** en ajoute un en un clic ; il a sa propre place dans la barre latérale et se met à jour de la même façon. (Le mode développeur ajoute toujours le dossier des plug-ins et les interrupteurs qui désactivent complètement un plug-in.)"
      ]
     },
     {
@@ -376,7 +383,8 @@ window.PATCH_NOTES_I18N = {
       "**Sanctum Helper distingue plus sûrement les Sanctums qui se ressemblent :** quand deux agencements se ressemblent sur votre mini-carte, il compare les endroits où leurs cartes diffèrent, et attend au lieu de deviner tant que deux correspondent encore à ce que vous avez exploré.",
       "**Signaler un problème envoie les lignes où le jeu charge ses zones,** tirées de son propre journal, pour vérifier un Sanctum mal identifié par rapport à ce que le jeu a chargé.",
       "**Vos commandes reviennent dès qu’aLogs a capturé l’écran :** en Chasse aux œufs, au Nexus et au Simulateur de holo-combat, aLogs garde vos commandes seulement jusqu’à ce que l’écran soit lu et ses captures conservées ; l’envoi se fait en arrière-plan. Sur l’écran de rang de la Chasse aux œufs, elles reviennent au bout de 15 s au plus, et l’écran est quand même lu et envoyé.",
-      "**Tout ce qu’affiche aLogs est désormais dans votre langue,** y compris les messages du serveur AniiLogs (connexion, photos de profil, Signaler un problème, la ligne des classements sur le Tableau de bord), les étiquettes de carte, la boussole et les noms de touches de Sanctum Helper, les descriptions des modules et la fenêtre de langue du programme d’installation."
+      "**Tout ce qu’affiche aLogs est désormais dans votre langue,** y compris les messages du serveur AniiLogs (connexion, photos de profil, Signaler un problème, la ligne des classements sur le Tableau de bord), les étiquettes de carte, la boussole et les noms de touches de Sanctum Helper, les descriptions des modules et la fenêtre de langue du programme d’installation.",
+      "**À jour avec la mise à jour du jeu du 11 déc. (build 4168523) :** les boss renommés (Alpha Thunderstorm Turbo, Alpha Jartillary) et les nouveaux noms ajoutés par le jeu sont connus dans les 13 langues, donc le compteur et les classements les affichent comme le jeu."
      ]
     },
     {
@@ -439,7 +447,8 @@ window.PATCH_NOTES_I18N = {
       "**Plug-in buatan orang lain:** aLogs kini bisa memasang plug-in yang dibuat di luar aLogs, setelah diperiksa dan ditandatangani AniiLogs. Masing-masing punya tempat sendiri di bilah samping dengan sakelar dan halamannya sendiri, dan saat versi baru yang disetujui keluar, **Pembaruan tersedia** muncul di bawah namanya: satu klik memasangnya, tanpa memulai ulang aLogs. Pengaturan Umum › Plug-in mencantumkannya. Sanctum Helper yang pertama: pembaruannya, termasuk peta Sanctum baru, kini bisa datang sendiri, di antara pembaruan aLogs.",
       "**Mode pengembang, untuk pembuat plug-in:** mulai aLogs dengan `--dev-plugins` untuk juga menjalankan plug-in buatanmu yang belum ditandatangani dari `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Sebuah spanduk menandakan mode ini aktif, dan tidak ada yang dikirim ke papan peringkat sampai aLogs dimulai secara normal lagi.",
       "**Sanctum Helper memperbarui dirinya sendiri:** kini berasal dari rilisnya sendiri (github.com/AniiLogs/SanctumHelper) dan berada di folder plug-in aLogs seperti plug-in lainnya. Saat AniiLogs menyetujui rilis baru, **Pembaruan tersedia** muncul di bawah namanya.",
-      "**Mode pengembang menambahkan Pengaturan Umum › Plug-in:** dengan `--dev-plugins`, buka folder plug-in, dan matikan plug-in apa pun sepenuhnya (tanpa tempat di bilah samping, tidak ada apa pun di atas game) sampai kamu menyalakannya lagi."
+      "**Mode pengembang menambahkan Pengaturan Umum › Plug-in:** dengan `--dev-plugins`, buka folder plug-in, dan matikan plug-in apa pun sepenuhnya (tanpa tempat di bilah samping, tidak ada apa pun di atas game) sampai kamu menyalakannya lagi.",
+      "**Pasang sendiri plug-in yang disetujui:** Pengaturan Umum › Plug-in mencantumkan plug-in yang sudah disetujui AniiLogs. **Pasang** menambahkannya dengan satu klik; plug-in itu punya tempat sendiri di bilah samping dan diperbarui dengan cara yang sama. (Mode pengembang tetap menambahkan folder plug-in dan sakelar untuk mematikan plug-in sepenuhnya.)"
      ]
     },
     {
@@ -450,7 +459,8 @@ window.PATCH_NOTES_I18N = {
       "**Sanctum Helper membedakan Sanctum yang mirip dengan lebih aman:** saat dua tata letak tampak sama di minimap-mu, ia membandingkan bagian di mana peta keduanya berbeda, dan menunggu alih-alih menebak selama keduanya masih cocok dengan yang sudah kamu jelajahi.",
       "**Laporkan masalah mengirim baris-baris saat game memuat areanya** dari log game sendiri, agar Sanctum yang salah dikenali bisa dicek terhadap apa yang dimuat game.",
       "**Kendalimu kembali begitu aLogs selesai menangkap layar:** di Curi Telur, Interlink, dan Sim Tempur Holo, aLogs menahan kendalimu hanya sampai layar terbaca dan tangkapan layarnya disimpan; pengiriman berjalan di latar belakang. Di layar peringkat Curi Telur, kendali kembali paling lama 15 dtk, dan layar tetap dibaca dan dikirim.",
-      "**Semua yang ditampilkan aLogs kini dalam bahasamu,** termasuk pesan dari server AniiLogs (masuk, foto profil, Laporkan masalah, baris papan peringkat di Dasbor), label peta, kompas, dan nama tombol Sanctum Helper, deskripsi plug-in, dan jendela bahasa penginstal."
+      "**Semua yang ditampilkan aLogs kini dalam bahasamu,** termasuk pesan dari server AniiLogs (masuk, foto profil, Laporkan masalah, baris papan peringkat di Dasbor), label peta, kompas, dan nama tombol Sanctum Helper, deskripsi plug-in, dan jendela bahasa penginstal.",
+      "**Mengikuti pembaruan game 11 Des (build 4168523):** bos yang namanya berubah (Alpha Thunderstorm Turbo, Alpha Jartillary) dan nama baru yang ditambahkan game dikenali dalam ke-13 bahasa, jadi meter dan papan peringkat menampilkannya seperti di game."
      ]
     },
     {
@@ -513,7 +523,8 @@ window.PATCH_NOTES_I18N = {
       "**ほかの人が作ったプラグイン：** AniiLogs が確認して署名したプラグインなら、aLogs の外で作られたものもインストールできるようになりました。それぞれサイドバーに専用の場所（スイッチとページ）があり、新しい承認済みバージョンが出ると名前の下に **アップデートあり** と表示されます。クリックひとつで、aLogs を再起動せずにインストールできます。一覧は 一般設定 › プラグイン にあります。最初のプラグインは Sanctum Helper です：新しい Sanctum マップを含むアップデートが、aLogs のアップデートを待たずに届くようになりました。",
       "**プラグイン作者向けの開発者モード：** aLogs を `--dev-plugins` 付きで起動すると、`%LOCALAPPDATA%\\aLogs\\plugins-dev` にある署名なしの自作プラグインも動かせます。オンの間はバナーが表示され、aLogs を通常どおり起動し直すまでランキングには何も送信されません。",
       "**Sanctum Helper が単独でアップデート：** 専用のリリース（github.com/AniiLogs/SanctumHelper）から届くようになり、ほかのプラグインと同じく aLogs のプラグインフォルダーに置かれます。AniiLogs が新しいリリースを承認すると、名前の下に **アップデートあり** と表示されます。",
-      "**開発者モードに 一般設定 › プラグイン を追加：** `--dev-plugins` で起動すると、プラグインフォルダーを開いたり、どのプラグインも完全にオフ（サイドバーにもゲーム上にも出ない）にしたりできます。オンに戻すまでそのままです。"
+      "**開発者モードに 一般設定 › プラグイン を追加：** `--dev-plugins` で起動すると、プラグインフォルダーを開いたり、どのプラグインも完全にオフ（サイドバーにもゲーム上にも出ない）にしたりできます。オンに戻すまでそのままです。",
+      "**承認済みプラグインを自分でインストール：** 一般設定 › プラグイン に AniiLogs が承認したプラグインが表示されます。**インストール** でクリックひとつで追加でき、サイドバーに専用の場所ができ、同じ方法でアップデートされます。（開発者モードでは引き続き、プラグインフォルダーと、プラグインを完全にオフにするスイッチが追加されます。）"
      ]
     },
     {
@@ -524,7 +535,8 @@ window.PATCH_NOTES_I18N = {
       "**Sanctum Helperが似たSanctumをより確実に見分けるように：** ミニマップ上で2つのレイアウトが似て見える場合、マップが異なる部分を比べ、探索した範囲に2つとも当てはまる間は推測せずに待ちます。",
       "**「問題を報告」で、ゲームがエリアを読み込んだ行をゲーム自身のログから送信するように：** 誤って判別されたSanctumを、ゲームが読み込んだものと照らし合わせられます。",
       "**aLogsが画面をキャプチャし終えたらすぐに操作が戻るように：** タマゴ争奪、協力バトル、ホログラフィ訓練で、aLogsが操作を止めるのは画面を読み取ってスクリーンショットを保存するまでです。送信はバックグラウンドで行います。タマゴ争奪のランキング画面では最長15秒で操作が戻り、画面はその後も読み取って送信します。",
-      "**aLogsが表示するものはすべてあなたの言語に：** AniiLogsサーバーからのメッセージ（サインイン、プロフィール写真、問題を報告、ダッシュボードのリーダーボードの行）、Sanctum Helperのマップのラベル、コンパスとキーの名前、プラグインの説明、インストーラーの言語選択画面も含みます。"
+      "**aLogsが表示するものはすべてあなたの言語に：** AniiLogsサーバーからのメッセージ（サインイン、プロフィール写真、問題を報告、ダッシュボードのリーダーボードの行）、Sanctum Helperのマップのラベル、コンパスとキーの名前、プラグインの説明、インストーラーの言語選択画面も含みます。",
+      "**12月11日のゲームアップデート（ビルド 4168523）に対応：** 名前が変わったボス（Alpha Thunderstorm Turbo、Alpha Jartillary）とゲームに追加された新しい名前を 13 言語すべてで認識し、メーターとランキングでゲームと同じ名前で表示します。"
      ]
     },
     {
@@ -587,7 +599,8 @@ window.PATCH_NOTES_I18N = {
       "**다른 사람이 만든 플러그인:** 이제 aLogs 밖에서 만든 플러그인도 AniiLogs가 검토하고 서명하면 설치할 수 있습니다. 각각 사이드바에 자체 스위치와 페이지가 있는 자리가 생기고, 승인된 새 버전이 나오면 이름 아래에 **업데이트 있음**이 표시됩니다. 한 번 클릭하면 aLogs를 다시 시작하지 않고 설치됩니다. 목록은 일반 설정 › 플러그인에 있습니다. 첫 플러그인은 Sanctum Helper입니다. 새 Sanctum 지도를 포함한 업데이트가 이제 aLogs 업데이트와 별도로 올 수 있습니다.",
       "**플러그인 제작자를 위한 개발자 모드:** aLogs를 `--dev-plugins`로 시작하면 `%LOCALAPPDATA%\\aLogs\\plugins-dev`에 있는 서명되지 않은 자신의 플러그인도 실행할 수 있습니다. 켜져 있다는 배너가 표시되며, aLogs를 다시 일반적으로 시작할 때까지 순위표에는 아무것도 전송되지 않습니다.",
       "**Sanctum Helper가 스스로 업데이트됩니다:** 이제 자체 릴리스(github.com/AniiLogs/SanctumHelper)에서 오며, 다른 플러그인처럼 aLogs의 플러그인 폴더에 있습니다. AniiLogs가 새 릴리스를 승인하면 이름 아래에 **업데이트 있음**이 표시됩니다.",
-      "**개발자 모드에 일반 설정 › 플러그인 추가:** `--dev-plugins`로 플러그인 폴더를 열고, 어떤 플러그인이든 다시 켤 때까지 완전히 끌 수 있습니다(사이드바 자리도, 게임 위 표시도 없음)."
+      "**개발자 모드에 일반 설정 › 플러그인 추가:** `--dev-plugins`로 플러그인 폴더를 열고, 어떤 플러그인이든 다시 켤 때까지 완전히 끌 수 있습니다(사이드바 자리도, 게임 위 표시도 없음).",
+      "**승인된 플러그인을 직접 설치:** 일반 설정 › 플러그인에 AniiLogs가 승인한 플러그인이 표시됩니다. **설치**를 한 번 누르면 추가되며, 사이드바에 자기 자리가 생기고 같은 방식으로 업데이트됩니다. (개발자 모드에서는 여전히 플러그인 폴더와 플러그인을 완전히 끄는 스위치가 추가됩니다.)"
      ]
     },
     {
@@ -598,7 +611,8 @@ window.PATCH_NOTES_I18N = {
       "**Sanctum Helper가 비슷한 Sanctum을 더 안전하게 구별합니다:** 미니맵에서 두 배치가 비슷해 보이면 지도가 다른 부분을 비교하고, 탐색한 곳에 두 배치가 모두 맞는 동안에는 추측하지 않고 기다립니다.",
       "**문제 신고에 게임이 지역을 불러온 줄이 게임 자체 로그에서 함께 전송됩니다:** 잘못 인식된 Sanctum을 게임이 불러온 것과 비교할 수 있습니다.",
       "**aLogs가 화면을 캡처하는 즉시 조작이 돌아옵니다:** 알 쟁탈, 협동전, 홀로그램 훈련에서 aLogs는 화면을 읽고 스크린샷을 저장할 때까지만 조작을 붙잡으며, 전송은 백그라운드에서 이루어집니다. 알 쟁탈 랭킹 화면에서는 최대 15초 후 조작이 돌아오고, 화면은 그래도 읽혀서 전송됩니다.",
-      "**aLogs가 보여 주는 모든 것이 이제 내 언어로:** AniiLogs 서버의 메시지(로그인, 프로필 사진, 문제 신고, 대시보드의 리더보드 줄), Sanctum Helper의 지도 라벨, 나침반과 키 이름, 플러그인 설명, 설치 프로그램의 언어 선택 창까지 포함합니다."
+      "**aLogs가 보여 주는 모든 것이 이제 내 언어로:** AniiLogs 서버의 메시지(로그인, 프로필 사진, 문제 신고, 대시보드의 리더보드 줄), Sanctum Helper의 지도 라벨, 나침반과 키 이름, 플러그인 설명, 설치 프로그램의 언어 선택 창까지 포함합니다.",
+      "**12월 11일 게임 업데이트(빌드 4168523) 반영:** 이름이 바뀐 보스(Alpha Thunderstorm Turbo, Alpha Jartillary)와 게임에 추가된 새 이름을 13개 언어 모두에서 인식하므로, 미터와 순위표가 게임과 똑같이 표시합니다."
      ]
     },
     {
@@ -661,7 +675,8 @@ window.PATCH_NOTES_I18N = {
       "**Plug-ins feitos por outras pessoas:** o aLogs já pode instalar plug-ins criados fora do aLogs, depois de a AniiLogs os analisar e assinar. Cada um tem o seu lugar na barra lateral, com interruptor e página próprios, e quando sai uma versão aprovada mais recente aparece **Atualização disponível** por baixo do nome: um clique instala-a, sem reiniciar o aLogs. Definições gerais › Plug-ins mostra a lista. O Sanctum Helper é o primeiro: as suas atualizações, incluindo novos mapas do Sanctum, já podem chegar sozinhas, entre atualizações do aLogs.",
       "**Modo de programador, para quem cria plug-ins:** arranca o aLogs com `--dev-plugins` para correres também o teu próprio plug-in não assinado a partir de `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Uma faixa indica que está ligado, e nada é enviado para as classificações até o aLogs voltar a arrancar normalmente.",
       "**O Sanctum Helper atualiza-se sozinho:** agora vem das suas próprias versões (github.com/AniiLogs/SanctumHelper) e fica na pasta de plug-ins do aLogs, como todos os plug-ins. Quando a AniiLogs aprova uma versão nova, aparece **Atualização disponível** por baixo do nome.",
-      "**O modo de programador acrescenta Definições gerais › Plug-ins:** com `--dev-plugins`, abre a pasta de plug-ins e desliga por completo qualquer plug-in (sem lugar na barra lateral, nada por cima do jogo) até o voltares a ligar."
+      "**O modo de programador acrescenta Definições gerais › Plug-ins:** com `--dev-plugins`, abre a pasta de plug-ins e desliga por completo qualquer plug-in (sem lugar na barra lateral, nada por cima do jogo) até o voltares a ligar.",
+      "**Instala tu mesmo os plug-ins aprovados:** Definições gerais › Plug-ins mostra os plug-ins que a AniiLogs aprovou. **Instalar** acrescenta um com um clique; fica com o seu lugar na barra lateral e atualiza-se da mesma forma. (O modo de programador continua a acrescentar a pasta de plug-ins e os interruptores que desligam um plug-in por completo.)"
      ]
     },
     {
@@ -672,7 +687,8 @@ window.PATCH_NOTES_I18N = {
       "**O Sanctum Helper distingue com mais segurança Sanctums parecidos:** quando dois esquemas parecem iguais no seu minimapa, compara as partes em que os mapas diferem, e espera em vez de adivinhar enquanto ambos ainda corresponderem ao que explorou.",
       "**Comunicar um problema envia as linhas em que o jogo carrega as suas áreas,** do próprio registo do jogo, para que um Sanctum mal identificado possa ser comparado com o que o jogo carregou.",
       "**Os seus controlos voltam assim que o aLogs captura o ecrã:** no Roubo dos Ovos, na Interligação e no Simulador de Holobatalha, o aLogs retém os seus controlos só até o ecrã ser lido e as capturas de ecrã guardadas; o envio é feito em segundo plano. No ecrã de ranque do Roubo dos Ovos, voltam após 15 s no máximo, e o ecrã continua a ser lido e enviado.",
-      "**Tudo o que o aLogs mostra está agora no seu idioma,** incluindo as mensagens do servidor do AniiLogs (início de sessão, fotos do perfil, Comunicar um problema, a linha das classificações no Painel), as etiquetas do mapa, a bússola e os nomes das teclas do Sanctum Helper, as descrições dos plug-ins e a janela de idioma do instalador."
+      "**Tudo o que o aLogs mostra está agora no seu idioma,** incluindo as mensagens do servidor do AniiLogs (início de sessão, fotos do perfil, Comunicar um problema, a linha das classificações no Painel), as etiquetas do mapa, a bússola e os nomes das teclas do Sanctum Helper, as descrições dos plug-ins e a janela de idioma do instalador.",
+      "**Atualizado com a atualização do jogo de 11 de dez. (build 4168523):** os chefes renomeados (Alpha Thunderstorm Turbo, Alpha Jartillary) e os nomes novos que o jogo acrescentou são conhecidos nas 13 línguas, por isso o medidor e as classificações mostram-nos como o jogo."
      ]
     },
     {
@@ -735,7 +751,8 @@ window.PATCH_NOTES_I18N = {
       "**Плагины от других людей:** теперь aLogs может устанавливать плагины, созданные вне aLogs, после того как AniiLogs их проверит и подпишет. У каждого своё место на боковой панели со своим переключателем и страницей, а когда выходит новая одобренная версия, под названием появляется **Есть обновление**: один щелчок — и она установлена, без перезапуска aLogs. Список — в Общих настройках › Плагины. Первым стал Sanctum Helper: его обновления, включая новые карты Sanctum, теперь могут приходить сами, между обновлениями aLogs.",
       "**Режим разработчика для авторов плагинов:** запустите aLogs с `--dev-plugins`, чтобы также запускать свой неподписанный плагин из `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Баннер показывает, что режим включён, и в рейтинги ничего не отправляется, пока aLogs снова не запущен в обычном режиме.",
       "**Sanctum Helper обновляется сам:** теперь он приходит из собственных релизов (github.com/AniiLogs/SanctumHelper) и лежит в папке плагинов aLogs, как любой плагин. Когда AniiLogs одобряет новый релиз, под его названием появляется **Есть обновление**.",
-      "**В режиме разработчика появились Общие настройки › Плагины:** с `--dev-plugins` можно открыть папку плагинов и полностью отключить любой плагин (ни места на боковой панели, ни чего-либо поверх игры), пока не включите его снова."
+      "**В режиме разработчика появились Общие настройки › Плагины:** с `--dev-plugins` можно открыть папку плагинов и полностью отключить любой плагин (ни места на боковой панели, ни чего-либо поверх игры), пока не включите его снова.",
+      "**Устанавливайте одобренные плагины сами:** в Общих настройках › Плагины перечислены плагины, одобренные AniiLogs. «Установить» добавляет плагин в один щелчок; у него появляется своё место на боковой панели, и обновляется он так же. (Режим разработчика по-прежнему добавляет папку плагинов и переключатели, полностью отключающие плагин.)"
      ]
     },
     {
@@ -746,7 +763,8 @@ window.PATCH_NOTES_I18N = {
       "**Sanctum Helper надежнее различает похожие Sanctum:** когда две раскладки выглядят одинаково на вашей мини-карте, он сравнивает места, где их карты различаются, и ждет вместо догадки, пока обе еще подходят к тому, что вы исследовали.",
       "**«Сообщить о проблеме» отправляет строки, в которых игра загружает свои зоны,** из ее собственного журнала, чтобы неверно определенный Sanctum можно было сверить с тем, что загрузила игра.",
       "**Управление возвращается, как только aLogs захватил экран:** в «Краже яиц», командном бою и голосимуляторе боя aLogs удерживает управление только до тех пор, пока экран не прочитан и его скриншоты не сохранены; отправка идет в фоне. На экране ранга «Кражи яиц» управление возвращается не позже чем через 15 с, а экран все равно читается и отправляется.",
-      "**Всё, что показывает aLogs, теперь на вашем языке,** включая сообщения сервера AniiLogs (вход, фото профиля, «Сообщить о проблеме», строка таблиц лидеров на Панели), подписи на карте, компас и названия клавиш Sanctum Helper, описания плагинов и окно выбора языка установщика."
+      "**Всё, что показывает aLogs, теперь на вашем языке,** включая сообщения сервера AniiLogs (вход, фото профиля, «Сообщить о проблеме», строка таблиц лидеров на Панели), подписи на карте, компас и названия клавиш Sanctum Helper, описания плагинов и окно выбора языка установщика.",
+      "**С учётом обновления игры от 11 дек. (сборка 4168523):** переименованные боссы (Alpha Thunderstorm Turbo, Alpha Jartillary) и новые имена, добавленные игрой, известны на всех 13 языках, поэтому измеритель и рейтинги показывают их так же, как игра."
      ]
     },
     {
@@ -809,7 +827,8 @@ window.PATCH_NOTES_I18N = {
       "**ปลั๊กอินที่คนอื่นสร้าง:** ตอนนี้ aLogs ติดตั้งปลั๊กอินที่สร้างนอก aLogs ได้แล้ว เมื่อ AniiLogs ตรวจและลงลายเซ็นแล้ว แต่ละตัวจะมีที่ของตัวเองในแถบด้านข้างพร้อมสวิตช์และหน้าของตัวเอง และเมื่อมีเวอร์ชันใหม่ที่อนุมัติแล้ว จะแสดง **มีอัปเดต** ใต้ชื่อ คลิกครั้งเดียวเพื่อติดตั้งโดยไม่ต้องรีสตาร์ต aLogs ดูรายการได้ที่ การตั้งค่าทั่วไป › ปลั๊กอิน Sanctum Helper เป็นตัวแรก: อัปเดตของมัน รวมถึงแผนที่ Sanctum ใหม่ มาได้เองแล้ว ระหว่างอัปเดตของ aLogs",
       "**โหมดนักพัฒนา สำหรับผู้สร้างปลั๊กอิน:** เริ่ม aLogs ด้วย `--dev-plugins` เพื่อเรียกใช้ปลั๊กอินของคุณเองที่ไม่มีลายเซ็นจาก `%LOCALAPPDATA%\\aLogs\\plugins-dev` ได้ด้วย จะมีแถบแจ้งว่าเปิดอยู่ และจะไม่มีการส่งข้อมูลไปยังกระดานอันดับจนกว่า aLogs จะเริ่มแบบปกติอีกครั้ง",
       "**Sanctum Helper อัปเดตได้เอง:** ตอนนี้มาจากรีลีสของตัวเอง (github.com/AniiLogs/SanctumHelper) และอยู่ในโฟลเดอร์ปลั๊กอินของ aLogs เหมือนปลั๊กอินอื่น ๆ เมื่อ AniiLogs อนุมัติรีลีสใหม่ จะแสดง **มีอัปเดต** ใต้ชื่อ",
-      "**โหมดนักพัฒนาเพิ่ม การตั้งค่าทั่วไป › ปลั๊กอิน:** ด้วย `--dev-plugins` คุณเปิดโฟลเดอร์ปลั๊กอิน และปิดปลั๊กอินใดก็ได้อย่างสมบูรณ์ (ไม่มีที่ในแถบด้านข้าง ไม่มีอะไรบนเกม) จนกว่าจะเปิดอีกครั้ง"
+      "**โหมดนักพัฒนาเพิ่ม การตั้งค่าทั่วไป › ปลั๊กอิน:** ด้วย `--dev-plugins` คุณเปิดโฟลเดอร์ปลั๊กอิน และปิดปลั๊กอินใดก็ได้อย่างสมบูรณ์ (ไม่มีที่ในแถบด้านข้าง ไม่มีอะไรบนเกม) จนกว่าจะเปิดอีกครั้ง",
+      "**ติดตั้งปลั๊กอินที่อนุมัติแล้วได้เอง:** การตั้งค่าทั่วไป › ปลั๊กอิน แสดงปลั๊กอินที่ AniiLogs อนุมัติแล้ว กด **ติดตั้ง** ครั้งเดียวเพื่อเพิ่ม จะมีที่ของตัวเองในแถบด้านข้างและอัปเดตด้วยวิธีเดียวกัน (โหมดนักพัฒนายังคงเพิ่มโฟลเดอร์ปลั๊กอินและสวิตช์ที่ปิดปลั๊กอินได้อย่างสมบูรณ์)"
      ]
     },
     {
@@ -820,7 +839,8 @@ window.PATCH_NOTES_I18N = {
       "**Sanctum Helper แยก Sanctum ที่หน้าตาคล้ายกันได้ปลอดภัยขึ้น:** เมื่อสองเลย์เอาต์ดูเหมือนกันบนมินิแมปของคุณ จะเปรียบเทียบส่วนที่แผนที่ต่างกัน และรอแทนการเดาตราบที่ทั้งสองยังตรงกับส่วนที่คุณสำรวจแล้ว",
       "**รายงานปัญหาจะส่งบรรทัดที่เกมโหลดพื้นที่ต่าง ๆ** จากบันทึกของเกมเอง เพื่อให้ตรวจ Sanctum ที่ระบุผิดเทียบกับสิ่งที่เกมโหลดได้",
       "**คุณได้การควบคุมคืนทันทีที่ aLogs จับภาพหน้าจอเสร็จ:** ในขโมยไข่ อินเตอร์ลิงก์ และจำลองศึกโฮโล aLogs จะยึดการควบคุมไว้จนกว่าจะอ่านหน้าจอและเก็บภาพหน้าจอไว้เท่านั้น การส่งจะทำเบื้องหลัง บนหน้าจออันดับของขโมยไข่ การควบคุมจะกลับมาภายใน 15 วินาที และหน้าจอยังถูกอ่านและส่งตามปกติ",
-      "**ทุกอย่างที่ aLogs แสดงเป็นภาษาของคุณแล้ว:** รวมถึงข้อความจากเซิร์ฟเวอร์ AniiLogs (การลงชื่อเข้าใช้ รูปโปรไฟล์ รายงานปัญหา บรรทัดกระดานจัดอันดับบนแดชบอร์ด) ป้ายบนแผนที่ เข็มทิศ และชื่อปุ่มของ Sanctum Helper คำอธิบายปลั๊กอิน และหน้าต่างเลือกภาษาของตัวติดตั้ง"
+      "**ทุกอย่างที่ aLogs แสดงเป็นภาษาของคุณแล้ว:** รวมถึงข้อความจากเซิร์ฟเวอร์ AniiLogs (การลงชื่อเข้าใช้ รูปโปรไฟล์ รายงานปัญหา บรรทัดกระดานจัดอันดับบนแดชบอร์ด) ป้ายบนแผนที่ เข็มทิศ และชื่อปุ่มของ Sanctum Helper คำอธิบายปลั๊กอิน และหน้าต่างเลือกภาษาของตัวติดตั้ง",
+      "**อัปเดตตามแพตช์เกมวันที่ 11 ธ.ค. (บิลด์ 4168523):** บอสที่เปลี่ยนชื่อ (Alpha Thunderstorm Turbo, Alpha Jartillary) และชื่อใหม่ที่เกมเพิ่มเข้ามารองรับครบทั้ง 13 ภาษา มิเตอร์และกระดานอันดับจึงแสดงชื่อเหมือนในเกม"
      ]
     },
     {
@@ -883,7 +903,8 @@ window.PATCH_NOTES_I18N = {
       "**Plug-in do người khác làm:** aLogs giờ có thể cài plug-in được làm bên ngoài aLogs, sau khi AniiLogs đã xem xét và ký. Mỗi plug-in có chỗ riêng ở thanh bên với công tắc và trang riêng, và khi có phiên bản mới đã duyệt, **Có bản cập nhật** hiện dưới tên: một cú nhấp để cài, không cần khởi động lại aLogs. Danh sách ở Cài đặt chung › Plug-in. Sanctum Helper là plug-in đầu tiên: các bản cập nhật của nó, kể cả bản đồ Sanctum mới, giờ có thể tự đến, giữa các lần cập nhật aLogs.",
       "**Chế độ nhà phát triển, cho người làm plug-in:** khởi động aLogs với `--dev-plugins` để chạy thêm plug-in chưa ký của riêng bạn từ `%LOCALAPPDATA%\\aLogs\\plugins-dev`. Một biểu ngữ cho biết chế độ đang bật, và không gửi gì lên bảng xếp hạng cho đến khi aLogs khởi động bình thường trở lại.",
       "**Sanctum Helper tự cập nhật:** giờ nó đến từ các bản phát hành riêng (github.com/AniiLogs/SanctumHelper) và nằm trong thư mục plug-in của aLogs như mọi plug-in. Khi AniiLogs duyệt bản phát hành mới, **Có bản cập nhật** hiện dưới tên của nó.",
-      "**Chế độ nhà phát triển thêm Cài đặt chung › Plug-in:** với `--dev-plugins`, mở thư mục plug-in và tắt hẳn bất kỳ plug-in nào (không có chỗ ở thanh bên, không hiện gì trên game) cho đến khi bạn bật lại."
+      "**Chế độ nhà phát triển thêm Cài đặt chung › Plug-in:** với `--dev-plugins`, mở thư mục plug-in và tắt hẳn bất kỳ plug-in nào (không có chỗ ở thanh bên, không hiện gì trên game) cho đến khi bạn bật lại.",
+      "**Tự cài plug-in đã duyệt:** Cài đặt chung › Plug-in liệt kê các plug-in AniiLogs đã duyệt. **Cài đặt** thêm một plug-in chỉ với một cú nhấp; nó có chỗ riêng ở thanh bên và cập nhật theo cùng cách. (Chế độ nhà phát triển vẫn thêm thư mục plug-in và các công tắc tắt hẳn một plug-in.)"
      ]
     },
     {
@@ -894,7 +915,8 @@ window.PATCH_NOTES_I18N = {
       "**Sanctum Helper phân biệt các Sanctum trông giống nhau an toàn hơn:** khi hai bố cục trông giống nhau trên bản đồ nhỏ của bạn, nó so sánh những chỗ bản đồ của chúng khác nhau, và chờ thay vì đoán khi cả hai vẫn khớp với những gì bạn đã khám phá.",
       "**Báo cáo sự cố gửi kèm các dòng trò chơi tải khu vực** từ nhật ký của chính trò chơi, để một Sanctum bị nhận sai có thể được đối chiếu với những gì trò chơi đã tải.",
       "**Quyền điều khiển trở lại ngay khi aLogs ghi nhận xong màn hình:** trong Trộm Trứng, Liên Kết và Mô Phỏng Chiến Đấu Holo, aLogs chỉ giữ quyền điều khiển cho đến khi đọc màn hình và giữ lại ảnh chụp màn hình; việc gửi diễn ra ở chế độ nền. Trên màn hình Hạng của Trộm Trứng, quyền điều khiển trở lại sau tối đa 15 giây, và màn hình vẫn được đọc và gửi.",
-      "**Mọi thứ aLogs hiển thị giờ đều bằng ngôn ngữ của bạn,** kể cả tin nhắn từ máy chủ AniiLogs (đăng nhập, ảnh hồ sơ, Báo cáo sự cố, dòng bảng xếp hạng trên Bảng điều khiển), nhãn bản đồ, la bàn và tên phím của Sanctum Helper, mô tả plug-in và hộp chọn ngôn ngữ của trình cài đặt."
+      "**Mọi thứ aLogs hiển thị giờ đều bằng ngôn ngữ của bạn,** kể cả tin nhắn từ máy chủ AniiLogs (đăng nhập, ảnh hồ sơ, Báo cáo sự cố, dòng bảng xếp hạng trên Bảng điều khiển), nhãn bản đồ, la bàn và tên phím của Sanctum Helper, mô tả plug-in và hộp chọn ngôn ngữ của trình cài đặt.",
+      "**Cập nhật theo bản cập nhật game ngày 11/12 (build 4168523):** các boss được đổi tên (Alpha Thunderstorm Turbo, Alpha Jartillary) và các tên mới mà game thêm vào đều được nhận biết ở cả 13 ngôn ngữ, nên đồng hồ đo và bảng xếp hạng hiển thị đúng như trong game."
      ]
     },
     {
@@ -957,7 +979,8 @@ window.PATCH_NOTES_I18N = {
       "**他人制作的插件：** aLogs 现在可以安装在 aLogs 之外制作、并经 AniiLogs 审核和签名的插件。每个插件在侧边栏都有自己的位置、开关和页面；有新的已批准版本时，名称下方会显示 **有可用更新**：点一下即可安装，无需重启 aLogs。列表在 常规设置 › 插件。Sanctum Helper 是第一个：它的更新（包括新的 Sanctum 地图）现在可以在 aLogs 更新之间单独到来。",
       "**面向插件作者的开发者模式：** 使用 `--dev-plugins` 启动 aLogs，即可同时运行 `%LOCALAPPDATA%\\aLogs\\plugins-dev` 中你自己的未签名插件。开启时会显示横幅，在 aLogs 再次正常启动之前，不会向排行榜发送任何内容。",
       "**Sanctum Helper 自行更新：** 它现在来自自己的发布版本（github.com/AniiLogs/SanctumHelper），并像所有插件一样放在 aLogs 的插件文件夹中。AniiLogs 批准新版本后，名称下方会显示 **有可用更新**。",
-      "**开发者模式新增 常规设置 › 插件：** 使用 `--dev-plugins` 时，可以打开插件文件夹，并完全关闭任意插件（侧边栏没有位置，游戏上不显示任何内容），直到你重新打开它。"
+      "**开发者模式新增 常规设置 › 插件：** 使用 `--dev-plugins` 时，可以打开插件文件夹，并完全关闭任意插件（侧边栏没有位置，游戏上不显示任何内容），直到你重新打开它。",
+      "**自己安装已批准的插件：** 常规设置 › 插件 会列出 AniiLogs 已批准的插件。点一下 **安装** 即可添加；它会在侧边栏有自己的位置，并以同样的方式更新。（开发者模式仍会额外提供插件文件夹和完全关闭插件的开关。）"
      ]
     },
     {
@@ -968,7 +991,8 @@ window.PATCH_NOTES_I18N = {
       "**Sanctum Helper 更稳妥地区分相似的 Sanctum：** 当两种布局在你的小地图上看起来相同时，它会比较两张地图不同的地方；只要两者仍都符合你已探索的部分，它就等待而不去猜测。",
       "**报告问题会附上游戏自己日志中加载区域的行，** 以便将识别错误的 Sanctum 与游戏实际加载的内容进行核对。",
       "**aLogs 截取完画面后立即交还控制：** 在抢蛋、全息协战和全息训练中，aLogs 只在读取画面并保存截图期间接管控制，发送在后台进行。在抢蛋的排名画面，控制最多 15 秒后交还，画面仍会被读取并发送。",
-      "**aLogs 显示的所有内容现在都使用你的语言：** 包括来自 AniiLogs 服务器的消息（登录、个人资料照片、报告问题、仪表盘上的排行榜状态行）、Sanctum Helper 的地图标签、罗盘和按键名称、插件说明，以及安装程序的语言选择框。"
+      "**aLogs 显示的所有内容现在都使用你的语言：** 包括来自 AniiLogs 服务器的消息（登录、个人资料照片、报告问题、仪表盘上的排行榜状态行）、Sanctum Helper 的地图标签、罗盘和按键名称、插件说明，以及安装程序的语言选择框。",
+      "**已跟上 12 月 11 日的游戏更新（版本 4168523）：** 改名的首领（Alpha Thunderstorm Turbo、Alpha Jartillary）以及游戏新增的名称在全部 13 种语言中都能识别，计量器和排行榜会与游戏显示一致。"
      ]
     },
     {
@@ -1031,7 +1055,8 @@ window.PATCH_NOTES_I18N = {
       "**他人製作的外掛：** aLogs 現在可以安裝在 aLogs 之外製作、並經 AniiLogs 審查與簽署的外掛。每個外掛在側邊欄都有自己的位置、開關和頁面；有新的已核准版本時，名稱下方會顯示 **有可用更新**：點一下即可安裝，不必重新啟動 aLogs。清單在 一般設定 › 外掛。Sanctum Helper 是第一個：它的更新（包括新的 Sanctum 地圖）現在可以在 aLogs 更新之間單獨送達。",
       "**給外掛作者的開發者模式：** 以 `--dev-plugins` 啟動 aLogs，即可同時執行 `%LOCALAPPDATA%\\aLogs\\plugins-dev` 中你自己的未簽署外掛。開啟時會顯示橫幅，在 aLogs 再次正常啟動之前，不會向排行榜傳送任何內容。",
       "**Sanctum Helper 自行更新：** 它現在來自自己的發行版本（github.com/AniiLogs/SanctumHelper），並像所有外掛一樣放在 aLogs 的外掛資料夾中。AniiLogs 核准新版本後，名稱下方會顯示 **有可用更新**。",
-      "**開發者模式新增 一般設定 › 外掛：** 使用 `--dev-plugins` 時，可以開啟外掛資料夾，並完全關閉任何外掛（側邊欄沒有位置，遊戲上不顯示任何內容），直到你重新開啟它。"
+      "**開發者模式新增 一般設定 › 外掛：** 使用 `--dev-plugins` 時，可以開啟外掛資料夾，並完全關閉任何外掛（側邊欄沒有位置，遊戲上不顯示任何內容），直到你重新開啟它。",
+      "**自行安裝已核准的外掛：** 一般設定 › 外掛 會列出 AniiLogs 已核准的外掛。點一下 **安裝** 即可加入；它會在側邊欄有自己的位置，並以同樣的方式更新。（開發者模式仍會額外提供外掛資料夾和完全關閉外掛的開關。）"
      ]
     },
     {
@@ -1042,7 +1067,8 @@ window.PATCH_NOTES_I18N = {
       "**Sanctum Helper 更穩妥地區分相似的 Sanctum：** 當兩種配置在你的小地圖上看起來相同時，它會比較兩張地圖不同的地方；只要兩者仍都符合你已探索的部分，它就會等待而不去猜測。",
       "**回報問題會附上遊戲自己記錄中載入區域的行，** 以便將辨識錯誤的 Sanctum 與遊戲實際載入的內容進行核對。",
       "**aLogs 擷取完畫面後立即交還控制：** 在搶蛋、全像協戰和全像訓練中，aLogs 只在讀取畫面並保存截圖期間接手控制，傳送在背景進行。在搶蛋的排名畫面，控制最多 15 秒後交還，畫面仍會被讀取並傳送。",
-      "**aLogs 顯示的所有內容現在都使用你的語言：** 包括來自 AniiLogs 伺服器的訊息（登入、個人檔案照片、回報問題、儀表板上的排行榜狀態列）、Sanctum Helper 的地圖標籤、羅盤和按鍵名稱、外掛說明，以及安裝程式的語言選擇框。"
+      "**aLogs 顯示的所有內容現在都使用你的語言：** 包括來自 AniiLogs 伺服器的訊息（登入、個人檔案照片、回報問題、儀表板上的排行榜狀態列）、Sanctum Helper 的地圖標籤、羅盤和按鍵名稱、外掛說明，以及安裝程式的語言選擇框。",
+      "**已跟上 12 月 11 日的遊戲更新（版本 4168523）：** 改名的首領（Alpha Thunderstorm Turbo、Alpha Jartillary）以及遊戲新增的名稱在全部 13 種語言中都能辨識，計量器和排行榜會與遊戲顯示一致。"
      ]
     },
     {
