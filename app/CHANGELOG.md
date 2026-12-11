@@ -36,6 +36,7 @@ the English source, and the GitHub Release notes are English.
 - **Europe server: Sanctum Helper sees your Egg Heist runs.** The Europe server names its game servers differently from Americas and Asia-Pacific, so aLogs never knew you were in a match there.
 - **Link character works when aLogs started before you logged in,** and the app shows when your Profile is being read.
 - **Egg Heist matches send their clips again:** since the game's 11 Dec update, some meters sent no clips with an Egg Heist match.
+- **Plug-ins: Check now can be clicked again after its first check.**
 
 ## 0.1.39
 
