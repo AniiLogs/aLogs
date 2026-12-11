@@ -13,6 +13,9 @@
 - **Sanctum Helper memperbarui dirinya sendiri:** kini berasal dari rilisnya sendiri (github.com/AniiLogs/SanctumHelper) dan berada di folder plug-in aLogs seperti plug-in lainnya. Saat AniiLogs menyetujui rilis baru, **Pembaruan tersedia** muncul di bawah namanya.
 - **Mode pengembang menambahkan Pengaturan Umum › Plug-in:** dengan `--dev-plugins`, buka folder plug-in, dan matikan plug-in apa pun sepenuhnya (tanpa tempat di bilah samping, tidak ada apa pun di atas game) sampai kamu menyalakannya lagi.
 - **Pasang sendiri plug-in yang disetujui:** Pengaturan Umum › Plug-in mencantumkan plug-in yang sudah disetujui AniiLogs. **Pasang** menambahkannya dengan satu klik; plug-in itu punya tempat sendiri di bilah samping dan diperbarui dengan cara yang sama. (Mode pengembang tetap menambahkan folder plug-in dan sakelar untuk mematikan plug-in sepenuhnya.)
+- **Plug-in yang disetujui diperbarui begitu pembuatnya merilis:** AniiLogs menyetujui plug-in sekali, dan setiap rilis baru di repositorinya sendiri menampilkan **Pembaruan tersedia** di bawah namanya, diperiksa dengan sidik jari berkas dari GitHub. Versi yang ditarik AniiLogs berhenti berjalan sampai versi berikutnya.
+- **Pembaruan plug-in muncul dalam sekitar 15 menit:** aLogs memeriksanya setiap 15 menit, juga saat diperkecil atau di baki, dan setiap kali kamu membuka Pengaturan Umum › Plug-in atau halaman sebuah plug-in.
+- **Versi tiap plug-in sekilas:** tampil di bawah nama plug-in di bilah samping ("v1.0.2"). Saat ada pembaruan, pemberitahuan pembaruan menggantikannya.
 
 ### Peningkatan
 - **Siap untuk pembaruan Season 2 Aniimo (10 Des):** meter dan papan peringkat mengenali bos baru dan yang berubah, minggu Interlink berlanjut hingga 18 Januari, dan Sanctum Helper punya peta untuk tata letak Sanctum yang baru.
@@ -26,6 +29,8 @@
 ### Perbaikan
 - **Penjelajah tata letak Sanctum Helper menampilkan setiap tata letak saat game tertutup:** tanpa Aniimo berjalan, setiap tata letak tampil sebagai gambar rusak.
 - **Server Eropa: Sanctum Helper melihat permainan Curi Telur-mu.** Server Eropa menamai server game-nya berbeda dari Amerika dan Asia-Pasifik, jadi aLogs tidak pernah tahu kamu sedang dalam pertandingan di sana.
+- **Tautkan karakter berfungsi meski aLogs dimulai sebelum kamu masuk ke game,** dan aplikasi menunjukkan saat Profilmu sedang dibaca.
+- **Permainan Curi Telur mengirim klipnya lagi:** sejak pembaruan game 11 Des, beberapa meter tidak mengirim klip bersama permainan Curi Telur.
 
 ## 0.1.39
 

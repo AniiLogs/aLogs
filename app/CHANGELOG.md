@@ -18,6 +18,9 @@ the English source, and the GitHub Release notes are English.
 - **Sanctum Helper updates on its own:** it now comes from its own releases (github.com/AniiLogs/SanctumHelper) and lives in aLogs' plug-ins folder like every plug-in. When AniiLogs approves a new release, **Update available** shows under its name.
 - **Developer mode adds General Settings › Plug-ins:** with `--dev-plugins`, open the plug-ins folder, and turn any plug-in off completely (no place in the sidebar, nothing over the game) until you turn it back on.
 - **Install approved plug-ins yourself:** General Settings › Plug-ins lists the plug-ins AniiLogs has approved. **Install** adds one with one click; it gets its own place in the sidebar and updates the same way. (Developer mode still adds the plug-ins folder and the switches that turn a plug-in off completely.)
+- **Approved plug-ins update as soon as their makers release:** AniiLogs approves a plug-in once, and every new release in its own repository shows **Update available** under its name, checked against GitHub's own fingerprint of the file. A version AniiLogs withdraws stops running until the next one.
+- **Plug-in updates show up within about 15 minutes:** aLogs looks for them every 15 minutes, also when minimized or in the tray, and whenever you open General Settings › Plug-ins or a plug-in's page.
+- **Each plug-in's version at a glance:** it shows under the plug-in's name in the sidebar ("v1.0.2"). When there's an update, the update notice takes its place.
 
 ### Improved
 - **Ready for Aniimo's Season 2 update (10 Dec):** the meter and the leaderboards know the new and changed bosses, the Interlink weeks run to 18 January, and Sanctum Helper has maps for the new Sanctum layouts.
@@ -31,6 +34,8 @@ the English source, and the GitHub Release notes are English.
 ### Fixed
 - **Sanctum Helper's Layout browser shows every layout with the game closed:** it showed a broken picture for each one unless Aniimo was running.
 - **Europe server: Sanctum Helper sees your Egg Heist runs.** The Europe server names its game servers differently from Americas and Asia-Pacific, so aLogs never knew you were in a match there.
+- **Link character works when aLogs started before you logged in,** and the app shows when your Profile is being read.
+- **Egg Heist matches send their clips again:** since the game's 11 Dec update, some meters sent no clips with an Egg Heist match.
 
 ## 0.1.39
 
