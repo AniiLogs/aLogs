@@ -801,9 +801,10 @@ window.alogsI18n.ready.then(() => {
     await loadHosting();
   }
   $("[data-plugin-check]").addEventListener("click", async (event) => {
-    event.currentTarget.disabled = true;
-    try { hosting = await invoke("plugin_check"); showHosting(); } catch { /* shown on the tab */ }
-    event.currentTarget.disabled = false;
+    // the button itself: event.currentTarget is null once the handler has awaited, which left it greyed out for good
+    const button = event.currentTarget;
+    button.disabled = true;
+    try { hosting = await invoke("plugin_check"); showHosting(); } catch { /* shown on the tab */ } finally { button.disabled = false; }
     await loadHosting();
   });
   void window.__TAURI__.event.listen("plugins-changed", () => void loadHosting()).catch(() => {});
