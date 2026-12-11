@@ -470,6 +470,7 @@ button.capturing { border-color: var(--gold); color: var(--gold-text); }
   border: 1px solid var(--gold); color: var(--gold-text); font-weight: 600; font-size: 13px; }
 .plugin-frame { width: 100%; min-height: 420px; height: calc(100vh - 220px); border: 1px solid var(--line, var(--panel-2)); border-radius: 12px; background: var(--panel); }
 .nav-plugin-update { cursor: pointer; }
+.nav-plugin-update[data-state="version"] { cursor: default; font-variant-numeric: tabular-nums; }
 .nav-plugin-update[data-state="update"] { color: var(--accent-text); font-weight: 650; text-decoration: underline; }
 .nav-plugin-update[data-state="attention"] { color: var(--gold-text); }
 .plugin-rows { display: grid; gap: 8px; margin-bottom: 12px; }
