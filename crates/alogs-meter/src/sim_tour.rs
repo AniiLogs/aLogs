@@ -133,9 +133,10 @@ pub fn victory_mode(prompt: &str) -> Option<&'static str> {
 }
 
 /// The mouse moved onto a spot for real, then one click there.
-fn click_fresh(spot: (i32, i32)) {
+fn click_fresh(spot: (i32, i32), told: &alogs_capture::inactive::Inactive) {
     win::wiggle_at(spot.0, spot.1);
     win::click_at(spot.0, spot.1, true);
+    told.again(); // (in case our click made the game believe it is active)
 }
 
 /// The Gizmo list's text, small (64 x 72): two views with the same signature show the same rows at the same place.
@@ -734,7 +735,7 @@ impl Meter {
             }
             log::info!(target: "meter", "Holo-Battle Sim: clicking the gizmo row at ({}, {}) (try {}, {})", spot.0, spot.1, tour.tries,
                 mode.map_or_else(|| format!("prompt read {}", alogs_pyval::str_repr(&prompt)), String::from));
-            click_fresh(spot);
+            click_fresh(spot, &self.told_inactive);
             tour.stage = "wait";
             tour.next = now + 0.3;
             tour.waited = 0;
@@ -772,7 +773,7 @@ impl Meter {
                 win::press_key(win::VK_ESCAPE);
                 self.told_inactive.back();
             } else {
-                click_fresh(at(GIZMO_BACK.0, GIZMO_BACK.1));
+                click_fresh(at(GIZMO_BACK.0, GIZMO_BACK.1), &self.told_inactive);
             }
             tour.next = now + 0.4;
             return true;
@@ -788,8 +789,9 @@ impl Meter {
                 // All's count is read, so the game has long seen it there when the first scroll comes.
                 let a = at(GIZMO_ALL.0, GIZMO_ALL.1);
                 let l = list_spot(&at);
-                click_fresh(a);
+                click_fresh(a, &self.told_inactive);
                 win::wiggle_at(l.0, l.1);
+                self.told_inactive.again();
                 tour.all_clicked = true;
                 tour.next = now + 0.3;
                 return true;
@@ -858,6 +860,7 @@ impl Meter {
             let p = list_spot(&at);
             let from = win::pointer();
             win::scroll_at(p.0, p.1, -3, true);
+            self.told_inactive.again();
             let after = win::pointer();
             log::info!(target: "meter", "Holo-Battle Sim: scrolled the Gizmo list at ({}, {}) (scroll {}, {} views kept; the pointer came from ({}, {}) and is at ({}, {}))",
                 p.0, p.1, tour.scrolls, tour.views.len(), from.0, from.1, after.0, after.1);
@@ -865,7 +868,7 @@ impl Meter {
         }
         log::info!(target: "meter", "Holo-Battle Sim: the Gizmo list {} after scroll {}: {} views kept{}", if tour.stuck != 0 { "didn't move" } else { "is at its scroll limit" },
             tour.scrolls, tour.views.len(), if short { ", fewer than its gizmos need" } else { "" });
-        click_fresh(at(GIZMO_BACK.0, GIZMO_BACK.1));
+        click_fresh(at(GIZMO_BACK.0, GIZMO_BACK.1), &self.told_inactive);
         tour.stage = "back";
         tour.backs = 0;
         tour.next = now + 0.4;

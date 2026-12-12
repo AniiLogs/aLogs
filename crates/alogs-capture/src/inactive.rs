@@ -10,6 +10,13 @@
 //! being pressed and did nothing). A key press of ours hasn't been tried that way, so the game is told it is active for
 //! its moment (`lend` / `back`). The game is told it is active again at `stop`, or after `seconds` whatever happens.
 //!
+//! Told once was not enough (11 Dec, game build 4168523, a Sim win on a controller): told inactive at the Victory
+//! screen, the game still took the player's controller about 1.5 s later, on the Gizmo screen aLogs had just opened,
+//! which closed. Whatever made the game believe it is active again (a screen of its own, a look at the window in front
+//! that came at the wrong moment), it is now told it is inactive again every RETELL_MS for as long as the hold lasts,
+//! not only when it comes back to the front. And the controller's presses in a hold are counted (XInput, read only) and
+//! logged at its end, so a log shows whether the player pressed anything while the game was told so.
+//!
 //! Hiding the controller (HidHide) can't do this: the driver only refuses a new open, and a running game has the
 //! controller open already (17 Nov: 1228 input changes read through an open handle in 15 s of hiding). The focus guard
 //! this replaces (B16 to B21) took the real focus with an invisible window: about 30 focus changes in a 12 s scan,
@@ -24,6 +31,8 @@ pub const LEND_SETTLE: f64 = 0.15;
 pub const LEND_AFTER: f64 = 0.12;
 /// How often (ms) the watch looks: at the time limit, and for a game that has come back to the front.
 const WATCH_MS: u64 = 20;
+/// How often (ms) a game in front is told it is inactive again while the hold lasts.
+pub const RETELL_MS: u64 = 100;
 
 fn now_ms() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
@@ -43,6 +52,13 @@ struct Inner {
     round: AtomicU64,
     /// How many key presses of ours have the game told it is active right now. Its lock puts every tell in order.
     lent: Mutex<u32>,
+    /// When (ms) this hold began, and the controller's presses seen in it: count, and the first's time from its start.
+    since: AtomicU64,
+    presses: AtomicU64,
+    first_press: AtomicU64,
+    /// Tests: told again this often (ms) instead of RETELL_MS (0: RETELL_MS).
+    #[cfg(test)]
+    retell_ms: AtomicU64,
     /// Tests: a window that can never be the one in front counts as in front.
     #[cfg(test)]
     as_if_front: AtomicBool,
@@ -79,18 +95,34 @@ impl Inactive {
         }
         i.game.store(game, SeqCst);
         *lent = 0;
-        if self.in_front() && !imp::tell(game, false) {
+        let front = self.in_front();
+        if front && !imp::tell(game, false) {
             log::info!(target: "meter", "the game's window didn't take the message (Windows error {}): the controller still reaches the game", imp::last_error());
             i.stop_at.store(0, SeqCst);
             return false;
         }
         i.on.store(true, SeqCst);
+        i.since.store(now_ms(), SeqCst);
+        i.presses.store(0, SeqCst);
+        i.first_press.store(0, SeqCst);
         let round = i.round.fetch_add(1, SeqCst) + 1;
         drop(lent);
         let me = self.clone();
         std::thread::spawn(move || me.watch(round));
-        log::info!(target: "meter", "the game is told it is inactive: it stays in front and reads no controller");
+        log::info!(target: "meter", "{}", if front {
+            "the game is told it is inactive: it stays in front and reads no controller"
+        } else {
+            "the game isn't in front: it is told it is inactive as soon as it is"
+        });
         true
+    }
+
+    fn retell_ms(&self) -> u64 {
+        #[cfg(test)]
+        if self.0.retell_ms.load(SeqCst) != 0 {
+            return self.0.retell_ms.load(SeqCst);
+        }
+        RETELL_MS
     }
 
     /// The game is told it is active again, before this returns. Nothing when it's off.
@@ -98,28 +130,46 @@ impl Inactive {
         self.end(None);
     }
 
-    /// Until the time limit: a game that comes back to the front has just been told by Windows that it is active, so
-    /// it is told otherwise again.
+    /// Until the time limit: a game in front is told it is inactive again every RETELL_MS, and at once when it comes
+    /// back to the front (Windows has just told it it is active). The controller's presses are counted meanwhile.
     fn watch(&self, round: u64) {
         let i = &self.0;
         let mut was_front = self.in_front();
+        let mut told_at = now_ms();
+        let mut pad = imp::Pad::default();
         loop {
             std::thread::sleep(std::time::Duration::from_millis(WATCH_MS));
             if i.round.load(SeqCst) != round || !i.on.load(SeqCst) {
                 return;
             }
-            if now_ms() >= i.stop_at.load(SeqCst) {
+            let t = now_ms();
+            let pressed = pad.presses();
+            if pressed > 0 && i.presses.fetch_add(pressed, SeqCst) == 0 {
+                i.first_press.store(t.saturating_sub(i.since.load(SeqCst)).max(1), SeqCst);
+            }
+            if t >= i.stop_at.load(SeqCst) {
                 self.end(Some(round));
                 continue; // (given more time since that look: it goes on; ended: the next look returns)
             }
             let front = self.in_front();
-            if front && !was_front {
+            if front && (!was_front || t.saturating_sub(told_at) >= self.retell_ms()) {
                 let lent = i.lent.lock().unwrap();
                 if *lent == 0 && i.on.load(SeqCst) && i.round.load(SeqCst) == round {
                     imp::tell(i.game.load(SeqCst), false);
+                    told_at = t;
                 }
             }
             was_front = front;
+        }
+    }
+
+    /// The controller's presses seen in the hold that ended, and the first's time (s) from its start.
+    fn presses_said(&self) -> String {
+        let i = &self.0;
+        match i.presses.swap(0, SeqCst) {
+            0 => "no controller press in it".into(),
+            n => format!("{n} controller press{} in it, the first {:.1} s after it began", if n == 1 { "" } else { "es" },
+                i.first_press.load(SeqCst) as f64 / 1000.0),
         }
     }
 
@@ -138,7 +188,19 @@ impl Inactive {
         i.stop_at.store(0, SeqCst);
         *lent = 0;
         let told = self.in_front() && imp::tell(i.game.load(SeqCst), true);
-        log::info!(target: "meter", "{}", if told { "the game is told it is active again" } else { "the game is no longer told it is inactive (it isn't in front: Windows tells it when it is)" });
+        log::info!(target: "meter", "{} ({})", if told { "the game is told it is active again" } else { "the game is no longer told it is inactive (it isn't in front: Windows tells it when it is)" },
+            self.presses_said());
+    }
+
+    /// Right after a click or scroll of ours: a game in front is told it is inactive again at once, in case the click
+    /// made it believe it is active (the owner, 11 Dec: "the controller interrupted the mouse inputs"). Nothing when
+    /// it's off or a key press of ours has it told active.
+    pub fn again(&self) {
+        let i = &self.0;
+        let lent = i.lent.lock().unwrap();
+        if *lent == 0 && i.on.load(SeqCst) && self.in_front() {
+            imp::tell(i.game.load(SeqCst), false);
+        }
     }
 
     /// The game is told it is active for a key press of ours; `back` tells it otherwise again. Nothing when it's off.
@@ -190,6 +252,40 @@ mod imp {
     pub fn last_error() -> u32 {
         unsafe { GetLastError() }
     }
+
+    /// The controller's buttons, read (XInput, nothing changed): presses counted from what each connected pad held at
+    /// the last look. An empty slot is asked again only every 2 s (XInput is slow on one).
+    #[derive(Default)]
+    pub struct Pad {
+        held: [Option<u16>; 4],
+        empty_at: [u64; 4],
+    }
+
+    impl Pad {
+        /// Buttons pressed since the last look, on every pad.
+        pub fn presses(&mut self) -> u64 {
+            use windows_sys::Win32::UI::Input::XboxController::{XINPUT_STATE, XInputGetState};
+            let t = super::now_ms();
+            let mut n = 0;
+            for slot in 0..4 {
+                if self.held[slot].is_none() && t.saturating_sub(self.empty_at[slot]) < 2000 {
+                    continue;
+                }
+                let mut s: XINPUT_STATE = unsafe { std::mem::zeroed() };
+                if unsafe { XInputGetState(slot as u32, &mut s) } != 0 {
+                    self.held[slot] = None;
+                    self.empty_at[slot] = t;
+                    continue;
+                }
+                let now = s.Gamepad.wButtons;
+                if let Some(was) = self.held[slot] {
+                    n += u64::from((now & !was).count_ones());
+                }
+                self.held[slot] = Some(now);
+            }
+            n
+        }
+    }
 }
 
 #[cfg(not(windows))]
@@ -199,6 +295,13 @@ mod imp {
     }
     pub fn last_error() -> u32 {
         0
+    }
+    #[derive(Default)]
+    pub struct Pad;
+    impl Pad {
+        pub fn presses(&mut self) -> u64 {
+            0
+        }
     }
 }
 
@@ -267,11 +370,15 @@ mod tests {
 
         let g = Inactive::default();
         g.0.as_if_front.store(true, SeqCst);
+        g.0.retell_ms.store(1_000_000, SeqCst); // (told again: its own part, below)
         assert!(g.take(h, 30.0));
         assert!(g.on());
         assert_eq!(got(), INACTIVE);
         assert!(g.take(h, 30.0), "taken again: more time, nothing told twice");
         assert!(got().is_empty());
+        // right after a click of ours: told again at once
+        g.again();
+        assert_eq!(got(), INACTIVE);
 
         // a key press of ours: active for its moment, inactive after
         g.lend();
@@ -292,6 +399,7 @@ mod tests {
         g.stop();
         g.lend();
         g.back();
+        g.again();
         assert!(got().is_empty(), "off: nothing is told");
 
         // the time limit ends it, whatever happens
@@ -315,6 +423,26 @@ mod tests {
         g.0.as_if_front.store(false, SeqCst);
         g.stop();
         assert!(got().is_empty(), "not in front at the end: Windows tells it when it is");
+
+        // told inactive again and again while the hold lasts (11 Dec: told once, the game took the controller again)
+        g.0.as_if_front.store(true, SeqCst);
+        g.0.retell_ms.store(60, SeqCst);
+        assert!(g.take(h, 30.0));
+        wait(400);
+        let told = got();
+        assert!(told.len() >= 4 * 3 && told.chunks(4).all(|c| c == INACTIVE), "told again every 60 ms: {told:?}");
+        // not while a key press of ours has it told active
+        g.lend();
+        assert_eq!(got(), ACTIVE);
+        wait(250);
+        assert!(got().is_empty(), "lent: not told inactive again");
+        g.back();
+        assert_eq!(got()[..4], INACTIVE);
+        g.stop();
+        assert_eq!(got().last_chunk::<4>(), Some(&ACTIVE));
+        wait(250);
+        assert!(got().is_empty(), "stopped: nothing told again");
+        g.0.retell_ms.store(1_000_000, SeqCst);
 
         // a window that is gone: nothing changed
         g.0.as_if_front.store(true, SeqCst);
