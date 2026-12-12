@@ -36,6 +36,7 @@
 - **Plug-in: "Periksa sekarang" bisa diklik lagi setelah pemeriksaan pertama.**
 - **Memperbarui plug-in saat game berjalan sebagai administrator tidak lagi merusaknya sampai dimulai ulang** (Sanctum Helper kehilangan petanya).
 - **Sim Tempur Holo: membuka peti hadiah di dekat gerbang keluar tidak lagi menahan input kamu selama 8 detik.**
+- **Sim Tempur Holo: layar Gizmo kembali membaca setiap gizmo sejak Season 2** (sebelumnya hanya membaca sebagian).
 
 ## 0.1.39
 

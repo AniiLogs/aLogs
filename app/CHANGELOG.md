@@ -41,6 +41,7 @@ the English source, and the GitHub Release notes are English.
 - **Plug-ins: Check now can be clicked again after its first check.**
 - **Updating a plug-in while the game runs as administrator no longer breaks it until a restart** (Sanctum Helper lost its map).
 - **Holo-Battle Sim: opening a reward chest next to the exit gate no longer holds your inputs for 8 seconds.**
+- **Holo-Battle Sim: the Gizmo screen reads every gizmo again since Season 2** (it read only some of them).
 
 ## 0.1.39
 

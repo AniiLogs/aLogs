@@ -36,6 +36,7 @@
 - **Plug-ins: «Comprobar ahora» se puede volver a pulsar después de la primera comprobación.**
 - **Actualizar un plug-in mientras el juego se ejecuta como administrador ya no lo rompe hasta reiniciar** (Sanctum Helper perdía su mapa).
 - **Holosimulador: abrir un cofre de recompensa junto a la puerta de salida ya no retiene tus entradas durante 8 segundos.**
+- **Holosimulador: la pantalla de Gizmo vuelve a leer todos los gizmos desde la Temporada 2** (solo leía algunos).
 
 ## 0.1.39
 
