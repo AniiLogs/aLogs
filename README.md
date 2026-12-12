@@ -79,6 +79,38 @@ Each part has its own switch, and none needs another.
   say so, now or the next time it opens. Every update is signed and checked before it installs.
 - **Get beta updates** (About): public betas of the next version, before it is released.
 
+## Make a plug-in
+
+aLogs is built as **a core and plug-ins**, so anyone can add to it. The core does the hard, shared work once; each
+plug-in uses as much of it as it needs, next to the others, without getting in their way. That is why Sanctum Helper
+moved out into a repository of its own: it is a plug-in like any you could make.
+
+**What the core gives every plug-in:**
+
+- **The game's picture**, captured once and shared ([docs/shared-capture.md](docs/shared-capture.md)). Plug-ins read
+  it; none captures the screen on its own, so ten plug-ins cost the game no more than one.
+- **Notices over the game**, in the same place and style as aLogs' own, queued so two plug-ins never draw over each
+  other.
+- **A place in aLogs:** a sidebar entry with an on/off switch and its version, its own page, a General Settings tab,
+  and the button over the game, which turns it off and on with the rest.
+- **Starting and stopping with the game**, and its own data folder. Its program runs on its own: if it crashes, aLogs
+  and the other plug-ins carry on, and aLogs starts it again (at most every 10 seconds).
+- **Installs and updates:** players install it from General Settings › Plug-ins, and every release you publish on
+  GitHub reaches them within about 15 minutes.
+
+**How it works for you:**
+
+1. Build it in your own public GitHub repository, against aLogs started in developer mode (`--dev-plugins`), which
+   runs your plug-in unsigned and sends nothing to the leaderboards meanwhile.
+2. Publish each version as a GitHub release with its zip.
+3. Open an issue here titled "Plug-in: <name>". Once it is approved, it is on the signed approved list: every player can
+   install it, and **every later release reaches them on its own**, with nothing to approve again.
+
+What a plug-in may and may not do (it never touches the game's memory, network or files, and never plays for the
+player), the `plugin.json` format, how its page talks to aLogs, and the whole workflow:
+**[docs/plugin-makers.md](docs/plugin-makers.md)**. A working example is
+[Sanctum Helper](https://github.com/AniiLogs/SanctumHelper), which builds and publishes its releases by itself.
+
 ## Download and install
 
 1. Download **AniiLogs-Companion-Setup.exe** from [aniilogs.app/companion](https://aniilogs.app/companion/), or
@@ -119,13 +151,13 @@ On Windows. Everything is built by Cargo: no Node.js, Python or .NET SDK.
 
 `cargo xtask` alone lists every command, and `cargo xtask preview --dry-run` says what a build would do and what is
 missing. A build writes the About page's patch notes, builds the OCR helper, checks the shipped boss data against
-the installed game (without the game, only what needs no game), builds the meter and Sanctum Helper, lays out what
-the installer carries, then builds the app and its installer.
+the installed game (without the game, only what needs no game), builds the meter, takes Sanctum Helper's approved
+release, lays out what the installer carries, then builds the app and its installer.
 
 Betas and releases are built with `cargo xtask build-rc` and `cargo xtask build-release`, signed for the
 self-updater with a key that stays on the maintainer's PCs, and published by the maintainer: see
-[app/README.md](app/README.md). A second PC that builds them needs the same three things: Sanctum Helper's
-checkout, the Tauri CLI line above, and that key.
+[app/README.md](app/README.md). A second PC that builds them needs the same two things: the Tauri CLI line
+above, and that key.
 
 ## For developers
 
@@ -141,7 +173,8 @@ checkout, the Tauri CLI line above, and that key.
 
 - **How we work:** [docs/working-together.md](docs/working-together.md): claim an issue, a branch of your own, a
   pull request that merges itself once the tests pass. AI agents start at [AGENTS.md](AGENTS.md).
-- **The plug-ins** and what each owns: [docs/plugins.md](docs/plugins.md). How the game's picture is shared between
+- **Making a plug-in:** [docs/plugin-makers.md](docs/plugin-makers.md). The plug-ins and what each owns:
+  [docs/plugins.md](docs/plugins.md). How the game's picture is shared between
   them: [docs/shared-capture.md](docs/shared-capture.md).
 - **Languages:** every player-facing text has an id in `crates/alogs-i18n/lang/<language>/`; how to add one and how
   the language is chosen and shared with the website: [docs/languages.md](docs/languages.md).
