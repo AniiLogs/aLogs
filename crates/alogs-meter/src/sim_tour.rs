@@ -53,6 +53,21 @@ pub struct GateState {
     up_at: f64,
     used: f64,
     look: f64,
+    /// The newest looks at the gate's button: (time, up).
+    looks: Vec<(f64, bool)>,
+}
+
+/// Looks at the gate's button kept, for telling which button a press was for.
+pub const GATE_LOOKS: usize = 40;
+
+/// Was a press at `at` for the exit gate? Only when the gate's button was on screen right then: the last look before the
+/// press saw it, or (a look lags the press) the first look within SIM_PRESS_EARLY after it still does. Since Season 2 a
+/// reward chest stands right under the gate, with a button of its own in the same place: a press for the chest a moment
+/// after walking past the gate's button took control for 8 s (12 Dec 2026).
+pub fn gate_press_counts(looks: &[(f64, bool)], at: f64) -> bool {
+    let before = looks.iter().rev().find(|(t, _)| *t <= at);
+    let after = looks.iter().find(|(t, _)| *t > at && *t <= at + SIM_PRESS_EARLY);
+    before.is_some_and(|b| b.1) || after.is_some_and(|a| a.1)
 }
 
 #[derive(Default)]
@@ -409,6 +424,7 @@ impl Meter {
             && at > g.used
             && now - g.up_at <= SIM_GATE_GONE
             && self.sim.ctl.is_none()
+            && gate_press_counts(&g.looks, at)
         {
             self.sim.gate.used = at;
             self.sim.press.stop();
@@ -454,6 +470,10 @@ impl Meter {
             norm(&self.ocr.read(&c, &IndexMap::new(), &IndexMap::new()).get("b").cloned().unwrap_or_default()).contains("endholo")
         };
         let gt = &mut self.sim.gate;
+        gt.looks.push((now, up));
+        if gt.looks.len() > GATE_LOOKS {
+            gt.looks.remove(0);
+        }
         if up {
             if gt.first_up.is_none() {
                 gt.first_up = Some(now);
