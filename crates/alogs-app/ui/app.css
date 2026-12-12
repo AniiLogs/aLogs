@@ -282,6 +282,10 @@ button.capturing { border-color: var(--gold); color: var(--gold-text); }
 .discord-button[hidden] { display: none; }
 .discord-logo { width: 20px; height: 15px; flex: none; }
 .brand-sub { display: block; font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+/* aLogs' own version on the title line (owner, 11 Dec 2026): muted on a release, the theme's amber on a beta */
+.brand-ver { margin-left: 6px; font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.brand-ver:empty { display: none; }
+.brand-ver.beta { color: var(--gold-text, #e0b341); }
 .nav-update { display: grid; gap: 8px; padding: 10px; border-radius: 10px; background: var(--panel, rgba(255, 255, 255, 0.05));
   border: 1px solid var(--line, rgba(255, 255, 255, 0.1)); font-size: 12.5px; }
 .nav-update-title { font-weight: 600; line-height: 1.3; }
