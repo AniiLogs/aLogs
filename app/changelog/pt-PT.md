@@ -37,6 +37,7 @@
 - **Atualizar um plug-in enquanto o jogo corre como administrador já não o estraga até reiniciar** (o Sanctum Helper perdia o mapa).
 - **Simulador: abrir um baú de recompensa junto ao portão de saída já não retém as tuas ações durante 8 segundos.**
 - **Simulador: o ecrã de Engenhocas volta a ler todas as engenhocas desde a Temporada 2** (só lia algumas).
+- **Simulador: o teu comando já não chega ao jogo enquanto o aLogs lê o ecrã de Engenhocas.**
 
 ## 0.1.39
 
