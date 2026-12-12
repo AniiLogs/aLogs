@@ -34,6 +34,8 @@
 - **Lier le personnage fonctionne même si aLogs a démarré avant votre connexion,** et l'appli indique quand votre Profil est en cours de lecture.
 - **Les parties de Chasse aux œufs renvoient leurs clips :** depuis la mise à jour du jeu du 11 déc., certains compteurs n'envoyaient aucun clip avec une partie.
 - **Plug-ins : « Vérifier maintenant » peut de nouveau être cliqué après la première vérification.**
+- **Mettre à jour un plug-in pendant que le jeu tourne en administrateur ne le casse plus jusqu'au prochain redémarrage** (Sanctum Helper perdait sa carte).
+- **Simulateur : ouvrir un coffre de récompense près de la porte de sortie ne bloque plus vos commandes pendant 8 secondes.**
 
 ## 0.1.39
 

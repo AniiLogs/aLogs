@@ -87,6 +87,14 @@ fn signal_meter_stop(on: bool) {
 /// aLogs' own controls did. Kept under 512 KB (the older half goes).
 pub(crate) fn app_log(line: &str) {
     use std::io::Write;
+    // tests never write to the player's real app.log (they did: plug-in test installs showed up in it, 11 Dec)
+    #[cfg(test)]
+    let path = {
+        let dir = std::env::temp_dir().join("alogs-app-tests");
+        let _ = fs::create_dir_all(&dir);
+        dir.join("app.log")
+    };
+    #[cfg(not(test))]
     let path = data_dir().join("app.log");
     if fs::metadata(&path).map_or(false, |m| m.len() > 512 * 1024) {
         if let Ok(old) = fs::read(&path) {

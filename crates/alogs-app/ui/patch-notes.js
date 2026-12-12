@@ -43,7 +43,9 @@ window.PATCH_NOTES = [
      "**Europe server: Sanctum Helper sees your Egg Heist runs.** The Europe server names its game servers differently from Americas and Asia-Pacific, so aLogs never knew you were in a match there.",
      "**Link character works when aLogs started before you logged in,** and the app shows when your Profile is being read.",
      "**Egg Heist matches send their clips again:** since the game's 11 Dec update, some meters sent no clips with an Egg Heist match.",
-     "**Plug-ins: Check now can be clicked again after its first check.**"
+     "**Plug-ins: Check now can be clicked again after its first check.**",
+     "**Updating a plug-in while the game runs as administrator no longer breaks it until a restart** (Sanctum Helper lost its map).",
+     "**Holo-Battle Sim: opening a reward chest next to the exit gate no longer holds your inputs for 8 seconds.**"
     ]
    }
   ]
@@ -255,7 +257,9 @@ window.PATCH_NOTES_I18N = {
       "**Europa-Server: Sanctum Helper erkennt deine Eierraub-Runden.** Der Europa-Server benennt seine Spielserver anders als Amerika und Asien-Pazifik, daher wusste aLogs dort nie, dass du in einem Match warst.",
       "**„Charakter verknüpfen“ funktioniert auch, wenn aLogs vor deiner Anmeldung im Spiel gestartet wurde,** und die App zeigt, wenn dein Profil gerade gelesen wird.",
       "**Eierraub-Matches senden wieder ihre Clips:** Seit dem Spiel-Update vom 11. Dez. schickten manche Meter keine Clips mit einem Eierraub-Match.",
-      "**Plug-ins: „Jetzt prüfen“ lässt sich nach der ersten Prüfung wieder anklicken.**"
+      "**Plug-ins: „Jetzt prüfen“ lässt sich nach der ersten Prüfung wieder anklicken.**",
+      "**Ein Plug-in-Update, während das Spiel als Administrator läuft, macht das Plug-in nicht mehr bis zu einem Neustart kaputt** (Sanctum Helper verlor seine Karte).",
+      "**Holo-Kampfsimulation: Eine Belohnungstruhe neben dem Ausgangstor zu öffnen, hält deine Eingaben nicht mehr 8 Sekunden lang zurück.**"
      ]
     }
    ]
@@ -339,7 +343,9 @@ window.PATCH_NOTES_I18N = {
       "**Servidor de Europa: Sanctum Helper ve tus partidas de Robo de huevos.** El servidor de Europa nombra sus servidores de juego de forma distinta a América y Asia-Pacífico, así que aLogs nunca sabía que estabas en una partida allí.",
       "**Vincular personaje funciona aunque aLogs se iniciara antes de que entraras en el juego,** y la app muestra cuándo se está leyendo tu Perfil.",
       "**Las partidas de Robo de huevos vuelven a enviar sus clips:** desde la actualización del juego del 11 de dic., algunos medidores no enviaban clips con una partida.",
-      "**Plug-ins: «Comprobar ahora» se puede volver a pulsar después de la primera comprobación.**"
+      "**Plug-ins: «Comprobar ahora» se puede volver a pulsar después de la primera comprobación.**",
+      "**Actualizar un plug-in mientras el juego se ejecuta como administrador ya no lo rompe hasta reiniciar** (Sanctum Helper perdía su mapa).",
+      "**Holosimulador: abrir un cofre de recompensa junto a la puerta de salida ya no retiene tus entradas durante 8 segundos.**"
      ]
     }
    ]
@@ -423,7 +429,9 @@ window.PATCH_NOTES_I18N = {
       "**Serveur Europe : Sanctum Helper voit vos parties de Chasse aux œufs.** Le serveur Europe nomme ses serveurs de jeu autrement que les serveurs Amériques et Asie-Pacifique, si bien qu’aLogs ne savait jamais que vous étiez en partie là-bas.",
       "**Lier le personnage fonctionne même si aLogs a démarré avant votre connexion,** et l'appli indique quand votre Profil est en cours de lecture.",
       "**Les parties de Chasse aux œufs renvoient leurs clips :** depuis la mise à jour du jeu du 11 déc., certains compteurs n'envoyaient aucun clip avec une partie.",
-      "**Plug-ins : « Vérifier maintenant » peut de nouveau être cliqué après la première vérification.**"
+      "**Plug-ins : « Vérifier maintenant » peut de nouveau être cliqué après la première vérification.**",
+      "**Mettre à jour un plug-in pendant que le jeu tourne en administrateur ne le casse plus jusqu'au prochain redémarrage** (Sanctum Helper perdait sa carte).",
+      "**Simulateur : ouvrir un coffre de récompense près de la porte de sortie ne bloque plus vos commandes pendant 8 secondes.**"
      ]
     }
    ]
@@ -507,7 +515,9 @@ window.PATCH_NOTES_I18N = {
       "**Server Eropa: Sanctum Helper melihat permainan Curi Telur-mu.** Server Eropa menamai server game-nya berbeda dari Amerika dan Asia-Pasifik, jadi aLogs tidak pernah tahu kamu sedang dalam pertandingan di sana.",
       "**Tautkan karakter berfungsi meski aLogs dimulai sebelum kamu masuk ke game,** dan aplikasi menunjukkan saat Profilmu sedang dibaca.",
       "**Permainan Curi Telur mengirim klipnya lagi:** sejak pembaruan game 11 Des, beberapa meter tidak mengirim klip bersama permainan Curi Telur.",
-      "**Plug-in: \"Periksa sekarang\" bisa diklik lagi setelah pemeriksaan pertama.**"
+      "**Plug-in: \"Periksa sekarang\" bisa diklik lagi setelah pemeriksaan pertama.**",
+      "**Memperbarui plug-in saat game berjalan sebagai administrator tidak lagi merusaknya sampai dimulai ulang** (Sanctum Helper kehilangan petanya).",
+      "**Sim Tempur Holo: membuka peti hadiah di dekat gerbang keluar tidak lagi menahan input kamu selama 8 detik.**"
      ]
     }
    ]
@@ -591,7 +601,9 @@ window.PATCH_NOTES_I18N = {
       "**ヨーロッパサーバー：Sanctum Helper がタマゴ争奪のプレイを認識するようになりました。**ヨーロッパサーバーはゲームサーバーの名前の付け方がアメリカやアジア太平洋と異なるため、aLogs はそこで対戦中であることを認識できていませんでした。",
       "**ゲームにログインする前に aLogs を起動していても、「キャラクターを紐付け」が動作するようになりました。** プロフィールを読み取っている間はアプリに表示されます。",
       "**タマゴ争奪の試合でクリップが再び送られるように：** 12月11日のゲームアップデート以降、一部のメーターが試合のクリップを送っていませんでした。",
-      "**プラグイン：「今すぐ確認」が最初の確認のあとも再びクリックできるようになりました。**"
+      "**プラグイン：「今すぐ確認」が最初の確認のあとも再びクリックできるようになりました。**",
+      "**ゲームを管理者として実行中にプラグインをアップデートしても、再起動するまで動かなくなることはなくなりました**（Sanctum Helper のマップが消えていました）。",
+      "**ホログラフィ訓練：出口ゲートの隣で報酬の宝箱を開けても、入力が 8 秒間止められなくなりました。**"
      ]
     }
    ]
@@ -675,7 +687,9 @@ window.PATCH_NOTES_I18N = {
       "**유럽 서버: Sanctum Helper가 알 쟁탈 플레이를 인식합니다.** 유럽 서버는 게임 서버 이름을 아메리카 및 아시아 태평양과 다르게 붙이기 때문에, aLogs는 그곳에서 매치 중이라는 것을 알지 못했습니다.",
       "**게임에 로그인하기 전에 aLogs를 시작해도 캐릭터 연결이 작동합니다.** 프로필을 읽는 중일 때 앱에 표시됩니다.",
       "**알 쟁탈 경기가 다시 클립을 보냅니다:** 12월 11일 게임 업데이트 이후 일부 미터가 경기 클립을 보내지 않았습니다.",
-      "**플러그인: \"지금 확인\"을 첫 확인 후에도 다시 누를 수 있습니다.**"
+      "**플러그인: \"지금 확인\"을 첫 확인 후에도 다시 누를 수 있습니다.**",
+      "**게임을 관리자 권한으로 실행하는 중에 플러그인을 업데이트해도 다시 시작할 때까지 고장 나지 않습니다** (Sanctum Helper의 지도가 사라졌었습니다).",
+      "**홀로그램 훈련: 출구 게이트 옆에서 보상 상자를 열어도 더 이상 입력이 8초 동안 막히지 않습니다.**"
      ]
     }
    ]
@@ -759,7 +773,9 @@ window.PATCH_NOTES_I18N = {
       "**Servidor da Europa: o Sanctum Helper vê as suas partidas do Roubo dos Ovos.** O servidor da Europa dá nomes aos servidores de jogo de forma diferente das Américas e da Ásia-Pacífico, por isso o aLogs nunca sabia que estava numa partida lá.",
       "**Associar personagem funciona mesmo que o aLogs tenha arrancado antes de entrares no jogo,** e a app mostra quando o teu Perfil está a ser lido.",
       "**As partidas do Roubo dos Ovos voltam a enviar os clips:** desde a atualização do jogo de 11 de dez., alguns medidores não enviavam clips com uma partida.",
-      "**Plug-ins: \"Verificar agora\" volta a poder ser clicado depois da primeira verificação.**"
+      "**Plug-ins: \"Verificar agora\" volta a poder ser clicado depois da primeira verificação.**",
+      "**Atualizar um plug-in enquanto o jogo corre como administrador já não o estraga até reiniciar** (o Sanctum Helper perdia o mapa).",
+      "**Simulador: abrir um baú de recompensa junto ao portão de saída já não retém as tuas ações durante 8 segundos.**"
      ]
     }
    ]
@@ -843,7 +859,9 @@ window.PATCH_NOTES_I18N = {
       "**Европейский сервер: Sanctum Helper видит ваши забеги в «Краже яиц».** Европейский сервер называет свои игровые серверы иначе, чем Америка и Азиатско-Тихоокеанский регион, поэтому aLogs не знал, что вы там в матче.",
       "**Привязка персонажа работает, даже если aLogs был запущен до входа в игру,** а приложение показывает, когда читается ваш профиль.",
       "**Матчи «Кражи яиц» снова отправляют клипы:** после обновления игры 11 дек. некоторые измерители не отправляли клипы с матчем.",
-      "**Плагины: «Проверить сейчас» снова можно нажать после первой проверки.**"
+      "**Плагины: «Проверить сейчас» снова можно нажать после первой проверки.**",
+      "**Обновление плагина, пока игра запущена от имени администратора, больше не ломает его до перезапуска** (Sanctum Helper терял карту).",
+      "**Голосимулятор: открытие сундука с наградой рядом с выходными вратами больше не задерживает ваш ввод на 8 секунд.**"
      ]
     }
    ]
@@ -927,7 +945,9 @@ window.PATCH_NOTES_I18N = {
       "**เซิร์ฟเวอร์ยุโรป: Sanctum Helper เห็นรอบขโมยไข่ของคุณแล้ว** เซิร์ฟเวอร์ยุโรปตั้งชื่อเซิร์ฟเวอร์เกมต่างจากอเมริกาและเอเชียแปซิฟิก aLogs จึงไม่เคยรู้ว่าคุณอยู่ในแมตช์ที่นั่น",
       "**ลิงก์ตัวละครใช้งานได้แม้ aLogs เริ่มก่อนที่คุณจะล็อกอินเข้าเกม** และแอปจะแสดงเมื่อกำลังอ่านโปรไฟล์ของคุณ",
       "**รอบขโมยไข่ส่งคลิปได้อีกครั้ง:** ตั้งแต่อัปเดตเกมวันที่ 11 ธ.ค. มิเตอร์บางเครื่องไม่ส่งคลิปไปกับแมตช์",
-      "**ปลั๊กอิน: \"ตรวจสอบตอนนี้\" กดได้อีกครั้งหลังการตรวจสอบครั้งแรก**"
+      "**ปลั๊กอิน: \"ตรวจสอบตอนนี้\" กดได้อีกครั้งหลังการตรวจสอบครั้งแรก**",
+      "**การอัปเดตปลั๊กอินขณะที่เกมทำงานในฐานะผู้ดูแลระบบจะไม่ทำให้ปลั๊กอินเสียจนกว่าจะรีสตาร์ทอีกต่อไป** (Sanctum Helper เคยไม่มีแผนที่)",
+      "**จำลองศึกโฮโล: การเปิดหีบรางวัลข้างประตูทางออกจะไม่กักการกดปุ่มของคุณไว้ 8 วินาทีอีกต่อไป**"
      ]
     }
    ]
@@ -1011,7 +1031,9 @@ window.PATCH_NOTES_I18N = {
       "**Máy chủ Châu Âu: Sanctum Helper nhận ra các lượt Trộm Trứng của bạn.** Máy chủ Châu Âu đặt tên máy chủ trò chơi khác với Châu Mỹ và Châu Á - Thái Bình Dương, nên aLogs chưa bao giờ biết bạn đang ở trong trận tại đó.",
       "**Liên kết nhân vật hoạt động kể cả khi aLogs khởi động trước khi bạn đăng nhập game,** và ứng dụng cho biết khi đang đọc Hồ sơ của bạn.",
       "**Trận Trộm Trứng gửi lại clip:** từ bản cập nhật game ngày 11/12, một số đồng hồ đo không gửi clip kèm trận Trộm Trứng.",
-      "**Plug-in: \"Kiểm tra ngay\" lại có thể nhấp sau lần kiểm tra đầu tiên.**"
+      "**Plug-in: \"Kiểm tra ngay\" lại có thể nhấp sau lần kiểm tra đầu tiên.**",
+      "**Cập nhật plug-in khi game đang chạy với quyền quản trị viên không còn làm nó hỏng cho đến khi khởi động lại** (Sanctum Helper bị mất bản đồ).",
+      "**Mô Phỏng: mở rương phần thưởng cạnh cổng thoát không còn giữ thao tác của bạn trong 8 giây.**"
      ]
     }
    ]
@@ -1095,7 +1117,9 @@ window.PATCH_NOTES_I18N = {
       "**欧洲服务器：Sanctum Helper 能识别你的抢蛋对局了。**欧洲服务器给游戏服务器的命名方式与美洲和亚太不同，所以 aLogs 一直不知道你在那里正处于对局中。",
       "**即使 aLogs 在你登录游戏前就已启动，关联角色也能正常使用，** 并且应用会显示正在读取你的个人资料。",
       "**抢蛋对局重新发送片段：** 自 12 月 11 日游戏更新后，部分计量器没有随抢蛋对局发送片段。",
-      "**插件：「立即检查」在第一次检查后可以再次点击。**"
+      "**插件：「立即检查」在第一次检查后可以再次点击。**",
+      "**游戏以管理员身份运行时更新插件，不会再让插件在重启前一直无法正常工作**（Sanctum Helper 的地图会消失）。",
+      "**全息训练：在出口门旁打开奖励宝箱时，不会再把你的操作扣住 8 秒。**"
      ]
     }
    ]
@@ -1179,7 +1203,9 @@ window.PATCH_NOTES_I18N = {
       "**歐洲伺服器：Sanctum Helper 能辨識你的搶蛋對局了。**歐洲伺服器為遊戲伺服器命名的方式與美洲和亞太不同，因此 aLogs 一直不知道你在那裡正處於對局中。",
       "**即使 aLogs 在你登入遊戲前就已啟動，連結角色也能正常使用，** 並且應用程式會顯示正在讀取你的個人資料。",
       "**搶蛋對局重新傳送片段：** 自 12 月 11 日遊戲更新後，部分計量器沒有隨搶蛋對局傳送片段。",
-      "**外掛：「立即檢查」在第一次檢查後可以再次點擊。**"
+      "**外掛：「立即檢查」在第一次檢查後可以再次點擊。**",
+      "**遊戲以系統管理員身分執行時更新外掛，不會再讓外掛在重新啟動前一直無法正常運作**（Sanctum Helper 的地圖會消失）。",
+      "**全像訓練：在出口門旁打開獎勵寶箱時，不會再把你的操作扣住 8 秒。**"
      ]
     }
    ]

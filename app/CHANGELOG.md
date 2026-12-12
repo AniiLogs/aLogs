@@ -39,6 +39,8 @@ the English source, and the GitHub Release notes are English.
 - **Link character works when aLogs started before you logged in,** and the app shows when your Profile is being read.
 - **Egg Heist matches send their clips again:** since the game's 11 Dec update, some meters sent no clips with an Egg Heist match.
 - **Plug-ins: Check now can be clicked again after its first check.**
+- **Updating a plug-in while the game runs as administrator no longer breaks it until a restart** (Sanctum Helper lost its map).
+- **Holo-Battle Sim: opening a reward chest next to the exit gate no longer holds your inputs for 8 seconds.**
 
 ## 0.1.39
 
