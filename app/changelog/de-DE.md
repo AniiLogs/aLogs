@@ -36,6 +36,7 @@
 - **Plug-ins: „Jetzt prüfen“ lässt sich nach der ersten Prüfung wieder anklicken.**
 - **Ein Plug-in-Update, während das Spiel als Administrator läuft, macht das Plug-in nicht mehr bis zu einem Neustart kaputt** (Sanctum Helper verlor seine Karte).
 - **Holo-Kampfsimulation: Eine Belohnungstruhe neben dem Ausgangstor zu öffnen, hält deine Eingaben nicht mehr 8 Sekunden lang zurück.**
+- **Holo-Kampfsimulation: Der Apparat-Bildschirm liest seit Season 2 wieder jeden Apparat** (er las nur einen Teil davon).
 
 ## 0.1.39
 

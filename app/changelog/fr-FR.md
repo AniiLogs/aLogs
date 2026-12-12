@@ -36,6 +36,7 @@
 - **Plug-ins : « Vérifier maintenant » peut de nouveau être cliqué après la première vérification.**
 - **Mettre à jour un plug-in pendant que le jeu tourne en administrateur ne le casse plus jusqu'au prochain redémarrage** (Sanctum Helper perdait sa carte).
 - **Simulateur : ouvrir un coffre de récompense près de la porte de sortie ne bloque plus vos commandes pendant 8 secondes.**
+- **Simulateur : l'écran Gizmo lit de nouveau chaque gizmo depuis la Saison 2** (il n'en lisait qu'une partie).
 
 ## 0.1.39
 

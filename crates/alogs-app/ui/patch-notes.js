@@ -45,7 +45,8 @@ window.PATCH_NOTES = [
      "**Egg Heist matches send their clips again:** since the game's 11 Dec update, some meters sent no clips with an Egg Heist match.",
      "**Plug-ins: Check now can be clicked again after its first check.**",
      "**Updating a plug-in while the game runs as administrator no longer breaks it until a restart** (Sanctum Helper lost its map).",
-     "**Holo-Battle Sim: opening a reward chest next to the exit gate no longer holds your inputs for 8 seconds.**"
+     "**Holo-Battle Sim: opening a reward chest next to the exit gate no longer holds your inputs for 8 seconds.**",
+     "**Holo-Battle Sim: the Gizmo screen reads every gizmo again since Season 2** (it read only some of them)."
     ]
    }
   ]
@@ -259,7 +260,8 @@ window.PATCH_NOTES_I18N = {
       "**Eierraub-Matches senden wieder ihre Clips:** Seit dem Spiel-Update vom 11. Dez. schickten manche Meter keine Clips mit einem Eierraub-Match.",
       "**Plug-ins: „Jetzt prüfen“ lässt sich nach der ersten Prüfung wieder anklicken.**",
       "**Ein Plug-in-Update, während das Spiel als Administrator läuft, macht das Plug-in nicht mehr bis zu einem Neustart kaputt** (Sanctum Helper verlor seine Karte).",
-      "**Holo-Kampfsimulation: Eine Belohnungstruhe neben dem Ausgangstor zu öffnen, hält deine Eingaben nicht mehr 8 Sekunden lang zurück.**"
+      "**Holo-Kampfsimulation: Eine Belohnungstruhe neben dem Ausgangstor zu öffnen, hält deine Eingaben nicht mehr 8 Sekunden lang zurück.**",
+      "**Holo-Kampfsimulation: Der Apparat-Bildschirm liest seit Season 2 wieder jeden Apparat** (er las nur einen Teil davon)."
      ]
     }
    ]
@@ -345,7 +347,8 @@ window.PATCH_NOTES_I18N = {
       "**Las partidas de Robo de huevos vuelven a enviar sus clips:** desde la actualización del juego del 11 de dic., algunos medidores no enviaban clips con una partida.",
       "**Plug-ins: «Comprobar ahora» se puede volver a pulsar después de la primera comprobación.**",
       "**Actualizar un plug-in mientras el juego se ejecuta como administrador ya no lo rompe hasta reiniciar** (Sanctum Helper perdía su mapa).",
-      "**Holosimulador: abrir un cofre de recompensa junto a la puerta de salida ya no retiene tus entradas durante 8 segundos.**"
+      "**Holosimulador: abrir un cofre de recompensa junto a la puerta de salida ya no retiene tus entradas durante 8 segundos.**",
+      "**Holosimulador: la pantalla de Gizmo vuelve a leer todos los gizmos desde la Temporada 2** (solo leía algunos)."
      ]
     }
    ]
@@ -431,7 +434,8 @@ window.PATCH_NOTES_I18N = {
       "**Les parties de Chasse aux œufs renvoient leurs clips :** depuis la mise à jour du jeu du 11 déc., certains compteurs n'envoyaient aucun clip avec une partie.",
       "**Plug-ins : « Vérifier maintenant » peut de nouveau être cliqué après la première vérification.**",
       "**Mettre à jour un plug-in pendant que le jeu tourne en administrateur ne le casse plus jusqu'au prochain redémarrage** (Sanctum Helper perdait sa carte).",
-      "**Simulateur : ouvrir un coffre de récompense près de la porte de sortie ne bloque plus vos commandes pendant 8 secondes.**"
+      "**Simulateur : ouvrir un coffre de récompense près de la porte de sortie ne bloque plus vos commandes pendant 8 secondes.**",
+      "**Simulateur : l'écran Gizmo lit de nouveau chaque gizmo depuis la Saison 2** (il n'en lisait qu'une partie)."
      ]
     }
    ]
@@ -517,7 +521,8 @@ window.PATCH_NOTES_I18N = {
       "**Permainan Curi Telur mengirim klipnya lagi:** sejak pembaruan game 11 Des, beberapa meter tidak mengirim klip bersama permainan Curi Telur.",
       "**Plug-in: \"Periksa sekarang\" bisa diklik lagi setelah pemeriksaan pertama.**",
       "**Memperbarui plug-in saat game berjalan sebagai administrator tidak lagi merusaknya sampai dimulai ulang** (Sanctum Helper kehilangan petanya).",
-      "**Sim Tempur Holo: membuka peti hadiah di dekat gerbang keluar tidak lagi menahan input kamu selama 8 detik.**"
+      "**Sim Tempur Holo: membuka peti hadiah di dekat gerbang keluar tidak lagi menahan input kamu selama 8 detik.**",
+      "**Sim Tempur Holo: layar Gizmo kembali membaca setiap gizmo sejak Season 2** (sebelumnya hanya membaca sebagian)."
      ]
     }
    ]
@@ -603,7 +608,8 @@ window.PATCH_NOTES_I18N = {
       "**タマゴ争奪の試合でクリップが再び送られるように：** 12月11日のゲームアップデート以降、一部のメーターが試合のクリップを送っていませんでした。",
       "**プラグイン：「今すぐ確認」が最初の確認のあとも再びクリックできるようになりました。**",
       "**ゲームを管理者として実行中にプラグインをアップデートしても、再起動するまで動かなくなることはなくなりました**（Sanctum Helper のマップが消えていました）。",
-      "**ホログラフィ訓練：出口ゲートの隣で報酬の宝箱を開けても、入力が 8 秒間止められなくなりました。**"
+      "**ホログラフィ訓練：出口ゲートの隣で報酬の宝箱を開けても、入力が 8 秒間止められなくなりました。**",
+      "**ホログラフィ訓練：シーズン2以降、回路画面がすべての回路を再び読み取るようになりました**（一部しか読み取れていませんでした）。"
      ]
     }
    ]
@@ -689,7 +695,8 @@ window.PATCH_NOTES_I18N = {
       "**알 쟁탈 경기가 다시 클립을 보냅니다:** 12월 11일 게임 업데이트 이후 일부 미터가 경기 클립을 보내지 않았습니다.",
       "**플러그인: \"지금 확인\"을 첫 확인 후에도 다시 누를 수 있습니다.**",
       "**게임을 관리자 권한으로 실행하는 중에 플러그인을 업데이트해도 다시 시작할 때까지 고장 나지 않습니다** (Sanctum Helper의 지도가 사라졌었습니다).",
-      "**홀로그램 훈련: 출구 게이트 옆에서 보상 상자를 열어도 더 이상 입력이 8초 동안 막히지 않습니다.**"
+      "**홀로그램 훈련: 출구 게이트 옆에서 보상 상자를 열어도 더 이상 입력이 8초 동안 막히지 않습니다.**",
+      "**홀로그램 훈련: 시즌 2 이후 회로 화면이 다시 모든 회로를 읽습니다** (일부만 읽고 있었습니다)."
      ]
     }
    ]
@@ -775,7 +782,8 @@ window.PATCH_NOTES_I18N = {
       "**As partidas do Roubo dos Ovos voltam a enviar os clips:** desde a atualização do jogo de 11 de dez., alguns medidores não enviavam clips com uma partida.",
       "**Plug-ins: \"Verificar agora\" volta a poder ser clicado depois da primeira verificação.**",
       "**Atualizar um plug-in enquanto o jogo corre como administrador já não o estraga até reiniciar** (o Sanctum Helper perdia o mapa).",
-      "**Simulador: abrir um baú de recompensa junto ao portão de saída já não retém as tuas ações durante 8 segundos.**"
+      "**Simulador: abrir um baú de recompensa junto ao portão de saída já não retém as tuas ações durante 8 segundos.**",
+      "**Simulador: o ecrã de Engenhocas volta a ler todas as engenhocas desde a Temporada 2** (só lia algumas)."
      ]
     }
    ]
@@ -861,7 +869,8 @@ window.PATCH_NOTES_I18N = {
       "**Матчи «Кражи яиц» снова отправляют клипы:** после обновления игры 11 дек. некоторые измерители не отправляли клипы с матчем.",
       "**Плагины: «Проверить сейчас» снова можно нажать после первой проверки.**",
       "**Обновление плагина, пока игра запущена от имени администратора, больше не ломает его до перезапуска** (Sanctum Helper терял карту).",
-      "**Голосимулятор: открытие сундука с наградой рядом с выходными вратами больше не задерживает ваш ввод на 8 секунд.**"
+      "**Голосимулятор: открытие сундука с наградой рядом с выходными вратами больше не задерживает ваш ввод на 8 секунд.**",
+      "**Голосимулятор: экран гаджетов снова читает все гаджеты после Сезона 2** (читалась только часть)."
      ]
     }
    ]
@@ -947,7 +956,8 @@ window.PATCH_NOTES_I18N = {
       "**รอบขโมยไข่ส่งคลิปได้อีกครั้ง:** ตั้งแต่อัปเดตเกมวันที่ 11 ธ.ค. มิเตอร์บางเครื่องไม่ส่งคลิปไปกับแมตช์",
       "**ปลั๊กอิน: \"ตรวจสอบตอนนี้\" กดได้อีกครั้งหลังการตรวจสอบครั้งแรก**",
       "**การอัปเดตปลั๊กอินขณะที่เกมทำงานในฐานะผู้ดูแลระบบจะไม่ทำให้ปลั๊กอินเสียจนกว่าจะรีสตาร์ทอีกต่อไป** (Sanctum Helper เคยไม่มีแผนที่)",
-      "**จำลองศึกโฮโล: การเปิดหีบรางวัลข้างประตูทางออกจะไม่กักการกดปุ่มของคุณไว้ 8 วินาทีอีกต่อไป**"
+      "**จำลองศึกโฮโล: การเปิดหีบรางวัลข้างประตูทางออกจะไม่กักการกดปุ่มของคุณไว้ 8 วินาทีอีกต่อไป**",
+      "**จำลองศึกโฮโล: หน้าจอกิซโมอ่านกิซโมได้ครบทุกชิ้นอีกครั้งหลังซีซัน 2** (ก่อนหน้านี้อ่านได้เพียงบางส่วน)"
      ]
     }
    ]
@@ -1033,7 +1043,8 @@ window.PATCH_NOTES_I18N = {
       "**Trận Trộm Trứng gửi lại clip:** từ bản cập nhật game ngày 11/12, một số đồng hồ đo không gửi clip kèm trận Trộm Trứng.",
       "**Plug-in: \"Kiểm tra ngay\" lại có thể nhấp sau lần kiểm tra đầu tiên.**",
       "**Cập nhật plug-in khi game đang chạy với quyền quản trị viên không còn làm nó hỏng cho đến khi khởi động lại** (Sanctum Helper bị mất bản đồ).",
-      "**Mô Phỏng: mở rương phần thưởng cạnh cổng thoát không còn giữ thao tác của bạn trong 8 giây.**"
+      "**Mô Phỏng: mở rương phần thưởng cạnh cổng thoát không còn giữ thao tác của bạn trong 8 giây.**",
+      "**Mô Phỏng: màn hình Gizmo lại đọc đủ mọi gizmo kể từ Mùa 2** (trước đó chỉ đọc được một phần)."
      ]
     }
    ]
@@ -1119,7 +1130,8 @@ window.PATCH_NOTES_I18N = {
       "**抢蛋对局重新发送片段：** 自 12 月 11 日游戏更新后，部分计量器没有随抢蛋对局发送片段。",
       "**插件：「立即检查」在第一次检查后可以再次点击。**",
       "**游戏以管理员身份运行时更新插件，不会再让插件在重启前一直无法正常工作**（Sanctum Helper 的地图会消失）。",
-      "**全息训练：在出口门旁打开奖励宝箱时，不会再把你的操作扣住 8 秒。**"
+      "**全息训练：在出口门旁打开奖励宝箱时，不会再把你的操作扣住 8 秒。**",
+      "**全息训练：第二赛季以来，回路界面重新能读取全部回路**（之前只读到一部分）。"
      ]
     }
    ]
@@ -1205,7 +1217,8 @@ window.PATCH_NOTES_I18N = {
       "**搶蛋對局重新傳送片段：** 自 12 月 11 日遊戲更新後，部分計量器沒有隨搶蛋對局傳送片段。",
       "**外掛：「立即檢查」在第一次檢查後可以再次點擊。**",
       "**遊戲以系統管理員身分執行時更新外掛，不會再讓外掛在重新啟動前一直無法正常運作**（Sanctum Helper 的地圖會消失）。",
-      "**全像訓練：在出口門旁打開獎勵寶箱時，不會再把你的操作扣住 8 秒。**"
+      "**全像訓練：在出口門旁打開獎勵寶箱時，不會再把你的操作扣住 8 秒。**",
+      "**全像訓練：第二賽季以來，迴路畫面重新能讀取全部迴路**（之前只讀到一部分）。"
      ]
     }
    ]

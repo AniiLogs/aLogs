@@ -36,6 +36,7 @@
 - **Plug-in: "Kiểm tra ngay" lại có thể nhấp sau lần kiểm tra đầu tiên.**
 - **Cập nhật plug-in khi game đang chạy với quyền quản trị viên không còn làm nó hỏng cho đến khi khởi động lại** (Sanctum Helper bị mất bản đồ).
 - **Mô Phỏng: mở rương phần thưởng cạnh cổng thoát không còn giữ thao tác của bạn trong 8 giây.**
+- **Mô Phỏng: màn hình Gizmo lại đọc đủ mọi gizmo kể từ Mùa 2** (trước đó chỉ đọc được một phần).
 
 ## 0.1.39
 
