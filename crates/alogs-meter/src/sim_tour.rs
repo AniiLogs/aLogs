@@ -30,6 +30,8 @@ pub const GIZMO_TITLE: (f64, f64, f64, f64) = (0.06, 0.03, 0.14, 0.085);
 pub const GIZMO_ALL: (f64, f64) = (0.09, 0.17);
 /// Where All's count is read ("All 24"): tall enough for the row in either place.
 pub const GIZMO_ALL_COUNT: (f64, f64, f64, f64) = (0.065, 0.14, 0.135, 0.205);
+/// The text sizes All's count is read at, one a look in turn.
+pub const GIZMO_ALL_SIZES: [f64; 3] = [1.5, 2.0, 3.0];
 pub const GIZMO_LIST: (f64, f64, f64, f64) = (0.305, 0.09, 0.60, 0.96);
 pub const GIZMO_BACK: (f64, f64) = (0.05, 0.056);
 pub const SIM_PROOF_MAX: usize = 20;
@@ -273,7 +275,16 @@ fn norm(x: &str) -> String {
 
 /// The gizmo names in one view of the list, matched to the game data's names (`names`: name -> series id).
 pub fn sim_names(text: &str, names: &[(String, String)], sid: Option<&str>) -> Vec<String> {
-    let names: Vec<&String> = names.iter().filter(|(_, s)| sid.is_none_or(|x| x == s)).map(|(n, _)| n).collect();
+    sim_names_layered(text, names, &[], sid)
+}
+
+/// `sim_names`, also knowing the names the game gives a Core taken again (`layers`: (shown name, the Core's name,
+/// level)): one read as such goes out as the Core's name with its level's mark, " α" for 2 and ": Final" for 3, as
+/// "Resonance Knuckles Plus" and "Resonance Knuckles Max" (Season 2) do, which read as the plain Core before.
+pub fn sim_names_layered(text: &str, names: &[(String, String)], layers: &[(String, String, i64)], sid: Option<&str>) -> Vec<String> {
+    let in_sid = |n: &str| names.iter().any(|(x, s)| x == n && sid.is_none_or(|w| w == s));
+    let level: std::collections::HashMap<&String, (&String, i64)> = layers.iter().filter(|l| in_sid(&l.1)).map(|(n, b, l)| (n, (b, *l))).collect();
+    let names: Vec<&String> = names.iter().filter(|(_, s)| sid.is_none_or(|x| x == s)).map(|(n, _)| n).chain(level.keys().copied()).collect();
     let tags = regex::Regex::new(r"\b(Normal|Uncommon|Core)\b").unwrap();
     let fin = regex::Regex::new(r"(?i):?\s*final\s*$").unwrap();
     let alpha_re = regex::Regex::new(r"\s(?:α|a)\s*$").unwrap();
@@ -290,8 +301,14 @@ pub fn sim_names(text: &str, names: &[(String, String)], sid: Option<&str>) -> V
             head = alpha_re.replace(&head, "").into_owned();
         }
         let h = norm(&head);
-        let (score, name) = names.iter().map(|n| (alogs_gamelog::difflib::ratio(&h, &norm(n)), (*n).clone())).fold((-1.0, String::new()), |b, c| if (c.0, &c.1) > (b.0, &b.1) { c } else { b });
+        // (a tie goes to a plain name: "Energizing Bracer α" compares as "Energizing Bracer", its " α" read apart)
+        let (score, _, name) = names.iter().map(|n| (alogs_gamelog::difflib::ratio(&h, &norm(n)), !level.contains_key(n), (*n).clone()))
+            .fold((-1.0, false, String::new()), |b, c| if (c.0, c.1, &c.2) > (b.0, b.1, &b.2) { c } else { b });
         if score < 0.85 {
+            continue;
+        }
+        if let Some((base, l)) = level.get(&name) {
+            out.push(if *l >= 3 { format!("{base}: Final") } else { format!("{base} α") });
             continue;
         }
         out.push(if final_ && !norm(&name).ends_with("final") { format!("{name}: Final") } else if alpha { format!("{name} α") } else { name });
@@ -299,15 +316,60 @@ pub fn sim_names(text: &str, names: &[(String, String)], sid: Option<&str>) -> V
     out
 }
 
+/// Scale of the prepared Gizmo list (text size as `prep` uses it).
+const GIZMO_PREP_SIZE: f64 = 2.0;
+/// A list pixel is text when it is near white (its darkest channel GIZMO_TEXT_MIN or more, its channels within
+/// GIZMO_TEXT_GREY of each other) and GIZMO_TEXT_OVER brighter than its surroundings (a blur of GIZMO_TEXT_AROUND px).
+const GIZMO_TEXT_MIN: i32 = 225;
+const GIZMO_TEXT_GREY: i32 = 40;
+const GIZMO_TEXT_OVER: i32 = 18;
+const GIZMO_TEXT_AROUND: f64 = 12.0;
+
+/// The Gizmo list as black text on white for the OCR. The names are white on a see-through card over the Victory
+/// screen, which shows through from dark to near white (Season 2, 11 Dec: a light backdrop behind the rows):
+/// text is what is near white and brighter than what is around it, so it reads on either.
+pub fn prep_gizmo_list(view: &Image, k: f64) -> Image {
+    prep_gizmo_text(view, k, GIZMO_PREP_SIZE)
+}
+
+/// `prep_gizmo_list` at another text size.
+pub fn prep_gizmo_text(view: &Image, k: f64, size: f64) -> Image {
+    let c = view.convert(Mode::Rgb);
+    let s = size / k;
+    let c = c.resize(((c.width as f64 * s) as usize).max(1), ((c.height as f64 * s) as usize).max(1), Some(Filter::Bicubic));
+    let (w, h) = (c.width, c.height);
+    let low: Vec<u8> = c.data.chunks_exact(3).map(|p| p[0].min(p[1]).min(p[2])).collect();
+    let around = alogs_pil::ops::gaussian_blur(&Image::from_raw(Mode::L, w, h, low.clone()), GIZMO_TEXT_AROUND);
+    let out: Vec<u8> = c.data.chunks_exact(3).enumerate().map(|(i, p)| {
+        let (lo, hi) = (low[i] as i32, p[0].max(p[1]).max(p[2]) as i32);
+        let text = lo >= GIZMO_TEXT_MIN && hi - lo <= GIZMO_TEXT_GREY && lo - around.data[i] as i32 >= GIZMO_TEXT_OVER;
+        if text { 0 } else { 255 }
+    }).collect();
+    alogs_pil::ops::expand(&Image::from_raw(Mode::L, w, h, out), 24, &[255])
+}
+
+/// The gizmo names one view of the list (the GIZMO_LIST crop, `k` its scale) reads as.
+pub fn sim_view_names(view: &Image, k: f64, names: &[(String, String)], layers: &[(String, String, i64)], ocr: &dyn alogs_reader::ocr::Reader) -> Vec<String> {
+    let mut c = IndexMap::new();
+    c.insert("n".to_string(), prep_gizmo_list(view, k));
+    let text = ocr.read(&c, &IndexMap::new(), &IndexMap::new()).get("n").cloned().unwrap_or_default();
+    sim_names_layered(&text, names, layers, None)
+}
+
 impl Meter {
     fn gizmo_names(&self) -> Vec<(String, String)> {
         self.icons.as_ref().and_then(|i| i.sim_gizmos.as_object()).map(|o| o.iter().map(|(n, v)| (n.clone(), v.get(0).map_or(String::new(), |s| s.as_str().map_or_else(|| s.to_string(), String::from)))).collect()).unwrap_or_default()
     }
 
+    /// (the name the game shows a Core taken again by, the Core's name, its level)
+    fn gizmo_layers(&self) -> Vec<(String, String, i64)> {
+        self.icons.as_ref().and_then(|i| i.sim_gizmo_layers.as_object()).map(|o| o.iter().filter_map(|(n, v)| Some((n.clone(), v.get(0)?.as_str()?.to_string(), v.get(1)?.as_i64()?))).collect()).unwrap_or_default()
+    }
+
     fn sim_rarity(&self, name: &str) -> Value {
         let g = self.icons.as_ref().map(|i| &i.sim_gizmos);
         let get = |n: &str| g.and_then(|g| g.get(n)).and_then(|v| v.get(1)).and_then(|r| r.as_str()).map(|s| Value::Str(s.into()));
-        get(name).or_else(|| get(name.split(':').next().unwrap_or("").trim())).unwrap_or(Value::None)
+        get(name).or_else(|| get(name.split(':').next().unwrap_or("").trim().trim_end_matches(" α"))).unwrap_or(Value::None)
     }
 
     /// aLogs takes control for the Sim's end: inputs held (and the controller kept away) as set, for at most the
@@ -509,12 +571,10 @@ impl Meter {
 
     fn sim_tour_names(&mut self, tour: &mut Tour) {
         let names = self.gizmo_names();
+        let layers = self.gizmo_layers();
         let mut rows: Vec<String> = vec![];
         for view in &tour.views {
-            let mut c = IndexMap::new();
-            c.insert("n".to_string(), prep::prep_grey(view, (0.0, 0.0, view.width as f64, view.height as f64), tour.view_k, 2.0, 24));
-            let text = self.ocr.read(&c, &IndexMap::new(), &IndexMap::new()).get("n").cloned().unwrap_or_default();
-            rows = sim_stitch(&rows, &sim_names(&text, &names, None));
+            rows = sim_stitch(&rows, &sim_view_names(view, tour.view_k, &names, &layers, self.ocr.as_ref()));
         }
         for n in &rows {
             let key = n.split(':').next().unwrap_or("").trim_end_matches(" α").trim();
@@ -581,6 +641,12 @@ impl Meter {
             sim.insert("setup".into(), Value::Dict(setup));
             sim.insert("gizmo_shots".into(), Value::List(tour.shots.iter().map(|s| Value::Str(s.clone())).collect()));
             self.sim.pending = Some((Value::Dict(sim), shot));
+        }
+        // without All's count, `want` is what the Victory screen's series badges add up to, and from Season 2's eighth
+        // series the row shows six and a "+4" for the rest: more read than that is no misread
+        if tour.all_n.is_none() && tour.want.is_some_and(|w| got > w) {
+            log::info!(target: "meter", "Holo-Battle Sim Gizmo screen: {got} picks read, more than the Victory screen's badges' {} (a series behind its \"+\")", tour.want.unwrap_or(0));
+            tour.want = None;
         }
         let of = tour.want.map_or(String::new(), |w| format!(" of {w}"));
         let read: Vec<String> = tour.read.iter().map(|(s, r)| format!("{s}: {}", Value::List(r.iter().map(|x| Value::Str(x.clone())).collect()).repr())).collect();
@@ -729,7 +795,11 @@ impl Meter {
                 return true;
             }
             let c = GIZMO_ALL_COUNT;
-            let t = read1(self, "a", prep::prep_bright(im, (ux + u * c.0, h * c.1, ux + u * c.2, h * c.3), k, 2.0));
+            // white "All" and its count on the filter column, whose backdrop is light or dark: read as the list is,
+            // at a text size of its own each look (11 Dec: one size read "All 25" on every view of a run and nothing
+            // on another's, the next size the other way round)
+            let size = GIZMO_ALL_SIZES[self.sim.tour.as_ref().map_or(0, |t| t.all_looks as usize) % GIZMO_ALL_SIZES.len()];
+            let t = read1(self, "a", prep_gizmo_text(&im.crop_i((ux + u * c.0) as i64, (h * c.1) as i64, (ux + u * c.2) as i64, (h * c.3) as i64), k, size));
             let tour = self.sim.tour.as_mut().unwrap();
             if t.to_lowercase().contains("all")
                 && let Some(m) = regex::Regex::new(r"(\d{1,3})").unwrap().captures(&t)
