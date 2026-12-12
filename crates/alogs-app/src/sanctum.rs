@@ -109,6 +109,9 @@ pub fn set_priority(app: &AppHandle, settings: &Value) {
 /// aLogs did), by the app's last look at the game (game_gate). app.log says why each time it starts or stops.
 pub fn ensure(app: &AppHandle, settings: &Value) {
     crate::plugin_host::ensure(settings);   // the plug-ins of their own besides this one, the same way
+    if crate::plugin_host::swapping("sanctum") {
+        return;   // an update stops every copy and swaps the version in; it calls this again when it's done
+    }
     let state = app.state::<Sanctum>();
     let phase = crate::game_gate::phase();
     let mut guard = state.child.lock().unwrap();

@@ -34,6 +34,7 @@
 - **Liên kết nhân vật hoạt động kể cả khi aLogs khởi động trước khi bạn đăng nhập game,** và ứng dụng cho biết khi đang đọc Hồ sơ của bạn.
 - **Trận Trộm Trứng gửi lại clip:** từ bản cập nhật game ngày 11/12, một số đồng hồ đo không gửi clip kèm trận Trộm Trứng.
 - **Plug-in: "Kiểm tra ngay" lại có thể nhấp sau lần kiểm tra đầu tiên.**
+- **Bản đồ của Sanctum Helper không còn biến mất sau khi cập nhật plug-in khi game chạy với quyền quản trị viên:** bản cập nhật giờ dừng trước mọi bản sao đang chạy của plug-in, kể cả bản chạy với quyền quản trị viên, và không bao giờ xóa tệp của phiên bản cũ khi vẫn còn thứ gì đó chạy từ chúng.
 
 ## 0.1.39
 

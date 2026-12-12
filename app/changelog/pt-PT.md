@@ -34,6 +34,7 @@
 - **Associar personagem funciona mesmo que o aLogs tenha arrancado antes de entrares no jogo,** e a app mostra quando o teu Perfil está a ser lido.
 - **As partidas do Roubo dos Ovos voltam a enviar os clips:** desde a atualização do jogo de 11 de dez., alguns medidores não enviavam clips com uma partida.
 - **Plug-ins: "Verificar agora" volta a poder ser clicado depois da primeira verificação.**
+- **O mapa do Sanctum Helper já não desaparece após uma atualização do plug-in quando o jogo corre como administrador:** a atualização agora para primeiro todas as cópias do plug-in em execução, incluindo a que corre como administrador, e nunca apaga os ficheiros de uma versão antiga enquanto algo ainda corre a partir deles.
 
 ## 0.1.39
 

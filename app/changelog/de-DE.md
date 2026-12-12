@@ -34,6 +34,7 @@
 - **„Charakter verknüpfen“ funktioniert auch, wenn aLogs vor deiner Anmeldung im Spiel gestartet wurde,** und die App zeigt, wenn dein Profil gerade gelesen wird.
 - **Eierraub-Matches senden wieder ihre Clips:** Seit dem Spiel-Update vom 11. Dez. schickten manche Meter keine Clips mit einem Eierraub-Match.
 - **Plug-ins: „Jetzt prüfen“ lässt sich nach der ersten Prüfung wieder anklicken.**
+- **Die Karte von Sanctum Helper verschwindet nach einem Plug-in-Update nicht mehr, wenn das Spiel als Administrator läuft:** Das Update beendet jetzt zuerst jede laufende Kopie des Plug-ins, auch die als Administrator laufende, und entfernt die Dateien einer alten Version nie, solange noch etwas daraus läuft.
 
 ## 0.1.39
 

@@ -427,6 +427,17 @@ pub fn start(app: &AppHandle) {
     HOST.lock().unwrap().list = read_list(&plugins_dir().join("approved.json")).ok();
     seed_from_installer();
     promote_pending();
+    // versions an update left because a program still ran from their folder go now (nothing of ours runs yet)
+    for id in subdirs(&plugins_dir()) {
+        let home = plugins_dir().join(&id);
+        let Some(now) = installed::current_version(&home) else { continue };
+        let waiting = HOST.lock().unwrap().pending.get(&id).map(|(v, _)| v.clone());
+        let mut keep = vec![now.as_str()];
+        keep.extend(waiting.as_deref());
+        for kept in tidy_in(&home, &keep) {
+            crate::app_log(&format!("plug-ins: {id} {kept} still in use (its folder is kept)"));
+        }
+    }
     resolve();
     STARTED.store(true, Ordering::SeqCst);
     let app = app.clone();
@@ -574,10 +585,38 @@ fn download(id: &str, release: &Release) -> Result<(), String> {
     })
 }
 
-/// Stops a plug-in's program (to swap it); the next look (ensure) starts the new one.
+/// Plug-ins being swapped: nothing starts them meanwhile (a start would run the old version again).
+static SWAPPING: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// Whether a plug-in is being swapped (sanctum::ensure and ensure start nothing of it until it's done).
+pub fn swapping(id: &str) -> bool {
+    SWAPPING.lock().unwrap().iter().any(|s| s == id)
+}
+
+/// How long a swap waits for the elevated session's Sanctum Helper to end (asked to quit; the broker ends it 3 s after
+/// it's no longer wanted, and says so in its state file every half second).
+const ELEVATED_STOP_WAIT: Duration = Duration::from_secs(15);
+
+/// Stops every running copy of a plug-in (to swap it); the next look (ensure) starts the new one. Sanctum Helper may
+/// also run elevated, started by the elevated session's broker (the game runs as administrator): it is asked to quit
+/// and no longer asked of the broker, which ends it if it doesn't. Before 11 Dec only a copy aLogs started itself was
+/// stopped, so an elevated one kept running from the old version's folder.
 fn stop(app: &AppHandle, id: &str) {
     if id == "sanctum" {
         crate::sanctum::stop_normal(app);
+        if crate::elevated_session::sanctum_wanted() || crate::elevated_session::sanctum_running() {
+            crate::sanctum::quit_hosted();
+            crate::elevated_session::want_sanctum(None);
+            let since = std::time::Instant::now();
+            while crate::elevated_session::sanctum_running() && since.elapsed() < ELEVATED_STOP_WAIT {
+                std::thread::sleep(Duration::from_millis(250));
+            }
+            crate::app_log(&if crate::elevated_session::sanctum_running() {
+                format!("plug-ins: sanctum: the elevated session's copy still runs after {} s (its folder is kept)", ELEVATED_STOP_WAIT.as_secs())
+            } else {
+                "plug-ins: sanctum: the elevated session's copy stopped (for the swap)".to_string()
+            });
+        }
         return;
     }
     let child = HOST.lock().unwrap().procs.remove(id);
@@ -588,15 +627,68 @@ fn stop(app: &AppHandle, id: &str) {
 
 /// The versions of a plug-in that aren't the one named: their folders, downloads and lists go.
 fn tidy(id: &str, keep: &str) {
-    let home = plugins_dir().join(id);
-    for entry in fs::read_dir(&home).into_iter().flatten().flatten() {
+    for kept in tidy_in(&plugins_dir().join(id), &[keep]) {
+        crate::app_log(&format!("plug-ins: {id} {kept} kept for now (a program still runs from its folder; removed at a later start)"));
+    }
+}
+
+/// `tidy` in a plug-in's folder; the versions kept because a program still runs from their folder. Removing one in
+/// use took the files the running copy still loads (an elevated Sanctum Helper that an update couldn't stop lost its
+/// map pictures, 11 Dec: Windows keeps only the running program's own file); it goes at a later tidy instead.
+fn tidy_in(home: &Path, keep: &[&str]) -> Vec<String> {
+    let mut kept = Vec::new();
+    for entry in fs::read_dir(home).into_iter().flatten().flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
-        let version = name.trim_end_matches(".sig").trim_end_matches(".approved.json").trim_end_matches(".release.json").trim_end_matches(".zip").trim_end_matches(".new");
-        if semver::Version::parse(version).is_ok() && version != keep {
-            let path = entry.path();
-            let _ = if path.is_dir() { fs::remove_dir_all(&path) } else { fs::remove_file(&path) };
+        let version = name.trim_end_matches(".sig").trim_end_matches(".approved.json").trim_end_matches(".release.json")
+            .trim_end_matches(".zip").trim_end_matches(".new");
+        if semver::Version::parse(version).is_err() || keep.contains(&version) {
+            continue;
+        }
+        let path = entry.path();
+        if !path.is_dir() {
+            let _ = fs::remove_file(&path);
+        } else if runs_from(&path) {
+            kept.push(version.to_string());
+        } else {
+            let _ = fs::remove_dir_all(&path);
         }
     }
+    kept
+}
+
+/// Whether a running program's file is in this folder (or below it), whoever started it: one running as administrator
+/// is seen too (its path needs only limited query rights).
+fn runs_from(dir: &Path) -> bool {
+    use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS};
+    use windows_sys::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION};
+    let folder = |p: &Path| {
+        let p = fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf()).to_string_lossy().to_lowercase();
+        p.trim_start_matches(r"\\?\").trim_end_matches('\\').to_string()
+    };
+    let dir = folder(dir);
+    let snap = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
+    if snap == INVALID_HANDLE_VALUE {
+        return true;   // not known: kept, to be safe
+    }
+    let mut found = false;
+    let mut entry = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+    let mut more = unsafe { Process32FirstW(snap, &mut entry) } != 0;
+    while more && !found {
+        let h = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, entry.th32ProcessID) };
+        if !h.is_null() {
+            let mut buf = [0u16; 1024];
+            let mut len = buf.len() as u32;
+            if unsafe { QueryFullProcessImageNameW(h, 0, buf.as_mut_ptr(), &mut len) } != 0 {
+                let exe = String::from_utf16_lossy(&buf[..len as usize]).to_lowercase();
+                found = exe.strip_prefix(&dir).is_some_and(|rest| rest.starts_with('\\'));
+            }
+            unsafe { CloseHandle(h) };
+        }
+        more = unsafe { Process32NextW(snap, &mut entry) } != 0;
+    }
+    unsafe { CloseHandle(snap) };
+    found
 }
 
 /// What a download from the approved list came to.
@@ -663,8 +755,11 @@ fn update_blocking(app: &AppHandle, id: &str) -> Result<Value, String> {
     match got? {
         Got::Waits(min) => Ok(json!({ "needsAlogs": min })),
         Got::Ready(version, was) => {
+            SWAPPING.lock().unwrap().push(id.to_string());
             stop(app, id);
-            swap(id, &version, was)?;
+            let swapped = swap(id, &version, was);
+            SWAPPING.lock().unwrap().retain(|s| s != id);
+            swapped?;
             crate::sanctum::ensure(app, &crate::read_settings());
             let _ = app.emit("plugins-changed", ());
             Ok(json!({ "installed": version }))
@@ -738,7 +833,7 @@ pub fn ensure(settings: &Value) {
         }
         for r in &wanted {
             let id = &r.manifest.id;
-            if host.procs.contains_key(id) || !is_on(&r.manifest, settings) || phase != crate::game_gate::Phase::Playing {
+            if host.procs.contains_key(id) || swapping(id) || !is_on(&r.manifest, settings) || phase != crate::game_gate::Phase::Playing {
                 continue;
             }
             if now_ms().saturating_sub(host.started.get(id).copied().unwrap_or(0)) < RESTART_GAP_MS {
@@ -1118,6 +1213,36 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
+
+    /// An old version's folder that a program still runs from (an elevated Sanctum Helper aLogs couldn't stop) is kept,
+    /// files and all; the other old versions and their downloads go, and the kept one goes once nothing runs from it.
+    #[test]
+    fn tidy_keeps_a_folder_in_use() {
+        let home = std::env::temp_dir().join(format!("alogs-plugin-tidy-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&home);
+        for v in ["1.0.2", "1.0.3", "1.0.4"] {
+            fs::create_dir_all(home.join(v).join("maps")).unwrap();
+            fs::write(home.join(v).join("maps").join("map.png"), "png").unwrap();
+            fs::write(home.join(format!("{v}.zip")), "zip").unwrap();
+        }
+        // 1.0.3's program runs (a copy of Windows' ping, a few seconds long)
+        let exe = home.join("1.0.3").join("ping.exe");
+        fs::copy(std::path::Path::new(&std::env::var("SystemRoot").unwrap()).join("System32").join("PING.EXE"), &exe).unwrap();
+        let mut running = Command::new(&exe).args(["-n", "30", "127.0.0.1"]).stdout(std::process::Stdio::null()).spawn().unwrap();
+
+        assert_eq!(tidy_in(&home, &["1.0.4"]), vec!["1.0.3".to_string()]);
+        assert!(home.join("1.0.3").join("maps").join("map.png").exists(), "the running copy keeps its files");
+        assert!(!home.join("1.0.2").exists() && !home.join("1.0.2.zip").exists() && !home.join("1.0.3.zip").exists());
+        assert!(home.join("1.0.4").join("maps").join("map.png").exists() && home.join("1.0.4.zip").exists());
+
+        let _ = running.kill();
+        let _ = running.wait();
+        std::thread::sleep(Duration::from_millis(200));
+        assert!(tidy_in(&home, &["1.0.4"]).is_empty());
+        assert!(!home.join("1.0.3").exists(), "gone at the next tidy");
+        assert!(home.join("1.0.4").exists());
+        let _ = fs::remove_dir_all(&home);
+    }
 
     /// The owner's key compiled into the plug-in checks (and the meter's broker) is the updater's in tauri.conf.json.
     #[test]

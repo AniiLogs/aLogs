@@ -34,6 +34,7 @@
 - **Tautkan karakter berfungsi meski aLogs dimulai sebelum kamu masuk ke game,** dan aplikasi menunjukkan saat Profilmu sedang dibaca.
 - **Permainan Curi Telur mengirim klipnya lagi:** sejak pembaruan game 11 Des, beberapa meter tidak mengirim klip bersama permainan Curi Telur.
 - **Plug-in: "Periksa sekarang" bisa diklik lagi setelah pemeriksaan pertama.**
+- **Peta Sanctum Helper tidak lagi hilang setelah pembaruan plug-in saat game berjalan sebagai administrator:** pembaruan kini menghentikan dulu setiap salinan plug-in yang berjalan, termasuk yang berjalan sebagai administrator, dan tidak pernah menghapus file versi lama selama masih ada yang berjalan darinya.
 
 ## 0.1.39
 

@@ -34,6 +34,7 @@
 - **Vincular personaje funciona aunque aLogs se iniciara antes de que entraras en el juego,** y la app muestra cuándo se está leyendo tu Perfil.
 - **Las partidas de Robo de huevos vuelven a enviar sus clips:** desde la actualización del juego del 11 de dic., algunos medidores no enviaban clips con una partida.
 - **Plug-ins: «Comprobar ahora» se puede volver a pulsar después de la primera comprobación.**
+- **El mapa de Sanctum Helper ya no desaparece tras actualizar el plug-in cuando el juego se ejecuta como administrador:** la actualización ahora detiene antes cada copia del plug-in en ejecución, también la que se ejecuta como administrador, y nunca borra los archivos de una versión anterior mientras algo siga ejecutándose desde ellos.
 
 ## 0.1.39
 
