@@ -44,7 +44,8 @@ window.PATCH_NOTES = [
      "**Link character works when aLogs started before you logged in,** and the app shows when your Profile is being read.",
      "**Egg Heist matches send their clips again:** since the game's 11 Dec update, some meters sent no clips with an Egg Heist match.",
      "**Plug-ins: Check now can be clicked again after its first check.**",
-     "**Sanctum Helper's map no longer disappears after a plug-in update when the game runs as administrator:** the update now stops every running copy of the plug-in first, including the one running as administrator, and never removes an old version's files while something still runs from them."
+     "**Updating a plug-in while the game runs as administrator no longer breaks it until a restart** (Sanctum Helper lost its map).",
+     "**Holo-Battle Sim: opening a reward chest next to the exit gate no longer holds your inputs for 8 seconds.**"
     ]
    }
   ]
@@ -257,7 +258,8 @@ window.PATCH_NOTES_I18N = {
       "**„Charakter verknüpfen“ funktioniert auch, wenn aLogs vor deiner Anmeldung im Spiel gestartet wurde,** und die App zeigt, wenn dein Profil gerade gelesen wird.",
       "**Eierraub-Matches senden wieder ihre Clips:** Seit dem Spiel-Update vom 11. Dez. schickten manche Meter keine Clips mit einem Eierraub-Match.",
       "**Plug-ins: „Jetzt prüfen“ lässt sich nach der ersten Prüfung wieder anklicken.**",
-      "**Die Karte von Sanctum Helper verschwindet nach einem Plug-in-Update nicht mehr, wenn das Spiel als Administrator läuft:** Das Update beendet jetzt zuerst jede laufende Kopie des Plug-ins, auch die als Administrator laufende, und entfernt die Dateien einer alten Version nie, solange noch etwas daraus läuft."
+      "**Ein Plug-in-Update, während das Spiel als Administrator läuft, macht das Plug-in nicht mehr bis zu einem Neustart kaputt** (Sanctum Helper verlor seine Karte).",
+      "**Holo-Kampfsimulation: Eine Belohnungstruhe neben dem Ausgangstor zu öffnen, hält deine Eingaben nicht mehr 8 Sekunden lang zurück.**"
      ]
     }
    ]
@@ -342,7 +344,8 @@ window.PATCH_NOTES_I18N = {
       "**Vincular personaje funciona aunque aLogs se iniciara antes de que entraras en el juego,** y la app muestra cuándo se está leyendo tu Perfil.",
       "**Las partidas de Robo de huevos vuelven a enviar sus clips:** desde la actualización del juego del 11 de dic., algunos medidores no enviaban clips con una partida.",
       "**Plug-ins: «Comprobar ahora» se puede volver a pulsar después de la primera comprobación.**",
-      "**El mapa de Sanctum Helper ya no desaparece tras actualizar el plug-in cuando el juego se ejecuta como administrador:** la actualización ahora detiene antes cada copia del plug-in en ejecución, también la que se ejecuta como administrador, y nunca borra los archivos de una versión anterior mientras algo siga ejecutándose desde ellos."
+      "**Actualizar un plug-in mientras el juego se ejecuta como administrador ya no lo rompe hasta reiniciar** (Sanctum Helper perdía su mapa).",
+      "**Holosimulador: abrir un cofre de recompensa junto a la puerta de salida ya no retiene tus entradas durante 8 segundos.**"
      ]
     }
    ]
@@ -427,7 +430,8 @@ window.PATCH_NOTES_I18N = {
       "**Lier le personnage fonctionne même si aLogs a démarré avant votre connexion,** et l'appli indique quand votre Profil est en cours de lecture.",
       "**Les parties de Chasse aux œufs renvoient leurs clips :** depuis la mise à jour du jeu du 11 déc., certains compteurs n'envoyaient aucun clip avec une partie.",
       "**Plug-ins : « Vérifier maintenant » peut de nouveau être cliqué après la première vérification.**",
-      "**La carte de Sanctum Helper ne disparaît plus après une mise à jour du plug-in quand le jeu tourne en administrateur :** la mise à jour arrête d'abord chaque copie du plug-in en cours, y compris celle qui tourne en administrateur, et ne supprime jamais les fichiers d'une ancienne version tant que quelque chose s'exécute encore depuis eux."
+      "**Mettre à jour un plug-in pendant que le jeu tourne en administrateur ne le casse plus jusqu'au prochain redémarrage** (Sanctum Helper perdait sa carte).",
+      "**Simulateur : ouvrir un coffre de récompense près de la porte de sortie ne bloque plus vos commandes pendant 8 secondes.**"
      ]
     }
    ]
@@ -512,7 +516,8 @@ window.PATCH_NOTES_I18N = {
       "**Tautkan karakter berfungsi meski aLogs dimulai sebelum kamu masuk ke game,** dan aplikasi menunjukkan saat Profilmu sedang dibaca.",
       "**Permainan Curi Telur mengirim klipnya lagi:** sejak pembaruan game 11 Des, beberapa meter tidak mengirim klip bersama permainan Curi Telur.",
       "**Plug-in: \"Periksa sekarang\" bisa diklik lagi setelah pemeriksaan pertama.**",
-      "**Peta Sanctum Helper tidak lagi hilang setelah pembaruan plug-in saat game berjalan sebagai administrator:** pembaruan kini menghentikan dulu setiap salinan plug-in yang berjalan, termasuk yang berjalan sebagai administrator, dan tidak pernah menghapus file versi lama selama masih ada yang berjalan darinya."
+      "**Memperbarui plug-in saat game berjalan sebagai administrator tidak lagi merusaknya sampai dimulai ulang** (Sanctum Helper kehilangan petanya).",
+      "**Sim Tempur Holo: membuka peti hadiah di dekat gerbang keluar tidak lagi menahan input kamu selama 8 detik.**"
      ]
     }
    ]
@@ -597,7 +602,8 @@ window.PATCH_NOTES_I18N = {
       "**ゲームにログインする前に aLogs を起動していても、「キャラクターを紐付け」が動作するようになりました。** プロフィールを読み取っている間はアプリに表示されます。",
       "**タマゴ争奪の試合でクリップが再び送られるように：** 12月11日のゲームアップデート以降、一部のメーターが試合のクリップを送っていませんでした。",
       "**プラグイン：「今すぐ確認」が最初の確認のあとも再びクリックできるようになりました。**",
-      "**ゲームを管理者として実行しているとき、プラグインのアップデート後に Sanctum Helper のマップが消えなくなりました：** アップデートは、管理者として動いているものも含め、実行中のプラグインをすべて先に終了させます。また、古いバージョンのファイルは、そこから何かが動いている間は削除しません。"
+      "**ゲームを管理者として実行中にプラグインをアップデートしても、再起動するまで動かなくなることはなくなりました**（Sanctum Helper のマップが消えていました）。",
+      "**ホログラフィ訓練：出口ゲートの隣で報酬の宝箱を開けても、入力が 8 秒間止められなくなりました。**"
      ]
     }
    ]
@@ -682,7 +688,8 @@ window.PATCH_NOTES_I18N = {
       "**게임에 로그인하기 전에 aLogs를 시작해도 캐릭터 연결이 작동합니다.** 프로필을 읽는 중일 때 앱에 표시됩니다.",
       "**알 쟁탈 경기가 다시 클립을 보냅니다:** 12월 11일 게임 업데이트 이후 일부 미터가 경기 클립을 보내지 않았습니다.",
       "**플러그인: \"지금 확인\"을 첫 확인 후에도 다시 누를 수 있습니다.**",
-      "**게임을 관리자 권한으로 실행할 때 플러그인 업데이트 후 Sanctum Helper 지도가 더 이상 사라지지 않습니다:** 업데이트가 이제 관리자 권한으로 실행 중인 것을 포함해 실행 중인 모든 플러그인을 먼저 종료하며, 이전 버전의 파일에서 무언가 실행 중인 동안에는 그 파일을 지우지 않습니다."
+      "**게임을 관리자 권한으로 실행하는 중에 플러그인을 업데이트해도 다시 시작할 때까지 고장 나지 않습니다** (Sanctum Helper의 지도가 사라졌었습니다).",
+      "**홀로그램 훈련: 출구 게이트 옆에서 보상 상자를 열어도 더 이상 입력이 8초 동안 막히지 않습니다.**"
      ]
     }
    ]
@@ -767,7 +774,8 @@ window.PATCH_NOTES_I18N = {
       "**Associar personagem funciona mesmo que o aLogs tenha arrancado antes de entrares no jogo,** e a app mostra quando o teu Perfil está a ser lido.",
       "**As partidas do Roubo dos Ovos voltam a enviar os clips:** desde a atualização do jogo de 11 de dez., alguns medidores não enviavam clips com uma partida.",
       "**Plug-ins: \"Verificar agora\" volta a poder ser clicado depois da primeira verificação.**",
-      "**O mapa do Sanctum Helper já não desaparece após uma atualização do plug-in quando o jogo corre como administrador:** a atualização agora para primeiro todas as cópias do plug-in em execução, incluindo a que corre como administrador, e nunca apaga os ficheiros de uma versão antiga enquanto algo ainda corre a partir deles."
+      "**Atualizar um plug-in enquanto o jogo corre como administrador já não o estraga até reiniciar** (o Sanctum Helper perdia o mapa).",
+      "**Simulador: abrir um baú de recompensa junto ao portão de saída já não retém as tuas ações durante 8 segundos.**"
      ]
     }
    ]
@@ -852,7 +860,8 @@ window.PATCH_NOTES_I18N = {
       "**Привязка персонажа работает, даже если aLogs был запущен до входа в игру,** а приложение показывает, когда читается ваш профиль.",
       "**Матчи «Кражи яиц» снова отправляют клипы:** после обновления игры 11 дек. некоторые измерители не отправляли клипы с матчем.",
       "**Плагины: «Проверить сейчас» снова можно нажать после первой проверки.**",
-      "**Карта Sanctum Helper больше не пропадает после обновления плагина, когда игра запущена от имени администратора:** обновление теперь сначала останавливает все запущенные копии плагина, включая запущенную от имени администратора, и никогда не удаляет файлы старой версии, пока из них что-то ещё работает."
+      "**Обновление плагина, пока игра запущена от имени администратора, больше не ломает его до перезапуска** (Sanctum Helper терял карту).",
+      "**Голосимулятор: открытие сундука с наградой рядом с выходными вратами больше не задерживает ваш ввод на 8 секунд.**"
      ]
     }
    ]
@@ -937,7 +946,8 @@ window.PATCH_NOTES_I18N = {
       "**ลิงก์ตัวละครใช้งานได้แม้ aLogs เริ่มก่อนที่คุณจะล็อกอินเข้าเกม** และแอปจะแสดงเมื่อกำลังอ่านโปรไฟล์ของคุณ",
       "**รอบขโมยไข่ส่งคลิปได้อีกครั้ง:** ตั้งแต่อัปเดตเกมวันที่ 11 ธ.ค. มิเตอร์บางเครื่องไม่ส่งคลิปไปกับแมตช์",
       "**ปลั๊กอิน: \"ตรวจสอบตอนนี้\" กดได้อีกครั้งหลังการตรวจสอบครั้งแรก**",
-      "**แผนที่ของ Sanctum Helper ไม่หายไปอีกหลังอัปเดตปลั๊กอินเมื่อเกมทำงานในฐานะผู้ดูแลระบบ:** ตอนนี้การอัปเดตจะหยุดสำเนาของปลั๊กอินที่ทำงานอยู่ทุกตัวก่อน รวมถึงตัวที่ทำงานในฐานะผู้ดูแลระบบ และจะไม่ลบไฟล์ของเวอร์ชันเก่าขณะที่ยังมีบางอย่างทำงานจากไฟล์เหล่านั้น"
+      "**การอัปเดตปลั๊กอินขณะที่เกมทำงานในฐานะผู้ดูแลระบบจะไม่ทำให้ปลั๊กอินเสียจนกว่าจะรีสตาร์ทอีกต่อไป** (Sanctum Helper เคยไม่มีแผนที่)",
+      "**จำลองศึกโฮโล: การเปิดหีบรางวัลข้างประตูทางออกจะไม่กักการกดปุ่มของคุณไว้ 8 วินาทีอีกต่อไป**"
      ]
     }
    ]
@@ -1022,7 +1032,8 @@ window.PATCH_NOTES_I18N = {
       "**Liên kết nhân vật hoạt động kể cả khi aLogs khởi động trước khi bạn đăng nhập game,** và ứng dụng cho biết khi đang đọc Hồ sơ của bạn.",
       "**Trận Trộm Trứng gửi lại clip:** từ bản cập nhật game ngày 11/12, một số đồng hồ đo không gửi clip kèm trận Trộm Trứng.",
       "**Plug-in: \"Kiểm tra ngay\" lại có thể nhấp sau lần kiểm tra đầu tiên.**",
-      "**Bản đồ của Sanctum Helper không còn biến mất sau khi cập nhật plug-in khi game chạy với quyền quản trị viên:** bản cập nhật giờ dừng trước mọi bản sao đang chạy của plug-in, kể cả bản chạy với quyền quản trị viên, và không bao giờ xóa tệp của phiên bản cũ khi vẫn còn thứ gì đó chạy từ chúng."
+      "**Cập nhật plug-in khi game đang chạy với quyền quản trị viên không còn làm nó hỏng cho đến khi khởi động lại** (Sanctum Helper bị mất bản đồ).",
+      "**Mô Phỏng: mở rương phần thưởng cạnh cổng thoát không còn giữ thao tác của bạn trong 8 giây.**"
      ]
     }
    ]
@@ -1107,7 +1118,8 @@ window.PATCH_NOTES_I18N = {
       "**即使 aLogs 在你登录游戏前就已启动，关联角色也能正常使用，** 并且应用会显示正在读取你的个人资料。",
       "**抢蛋对局重新发送片段：** 自 12 月 11 日游戏更新后，部分计量器没有随抢蛋对局发送片段。",
       "**插件：「立即检查」在第一次检查后可以再次点击。**",
-      "**游戏以管理员身份运行时，插件更新后 Sanctum Helper 的地图不再消失：** 更新现在会先停止插件所有正在运行的副本，包括以管理员身份运行的那个，并且在仍有程序从旧版本文件运行时绝不删除这些文件。"
+      "**游戏以管理员身份运行时更新插件，不会再让插件在重启前一直无法正常工作**（Sanctum Helper 的地图会消失）。",
+      "**全息训练：在出口门旁打开奖励宝箱时，不会再把你的操作扣住 8 秒。**"
      ]
     }
    ]
@@ -1192,7 +1204,8 @@ window.PATCH_NOTES_I18N = {
       "**即使 aLogs 在你登入遊戲前就已啟動，連結角色也能正常使用，** 並且應用程式會顯示正在讀取你的個人資料。",
       "**搶蛋對局重新傳送片段：** 自 12 月 11 日遊戲更新後，部分計量器沒有隨搶蛋對局傳送片段。",
       "**外掛：「立即檢查」在第一次檢查後可以再次點擊。**",
-      "**遊戲以系統管理員身分執行時，外掛更新後 Sanctum Helper 的地圖不再消失：** 更新現在會先停止外掛所有正在執行的副本，包括以系統管理員身分執行的那個，並且在仍有程式從舊版本檔案執行時絕不刪除這些檔案。"
+      "**遊戲以系統管理員身分執行時更新外掛，不會再讓外掛在重新啟動前一直無法正常運作**（Sanctum Helper 的地圖會消失）。",
+      "**全像訓練：在出口門旁打開獎勵寶箱時，不會再把你的操作扣住 8 秒。**"
      ]
     }
    ]
