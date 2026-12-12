@@ -2709,6 +2709,9 @@ window.alogsI18n.ready.then(() => {
   $("[data-check-update]").addEventListener("click", async () => {
     const note = $("[data-update-note]");
     note.textContent = t("update.check.checking");
+    // the plug-ins too, at once (owner, 11 Dec 2026), as General Settings › Plug-ins › Check now does: their updates
+    // show under their names in the sidebar and on the Plug-ins tab
+    const plugins = invoke("plugin_check", { forced: true }).then((h) => { hosting = h; showHosting(); }).catch(() => {});
     try {
       const info = await invoke("check_update");
       if (info) { showUpdate(info); $("[data-update-pill]").click(); }      // asked for: straight to the choice
@@ -2716,6 +2719,7 @@ window.alogsI18n.ready.then(() => {
     } catch (error) {
       note.textContent = t("update.check.failed", { error });
     }
+    await plugins;
   });
 
   async function start() {

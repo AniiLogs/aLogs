@@ -230,7 +230,7 @@ Made outside aLogs, installed and updated by it, one by one (GitHub issue 340). 
 - The public key is aLogs' own updater key (`tauri.conf.json`), compiled in. aLogs fetches the list from
   `alogs_plugins::LIST_URL` (no rate limit: our own host) at its start and every 15 minutes while it runs, minimized
   or in the tray too (`CHECK_EVERY`; owner, 11 Dec 2026). It also checks when the Plug-ins tab or a plug-in's page
-  opens (at most once a minute) and on **Check now**. It never takes a list older (`issued`) than the one it has.
+  opens (at most once a minute), on **Check now** and on About › **Check for updates** (which checks aLogs and every plug-in at once). It never takes a list older (`issued`) than the one it has.
 - aLogs installs nothing the list doesn't name, and no download whose size and sha256 aren't the list's. A plug-in the
   newest list no longer names isn't run any more.
 - **How a plug-in ships** (the standard, owner, 10 Dec 2026): it lives in its own repository and ships as a **GitHub

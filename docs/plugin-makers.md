@@ -146,7 +146,7 @@ Every plug-in ships the same way: **its own GitHub repository, and a GitHub rele
 5. **From then on, every release you publish reaches players.** aLogs looks at your repository's latest release and
    shows "Update available" under your plug-in's name, usually within 15 minutes. It looks at its start, every 15
    minutes while it runs (minimized or in the tray too), when a player opens General Settings › Plug-ins or your
-   plug-in's page, and on Check now. Nobody approves each version, so
+   plug-in's page, and on Check now or About › Check for updates. Nobody approves each version, so
    treat every release as going out to everyone. aLogs installs a release only when:
    - it is your repository's own release (no draft or pre-release), with a tag `v<version>` and an asset named
      `<id>-<version>.zip`;
