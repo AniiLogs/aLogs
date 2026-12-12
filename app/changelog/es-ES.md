@@ -16,6 +16,8 @@
 - **Los plug-ins aprobados se actualizan en cuanto sus creadores publican:** AniiLogs aprueba un plug-in una vez, y cada nueva versión en su propio repositorio muestra **Actualización disponible** bajo su nombre, comprobada con la huella del archivo que da GitHub. Una versión que AniiLogs retire deja de ejecutarse hasta la siguiente.
 - **Las actualizaciones de plug-ins aparecen en unos 15 minutos:** aLogs las busca cada 15 minutos, también minimizado o en la bandeja, y cada vez que abres Ajustes generales › Plug-ins o la página de un plug-in.
 - **La versión de cada plug-in de un vistazo:** aparece bajo su nombre en la barra lateral («v1.0.2»). Cuando hay una actualización, el aviso de actualización ocupa su lugar.
+- **La versión de aLogs junto a su nombre en la barra lateral:** «v0.1.40», o con el número de beta en ámbar en una beta («v0.1.40 B14»).
+- **Acerca de › Buscar actualizaciones también comprueba cada plug-in,** así la actualización de un plug-in aparece bajo su nombre a la vez que la de aLogs.
 
 ### Mejoras
 - **Listo para la actualización de la Temporada 2 de Aniimo (10 dic.):** el medidor y las clasificaciones conocen los jefes nuevos y modificados, las semanas de Interlink llegan hasta el 18 de enero y Sanctum Helper tiene mapas de las nuevas distribuciones de Sanctum.

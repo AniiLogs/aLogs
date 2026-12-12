@@ -16,6 +16,8 @@
 - **Plug-in đã duyệt cập nhật ngay khi tác giả phát hành:** AniiLogs duyệt một plug-in một lần, và mỗi bản phát hành mới trong kho mã của nó sẽ hiện **Có bản cập nhật** dưới tên, được kiểm tra bằng dấu vân tay tệp do chính GitHub cung cấp. Phiên bản bị AniiLogs rút sẽ ngừng chạy cho đến bản tiếp theo.
 - **Bản cập nhật plug-in xuất hiện trong khoảng 15 phút:** aLogs kiểm tra mỗi 15 phút, kể cả khi thu nhỏ hoặc ở khay hệ thống, và mỗi khi bạn mở Cài đặt chung › Plug-in hoặc trang của một plug-in.
 - **Xem nhanh phiên bản của từng plug-in:** hiện dưới tên plug-in ở thanh bên ("v1.0.2"). Khi có bản cập nhật, thông báo cập nhật sẽ hiện thay vào đó.
+- **Phiên bản aLogs cạnh tên ở thanh bên:** "v0.1.40", hoặc kèm số beta màu hổ phách trên bản beta ("v0.1.40 B14").
+- **Giới thiệu › Kiểm tra cập nhật cũng kiểm tra mọi plug-in,** nên bản cập nhật của plug-in hiện dưới tên cùng lúc với của aLogs.
 
 ### Cải thiện
 - **Sẵn sàng cho bản cập nhật Mùa 2 của Aniimo (10/12):** đồng hồ đo và bảng xếp hạng nhận biết các boss mới và đã thay đổi, các tuần Interlink kéo dài đến 18/1, và Sanctum Helper có bản đồ cho các bố cục Sanctum mới.

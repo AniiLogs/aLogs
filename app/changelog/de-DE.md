@@ -16,6 +16,8 @@
 - **Freigegebene Plug-ins aktualisieren sich, sobald ihre Macher ein Release veröffentlichen:** AniiLogs gibt ein Plug-in einmal frei, und jedes neue Release in seinem eigenen Repository zeigt **Update verfügbar** unter seinem Namen, geprüft gegen GitHubs eigenen Fingerabdruck der Datei. Eine Version, die AniiLogs zurückzieht, läuft bis zur nächsten nicht mehr.
 - **Plug-in-Updates erscheinen nach etwa 15 Minuten:** aLogs sieht alle 15 Minuten nach, auch minimiert oder im Infobereich, und immer wenn du Allgemeine Einstellungen › Plug-ins oder die Seite eines Plug-ins öffnest.
 - **Die Version jedes Plug-ins auf einen Blick:** Sie steht unter dem Namen des Plug-ins in der Seitenleiste („v1.0.2“). Gibt es ein Update, steht dort stattdessen der Update-Hinweis.
+- **Die Version von aLogs neben seinem Namen in der Seitenleiste:** „v0.1.40“, in einer Beta mit der Beta-Nummer in Bernstein („v0.1.40 B14“).
+- **Info › Nach Updates suchen prüft auch jedes Plug-in,** sodass das Update eines Plug-ins gleichzeitig mit dem von aLogs unter seinem Namen erscheint.
 
 ### Verbessert
 - **Bereit für Aniimos Season-2-Update (10. Dez.):** die neuen und geänderten Bosse sind dem Meter und den Ranglisten bekannt, die Interlink-Wochen reichen bis zum 18. Januar, und Sanctum Helper hat Karten für die neuen Sanctum-Layouts.
