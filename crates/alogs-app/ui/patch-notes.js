@@ -19,7 +19,9 @@ window.PATCH_NOTES = [
      "**Install approved plug-ins yourself:** General Settings › Plug-ins lists the plug-ins AniiLogs has approved. **Install** adds one with one click; it gets its own place in the sidebar and updates the same way. (Developer mode still adds the plug-ins folder and the switches that turn a plug-in off completely.)",
      "**Approved plug-ins update as soon as their makers release:** AniiLogs approves a plug-in once, and every new release in its own repository shows **Update available** under its name, checked against GitHub's own fingerprint of the file. A version AniiLogs withdraws stops running until the next one.",
      "**Plug-in updates show up within about 15 minutes:** aLogs looks for them every 15 minutes, also when minimized or in the tray, and whenever you open General Settings › Plug-ins or a plug-in's page.",
-     "**Each plug-in's version at a glance:** it shows under the plug-in's name in the sidebar (\"v1.0.2\"). When there's an update, the update notice takes its place."
+     "**Each plug-in's version at a glance:** it shows under the plug-in's name in the sidebar (\"v1.0.2\"). When there's an update, the update notice takes its place.",
+     "**aLogs' version beside its name in the sidebar:** \"v0.1.40\", or with the beta number in amber on a beta (\"v0.1.40 B14\").",
+     "**About › Check for updates checks every plug-in too,** so a plug-in's update shows under its name at the same time as aLogs' own."
     ]
    },
    {
@@ -229,7 +231,9 @@ window.PATCH_NOTES_I18N = {
       "**Freigegebene Plug-ins selbst installieren:** Allgemeine Einstellungen › Plug-ins listet die Plug-ins, die AniiLogs freigegeben hat. **Installieren** fügt eines mit einem Klick hinzu; es bekommt einen eigenen Platz in der Seitenleiste und aktualisiert sich genauso. (Der Entwicklermodus bringt weiterhin den Plug-in-Ordner und die Schalter, die ein Plug-in ganz abschalten.)",
       "**Freigegebene Plug-ins aktualisieren sich, sobald ihre Macher ein Release veröffentlichen:** AniiLogs gibt ein Plug-in einmal frei, und jedes neue Release in seinem eigenen Repository zeigt **Update verfügbar** unter seinem Namen, geprüft gegen GitHubs eigenen Fingerabdruck der Datei. Eine Version, die AniiLogs zurückzieht, läuft bis zur nächsten nicht mehr.",
       "**Plug-in-Updates erscheinen nach etwa 15 Minuten:** aLogs sieht alle 15 Minuten nach, auch minimiert oder im Infobereich, und immer wenn du Allgemeine Einstellungen › Plug-ins oder die Seite eines Plug-ins öffnest.",
-      "**Die Version jedes Plug-ins auf einen Blick:** Sie steht unter dem Namen des Plug-ins in der Seitenleiste („v1.0.2“). Gibt es ein Update, steht dort stattdessen der Update-Hinweis."
+      "**Die Version jedes Plug-ins auf einen Blick:** Sie steht unter dem Namen des Plug-ins in der Seitenleiste („v1.0.2“). Gibt es ein Update, steht dort stattdessen der Update-Hinweis.",
+      "**Die Version von aLogs neben seinem Namen in der Seitenleiste:** „v0.1.40“, in einer Beta mit der Beta-Nummer in Bernstein („v0.1.40 B14“).",
+      "**Info › Nach Updates suchen prüft auch jedes Plug-in,** sodass das Update eines Plug-ins gleichzeitig mit dem von aLogs unter seinem Namen erscheint."
      ]
     },
     {
@@ -311,7 +315,9 @@ window.PATCH_NOTES_I18N = {
       "**Instala tú mismo los plug-ins aprobados:** Ajustes generales › Plug-ins muestra los plug-ins que AniiLogs ha aprobado. **Instalar** añade uno con un clic; tiene su propio sitio en la barra lateral y se actualiza igual. (El modo de desarrollador sigue añadiendo la carpeta de plug-ins y los interruptores que desactivan un plug-in por completo.)",
       "**Los plug-ins aprobados se actualizan en cuanto sus creadores publican:** AniiLogs aprueba un plug-in una vez, y cada nueva versión en su propio repositorio muestra **Actualización disponible** bajo su nombre, comprobada con la huella del archivo que da GitHub. Una versión que AniiLogs retire deja de ejecutarse hasta la siguiente.",
       "**Las actualizaciones de plug-ins aparecen en unos 15 minutos:** aLogs las busca cada 15 minutos, también minimizado o en la bandeja, y cada vez que abres Ajustes generales › Plug-ins o la página de un plug-in.",
-      "**La versión de cada plug-in de un vistazo:** aparece bajo su nombre en la barra lateral («v1.0.2»). Cuando hay una actualización, el aviso de actualización ocupa su lugar."
+      "**La versión de cada plug-in de un vistazo:** aparece bajo su nombre en la barra lateral («v1.0.2»). Cuando hay una actualización, el aviso de actualización ocupa su lugar.",
+      "**La versión de aLogs junto a su nombre en la barra lateral:** «v0.1.40», o con el número de beta en ámbar en una beta («v0.1.40 B14»).",
+      "**Acerca de › Buscar actualizaciones también comprueba cada plug-in,** así la actualización de un plug-in aparece bajo su nombre a la vez que la de aLogs."
      ]
     },
     {
@@ -393,7 +399,9 @@ window.PATCH_NOTES_I18N = {
       "**Installez vous-même les plug-ins approuvés :** Paramètres généraux › Plug-ins liste les plug-ins qu'AniiLogs a approuvés. **Installer** en ajoute un en un clic ; il a sa propre place dans la barre latérale et se met à jour de la même façon. (Le mode développeur ajoute toujours le dossier des plug-ins et les interrupteurs qui désactivent complètement un plug-in.)",
       "**Les plug-ins approuvés se mettent à jour dès que leurs créateurs publient :** AniiLogs approuve un plug-in une fois, et chaque nouvelle version de son propre dépôt affiche **Mise à jour disponible** sous son nom, vérifiée avec l'empreinte du fichier donnée par GitHub. Une version retirée par AniiLogs ne tourne plus jusqu'à la suivante.",
       "**Les mises à jour de plug-ins apparaissent en 15 minutes environ :** aLogs les cherche toutes les 15 minutes, même réduit ou dans la zone de notification, et chaque fois que vous ouvrez Paramètres généraux › Plug-ins ou la page d'un plug-in.",
-      "**La version de chaque plug-in d'un coup d'œil :** elle s'affiche sous son nom dans la barre latérale (« v1.0.2 »). Quand une mise à jour existe, l'avis de mise à jour prend sa place."
+      "**La version de chaque plug-in d'un coup d'œil :** elle s'affiche sous son nom dans la barre latérale (« v1.0.2 »). Quand une mise à jour existe, l'avis de mise à jour prend sa place.",
+      "**La version d'aLogs à côté de son nom dans la barre latérale :** « v0.1.40 », ou avec le numéro de bêta en ambre sur une bêta (« v0.1.40 B14 »).",
+      "**À propos › Rechercher des mises à jour vérifie aussi chaque plug-in,** pour que la mise à jour d'un plug-in s'affiche sous son nom en même temps que celle d'aLogs."
      ]
     },
     {
@@ -475,7 +483,9 @@ window.PATCH_NOTES_I18N = {
       "**Pasang sendiri plug-in yang disetujui:** Pengaturan Umum › Plug-in mencantumkan plug-in yang sudah disetujui AniiLogs. **Pasang** menambahkannya dengan satu klik; plug-in itu punya tempat sendiri di bilah samping dan diperbarui dengan cara yang sama. (Mode pengembang tetap menambahkan folder plug-in dan sakelar untuk mematikan plug-in sepenuhnya.)",
       "**Plug-in yang disetujui diperbarui begitu pembuatnya merilis:** AniiLogs menyetujui plug-in sekali, dan setiap rilis baru di repositorinya sendiri menampilkan **Pembaruan tersedia** di bawah namanya, diperiksa dengan sidik jari berkas dari GitHub. Versi yang ditarik AniiLogs berhenti berjalan sampai versi berikutnya.",
       "**Pembaruan plug-in muncul dalam sekitar 15 menit:** aLogs memeriksanya setiap 15 menit, juga saat diperkecil atau di baki, dan setiap kali kamu membuka Pengaturan Umum › Plug-in atau halaman sebuah plug-in.",
-      "**Versi tiap plug-in sekilas:** tampil di bawah nama plug-in di bilah samping (\"v1.0.2\"). Saat ada pembaruan, pemberitahuan pembaruan menggantikannya."
+      "**Versi tiap plug-in sekilas:** tampil di bawah nama plug-in di bilah samping (\"v1.0.2\"). Saat ada pembaruan, pemberitahuan pembaruan menggantikannya.",
+      "**Versi aLogs di samping namanya di bilah samping:** \"v0.1.40\", atau dengan nomor beta berwarna amber pada beta (\"v0.1.40 B14\").",
+      "**Tentang › Periksa pembaruan juga memeriksa setiap plug-in,** jadi pembaruan plug-in muncul di bawah namanya bersamaan dengan pembaruan aLogs."
      ]
     },
     {
@@ -557,7 +567,9 @@ window.PATCH_NOTES_I18N = {
       "**承認済みプラグインを自分でインストール：** 一般設定 › プラグイン に AniiLogs が承認したプラグインが表示されます。**インストール** でクリックひとつで追加でき、サイドバーに専用の場所ができ、同じ方法でアップデートされます。（開発者モードでは引き続き、プラグインフォルダーと、プラグインを完全にオフにするスイッチが追加されます。）",
       "**承認済みプラグインは作者がリリースするとすぐ更新：** AniiLogs がプラグインを一度承認すると、そのリポジトリの新しいリリースごとに名前の下へ **アップデートあり** と表示され、GitHub 自身によるファイルの指紋で確認されます。AniiLogs が取り下げたバージョンは、次のバージョンまで実行されません。",
       "**プラグインのアップデートは約 15 分以内に表示：** aLogs は 15 分ごとに確認します（最小化中やトレイにあるときも）。一般設定 › プラグイン やプラグインのページを開いたときにも確認します。",
-      "**各プラグインのバージョンがひと目でわかる：** サイドバーのプラグイン名の下に表示されます（「v1.0.2」）。アップデートがあるときは、その場所にアップデートの通知が表示されます。"
+      "**各プラグインのバージョンがひと目でわかる：** サイドバーのプラグイン名の下に表示されます（「v1.0.2」）。アップデートがあるときは、その場所にアップデートの通知が表示されます。",
+      "**サイドバーの aLogs の名前の横にバージョンを表示：** 「v0.1.40」、ベータ版ではベータ番号つきで琥珀色（「v0.1.40 B14」）。",
+      "**情報 › アップデートを確認 で、すべてのプラグインも確認するように：** プラグインのアップデートも aLogs 本体と同時に名前の下へ表示されます。"
      ]
     },
     {
@@ -639,7 +651,9 @@ window.PATCH_NOTES_I18N = {
       "**승인된 플러그인을 직접 설치:** 일반 설정 › 플러그인에 AniiLogs가 승인한 플러그인이 표시됩니다. **설치**를 한 번 누르면 추가되며, 사이드바에 자기 자리가 생기고 같은 방식으로 업데이트됩니다. (개발자 모드에서는 여전히 플러그인 폴더와 플러그인을 완전히 끄는 스위치가 추가됩니다.)",
       "**승인된 플러그인은 제작자가 릴리스하면 바로 업데이트:** AniiLogs가 플러그인을 한 번 승인하면, 자체 저장소의 새 릴리스마다 이름 아래에 **업데이트 있음**이 표시되며 GitHub가 제공하는 파일 지문으로 확인됩니다. AniiLogs가 철회한 버전은 다음 버전이 나올 때까지 실행되지 않습니다.",
       "**플러그인 업데이트가 약 15분 안에 표시됩니다:** aLogs는 최소화되었거나 트레이에 있을 때도 15분마다 확인하며, 일반 설정 › 플러그인이나 플러그인 페이지를 열 때마다 확인합니다.",
-      "**각 플러그인의 버전을 한눈에:** 사이드바의 플러그인 이름 아래에 표시됩니다(\"v1.0.2\"). 업데이트가 있으면 그 자리에 업데이트 알림이 표시됩니다."
+      "**각 플러그인의 버전을 한눈에:** 사이드바의 플러그인 이름 아래에 표시됩니다(\"v1.0.2\"). 업데이트가 있으면 그 자리에 업데이트 알림이 표시됩니다.",
+      "**사이드바의 aLogs 이름 옆에 버전 표시:** \"v0.1.40\", 베타에서는 베타 번호와 함께 호박색으로 표시됩니다(\"v0.1.40 B14\").",
+      "**정보 › 업데이트 확인이 모든 플러그인도 확인합니다.** 플러그인 업데이트가 aLogs 업데이트와 동시에 이름 아래에 표시됩니다."
      ]
     },
     {
@@ -721,7 +735,9 @@ window.PATCH_NOTES_I18N = {
       "**Instala tu mesmo os plug-ins aprovados:** Definições gerais › Plug-ins mostra os plug-ins que a AniiLogs aprovou. **Instalar** acrescenta um com um clique; fica com o seu lugar na barra lateral e atualiza-se da mesma forma. (O modo de programador continua a acrescentar a pasta de plug-ins e os interruptores que desligam um plug-in por completo.)",
       "**Os plug-ins aprovados atualizam-se assim que os criadores publicam:** a AniiLogs aprova um plug-in uma vez, e cada nova versão no seu próprio repositório mostra **Atualização disponível** por baixo do nome, verificada com a impressão digital do ficheiro dada pelo GitHub. Uma versão que a AniiLogs retire deixa de correr até à seguinte.",
       "**As atualizações de plug-ins aparecem em cerca de 15 minutos:** o aLogs procura-as a cada 15 minutos, também minimizado ou na bandeja, e sempre que abres Definições gerais › Plug-ins ou a página de um plug-in.",
-      "**A versão de cada plug-in num relance:** aparece por baixo do nome do plug-in na barra lateral («v1.0.2»). Quando há uma atualização, o aviso de atualização ocupa o seu lugar."
+      "**A versão de cada plug-in num relance:** aparece por baixo do nome do plug-in na barra lateral («v1.0.2»). Quando há uma atualização, o aviso de atualização ocupa o seu lugar.",
+      "**A versão do aLogs ao lado do nome na barra lateral:** «v0.1.40», ou com o número da beta em âmbar numa beta («v0.1.40 B14»).",
+      "**Acerca › Procurar atualizações também verifica cada plug-in,** para que a atualização de um plug-in apareça por baixo do nome ao mesmo tempo que a do aLogs."
      ]
     },
     {
@@ -803,7 +819,9 @@ window.PATCH_NOTES_I18N = {
       "**Устанавливайте одобренные плагины сами:** в Общих настройках › Плагины перечислены плагины, одобренные AniiLogs. «Установить» добавляет плагин в один щелчок; у него появляется своё место на боковой панели, и обновляется он так же. (Режим разработчика по-прежнему добавляет папку плагинов и переключатели, полностью отключающие плагин.)",
       "**Одобренные плагины обновляются, как только авторы выпускают релиз:** AniiLogs одобряет плагин один раз, и каждый новый релиз в его собственном репозитории показывает **Есть обновление** под его названием, с проверкой по отпечатку файла от самого GitHub. Версия, отозванная AniiLogs, не запускается до следующей.",
       "**Обновления плагинов появляются примерно за 15 минут:** aLogs проверяет их каждые 15 минут, даже свёрнутый или в трее, а также при каждом открытии Общих настроек › Плагины или страницы плагина.",
-      "**Версия каждого плагина видна сразу:** она показывается под названием плагина на боковой панели («v1.0.2»). Когда есть обновление, на её месте появляется уведомление об обновлении."
+      "**Версия каждого плагина видна сразу:** она показывается под названием плагина на боковой панели («v1.0.2»). Когда есть обновление, на её месте появляется уведомление об обновлении.",
+      "**Версия aLogs рядом с его названием на боковой панели:** «v0.1.40», а в бета-версии — с номером беты янтарным цветом («v0.1.40 B14»).",
+      "**«О программе › Проверить обновления» проверяет и все плагины,** поэтому обновление плагина появляется под его названием одновременно с обновлением aLogs."
      ]
     },
     {
@@ -885,7 +903,9 @@ window.PATCH_NOTES_I18N = {
       "**ติดตั้งปลั๊กอินที่อนุมัติแล้วได้เอง:** การตั้งค่าทั่วไป › ปลั๊กอิน แสดงปลั๊กอินที่ AniiLogs อนุมัติแล้ว กด **ติดตั้ง** ครั้งเดียวเพื่อเพิ่ม จะมีที่ของตัวเองในแถบด้านข้างและอัปเดตด้วยวิธีเดียวกัน (โหมดนักพัฒนายังคงเพิ่มโฟลเดอร์ปลั๊กอินและสวิตช์ที่ปิดปลั๊กอินได้อย่างสมบูรณ์)",
       "**ปลั๊กอินที่อนุมัติแล้วอัปเดตทันทีที่ผู้สร้างออกรีลีส:** AniiLogs อนุมัติปลั๊กอินครั้งเดียว และทุกรีลีสใหม่ในรีโพของมันจะแสดง **มีอัปเดต** ใต้ชื่อ โดยตรวจสอบกับลายนิ้วมือไฟล์ของ GitHub เอง เวอร์ชันที่ AniiLogs ถอนจะหยุดทำงานจนกว่าจะมีเวอร์ชันถัดไป",
       "**อัปเดตปลั๊กอินแสดงภายในประมาณ 15 นาที:** aLogs ตรวจทุก 15 นาที แม้ย่อหน้าต่างหรืออยู่ในถาด และทุกครั้งที่คุณเปิด การตั้งค่าทั่วไป › ปลั๊กอิน หรือหน้าของปลั๊กอิน",
-      "**ดูเวอร์ชันของปลั๊กอินแต่ละตัวได้ทันที:** แสดงใต้ชื่อปลั๊กอินในแถบด้านข้าง (\"v1.0.2\") เมื่อมีอัปเดต ข้อความแจ้งอัปเดตจะแสดงแทน"
+      "**ดูเวอร์ชันของปลั๊กอินแต่ละตัวได้ทันที:** แสดงใต้ชื่อปลั๊กอินในแถบด้านข้าง (\"v1.0.2\") เมื่อมีอัปเดต ข้อความแจ้งอัปเดตจะแสดงแทน",
+      "**เวอร์ชันของ aLogs ข้างชื่อในแถบด้านข้าง:** \"v0.1.40\" หรือมีหมายเลขเบต้าเป็นสีอำพันในรุ่นเบต้า (\"v0.1.40 B14\")",
+      "**เกี่ยวกับ › ตรวจหาอัปเดต ตรวจปลั๊กอินทุกตัวด้วย** อัปเดตของปลั๊กอินจึงแสดงใต้ชื่อพร้อมกับอัปเดตของ aLogs"
      ]
     },
     {
@@ -967,7 +987,9 @@ window.PATCH_NOTES_I18N = {
       "**Tự cài plug-in đã duyệt:** Cài đặt chung › Plug-in liệt kê các plug-in AniiLogs đã duyệt. **Cài đặt** thêm một plug-in chỉ với một cú nhấp; nó có chỗ riêng ở thanh bên và cập nhật theo cùng cách. (Chế độ nhà phát triển vẫn thêm thư mục plug-in và các công tắc tắt hẳn một plug-in.)",
       "**Plug-in đã duyệt cập nhật ngay khi tác giả phát hành:** AniiLogs duyệt một plug-in một lần, và mỗi bản phát hành mới trong kho mã của nó sẽ hiện **Có bản cập nhật** dưới tên, được kiểm tra bằng dấu vân tay tệp do chính GitHub cung cấp. Phiên bản bị AniiLogs rút sẽ ngừng chạy cho đến bản tiếp theo.",
       "**Bản cập nhật plug-in xuất hiện trong khoảng 15 phút:** aLogs kiểm tra mỗi 15 phút, kể cả khi thu nhỏ hoặc ở khay hệ thống, và mỗi khi bạn mở Cài đặt chung › Plug-in hoặc trang của một plug-in.",
-      "**Xem nhanh phiên bản của từng plug-in:** hiện dưới tên plug-in ở thanh bên (\"v1.0.2\"). Khi có bản cập nhật, thông báo cập nhật sẽ hiện thay vào đó."
+      "**Xem nhanh phiên bản của từng plug-in:** hiện dưới tên plug-in ở thanh bên (\"v1.0.2\"). Khi có bản cập nhật, thông báo cập nhật sẽ hiện thay vào đó.",
+      "**Phiên bản aLogs cạnh tên ở thanh bên:** \"v0.1.40\", hoặc kèm số beta màu hổ phách trên bản beta (\"v0.1.40 B14\").",
+      "**Giới thiệu › Kiểm tra cập nhật cũng kiểm tra mọi plug-in,** nên bản cập nhật của plug-in hiện dưới tên cùng lúc với của aLogs."
      ]
     },
     {
@@ -1049,7 +1071,9 @@ window.PATCH_NOTES_I18N = {
       "**自己安装已批准的插件：** 常规设置 › 插件 会列出 AniiLogs 已批准的插件。点一下 **安装** 即可添加；它会在侧边栏有自己的位置，并以同样的方式更新。（开发者模式仍会额外提供插件文件夹和完全关闭插件的开关。）",
       "**已批准的插件在作者发布后即可更新：** AniiLogs 对插件批准一次后，其仓库中的每个新发布版本都会在名称下方显示 **有可用更新**，并用 GitHub 自己提供的文件指纹校验。被 AniiLogs 撤回的版本在下一个版本出现前不会运行。",
       "**插件更新约 15 分钟内即可看到：** aLogs 每 15 分钟检查一次（最小化或在托盘中也会），每次打开 常规设置 › 插件 或插件页面时也会检查。",
-      "**一眼看到每个插件的版本：** 显示在侧边栏插件名称下方（“v1.0.2”）。有更新时，会改为显示更新提示。"
+      "**一眼看到每个插件的版本：** 显示在侧边栏插件名称下方（“v1.0.2”）。有更新时，会改为显示更新提示。",
+      "**侧边栏 aLogs 名称旁显示版本：** “v0.1.40”，测试版则以琥珀色附上测试版编号（“v0.1.40 B14”）。",
+      "**关于 › 检查更新 也会检查所有插件，** 插件的更新会与 aLogs 本身的更新同时显示在其名称下方。"
      ]
     },
     {
@@ -1131,7 +1155,9 @@ window.PATCH_NOTES_I18N = {
       "**自行安裝已核准的外掛：** 一般設定 › 外掛 會列出 AniiLogs 已核准的外掛。點一下 **安裝** 即可加入；它會在側邊欄有自己的位置，並以同樣的方式更新。（開發者模式仍會額外提供外掛資料夾和完全關閉外掛的開關。）",
       "**已核准的外掛在作者發行後即可更新：** AniiLogs 對外掛核准一次後，其儲存庫中的每個新發行版本都會在名稱下方顯示 **有可用更新**，並用 GitHub 自己提供的檔案指紋驗證。被 AniiLogs 撤回的版本在下一個版本出現前不會執行。",
       "**外掛更新約 15 分鐘內即可看到：** aLogs 每 15 分鐘檢查一次（最小化或在系統匣中也會），每次開啟 一般設定 › 外掛 或外掛頁面時也會檢查。",
-      "**一眼看到每個外掛的版本：** 顯示在側邊欄外掛名稱下方（「v1.0.2」）。有更新時，會改為顯示更新提示。"
+      "**一眼看到每個外掛的版本：** 顯示在側邊欄外掛名稱下方（「v1.0.2」）。有更新時，會改為顯示更新提示。",
+      "**側邊欄 aLogs 名稱旁顯示版本：** 「v0.1.40」，測試版則以琥珀色附上測試版編號（「v0.1.40 B14」）。",
+      "**關於 › 檢查更新 也會檢查所有外掛，** 外掛的更新會與 aLogs 本身的更新同時顯示在其名稱下方。"
      ]
     },
     {

@@ -16,6 +16,8 @@
 - **Plug-in yang disetujui diperbarui begitu pembuatnya merilis:** AniiLogs menyetujui plug-in sekali, dan setiap rilis baru di repositorinya sendiri menampilkan **Pembaruan tersedia** di bawah namanya, diperiksa dengan sidik jari berkas dari GitHub. Versi yang ditarik AniiLogs berhenti berjalan sampai versi berikutnya.
 - **Pembaruan plug-in muncul dalam sekitar 15 menit:** aLogs memeriksanya setiap 15 menit, juga saat diperkecil atau di baki, dan setiap kali kamu membuka Pengaturan Umum › Plug-in atau halaman sebuah plug-in.
 - **Versi tiap plug-in sekilas:** tampil di bawah nama plug-in di bilah samping ("v1.0.2"). Saat ada pembaruan, pemberitahuan pembaruan menggantikannya.
+- **Versi aLogs di samping namanya di bilah samping:** "v0.1.40", atau dengan nomor beta berwarna amber pada beta ("v0.1.40 B14").
+- **Tentang › Periksa pembaruan juga memeriksa setiap plug-in,** jadi pembaruan plug-in muncul di bawah namanya bersamaan dengan pembaruan aLogs.
 
 ### Peningkatan
 - **Siap untuk pembaruan Season 2 Aniimo (10 Des):** meter dan papan peringkat mengenali bos baru dan yang berubah, minggu Interlink berlanjut hingga 18 Januari, dan Sanctum Helper punya peta untuk tata letak Sanctum yang baru.

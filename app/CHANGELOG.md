@@ -21,6 +21,8 @@ the English source, and the GitHub Release notes are English.
 - **Approved plug-ins update as soon as their makers release:** AniiLogs approves a plug-in once, and every new release in its own repository shows **Update available** under its name, checked against GitHub's own fingerprint of the file. A version AniiLogs withdraws stops running until the next one.
 - **Plug-in updates show up within about 15 minutes:** aLogs looks for them every 15 minutes, also when minimized or in the tray, and whenever you open General Settings › Plug-ins or a plug-in's page.
 - **Each plug-in's version at a glance:** it shows under the plug-in's name in the sidebar ("v1.0.2"). When there's an update, the update notice takes its place.
+- **aLogs' version beside its name in the sidebar:** "v0.1.40", or with the beta number in amber on a beta ("v0.1.40 B14").
+- **About › Check for updates checks every plug-in too,** so a plug-in's update shows under its name at the same time as aLogs' own.
 
 ### Improved
 - **Ready for Aniimo's Season 2 update (10 Dec):** the meter and the leaderboards know the new and changed bosses, the Interlink weeks run to 18 January, and Sanctum Helper has maps for the new Sanctum layouts.
