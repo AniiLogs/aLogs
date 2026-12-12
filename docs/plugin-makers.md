@@ -7,6 +7,25 @@ While you make one, aLogs' **developer mode** runs yours unsigned.
 
 How aLogs does all this, for its own developers: [plugins.md](plugins.md#plug-ins-of-their-own).
 
+## The idea: one core, many plug-ins
+
+aLogs keeps the hard, shared work in its **core**, and everything a player turns on or off is a **plug-in** on top of
+it. The core does each job once, for everyone; a plug-in asks for what it needs and leaves the rest alone. That lets
+plug-ins by different people run side by side without clashing, and it is why Sanctum Helper moved out into its own
+repository (github.com/AniiLogs/SanctumHelper): the same footing as yours.
+
+| The core does | So a plug-in | Never |
+| --- | --- | --- |
+| Captures the game once and shares the picture (`needs: ["capture"]`) | reads the shared picture | captures the screen itself while aLogs runs |
+| Shows notices over the game, queued, in the player's chosen place | writes a notice file with its own kind | draws its own window over another plug-in's |
+| Gives it a sidebar entry, switch, version line, page and settings tab | puts its interface there | needs another plug-in to be on |
+| Starts it with the game and stops it after | keeps state in its own data folder | writes in another plug-in's folder or its own install folder |
+| Installs and updates it from its GitHub releases | publishes a release for each version | updates itself or downloads code |
+| Runs its program apart, and starts it again if it exits (at most every 10 s) | handles its own errors | takes aLogs or another plug-in down with it |
+
+The game reads aLogs' meter makes (`needs: ["reader"]`) aren't offered to plug-ins yet. If your plug-in needs something
+the core doesn't give, open an issue: shared work belongs in the core, so the next plug-in gets it too.
+
 ## What a plug-in is
 
 A folder with `plugin.json` at its top, the files it names, and anything else it needs:
