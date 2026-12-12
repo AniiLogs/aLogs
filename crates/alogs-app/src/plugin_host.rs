@@ -680,8 +680,11 @@ fn runs_from(dir: &Path) -> bool {
             let mut buf = [0u16; 1024];
             let mut len = buf.len() as u32;
             if unsafe { QueryFullProcessImageNameW(h, 0, buf.as_mut_ptr(), &mut len) } != 0 {
-                let exe = String::from_utf16_lossy(&buf[..len as usize]).to_lowercase();
-                found = exe.strip_prefix(&dir).is_some_and(|rest| rest.starts_with('\\'));
+                // both sides in their long, final form: a folder named in its short 8.3 form (a temp folder under
+                // C:\Users\RUNNER~1, say) names the same place differently
+                let exe = PathBuf::from(String::from_utf16_lossy(&buf[..len as usize]));
+                let inside = |exe: &str| exe.strip_prefix(&dir).is_some_and(|rest| rest.starts_with('\\'));
+                found = inside(&exe.to_string_lossy().to_lowercase()) || inside(&folder(&exe));
             }
             unsafe { CloseHandle(h) };
         }
@@ -1213,6 +1216,12 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
+    /// Not a test: the program tidy_keeps_a_folder_in_use runs from a version's folder (a copy of this test program).
+    #[test]
+    #[ignore]
+    fn a_program_that_waits() {
+        std::thread::sleep(Duration::from_secs(60));
+    }
 
     /// An old version's folder that a program still runs from (an elevated Sanctum Helper aLogs couldn't stop) is kept,
     /// files and all; the other old versions and their downloads go, and the kept one goes once nothing runs from it.
@@ -1225,10 +1234,14 @@ mod tests {
             fs::write(home.join(v).join("maps").join("map.png"), "png").unwrap();
             fs::write(home.join(format!("{v}.zip")), "zip").unwrap();
         }
-        // 1.0.3's program runs (a copy of Windows' ping, a few seconds long)
-        let exe = home.join("1.0.3").join("ping.exe");
-        fs::copy(std::path::Path::new(&std::env::var("SystemRoot").unwrap()).join("System32").join("PING.EXE"), &exe).unwrap();
-        let mut running = Command::new(&exe).args(["-n", "30", "127.0.0.1"]).stdout(std::process::Stdio::null()).spawn().unwrap();
+        // 1.0.3's program runs: a copy of this test program, running only a_program_that_waits (it needs nothing
+        // beside it, so it starts anywhere; a copy of Windows' ping may not)
+        let exe = home.join("1.0.3").join("plugin.exe");
+        fs::copy(std::env::current_exe().unwrap(), &exe).unwrap();
+        let mut running = Command::new(&exe).args(["--ignored", "--exact", "plugin_host::tests::a_program_that_waits"])
+            .stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn().unwrap();
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(matches!(running.try_wait(), Ok(None)), "the copy runs");
 
         assert_eq!(tidy_in(&home, &["1.0.4"]), vec!["1.0.3".to_string()]);
         assert!(home.join("1.0.3").join("maps").join("map.png").exists(), "the running copy keeps its files");
