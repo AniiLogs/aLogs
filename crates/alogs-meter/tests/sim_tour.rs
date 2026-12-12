@@ -1,6 +1,7 @@
 //! The Gizmo tour's text helpers against the Python (tools/gen_simtour_goldens.py).
 
-use alogs_meter::sim_tour::{sim_count, sim_names, sim_stitch};
+use alogs_meter::sim_tour::{prep_gizmo_list, sim_count, sim_names, sim_names_layered, sim_stitch};
+use alogs_pil::{Image, Mode};
 use serde_json::Value as J;
 
 fn strs(v: &J) -> Vec<String> {
@@ -106,4 +107,63 @@ fn the_views_a_gizmo_list_needs() {
     for (gizmos, views) in [(0, 1), (1, 1), (6, 1), (7, 2), (9, 2), (10, 3), (11, 3), (12, 3), (13, 4), (30, 9)] {
         assert_eq!(views_needed(gizmos), views, "{gizmos} gizmos");
     }
+}
+
+/// A Core taken again shows the name of its level, from the game's rogue_buff_extend: mostly "<name> α" and
+/// "<name> - Final", but Season 2's Resonance Knuckles is "Resonance Knuckles Plus" and "Resonance Knuckles Max",
+/// which read as the plain Core (one pick of two or three). A plain Core still reads plain.
+#[test]
+fn a_cores_level_names_count_as_its_level() {
+    let s = |x: &str| x.to_string();
+    let names = vec![(s("Resonance Knuckles"), s("7")), (s("Resonance Enhancement"), s("7")), (s("Energizing Bracer"), s("0")), (s("Focused Strike"), s("0"))];
+    let layers = vec![
+        (s("Resonance Knuckles Plus"), s("Resonance Knuckles"), 2),
+        (s("Resonance Knuckles Max"), s("Resonance Knuckles"), 3),
+        (s("Energizing Bracer α"), s("Energizing Bracer"), 2),
+        (s("Energizing Bracer - Final"), s("Energizing Bracer"), 3),
+    ];
+    let read = |t: &str| sim_names_layered(t, &names, &layers, None);
+    assert_eq!(read("Resonance Knuckles Plus / Core / Focused Strike / Normal"), ["Resonance Knuckles α", "Focused Strike"]);
+    assert_eq!(read("Resonance Knuckles Max / Core"), ["Resonance Knuckles: Final"]);
+    assert_eq!(read("Resonance Knuckles / Core / Resonance Enhancement / Normal"), ["Resonance Knuckles", "Resonance Enhancement"]);
+    assert_eq!(read("Energizing Bracer / Core"), ["Energizing Bracer"]);
+    assert_eq!(read("Energizing Bracer α / Core"), ["Energizing Bracer α"]);
+    assert_eq!(read("Energizing Bracer - Final / Core"), ["Energizing Bracer: Final"]);
+    assert_eq!(sim_count(&read("Resonance Knuckles Plus / Resonance Knuckles Max / Focused Strike")), 6);
+    // only the Cores of the series asked for
+    assert!(sim_names_layered("Resonance Knuckles Plus", &names, &layers, Some("0")).is_empty());
+}
+
+/// The Gizmo list's names are white on a see-through card, over a backdrop from dark to near white (Season 2: a light
+/// one behind the rows, where only the first row was read): white text comes out black on either, and the light
+/// backdrop, the grey rarity pill and the yellow numbers stay white.
+#[test]
+fn white_names_are_text_on_a_light_or_dark_backdrop() {
+    let (w, h) = (400usize, 120usize);
+    let mut im = Image::new(Mode::Rgb, w, h, &[0, 0, 0]);
+    for y in 0..h {
+        for x in 0..w {
+            // left half dark lavender, right half light grey-lavender; a pill at the right; a yellow block at the bottom
+            let mut c = if x < w / 2 { [110, 105, 140] } else { [205, 205, 220] };
+            if (300..380).contains(&x) && (20..50).contains(&y) {
+                c = [196, 197, 215];
+            }
+            if (20..60).contains(&x) && (90..110).contains(&y) {
+                c = [250, 230, 90];
+            }
+            // "letters": thin white bars on both halves
+            if (25..35).contains(&y) && (x % 12 < 3) && (x < 150 || (220..290).contains(&x)) {
+                c = [254, 255, 255];
+            }
+            im.putpixel(x, y, &c);
+        }
+    }
+    let p = prep_gizmo_list(&im, 2.0);
+    let at = |x: usize, y: usize| p.getpixel(x + 24, y + 24)[0];
+    assert_eq!(at(25, 28), 0, "white text on the dark side");
+    assert_eq!(at(229, 28), 0, "white text on the light side");
+    assert_eq!(at(100, 70), 255, "dark backdrop");
+    assert_eq!(at(250, 70), 255, "light backdrop");
+    assert_eq!(at(340, 40), 255, "rarity pill");
+    assert_eq!(at(40, 100), 255, "yellow number");
 }

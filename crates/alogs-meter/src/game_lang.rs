@@ -128,6 +128,9 @@ impl Meter {
             if let Some(o) = ic.sim_gizmos.as_object() {
                 out.extend(o.keys().cloned());
             }
+            if let Some(o) = ic.sim_gizmo_layers.as_object() {
+                out.extend(o.keys().cloned());
+            }
         }
         let mut seen = std::collections::HashSet::new();
         out.retain(|n| seen.insert(n.clone()));

@@ -164,11 +164,13 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
     let skill_icons: IndexSet<String> = skills.iter().map(|s| s.4.clone()).collect();
     // every Holo-gizmo by name: series id and rarity
     let mut sim_gizmos = serde_json::Map::new();
-    for (_, r) in table(&mut pm, "random_buff_data")? {
+    let mut gizmo_ids: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+    for (id, r) in table(&mut pm, "random_buff_data")? {
         if !matches!(r, Value::Dict(_)) {
             continue;
         }
         let name = en(r.get("buffName"))?;
+        gizmo_ids.entry(id.py_str()).or_insert_with(|| name.clone());
         if !name.is_empty() && !r.get("buffSeries").is_none() && !sim_gizmos.contains_key(&name) {
             // buffRarity 0, 1, 2 (weights 10, 5, 4; a Core stacks 3). The 10 and 5 this matched before were the
             // weights, read in place of the rarity from rows whose values are shared (see PmData::cls).
@@ -179,6 +181,22 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
                 _ => "Special",
             };
             sim_gizmos.insert(name, json!([r.get("buffSeries").py_str(), rarity]));
+        }
+    }
+    // a Core taken again is shown by the name of its level (RogueUtils.getBuffNameAndDesc(buffId, count), as the
+    // player's gizmo list calls it in ClientPlayerRogueComponent): rogue_buff_level_info[buffId][level] names a
+    // rogue_buff_extend row, whose buffName is that level's. Mostly "<name> α" and "<name> - Final", but not always
+    // (build 4168523: "Resonance Knuckles Plus" and "Resonance Knuckles Max"). Level name -> [the Core's name, level].
+    let mut sim_gizmo_layers = serde_json::Map::new();
+    let extend: std::collections::HashMap<String, Value> = table(&mut pm, "rogue_buff_extend").unwrap_or_default().into_iter().map(|(k, v)| (k.py_str(), v)).collect();
+    for (id, levels) in table(&mut pm, "rogue_buff_level_info").unwrap_or_default() {
+        let (Some(base), Some(levels)) = (gizmo_ids.get(&id.py_str()), levels.as_dict()) else { continue };
+        for (level, row) in levels.iter() {
+            let (Some(level), Some(r)) = (level.as_f64(), extend.get(&row.py_str())) else { continue };
+            let name = en(r.get("buffName"))?;
+            if !name.is_empty() && level >= 2.0 {
+                sim_gizmo_layers.insert(name, json!([base, level as i64]));
+            }
         }
     }
 
@@ -310,7 +328,7 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
     let ok = !heads.is_empty() && !buffs.is_empty();
     let meta = json!({
         "version": CACHE_VERSION, "build": bundles::build(&game), "heads": heads, "cards": cards, "buffs": buffs, "sim": sim_out,
-        "team_fade": art.contains_key(TEAM_FADE), "lead_fade": art.contains_key(LEAD_FADE), "sim_gizmos": sim_gizmos,
+        "team_fade": art.contains_key(TEAM_FADE), "lead_fade": art.contains_key(LEAD_FADE), "sim_gizmos": sim_gizmos, "sim_gizmo_layers": sim_gizmo_layers,
         "offer_pools": offer_pools, "skills": skills,
     });
     std::fs::write(cache_dir.join("icons.json"), meta.to_string()).map_err(|e| e.to_string())?;
