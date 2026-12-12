@@ -5,6 +5,11 @@ page, a General Settings tab if it has settings, and "Update available" under it
 out. aLogs installs only plug-ins on its **approved list**, which the AniiLogs owner signs after looking at each one.
 While you make one, aLogs' **developer mode** runs yours unsigned.
 
+**Start from the template:** [github.com/AniiLogs/aLogs-plugin-template](https://github.com/AniiLogs/aLogs-plugin-template)
+(**Use this template** on GitHub). It is everything below in a working plug-in: a small Rust program (status file,
+commands, settings, quitting with aLogs, the shared capture's header, a notice), its page and settings page, and the
+workflow that publishes a release whenever `plugin.json`'s version goes up.
+
 How aLogs does all this, for its own developers: [plugins.md](plugins.md#plug-ins-of-their-own).
 
 ## The idea: one core, many plug-ins

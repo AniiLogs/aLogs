@@ -100,10 +100,12 @@ moved out into a repository of its own: it is a plug-in like any you could make.
 
 **How it works for you:**
 
-1. Build it in your own public GitHub repository, against aLogs started in developer mode (`--dev-plugins`), which
+1. Start from the template, [AniiLogs/aLogs-plugin-template](https://github.com/AniiLogs/aLogs-plugin-template)
+   (**Use this template**): a working plug-in with its program, page, settings page and release workflow.
+2. Build it in your own public GitHub repository, against aLogs started in developer mode (`--dev-plugins`), which
    runs your plug-in unsigned and sends nothing to the leaderboards meanwhile.
-2. Publish each version as a GitHub release with its zip.
-3. Open an issue here titled "Plug-in: <name>". Once it is approved, it is on the signed approved list: every player can
+3. Publish each version as a GitHub release with its zip.
+4. Open an issue here titled "Plug-in: <name>". Once it is approved, it is on the signed approved list: every player can
    install it, and **every later release reaches them on its own**, with nothing to approve again.
 
 What a plug-in may and may not do (it never touches the game's memory, network or files, and never plays for the
