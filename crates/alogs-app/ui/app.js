@@ -2728,6 +2728,10 @@ window.alogsI18n.ready.then(() => {
       version = await window.__TAURI__.app.getVersion();
       const build = await invoke("build_label").catch(() => "");
       $("[data-app-version]").textContent = build ? `${version} · ${build}` : version;
+      // beside "aLogs" in the sidebar (owner, 11 Dec 2026): "v0.1.40" on a release, "v0.1.40 B13" in amber on a beta
+      const brand = $("[data-brand-ver]");
+      brand.textContent = build ? `v${version} ${build}` : `v${version}`;
+      brand.classList.toggle("beta", Boolean(build));
     } catch {
       // version is cosmetic
     }
