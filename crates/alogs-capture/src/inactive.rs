@@ -192,6 +192,17 @@ impl Inactive {
             self.presses_said());
     }
 
+    /// Right after a click or scroll of ours: a game in front is told it is inactive again at once, in case the click
+    /// made it believe it is active (the owner, 11 Dec: "the controller interrupted the mouse inputs"). Nothing when
+    /// it's off or a key press of ours has it told active.
+    pub fn again(&self) {
+        let i = &self.0;
+        let lent = i.lent.lock().unwrap();
+        if *lent == 0 && i.on.load(SeqCst) && self.in_front() {
+            imp::tell(i.game.load(SeqCst), false);
+        }
+    }
+
     /// The game is told it is active for a key press of ours; `back` tells it otherwise again. Nothing when it's off.
     pub fn lend(&self) {
         let i = &self.0;
@@ -365,6 +376,9 @@ mod tests {
         assert_eq!(got(), INACTIVE);
         assert!(g.take(h, 30.0), "taken again: more time, nothing told twice");
         assert!(got().is_empty());
+        // right after a click of ours: told again at once
+        g.again();
+        assert_eq!(got(), INACTIVE);
 
         // a key press of ours: active for its moment, inactive after
         g.lend();
@@ -385,6 +399,7 @@ mod tests {
         g.stop();
         g.lend();
         g.back();
+        g.again();
         assert!(got().is_empty(), "off: nothing is told");
 
         // the time limit ends it, whatever happens
