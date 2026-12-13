@@ -338,11 +338,11 @@
 
   "lb.dev_mode": "aLogs berjalan dalam mode pengembang plug-in (--dev-plugins): selama aktif, tidak ada yang dikirim ke papan peringkat, karena plug-in tanpa tanda tangan bisa mengubah apa yang dibaca aLogs. Mulai aLogs secara normal untuk mengirim rekormu lagi; yang tertunda akan terkirim saat itu.",
   "general.tabs.plugins": "Plug-in",
-  "plugins.tab.lead": "Plug-in buatan orang lain untuk aLogs. aLogs hanya memasang yang sudah diperiksa dan ditandatangani AniiLogs, dan memeriksa setiap unduhan sebelum dijalankan. Pembaruan muncul di bawah nama plug-in di bilah samping: satu klik memasangnya.",
+  "plugins.tab.lead": "Plug-in buatan orang lain untuk aLogs. aLogs hanya memasang yang sudah diperiksa dan ditandatangani AniiLogs, dan memeriksa setiap unduhan sebelum dijalankan. Saat ada pembaruan, Perbarui muncul di samping namanya di bawah: satu klik memasangnya.",
   "plugins.check": "Periksa sekarang",
 
   "plugins.open_folder": "Buka folder plug-in",
   "plugins.loaded.hint": "Sakelar di samping tiap plug-in memuatnya ke aLogs. Jika nonaktif, aLogs sama sekali tidak memuatnya: tidak berjalan, dan tidak punya tempat di bilah samping, tidak ada halaman, dan tidak ada apa pun di atas game. Tetap begitu setelah dimulai ulang.",
 
-  "plugins.tab.install": "Plug-in yang disetujui tapi belum kamu pasang juga tercantum di sini: Pasang menambahkannya ke aLogs, dengan tempatnya sendiri di bilah samping, dan diperbarui dengan cara yang sama."
+  "plugins.tab.install": "Plug-in yang disetujui tetapi belum kamu pasang juga ada di daftar, dengan Pasang."
 }
