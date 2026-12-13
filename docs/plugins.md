@@ -132,7 +132,7 @@ or **Let aLogs reach the game** (`elevate_helpers`).
 | `switch` | A `settings.json` pointer (`/leaderboard/submit`), or `"meter"` for the DPS meter's own switch (`overlay_button.json` `capture_on`). |
 | `default` | Its switch before the player touches it. |
 | `opt_in` | Never turned on except by the player. A press of the button with nothing remembered skips it. |
-| `sidebar` | Plug-ins of their own: `false` gives it no sidebar entry; its switch, page and settings page are in its own section of General Settings › Plug-ins instead (missing: `true`). aLogs keeps Aniimo Outings there whatever its `plugin.json` says (`alogs_plugins::manifest::SETTINGS_ONLY`; owner, 13 Dec 2026). |
+| `sidebar` | Plug-ins of their own: `false` gives it no sidebar entry; its own section of General Settings › Plug-ins instead holds its switch, its about line and its settings page if it has one; its page isn't shown (missing: `true`). aLogs keeps Aniimo Outings there whatever its `plugin.json` says (`alogs_plugins::manifest::SETTINGS_ONLY`; owner, 13 Dec 2026). |
 | `needs` | `reader`: the meter process must read the game. `capture`: the app's screen capture. `input`: aLogs may take control of the game. |
 | `notices` | Each notice kind it owns, with the setting that turns it off (`null`: only its switch). |
 | `log` | Its tag in `meter.log` (`[leaderboards] run sent`). The core's lines have none. |

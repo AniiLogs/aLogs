@@ -621,7 +621,7 @@ window.alogsI18n.ready.then(() => {
   }
   // A settings-only plug-in (plugin.json "sidebar": false, or aLogs' SETTINGS_ONLY: Aniimo Outings; owner, 13 Dec 2026):
   // no sidebar entry; its own section of General Settings › Plug-ins instead, with its switch (/plugins/<id>/enabled,
-  // the same setting the sidebar's would be), then its page and settings page, made once.
+  // the same setting the sidebar's would be) and its settings page if it has one (not its page), made once.
   function addPluginSection(p, hostInfo) {
     const host = $("[data-plugin-sections]");
     if (!host || host.querySelector(`[data-plugin-section="${p.id}"]`)) return;
@@ -647,8 +647,10 @@ window.alogsI18n.ready.then(() => {
     text.append(strong, small);
     label.append(input, document.createElement("span"), text);
     group.append(label);
-    for (const file of [hostInfo.pageFile, hostInfo.settingsFile].filter(Boolean)) {
-      const frame = frameFor(p.id, file);
+    // just the switch and its line (owner, 13 Dec 2026: the plug-in's whole page here was "way too big"); a settings page
+    // only if it has one, kept short
+    if (hostInfo.settingsFile) {
+      const frame = frameFor(p.id, hostInfo.settingsFile);
       group.append(frame);
       pluginFrames.set(frame.contentWindow, p.id);
     }
