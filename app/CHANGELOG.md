@@ -13,16 +13,10 @@ the English source, and the GitHub Release notes are English.
 - **When the game runs as administrator,** the Dashboard and the Sanctum Helper page say so: Windows then keeps Sanctum Helper's hold key and controller button and aLogs' automatic presses from reaching the game. Start the game normally, or press **Let aLogs reach the game**: after one Windows admin prompt, the meter and Sanctum Helper run as administrator until the game closes (the aLogs window never does).
 - **General Settings › Account:** your AniiLogs account in one place: sign in and out, your linked character, who can see your profile (Public, Custom or Private), the name the site shows you by, who can see My runs, being found by your display name or in search engines, and Show my online status. They're kept with your account, so the website's Edit profile and aLogs always match. (They were under Leaderboards › Account and on the website only.)
 - **Beta Menu › Formulas** (testers): the formula guide's checks that still need testing in game, one card each: which skill of which Aniimo causes the effect, what to try, and an answer and a comment box. Everyone's answers show up live, so you can see what's left to test.
-- **Plug-ins made by others:** aLogs can now install plug-ins made outside it, once AniiLogs has looked at them and signed them. Each gets its own place in the sidebar with its own switch and page, and when a newer approved version is out, **Update available** shows under its name: one click installs it, without restarting aLogs. General Settings › Plug-ins lists them. Sanctum Helper is the first: its updates, new Sanctum maps included, can now come on their own, between aLogs updates.
-- **Developer mode, for plug-in makers:** start aLogs with `--dev-plugins` to also run your own unsigned plug-in from `%LOCALAPPDATA%\aLogs\plugins-dev`. A banner says it's on, and nothing is sent to the leaderboards until aLogs starts normally again.
-- **Sanctum Helper updates on its own:** it now comes from its own releases (github.com/AniiLogs/SanctumHelper) and lives in aLogs' plug-ins folder like every plug-in. When AniiLogs approves a new release, **Update available** shows under its name.
-- **Developer mode adds General Settings › Plug-ins:** with `--dev-plugins`, open the plug-ins folder, and turn any plug-in off completely (no place in the sidebar, nothing over the game) until you turn it back on.
-- **Install approved plug-ins yourself:** General Settings › Plug-ins lists the plug-ins AniiLogs has approved. **Install** adds one with one click; it gets its own place in the sidebar and updates the same way. (Developer mode still adds the plug-ins folder and the switches that turn a plug-in off completely.)
-- **Approved plug-ins update as soon as their makers release:** AniiLogs approves a plug-in once, and every new release in its own repository shows **Update available** under its name, checked against GitHub's own fingerprint of the file. A version AniiLogs withdraws stops running until the next one.
-- **Plug-in updates show up within about 15 minutes:** aLogs looks for them every 15 minutes, also when minimized or in the tray, and whenever you open General Settings › Plug-ins or a plug-in's page.
-- **Each plug-in's version at a glance:** it shows under the plug-in's name in the sidebar ("v1.0.2"). When there's an update, the update notice takes its place.
+- **Plug-ins:** aLogs can now run plug-ins made outside it, once AniiLogs has looked at them and approved them. General Settings › Plug-ins lists every approved plug-in, and **Install** adds one with one click. Each gets its own place in the sidebar, with its own switch and page and its version under its name. When its maker releases a new version, **Update available** shows there within about 15 minutes (also with aLogs minimized or in the tray, and at once when you check for updates); one click installs it, without restarting aLogs. A version AniiLogs withdraws stops running.
+- **Sanctum Helper is now a plug-in:** it comes from its own releases (github.com/AniiLogs/SanctumHelper) and updates on its own, new Sanctum maps included, between aLogs updates.
+- **Developer mode, for plug-in makers:** start aLogs with `--dev-plugins` to also run your own unsigned plug-in from `%LOCALAPPDATA%\aLogs\plugins-dev`, open the plug-ins folder from General Settings › Plug-ins, and turn any plug-in off completely until you turn it back on. A banner says it's on, and nothing is sent to the leaderboards until aLogs starts normally again.
 - **aLogs' version beside its name in the sidebar:** "v0.1.40", or with the beta number in amber on a beta ("v0.1.40 B14").
-- **About › Check for updates checks every plug-in too,** so a plug-in's update shows under its name at the same time as aLogs' own.
 - **Aniimo Outings, a new plug-in, comes with aLogs and is on:** it reads the Trip Rewards screen when your Aniimo come back from an Outing and sends what they brought to AniiLogs for drop charts. It has no place in the sidebar: switch it off in General Settings › Plug-ins if you don't want it; it stays off.
 
 ### Improved
@@ -39,13 +33,10 @@ the English source, and the GitHub Release notes are English.
 - **Europe server: Sanctum Helper sees your Egg Heist runs.** The Europe server names its game servers differently from Americas and Asia-Pacific, so aLogs never knew you were in a match there.
 - **Link character works when aLogs started before you logged in,** and the app shows when your Profile is being read.
 - **Egg Heist matches send their clips again:** since the game's 11 Dec update, some meters sent no clips with an Egg Heist match.
-- **Plug-ins: Check now can be clicked again after its first check.**
-- **Updating a plug-in while the game runs as administrator no longer breaks it until a restart** (Sanctum Helper lost its map).
 - **Holo-Battle Sim: opening a reward chest next to the exit gate no longer holds your inputs for 8 seconds.**
 - **Holo-Battle Sim: the Gizmo screen reads every gizmo again since Season 2** (it read only some of them).
 - **Holo-Battle Sim: your controller no longer reaches the game while aLogs reads the Gizmo screen.**
 - **Interlink runs carry their Party picture again** (the Party screen is titled Team since Season 2).
-- **Holo-Battle Sim: an upgraded Core gizmo (Final) counts 3 picks again,** so every gizmo is read.
 
 ## 0.1.39
 

@@ -8,16 +8,10 @@
 - **Khi trò chơi chạy với quyền quản trị,** Bảng điều khiển và trang Sanctum Helper sẽ báo cho bạn: khi đó Windows không cho phím giữ và nút tay cầm của Sanctum Helper cùng các thao tác bấm tự động của aLogs tác động đến trò chơi. Hãy khởi động trò chơi bình thường, hoặc nhấn **Cho aLogs tác động đến trò chơi**: sau một lần Windows hỏi quyền quản trị, bộ đo và Sanctum Helper chạy với quyền quản trị cho đến khi trò chơi đóng (cửa sổ aLogs thì không bao giờ).
 - **Cài đặt chung › Tài khoản:** tài khoản AniiLogs của bạn ở một nơi: đăng nhập và đăng xuất, nhân vật đã liên kết, ai có thể xem hồ sơ của bạn (Công khai, Tùy chỉnh hoặc Riêng tư), tên trang web dùng để hiển thị bạn, ai có thể xem Lượt của tôi, cho phép tìm bạn bằng tên hiển thị hay trên công cụ tìm kiếm, và Hiện trạng thái trực tuyến. Tất cả được lưu cùng tài khoản, nên Sửa hồ sơ trên trang web và aLogs luôn khớp nhau. (Trước đây nằm ở Bảng xếp hạng › Tài khoản và chỉ có trên trang web.)
 - **Beta Menu › Formulas** (người thử nghiệm): các mục kiểm tra trong hướng dẫn công thức vẫn cần thử trong game, mỗi mục một thẻ: kỹ năng nào của Aniimo nào gây ra hiệu ứng, cần thử gì, cùng ô trả lời và ô bình luận. Câu trả lời của mọi người hiện ngay, nên bạn thấy còn gì cần thử.
-- **Plug-in do người khác làm:** aLogs giờ có thể cài plug-in được làm bên ngoài aLogs, sau khi AniiLogs đã xem xét và ký. Mỗi plug-in có chỗ riêng ở thanh bên với công tắc và trang riêng, và khi có phiên bản mới đã duyệt, **Có bản cập nhật** hiện dưới tên: một cú nhấp để cài, không cần khởi động lại aLogs. Danh sách ở Cài đặt chung › Plug-in. Sanctum Helper là plug-in đầu tiên: các bản cập nhật của nó, kể cả bản đồ Sanctum mới, giờ có thể tự đến, giữa các lần cập nhật aLogs.
-- **Chế độ nhà phát triển, cho người làm plug-in:** khởi động aLogs với `--dev-plugins` để chạy thêm plug-in chưa ký của riêng bạn từ `%LOCALAPPDATA%\aLogs\plugins-dev`. Một biểu ngữ cho biết chế độ đang bật, và không gửi gì lên bảng xếp hạng cho đến khi aLogs khởi động bình thường trở lại.
-- **Sanctum Helper tự cập nhật:** giờ nó đến từ các bản phát hành riêng (github.com/AniiLogs/SanctumHelper) và nằm trong thư mục plug-in của aLogs như mọi plug-in. Khi AniiLogs duyệt bản phát hành mới, **Có bản cập nhật** hiện dưới tên của nó.
-- **Chế độ nhà phát triển thêm Cài đặt chung › Plug-in:** với `--dev-plugins`, mở thư mục plug-in và tắt hẳn bất kỳ plug-in nào (không có chỗ ở thanh bên, không hiện gì trên game) cho đến khi bạn bật lại.
-- **Tự cài plug-in đã duyệt:** Cài đặt chung › Plug-in liệt kê các plug-in AniiLogs đã duyệt. **Cài đặt** thêm một plug-in chỉ với một cú nhấp; nó có chỗ riêng ở thanh bên và cập nhật theo cùng cách. (Chế độ nhà phát triển vẫn thêm thư mục plug-in và các công tắc tắt hẳn một plug-in.)
-- **Plug-in đã duyệt cập nhật ngay khi tác giả phát hành:** AniiLogs duyệt một plug-in một lần, và mỗi bản phát hành mới trong kho mã của nó sẽ hiện **Có bản cập nhật** dưới tên, được kiểm tra bằng dấu vân tay tệp do chính GitHub cung cấp. Phiên bản bị AniiLogs rút sẽ ngừng chạy cho đến bản tiếp theo.
-- **Bản cập nhật plug-in xuất hiện trong khoảng 15 phút:** aLogs kiểm tra mỗi 15 phút, kể cả khi thu nhỏ hoặc ở khay hệ thống, và mỗi khi bạn mở Cài đặt chung › Plug-in hoặc trang của một plug-in.
-- **Xem nhanh phiên bản của từng plug-in:** hiện dưới tên plug-in ở thanh bên ("v1.0.2"). Khi có bản cập nhật, thông báo cập nhật sẽ hiện thay vào đó.
+- **Plug-in:** aLogs giờ có thể chạy plug-in được làm bên ngoài aLogs, sau khi AniiLogs đã xem xét và duyệt. Cài đặt chung › Plug-in liệt kê mọi plug-in đã duyệt, và **Cài đặt** thêm một plug-in chỉ với một cú nhấp. Mỗi plug-in có chỗ riêng ở thanh bên, với công tắc, trang riêng và phiên bản dưới tên. Khi tác giả phát hành phiên bản mới, **Có bản cập nhật** hiện ở đó trong khoảng 15 phút (cả khi aLogs đang thu nhỏ hoặc ở khay hệ thống, và ngay lập tức khi bạn kiểm tra cập nhật); một cú nhấp để cài, không cần khởi động lại aLogs. Phiên bản bị AniiLogs rút sẽ ngừng chạy.
+- **Sanctum Helper giờ là một plug-in:** nó đến từ các bản phát hành riêng (github.com/AniiLogs/SanctumHelper) và tự cập nhật, kể cả bản đồ Sanctum mới, giữa các lần cập nhật aLogs.
+- **Chế độ nhà phát triển, cho người làm plug-in:** khởi động aLogs với `--dev-plugins` để chạy cả plug-in chưa ký của bạn từ `%LOCALAPPDATA%\aLogs\plugins-dev`, mở thư mục plug-in từ Cài đặt chung › Plug-in, và tắt hẳn bất kỳ plug-in nào cho đến khi bạn bật lại. Một biểu ngữ cho biết chế độ đang bật, và không gì được gửi lên bảng xếp hạng cho đến khi aLogs khởi động bình thường trở lại.
 - **Phiên bản aLogs cạnh tên ở thanh bên:** "v0.1.40", hoặc kèm số beta màu hổ phách trên bản beta ("v0.1.40 B14").
-- **Giới thiệu › Kiểm tra cập nhật cũng kiểm tra mọi plug-in,** nên bản cập nhật của plug-in hiện dưới tên cùng lúc với của aLogs.
 - **Aniimo Outings, một plug-in mới, đi kèm aLogs và được bật:** nó đọc màn hình phần thưởng khi Aniimo của bạn trở về từ chuyến đi chơi và gửi những gì chúng mang về cho AniiLogs để làm bảng rơi đồ. Nó không có mục ở thanh bên: nếu không muốn, hãy tắt nó trong Cài đặt chung › Plug-in; nó sẽ luôn tắt.
 
 ### Cải thiện
@@ -34,13 +28,10 @@
 - **Máy chủ Châu Âu: Sanctum Helper nhận ra các lượt Trộm Trứng của bạn.** Máy chủ Châu Âu đặt tên máy chủ trò chơi khác với Châu Mỹ và Châu Á - Thái Bình Dương, nên aLogs chưa bao giờ biết bạn đang ở trong trận tại đó.
 - **Liên kết nhân vật hoạt động kể cả khi aLogs khởi động trước khi bạn đăng nhập game,** và ứng dụng cho biết khi đang đọc Hồ sơ của bạn.
 - **Trận Trộm Trứng gửi lại clip:** từ bản cập nhật game ngày 11/12, một số đồng hồ đo không gửi clip kèm trận Trộm Trứng.
-- **Plug-in: "Kiểm tra ngay" lại có thể nhấp sau lần kiểm tra đầu tiên.**
-- **Cập nhật plug-in khi game đang chạy với quyền quản trị viên không còn làm nó hỏng cho đến khi khởi động lại** (Sanctum Helper bị mất bản đồ).
 - **Mô Phỏng: mở rương phần thưởng cạnh cổng thoát không còn giữ thao tác của bạn trong 8 giây.**
 - **Mô Phỏng: màn hình Gizmo lại đọc đủ mọi gizmo kể từ Mùa 2** (trước đó chỉ đọc được một phần).
 - **Mô Phỏng: tay cầm của bạn không còn tác động vào game khi aLogs đang đọc màn hình Gizmo.**
 - **Lượt Interlink lại có ảnh màn hình Đội Hình** (màn hình Đội Hình có tiêu đề mới từ Mùa 2).
-- **Mô Phỏng: Gizmo Lõi đã nâng cấp (Final) lại được tính là 3 lượt chọn,** nên mọi gizmo đều được đọc.
 
 ## 0.1.39
 
