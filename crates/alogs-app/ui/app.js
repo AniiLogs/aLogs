@@ -553,12 +553,15 @@ window.alogsI18n.ready.then(() => {
   // plugins-dev): each its own sidebar entry with a switch, its own page and General Settings tab (its .html files, in a
   // sandboxed frame), and "Update available" under its name when the list has a newer one. docs/plugin-makers.md.
   let hosting = null;
-  const pluginFrames = new Map();   // a plug-in frame's window -> its plug-in's id
   const frameFor = (id, file) => {
     const frame = document.createElement("iframe");
     frame.className = "plugin-frame";
+    frame.dataset.pluginId = id;
     frame.setAttribute("sandbox", "allow-scripts");   // no same origin: it reaches aLogs only through messages
-    frame.src = window.__TAURI__.core.convertFileSrc(file);
+    // convertFileSrc encodes the whole path as one piece (C%3A%5C...%5Cindex.html), so the page's own relative files
+    // (style.css, alogs.js) would be looked for at the top of asset.localhost and refused: its folders become real
+    // path pieces again (the asset protocol decodes and canonicalizes the path)
+    frame.src = window.__TAURI__.core.convertFileSrc(file).replace(/%5C|%2F/gi, "/");
     return frame;
   };
   // A sidebar entry, a page and (if it has settings) a General Settings tab, made once per plug-in.
@@ -597,7 +600,6 @@ window.alogsI18n.ready.then(() => {
       if (hostInfo.pageFile) {
         const frame = frameFor(p.id, hostInfo.pageFile);
         section.append(frame);
-        pluginFrames.set(frame.contentWindow, p.id);
       }
       $("main").append(section);
     }
@@ -616,7 +618,6 @@ window.alogsI18n.ready.then(() => {
       const frame = frameFor(p.id, hostInfo.settingsFile);
       panel.append(frame);
       $('[data-page-body="general"]').append(panel);
-      pluginFrames.set(frame.contentWindow, p.id);
     }
   }
   // A settings-only plug-in (plugin.json "sidebar": false, or aLogs' SETTINGS_ONLY: Aniimo Outings; owner, 13 Dec 2026):
@@ -646,15 +647,53 @@ window.alogsI18n.ready.then(() => {
     const text = document.createElement("div");
     text.append(strong, small);
     label.append(input, document.createElement("span"), text);
-    group.append(label);
-    // just the switch and its line (owner, 13 Dec 2026: the plug-in's whole page here was "way too big"); a settings page
-    // only if it has one, kept short
-    if (hostInfo.settingsFile) {
-      const frame = frameFor(p.id, hostInfo.settingsFile);
-      group.append(frame);
-      pluginFrames.set(frame.contentWindow, p.id);
-    }
+    // the switch and its line, like the rows above; Details opens what aLogs knows of it, in aLogs' own look (on and
+    // running or not, its version, where it came from), and its settings page if it has one. Never its own page,
+    // whose colours aren't the theme's (owner, 13 Dec 2026: the whole page there was "way too big" and broke the
+    // theme; "we can have an expand button to keep things uniform")
+    const head = document.createElement("div");
+    head.className = "plugin-section-head";
+    head.append(label);
+    const more = document.createElement("button");
+    more.type = "button";
+    more.className = "btn plugin-expand";
+    more.textContent = t("plugins.details");
+    more.setAttribute("aria-expanded", "false");
+    const body = document.createElement("div");
+    body.className = "plugin-section-body";
+    body.hidden = true;
+    const facts = document.createElement("div");
+    facts.className = "plugin-facts";
+    facts.dataset.pluginFacts = p.id;
+    body.append(facts);
+    more.addEventListener("click", () => {
+      const settingsFile = ((hosting?.plugins || []).find((x) => x.id === p.id) || hostInfo).settingsFile;
+      if (settingsFile && !body.querySelector("iframe")) body.append(frameFor(p.id, settingsFile));
+      body.hidden = !body.hidden;
+      more.setAttribute("aria-expanded", String(!body.hidden));
+      pluginFacts();
+    });
+    head.append(more);
+    group.append(head, body);
     host.append(group);
+    pluginFacts();
+  }
+  // The Details lines of each settings-only plug-in, from what aLogs knows (plugin_hosting): on and running or not,
+  // then its version, where it came from and an update or problem.
+  function pluginFacts() {
+    for (const box of $$("[data-plugin-facts]")) {
+      const h = (hosting?.plugins || []).find((x) => x.id === box.dataset.pluginFacts);
+      if (!h) { box.replaceChildren(); continue; }
+      const state = !pluginOn(h.id) ? t("plugins.state.off") : h.running ? t("plugins.state.running") : t("plugins.state.waiting");
+      const version = [t("plugins.version", { version: h.version }), t(`plugins.source.${h.source}`), h.error || pluginLine(h)].filter(Boolean).join(" · ");
+      const line = (text, attention) => {
+        const small = document.createElement("small");
+        small.textContent = text;
+        if (attention) small.dataset.state = "attention";
+        return small;
+      };
+      box.replaceChildren(line(state), line(version, Boolean(h.error)));
+    }
   }
   // a plug-in of its own on: its switch as saved, else on when it is on by default
   function pluginOn(id) {
@@ -665,7 +704,8 @@ window.alogsI18n.ready.then(() => {
   // body} a command to its program, {type: "save", changes} some of its settings. Each answer carries the request's
   // `request` back. Nothing else of aLogs is reachable from the frame.
   window.addEventListener("message", async (event) => {
-    const id = pluginFrames.get(event.source);
+    // the frame it came from (found when the message comes: a frame has no window until it is in the page)
+    const id = [...document.querySelectorAll("iframe.plugin-frame")].find((f) => f.contentWindow === event.source)?.dataset.pluginId;
     const data = event.data;
     if (!id || !data || typeof data !== "object") return;
     const reply = (body) => event.source.postMessage({ alogs: 1, request: data.request ?? null, ...body }, "*");
@@ -819,6 +859,7 @@ window.alogsI18n.ready.then(() => {
     $("[data-plugin-list-state]").textContent = hosting.listIssued
       ? t("plugins.list.issued", { date: new Date(hosting.listIssued * 1000).toLocaleString() }) + (hosting.listError ? ` · ${hosting.listError}` : "")
       : t("plugins.list.none") + (hosting.listError ? ` (${hosting.listError})` : "");
+    pluginFacts();
   }
   $("[data-plugin-folder]").addEventListener("click", () => void invoke("plugin_open_folder").catch((e) => toast(String(e), true)));
   // A plug-in that isn't loaded (or isn't there) shows nowhere: its sidebar entry, page and settings tab are hidden, and
@@ -912,6 +953,7 @@ window.alogsI18n.ready.then(() => {
       sw.setAttribute("aria-checked", String(pluginOn(sw.dataset.navSwitch.slice(7))));
     }
     for (const input of $$("[data-plugin-switch]")) input.checked = pluginOn(input.dataset.pluginSwitch);   // settings-only ones
+    pluginFacts();
     $('[data-k="leaderboard.automation"]').disabled = !sending;
     $('[data-guide-k="leaderboard.automation"]').disabled = !sending;   // the setup guide's copy (fill() runs on its changes)
     for (const key of ["results.auto_open_battle_data", "results.sim_gizmos", "results.sim_gate", "results.egg_auto_next",
