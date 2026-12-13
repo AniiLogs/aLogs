@@ -12,8 +12,8 @@
 //! zip a release asset; the owner approves a release here. The list is kept on this PC, in builds/plugins/ at the top
 //! of the main checkout (git-ignored), with a copy of each download approved. The private key never leaves this PC.
 //!
-//! `bundle_approved` lays out the newest approved copy of a plug-in for the installer (Sanctum Helper, a default
-//! plug-in: `cargo xtask resources`).
+//! `bundle_approved` lays out the newest approved copy of each default plug-in for the installer (Sanctum Helper and
+//! Aniimo Outings: `cargo xtask resources`).
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -264,16 +264,29 @@ pub fn list_pubkey(paths: &Paths) -> Result<String> {
     std::env::var("ALOGS_UPDATER_PUBKEY").ok().filter(|k| !k.is_empty()).map_or_else(|| crate::sign::pubkey(paths), Ok)
 }
 
-/// The newest approved release of plug-in `id`, put in `dest` (resources/plugins) for the installer, a default plug-in
-/// (installed and on out of the box: Sanctum Helper): the signed list read from `source` and checked with `pubkey`,
-/// its release zip (kept in target/plugin-cache, fetched again only when missing or changed) checked against the
-/// list's size and sha256 and its plugin.json against the entry; the zip and the list (with its .sig) go into `dest`.
-/// Gives (version, list issued).
-pub fn bundle_approved(paths: &Paths, id: &str, dest: &Path, source: &str, pubkey: &str) -> Result<(String, u64)> {
-    use alogs_plugins::release::{allowed, Release};
+/// The newest approved release of each default plug-in in `ids` (installed and on out of the box: Sanctum Helper,
+/// Aniimo Outings), put in `dest` (resources/plugins) for the installer: the signed list read once from `source` and
+/// checked with `pubkey`; each release zip (kept in target/plugin-cache, fetched again only when missing or changed)
+/// checked against the list's size and sha256 and its plugin.json against the entry, which must be on by default; the
+/// zips and the one list (with its .sig) go into `dest`. Gives ((id, version) each, list issued).
+pub fn bundle_approved(paths: &Paths, ids: &[&str], dest: &Path, source: &str, pubkey: &str) -> Result<(Vec<(String, String)>, u64)> {
     let list_bytes = fetch(source, 1 << 20)?;
     let sig = String::from_utf8(fetch(&format!("{source}.sig"), 1 << 14)?).map_err(|_| format!("{source}.sig isn't text"))?;
     let list = approved::verify(&list_bytes, &sig, pubkey).map_err(|e| format!("{source}: {e}"))?;
+    let mut bundled = Vec::new();
+    for id in ids {
+        bundled.push((id.to_string(), bundle_one(paths, &list, id, dest, source)?));
+    }
+    // the installer carries the release zips, their records and the signed list that approved them (aLogs installs
+    // each into its plug-ins folder at its start, plugin_host.rs seed_from_installer), never an unpacked copy
+    std::fs::write(dest.join("approved.json"), &list_bytes).map_err(|e| format!("{}: {e}", dest.display()))?;
+    std::fs::write(dest.join("approved.json.sig"), sig.as_bytes()).map_err(|e| format!("{}: {e}", dest.display()))?;
+    Ok((bundled, list.issued))
+}
+
+/// One default plug-in of bundle_approved: its release zip and record in `dest`; gives its version.
+fn bundle_one(paths: &Paths, list: &ApprovedList, id: &str, dest: &Path, source: &str) -> Result<String> {
+    use alogs_plugins::release::{allowed, Release};
     let entry = list.get(id).ok_or_else(|| format!("{id} isn't on the approved list ({source}): approve it first (cargo xtask plugin-approve)"))?;
     // the release aLogs would offer (plugin_host.rs offered): the approved repository's latest that passes, else the
     // version the list pins; never a blocked one
@@ -306,14 +319,14 @@ pub fn bundle_approved(paths: &Paths, id: &str, dest: &Path, source: &str, pubke
     if manifest.id != id || manifest.version.as_deref() != Some(release.version.as_str()) {
         return Err(format!("{}: its plugin.json says {} {}, the release {id} {}", release.url, manifest.id, manifest.version.unwrap_or_default(), release.version));
     }
-    // the installer carries the release zip, its record and the signed list that approved it (aLogs installs it into
-    // its plug-ins folder at its start, plugin_host.rs seed_from_installer), never an unpacked copy
+    // on out of the box (its switch unset): a player who turned it off keeps it off
+    if !manifest.default || manifest.opt_in {
+        return Err(format!("{}: a default plug-in is on out of the box (its plugin.json needs \"default\": true and no \"opt_in\")", release.url));
+    }
     std::fs::create_dir_all(dest).map_err(|e| format!("{}: {e}", dest.display()))?;
     crate::resources::copy(&zip, &dest.join(format!("{id}-{}.zip", release.version)))?;
     crate::write(&dest.join(format!("{id}.release.json")), &serde_json::to_string_pretty(&release).map_err(|e| e.to_string())?)?;
-    std::fs::write(dest.join("approved.json"), &list_bytes).map_err(|e| format!("{}: {e}", dest.display()))?;
-    std::fs::write(dest.join("approved.json.sig"), sig.as_bytes()).map_err(|e| format!("{}: {e}", dest.display()))?;
-    Ok((release.version, list.issued))
+    Ok(release.version)
 }
 
 #[cfg(test)]

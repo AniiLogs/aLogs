@@ -288,8 +288,11 @@ Made outside aLogs, installed and updated by it, one by one (GitHub issue 340). 
 - Before aLogs runs a copy (at its start, after each update and each new list) it checks it again: the kept list's
   signature, the zip's sha256, and every unpacked file's size and CRC-32 against the zip. A copy changed since it was
   installed is refused (General Settings › Plug-ins says why) and doesn't run; there is no second copy to fall back on.
-- **Default plug-ins** ship with every install, installed and on. Sanctum Helper is one. The installer carries their
-  release zips, not the plug-ins: `cargo xtask resources` (in `build-rc`, `build-release` and `preview`) downloads each
+- **Default plug-ins** ship with every install, installed and on (a player can switch one off, and it stays off):
+  Sanctum Helper and Aniimo Outings (owner, 13 Dec 2026), named in `crates/xtask/src/resources.rs` `DEFAULT_PLUGINS`.
+  Each must be on the approved list and its `plugin.json` must say `"default": true` (no `opt_in`), or the build
+  stops. Its switch, unset, is on: the same for new installs and for existing ones that get it with an update. The
+  installer carries their release zips, not the plug-ins: `cargo xtask resources` (in `build-rc`, `build-release` and `preview`) downloads each
   one's newest approved release (checked with the app's public key; size and sha256 against the signed list; kept in
   `target/plugin-cache`) into `resources\plugins` with that list. At aLogs' start (`plugin_host.rs seed_from_installer`)
   each is installed into the plug-ins folder when it is newer than what is there, or nothing is; from then on it is

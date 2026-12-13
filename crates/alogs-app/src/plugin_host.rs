@@ -1091,13 +1091,28 @@ mod tests {
         let pair = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
         PUBKEY.set(b64(pair.pk.to_box().unwrap().to_string())).unwrap();
         let _ = ALOGS_VERSION.set("0.1.40".into());
-        // the installer carries Sanctum Helper 1.0.0's release zip and the list that approved it, not the plug-in
+        // the installer carries Sanctum Helper 1.0.0's and Aniimo Outings 0.1.0's release zips (two default plug-ins)
+        // and the list that approved them, not the plug-ins
         let (_, v100) = sanctum(&dir, "1.0.0");
+        let outings_src = dir.join("src-outings");
+        fs::create_dir_all(outings_src.join("page")).unwrap();
+        fs::write(outings_src.join("aniimo-outings.exe"), "MZ outings").unwrap();
+        fs::write(outings_src.join("page").join("index.html"), "<p>outings</p>").unwrap();
+        fs::write(outings_src.join("plugin.json"), r#"{"id": "aniimo-outings", "name": "Aniimo Outings", "version": "0.1.0", "page": "page/index.html",
+            "needs": ["capture"], "min_alogs": "0.1.40", "updates": "approved", "exe": "aniimo-outings.exe", "default": true, "opt_in": false}"#).unwrap();
+        let outings_zip = dir.join("aniimo-outings-0.1.0.zip");
+        package::pack(&outings_src, &outings_zip).unwrap();
+        let outings = Approved {
+            id: "aniimo-outings".into(), name: "Aniimo Outings".into(), version: "0.1.0".into(), min_alogs: "0.1.40".into(),
+            url: outings_zip.to_string_lossy().into_owned(), sha256: package::sha256_file(&outings_zip).unwrap(),
+            size: fs::metadata(&outings_zip).unwrap().len(), repo: None, blocked_versions: vec![],
+        };
         let res = dir.join("install");
         let carried = res.join("resources").join("plugins");
         fs::create_dir_all(&carried).unwrap();
         fs::copy(&v100.url, carried.join("sanctum-1.0.0.zip")).unwrap();
-        publish(&carried, &pair.sk, &ApprovedList { format: 1, issued: 50, plugins: vec![v100.clone()] }, "alogs-plugins-list\tissued:50");
+        fs::copy(&outings_zip, carried.join("aniimo-outings-0.1.0.zip")).unwrap();
+        publish(&carried, &pair.sk, &ApprovedList { format: 1, issued: 50, plugins: vec![outings, v100.clone()] }, "alogs-plugins-list\tissued:50");
         RESOURCES.set(res).unwrap();
         let web = dir.join("web");
         fs::create_dir_all(&web).unwrap();
@@ -1108,6 +1123,11 @@ mod tests {
         resolve();
         assert_eq!(running("sanctum"), Some(("1.0.0".into(), Source::Bundled)));
         assert!(current("sanctum").unwrap().dir.starts_with(plugins_dir().join("sanctum")));
+        // a second default plug-in: installed the same way, and on while its switch is unset (off once a player says so)
+        assert_eq!(running("aniimo-outings"), Some(("0.1.0".into(), Source::Bundled)));
+        let m = &current("aniimo-outings").unwrap().manifest;
+        assert!(is_on(m, &json!({})), "on out of the box");
+        assert!(!is_on(m, &json!({ "plugins": { "aniimo-outings": { "enabled": false } } })), "a player's off stays off");
         seed_from_installer();
         assert_eq!(installed::current_version(&plugins_dir().join("sanctum")).as_deref(), Some("1.0.0"), "the same release again: nothing to do");
 
