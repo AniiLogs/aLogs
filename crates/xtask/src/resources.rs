@@ -5,7 +5,8 @@
 //!                                             data files (crates/alogs-meter/res) and the list of plug-ins
 //!                                             (crates/alogs-protocol/plugins.json, the one copy the meter and the app
 //!                                             also build in)
-//!   crates/alogs-app/resources/plugins        the default plug-ins (Sanctum Helper, installed and on out of the box): each
+//!   crates/alogs-app/resources/plugins        the default plug-ins (DEFAULT_PLUGINS: Sanctum Helper and Aniimo Outings,
+//!                                             installed and on out of the box): each
 //!                                             one's newest approved release zip and the signed list that approved
 //!                                             them, downloaded and checked (plugin.rs bundle_approved); aLogs installs
 //!                                             them into its plug-ins folder at its start. Sanctum Helper's code lives
@@ -100,7 +101,7 @@ fn lay_out_from(paths: &Paths, list: &str, pubkey: &str) -> Result<String> {
     // aLogs installs into its plug-ins folder at its start (plugin_host.rs seed_from_installer)
     let plugins = resources.join("plugins");
     empty(&plugins)?;
-    let (version, issued) = crate::plugin::bundle_approved(paths, "sanctum", &plugins, list, pubkey)?;
+    let (bundled, issued) = crate::plugin::bundle_approved(paths, &DEFAULT_PLUGINS, &plugins, list, pubkey)?;
     // (until 10 Dec 2026 the installer carried Sanctum Helper unpacked: an older build's copy never ships)
     let old = resources.join("sanctumhelper");
     if old.exists() {
@@ -111,8 +112,14 @@ fn lay_out_from(paths: &Paths, list: &str, pubkey: &str) -> Result<String> {
     if vendor.exists() {
         std::fs::remove_dir_all(&vendor).map_err(|e| format!("{}: {e}", vendor.display()))?;
     }
-    Ok(format!("resources: meter {}, plugins: sanctum {version} {} (approved list of {issued})", megabytes(size(&meter)), megabytes(size(&plugins))))
+    let bundled: Vec<String> = bundled.iter().map(|(id, version)| format!("{id} {version}")).collect();
+    Ok(format!("resources: meter {}, plugins: {} {} (approved list of {issued})", megabytes(size(&meter)), bundled.join(", "), megabytes(size(&plugins))))
 }
+
+/// The default plug-ins the installer carries, each installed and on out of the box (a player can switch it off):
+/// Sanctum Helper, and Aniimo Outings (owner, 13 Dec 2026: "it should be included in aLogs, let's have it defaulted to
+/// on"). Each must be on the approved list, or the build stops.
+pub const DEFAULT_PLUGINS: [&str; 2] = ["sanctum", "aniimo-outings"];
 
 pub fn run(paths: &Paths) -> Result<()> {
     println!("{}", lay_out(paths)?);
@@ -160,6 +167,33 @@ mod tests {
         crate::plugin::approve("sanctum", "1.0.0", zip.to_str().unwrap(), Some(zip.to_str().unwrap()), &list_file, &key, &pubkey, 1).unwrap();
         let list = list_file.to_string_lossy().into_owned();
         let lay_out = |paths: &Paths| lay_out_from(paths, &list, &pubkey);
+        // every default plug-in must be on the list: one that isn't stops the build
+        put("target/release/alogs-meter.exe", "meter");
+        put("app/ocr-helper/target/release/ocr-helper.exe", "ocr");
+        put("app/ocr-helper/model/LICENSE-model.txt", "licence");
+        for name in DATA_FILES {
+            put(&format!("crates/alogs-meter/res/{name}"), name);
+        }
+        put("crates/alogs-protocol/plugins.json", "[]");
+        assert!(lay_out(&paths).unwrap_err().contains("aniimo-outings isn't on the approved list"));
+        // and on out of the box
+        let outings = |default: bool| format!(r#"{{"id": "aniimo-outings", "name": "Aniimo Outings", "version": "0.1.0", "page": "page/index.html",
+            "needs": ["capture"], "min_alogs": "0.1.40", "updates": "approved", "exe": "aniimo-outings.exe", "default": {default}}}"#);
+        put("release/aniimo-outings/plugin.json", &outings(false));
+        put("release/aniimo-outings/aniimo-outings.exe", "outings");
+        put("release/aniimo-outings/page/index.html", "<p>outings</p>");
+        let outings_zip = dir.join("release/aniimo-outings-0.1.0.zip");
+        alogs_plugins::package::pack(&dir.join("release/aniimo-outings"), &outings_zip).unwrap();
+        crate::plugin::approve("aniimo-outings", "0.1.0", outings_zip.to_str().unwrap(), Some(outings_zip.to_str().unwrap()), &list_file, &key, &pubkey, 2).unwrap();
+        assert!(lay_out(&paths).unwrap_err().contains("a default plug-in is on out of the box"));
+        put("release/aniimo-outings/plugin.json", &outings(true));
+        let _ = std::fs::remove_file(&outings_zip);
+        alogs_plugins::package::pack(&dir.join("release/aniimo-outings"), &outings_zip).unwrap();
+        crate::plugin::approve("aniimo-outings", "0.1.0", outings_zip.to_str().unwrap(), Some(outings_zip.to_str().unwrap()), &list_file, &key, &pubkey, 3).unwrap();
+        let _ = std::fs::remove_dir_all(dir.join("target/plugin-cache"));
+        for file in ["target/release/alogs-meter.exe", "app/ocr-helper/target/release/ocr-helper.exe", "app/ocr-helper/model/LICENSE-model.txt"] {
+            std::fs::remove_file(dir.join(file)).unwrap();
+        }
 
         put("target/release/alogs-meter.exe", "meter");
         assert!(lay_out(&paths).unwrap_err().ends_with("ocr-helper.exe is missing: build it with cargo build --release --manifest-path app/ocr-helper/Cargo.toml"));
@@ -186,7 +220,7 @@ mod tests {
         assert!(lay_out_from(&paths, &list, &other_pubkey).unwrap_err().contains("isn't the owner's"));
 
         let line = lay_out(&paths).unwrap();
-        assert_eq!(line, "resources: meter 0.0 MB, plugins: sanctum 1.0.0 0.0 MB (approved list of 1)");
+        assert_eq!(line, "resources: meter 0.0 MB, plugins: sanctum 1.0.0, aniimo-outings 0.1.0 0.0 MB (approved list of 3)");
         let mut found = Vec::new();
         fn walk(dir: &Path, under: &Path, found: &mut Vec<String>) {
             for entry in std::fs::read_dir(dir).unwrap().flatten() {
@@ -200,7 +234,8 @@ mod tests {
         assert_eq!(found, [
             "meter/.gitkeep", "meter/LICENSE-model.txt", "meter/alogs-meter.exe", "meter/boss_break.json", "meter/boss_catalog.csv", "meter/boss_rush_cycles.json",
             "meter/boss_rush_grades.csv", "meter/game_words.json", "meter/ocr-helper.exe", "meter/plugins.json", "meter/xn_templates.json",
-            "plugins/.gitkeep", "plugins/approved.json", "plugins/approved.json.sig", "plugins/sanctum-1.0.0.zip", "plugins/sanctum.release.json",
+            "plugins/.gitkeep", "plugins/aniimo-outings-0.1.0.zip", "plugins/aniimo-outings.release.json", "plugins/approved.json",
+            "plugins/approved.json.sig", "plugins/sanctum-1.0.0.zip", "plugins/sanctum.release.json",
         ]);
         assert_eq!(std::fs::read_to_string(resources.join("meter/ocr-helper.exe")).unwrap(), "ocr");
         assert_eq!(std::fs::read(resources.join("plugins/sanctum-1.0.0.zip")).unwrap(), std::fs::read(&zip).unwrap(), "the release zip itself");
