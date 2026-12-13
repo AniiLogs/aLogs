@@ -39,6 +39,7 @@
 - **Sim Tempur Holo: layar Gizmo kembali membaca setiap gizmo sejak Season 2** (sebelumnya hanya membaca sebagian).
 - **Sim Tempur Holo: controller kamu tidak lagi sampai ke game saat aLogs membaca layar Gizmo.**
 - **Run Interlink kembali membawa gambar Roster-nya** (layar Roster punya judul baru sejak Season 2).
+- **Sim Tempur Holo: Gizmo Inti yang ditingkatkan (Final) kembali dihitung 3 pilihan,** jadi setiap gizmo terbaca.
 
 ## 0.1.39
 

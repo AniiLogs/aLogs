@@ -39,6 +39,7 @@
 - **Simulador: o ecrã de Engenhocas volta a ler todas as engenhocas desde a Temporada 2** (só lia algumas).
 - **Simulador: o teu comando já não chega ao jogo enquanto o aLogs lê o ecrã de Engenhocas.**
 - **As partidas de Interlink voltam a levar a imagem de Formação** (o ecrã de Formação tem um título novo desde a Temporada 2).
+- **Simulador: uma Engenhoca de Núcleo melhorada (Final) volta a contar 3 escolhas,** por isso todas as engenhocas são lidas.
 
 ## 0.1.39
 
