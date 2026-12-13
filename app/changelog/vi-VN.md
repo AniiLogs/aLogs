@@ -38,6 +38,7 @@
 - **Mô Phỏng: mở rương phần thưởng cạnh cổng thoát không còn giữ thao tác của bạn trong 8 giây.**
 - **Mô Phỏng: màn hình Gizmo lại đọc đủ mọi gizmo kể từ Mùa 2** (trước đó chỉ đọc được một phần).
 - **Mô Phỏng: tay cầm của bạn không còn tác động vào game khi aLogs đang đọc màn hình Gizmo.**
+- **Lượt Interlink lại có ảnh màn hình Đội Hình** (màn hình Đội Hình có tiêu đề mới từ Mùa 2).
 
 ## 0.1.39
 
