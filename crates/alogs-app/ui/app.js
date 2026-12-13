@@ -565,6 +565,7 @@ window.alogsI18n.ready.then(() => {
   function addOwnPlugin(p) {
     const page = navPage(p);
     const hostInfo = (hosting?.plugins || []).find((h) => h.id === p.id) || {};
+    if (p.sidebar === false) { addPluginSection(p, hostInfo); return; }
     if (page === `plugin-${p.id}` && !$(`.nav [data-page="${page}"]`)) {
       const button = document.createElement("button");
       button.type = "button";
@@ -618,6 +619,46 @@ window.alogsI18n.ready.then(() => {
       pluginFrames.set(frame.contentWindow, p.id);
     }
   }
+  // A settings-only plug-in (plugin.json "sidebar": false, or aLogs' SETTINGS_ONLY: Aniimo Outings; owner, 13 Dec 2026):
+  // no sidebar entry; its own section of General Settings › Plug-ins instead, with its switch (/plugins/<id>/enabled,
+  // the same setting the sidebar's would be), then its page and settings page, made once.
+  function addPluginSection(p, hostInfo) {
+    const host = $("[data-plugin-sections]");
+    if (!host || host.querySelector(`[data-plugin-section="${p.id}"]`)) return;
+    const group = document.createElement("div");
+    group.className = "group plugin-section";
+    group.dataset.pluginSection = p.id;
+    const label = document.createElement("label");
+    label.className = "toggle";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.dataset.pluginSwitch = p.id;
+    input.setAttribute("aria-label", t("plugins.switch", { name: p.name }));
+    input.checked = pluginOn(p.id);
+    input.addEventListener("change", () => {
+      const key = `plugins.${p.id}.enabled`;
+      set(key, input.checked); markUserSet(key); fill(); scheduleSave();
+    });
+    const strong = document.createElement("strong");
+    strong.textContent = p.name;
+    const small = document.createElement("small");
+    small.textContent = p.about || "";
+    const text = document.createElement("div");
+    text.append(strong, small);
+    label.append(input, document.createElement("span"), text);
+    group.append(label);
+    for (const file of [hostInfo.pageFile, hostInfo.settingsFile].filter(Boolean)) {
+      const frame = frameFor(p.id, file);
+      group.append(frame);
+      pluginFrames.set(frame.contentWindow, p.id);
+    }
+    host.append(group);
+  }
+  // a plug-in of its own on: its switch as saved, else on when it is on by default
+  function pluginOn(id) {
+    const p = pluginList.find((x) => x.id === id) || {};
+    return get(`plugins.${id}.enabled`) ?? Boolean(p.default && !p.opt_in);
+  }
   // What a plug-in's page asks (docs/plugin-makers.md): {type: "state"} its status and settings, {type: "command",
   // body} a command to its program, {type: "save", changes} some of its settings. Each answer carries the request's
   // `request` back. Nothing else of aLogs is reachable from the frame.
@@ -640,7 +681,9 @@ window.alogsI18n.ready.then(() => {
     if (!hosting) return;
     // a plug-in installed, or one changed copy: its sidebar entry and page are made (or remade) from the list
     const own = hosting.plugins.filter((p) => !p.builtInPage);
-    if (own.some((p) => !$(`.nav [data-page="plugin-${p.id}"]`) || (p.settingsFile && !$(`[data-tab="plugin-${p.id}"]`)))) {
+    const missing = (p) => p.sidebar === false ? !$(`[data-plugin-section="${p.id}"]`)
+      : !$(`.nav [data-page="plugin-${p.id}"]`) || (p.settingsFile && !$(`[data-tab="plugin-${p.id}"]`));
+    if (own.some(missing)) {
       try { pluginList = (await invoke("plugins")).plugins || pluginList; } catch { /* keep */ }
       for (const p of pluginList.filter((p) => p.outside)) addOwnPlugin(p);
       fill();
@@ -784,6 +827,7 @@ window.alogsI18n.ready.then(() => {
     if (sanctum) sanctum.hidden = !here.has("sanctum");
     for (const button of $$('.nav [data-page^="plugin-"]')) button.hidden = !here.has(button.dataset.page.slice(7));
     for (const tab of $$('[data-page-body="general"] [data-tab^="plugin-"]')) tab.hidden = !here.has(tab.dataset.tab.slice(7));
+    for (const section of $$("[data-plugin-section]")) section.hidden = !here.has(section.dataset.pluginSection);
     // the page open now went away: back to the Dashboard
     const open = $(".nav [data-page].is-active");
     if (open?.hidden) $('.nav [data-page="dashboard"]').click();
@@ -863,10 +907,9 @@ window.alogsI18n.ready.then(() => {
     const auto = sending && Boolean(get("leaderboard.automation"));
     $('[data-nav-switch="leaderboards"]').setAttribute("aria-checked", String(sending));
     for (const sw of $$('[data-nav-switch^="plugin:"]')) {   // plug-ins of their own: /plugins/<id>/enabled
-      const id = sw.dataset.navSwitch.slice(7);
-      const p = pluginList.find((x) => x.id === id) || {};
-      sw.setAttribute("aria-checked", String(get(`plugins.${id}.enabled`) ?? Boolean(p.default && !p.opt_in)));
+      sw.setAttribute("aria-checked", String(pluginOn(sw.dataset.navSwitch.slice(7))));
     }
+    for (const input of $$("[data-plugin-switch]")) input.checked = pluginOn(input.dataset.pluginSwitch);   // settings-only ones
     $('[data-k="leaderboard.automation"]').disabled = !sending;
     $('[data-guide-k="leaderboard.automation"]').disabled = !sending;   // the setup guide's copy (fill() runs on its changes)
     for (const key of ["results.auto_open_battle_data", "results.sim_gizmos", "results.sim_gate", "results.egg_auto_next",
