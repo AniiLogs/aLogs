@@ -67,6 +67,18 @@ pub fn title_is(head: &str, word: &str) -> bool {
     letters(head).starts_with(word)
 }
 
+/// Whether the title is the Party screen's: "Party", or "Team" (its title since the 1.2 update, Season 2) with
+/// Environment info beside it, as other screens are called Team too.
+pub fn party_title(h: &Heads) -> bool {
+    let head = g(h, "h");
+    title_is(&head, "party") || (title_is(&head, "team") && environment_info(h))
+}
+
+/// Environment info, top right on the Party screen (read in the "bs" box; OCR drops letters of it).
+fn environment_info(h: &Heads) -> bool {
+    regex::Regex::new(r"en[a-z]{0,3}ron").unwrap().is_match(&g(h, "bs"))
+}
+
 fn g<'a>(h: &'a Heads, k: &str) -> String {
     h.get(k).map_or(String::new(), |s| s.to_lowercase())
 }
@@ -106,7 +118,7 @@ pub fn screen_spotted(h: &Heads) -> Option<&'static str> {
         ("Egg Heist rank", head.contains("rank info")),
         ("profile", title_is(&head, "profile")),
         ("Egg Heist", g(h, "eh").contains("adventure") || rank_screen(h)),
-        ("party", title_is(&head, "party")),
+        ("party", party_title(h)),
         ("Holo-Battle", hl.starts_with("holobattlei")),
         ("menu", !g(h, "me").is_empty() && !g(h, "uid").is_empty()),
         ("Battle Data", hl.contains("battle") && hl.contains("dat")),
@@ -210,7 +222,7 @@ impl Meter {
         if rank_screen(h) {
             return false;
         }
-        if title_is(&head, "party") {
+        if party_title(h) {
             self.ss.party_title_at = now;
             return true;
         }
@@ -222,10 +234,10 @@ impl Meter {
             return false;
         }
         let l = letters(&head);
-        if !l.is_empty() && ratio(&l, "party") < 0.6 {
+        if !l.is_empty() && ratio(&l, "party") < 0.6 && ratio(&l, "team") < 0.6 {
             return false;
         }
-        if !regex::Regex::new(r"en[a-z]{0,3}ron").unwrap().is_match(&g(h, "bs")) {
+        if !environment_info(h) {
             return false;
         }
         self.ss.party_title_at = now;

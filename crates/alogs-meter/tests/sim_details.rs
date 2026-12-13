@@ -293,3 +293,14 @@ fn a_real_training_details_screen() {
     assert!(d.at("level").as_i64().is_some() && d.at("style").truthy() && d.at("trial").truthy());
     assert!(d.at("party").as_list().unwrap().iter().all(|p| p.get("name").truthy() && p.get("cp").truthy()));
 }
+
+/// The Party screen's title is "Team" since the 1.2 update (Season 2); it counts only with Environment info beside
+/// it, as other screens are called Team too. "Party" still counts on its own.
+#[test]
+fn the_party_screen_titled_team_is_spotted_with_environment_info() {
+    use alogs_meter::screens::screen_spotted;
+    assert_eq!(screen_spotted(&heads(&[("h", "Team"), ("bs", "Environment info")])), Some("party"));
+    assert_eq!(screen_spotted(&heads(&[("h", "Team"), ("bs", "Envronment info")])), Some("party"));
+    assert_eq!(screen_spotted(&heads(&[("h", "Team")])), None);
+    assert_eq!(screen_spotted(&heads(&[("h", "Party")])), Some("party"));
+}
