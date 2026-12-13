@@ -289,9 +289,23 @@ pub fn sim_names_layered(text: &str, names: &[(String, String)], layers: &[(Stri
     let tags = regex::Regex::new(r"\b(Normal|Uncommon|Core)\b").unwrap();
     let fin = regex::Regex::new(r"(?i):?\s*final\s*$").unwrap();
     let alpha_re = regex::Regex::new(r"\s(?:α|a)\s*$").unwrap();
-    let mut out = vec![];
+    // (the OCR can split a long upgraded Core's row at its " - ": "Reflective Barrier - / Final" is one row. Only a
+    // Core is taken up to 3 times, so a lone "Final" joins the line before only when that line is a Core with a
+    // level-3 name in the game data)
+    let core_with_final = |p: &str| {
+        let p = norm(p);
+        layers.iter().any(|(_, base, l)| *l >= 3 && in_sid(base) && alogs_gamelog::difflib::ratio(&p, &norm(base)) >= 0.85)
+    };
+    let mut lines: Vec<String> = vec![];
     for line in text.split(" / ") {
         let line = tags.replace_all(line, "").trim().to_string();
+        match lines.last_mut() {
+            Some(prev) if norm(&line) == "final" && core_with_final(prev) => *prev = format!("{prev} Final"),
+            _ => lines.push(line),
+        }
+    }
+    let mut out = vec![];
+    for line in lines {
         let final_ = norm(&line).ends_with("final");
         let mut head = if final_ { fin.replace(&line, "").into_owned() } else { line.split(':').next().unwrap_or("").to_string() };
         if norm(&head).chars().count() < 4 || names.is_empty() {

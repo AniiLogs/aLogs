@@ -129,6 +129,11 @@ fn a_cores_level_names_count_as_its_level() {
     assert_eq!(read("Energizing Bracer / Core"), ["Energizing Bracer"]);
     assert_eq!(read("Energizing Bracer α / Core"), ["Energizing Bracer α"]);
     assert_eq!(read("Energizing Bracer - Final / Core"), ["Energizing Bracer: Final"]);
+    // the OCR splits a long one at its " - " (a Season 2 run: "Reflective Barrier - / Final", read as 1 pick of 3)
+    assert_eq!(read("Energizing Bracer - / Final / Focused Strike"), ["Energizing Bracer: Final", "Focused Strike"]);
+    assert_eq!(read("Energizing Bracer - / Final Core / Focused Strike"), ["Energizing Bracer: Final", "Focused Strike"]);
+    // only a Core is taken 3 times: a stray "Final" after another gizmo joins nothing
+    assert_eq!(read("Focused Strike / Final"), ["Focused Strike"]);
     assert_eq!(sim_count(&read("Resonance Knuckles Plus / Resonance Knuckles Max / Focused Strike")), 6);
     // only the Cores of the series asked for
     assert!(sim_names_layered("Resonance Knuckles Plus", &names, &layers, Some("0")).is_empty());
