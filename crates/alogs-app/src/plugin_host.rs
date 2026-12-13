@@ -918,6 +918,7 @@ pub fn plugin_hosting() -> Value {
             "icon": icon_url(r), "about": r.manifest.about, "switch": r.manifest.switch(),
             "on": is_on(&r.manifest, &settings), "running": host.procs.contains_key(id),
             "builtInPage": !r.manifest.own_page(),
+            "sidebar": r.manifest.in_sidebar(),
         })
     };
     let running: Vec<Value> = host.resolved.iter().map(shown).collect();
@@ -1027,6 +1028,7 @@ pub fn list_entries() -> Vec<Value> {
         v["switch"] = json!(r.manifest.switch());
         v["outside"] = json!(true);
         v["source"] = json!(r.source.name());
+        v["sidebar"] = json!(r.manifest.in_sidebar());
         v
     }).collect()
 }
@@ -1128,6 +1130,12 @@ mod tests {
         let m = &current("aniimo-outings").unwrap().manifest;
         assert!(is_on(m, &json!({})), "on out of the box");
         assert!(!is_on(m, &json!({ "plugins": { "aniimo-outings": { "enabled": false } } })), "a player's off stays off");
+        // and no sidebar entry (owner, 13 Dec 2026): its switch and page are in General Settings › Plug-ins
+        assert!(!m.in_sidebar() && current("sanctum").unwrap().manifest.in_sidebar());
+        let shown = plugin_hosting();
+        let sidebar = |id: &str| shown["plugins"].as_array().unwrap().iter().find(|p| p["id"] == id).unwrap()["sidebar"].clone();
+        assert_eq!((sidebar("aniimo-outings"), sidebar("sanctum")), (json!(false), json!(true)));
+        assert_eq!(list_entries().iter().find(|p| p["id"] == "aniimo-outings").unwrap()["sidebar"], json!(false));
         seed_from_installer();
         assert_eq!(installed::current_version(&plugins_dir().join("sanctum")).as_deref(), Some("1.0.0"), "the same release again: nothing to do");
 

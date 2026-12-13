@@ -75,6 +75,9 @@ my-plugin\
 - `notices`: each notice kind you send (below). `button` and `record` are aLogs' own.
 - `min_alogs`: the oldest aLogs it works with.
 - `default`: whether its switch starts on; `opt_in: true` keeps it off until the player turns it on.
+- `sidebar` (optional, `true` when missing): `false` gives it no sidebar entry. Its switch, page and settings page are
+  then in a section of its own under General Settings › Plug-ins: for a plug-in that works quietly and needs no more
+  than on and off (Aniimo Outings is one).
 
 `cargo xtask plugin-pack <folder>` (in a checkout of github.com/AniiLogs/aLogs) checks `plugin.json` and packs the
 folder as the zip aLogs downloads.

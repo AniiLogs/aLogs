@@ -18,7 +18,9 @@
 //!                                          // "alogs" (built in: it comes with aLogs' own updates)
 //!   "exe": "SanctumHelper.exe",            // its program, started with the game while its switch is on
 //!   "args": ["--hosted"],                  // and its arguments (aLogs adds --parent <pid> and --data <folder>)
-//!   "switch": "/sanctum/enabled", "default": true, "opt_in": false, "log": "sanctum", "about": "..."
+//!   "switch": "/sanctum/enabled", "default": true, "opt_in": false, "log": "sanctum", "about": "...",
+//!   "sidebar": true                        // false: no sidebar entry; its switch and page are in its own section
+//!                                          // of General Settings › Plug-ins (missing: true)
 //! }
 //! ```
 
@@ -70,6 +72,10 @@ pub struct Manifest {
     pub log: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub about: Option<String>,
+    /// Whether it has a sidebar entry (with its page and switch); false: settings only, its switch and page in its
+    /// own section of General Settings › Plug-ins. Missing: yes, unless aLogs lists it in SETTINGS_ONLY.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sidebar: Option<bool>,
 }
 
 /// What a plug-in may ask for.
@@ -82,6 +88,11 @@ pub const KEPT: [(&str, &str, &str); 1] = [("sanctum", "sanctum", "/sanctum/enab
 /// The ids aLogs' own plug-ins have: no plug-in of its own may take them.
 pub const BUILT_IN: [&str; 2] = ["dps", "leaderboards"];
 
+/// Plug-ins with no sidebar entry whatever their plugin.json says (owner, 13 Dec 2026, of Aniimo Outings: "we don't
+/// need this left side bar menu ... it can just have it's own section/secondary tab in the plug-ins settings"): their
+/// switch and page are in General Settings › Plug-ins. A newer release may say `"sidebar": false` itself.
+pub const SETTINGS_ONLY: [&str; 1] = ["aniimo-outings"];
+
 impl Manifest {
     pub fn parse(text: &str) -> Result<Manifest, String> {
         serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(|e| format!("plugin.json: {e}"))
@@ -90,6 +101,11 @@ impl Manifest {
     /// Whether the page is an .html file in its folder (shown in a frame) rather than one aLogs keeps.
     pub fn own_page(&self) -> bool {
         self.page.ends_with(".html")
+    }
+
+    /// Whether it has a sidebar entry: `sidebar` (yes when missing), never for one in SETTINGS_ONLY.
+    pub fn in_sidebar(&self) -> bool {
+        self.sidebar.unwrap_or(true) && !SETTINGS_ONLY.contains(&self.id.as_str())
     }
 
     /// Its switch: the one aLogs keeps for it, or `/plugins/<id>/enabled`.
@@ -168,6 +184,19 @@ mod tests {
         Manifest::parse(r#"{"id": "sanctum", "name": "Sanctum Helper", "version": "1.0.0", "icon": null, "page": "sanctum",
             "settings": null, "needs": ["capture"], "notices": {"sanctum": null}, "min_alogs": "0.1.40", "updates": "approved",
             "exe": "SanctumHelper.exe", "args": ["--hosted"], "switch": "/sanctum/enabled", "default": true}"#).unwrap()
+    }
+
+    /// A sidebar entry unless plugin.json says `"sidebar": false` or aLogs lists it as settings only (Aniimo Outings).
+    #[test]
+    fn sidebar_entry_or_settings_only() {
+        assert!(sanctum().in_sidebar());
+        let own = |id: &str, extra: &str| Manifest::parse(&format!(r#"{{"id": "{id}", "name": "X", "version": "0.1.0", "page": "page/index.html",
+            "updates": "approved", "exe": "x.exe"{extra}}}"#)).unwrap();
+        assert!(own("demo", "").in_sidebar());
+        assert!(!own("demo", r#", "sidebar": false"#).in_sidebar());
+        own("demo", r#", "sidebar": false"#).check_outside().unwrap();
+        assert!(!own("aniimo-outings", "").in_sidebar(), "0.1.0 says nothing: aLogs keeps it out of the sidebar");
+        assert!(!own("aniimo-outings", r#", "sidebar": true"#).in_sidebar());
     }
 
     #[test]
