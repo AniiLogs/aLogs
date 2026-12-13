@@ -18,7 +18,7 @@
 - **Xem nhanh phiên bản của từng plug-in:** hiện dưới tên plug-in ở thanh bên ("v1.0.2"). Khi có bản cập nhật, thông báo cập nhật sẽ hiện thay vào đó.
 - **Phiên bản aLogs cạnh tên ở thanh bên:** "v0.1.40", hoặc kèm số beta màu hổ phách trên bản beta ("v0.1.40 B14").
 - **Giới thiệu › Kiểm tra cập nhật cũng kiểm tra mọi plug-in,** nên bản cập nhật của plug-in hiện dưới tên cùng lúc với của aLogs.
-- **Aniimo Outings, một plug-in mới, đi kèm aLogs và được bật:** nó đọc màn hình phần thưởng khi Aniimo của bạn trở về từ chuyến đi chơi và gửi những gì chúng mang về cho AniiLogs để làm bảng rơi đồ. Nếu không muốn, hãy tắt nó trên trang của nó ở thanh bên; nó sẽ luôn tắt.
+- **Aniimo Outings, một plug-in mới, đi kèm aLogs và được bật:** nó đọc màn hình phần thưởng khi Aniimo của bạn trở về từ chuyến đi chơi và gửi những gì chúng mang về cho AniiLogs để làm bảng rơi đồ. Nó không có mục ở thanh bên: nếu không muốn, hãy tắt nó trong Cài đặt chung › Plug-in; nó sẽ luôn tắt.
 
 ### Cải thiện
 - **Sẵn sàng cho bản cập nhật Mùa 2 của Aniimo (10/12):** đồng hồ đo và bảng xếp hạng nhận biết các boss mới và đã thay đổi, các tuần Interlink kéo dài đến 18/1, và Sanctum Helper có bản đồ cho các bố cục Sanctum mới.
