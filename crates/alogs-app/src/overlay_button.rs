@@ -1279,6 +1279,7 @@ unsafe fn run() {
                 let elevated = game_elevated(game);
                 crate::elevated_session::set_game_elevated(elevated);   // the notice and its button (elevated_session.rs)
                 crate::app_log(&format!("button: game window found; the game runs as administrator: {}", match elevated {
+                    Some(true) if crate::elevated_session::app_elevated() => "yes, and so does aLogs (everything reaches it; nothing to offer)",
                     Some(true) => "yes (Windows then keeps its keys and clicks from aLogs: the Dashboard offers to let the meter and Sanctum Helper reach it)",
                     Some(false) => "no",
                     None => "unknown",

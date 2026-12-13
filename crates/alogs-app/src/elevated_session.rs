@@ -88,9 +88,33 @@ fn set_session(s: Session) {
 }
 
 /// Whether the notice shows: the game runs as administrator, the meter or Sanctum Helper is on, and no session runs
-/// (it stays up while the prompt is up, and after a No or a failure, with a line saying so).
-pub fn show_notice(game_elevated: Option<bool>, session: &Session, helpers_on: bool) -> bool {
-    helpers_on && game_elevated == Some(true) && !matches!(session, Session::Running { .. } | Session::Ending { .. })
+/// (it stays up while the prompt is up, and after a No or a failure, with a line saying so). Never while aLogs itself
+/// runs as administrator: the meter, Sanctum Helper and every plug-in it starts are then elevated too and reach the
+/// game already (two players were asked again and again on 13 Dec).
+pub fn show_notice(game_elevated: Option<bool>, session: &Session, helpers_on: bool, app_elevated: bool) -> bool {
+    !app_elevated && helpers_on && game_elevated == Some(true) && !matches!(session, Session::Running { .. } | Session::Ending { .. })
+}
+
+/// Whether this aLogs runs as administrator (started with Run as administrator, or from an elevated program). Read
+/// once: a process's elevation never changes. False when Windows won't say.
+pub fn app_elevated() -> bool {
+    static ELEVATED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ELEVATED.get_or_init(|| {
+        use windows::Win32::Foundation::{CloseHandle, HANDLE};
+        use windows::Win32::Security::{GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY};
+        use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+        unsafe {
+            let mut token = HANDLE::default();
+            if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token).is_err() {
+                return false;
+            }
+            let mut info = TOKEN_ELEVATION::default();
+            let mut len = 0u32;
+            let ok = GetTokenInformation(token, TokenElevation, Some(&mut info as *mut _ as *mut _), std::mem::size_of::<TOKEN_ELEVATION>() as u32, &mut len).is_ok();
+            let _ = CloseHandle(token);
+            ok && info.TokenIsElevated != 0
+        }
+    })
 }
 
 /// Whether a running session goes on: while the game is there (or in game_gate's minute after its window went) and
@@ -251,7 +275,7 @@ pub fn elevation_state() -> Value {
     let game_there = crate::game_gate::phase() == crate::game_gate::Phase::Playing;
     let s = session();
     json!({
-        "show": game_there && show_notice(game_elevated(), &s, helpers_on),
+        "show": game_there && show_notice(game_elevated(), &s, helpers_on, app_elevated()),
         "gameElevated": game_elevated(),
         "session": match &s {
             Session::Off => "off",
@@ -270,7 +294,8 @@ pub fn elevation_state() -> Value {
 #[tauri::command(async)]
 pub fn elevate_helpers(app: tauri::AppHandle) -> Value {
     use tauri::Manager;
-    if active() {
+    // an elevated aLogs needs no broker: a page shown before this was known must not restart the meter for nothing
+    if active() || app_elevated() {
         return elevation_state();
     }
     let Some(exe) = crate::meter_command(&app).map(|c| PathBuf::from(c.get_program())) else {
@@ -313,15 +338,22 @@ mod tests {
     #[test]
     fn the_notice_shows_only_for_an_elevated_game_with_no_session() {
         let running = Session::Running { broker: 1, since: 0 };
-        assert!(show_notice(Some(true), &Session::Off, true));
-        assert!(show_notice(Some(true), &Session::Declined, true), "a No keeps it up, with its line");
-        assert!(show_notice(Some(true), &Session::Prompting, true));
-        assert!(show_notice(Some(true), &Session::Failed("0x1".into()), true));
-        assert!(!show_notice(Some(true), &running, true), "the session runs: nothing to fix");
-        assert!(!show_notice(Some(true), &Session::Ending { broker: 1, since: 0 }, true));
-        assert!(!show_notice(Some(false), &Session::Off, true), "a game run normally");
-        assert!(!show_notice(None, &Session::Off, true), "no game, or Windows won't say");
-        assert!(!show_notice(Some(true), &Session::Off, false), "neither the meter nor Sanctum Helper is on");
+        assert!(show_notice(Some(true), &Session::Off, true, false));
+        assert!(show_notice(Some(true), &Session::Declined, true, false), "a No keeps it up, with its line");
+        assert!(show_notice(Some(true), &Session::Prompting, true, false));
+        assert!(show_notice(Some(true), &Session::Failed("0x1".into()), true, false));
+        assert!(!show_notice(Some(true), &running, true, false), "the session runs: nothing to fix");
+        assert!(!show_notice(Some(true), &Session::Ending { broker: 1, since: 0 }, true, false));
+        assert!(!show_notice(Some(false), &Session::Off, true, false), "a game run normally");
+        assert!(!show_notice(None, &Session::Off, true, false), "no game, or Windows won't say");
+        assert!(!show_notice(Some(true), &Session::Off, false, false), "neither the meter nor Sanctum Helper is on");
+        assert!(!show_notice(Some(true), &Session::Off, true, true), "aLogs runs as administrator: all of it reaches the game");
+    }
+
+    #[test]
+    fn this_process_elevation_is_read() {
+        // the test runner is normally not elevated; either way Windows answers and the answer stays the same
+        assert_eq!(app_elevated(), app_elevated());
     }
 
     #[test]
