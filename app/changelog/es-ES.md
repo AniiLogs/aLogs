@@ -18,6 +18,7 @@
 - **La versión de cada plug-in de un vistazo:** aparece bajo su nombre en la barra lateral («v1.0.2»). Cuando hay una actualización, el aviso de actualización ocupa su lugar.
 - **La versión de aLogs junto a su nombre en la barra lateral:** «v0.1.40», o con el número de beta en ámbar en una beta («v0.1.40 B14»).
 - **Acerca de › Buscar actualizaciones también comprueba cada plug-in,** así la actualización de un plug-in aparece bajo su nombre a la vez que la de aLogs.
+- **Aniimo Outings, un plug-in nuevo, viene con aLogs y está activado:** lee la pantalla de recompensas cuando tus Aniimo vuelven de una salida y envía lo que han traído a AniiLogs para las tablas de botín. Si no lo quieres, desactívalo en su página de la barra lateral; se queda desactivado.
 
 ### Mejoras
 - **Listo para la actualización de la Temporada 2 de Aniimo (10 dic.):** el medidor y las clasificaciones conocen los jefes nuevos y modificados, las semanas de Interlink llegan hasta el 18 de enero y Sanctum Helper tiene mapas de las nuevas distribuciones de Sanctum.

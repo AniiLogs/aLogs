@@ -18,6 +18,7 @@
 - **Versi tiap plug-in sekilas:** tampil di bawah nama plug-in di bilah samping ("v1.0.2"). Saat ada pembaruan, pemberitahuan pembaruan menggantikannya.
 - **Versi aLogs di samping namanya di bilah samping:** "v0.1.40", atau dengan nomor beta berwarna amber pada beta ("v0.1.40 B14").
 - **Tentang › Periksa pembaruan juga memeriksa setiap plug-in,** jadi pembaruan plug-in muncul di bawah namanya bersamaan dengan pembaruan aLogs.
+- **Aniimo Outings, plug-in baru, ikut bersama aLogs dan aktif:** plug-in ini membaca layar hadiah saat Aniimo-mu pulang dari perjalanan dan mengirim apa yang mereka bawa ke AniiLogs untuk tabel drop. Kalau tidak mau, matikan di halamannya di bilah samping; plug-in tetap mati.
 
 ### Peningkatan
 - **Siap untuk pembaruan Season 2 Aniimo (10 Des):** meter dan papan peringkat mengenali bos baru dan yang berubah, minggu Interlink berlanjut hingga 18 Januari, dan Sanctum Helper punya peta untuk tata letak Sanctum yang baru.
