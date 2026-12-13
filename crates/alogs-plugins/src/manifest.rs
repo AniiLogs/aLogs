@@ -19,7 +19,7 @@
 //!   "exe": "SanctumHelper.exe",            // its program, started with the game while its switch is on
 //!   "args": ["--hosted"],                  // and its arguments (aLogs adds --parent <pid> and --data <folder>)
 //!   "switch": "/sanctum/enabled", "default": true, "opt_in": false, "log": "sanctum", "about": "...",
-//!   "sidebar": true                        // false: no sidebar entry; its switch and page are in its own section
+//!   "sidebar": true                        // false: no sidebar entry; its switch (and settings page) are in its own section
 //!                                          // of General Settings › Plug-ins (missing: true)
 //! }
 //! ```
@@ -72,7 +72,7 @@ pub struct Manifest {
     pub log: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub about: Option<String>,
-    /// Whether it has a sidebar entry (with its page and switch); false: settings only, its switch and page in its
+    /// Whether it has a sidebar entry (with its page and switch); false: settings only, its switch (and settings page) in its
     /// own section of General Settings › Plug-ins. Missing: yes, unless aLogs lists it in SETTINGS_ONLY.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sidebar: Option<bool>,
@@ -90,7 +90,7 @@ pub const BUILT_IN: [&str; 2] = ["dps", "leaderboards"];
 
 /// Plug-ins with no sidebar entry whatever their plugin.json says (owner, 13 Dec 2026, of Aniimo Outings: "we don't
 /// need this left side bar menu ... it can just have it's own section/secondary tab in the plug-ins settings"): their
-/// switch and page are in General Settings › Plug-ins. A newer release may say `"sidebar": false` itself.
+/// switch is in General Settings › Plug-ins. A newer release may say `"sidebar": false` itself.
 pub const SETTINGS_ONLY: [&str; 1] = ["aniimo-outings"];
 
 impl Manifest {

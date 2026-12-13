@@ -484,3 +484,13 @@ button.capturing { border-color: var(--gold); color: var(--gold-text); }
 .plugin-rows:empty { display: none; }
 .plugin-row .plugin-load { flex: 0 0 auto; margin: 0; }
 .plugin-row > div { flex: 1 1 auto; }
+/* a settings-only plug-in (Aniimo Outings): its switch and line, Details beside them, and what it opens in the rows' look */
+.plugin-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.plugin-section-head > .toggle { flex: 1 1 auto; }
+.plugin-expand { flex: 0 0 auto; }
+.plugin-expand::after { content: " ▾"; }
+.plugin-expand[aria-expanded="true"]::after { content: " ▴"; }
+.plugin-section-body { display: grid; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); }
+.plugin-facts small { display: block; color: var(--muted); }
+.plugin-facts small[data-state="attention"] { color: var(--gold-text); }
+.plugin-section .plugin-frame { height: 260px; min-height: 0; }   /* its settings page, if it has one, kept short */
