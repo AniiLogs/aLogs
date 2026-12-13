@@ -38,6 +38,7 @@
 - **Simulateur : ouvrir un coffre de récompense près de la porte de sortie ne bloque plus vos commandes pendant 8 secondes.**
 - **Simulateur : l'écran Gizmo lit de nouveau chaque gizmo depuis la Saison 2** (il n'en lisait qu'une partie).
 - **Simulateur : votre manette n'atteint plus le jeu pendant qu'aLogs lit l'écran Gizmo.**
+- **Les parties du Nexus ont de nouveau leur image de Composition** (l’écran Composition a un nouveau titre depuis la Saison 2).
 
 ## 0.1.39
 

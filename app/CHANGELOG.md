@@ -43,6 +43,7 @@ the English source, and the GitHub Release notes are English.
 - **Holo-Battle Sim: opening a reward chest next to the exit gate no longer holds your inputs for 8 seconds.**
 - **Holo-Battle Sim: the Gizmo screen reads every gizmo again since Season 2** (it read only some of them).
 - **Holo-Battle Sim: your controller no longer reaches the game while aLogs reads the Gizmo screen.**
+- **Interlink runs carry their Party picture again** (the Party screen is titled Team since Season 2).
 
 ## 0.1.39
 

@@ -38,6 +38,7 @@
 - **Sim Tempur Holo: membuka peti hadiah di dekat gerbang keluar tidak lagi menahan input kamu selama 8 detik.**
 - **Sim Tempur Holo: layar Gizmo kembali membaca setiap gizmo sejak Season 2** (sebelumnya hanya membaca sebagian).
 - **Sim Tempur Holo: controller kamu tidak lagi sampai ke game saat aLogs membaca layar Gizmo.**
+- **Run Interlink kembali membawa gambar Roster-nya** (layar Roster punya judul baru sejak Season 2).
 
 ## 0.1.39
 
