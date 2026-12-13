@@ -48,7 +48,8 @@ window.PATCH_NOTES = [
      "**Holo-Battle Sim: opening a reward chest next to the exit gate no longer holds your inputs for 8 seconds.**",
      "**Holo-Battle Sim: the Gizmo screen reads every gizmo again since Season 2** (it read only some of them).",
      "**Holo-Battle Sim: your controller no longer reaches the game while aLogs reads the Gizmo screen.**",
-     "**Interlink runs carry their Party picture again** (the Party screen is titled Team since Season 2)."
+     "**Interlink runs carry their Party picture again** (the Party screen is titled Team since Season 2).",
+     "**Holo-Battle Sim: an upgraded Core gizmo (Final) counts 3 picks again,** so every gizmo is read."
     ]
    }
   ]
@@ -265,7 +266,8 @@ window.PATCH_NOTES_I18N = {
       "**Holo-Kampfsimulation: Eine Belohnungstruhe neben dem Ausgangstor zu öffnen, hält deine Eingaben nicht mehr 8 Sekunden lang zurück.**",
       "**Holo-Kampfsimulation: Der Apparat-Bildschirm liest seit Season 2 wieder jeden Apparat** (er las nur einen Teil davon).",
       "**Holo-Kampfsimulation: Dein Controller erreicht das Spiel nicht mehr, während aLogs den Apparat-Bildschirm liest.**",
-      "**Interlink-Durchläufe haben wieder ihr Team-Bild** (der Team-Bildschirm hat seit Staffel 2 einen neuen Titel)."
+      "**Interlink-Durchläufe haben wieder ihr Team-Bild** (der Team-Bildschirm hat seit Staffel 2 einen neuen Titel).",
+      "**Holo-Kampfsimulation: Ein verbesserter Kern-Apparat (Final) zählt wieder 3 Wahlen,** sodass jeder Apparat gelesen wird."
      ]
     }
    ]
@@ -354,7 +356,8 @@ window.PATCH_NOTES_I18N = {
       "**Holosimulador: abrir un cofre de recompensa junto a la puerta de salida ya no retiene tus entradas durante 8 segundos.**",
       "**Holosimulador: la pantalla de Gizmo vuelve a leer todos los gizmos desde la Temporada 2** (solo leía algunos).",
       "**Holosimulador: tu mando ya no llega al juego mientras aLogs lee la pantalla de Gizmo.**",
-      "**Las partidas de Interlink vuelven a llevar su imagen de Alineación** (la pantalla de Alineación tiene un título nuevo desde la Temporada 2)."
+      "**Las partidas de Interlink vuelven a llevar su imagen de Alineación** (la pantalla de Alineación tiene un título nuevo desde la Temporada 2).",
+      "**Holosimulador: un Gizmo de Núcleo mejorado (Final) vuelve a contar 3 elecciones,** así que se lee cada Gizmo."
      ]
     }
    ]
@@ -443,7 +446,8 @@ window.PATCH_NOTES_I18N = {
       "**Simulateur : ouvrir un coffre de récompense près de la porte de sortie ne bloque plus vos commandes pendant 8 secondes.**",
       "**Simulateur : l'écran Gizmo lit de nouveau chaque gizmo depuis la Saison 2** (il n'en lisait qu'une partie).",
       "**Simulateur : votre manette n'atteint plus le jeu pendant qu'aLogs lit l'écran Gizmo.**",
-      "**Les parties du Nexus ont de nouveau leur image de Composition** (l’écran Composition a un nouveau titre depuis la Saison 2)."
+      "**Les parties du Nexus ont de nouveau leur image de Composition** (l’écran Composition a un nouveau titre depuis la Saison 2).",
+      "**Simulateur : un Gizmo de Noyau amélioré (Final) compte de nouveau 3 choix,** donc chaque Gizmo est lu."
      ]
     }
    ]
@@ -532,7 +536,8 @@ window.PATCH_NOTES_I18N = {
       "**Sim Tempur Holo: membuka peti hadiah di dekat gerbang keluar tidak lagi menahan input kamu selama 8 detik.**",
       "**Sim Tempur Holo: layar Gizmo kembali membaca setiap gizmo sejak Season 2** (sebelumnya hanya membaca sebagian).",
       "**Sim Tempur Holo: controller kamu tidak lagi sampai ke game saat aLogs membaca layar Gizmo.**",
-      "**Run Interlink kembali membawa gambar Roster-nya** (layar Roster punya judul baru sejak Season 2)."
+      "**Run Interlink kembali membawa gambar Roster-nya** (layar Roster punya judul baru sejak Season 2).",
+      "**Sim Tempur Holo: Gizmo Inti yang ditingkatkan (Final) kembali dihitung 3 pilihan,** jadi setiap gizmo terbaca."
      ]
     }
    ]
@@ -621,7 +626,8 @@ window.PATCH_NOTES_I18N = {
       "**ホログラフィ訓練：出口ゲートの隣で報酬の宝箱を開けても、入力が 8 秒間止められなくなりました。**",
       "**ホログラフィ訓練：シーズン2以降、回路画面がすべての回路を再び読み取るようになりました**（一部しか読み取れていませんでした）。",
       "**ホログラフィ訓練：aLogs が回路画面を読み取っている間、コントローラーの操作がゲームに届かなくなりました。**",
-      "**Interlink の記録にチーム画面の画像が再び付くように。**（シーズン2からチーム画面のタイトルが変わったため）"
+      "**Interlink の記録にチーム画面の画像が再び付くように。**（シーズン2からチーム画面のタイトルが変わったため）",
+      "**ホログラフィ訓練：強化したコア回路（Final）が再び3回分として数えられ、** すべての回路を読み取れるように。"
      ]
     }
    ]
@@ -710,7 +716,8 @@ window.PATCH_NOTES_I18N = {
       "**홀로그램 훈련: 출구 게이트 옆에서 보상 상자를 열어도 더 이상 입력이 8초 동안 막히지 않습니다.**",
       "**홀로그램 훈련: 시즌 2 이후 회로 화면이 다시 모든 회로를 읽습니다** (일부만 읽고 있었습니다).",
       "**홀로그램 훈련: aLogs가 회로 화면을 읽는 동안 컨트롤러 입력이 더 이상 게임에 전달되지 않습니다.**",
-      "**Interlink 기록에 편성 화면 사진이 다시 함께 갑니다.** (시즌 2부터 편성 화면의 제목이 바뀌었습니다.)"
+      "**Interlink 기록에 편성 화면 사진이 다시 함께 갑니다.** (시즌 2부터 편성 화면의 제목이 바뀌었습니다.)",
+      "**홀로그램 훈련: 강화된 코어 회로(Final)가 다시 3번의 선택으로 계산되어,** 모든 회로를 읽습니다."
      ]
     }
    ]
@@ -799,7 +806,8 @@ window.PATCH_NOTES_I18N = {
       "**Simulador: abrir um baú de recompensa junto ao portão de saída já não retém as tuas ações durante 8 segundos.**",
       "**Simulador: o ecrã de Engenhocas volta a ler todas as engenhocas desde a Temporada 2** (só lia algumas).",
       "**Simulador: o teu comando já não chega ao jogo enquanto o aLogs lê o ecrã de Engenhocas.**",
-      "**As partidas de Interlink voltam a levar a imagem de Formação** (o ecrã de Formação tem um título novo desde a Temporada 2)."
+      "**As partidas de Interlink voltam a levar a imagem de Formação** (o ecrã de Formação tem um título novo desde a Temporada 2).",
+      "**Simulador: uma Engenhoca de Núcleo melhorada (Final) volta a contar 3 escolhas,** por isso todas as engenhocas são lidas."
      ]
     }
    ]
@@ -888,7 +896,8 @@ window.PATCH_NOTES_I18N = {
       "**Голосимулятор: открытие сундука с наградой рядом с выходными вратами больше не задерживает ваш ввод на 8 секунд.**",
       "**Голосимулятор: экран гаджетов снова читает все гаджеты после Сезона 2** (читалась только часть).",
       "**Голосимулятор: ваш контроллер больше не влияет на игру, пока aLogs читает экран гаджетов.**",
-      "**Забеги Interlink снова отправляются с картинкой экрана группы** (с 2-го сезона у этого экрана новый заголовок)."
+      "**Забеги Interlink снова отправляются с картинкой экрана группы** (с 2-го сезона у этого экрана новый заголовок).",
+      "**Голосимулятор: улучшенный гаджет ядра (Final) снова считается за 3 выбора,** поэтому читаются все гаджеты."
      ]
     }
    ]
@@ -977,7 +986,8 @@ window.PATCH_NOTES_I18N = {
       "**จำลองศึกโฮโล: การเปิดหีบรางวัลข้างประตูทางออกจะไม่กักการกดปุ่มของคุณไว้ 8 วินาทีอีกต่อไป**",
       "**จำลองศึกโฮโล: หน้าจอกิซโมอ่านกิซโมได้ครบทุกชิ้นอีกครั้งหลังซีซัน 2** (ก่อนหน้านี้อ่านได้เพียงบางส่วน)",
       "**จำลองศึกโฮโล: คอนโทรลเลอร์ของคุณจะไม่ส่งถึงเกมอีกต่อไปขณะที่ aLogs อ่านหน้าจอกิซโม**",
-      "**รอบ Interlink มีภาพหน้าจอปาร์ตี้แนบไปอีกครั้ง** (หน้าจอปาร์ตี้มีชื่อใหม่ตั้งแต่ซีซัน 2)"
+      "**รอบ Interlink มีภาพหน้าจอปาร์ตี้แนบไปอีกครั้ง** (หน้าจอปาร์ตี้มีชื่อใหม่ตั้งแต่ซีซัน 2)",
+      "**จำลองศึกโฮโล: กิซโมแกนที่อัปเกรดแล้ว (Final) นับเป็น 3 ครั้งที่เลือกอีกครั้ง** จึงอ่านกิซโมได้ครบทุกชิ้น"
      ]
     }
    ]
@@ -1066,7 +1076,8 @@ window.PATCH_NOTES_I18N = {
       "**Mô Phỏng: mở rương phần thưởng cạnh cổng thoát không còn giữ thao tác của bạn trong 8 giây.**",
       "**Mô Phỏng: màn hình Gizmo lại đọc đủ mọi gizmo kể từ Mùa 2** (trước đó chỉ đọc được một phần).",
       "**Mô Phỏng: tay cầm của bạn không còn tác động vào game khi aLogs đang đọc màn hình Gizmo.**",
-      "**Lượt Interlink lại có ảnh màn hình Đội Hình** (màn hình Đội Hình có tiêu đề mới từ Mùa 2)."
+      "**Lượt Interlink lại có ảnh màn hình Đội Hình** (màn hình Đội Hình có tiêu đề mới từ Mùa 2).",
+      "**Mô Phỏng: Gizmo Lõi đã nâng cấp (Final) lại được tính là 3 lượt chọn,** nên mọi gizmo đều được đọc."
      ]
     }
    ]
@@ -1155,7 +1166,8 @@ window.PATCH_NOTES_I18N = {
       "**全息训练：在出口门旁打开奖励宝箱时，不会再把你的操作扣住 8 秒。**",
       "**全息训练：第二赛季以来，回路界面重新能读取全部回路**（之前只读到一部分）。",
       "**全息训练：aLogs 读取回路界面时，你的手柄操作不会再传到游戏。**",
-      "**Interlink 记录再次附带队伍界面图片。**（第 2 赛季起队伍界面的标题有所变化）"
+      "**Interlink 记录再次附带队伍界面图片。**（第 2 赛季起队伍界面的标题有所变化）",
+      "**全息训练：升级后的核心回路（Final）重新计为 3 次选择，** 所有回路都能读取。"
      ]
     }
    ]
@@ -1244,7 +1256,8 @@ window.PATCH_NOTES_I18N = {
       "**全像訓練：在出口門旁打開獎勵寶箱時，不會再把你的操作扣住 8 秒。**",
       "**全像訓練：第二賽季以來，迴路畫面重新能讀取全部迴路**（之前只讀到一部分）。",
       "**全像訓練：aLogs 讀取迴路畫面時，你的控制器操作不會再傳到遊戲。**",
-      "**Interlink 紀錄再次附帶隊伍畫面圖片。**（第 2 賽季起隊伍畫面的標題有所變動）"
+      "**Interlink 紀錄再次附帶隊伍畫面圖片。**（第 2 賽季起隊伍畫面的標題有所變動）",
+      "**全像訓練：升級後的核心迴路（Final）重新計為 3 次選擇，** 所有迴路都能讀取。"
      ]
     }
    ]

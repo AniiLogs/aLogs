@@ -39,6 +39,7 @@
 - **Holosimulador: la pantalla de Gizmo vuelve a leer todos los gizmos desde la Temporada 2** (solo leía algunos).
 - **Holosimulador: tu mando ya no llega al juego mientras aLogs lee la pantalla de Gizmo.**
 - **Las partidas de Interlink vuelven a llevar su imagen de Alineación** (la pantalla de Alineación tiene un título nuevo desde la Temporada 2).
+- **Holosimulador: un Gizmo de Núcleo mejorado (Final) vuelve a contar 3 elecciones,** así que se lee cada Gizmo.
 
 ## 0.1.39
 
