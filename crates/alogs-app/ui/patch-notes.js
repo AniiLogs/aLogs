@@ -21,7 +21,8 @@ window.PATCH_NOTES = [
      "**Plug-in updates show up within about 15 minutes:** aLogs looks for them every 15 minutes, also when minimized or in the tray, and whenever you open General Settings › Plug-ins or a plug-in's page.",
      "**Each plug-in's version at a glance:** it shows under the plug-in's name in the sidebar (\"v1.0.2\"). When there's an update, the update notice takes its place.",
      "**aLogs' version beside its name in the sidebar:** \"v0.1.40\", or with the beta number in amber on a beta (\"v0.1.40 B14\").",
-     "**About › Check for updates checks every plug-in too,** so a plug-in's update shows under its name at the same time as aLogs' own."
+     "**About › Check for updates checks every plug-in too,** so a plug-in's update shows under its name at the same time as aLogs' own.",
+     "**Aniimo Outings, a new plug-in, comes with aLogs and is on:** it reads the Trip Rewards screen when your Aniimo come back from an Outing and sends what they brought to AniiLogs for drop charts. Switch it off on its page in the sidebar if you don't want it; it stays off."
     ]
    },
    {
@@ -239,7 +240,8 @@ window.PATCH_NOTES_I18N = {
       "**Plug-in-Updates erscheinen nach etwa 15 Minuten:** aLogs sieht alle 15 Minuten nach, auch minimiert oder im Infobereich, und immer wenn du Allgemeine Einstellungen › Plug-ins oder die Seite eines Plug-ins öffnest.",
       "**Die Version jedes Plug-ins auf einen Blick:** Sie steht unter dem Namen des Plug-ins in der Seitenleiste („v1.0.2“). Gibt es ein Update, steht dort stattdessen der Update-Hinweis.",
       "**Die Version von aLogs neben seinem Namen in der Seitenleiste:** „v0.1.40“, in einer Beta mit der Beta-Nummer in Bernstein („v0.1.40 B14“).",
-      "**Info › Nach Updates suchen prüft auch jedes Plug-in,** sodass das Update eines Plug-ins gleichzeitig mit dem von aLogs unter seinem Namen erscheint."
+      "**Info › Nach Updates suchen prüft auch jedes Plug-in,** sodass das Update eines Plug-ins gleichzeitig mit dem von aLogs unter seinem Namen erscheint.",
+      "**Aniimo Outings, ein neues Plug-in, kommt mit aLogs und ist eingeschaltet:** Es liest den Belohnungsbildschirm, wenn deine Aniimo von einem Ausflug zurückkommen, und sendet, was sie mitgebracht haben, für Beute-Tabellen an AniiLogs. Willst du es nicht, schalte es auf seiner Seite in der Seitenleiste aus; es bleibt aus."
      ]
     },
     {
@@ -329,7 +331,8 @@ window.PATCH_NOTES_I18N = {
       "**Las actualizaciones de plug-ins aparecen en unos 15 minutos:** aLogs las busca cada 15 minutos, también minimizado o en la bandeja, y cada vez que abres Ajustes generales › Plug-ins o la página de un plug-in.",
       "**La versión de cada plug-in de un vistazo:** aparece bajo su nombre en la barra lateral («v1.0.2»). Cuando hay una actualización, el aviso de actualización ocupa su lugar.",
       "**La versión de aLogs junto a su nombre en la barra lateral:** «v0.1.40», o con el número de beta en ámbar en una beta («v0.1.40 B14»).",
-      "**Acerca de › Buscar actualizaciones también comprueba cada plug-in,** así la actualización de un plug-in aparece bajo su nombre a la vez que la de aLogs."
+      "**Acerca de › Buscar actualizaciones también comprueba cada plug-in,** así la actualización de un plug-in aparece bajo su nombre a la vez que la de aLogs.",
+      "**Aniimo Outings, un plug-in nuevo, viene con aLogs y está activado:** lee la pantalla de recompensas cuando tus Aniimo vuelven de una salida y envía lo que han traído a AniiLogs para las tablas de botín. Si no lo quieres, desactívalo en su página de la barra lateral; se queda desactivado."
      ]
     },
     {
@@ -419,7 +422,8 @@ window.PATCH_NOTES_I18N = {
       "**Les mises à jour de plug-ins apparaissent en 15 minutes environ :** aLogs les cherche toutes les 15 minutes, même réduit ou dans la zone de notification, et chaque fois que vous ouvrez Paramètres généraux › Plug-ins ou la page d'un plug-in.",
       "**La version de chaque plug-in d'un coup d'œil :** elle s'affiche sous son nom dans la barre latérale (« v1.0.2 »). Quand une mise à jour existe, l'avis de mise à jour prend sa place.",
       "**La version d'aLogs à côté de son nom dans la barre latérale :** « v0.1.40 », ou avec le numéro de bêta en ambre sur une bêta (« v0.1.40 B14 »).",
-      "**À propos › Rechercher des mises à jour vérifie aussi chaque plug-in,** pour que la mise à jour d'un plug-in s'affiche sous son nom en même temps que celle d'aLogs."
+      "**À propos › Rechercher des mises à jour vérifie aussi chaque plug-in,** pour que la mise à jour d'un plug-in s'affiche sous son nom en même temps que celle d'aLogs.",
+      "**Aniimo Outings, un nouveau plug-in, est fourni avec aLogs et activé :** il lit l’écran des récompenses quand vos Aniimo reviennent d’une sortie et envoie ce qu’ils ont rapporté à AniiLogs pour les tableaux de butin. Si vous n’en voulez pas, désactivez-le sur sa page dans la barre latérale ; il reste désactivé."
      ]
     },
     {
@@ -509,7 +513,8 @@ window.PATCH_NOTES_I18N = {
       "**Pembaruan plug-in muncul dalam sekitar 15 menit:** aLogs memeriksanya setiap 15 menit, juga saat diperkecil atau di baki, dan setiap kali kamu membuka Pengaturan Umum › Plug-in atau halaman sebuah plug-in.",
       "**Versi tiap plug-in sekilas:** tampil di bawah nama plug-in di bilah samping (\"v1.0.2\"). Saat ada pembaruan, pemberitahuan pembaruan menggantikannya.",
       "**Versi aLogs di samping namanya di bilah samping:** \"v0.1.40\", atau dengan nomor beta berwarna amber pada beta (\"v0.1.40 B14\").",
-      "**Tentang › Periksa pembaruan juga memeriksa setiap plug-in,** jadi pembaruan plug-in muncul di bawah namanya bersamaan dengan pembaruan aLogs."
+      "**Tentang › Periksa pembaruan juga memeriksa setiap plug-in,** jadi pembaruan plug-in muncul di bawah namanya bersamaan dengan pembaruan aLogs.",
+      "**Aniimo Outings, plug-in baru, ikut bersama aLogs dan aktif:** plug-in ini membaca layar hadiah saat Aniimo-mu pulang dari perjalanan dan mengirim apa yang mereka bawa ke AniiLogs untuk tabel drop. Kalau tidak mau, matikan di halamannya di bilah samping; plug-in tetap mati."
      ]
     },
     {
@@ -599,7 +604,8 @@ window.PATCH_NOTES_I18N = {
       "**プラグインのアップデートは約 15 分以内に表示：** aLogs は 15 分ごとに確認します（最小化中やトレイにあるときも）。一般設定 › プラグイン やプラグインのページを開いたときにも確認します。",
       "**各プラグインのバージョンがひと目でわかる：** サイドバーのプラグイン名の下に表示されます（「v1.0.2」）。アップデートがあるときは、その場所にアップデートの通知が表示されます。",
       "**サイドバーの aLogs の名前の横にバージョンを表示：** 「v0.1.40」、ベータ版ではベータ番号つきで琥珀色（「v0.1.40 B14」）。",
-      "**情報 › アップデートを確認 で、すべてのプラグインも確認するように：** プラグインのアップデートも aLogs 本体と同時に名前の下へ表示されます。"
+      "**情報 › アップデートを確認 で、すべてのプラグインも確認するように：** プラグインのアップデートも aLogs 本体と同時に名前の下へ表示されます。",
+      "**新しいプラグイン「Aniimo Outings」が aLogs に同梱され、オンになっています：** Aniimo がお出かけから戻ったときの報酬画面を読み取り、持ち帰ったものをドロップ表のために AniiLogs へ送ります。不要ならサイドバーのそのページでオフにしてください。オフのままになります。"
      ]
     },
     {
@@ -689,7 +695,8 @@ window.PATCH_NOTES_I18N = {
       "**플러그인 업데이트가 약 15분 안에 표시됩니다:** aLogs는 최소화되었거나 트레이에 있을 때도 15분마다 확인하며, 일반 설정 › 플러그인이나 플러그인 페이지를 열 때마다 확인합니다.",
       "**각 플러그인의 버전을 한눈에:** 사이드바의 플러그인 이름 아래에 표시됩니다(\"v1.0.2\"). 업데이트가 있으면 그 자리에 업데이트 알림이 표시됩니다.",
       "**사이드바의 aLogs 이름 옆에 버전 표시:** \"v0.1.40\", 베타에서는 베타 번호와 함께 호박색으로 표시됩니다(\"v0.1.40 B14\").",
-      "**정보 › 업데이트 확인이 모든 플러그인도 확인합니다.** 플러그인 업데이트가 aLogs 업데이트와 동시에 이름 아래에 표시됩니다."
+      "**정보 › 업데이트 확인이 모든 플러그인도 확인합니다.** 플러그인 업데이트가 aLogs 업데이트와 동시에 이름 아래에 표시됩니다.",
+      "**새 플러그인 Aniimo Outings가 aLogs와 함께 설치되고 켜져 있습니다:** Aniimo가 외출에서 돌아올 때 보상 화면을 읽고, 가져온 것을 드롭 표를 위해 AniiLogs로 보냅니다. 원하지 않으면 사이드바의 해당 페이지에서 끄세요. 꺼진 상태로 유지됩니다."
      ]
     },
     {
@@ -779,7 +786,8 @@ window.PATCH_NOTES_I18N = {
       "**As atualizações de plug-ins aparecem em cerca de 15 minutos:** o aLogs procura-as a cada 15 minutos, também minimizado ou na bandeja, e sempre que abres Definições gerais › Plug-ins ou a página de um plug-in.",
       "**A versão de cada plug-in num relance:** aparece por baixo do nome do plug-in na barra lateral («v1.0.2»). Quando há uma atualização, o aviso de atualização ocupa o seu lugar.",
       "**A versão do aLogs ao lado do nome na barra lateral:** «v0.1.40», ou com o número da beta em âmbar numa beta («v0.1.40 B14»).",
-      "**Acerca › Procurar atualizações também verifica cada plug-in,** para que a atualização de um plug-in apareça por baixo do nome ao mesmo tempo que a do aLogs."
+      "**Acerca › Procurar atualizações também verifica cada plug-in,** para que a atualização de um plug-in apareça por baixo do nome ao mesmo tempo que a do aLogs.",
+      "**Aniimo Outings, um plug-in novo, vem com o aLogs e está ligado:** lê o ecrã de recompensas quando os teus Aniimo voltam de uma saída e envia o que trouxeram para o AniiLogs, para as tabelas de saque. Se não o quiseres, desliga-o na página dele na barra lateral; fica desligado."
      ]
     },
     {
@@ -869,7 +877,8 @@ window.PATCH_NOTES_I18N = {
       "**Обновления плагинов появляются примерно за 15 минут:** aLogs проверяет их каждые 15 минут, даже свёрнутый или в трее, а также при каждом открытии Общих настроек › Плагины или страницы плагина.",
       "**Версия каждого плагина видна сразу:** она показывается под названием плагина на боковой панели («v1.0.2»). Когда есть обновление, на её месте появляется уведомление об обновлении.",
       "**Версия aLogs рядом с его названием на боковой панели:** «v0.1.40», а в бета-версии — с номером беты янтарным цветом («v0.1.40 B14»).",
-      "**«О программе › Проверить обновления» проверяет и все плагины,** поэтому обновление плагина появляется под его названием одновременно с обновлением aLogs."
+      "**«О программе › Проверить обновления» проверяет и все плагины,** поэтому обновление плагина появляется под его названием одновременно с обновлением aLogs.",
+      "**Новый плагин Aniimo Outings входит в aLogs и включён:** он читает экран наград, когда ваши Aniimo возвращаются с прогулки, и отправляет принесённое в AniiLogs для таблиц добычи. Если он вам не нужен, выключите его на его странице в боковой панели — он останется выключенным."
      ]
     },
     {
@@ -959,7 +968,8 @@ window.PATCH_NOTES_I18N = {
       "**อัปเดตปลั๊กอินแสดงภายในประมาณ 15 นาที:** aLogs ตรวจทุก 15 นาที แม้ย่อหน้าต่างหรืออยู่ในถาด และทุกครั้งที่คุณเปิด การตั้งค่าทั่วไป › ปลั๊กอิน หรือหน้าของปลั๊กอิน",
       "**ดูเวอร์ชันของปลั๊กอินแต่ละตัวได้ทันที:** แสดงใต้ชื่อปลั๊กอินในแถบด้านข้าง (\"v1.0.2\") เมื่อมีอัปเดต ข้อความแจ้งอัปเดตจะแสดงแทน",
       "**เวอร์ชันของ aLogs ข้างชื่อในแถบด้านข้าง:** \"v0.1.40\" หรือมีหมายเลขเบต้าเป็นสีอำพันในรุ่นเบต้า (\"v0.1.40 B14\")",
-      "**เกี่ยวกับ › ตรวจหาอัปเดต ตรวจปลั๊กอินทุกตัวด้วย** อัปเดตของปลั๊กอินจึงแสดงใต้ชื่อพร้อมกับอัปเดตของ aLogs"
+      "**เกี่ยวกับ › ตรวจหาอัปเดต ตรวจปลั๊กอินทุกตัวด้วย** อัปเดตของปลั๊กอินจึงแสดงใต้ชื่อพร้อมกับอัปเดตของ aLogs",
+      "**Aniimo Outings ปลั๊กอินใหม่ มาพร้อมกับ aLogs และเปิดอยู่:** จะอ่านหน้าจอรางวัลเมื่อ Aniimo ของคุณกลับจากการออกไปเที่ยว แล้วส่งสิ่งที่พวกมันนำกลับมาให้ AniiLogs เพื่อทำตารางดรอป หากไม่ต้องการ ให้ปิดได้ที่หน้าของมันในแถบด้านข้าง และจะปิดอยู่อย่างนั้น"
      ]
     },
     {
@@ -1049,7 +1059,8 @@ window.PATCH_NOTES_I18N = {
       "**Bản cập nhật plug-in xuất hiện trong khoảng 15 phút:** aLogs kiểm tra mỗi 15 phút, kể cả khi thu nhỏ hoặc ở khay hệ thống, và mỗi khi bạn mở Cài đặt chung › Plug-in hoặc trang của một plug-in.",
       "**Xem nhanh phiên bản của từng plug-in:** hiện dưới tên plug-in ở thanh bên (\"v1.0.2\"). Khi có bản cập nhật, thông báo cập nhật sẽ hiện thay vào đó.",
       "**Phiên bản aLogs cạnh tên ở thanh bên:** \"v0.1.40\", hoặc kèm số beta màu hổ phách trên bản beta (\"v0.1.40 B14\").",
-      "**Giới thiệu › Kiểm tra cập nhật cũng kiểm tra mọi plug-in,** nên bản cập nhật của plug-in hiện dưới tên cùng lúc với của aLogs."
+      "**Giới thiệu › Kiểm tra cập nhật cũng kiểm tra mọi plug-in,** nên bản cập nhật của plug-in hiện dưới tên cùng lúc với của aLogs.",
+      "**Aniimo Outings, một plug-in mới, đi kèm aLogs và được bật:** nó đọc màn hình phần thưởng khi Aniimo của bạn trở về từ chuyến đi chơi và gửi những gì chúng mang về cho AniiLogs để làm bảng rơi đồ. Nếu không muốn, hãy tắt nó trên trang của nó ở thanh bên; nó sẽ luôn tắt."
      ]
     },
     {
@@ -1139,7 +1150,8 @@ window.PATCH_NOTES_I18N = {
       "**插件更新约 15 分钟内即可看到：** aLogs 每 15 分钟检查一次（最小化或在托盘中也会），每次打开 常规设置 › 插件 或插件页面时也会检查。",
       "**一眼看到每个插件的版本：** 显示在侧边栏插件名称下方（“v1.0.2”）。有更新时，会改为显示更新提示。",
       "**侧边栏 aLogs 名称旁显示版本：** “v0.1.40”，测试版则以琥珀色附上测试版编号（“v0.1.40 B14”）。",
-      "**关于 › 检查更新 也会检查所有插件，** 插件的更新会与 aLogs 本身的更新同时显示在其名称下方。"
+      "**关于 › 检查更新 也会检查所有插件，** 插件的更新会与 aLogs 本身的更新同时显示在其名称下方。",
+      "**新插件 Aniimo Outings 随 aLogs 附带并默认开启：** 在你的 Aniimo 外出归来时读取奖励界面，并把它们带回的东西发送到 AniiLogs，用于掉落统计表。不需要的话，可在侧边栏中它的页面里关闭，之后会一直保持关闭。"
      ]
     },
     {
@@ -1229,7 +1241,8 @@ window.PATCH_NOTES_I18N = {
       "**外掛更新約 15 分鐘內即可看到：** aLogs 每 15 分鐘檢查一次（最小化或在系統匣中也會），每次開啟 一般設定 › 外掛 或外掛頁面時也會檢查。",
       "**一眼看到每個外掛的版本：** 顯示在側邊欄外掛名稱下方（「v1.0.2」）。有更新時，會改為顯示更新提示。",
       "**側邊欄 aLogs 名稱旁顯示版本：** 「v0.1.40」，測試版則以琥珀色附上測試版編號（「v0.1.40 B14」）。",
-      "**關於 › 檢查更新 也會檢查所有外掛，** 外掛的更新會與 aLogs 本身的更新同時顯示在其名稱下方。"
+      "**關於 › 檢查更新 也會檢查所有外掛，** 外掛的更新會與 aLogs 本身的更新同時顯示在其名稱下方。",
+      "**新外掛 Aniimo Outings 隨 aLogs 附帶並預設開啟：** 在你的 Aniimo 外出歸來時讀取獎勵畫面，並把牠們帶回的東西傳送到 AniiLogs，用於掉落統計表。不需要的話，可在側邊欄中它的頁面裡關閉，之後會一直保持關閉。"
      ]
     },
     {
