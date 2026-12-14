@@ -17,8 +17,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// The switch's default while the player hasn't touched it. The one place it is set: the page shows what
-/// [`fill_default`] puts in the settings it gets.
-pub const READ_BY_DEFAULT: bool = false;
+/// [`fill_default`] puts in the settings it gets. On (the owner's call, 14 Dec 2026: "On by default").
+pub const READ_BY_DEFAULT: bool = true;
 /// The setting, and its path in `user_set` once the player changed it.
 const SETTING: &str = "game_saved.read";
 /// How often the values are read (one enumeration of the game's key).
