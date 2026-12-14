@@ -568,7 +568,7 @@ window.alogsI18n.ready.then(() => {
   function addOwnPlugin(p) {
     const page = navPage(p);
     const hostInfo = (hosting?.plugins || []).find((h) => h.id === p.id) || {};
-    if (p.sidebar === false) { addPluginSection(p, hostInfo); return; }
+    if (p.sidebar === false) return;   // its row in General Settings › Plug-ins is all it has (pluginTab)
     if (page === `plugin-${p.id}` && !$(`.nav [data-page="${page}"]`)) {
       const button = document.createElement("button");
       button.type = "button";
@@ -620,79 +620,23 @@ window.alogsI18n.ready.then(() => {
       $('[data-page-body="general"]').append(panel);
     }
   }
-  // A settings-only plug-in (plugin.json "sidebar": false, or aLogs' SETTINGS_ONLY: Aniimo Outings; owner, 13 Dec 2026):
-  // no sidebar entry; its own section of General Settings › Plug-ins instead, with its switch (/plugins/<id>/enabled,
-  // the same setting the sidebar's would be) and its settings page if it has one (not its page), made once.
-  function addPluginSection(p, hostInfo) {
-    const host = $("[data-plugin-sections]");
-    if (!host || host.querySelector(`[data-plugin-section="${p.id}"]`)) return;
-    const group = document.createElement("div");
-    group.className = "group plugin-section";
-    group.dataset.pluginSection = p.id;
-    const label = document.createElement("label");
-    label.className = "toggle";
-    const input = document.createElement("input");
-    input.type = "checkbox";
-    input.dataset.pluginSwitch = p.id;
-    input.setAttribute("aria-label", t("plugins.switch", { name: p.name }));
-    input.checked = pluginOn(p.id);
-    input.addEventListener("change", () => {
-      const key = `plugins.${p.id}.enabled`;
-      set(key, input.checked); markUserSet(key); fill(); scheduleSave();
-    });
-    const strong = document.createElement("strong");
-    strong.textContent = p.name;
-    const small = document.createElement("small");
-    small.textContent = p.about || "";
-    const text = document.createElement("div");
-    text.append(strong, small);
-    label.append(input, document.createElement("span"), text);
-    // the switch and its line, like the rows above; Details opens what aLogs knows of it, in aLogs' own look (on and
-    // running or not, its version, where it came from), and its settings page if it has one. Never its own page,
-    // whose colours aren't the theme's (owner, 13 Dec 2026: the whole page there was "way too big" and broke the
-    // theme; "we can have an expand button to keep things uniform")
-    const head = document.createElement("div");
-    head.className = "plugin-section-head";
-    head.append(label);
-    const more = document.createElement("button");
-    more.type = "button";
-    more.className = "btn plugin-expand";
-    more.textContent = t("plugins.details");
-    more.setAttribute("aria-expanded", "false");
-    const body = document.createElement("div");
-    body.className = "plugin-section-body";
-    body.hidden = true;
-    const facts = document.createElement("div");
-    facts.className = "plugin-facts";
-    facts.dataset.pluginFacts = p.id;
-    body.append(facts);
-    more.addEventListener("click", () => {
-      const settingsFile = ((hosting?.plugins || []).find((x) => x.id === p.id) || hostInfo).settingsFile;
-      if (settingsFile && !body.querySelector("iframe")) body.append(frameFor(p.id, settingsFile));
-      body.hidden = !body.hidden;
-      more.setAttribute("aria-expanded", String(!body.hidden));
-      pluginFacts();
-    });
-    head.append(more);
-    group.append(head, body);
-    host.append(group);
-    pluginFacts();
-  }
-  // The Details lines of each settings-only plug-in, from what aLogs knows (plugin_hosting): on and running or not,
-  // then its version, where it came from and an update or problem.
+  // A settings-only plug-in (plugin.json "sidebar": false, or aLogs' SETTINGS_ONLY: Aniimo Outings; owner, 13 Dec 2026)
+  // has no sidebar entry: its row in General Settings › Plug-ins carries its switch (/plugins/<id>/enabled, the same
+  // setting the sidebar's would be) and Details (pluginTab). Details lines, from what aLogs knows (plugin_hosting and
+  // the plug-in's description): what it does, then on and running or not. Never the plug-in's own page, whose colours
+  // aren't the theme's (owner, 13 Dec 2026: "way too big", it broke the theme).
   function pluginFacts() {
     for (const box of $$("[data-plugin-facts]")) {
       const h = (hosting?.plugins || []).find((x) => x.id === box.dataset.pluginFacts);
       if (!h) { box.replaceChildren(); continue; }
+      const about = (pluginList.find((x) => x.id === h.id) || {}).about || "";
       const state = !pluginOn(h.id) ? t("plugins.state.off") : h.running ? t("plugins.state.running") : t("plugins.state.waiting");
-      const version = [t("plugins.version", { version: h.version }), t(`plugins.source.${h.source}`), h.error || pluginLine(h)].filter(Boolean).join(" · ");
-      const line = (text, attention) => {
+      const line = (text) => {
         const small = document.createElement("small");
         small.textContent = text;
-        if (attention) small.dataset.state = "attention";
         return small;
       };
-      box.replaceChildren(line(state), line(version, Boolean(h.error)));
+      box.replaceChildren(...[about && line(about), line(state)].filter(Boolean));
     }
   }
   // a plug-in of its own on: its switch as saved, else on when it is on by default
@@ -723,7 +667,7 @@ window.alogsI18n.ready.then(() => {
     if (!hosting) return;
     // a plug-in installed, or one changed copy: its sidebar entry and page are made (or remade) from the list
     const own = hosting.plugins.filter((p) => !p.builtInPage);
-    const missing = (p) => p.sidebar === false ? !$(`[data-plugin-section="${p.id}"]`)
+    const missing = (p) => p.sidebar === false ? !pluginList.some((x) => x.id === p.id)
       : !$(`.nav [data-page="plugin-${p.id}"]`) || (p.settingsFile && !$(`[data-tab="plugin-${p.id}"]`));
     if (own.some(missing)) {
       try { pluginList = (await invoke("plugins")).plugins || pluginList; } catch { /* keep */ }
@@ -798,64 +742,119 @@ window.alogsI18n.ready.then(() => {
   }
   // General Settings › Plug-ins: each plug-in of its own (version, where it came from, its update), the approved ones not
   // installed (Install), the refused ones and why, and when the approved list was last read.
+  const pluginItems = new Map();   // General Settings › Plug-ins' rows, by which row (pluginTab)
   function pluginTab() {
     // for everyone (owner, 11 Dec 2026: players install approved plug-ins normally): what is installed, its update, and
     // the approved ones not installed (Install). Developer mode only (10 Dec): the folder button and the load switches.
     for (const el of $$("[data-plugin-dev-only]")) el.hidden = !hosting.dev;
     const rows = $("[data-plugin-rows]");
     if (!rows) return;
-    rows.replaceChildren();
-    // id: its load switch (plugins.<id>.loaded, on unless turned off: off, aLogs doesn't load it at all)
-    const row = (name, detail, action, onClick, attention, id) => {
-      const item = document.createElement("div");
-      item.className = "plugin-row";
-      if (id && hosting.dev) {
-        const key = `plugins.${id}.loaded`;
+    // One list, a row per plug-in (owner, 13 Dec 2026: "these boxes can be combined. the update button can show up next
+    // to the plug-in title"): its name with Update or Install beside it, its version line under it, and for a
+    // settings-only one its switch and Details. Rows are kept between redraws, so an open Details (and its settings
+    // page) stays open.
+    const order = [];
+    // key: which row; id: its load switch (plugins.<id>.loaded, on unless turned off: off, aLogs doesn't load it at
+    // all); own: a settings-only plug-in, with its on switch and Details
+    const row = (key, name, detail, action, onClick, attention, id, own) => {
+      let item = pluginItems.get(key);
+      if (!item) {
+        item = document.createElement("div");
+        item.className = "plugin-item";
+        const head = document.createElement("div");
+        head.className = "plugin-row";
+        item.append(head);
+        pluginItems.set(key, item);
+      }
+      order.push(item);
+      const head = item.firstElementChild;
+      head.replaceChildren();
+      const add = (el) => head.append(el);
+      const switchFor = (setting, title, checked, onChange, pluginSwitch) => {
         const label = document.createElement("label");
         label.className = "toggle plugin-load";
-        label.title = t("plugins.loaded");
+        label.title = title;
         const input = document.createElement("input");
         input.type = "checkbox";
-        input.checked = get(key) !== false;
-        input.setAttribute("aria-label", t("plugins.loaded"));
-        input.addEventListener("change", () => { set(key, input.checked); markUserSet(key); scheduleSave(); });
+        input.checked = checked;
+        input.setAttribute("aria-label", title);
+        if (pluginSwitch) input.dataset.pluginSwitch = pluginSwitch;   // kept in step by dependents()
+        input.addEventListener("change", () => { set(setting, input.checked); markUserSet(setting); onChange(); scheduleSave(); });
         label.append(input, document.createElement("span"));
-        item.append(label);
+        return label;
+      };
+      if (id && hosting.dev) {
+        const loadKey = `plugins.${id}.loaded`;
+        add(switchFor(loadKey, t("plugins.loaded"), get(loadKey) !== false, () => {}));
       }
+      if (own) add(switchFor(`plugins.${id}.enabled`, t("plugins.switch", { name }), pluginOn(id), () => fill(), id));
       const text = document.createElement("div");
+      const title = document.createElement("div");
+      title.className = "plugin-title";
       const strong = document.createElement("strong");
       strong.textContent = name;
-      const small = document.createElement("small");
-      small.textContent = detail;
-      if (attention) small.dataset.state = "attention";
-      text.append(strong, small);
-      item.append(text);
+      title.append(strong);
       if (action) {
         const button = document.createElement("button");
         button.type = "button";
-        button.className = "btn";
+        button.className = "btn plugin-action";
         button.textContent = action;
         button.addEventListener("click", onClick);
-        item.append(button);
+        title.append(button);
       }
-      rows.append(item);
+      const small = document.createElement("small");
+      small.textContent = detail;
+      if (attention) small.dataset.state = "attention";
+      text.append(title, small);
+      add(text);
+      if (own) {
+        // Details: what it does, whether it runs, and its settings page if it has one, in aLogs' own look
+        const more = document.createElement("button");
+        more.type = "button";
+        more.className = "btn plugin-expand";
+        more.textContent = t("plugins.details");
+        const open = () => item.querySelector(".plugin-section-body");
+        more.setAttribute("aria-expanded", String(Boolean(open() && !open().hidden)));
+        more.addEventListener("click", () => {
+          let body = open();
+          if (!body) {
+            body = document.createElement("div");
+            body.className = "plugin-section-body";
+            body.hidden = true;
+            const facts = document.createElement("div");
+            facts.className = "plugin-facts";
+            facts.dataset.pluginFacts = id;
+            body.append(facts);
+            item.append(body);
+          }
+          const settingsFile = (hosting?.plugins || []).find((x) => x.id === id)?.settingsFile;
+          if (settingsFile && !body.querySelector("iframe")) body.append(frameFor(id, settingsFile));
+          body.hidden = !body.hidden;
+          more.setAttribute("aria-expanded", String(!body.hidden));
+          pluginFacts();
+        });
+        add(more);
+      }
     };
     for (const p of hosting.plugins) {
       const from = t(`plugins.source.${p.source}`);
       const line = pluginLine(p);
       const detail = [t("plugins.version", { version: p.version }), from, p.error || line].filter(Boolean).join(" · ");
-      row(p.name, detail, p.update && !p.busy ? (p.waiting ? t("plugins.update.alogs_first") : t("plugins.update.button")) : null, () => void updatePlugin(p.id), Boolean(p.error), p.id);
+      row(`on:${p.id}`, p.name, detail, p.update && !p.busy ? (p.waiting ? t("plugins.update.alogs_first") : t("plugins.update.button")) : null, () => void updatePlugin(p.id), Boolean(p.error), p.id, p.sidebar === false);
     }
     // not loaded: no badge anywhere else; here, whether a newer approved one is out
     for (const p of hosting.unloaded || []) {
       const detail = [t("plugins.version", { version: p.version }), t("plugins.unloaded"), p.latest ? t("plugins.unloaded.update", { version: p.latest }) : ""].filter(Boolean).join(" · ");
-      row(p.name, detail, null, null, false, p.id);
+      row(`unloaded:${p.id}`, p.name, detail, null, null, false, p.id);
     }
     for (const p of hosting.available) {
       const detail = [t("plugins.version", { version: p.version }), p.busy ? t("plugins.update.updating") : p.error || (p.needsAlogs ? t("plugins.update.needs_alogs_short", { version: p.needsAlogs }) : t("plugins.available"))].join(" · ");
-      row(p.name, detail, p.busy || p.needsAlogs ? null : t("plugins.install"), () => void installPlugin(p), Boolean(p.error));
+      row(`available:${p.id}`, p.name, detail, p.busy || p.needsAlogs ? null : t("plugins.install"), () => void installPlugin(p), Boolean(p.error));
     }
-    for (const r of hosting.refused) row(r.id, t("plugins.refused", { why: r.why }), null, null, true);
+    for (const r of hosting.refused) row(`refused:${r.id}`, r.id, t("plugins.refused", { why: r.why }), null, null, true);
+    // moved only when the list changed: moving a row would reload its open settings page
+    const now = [...rows.children];
+    if (now.length !== order.length || order.some((item, i) => now[i] !== item)) rows.replaceChildren(...order);
     $("[data-plugin-list-state]").textContent = hosting.listIssued
       ? t("plugins.list.issued", { date: new Date(hosting.listIssued * 1000).toLocaleString() }) + (hosting.listError ? ` · ${hosting.listError}` : "")
       : t("plugins.list.none") + (hosting.listError ? ` (${hosting.listError})` : "");
@@ -870,7 +869,6 @@ window.alogsI18n.ready.then(() => {
     if (sanctum) sanctum.hidden = !here.has("sanctum");
     for (const button of $$('.nav [data-page^="plugin-"]')) button.hidden = !here.has(button.dataset.page.slice(7));
     for (const tab of $$('[data-page-body="general"] [data-tab^="plugin-"]')) tab.hidden = !here.has(tab.dataset.tab.slice(7));
-    for (const section of $$("[data-plugin-section]")) section.hidden = !here.has(section.dataset.pluginSection);
     // the page open now went away: back to the Dashboard
     const open = $(".nav [data-page].is-active");
     if (open?.hidden) $('.nav [data-page="dashboard"]').click();
