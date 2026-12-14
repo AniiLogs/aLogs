@@ -250,6 +250,23 @@ impl Meter {
         self.idle_but_for_a_run(now) && !self.sanctum_in_run(now)
     }
 
+    /// Is the player in a run, for aLogs' plug-in auto updates (status.json's `in_run`; owner, 14 Dec 2026: a plug-in is
+    /// never restarted in the middle of a Sanctum run, an Egg Heist match or an Interlink fight): a fight or boss bar, an
+    /// Interlink or Holo-Battle Sim scene, an Egg Heist match (an instance on a dungeon server that is neither, as
+    /// clips.rs counts one), or a result still being read. A Sanctum run is Sanctum Helper's own status (inRun).
+    pub fn in_run(&self) -> bool {
+        let egg_match = self.dungeon_space && alogs_gamelog::scene_of(self.space.as_deref()).is_none() && self.space.is_some();
+        self.fight.is_some()
+            || self.bar.is_some()
+            || self.bossrush_space
+            || self.holosim_space
+            || egg_match
+            || self.auto.auto_until != 0.0
+            || self.egg.hold.is_some()
+            || self.egg.read.is_some()
+            || self.egg.points.is_some()
+    }
+
     /// Everything `idle` asks but the Sanctum run: nothing else on screen to keep up with (pacing.rs `run_quiet`).
     pub fn idle_but_for_a_run(&mut self, now: f64) -> bool {
         !self.args.replay

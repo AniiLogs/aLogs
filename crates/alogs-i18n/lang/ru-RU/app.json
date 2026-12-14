@@ -285,6 +285,11 @@
   "plugins.list.none": "Список одобренных пока не получен: работают плагины, входящие в aLogs.",
 
   "plugins.loaded": "Загружать в aLogs",
+  "plugins.auto": "Автообновление",
+  "plugins.auto.title": "Включено: aLogs сам устанавливает одобренные обновления {name} между забегами и перезапускает его",
+  "plugins.auto.waiting": "Обновится до {version} между забегами",
+  "plugins.auto.done": "{name} обновлён до {version}",
+  "plugins.auto.failed": "Автообновление до {version} не удалось, оставлена {kept}: {error}",
   "plugins.unloaded": "Не загружен",
   "plugins.unloaded.update": "вышла версия {version}: загрузите его, чтобы обновить"
 }

@@ -839,8 +839,26 @@ window.alogsI18n.ready.then(() => {
     for (const p of hosting.plugins) {
       const from = t(`plugins.source.${p.source}`);
       const line = pluginLine(p);
-      const detail = [t("plugins.version", { version: p.version }), from, p.error || line].filter(Boolean).join(" · ");
+      const waits = p.autoWaiting && !p.busy && !p.error ? t("plugins.auto.waiting", { version: p.autoWaiting }) : "";
+      const detail = [t("plugins.version", { version: p.version }), from, p.error || waits || line].filter(Boolean).join(" · ");
       row(`on:${p.id}`, p.name, detail, p.update && !p.busy ? (p.waiting ? t("plugins.update.alogs_first") : t("plugins.update.button")) : null, () => void updatePlugin(p.id), Boolean(p.error), p.id, p.sidebar === false);
+      // Auto update (owner, 14 Dec 2026): ticked, aLogs installs an approved update by itself between runs and restarts
+      // the plug-in (plugin_host.rs auto_tick). Saved per plug-in (plugins.<id>.auto_update), off unless ticked; never on
+      // a developer copy (p.auto is null then).
+      if (p.auto !== null && p.auto !== undefined) {
+        const key = `plugins.${p.id}.auto_update`;
+        const label = document.createElement("label");
+        label.className = "plugin-auto";
+        label.title = t("plugins.auto.title", { name: p.name });
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.checked = get(key) ?? p.auto;
+        input.addEventListener("change", () => { set(key, input.checked); markUserSet(key); scheduleSave(); });
+        const text = document.createElement("span");
+        text.textContent = t("plugins.auto");
+        label.append(input, text);
+        pluginItems.get(`on:${p.id}`).firstElementChild.append(label);
+      }
     }
     // not loaded: no badge anywhere else; here, whether a newer approved one is out
     for (const p of hosting.unloaded || []) {
@@ -893,6 +911,10 @@ window.alogsI18n.ready.then(() => {
     await loadHosting();
   });
   void window.__TAURI__.event.listen("plugins-changed", () => void loadHosting()).catch(() => {});
+  // a plug-in updated by itself (Auto update): the same words as the notice on the game
+  void window.__TAURI__.event.listen("plugin-auto-updated", (event) => {
+    toast(t("plugins.auto.done", { name: event.payload?.name ?? "", version: event.payload?.version ?? "" }));
+  }).catch(() => {});
   // the Plug-ins tab or a plug-in's page opening checks for updates too (owner, 11 Dec 2026), at most once a minute
   // (plugin_host.rs refresh_list); the answer comes back through plugins-changed
   const checkSoon = () => void invoke("plugin_check", { forced: false }).catch(() => {});

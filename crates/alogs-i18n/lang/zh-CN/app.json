@@ -263,6 +263,11 @@
   "plugins.list.none": "尚未获取到批准列表：正在运行随 aLogs 附带的插件。",
 
   "plugins.loaded": "在 aLogs 中加载",
+  "plugins.auto": "自动更新",
+  "plugins.auto.title": "勾选后：aLogs 会在两局之间自行安装 {name} 的已批准更新并重启它",
+  "plugins.auto.waiting": "将在两局之间更新到 {version}",
+  "plugins.auto.done": "{name} 已更新到 {version}",
+  "plugins.auto.failed": "自动更新到 {version} 失败，保留 {kept}：{error}",
   "plugins.unloaded": "未加载",
   "plugins.unloaded.update": "版本 {version} 已推出：加载后即可更新"
 }

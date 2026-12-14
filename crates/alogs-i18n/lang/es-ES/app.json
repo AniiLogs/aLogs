@@ -271,6 +271,11 @@
   "plugins.list.none": "Aún no se ha podido obtener la lista aprobada: se ejecutan los plug-ins incluidos con aLogs.",
 
   "plugins.loaded": "Cargar en aLogs",
+  "plugins.auto": "Actualizar automáticamente",
+  "plugins.auto.title": "Marcado: aLogs instala por sí solo las actualizaciones aprobadas de {name} entre partidas y lo reinicia",
+  "plugins.auto.waiting": "Se actualizará a {version} entre partidas",
+  "plugins.auto.done": "{name} actualizado a {version}",
+  "plugins.auto.failed": "Falló la actualización automática a {version}, se mantiene {kept}: {error}",
   "plugins.unloaded": "No cargado",
   "plugins.unloaded.update": "ya está la versión {version}: cárgalo para actualizarlo"
 }

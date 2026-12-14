@@ -119,7 +119,7 @@ fn settings_path() -> PathBuf {
     data_dir().join("settings.json")
 }
 
-fn read_json(path: &Path) -> Value {
+pub(crate) fn read_json(path: &Path) -> Value {
     fs::read_to_string(path)
         .ok()
         .and_then(|text| serde_json::from_str(&text).ok())

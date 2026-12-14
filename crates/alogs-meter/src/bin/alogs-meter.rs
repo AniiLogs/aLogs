@@ -442,6 +442,8 @@ fn write_status(m: &Meter, sub: Option<&Submitter>, live: &Live, t: f64) {
         ("frame", if m.frame_size.0 > 0 { Value::List(vec![Value::Int(m.frame_size.0 as i64), Value::Int(m.frame_size.1 as i64)]) } else { Value::None }),
         ("boss_bar", Value::Bool(m.bar.is_some())),
         ("fight", fight),
+        // in a run (Meter::in_run): aLogs puts a plug-in's auto update off until it isn't
+        ("in_run", Value::Bool(m.in_run())),
         (
             "character",
             dict([

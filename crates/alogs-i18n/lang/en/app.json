@@ -271,6 +271,11 @@
   "plugins.list.none": "The approved list hasn't been reached yet: the plug-ins that came with aLogs run.",
 
   "plugins.loaded": "Load in aLogs",
+  "plugins.auto": "Auto update",
+  "plugins.auto.title": "Ticked: aLogs installs {name}'s approved updates by itself between runs and restarts it",
+  "plugins.auto.waiting": "Updates to {version} once you're between runs",
+  "plugins.auto.done": "{name} updated to {version}",
+  "plugins.auto.failed": "Auto update to {version} failed, {kept} kept: {error}",
   "plugins.unloaded": "Not loaded",
   "plugins.unloaded.update": "version {version} is out: load it to update it"
 }
