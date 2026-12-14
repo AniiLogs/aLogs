@@ -33,6 +33,7 @@
 - **Simulador: o ecrã de Engenhocas volta a ler todas as engenhocas desde a Temporada 2** (só lia algumas).
 - **Simulador: o teu comando já não chega ao jogo enquanto o aLogs lê o ecrã de Engenhocas.**
 - **As partidas de Interlink voltam a levar a imagem de Formação** (o ecrã de Formação tem um título novo desde a Temporada 2).
+- **Simulador: uma partida já não é enviada sem nenhuma engenhoca lida** quando o título do ecrã de Engenhocas é mal lido por um instante, e o aviso «A ler as engenhocas» já não aparece depois de recuperares os controlos.
 
 ## 0.1.39
 

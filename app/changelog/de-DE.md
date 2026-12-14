@@ -33,6 +33,7 @@
 - **Holo-Kampfsimulation: Der Apparat-Bildschirm liest seit Season 2 wieder jeden Apparat** (er las nur einen Teil davon).
 - **Holo-Kampfsimulation: Dein Controller erreicht das Spiel nicht mehr, während aLogs den Apparat-Bildschirm liest.**
 - **Interlink-Durchläufe haben wieder ihr Team-Bild** (der Team-Bildschirm hat seit Staffel 2 einen neuen Titel).
+- **Holo-Kampfsimulation: Ein Lauf wird nicht mehr ohne gelesene Apparate gesendet,** wenn der Titel des Apparat-Bildschirms einen Moment lang falsch gelesen wird, und der Hinweis „Apparate werden gelesen“ erscheint nicht mehr, nachdem du die Steuerung zurückhast.
 
 ## 0.1.39
 
