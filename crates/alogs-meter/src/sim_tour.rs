@@ -97,6 +97,40 @@ pub struct Tour {
     retries: i64,
     views: Vec<Image>,
     view_k: f64,
+    /// Looks in a row, since the Gizmo screen was seen, whose title didn't read as it (title_look).
+    misses: i64,
+    /// Every such look in the tour, for the log.
+    missed: i64,
+}
+
+/// The kind of the "Reading your gizmos" notice in the overlay's queue: dropped from it when the tour ends.
+pub const GIZMO_TOUR_NOTICE: &str = "gizmo_tour";
+/// Looks in a row without the Gizmo screen's title, once it was seen, before the tour ends with "left the Gizmo
+/// screen". One look alone is not enough: a title misread once, or one odd frame as the capture changes source, ended
+/// tours with 0 of 23 and 0 of 24 gizmos read (11 and 13 Dec 2026, a second after the screen opened).
+pub const GIZMO_TITLE_MISSES: i64 = 3;
+/// The wait before the next look after one without the title: GIZMO_TITLE_MISSES of them take about half a second.
+pub const GIZMO_TITLE_RELOOK: f64 = 0.15;
+
+/// What one look at the Gizmo screen's title, once the screen was seen, means for the tour.
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub enum TitleLook {
+    /// The title is there: go on (the count of misses starts again).
+    Seen,
+    /// Not there, but not for long enough yet: look again, doing nothing else with this frame.
+    Missed,
+    /// Not there for GIZMO_TITLE_MISSES looks in a row: the screen is left.
+    Left,
+}
+
+/// One look at the title: `misses` is the count of looks in a row without it, kept by the caller.
+pub fn title_look(misses: &mut i64, on_page: bool) -> TitleLook {
+    if on_page {
+        *misses = 0;
+        return TitleLook::Seen;
+    }
+    *misses += 1;
+    if *misses >= GIZMO_TITLE_MISSES { TitleLook::Left } else { TitleLook::Missed }
 }
 
 /// The Gizmo list shows this many whole rows at once, and a scroll (3 notches) moves it on about this many.
@@ -577,7 +611,7 @@ impl Meter {
         let head = if test { alogs_i18n::t("overlay.control.sim.head_test") } else { alogs_i18n::t("overlay.control.sim.head") };
         out.out("toast", dict([("head", Value::Str(head)),
             ("detail", Value::Str(alogs_i18n::t("overlay.control.sim.gizmos.detail"))), ("accent", Value::Str("#9be27a".into())),
-            ("screen", Value::None), ("kind", Value::Str("notice".into()))]));
+            ("screen", Value::None), ("kind", Value::Str(GIZMO_TOUR_NOTICE.into()))]));
         let want = (!gizmos.is_empty() && gizmos.iter().all(|g| !g.get("count").is_none())).then(|| gizmos.iter().map(|g| g.get("count").as_i64().unwrap_or(0)).sum());
         log::info!(target: "meter", "Holo-Battle Sim: opening the Gizmo screen for {} gizmos", want.map_or("all its".to_string(), |w: i64| w.to_string()));
         self.sim.tour = Some(Tour { stage: "open", next: now + 0.3, want, ..Default::default() });
@@ -606,6 +640,9 @@ impl Meter {
 
     fn sim_tour_end(&mut self, out: &mut dyn Out, why: &str) {
         let Some(mut tour) = self.sim.tour.take() else { return };
+        // the tour's notice, if still waiting behind another, is not shown once the tour is over (13 Dec 2026: it came up
+        // 0.6 s after control was given back)
+        out.out("toast_drop", Value::Str(GIZMO_TOUR_NOTICE.into()));
         // control goes back before anything slow, however the tour ended: the views' names, and the team cards still
         // to be named from their art (sim_cards_finish, in sim_send), are read after
         self.sim_release(if tour.views.is_empty() { why } else { "the Gizmo screen is captured" });
@@ -665,7 +702,8 @@ impl Meter {
         }
         let of = tour.want.map_or(String::new(), |w| format!(" of {w}"));
         let read: Vec<String> = tour.read.iter().map(|(s, r)| format!("{s}: {}", Value::List(r.iter().map(|x| Value::Str(x.clone())).collect()).repr())).collect();
-        log::info!(target: "meter", "Holo-Battle Sim Gizmo screen: {why}; read {got}{of} gizmos: {}", read.join("; "));
+        let misses = if tour.missed > 0 { format!(" ({} looks without its title)", tour.missed) } else { String::new() };
+        log::info!(target: "meter", "Holo-Battle Sim Gizmo screen: {why}; read {got}{of} gizmos{misses}: {}", read.join("; "));
         let note = match tour.want {
             Some(w) if got != w => format!("{got} of {w} gizmos"),
             _ => format!("{got} gizmos"),
@@ -792,9 +830,26 @@ impl Meter {
             tour.next = now + 0.4;
             return true;
         }
-        if !on_page {
-            self.sim_tour_end(out, "left the Gizmo screen");
-            return false;
+        let was = tour.misses;
+        match title_look(&mut tour.misses, on_page) {
+            TitleLook::Seen => {
+                if was > 0 {
+                    log::info!(target: "meter", "Holo-Battle Sim Gizmo screen: its title is back after {was} look{} without it", if was == 1 { "" } else { "s" });
+                }
+            }
+            TitleLook::Missed => {
+                tour.missed += 1;
+                tour.title = title;
+                tour.next = now + GIZMO_TITLE_RELOOK;
+                return true;
+            }
+            TitleLook::Left => {
+                tour.missed += 1;
+                let (n, t) = (tour.misses, tour.title.clone());
+                let last = alogs_pyval::str_repr(&title);
+                self.sim_tour_end(out, &format!("left the Gizmo screen ({n} looks in a row without its title, read {} then {last})", alogs_pyval::str_repr(&t)));
+                return false;
+            }
         }
         if stage == "all" {
             if !tour.all_clicked {
