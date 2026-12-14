@@ -14,6 +14,7 @@
 - **Phiên bản aLogs cạnh tên ở thanh bên:** "v0.1.40", hoặc kèm số beta màu hổ phách trên bản beta ("v0.1.40 B14").
 - **Aniimo Outings, một plug-in mới, đi kèm aLogs và được bật:** nó đọc màn hình phần thưởng khi Aniimo của bạn trở về từ chuyến đi chơi và gửi những gì chúng mang về cho AniiLogs để làm bảng rơi đồ. Nó không có mục ở thanh bên: nếu không muốn, hãy tắt nó trong Cài đặt chung › Plug-in; nó sẽ luôn tắt.
 - **Đọc dữ liệu game đã lưu trên PC này:** một công tắc mới trong Cài đặt chung › Tài khoản. Khi game đang chạy, aLogs đọc những gì game lưu trên PC này cho nhân vật bạn đang chơi, để plug-in có thể kiểm tra những gì chúng đọc từ màn hình (Aniimo Outings dùng nó cho những gì các chuyến đi mang về). Dữ liệu không bao giờ rời khỏi PC này và bị xóa khi đóng game.
+- **Plug-in có thể tự cập nhật:** đánh dấu **Tự động cập nhật** ở dòng của một plug-in trong Cài đặt chung › Plug-in, và aLogs sẽ tự cài mỗi phiên bản mới đã được duyệt rồi khởi động lại plug-in, chỉ giữa các lượt chơi, không bao giờ giữa chừng (cả khi aLogs đang thu nhỏ hoặc ở khay hệ thống). Một thông báo cho biết khi xong. Mặc định tắt nếu bạn không đánh dấu.
 
 ### Cải thiện
 - **Sẵn sàng cho bản cập nhật Mùa 2 của Aniimo (10/12):** đồng hồ đo và bảng xếp hạng nhận biết các boss mới và đã thay đổi, các tuần Interlink kéo dài đến 18/1, và Sanctum Helper có bản đồ cho các bố cục Sanctum mới.
