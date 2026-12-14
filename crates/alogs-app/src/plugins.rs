@@ -120,8 +120,10 @@ mod tests {
 
     #[test]
     fn the_list_reads() {
+        // the built-in ones first; plugin_host's tests may have loaded a plug-in of its own (Aniimo Outings) into the
+        // shared host meanwhile, which list() then adds after them
         let ids: Vec<String> = list().iter().map(|p| p.id.clone()).collect();
-        assert_eq!(ids, ["dps", "sanctum", "leaderboards"]);
+        assert_eq!(ids[..3], ["dps", "sanctum", "leaderboards"]);
         let lb = list().into_iter().find(|p| p.id == "leaderboards").unwrap();
         assert!(lb.opt_in && !lb.default, "sending is opt-in");
         assert_eq!(lb.switch, "/leaderboard/submit");
