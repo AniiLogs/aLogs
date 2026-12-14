@@ -812,19 +812,23 @@ fn auto_candidate(host: &Host, r: &Resolved, settings: &Value) -> Option<String>
 /// Is the player in a run (a plug-in isn't restarted then): the meter's status.json says so (`in_run`: a fight, an
 /// Interlink or Sim scene, an Egg Heist match, a result being read; or a fight as `fight_in` reads it), or Sanctum
 /// Helper's says a Sanctum run is on (`inRun`). Only fresh files count (the meter's within 10 s, Sanctum Helper's within
-/// 5 s): with the game closed neither writes, and the update goes ahead.
-pub(crate) fn in_run(meter: &Value, sanctum: &Value, now_ms: u64) -> bool {
+/// 5 s): with the game closed neither writes, and the update goes ahead. Or the game's Player.log says the area you're
+/// in is on a dungeon server (`log`, network::log_in_run: an Egg Heist match and its Sanctum, Interlink, the Sim), which
+/// works with the meter off too; None (the game closed, no log, no area named yet) leaves it to the other two. Any of the
+/// three saying so is enough.
+pub(crate) fn in_run(meter: &Value, sanctum: &Value, log: Option<bool>, now_ms: u64) -> bool {
     let now_s = now_ms as f64 / 1000.0;
     let meter_fresh = meter.get("time").and_then(Value::as_f64).is_some_and(|t| (now_s - t).abs() < 10.0);
     let sanctum_fresh = sanctum.get("time").and_then(Value::as_f64).is_some_and(|t| (now_ms as f64 - t).abs() < 5000.0);
-    (meter_fresh && meter.get("in_run").and_then(Value::as_bool) == Some(true))
+    log == Some(true)
+        || (meter_fresh && meter.get("in_run").and_then(Value::as_bool) == Some(true))
         || crate::fight_in(meter, now_s)
         || (sanctum_fresh && sanctum.get("inRun").and_then(Value::as_bool) == Some(true))
 }
 
 fn run_on() -> bool {
     in_run(&crate::read_json(&crate::data_dir().join("status.json")),
-        &crate::read_json(&crate::sanctum::sh_dir().join("hosted").join("status.json")), now_ms())
+        &crate::read_json(&crate::sanctum::sh_dir().join("hosted").join("status.json")), crate::network::log_in_run(), now_ms())
 }
 
 /// Every AUTO_EVERY: each plug-in with "Auto update" ticked and an approved update does what its Update button does
@@ -1473,13 +1477,18 @@ mod tests {
         const NOW: u64 = 1_800_000_000_000;
         let s = NOW as f64 / 1000.0;
         let none = Value::Null;
-        assert!(!in_run(&none, &none, NOW), "the game closed: no status at all");
-        assert!(in_run(&json!({ "time": s - 1.0, "in_run": true }), &none, NOW), "an Interlink fight, an Egg Heist match");
-        assert!(!in_run(&json!({ "time": s - 1.0, "in_run": false }), &none, NOW), "between runs");
-        assert!(!in_run(&json!({ "time": s - 60.0, "in_run": true }), &none, NOW), "a meter that stopped in a run");
-        assert!(in_run(&json!({ "time": s - 1.0, "fight": { "boss": "x" } }), &none, NOW), "an older meter: a fight");
-        assert!(in_run(&none, &json!({ "time": NOW as f64 - 1000.0, "inRun": true }), NOW), "a Sanctum run");
-        assert!(!in_run(&none, &json!({ "time": NOW as f64 - 1000.0, "inRun": false }), NOW));
-        assert!(!in_run(&none, &json!({ "time": NOW as f64 - 60_000.0, "inRun": true }), NOW), "Sanctum Helper gone");
+        assert!(!in_run(&none, &none, None, NOW), "the game closed: no status at all");
+        assert!(in_run(&json!({ "time": s - 1.0, "in_run": true }), &none, None, NOW), "an Interlink fight, an Egg Heist match");
+        assert!(!in_run(&json!({ "time": s - 1.0, "in_run": false }), &none, None, NOW), "between runs");
+        assert!(!in_run(&json!({ "time": s - 60.0, "in_run": true }), &none, None, NOW), "a meter that stopped in a run");
+        assert!(in_run(&json!({ "time": s - 1.0, "fight": { "boss": "x" } }), &none, None, NOW), "an older meter: a fight");
+        assert!(in_run(&none, &json!({ "time": NOW as f64 - 1000.0, "inRun": true }), None, NOW), "a Sanctum run");
+        assert!(!in_run(&none, &json!({ "time": NOW as f64 - 1000.0, "inRun": false }), None, NOW));
+        assert!(!in_run(&none, &json!({ "time": NOW as f64 - 60_000.0, "inRun": true }), None, NOW), "Sanctum Helper gone");
+        // the game's log (network::log_in_run): enough on its own, with the meter and Sanctum Helper silent
+        assert!(in_run(&none, &none, Some(true), NOW), "on a dungeon server, the meter off");
+        assert!(!in_run(&none, &none, Some(false), NOW), "in the open world");
+        assert!(in_run(&json!({ "time": s - 1.0, "in_run": true }), &none, Some(false), NOW), "any of the three is enough");
+        assert!(in_run(&none, &json!({ "time": NOW as f64 - 1000.0, "inRun": true }), None, NOW), "no log: the others decide");
     }
 }

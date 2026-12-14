@@ -359,11 +359,22 @@ Made outside aLogs, installed and updated by it, one by one (GitHub issue 340). 
     update it may take: newer than what runs, this aLogs new enough for it, nothing under way. It then does what the
     Update button does (`update_blocking`): download, check against the signed list, install, stop the plug-in and
     start the new one. aLogs itself never restarts.
-  - **Never in a run** (`plugin_host::in_run`): it waits while the meter's status.json says `in_run` (alogs-meter
-    `Meter::in_run`: a fight or boss bar, an Interlink or Holo-Battle Sim scene, an Egg Heist match, a result being read)
-    or a fight, or Sanctum Helper's says `inRun` (a Sanctum run). Only fresh files count, so with the game closed it goes
-    ahead. Meanwhile the row says "Updates to <version> once you're between runs". The meter rests with every plug-in
-    off, so then only Sanctum Helper's run is known.
+  - **Never in a run** (`plugin_host::in_run`): it waits while any of three says you're in one.
+    - **The game's Player.log** (`network::log_in_run`; owner, 14 Dec 2026: "yeah lets add it to squash this future
+      issue"): the area you're in is served by a dungeon server, which is what an Egg Heist match (its island and its
+      Sanctum), Interlink and the Holo-Battle Sim are. It reads the lines `client 0x.. connect to <...>-dungeon-N-gate...`
+      (or `line-N`, `singleworld-N` for the open world) and the `KcpClient(0x..) onResolve ok, address=...` (or
+      `TcpClient(0x..) tryConnect endpoint=...`) that follows, with alogs-gamelog's `net::NetLog` (`in_instance`); the
+      same follower as General Settings › Network, which reads only what the log gained. It works with the meter off.
+      It counts only while the game runs (the log of an earlier session says nothing about now), and says nothing
+      until the log has named an area.
+    - **The meter's status.json** `in_run` (alogs-meter `Meter::in_run`: a fight or boss bar, an Interlink or
+      Holo-Battle Sim scene, an Egg Heist match, a result being read) or a fight.
+    - **Sanctum Helper's status** `inRun` (a Sanctum run).
+    - Only fresh status files count, so with the game closed it goes ahead. Meanwhile the row says "Updates to
+      <version> once you're between runs".
+    - **Known limit:** a boss fight out in the open world with the meter off (every plug-in that needs it switched off)
+      can't be seen: the open world isn't on a dungeon server, and only the meter reads the boss bar.
   - Done: a notice on the game ("Sanctum Helper updated to 1.0.13", only while the game's window is there) and the same
     in the window. Failed: the old version keeps running and the row says why ("Auto update to … failed, … kept: …");
     that version is tried again after the next check of the list (every 15 minutes, or Check now).
