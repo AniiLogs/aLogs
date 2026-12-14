@@ -98,6 +98,31 @@ from Player.log's version line (`scm[...]`), and the patch the game was offered 
 (no Player.log yet, or no version line in its head). Runs take it when their record is made (`Meter::game_build_now`,
 `payloads::game_of`); the others when they are built (`payloads::with_game`).
 
+## The game's saved data (`game-saved.json`)
+
+The game keeps Unity PlayerPrefs in `HKCU\Software\Aniimo\Aniimo`; each account's values are named
+`<uid><Key>_h<hash>`. With General Settings › Account › "Read the game's saved data on this PC" on (`game_saved.read`;
+its default is `READ_BY_DEFAULT` in `crates/alogs-app/src/game_saved.rs`, the one place it is set, and counts until the
+player changes the switch), the app reads that key every 2 s while the game runs (the game gate's helpers phase: with
+the game, and through the minute after it). It keeps only the values whose names start with this session's UID
+(followed by something other than a digit), taken from Player.log as the meter does, never a remembered one. Other
+accounts, values named by other players' UIDs and the game's own settings are skipped.
+
+It writes `%LOCALAPPDATA%\aLogs\meter\game-saved.json` whole (`.tmp`, then rename), only when the values changed:
+
+```json
+{"time": 1765650000000, "values": {"CampCarDispatchRewardItemIds_100123": 9}}
+```
+
+- Names lose the UID in front and the `_h<digits>` at the end. No UID anywhere in the file.
+- DWORD: a number (signed, as Unity's ints); QWORD (Unity's floats, f64 bits): a number; binary (a UTF-8 string with a
+  trailing NUL): a string.
+- `values` is empty while the UID isn't known yet (before login) or the game has no saved data.
+- The file is deleted when the switch goes off or the game has gone. aLogs sends none of it.
+
+Plug-ins read only this file, never the registry, and fall back to the screen when it isn't there. First user: Aniimo Outings, which checks its Trip Rewards reads against `CampCarDispatchRewardItemIds_<itemId>` (that
+item's total from the last trip that brought it, never cleared).
+
 ## When the game runs as administrator
 
 Windows (UIPI) then keeps a normal aLogs' keys and clicks from the game and keeps the game's keyboard from aLogs'

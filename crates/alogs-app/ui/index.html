@@ -554,6 +554,12 @@
           <label class="toggle"><input type="checkbox" checked disabled data-presence-toggle><span></span>
             <div><strong data-i18n="lb.account.presence.title">Show my online status</strong><small data-i18n="lb.account.presence.desc">Your profile shows Online while Aniimo and aLogs run, AFK after 20 minutes with the game not in front or no keyboard, mouse or controller input, and Offline otherwise. The same setting as the website's Edit profile: change it in either. You need to be signed in.</small></div></label>
         </div>
+        <!-- not kept with the account: this PC only (game_saved.rs); its default is READ_BY_DEFAULT there, the page gets it filled in -->
+        <div class="group">
+          <h2 data-i18n="general.account.this_pc.title">On this PC</h2>
+          <label class="toggle"><input type="checkbox" data-k="game_saved.read"><span></span>
+            <div><strong data-i18n="general.account.game_saved.title">Read the game's saved data on this PC</strong><small data-i18n="general.account.game_saved.desc">While the game runs, aLogs reads what the game saves on this PC for the character you're playing (for example what your last outings brought back), so your plug-ins can check what they read from the screen. It stays on this PC: aLogs sends none of it, and it's deleted when the game closes.</small></div></label>
+        </div>
       </div>
       </section>
 

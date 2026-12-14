@@ -344,5 +344,9 @@
   "plugins.open_folder": "Ouvrir le dossier des plug-ins",
   "plugins.loaded.hint": "L'interrupteur à côté de chaque plug-in le charge dans aLogs. Désactivé, aLogs ne le charge pas du tout : il ne tourne pas, et il n'a ni place dans la barre latérale, ni page, ni rien par-dessus le jeu. Cela reste après un redémarrage.",
 
-  "plugins.tab.install": "Les plug-ins approuvés que vous n'avez pas installés sont aussi dans la liste, avec Installer."
+  "plugins.tab.install": "Les plug-ins approuvés que vous n'avez pas installés sont aussi dans la liste, avec Installer.",
+
+  "general.account.this_pc.title": "Sur ce PC",
+  "general.account.game_saved.title": "Lire les données enregistrées du jeu sur ce PC",
+  "general.account.game_saved.desc": "Pendant que le jeu tourne, aLogs lit ce que le jeu enregistre sur ce PC pour le personnage que vous jouez (par exemple ce que vos dernières sorties ont rapporté), pour que vos plug-ins puissent vérifier ce qu'ils lisent à l'écran. Cela reste sur ce PC : aLogs n'en envoie rien, et c'est supprimé à la fermeture du jeu."
 }

@@ -344,5 +344,9 @@
   "plugins.open_folder": "Abrir la carpeta de plug-ins",
   "plugins.loaded.hint": "El interruptor junto a cada plug-in lo carga en aLogs. Desactivado, aLogs no lo carga en absoluto: no se ejecuta, no tiene sitio en la barra lateral, ni página, ni nada sobre el juego. Se mantiene tras reiniciar.",
 
-  "plugins.tab.install": "Los plug-ins aprobados que no has instalado también están en la lista, con Instalar."
+  "plugins.tab.install": "Los plug-ins aprobados que no has instalado también están en la lista, con Instalar.",
+
+  "general.account.this_pc.title": "En este PC",
+  "general.account.game_saved.title": "Leer los datos guardados del juego en este PC",
+  "general.account.game_saved.desc": "Mientras el juego está abierto, aLogs lee lo que el juego guarda en este PC para el personaje con el que juegas (por ejemplo, lo que trajeron tus últimas salidas), para que tus plug-ins puedan comprobar lo que leen de la pantalla. Se queda en este PC: aLogs no envía nada de ello, y se borra al cerrar el juego."
 }

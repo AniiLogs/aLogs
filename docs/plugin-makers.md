@@ -105,6 +105,12 @@ with its folder as the working folder and no window. Quit when the parent proces
 - **Notices over the game:** a JSON file in `%LOCALAPPDATA%\aLogs\meter\notices\`, written whole then renamed, named so
   it sorts by time: `{head, detail, accent: "#rrggbb", screen: null, from: "<a kind from your notices>"}`. Only while
   `%LOCALAPPDATA%\aLogs\meter\status.json` says `"notices": true` and is under 5 s old.
+- **The game's saved data:** `%LOCALAPPDATA%\aLogs\meter\game-saved.json`, there only while the player has
+  General Settings › Account › "Read the game's saved data on this PC" on and the game runs. Read it; never read the
+  game's registry key yourself. `{"time": <ms>, "values": {"<Key>": <number or string>, ...}}`: the game's saved
+  values for the character being played, names without the UID and the `_h<hash>` end. No file: the switch is off or
+  the game isn't running, so fall back to what you read from the screen. Use it to check your own reads; don't send
+  it anywhere. More in [plugins.md](plugins.md#the-games-saved-data-game-savedjson).
 
 **Its page and settings tab** are its own HTML, shown in a sandboxed frame: scripts run, but the frame has no access to
 aLogs, the player's files or the network beyond what HTML allows. It talks to aLogs with `postMessage`; each answer
