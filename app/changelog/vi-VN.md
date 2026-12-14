@@ -33,6 +33,7 @@
 - **Mô Phỏng: màn hình Gizmo lại đọc đủ mọi gizmo kể từ Mùa 2** (trước đó chỉ đọc được một phần).
 - **Mô Phỏng: tay cầm của bạn không còn tác động vào game khi aLogs đang đọc màn hình Gizmo.**
 - **Lượt Interlink lại có ảnh màn hình Đội Hình** (màn hình Đội Hình có tiêu đề mới từ Mùa 2).
+- **Mô Phỏng: lượt chơi không còn bị gửi đi mà chưa đọc được gizmo nào** khi tiêu đề màn hình Gizmo bị đọc sai trong chốc lát, và thông báo "Đang đọc Gizmo" không còn hiện ra sau khi bạn đã điều khiển lại.
 
 ## 0.1.39
 

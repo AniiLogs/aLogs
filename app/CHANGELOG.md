@@ -38,6 +38,7 @@ the English source, and the GitHub Release notes are English.
 - **Holo-Battle Sim: the Gizmo screen reads every gizmo again since Season 2** (it read only some of them).
 - **Holo-Battle Sim: your controller no longer reaches the game while aLogs reads the Gizmo screen.**
 - **Interlink runs carry their Party picture again** (the Party screen is titled Team since Season 2).
+- **Holo-Battle Sim: a run no longer goes out with none of its gizmos read** when the Gizmo screen's title is misread for a moment, and the "Reading your gizmos" notice no longer shows after your controls are back.
 
 ## 0.1.39
 

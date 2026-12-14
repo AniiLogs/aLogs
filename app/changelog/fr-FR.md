@@ -33,6 +33,7 @@
 - **Simulateur : l'écran Gizmo lit de nouveau chaque gizmo depuis la Saison 2** (il n'en lisait qu'une partie).
 - **Simulateur : votre manette n'atteint plus le jeu pendant qu'aLogs lit l'écran Gizmo.**
 - **Les parties du Nexus ont de nouveau leur image de Composition** (l’écran Composition a un nouveau titre depuis la Saison 2).
+- **Simulateur : une partie n'est plus envoyée sans aucun gizmo lu** quand le titre de l'écran Gizmo est mal lu un instant, et l'avis « Lecture des gizmos » ne s'affiche plus une fois vos commandes rendues.
 
 ## 0.1.39
 
