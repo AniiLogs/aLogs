@@ -16,7 +16,8 @@ window.PATCH_NOTES = [
      "**Sanctum Helper is now a plug-in:** it comes from its own releases (github.com/AniiLogs/SanctumHelper) and updates on its own, new Sanctum maps included, between aLogs updates.",
      "**Developer mode, for plug-in makers:** start aLogs with `--dev-plugins` to also run your own unsigned plug-in from `%LOCALAPPDATA%\\aLogs\\plugins-dev`, open the plug-ins folder from General Settings › Plug-ins, and turn any plug-in off completely until you turn it back on. A banner says it's on, and nothing is sent to the leaderboards until aLogs starts normally again.",
      "**aLogs' version beside its name in the sidebar:** \"v0.1.40\", or with the beta number in amber on a beta (\"v0.1.40 B14\").",
-     "**Aniimo Outings, a new plug-in, comes with aLogs and is on:** it reads the Trip Rewards screen when your Aniimo come back from an Outing and sends what they brought to AniiLogs for drop charts. It has no place in the sidebar: switch it off in General Settings › Plug-ins if you don't want it; it stays off."
+     "**Aniimo Outings, a new plug-in, comes with aLogs and is on:** it reads the Trip Rewards screen when your Aniimo come back from an Outing and sends what they brought to AniiLogs for drop charts. It has no place in the sidebar: switch it off in General Settings › Plug-ins if you don't want it; it stays off.",
+     "**Read the game's saved data on this PC:** a new switch in General Settings › Account. While the game runs, aLogs reads what the game saves on this PC for the character you're playing, so plug-ins can check what they read from the screen (Aniimo Outings uses it for what your outings brought back). It never leaves this PC and is deleted when the game closes."
     ]
    },
    {
@@ -226,7 +227,8 @@ window.PATCH_NOTES_I18N = {
       "**Sanctum Helper ist jetzt ein Plug-in:** Es kommt aus seinen eigenen Releases (github.com/AniiLogs/SanctumHelper) und aktualisiert sich selbst, auch mit neuen Sanctum-Karten, zwischen den aLogs-Updates.",
       "**Entwicklermodus, für Plug-in-Macher:** Starte aLogs mit `--dev-plugins`, um auch dein eigenes, unsigniertes Plug-in aus `%LOCALAPPDATA%\\aLogs\\plugins-dev` auszuführen, den Plug-in-Ordner aus Allgemeine Einstellungen › Plug-ins zu öffnen und jedes Plug-in ganz abzuschalten, bis du es wieder einschaltest. Ein Banner zeigt, dass er an ist, und an die Bestenlisten wird nichts gesendet, bis aLogs wieder normal startet.",
       "**Die Version von aLogs neben seinem Namen in der Seitenleiste:** „v0.1.40“, in einer Beta mit der Beta-Nummer in Bernstein („v0.1.40 B14“).",
-      "**Aniimo Outings, ein neues Plug-in, kommt mit aLogs und ist eingeschaltet:** Es liest den Belohnungsbildschirm, wenn deine Aniimo von einem Ausflug zurückkommen, und sendet, was sie mitgebracht haben, für Beute-Tabellen an AniiLogs. Es hat keinen Platz in der Seitenleiste: Willst du es nicht, schalte es unter Allgemeine Einstellungen › Plug-ins aus; es bleibt aus."
+      "**Aniimo Outings, ein neues Plug-in, kommt mit aLogs und ist eingeschaltet:** Es liest den Belohnungsbildschirm, wenn deine Aniimo von einem Ausflug zurückkommen, und sendet, was sie mitgebracht haben, für Beute-Tabellen an AniiLogs. Es hat keinen Platz in der Seitenleiste: Willst du es nicht, schalte es unter Allgemeine Einstellungen › Plug-ins aus; es bleibt aus.",
+      "**Gespeicherte Spieldaten auf diesem PC lesen:** ein neuer Schalter unter Allgemeine Einstellungen › Konto. Während das Spiel läuft, liest aLogs, was das Spiel auf diesem PC für den Charakter speichert, den du spielst, damit Plug-ins prüfen können, was sie vom Bildschirm lesen (Aniimo Outings nutzt das für das, was deine Ausflüge mitgebracht haben). Es verlässt diesen PC nie und wird gelöscht, wenn das Spiel geschlossen wird."
      ]
     },
     {
@@ -308,7 +310,8 @@ window.PATCH_NOTES_I18N = {
       "**Sanctum Helper ahora es un plug-in:** llega desde sus propias versiones (github.com/AniiLogs/SanctumHelper) y se actualiza por su cuenta, incluidos los nuevos mapas de Sanctum, entre actualizaciones de aLogs.",
       "**Modo de desarrollador, para creadores de plug-ins:** inicia aLogs con `--dev-plugins` para ejecutar también tu propio plug-in sin firmar desde `%LOCALAPPDATA%\\aLogs\\plugins-dev`, abrir la carpeta de plug-ins desde Ajustes generales › Plug-ins y desactivar por completo cualquier plug-in hasta que lo vuelvas a activar. Un aviso indica que está activo, y no se envía nada a las clasificaciones hasta que aLogs vuelva a iniciarse con normalidad.",
       "**La versión de aLogs junto a su nombre en la barra lateral:** «v0.1.40», o con el número de beta en ámbar en una beta («v0.1.40 B14»).",
-      "**Aniimo Outings, un plug-in nuevo, viene con aLogs y está activado:** lee la pantalla de recompensas cuando tus Aniimo vuelven de una salida y envía lo que han traído a AniiLogs para las tablas de botín. No tiene sitio en la barra lateral: si no lo quieres, desactívalo en Ajustes generales › Plug-ins; se queda desactivado."
+      "**Aniimo Outings, un plug-in nuevo, viene con aLogs y está activado:** lee la pantalla de recompensas cuando tus Aniimo vuelven de una salida y envía lo que han traído a AniiLogs para las tablas de botín. No tiene sitio en la barra lateral: si no lo quieres, desactívalo en Ajustes generales › Plug-ins; se queda desactivado.",
+      "**Leer los datos guardados del juego en este PC:** un interruptor nuevo en Ajustes generales › Cuenta. Mientras el juego está abierto, aLogs lee lo que el juego guarda en este PC para el personaje con el que juegas, para que los plug-ins puedan comprobar lo que leen de la pantalla (Aniimo Outings lo usa para lo que trajeron tus salidas). Nunca sale de este PC y se borra al cerrar el juego."
      ]
     },
     {
@@ -390,7 +393,8 @@ window.PATCH_NOTES_I18N = {
       "**Sanctum Helper est désormais un plug-in :** il vient de ses propres versions (github.com/AniiLogs/SanctumHelper) et se met à jour tout seul, nouvelles cartes de Sanctum comprises, entre deux mises à jour d'aLogs.",
       "**Mode développeur, pour les créateurs de plug-ins :** lancez aLogs avec `--dev-plugins` pour exécuter aussi votre propre plug-in non signé depuis `%LOCALAPPDATA%\\aLogs\\plugins-dev`, ouvrir le dossier des plug-ins depuis Paramètres généraux › Plug-ins et désactiver complètement n'importe quel plug-in jusqu'à ce que vous le réactiviez. Une bannière indique qu'il est actif, et rien n'est envoyé aux classements tant qu'aLogs n'a pas redémarré normalement.",
       "**La version d'aLogs à côté de son nom dans la barre latérale :** « v0.1.40 », ou avec le numéro de bêta en ambre sur une bêta (« v0.1.40 B14 »).",
-      "**Aniimo Outings, un nouveau plug-in, est fourni avec aLogs et activé :** il lit l’écran des récompenses quand vos Aniimo reviennent d’une sortie et envoie ce qu’ils ont rapporté à AniiLogs pour les tableaux de butin. Il n’a pas de place dans la barre latérale : si vous n’en voulez pas, désactivez-le dans Paramètres généraux › Plug-ins ; il reste désactivé."
+      "**Aniimo Outings, un nouveau plug-in, est fourni avec aLogs et activé :** il lit l’écran des récompenses quand vos Aniimo reviennent d’une sortie et envoie ce qu’ils ont rapporté à AniiLogs pour les tableaux de butin. Il n’a pas de place dans la barre latérale : si vous n’en voulez pas, désactivez-le dans Paramètres généraux › Plug-ins ; il reste désactivé.",
+      "**Lire les données enregistrées du jeu sur ce PC :** un nouvel interrupteur dans Paramètres généraux › Compte. Pendant que le jeu tourne, aLogs lit ce que le jeu enregistre sur ce PC pour le personnage que tu joues, pour que les plug-ins puissent vérifier ce qu'ils lisent à l'écran (Aniimo Outings s'en sert pour ce que tes sorties ont rapporté). Cela ne quitte jamais ce PC et est supprimé à la fermeture du jeu."
      ]
     },
     {
@@ -472,7 +476,8 @@ window.PATCH_NOTES_I18N = {
       "**Sanctum Helper kini sebuah plug-in:** berasal dari rilisnya sendiri (github.com/AniiLogs/SanctumHelper) dan memperbarui dirinya sendiri, termasuk peta Sanctum baru, di antara pembaruan aLogs.",
       "**Mode pengembang, untuk pembuat plug-in:** jalankan aLogs dengan `--dev-plugins` untuk juga menjalankan plug-in buatanmu yang belum ditandatangani dari `%LOCALAPPDATA%\\aLogs\\plugins-dev`, membuka folder plug-in dari Pengaturan Umum › Plug-in, dan mematikan plug-in apa pun sepenuhnya sampai kamu menyalakannya lagi. Sebuah spanduk menunjukkan mode ini aktif, dan tidak ada yang dikirim ke papan peringkat sampai aLogs dimulai secara normal lagi.",
       "**Versi aLogs di samping namanya di bilah samping:** \"v0.1.40\", atau dengan nomor beta berwarna amber pada beta (\"v0.1.40 B14\").",
-      "**Aniimo Outings, plug-in baru, ikut bersama aLogs dan aktif:** plug-in ini membaca layar hadiah saat Aniimo-mu pulang dari perjalanan dan mengirim apa yang mereka bawa ke AniiLogs untuk tabel drop. Plug-in ini tidak punya tempat di bilah samping: kalau tidak mau, matikan di Pengaturan Umum › Plug-in; plug-in tetap mati."
+      "**Aniimo Outings, plug-in baru, ikut bersama aLogs dan aktif:** plug-in ini membaca layar hadiah saat Aniimo-mu pulang dari perjalanan dan mengirim apa yang mereka bawa ke AniiLogs untuk tabel drop. Plug-in ini tidak punya tempat di bilah samping: kalau tidak mau, matikan di Pengaturan Umum › Plug-in; plug-in tetap mati.",
+      "**Baca data simpanan game di PC ini:** sakelar baru di Pengaturan Umum › Akun. Selama game berjalan, aLogs membaca apa yang disimpan game di PC ini untuk karakter yang kamu mainkan, agar plug-in bisa memeriksa apa yang mereka baca dari layar (Aniimo Outings memakainya untuk apa yang dibawa pulang dari perjalananmu). Data tidak pernah keluar dari PC ini dan dihapus saat game ditutup."
      ]
     },
     {
@@ -554,7 +559,8 @@ window.PATCH_NOTES_I18N = {
       "**Sanctum Helper がプラグインに：** 専用のリリース（github.com/AniiLogs/SanctumHelper）から届き、新しい Sanctum マップを含め、aLogs のアップデートを待たずに単独でアップデートされます。",
       "**開発者モード（プラグイン作者向け）：** `--dev-plugins` で aLogs を起動すると、`%LOCALAPPDATA%\\aLogs\\plugins-dev` にある署名なしの自作プラグインも実行でき、一般設定 › プラグイン からプラグインフォルダーを開いたり、どのプラグインもオンに戻すまで完全にオフにしたりできます。オンの間はバナーが表示され、aLogs を通常どおり起動し直すまでランキングには何も送信されません。",
       "**サイドバーの aLogs の名前の横にバージョンを表示：** 「v0.1.40」、ベータ版ではベータ番号つきで琥珀色（「v0.1.40 B14」）。",
-      "**新しいプラグイン「Aniimo Outings」が aLogs に同梱され、オンになっています：** Aniimo がお出かけから戻ったときの報酬画面を読み取り、持ち帰ったものをドロップ表のために AniiLogs へ送ります。サイドバーには表示されません。不要なら 一般設定 › プラグイン でオフにしてください。オフのままになります。"
+      "**新しいプラグイン「Aniimo Outings」が aLogs に同梱され、オンになっています：** Aniimo がお出かけから戻ったときの報酬画面を読み取り、持ち帰ったものをドロップ表のために AniiLogs へ送ります。サイドバーには表示されません。不要なら 一般設定 › プラグイン でオフにしてください。オフのままになります。",
+      "**このPCに保存されたゲームデータを読む:** 一般設定 › アカウントに新しいスイッチ。ゲームの実行中、aLogsはプレイ中のキャラクターについてゲームがこのPCに保存した内容を読み取り、プラグインが画面から読んだ内容を確かめられるようにします（Aniimo Outingsはお出かけで持ち帰ったものに使います）。データはこのPCから出ることはなく、ゲームを閉じると削除されます。"
      ]
     },
     {
@@ -636,7 +642,8 @@ window.PATCH_NOTES_I18N = {
       "**Sanctum Helper가 이제 플러그인입니다:** 자체 릴리스(github.com/AniiLogs/SanctumHelper)에서 오며, 새 Sanctum 지도를 포함해 aLogs 업데이트와 별도로 스스로 업데이트됩니다.",
       "**플러그인 제작자를 위한 개발자 모드:** `--dev-plugins`로 aLogs를 시작하면 `%LOCALAPPDATA%\\aLogs\\plugins-dev`에 있는 서명되지 않은 자신의 플러그인도 실행하고, 일반 설정 › 플러그인에서 플러그인 폴더를 열고, 어떤 플러그인이든 다시 켤 때까지 완전히 끌 수 있습니다. 켜져 있는 동안 배너가 표시되며, aLogs를 다시 정상적으로 시작할 때까지 순위표에는 아무것도 전송되지 않습니다.",
       "**사이드바의 aLogs 이름 옆에 버전 표시:** \"v0.1.40\", 베타에서는 베타 번호와 함께 호박색으로 표시됩니다(\"v0.1.40 B14\").",
-      "**새 플러그인 Aniimo Outings가 aLogs와 함께 설치되고 켜져 있습니다:** Aniimo가 외출에서 돌아올 때 보상 화면을 읽고, 가져온 것을 드롭 표를 위해 AniiLogs로 보냅니다. 사이드바에는 표시되지 않습니다. 원하지 않으면 일반 설정 › 플러그인에서 끄세요. 꺼진 상태로 유지됩니다."
+      "**새 플러그인 Aniimo Outings가 aLogs와 함께 설치되고 켜져 있습니다:** Aniimo가 외출에서 돌아올 때 보상 화면을 읽고, 가져온 것을 드롭 표를 위해 AniiLogs로 보냅니다. 사이드바에는 표시되지 않습니다. 원하지 않으면 일반 설정 › 플러그인에서 끄세요. 꺼진 상태로 유지됩니다.",
+      "**이 PC에 저장된 게임 데이터 읽기:** 일반 설정 › 계정의 새 스위치. 게임이 실행되는 동안 aLogs는 플레이 중인 캐릭터에 대해 게임이 이 PC에 저장한 내용을 읽어, 플러그인이 화면에서 읽은 내용을 확인할 수 있게 합니다(Aniimo Outings는 나들이에서 가져온 것에 사용합니다). 이 데이터는 이 PC를 떠나지 않으며, 게임을 닫으면 삭제됩니다."
      ]
     },
     {
@@ -718,7 +725,8 @@ window.PATCH_NOTES_I18N = {
       "**O Sanctum Helper é agora um plug-in:** vem das suas próprias versões (github.com/AniiLogs/SanctumHelper) e atualiza-se sozinho, incluindo novos mapas do Sanctum, entre atualizações do aLogs.",
       "**Modo de programador, para criadores de plug-ins:** inicia o aLogs com `--dev-plugins` para executar também o teu próprio plug-in sem assinatura a partir de `%LOCALAPPDATA%\\aLogs\\plugins-dev`, abrir a pasta de plug-ins em Definições gerais › Plug-ins e desligar por completo qualquer plug-in até o voltares a ligar. Uma faixa indica que está ativo, e nada é enviado para as classificações até o aLogs voltar a iniciar normalmente.",
       "**A versão do aLogs ao lado do nome na barra lateral:** «v0.1.40», ou com o número da beta em âmbar numa beta («v0.1.40 B14»).",
-      "**Aniimo Outings, um plug-in novo, vem com o aLogs e está ligado:** lê o ecrã de recompensas quando os teus Aniimo voltam de uma saída e envia o que trouxeram para o AniiLogs, para as tabelas de saque. Não tem lugar na barra lateral: se não o quiseres, desliga-o em Definições gerais › Plug-ins; fica desligado."
+      "**Aniimo Outings, um plug-in novo, vem com o aLogs e está ligado:** lê o ecrã de recompensas quando os teus Aniimo voltam de uma saída e envia o que trouxeram para o AniiLogs, para as tabelas de saque. Não tem lugar na barra lateral: se não o quiseres, desliga-o em Definições gerais › Plug-ins; fica desligado.",
+      "**Ler os dados guardados do jogo neste PC:** um novo interruptor em Definições gerais › Conta. Enquanto o jogo está aberto, o aLogs lê o que o jogo guarda neste PC para a personagem com que jogas, para que os plug-ins possam confirmar o que leem do ecrã (o Aniimo Outings usa-o para o que as tuas saídas trouxeram). Nunca sai deste PC e é apagado quando o jogo fecha."
      ]
     },
     {
@@ -800,7 +808,8 @@ window.PATCH_NOTES_I18N = {
       "**Sanctum Helper теперь плагин:** он приходит из собственных релизов (github.com/AniiLogs/SanctumHelper) и обновляется сам, включая новые карты Sanctum, между обновлениями aLogs.",
       "**Режим разработчика для авторов плагинов:** запустите aLogs с `--dev-plugins`, чтобы также запускать свой неподписанный плагин из `%LOCALAPPDATA%\\aLogs\\plugins-dev`, открывать папку плагинов из Общих настроек › Плагины и полностью отключать любой плагин, пока не включите его снова. Баннер показывает, что режим включён, и в таблицы лидеров ничего не отправляется, пока aLogs снова не запустится обычным образом.",
       "**Версия aLogs рядом с его названием на боковой панели:** «v0.1.40», а в бета-версии — с номером беты янтарным цветом («v0.1.40 B14»).",
-      "**Новый плагин Aniimo Outings входит в aLogs и включён:** он читает экран наград, когда ваши Aniimo возвращаются с прогулки, и отправляет принесённое в AniiLogs для таблиц добычи. В боковой панели его нет: если он вам не нужен, выключите его в разделе Общие настройки › Плагины — он останется выключенным."
+      "**Новый плагин Aniimo Outings входит в aLogs и включён:** он читает экран наград, когда ваши Aniimo возвращаются с прогулки, и отправляет принесённое в AniiLogs для таблиц добычи. В боковой панели его нет: если он вам не нужен, выключите его в разделе Общие настройки › Плагины — он останется выключенным.",
+      "**Чтение сохранённых данных игры на этом ПК:** новый переключатель в разделе Общие настройки › Аккаунт. Пока игра запущена, aLogs читает то, что игра сохраняет на этом ПК для персонажа, за которого вы играете, чтобы плагины могли проверить то, что они считывают с экрана (Aniimo Outings использует это для того, что принесли ваши вылазки). Данные никогда не покидают этот ПК и удаляются, когда игра закрывается."
      ]
     },
     {
@@ -882,7 +891,8 @@ window.PATCH_NOTES_I18N = {
       "**Sanctum Helper เป็นปลั๊กอินแล้ว:** มาจากรีลีสของตัวเอง (github.com/AniiLogs/SanctumHelper) และอัปเดตได้เอง รวมถึงแผนที่ Sanctum ใหม่ ระหว่างอัปเดตของ aLogs",
       "**โหมดนักพัฒนา สำหรับผู้สร้างปลั๊กอิน:** เริ่ม aLogs ด้วย `--dev-plugins` เพื่อรันปลั๊กอินของคุณเองที่ยังไม่ได้ลงลายเซ็นจาก `%LOCALAPPDATA%\\aLogs\\plugins-dev` เปิดโฟลเดอร์ปลั๊กอินจาก การตั้งค่าทั่วไป › ปลั๊กอิน และปิดปลั๊กอินใดก็ได้อย่างสมบูรณ์จนกว่าจะเปิดอีกครั้ง แบนเนอร์จะบอกว่าโหมดนี้เปิดอยู่ และจะไม่ส่งอะไรไปยังลีดเดอร์บอร์ดจนกว่า aLogs จะเริ่มแบบปกติอีกครั้ง",
       "**เวอร์ชันของ aLogs ข้างชื่อในแถบด้านข้าง:** \"v0.1.40\" หรือมีหมายเลขเบต้าเป็นสีอำพันในรุ่นเบต้า (\"v0.1.40 B14\")",
-      "**Aniimo Outings ปลั๊กอินใหม่ มาพร้อมกับ aLogs และเปิดอยู่:** จะอ่านหน้าจอรางวัลเมื่อ Aniimo ของคุณกลับจากการออกไปเที่ยว แล้วส่งสิ่งที่พวกมันนำกลับมาให้ AniiLogs เพื่อทำตารางดรอป ไม่มีในแถบด้านข้าง หากไม่ต้องการ ให้ปิดได้ที่ การตั้งค่าทั่วไป › ปลั๊กอิน และจะปิดอยู่อย่างนั้น"
+      "**Aniimo Outings ปลั๊กอินใหม่ มาพร้อมกับ aLogs และเปิดอยู่:** จะอ่านหน้าจอรางวัลเมื่อ Aniimo ของคุณกลับจากการออกไปเที่ยว แล้วส่งสิ่งที่พวกมันนำกลับมาให้ AniiLogs เพื่อทำตารางดรอป ไม่มีในแถบด้านข้าง หากไม่ต้องการ ให้ปิดได้ที่ การตั้งค่าทั่วไป › ปลั๊กอิน และจะปิดอยู่อย่างนั้น",
+      "**อ่านข้อมูลที่เกมบันทึกไว้บนพีซีเครื่องนี้:** สวิตช์ใหม่ใน การตั้งค่าทั่วไป › บัญชี ขณะที่เกมทำงาน aLogs จะอ่านสิ่งที่เกมบันทึกไว้บนพีซีเครื่องนี้สำหรับตัวละครที่คุณเล่นอยู่ เพื่อให้ปลั๊กอินตรวจสอบสิ่งที่อ่านได้จากหน้าจอ (Aniimo Outings ใช้สำหรับสิ่งที่การออกไปเที่ยวนำกลับมา) ข้อมูลไม่ออกไปจากพีซีเครื่องนี้ และจะถูกลบเมื่อปิดเกม"
      ]
     },
     {
@@ -964,7 +974,8 @@ window.PATCH_NOTES_I18N = {
       "**Sanctum Helper giờ là một plug-in:** nó đến từ các bản phát hành riêng (github.com/AniiLogs/SanctumHelper) và tự cập nhật, kể cả bản đồ Sanctum mới, giữa các lần cập nhật aLogs.",
       "**Chế độ nhà phát triển, cho người làm plug-in:** khởi động aLogs với `--dev-plugins` để chạy cả plug-in chưa ký của bạn từ `%LOCALAPPDATA%\\aLogs\\plugins-dev`, mở thư mục plug-in từ Cài đặt chung › Plug-in, và tắt hẳn bất kỳ plug-in nào cho đến khi bạn bật lại. Một biểu ngữ cho biết chế độ đang bật, và không gì được gửi lên bảng xếp hạng cho đến khi aLogs khởi động bình thường trở lại.",
       "**Phiên bản aLogs cạnh tên ở thanh bên:** \"v0.1.40\", hoặc kèm số beta màu hổ phách trên bản beta (\"v0.1.40 B14\").",
-      "**Aniimo Outings, một plug-in mới, đi kèm aLogs và được bật:** nó đọc màn hình phần thưởng khi Aniimo của bạn trở về từ chuyến đi chơi và gửi những gì chúng mang về cho AniiLogs để làm bảng rơi đồ. Nó không có mục ở thanh bên: nếu không muốn, hãy tắt nó trong Cài đặt chung › Plug-in; nó sẽ luôn tắt."
+      "**Aniimo Outings, một plug-in mới, đi kèm aLogs và được bật:** nó đọc màn hình phần thưởng khi Aniimo của bạn trở về từ chuyến đi chơi và gửi những gì chúng mang về cho AniiLogs để làm bảng rơi đồ. Nó không có mục ở thanh bên: nếu không muốn, hãy tắt nó trong Cài đặt chung › Plug-in; nó sẽ luôn tắt.",
+      "**Đọc dữ liệu game đã lưu trên PC này:** một công tắc mới trong Cài đặt chung › Tài khoản. Khi game đang chạy, aLogs đọc những gì game lưu trên PC này cho nhân vật bạn đang chơi, để plug-in có thể kiểm tra những gì chúng đọc từ màn hình (Aniimo Outings dùng nó cho những gì các chuyến đi mang về). Dữ liệu không bao giờ rời khỏi PC này và bị xóa khi đóng game."
      ]
     },
     {
@@ -1046,7 +1057,8 @@ window.PATCH_NOTES_I18N = {
       "**Sanctum Helper 现在是插件：** 它来自自己的发布版本（github.com/AniiLogs/SanctumHelper），并在 aLogs 更新之间自行更新，包括新的 Sanctum 地图。",
       "**开发者模式（面向插件作者）：** 使用 `--dev-plugins` 启动 aLogs，即可同时运行 `%LOCALAPPDATA%\\aLogs\\plugins-dev` 中你自己的未签名插件，从 常规设置 › 插件 打开插件文件夹，并完全关闭任意插件，直到你重新打开它。开启时会显示横幅，在 aLogs 正常重新启动前不会向排行榜发送任何内容。",
       "**侧边栏 aLogs 名称旁显示版本：** “v0.1.40”，测试版则以琥珀色附上测试版编号（“v0.1.40 B14”）。",
-      "**新插件 Aniimo Outings 随 aLogs 附带并默认开启：** 在你的 Aniimo 外出归来时读取奖励界面，并把它们带回的东西发送到 AniiLogs，用于掉落统计表。它不在侧边栏中显示；不需要的话，可在 常规设置 › 插件 中关闭，之后会一直保持关闭。"
+      "**新插件 Aniimo Outings 随 aLogs 附带并默认开启：** 在你的 Aniimo 外出归来时读取奖励界面，并把它们带回的东西发送到 AniiLogs，用于掉落统计表。它不在侧边栏中显示；不需要的话，可在 常规设置 › 插件 中关闭，之后会一直保持关闭。",
+      "**读取游戏保存在本机的数据：** 常规设置 › 账号中的新开关。游戏运行时，aLogs 会读取游戏在本机为你正在玩的角色保存的内容，让插件可以核对它们从屏幕上读到的内容（Aniimo Outings 用它来核对外出带回的东西）。这些数据从不离开本机，游戏关闭时会删除。"
      ]
     },
     {
@@ -1128,7 +1140,8 @@ window.PATCH_NOTES_I18N = {
       "**Sanctum Helper 現在是外掛：** 它來自自己的發行版本（github.com/AniiLogs/SanctumHelper），並在 aLogs 更新之間自行更新，包括新的 Sanctum 地圖。",
       "**開發者模式（給外掛作者）：** 使用 `--dev-plugins` 啟動 aLogs，即可同時執行 `%LOCALAPPDATA%\\aLogs\\plugins-dev` 中你自己的未簽署外掛，從 一般設定 › 外掛 開啟外掛資料夾，並完全關閉任何外掛，直到你重新開啟它。開啟時會顯示橫幅，在 aLogs 正常重新啟動前不會向排行榜傳送任何內容。",
       "**側邊欄 aLogs 名稱旁顯示版本：** 「v0.1.40」，測試版則以琥珀色附上測試版編號（「v0.1.40 B14」）。",
-      "**新外掛 Aniimo Outings 隨 aLogs 附帶並預設開啟：** 在你的 Aniimo 外出歸來時讀取獎勵畫面，並把牠們帶回的東西傳送到 AniiLogs，用於掉落統計表。它不在側邊欄中顯示；不需要的話，可在 一般設定 › 外掛 中關閉，之後會一直保持關閉。"
+      "**新外掛 Aniimo Outings 隨 aLogs 附帶並預設開啟：** 在你的 Aniimo 外出歸來時讀取獎勵畫面，並把牠們帶回的東西傳送到 AniiLogs，用於掉落統計表。它不在側邊欄中顯示；不需要的話，可在 一般設定 › 外掛 中關閉，之後會一直保持關閉。",
+      "**讀取遊戲儲存在本機的資料：** 一般設定 › 帳號中的新開關。遊戲執行時，aLogs 會讀取遊戲在本機為你正在玩的角色儲存的內容，讓外掛可以核對它們從畫面上讀到的內容（Aniimo Outings 用它來核對外出帶回的東西）。這些資料從不離開本機，遊戲關閉時會刪除。"
      ]
     },
     {

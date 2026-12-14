@@ -24,6 +24,7 @@ mod elevate;
 mod elevated_session;
 mod game_gate;
 mod game_log_extract;
+mod game_saved;
 mod gamepad;
 mod gpu_capture;
 mod photos;
@@ -432,7 +433,9 @@ fn look_for_game(app: &AppHandle) {
     // the elevated session (the game runs as administrator): ended when the game has gone or runs normally again
     elevated_session::tick(phase.helpers());
     let _ = ensure_meter(app);
-    sanctum::ensure(app, &read_settings());
+    let settings = read_settings();
+    sanctum::ensure(app, &settings);
+    game_saved::ensure(&settings, phase);   // Account › "Read the game's saved data": only while the game runs
     overlay_button::refresh();
 }
 
@@ -619,7 +622,9 @@ fn set_capture_switch(app: AppHandle, capture_on: Option<bool>, show: Option<boo
 
 #[tauri::command]
 fn get_settings() -> Value {
-    read_settings()
+    let mut settings = read_settings();
+    game_saved::fill_default(&mut settings);   // the switch as it is (its default is set in one place)
+    settings
 }
 
 /// Saves the settings. The meter picks most of them up by itself within a second; only the overlay's and the game
@@ -663,6 +668,7 @@ fn save_settings(app: AppHandle, meter: State<'_, Meter>, settings: Value) -> Re
     languages::apply_settings(Some(&app), &settings, true);   // the tray, Sanctum Helper and the page (the meter reads the setting itself)
     sanctum::share_settings(&settings);
     gpu_capture::apply_settings(&settings);
+    game_saved::ensure(&settings, game_gate::phase());
     sanctum::ensure(&app, &settings);
     overlay_button::refresh();   // the button is lit while any plug-in is on
     apply_priority(&app, &settings);

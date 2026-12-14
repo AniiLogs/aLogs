@@ -344,5 +344,9 @@
   "plugins.open_folder": "Buka folder plug-in",
   "plugins.loaded.hint": "Sakelar di samping tiap plug-in memuatnya ke aLogs. Jika nonaktif, aLogs sama sekali tidak memuatnya: tidak berjalan, dan tidak punya tempat di bilah samping, tidak ada halaman, dan tidak ada apa pun di atas game. Tetap begitu setelah dimulai ulang.",
 
-  "plugins.tab.install": "Plug-in yang disetujui tetapi belum kamu pasang juga ada di daftar, dengan Pasang."
+  "plugins.tab.install": "Plug-in yang disetujui tetapi belum kamu pasang juga ada di daftar, dengan Pasang.",
+
+  "general.account.this_pc.title": "Di PC ini",
+  "general.account.game_saved.title": "Baca data simpanan game di PC ini",
+  "general.account.game_saved.desc": "Selama game berjalan, aLogs membaca apa yang disimpan game di PC ini untuk karakter yang kamu mainkan (misalnya apa yang dibawa pulang dari perjalanan terakhirmu), agar plug-in-mu bisa memeriksa apa yang mereka baca dari layar. Data ini tetap di PC ini: aLogs tidak mengirim apa pun darinya, dan data dihapus saat game ditutup."
 }
