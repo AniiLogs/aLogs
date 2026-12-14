@@ -117,6 +117,14 @@ impl NetLog {
         self.areas.last()
     }
 
+    /// Whether the area you are in is instanced content: served by a dungeon server (`-dungeon-N-gate`), as an Egg Heist
+    /// match (its island and its Sanctum), Interlink and the Holo-Battle Sim are; the open world's are `line` and
+    /// `singleworld`. Every area of a match comes from the one connect, so you stay in it until the game connects to
+    /// another area's server. None until the log has named one. (aLogs' plug-in auto updates wait while it's true.)
+    pub fn in_instance(&self) -> Option<bool> {
+        self.area().map(|a| a.kind == AreaKind::Dungeon)
+    }
+
     /// Feeds a chunk of the log; a line cut at the chunk's end waits for the next chunk.
     pub fn feed(&mut self, chunk: &[u8]) {
         self.partial.extend_from_slice(chunk);
@@ -404,5 +412,50 @@ mod tests {
         for a in &log.areas {
             println!("{} udp={} handshake={:?} ms at {}", a.kind.key(), a.udp, a.handshake_ms, a.server.at);
         }
+    }
+
+    /// An area's server: the connect, then its KCP address (made-up names and documentation addresses).
+    fn area(time: &str, client: u32, kind: &str) -> String {
+        [
+            line(time, &format!("client 0x{client:x} connect to worldx-us-prod-{kind}-gate.example.com 21000")),
+            line(time, &format!("KcpClient(0x{:x}) onResolve ok, address=198.51.100.{} port=21000 family=IPv4", client + 1, client % 200)),
+        ]
+        .concat()
+    }
+
+    fn scene(time: &str, id: &str) -> String {
+        line(time, &format!("createVoxelScene new>>>id:{id}"))
+    }
+
+    /// Plug-in auto updates wait while you're in a run: each kind is on a dungeon server until the game connects to the
+    /// open world again.
+    #[test]
+    fn a_run_is_an_area_on_a_dungeon_server() {
+        let mut log = NetLog::new();
+        assert_eq!(log.in_instance(), None, "nothing in the log yet: the other checks decide");
+        log.feed(area("10:00:00.000000", 0x10, "line-2002").as_bytes());
+        assert_eq!(log.in_instance(), Some(false), "the shared world");
+        // an Egg Heist match: its island, then its Sanctum (no new connect inside the match)
+        log.feed([area("10:01:00.000000", 0x20, "dungeon-3000"), scene("10:01:01.000000", "axMatchIsland")].concat().as_bytes());
+        assert_eq!(log.in_instance(), Some(true), "an Egg Heist match");
+        log.feed(scene("10:05:00.000000", "axMatchSanctum").as_bytes());
+        assert_eq!(log.in_instance(), Some(true), "its Sanctum run");
+        log.feed(area("10:12:00.000000", 0x30, "singleworld-1002").as_bytes());
+        assert_eq!(log.in_instance(), Some(false), "back in your own world");
+        // an Interlink fight
+        log.feed([area("10:20:00.000000", 0x40, "dungeon-3001"), scene("10:20:01.000000", "axInterlink")].concat().as_bytes());
+        assert_eq!(log.in_instance(), Some(true), "Interlink");
+        log.feed(area("10:30:00.000000", 0x50, "line-7").as_bytes());
+        assert_eq!(log.in_instance(), Some(false));
+        // the Holo-Battle Sim
+        log.feed([area("10:40:00.000000", 0x60, "dungeon-3002"), scene("10:40:01.000000", "axHoloSim")].concat().as_bytes());
+        assert_eq!(log.in_instance(), Some(true), "the Holo-Battle Sim");
+        // the message server (TCP) changes nothing
+        log.feed(line("10:41:00.000000", "TcpClient(0x70) tryConnect endpoint=203.0.113.7:10000 family=IPv4").as_bytes());
+        assert_eq!(log.in_instance(), Some(true));
+        // Europe names its servers the other way round
+        let mut eu = NetLog::new();
+        eu.feed(area("11:00:00.000000", 0x80, "dungeon-12").replace("worldx-us-prod-dungeon-12-gate", "eu-prod-dungeon-12.worldx-gate").as_bytes());
+        assert_eq!(eu.in_instance(), Some(true));
     }
 }
