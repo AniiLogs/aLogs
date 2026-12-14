@@ -186,6 +186,11 @@ Every plug-in ships the same way: **its own GitHub repository, and a GitHub rele
    - the download matches GitHub's own sha256 digest of that asset;
    - the zip's `plugin.json` has your id and that version;
    - the owner hasn't blocked that version.
+
+   Players who tick **Auto update** on your plug-in's row in General Settings › Plug-ins (off unless they do) get each
+   release with no click. aLogs waits until they are between runs (no Sanctum run, Egg Heist match or Interlink fight)
+   or the game is closed, then installs it and restarts your plug-in: your program is asked to quit (a `quit` command)
+   and started again from the new version. Handle `quit` promptly and keep nothing you need only in memory.
 6. **The owner can still stop a release.** He can block a version (`cargo xtask plugin-block <id> <version>`). aLogs then
    never installs it, and a copy that runs it stops until your next release, which is offered at once. Taking your
    plug-in off the list stops it everywhere.

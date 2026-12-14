@@ -271,6 +271,11 @@
   "plugins.list.none": "La liste approuvée n'a pas encore été obtenue : les plug-ins fournis avec aLogs tournent.",
 
   "plugins.loaded": "Charger dans aLogs",
+  "plugins.auto": "Mise à jour auto",
+  "plugins.auto.title": "Coché : aLogs installe lui-même les mises à jour approuvées de {name} entre deux parties et le redémarre",
+  "plugins.auto.waiting": "Passera à {version} entre deux parties",
+  "plugins.auto.done": "{name} mis à jour en {version}",
+  "plugins.auto.failed": "Échec de la mise à jour auto vers {version}, {kept} conservée : {error}",
   "plugins.unloaded": "Non chargé",
   "plugins.unloaded.update": "la version {version} est sortie : chargez-le pour le mettre à jour"
 }

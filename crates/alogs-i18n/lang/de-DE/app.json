@@ -271,6 +271,11 @@
   "plugins.list.none": "Die Freigabeliste wurde noch nicht erreicht: Die Plug-ins, die mit aLogs kamen, laufen.",
 
   "plugins.loaded": "In aLogs laden",
+  "plugins.auto": "Automatisch aktualisieren",
+  "plugins.auto.title": "Angehakt: aLogs installiert freigegebene Updates von {name} selbst zwischen den Runs und startet es neu",
+  "plugins.auto.waiting": "Wird zwischen zwei Runs auf {version} aktualisiert",
+  "plugins.auto.done": "{name} auf {version} aktualisiert",
+  "plugins.auto.failed": "Automatisches Update auf {version} fehlgeschlagen, {kept} bleibt: {error}",
   "plugins.unloaded": "Nicht geladen",
   "plugins.unloaded.update": "Version {version} ist da: lade es, um es zu aktualisieren"
 }

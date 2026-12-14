@@ -49,6 +49,9 @@ const CHECK_GAP_MS: u64 = 60_000;
 static LAST_CHECK: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 /// The least time between two starts of one plug-in's program (one that keeps ending isn't started in a loop).
 const RESTART_GAP_MS: u64 = 10_000;
+/// How often aLogs looks whether a plug-in with "Auto update" ticked has an update it may install now (one settings
+/// read; the status files only when one has). Minimized or in the tray too.
+const AUTO_EVERY: Duration = Duration::from_secs(10);
 
 static DEV_MODE: AtomicBool = AtomicBool::new(false);
 /// start() has worked out what runs (until then, as in tests, every plug-in counts as there).
@@ -116,6 +119,12 @@ struct Host {
     off: Vec<String>,
     /// Each listed plug-in's offered release (its repository's latest that passes, or the list's pinned version).
     releases: HashMap<String, Release>,
+    /// Auto update (General Settings › Plug-ins): the version each plug-in waits to install until the player is between
+    /// runs, the one it installed by itself since aLogs started, and the one that failed (not tried again until the
+    /// next check of the list).
+    auto_waiting: HashMap<String, String>,
+    auto_done: HashMap<String, String>,
+    auto_failed: HashMap<String, String>,
 }
 
 static HOST: LazyLock<Mutex<Host>> = LazyLock::new(|| Mutex::new(Host::default()));
@@ -441,9 +450,14 @@ pub fn start(app: &AppHandle) {
     resolve();
     STARTED.store(true, Ordering::SeqCst);
     let app = app.clone();
+    let auto_app = app.clone();
     std::thread::spawn(move || loop {
         refresh_list(&app, true);
         std::thread::sleep(CHECK_EVERY);
+    });
+    std::thread::spawn(move || loop {
+        std::thread::sleep(AUTO_EVERY);
+        auto_tick(&auto_app);
     });
 }
 
@@ -455,6 +469,8 @@ fn refresh_list(app: &AppHandle, forced: bool) {
         return;
     }
     LAST_CHECK.store(now_ms(), Ordering::SeqCst);
+    // an auto update that failed is tried again after each check
+    HOST.lock().unwrap().auto_failed.clear();
     match check_list() {
         Ok(list) => {
             let changed = HOST.lock().unwrap().list.as_ref() != Some(&list);
@@ -770,6 +786,102 @@ fn update_blocking(app: &AppHandle, id: &str) -> Result<Value, String> {
     }
 }
 
+// ---------------------------------------------------------------- auto update (owner, 14 Dec 2026)
+
+/// General Settings › Plug-ins › "Auto update" on a plug-in's row (`/plugins/<id>/auto_update`, off unless ticked).
+pub fn auto_update_on(id: &str, settings: &Value) -> bool {
+    settings.pointer(&format!("/plugins/{id}/auto_update")).and_then(Value::as_bool) == Some(true)
+}
+
+/// The version a plug-in that runs would update to by itself now: "Auto update" ticked, an approved release newer than
+/// what runs, one this aLogs is new enough for, nothing under way or waiting for a newer aLogs, and not the version that
+/// failed since the last check. Never a developer copy.
+fn auto_candidate(host: &Host, r: &Resolved, settings: &Value) -> Option<String> {
+    let id = &r.manifest.id;
+    if r.source == Source::Dev || !auto_update_on(id, settings) || host.busy.contains_key(id) || host.pending.contains_key(id) {
+        return None;
+    }
+    let offered = host.releases.get(id)?.version.clone();
+    let entry = host.list.as_ref()?.get(id)?;
+    (alogs_plugins::newer(&offered, r.version())
+        && alogs_plugins::alogs_at_least(alogs_version(), &entry.min_alogs)
+        && host.auto_failed.get(id) != Some(&offered))
+        .then_some(offered)
+}
+
+/// Is the player in a run (a plug-in isn't restarted then): the meter's status.json says so (`in_run`: a fight, an
+/// Interlink or Sim scene, an Egg Heist match, a result being read; or a fight as `fight_in` reads it), or Sanctum
+/// Helper's says a Sanctum run is on (`inRun`). Only fresh files count (the meter's within 10 s, Sanctum Helper's within
+/// 5 s): with the game closed neither writes, and the update goes ahead.
+pub(crate) fn in_run(meter: &Value, sanctum: &Value, now_ms: u64) -> bool {
+    let now_s = now_ms as f64 / 1000.0;
+    let meter_fresh = meter.get("time").and_then(Value::as_f64).is_some_and(|t| (now_s - t).abs() < 10.0);
+    let sanctum_fresh = sanctum.get("time").and_then(Value::as_f64).is_some_and(|t| (now_ms as f64 - t).abs() < 5000.0);
+    (meter_fresh && meter.get("in_run").and_then(Value::as_bool) == Some(true))
+        || crate::fight_in(meter, now_s)
+        || (sanctum_fresh && sanctum.get("inRun").and_then(Value::as_bool) == Some(true))
+}
+
+fn run_on() -> bool {
+    in_run(&crate::read_json(&crate::data_dir().join("status.json")),
+        &crate::read_json(&crate::sanctum::sh_dir().join("hosted").join("status.json")), now_ms())
+}
+
+/// Every AUTO_EVERY: each plug-in with "Auto update" ticked and an approved update does what its Update button does
+/// (download, check against the signed list, install, restart the plug-in; never aLogs), once the player is between
+/// runs or the game is closed. Then a notice on the game ("Sanctum Helper updated to 1.0.13") and in the window. One
+/// that fails keeps the version it had and says why on its row.
+fn auto_tick(app: &AppHandle) {
+    let settings = crate::read_settings();
+    let due: Vec<(String, String, String)> = {
+        let host = HOST.lock().unwrap();
+        host.resolved.iter().filter_map(|r| auto_candidate(&host, r, &settings).map(|v| (r.manifest.id.clone(), r.manifest.name.clone(), v))).collect()
+    };
+    if due.is_empty() {
+        let mut host = HOST.lock().unwrap();
+        if !host.auto_waiting.is_empty() {
+            host.auto_waiting.clear();
+            drop(host);
+            let _ = app.emit("plugins-changed", ());
+        }
+        return;
+    }
+    if run_on() {
+        let mut said = false;
+        for (id, _, version) in &due {
+            if HOST.lock().unwrap().auto_waiting.insert(id.clone(), version.clone()).as_ref() != Some(version) {
+                crate::app_log(&format!("plug-ins: {id} {version}: auto update waits until the run is over"));
+                said = true;
+            }
+        }
+        if said {
+            let _ = app.emit("plugins-changed", ());
+        }
+        return;
+    }
+    for (id, name, version) in due {
+        let was = current(&id).map(|r| r.version().to_string()).unwrap_or_default();
+        HOST.lock().unwrap().auto_waiting.remove(&id);
+        crate::app_log(&format!("plug-ins: {id} {version}: auto update (between runs)"));
+        match update_blocking(app, &id) {
+            Ok(done) if done["installed"].is_string() => {
+                HOST.lock().unwrap().auto_done.insert(id.clone(), version.clone());
+                let head = alogs_i18n::tf("plugins.auto.done", &[("name", &name), ("version", &version)]);
+                crate::overlay_button::game_notice(&head, "", "#5cd18b", "plugin-update");
+                let _ = app.emit("plugin-auto-updated", json!({ "id": id, "name": name, "version": version }));
+            }
+            Ok(done) => crate::app_log(&format!("plug-ins: {id} {version}: downloaded, it waits for aLogs {}", done["needsAlogs"].as_str().unwrap_or("?"))),
+            Err(why) => {
+                crate::app_log(&format!("plug-ins: {id} {version}: auto update failed, {was} kept ({why})"));
+                let mut host = HOST.lock().unwrap();
+                host.auto_failed.insert(id.clone(), version.clone());
+                host.errors.insert(id.clone(), alogs_i18n::tf("plugins.auto.failed", &[("version", &version), ("kept", &was), ("error", &why)]));
+            }
+        }
+        let _ = app.emit("plugins-changed", ());
+    }
+}
+
 // ---------------------------------------------------------------- running plug-ins of their own (not Sanctum Helper)
 
 fn is_on(m: &Manifest, settings: &Value) -> bool {
@@ -913,6 +1025,10 @@ pub fn plugin_hosting() -> Value {
                 .or_else(|| pending.map(|p| p.1.clone())),
             "waiting": pending.map(|p| p.0.clone()),
             "busy": host.busy.get(id), "error": host.errors.get(id),
+            // Auto update: ticked or not (never for a developer copy), the version waiting for the run to end, the one
+            // installed by itself since aLogs started
+            "auto": (r.source != Source::Dev).then(|| auto_update_on(id, &settings)),
+            "autoWaiting": host.auto_waiting.get(id), "autoDone": host.auto_done.get(id),
             "page": r.manifest.page, "pageFile": if r.manifest.own_page() { file(&Some(r.manifest.page.clone())) } else { None },
             "settingsFile": file(&r.manifest.settings),
             "icon": icon_url(r), "about": r.manifest.about, "switch": r.manifest.switch(),
@@ -1312,5 +1428,58 @@ mod tests {
         assert_eq!(fetch(&format!("file:///{}", file.to_string_lossy().replace('\\', "/")), 10).unwrap(), b"hello");
         assert!(fetch(file.to_str().unwrap(), 3).is_err());
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// Auto update (owner, 14 Dec 2026): only with the box ticked, only to an approved release newer than what runs, never
+    /// a developer copy, nothing while an update is under way, not again the version that failed, not one this aLogs is
+    /// too old for.
+    #[test]
+    fn auto_update_takes_only_what_the_button_would() {
+        let _ = ALOGS_VERSION.set("0.1.40".into());
+        let manifest: Manifest = serde_json::from_str(SANCTUM_JSON).unwrap();
+        let runs = |source| Resolved { manifest: manifest.clone(), dir: PathBuf::new(), source };
+        let entry = |version: &str, min: &str| Approved {
+            id: "sanctum".into(), name: "Sanctum Helper".into(), version: version.into(), min_alogs: min.into(),
+            url: String::new(), sha256: String::new(), size: 0, repo: None, blocked_versions: vec![],
+        };
+        let host_with = |e: Approved| {
+            let mut host = Host::default();
+            host.releases.insert("sanctum".into(), Release::pinned(&e));
+            host.list = Some(ApprovedList { format: 1, issued: 1, plugins: vec![e] });
+            host
+        };
+        let on = json!({ "plugins": { "sanctum": { "auto_update": true } } });
+        let host = host_with(entry("1.0.1", "0.1.40"));
+        assert_eq!(auto_candidate(&host, &runs(Source::Approved), &on).as_deref(), Some("1.0.1"));
+        assert_eq!(auto_candidate(&host, &runs(Source::Approved), &json!({})), None, "off unless ticked");
+        assert_eq!(auto_candidate(&host, &runs(Source::Approved), &json!({ "plugins": { "sanctum": { "auto_update": false } } })), None);
+        assert_eq!(auto_candidate(&host, &runs(Source::Dev), &on), None, "a developer copy is never updated");
+        assert_eq!(auto_candidate(&host_with(entry("1.0.0", "0.1.40")), &runs(Source::Approved), &on), None, "nothing newer");
+        assert_eq!(auto_candidate(&host_with(entry("1.0.1", "9.0.0")), &runs(Source::Approved), &on), None, "needs a newer aLogs");
+        let mut busy = host_with(entry("1.0.1", "0.1.40"));
+        busy.busy.insert("sanctum".into(), "downloading");
+        assert_eq!(auto_candidate(&busy, &runs(Source::Approved), &on), None, "an update under way");
+        let mut failed = host_with(entry("1.0.1", "0.1.40"));
+        failed.auto_failed.insert("sanctum".into(), "1.0.1".into());
+        assert_eq!(auto_candidate(&failed, &runs(Source::Approved), &on), None, "not again until the next check");
+        failed.auto_failed.insert("sanctum".into(), "1.0.0".into());
+        assert_eq!(auto_candidate(&failed, &runs(Source::Approved), &on).as_deref(), Some("1.0.1"), "a newer one than the failed one");
+    }
+
+    /// In a run, by the meter's status.json (`in_run`, or a fight) or Sanctum Helper's (`inRun`): only fresh files count,
+    /// so with the game closed (neither writes) the update goes ahead.
+    #[test]
+    fn auto_update_waits_for_the_run_to_end() {
+        const NOW: u64 = 1_800_000_000_000;
+        let s = NOW as f64 / 1000.0;
+        let none = Value::Null;
+        assert!(!in_run(&none, &none, NOW), "the game closed: no status at all");
+        assert!(in_run(&json!({ "time": s - 1.0, "in_run": true }), &none, NOW), "an Interlink fight, an Egg Heist match");
+        assert!(!in_run(&json!({ "time": s - 1.0, "in_run": false }), &none, NOW), "between runs");
+        assert!(!in_run(&json!({ "time": s - 60.0, "in_run": true }), &none, NOW), "a meter that stopped in a run");
+        assert!(in_run(&json!({ "time": s - 1.0, "fight": { "boss": "x" } }), &none, NOW), "an older meter: a fight");
+        assert!(in_run(&none, &json!({ "time": NOW as f64 - 1000.0, "inRun": true }), NOW), "a Sanctum run");
+        assert!(!in_run(&none, &json!({ "time": NOW as f64 - 1000.0, "inRun": false }), NOW));
+        assert!(!in_run(&none, &json!({ "time": NOW as f64 - 60_000.0, "inRun": true }), NOW), "Sanctum Helper gone");
     }
 }

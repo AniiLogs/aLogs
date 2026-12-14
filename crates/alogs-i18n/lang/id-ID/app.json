@@ -263,6 +263,11 @@
   "plugins.list.none": "Daftar yang disetujui belum bisa diambil: plug-in bawaan aLogs yang berjalan.",
 
   "plugins.loaded": "Muat di aLogs",
+  "plugins.auto": "Perbarui otomatis",
+  "plugins.auto.title": "Dicentang: aLogs memasang sendiri pembaruan {name} yang disetujui di antara run dan memulainya ulang",
+  "plugins.auto.waiting": "Diperbarui ke {version} di antara run",
+  "plugins.auto.done": "{name} diperbarui ke {version}",
+  "plugins.auto.failed": "Pembaruan otomatis ke {version} gagal, {kept} tetap dipakai: {error}",
   "plugins.unloaded": "Tidak dimuat",
   "plugins.unloaded.update": "versi {version} sudah keluar: muat untuk memperbaruinya"
 }

@@ -352,6 +352,23 @@ Made outside aLogs, installed and updated by it, one by one (GitHub issue 340). 
   is the one that takes it out of aLogs.
 - A plug-in that isn't loaded gets no "Update available" (it has no sidebar entry); the tab says when a newer approved
   version is out. Loading it brings the badge back.
+- **Auto update** (owner, 14 Dec 2026: "it should automatically download and install and then restart it (everything i
+  would do manually) if it's checked"): a checkbox on each installed plug-in's row (not a developer copy), saved per
+  plug-in as `/plugins/<id>/auto_update` in settings.json, **off** unless ticked.
+  - Ticked, `plugin_host::auto_tick` looks every 10 s (minimized or in the tray too) whether the plug-in has an approved
+    update it may take: newer than what runs, this aLogs new enough for it, nothing under way. It then does what the
+    Update button does (`update_blocking`): download, check against the signed list, install, stop the plug-in and
+    start the new one. aLogs itself never restarts.
+  - **Never in a run** (`plugin_host::in_run`): it waits while the meter's status.json says `in_run` (alogs-meter
+    `Meter::in_run`: a fight or boss bar, an Interlink or Holo-Battle Sim scene, an Egg Heist match, a result being read)
+    or a fight, or Sanctum Helper's says `inRun` (a Sanctum run). Only fresh files count, so with the game closed it goes
+    ahead. Meanwhile the row says "Updates to <version> once you're between runs". The meter rests with every plug-in
+    off, so then only Sanctum Helper's run is known.
+  - Done: a notice on the game ("Sanctum Helper updated to 1.0.13", only while the game's window is there) and the same
+    in the window. Failed: the old version keeps running and the row says why ("Auto update to … failed, … kept: …");
+    that version is tried again after the next check of the list (every 15 minutes, or Check now).
+  - Off by default: an update restarts the plug-in, and a player should choose that; the button and "Update available"
+    still offer every update to those who don't tick it.
 
 ### Running one
 - Sanctum Helper as before (below); `sanctum.rs exe()` takes the copy `plugin_host` checked in the plug-ins folder. The

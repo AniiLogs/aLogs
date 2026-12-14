@@ -556,6 +556,17 @@ fn button_notice(on: bool, names: &[String]) {
     } else {
         alogs_i18n::tf("button.notice.turned_off", &[("list", &list)])
     };
+    let notice_head = if on { alogs_i18n::t("button.notice.on") } else { alogs_i18n::t("button.notice.off") };
+    write_notice(&notice_head, &detail, if on { "#5cd18b" } else { "#8a94a6" }, "button", false);
+}
+
+/// A notice of aLogs' own on the game (a plug-in updated by itself, General Settings › Plug-ins › Auto update), shown
+/// like the button's. Only while the game's window is there: one left with the game closed would show at a later start.
+pub(crate) fn game_notice(head: &str, detail: &str, accent: &str, from: &str) -> bool {
+    write_notice(head, detail, accent, from, true)
+}
+
+fn write_notice(head: &str, detail: &str, accent: &str, from: &str, game_only: bool) -> bool {
     // the game window's client area, so the notice sits on the game even where the resting meter doesn't know it
     let game = HWND(crate::capture::find_game() as _);
     let mut rect = RECT::default();
@@ -563,20 +574,18 @@ fn button_notice(on: bool, names: &[String]) {
     let screen = (!game.is_invalid() && unsafe { GetClientRect(game, &mut rect) }.is_ok() && rect.bottom >= 100
         && unsafe { ClientToScreen(game, &mut corner) }.as_bool())
         .then(|| json!([corner.x, corner.y, rect.right, rect.bottom]));
-    let notice = json!({
-        "head": if on { alogs_i18n::t("button.notice.on") } else { alogs_i18n::t("button.notice.off") }, "detail": detail,
-        "accent": if on { "#5cd18b" } else { "#8a94a6" }, "screen": screen, "from": "button",
-    });
+    if game_only && screen.is_none() {
+        return false;
+    }
+    let notice = json!({ "head": head, "detail": detail, "accent": accent, "screen": screen, "from": from });
     let dir = crate::data_dir().join("notices");
     let _ = std::fs::create_dir_all(&dir);
     // written whole, then renamed (the meter never reads half a file); named like Sanctum Helper's (.NET ticks: 100 ns
     // since the year 1, 20 digits) so the meter shows them all in the order they came
     let unix = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos() / 100);
-    let name = format!("{:020}-button", unix + DOTNET_UNIX_TICKS);
+    let name = format!("{:020}-{from}", unix + DOTNET_UNIX_TICKS);
     let tmp = dir.join(format!("{name}.tmp"));
-    if std::fs::write(&tmp, notice.to_string()).is_ok() {
-        let _ = std::fs::rename(&tmp, dir.join(format!("{name}.json")));
-    }
+    std::fs::write(&tmp, notice.to_string()).is_ok() && std::fs::rename(&tmp, dir.join(format!("{name}.json"))).is_ok()
 }
 
 /// What a press of the button turns on, for the plug-ins it controls: with any of them on, all off, remembering which
