@@ -19,6 +19,7 @@ the English source, and the GitHub Release notes are English.
 - **aLogs' version beside its name in the sidebar:** "v0.1.40", or with the beta number in amber on a beta ("v0.1.40 B14").
 - **Aniimo Outings, a new plug-in, comes with aLogs and is on:** it reads the Trip Rewards screen when your Aniimo come back from an Outing and sends what they brought to AniiLogs for drop charts. It has no place in the sidebar: switch it off in General Settings › Plug-ins if you don't want it; it stays off.
 - **Read the game's saved data on this PC:** a new switch in General Settings › Account. While the game runs, aLogs reads what the game saves on this PC for the character you're playing, so plug-ins can check what they read from the screen (Aniimo Outings uses it for what your outings brought back). It never leaves this PC and is deleted when the game closes.
+- **Plug-ins can update themselves:** tick **Auto update** on a plug-in's row in General Settings › Plug-ins, and aLogs installs each new approved version by itself and restarts the plug-in, only between runs, never in the middle of one (also with aLogs minimized or in the tray). A notice says when it's done. It's off unless you tick it.
 
 ### Improved
 - **Ready for Aniimo's Season 2 update (10 Dec):** the meter and the leaderboards know the new and changed bosses, the Interlink weeks run to 18 January, and Sanctum Helper has maps for the new Sanctum layouts.

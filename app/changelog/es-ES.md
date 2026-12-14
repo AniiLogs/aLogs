@@ -14,6 +14,7 @@
 - **La versión de aLogs junto a su nombre en la barra lateral:** «v0.1.40», o con el número de beta en ámbar en una beta («v0.1.40 B14»).
 - **Aniimo Outings, un plug-in nuevo, viene con aLogs y está activado:** lee la pantalla de recompensas cuando tus Aniimo vuelven de una salida y envía lo que han traído a AniiLogs para las tablas de botín. No tiene sitio en la barra lateral: si no lo quieres, desactívalo en Ajustes generales › Plug-ins; se queda desactivado.
 - **Leer los datos guardados del juego en este PC:** un interruptor nuevo en Ajustes generales › Cuenta. Mientras el juego está abierto, aLogs lee lo que el juego guarda en este PC para el personaje con el que juegas, para que los plug-ins puedan comprobar lo que leen de la pantalla (Aniimo Outings lo usa para lo que trajeron tus salidas). Nunca sale de este PC y se borra al cerrar el juego.
+- **Los plug-ins pueden actualizarse solos:** marca **Actualizar automáticamente** en la fila de un plug-in en Ajustes generales › Plug-ins, y aLogs instala cada versión aprobada nueva por sí mismo y reinicia el plug-in, solo entre partidas, nunca en mitad de una (también con aLogs minimizado o en la bandeja). Un aviso te dice cuándo ha terminado. Está desactivado si no lo marcas.
 
 ### Mejoras
 - **Listo para la actualización de la Temporada 2 de Aniimo (10 dic.):** el medidor y las clasificaciones conocen los jefes nuevos y modificados, las semanas de Interlink llegan hasta el 18 de enero y Sanctum Helper tiene mapas de las nuevas distribuciones de Sanctum.
