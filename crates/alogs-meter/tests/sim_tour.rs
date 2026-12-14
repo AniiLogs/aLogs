@@ -172,3 +172,22 @@ fn white_names_are_text_on_a_light_or_dark_backdrop() {
     assert_eq!(at(340, 40), 255, "rarity pill");
     assert_eq!(at(40, 100), 255, "yellow number");
 }
+
+#[test]
+fn the_gizmo_tour_ends_only_after_several_looks_in_a_row_without_the_title() {
+    use alogs_meter::sim_tour::{title_look, TitleLook, GIZMO_TITLE_MISSES, GIZMO_TITLE_RELOOK};
+    // 13 Dec 2026: one look whose title didn't read as "Gizmo" (the capture changing source right then) ended a tour a
+    // second after the screen opened, with 0 of 23 gizmos read
+    let mut misses = 0;
+    assert_eq!(title_look(&mut misses, true), TitleLook::Seen);
+    assert_eq!(title_look(&mut misses, false), TitleLook::Missed);
+    assert_eq!(title_look(&mut misses, false), TitleLook::Missed);
+    // seen again: the count starts over
+    assert_eq!(title_look(&mut misses, true), TitleLook::Seen);
+    assert_eq!(misses, 0);
+    let looks: Vec<TitleLook> = (0..GIZMO_TITLE_MISSES).map(|_| title_look(&mut misses, false)).collect();
+    assert!(looks[..looks.len() - 1].iter().all(|l| *l == TitleLook::Missed));
+    assert_eq!(*looks.last().unwrap(), TitleLook::Left);
+    // the screen really left is still noticed within about half a second
+    assert!(GIZMO_TITLE_MISSES >= 3 && (GIZMO_TITLE_MISSES - 1) as f64 * GIZMO_TITLE_RELOOK <= 0.5);
+}

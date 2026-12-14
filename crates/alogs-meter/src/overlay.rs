@@ -1185,6 +1185,8 @@ impl Overlay {
             for (k, d) in msgs {
                 if k == "toast" {
                     self.queue_toast(&d);
+                } else if k == "toast_drop" {
+                    drop_queued(&mut self.toast.queue, &d.py_str());
                 }
             }
             self.toast_tick(&v);
@@ -1205,6 +1207,10 @@ impl Overlay {
             }
             if k == "toast" {
                 self.queue_toast(&d);
+                continue;
+            }
+            if k == "toast_drop" {
+                drop_queued(&mut self.toast.queue, &d.py_str());
                 continue;
             }
             if let Some(l) = latest.take() {
@@ -1528,6 +1534,11 @@ pub fn notice_scale(screen: (i32, i32, i32, i32)) -> f64 {
     f64::from(screen.2).min(f64::from(screen.3) * 16.0 / 9.0) * 9.0 / 16.0 / 1080.0
 }
 
+/// Notices of `kind` still waiting in the queue, taken out of it: one on screen already stays up.
+fn drop_queued(queue: &mut Vec<(String, String, String, Option<(i32, i32, i32, i32)>, String)>, kind: &str) {
+    queue.retain(|q| q.4 != kind);
+}
+
 fn toast_screen(v: &View) -> ((i32, i32, i32, i32), f64) {
     let screen = game_screen(v.last_screen, v.origin, v.frame_size);
     (screen, notice_scale(screen))
@@ -1766,5 +1777,20 @@ mod ping_tests {
         let (img, x, y) = ping_picture(&text, &ping_text(Some(34.0)), (0, 0, im.width as i32, im.height as i32));
         im.alpha_composite(&img, i64::from(x), i64::from(y));
         im.save_png(&frame.with_extension("ping.png")).expect("save");
+    }
+}
+
+#[cfg(test)]
+mod toast_queue_tests {
+    use super::drop_queued;
+
+    #[test]
+    fn a_dropped_kind_leaves_the_queue_and_the_rest_stays_in_order() {
+        let q = |h: &str, kind: &str| (h.to_string(), String::new(), String::new(), None, kind.to_string());
+        let mut queue = vec![q("a", "record"), q("gizmos", "gizmo_tour"), q("b", "notice")];
+        drop_queued(&mut queue, "gizmo_tour");
+        assert_eq!(queue.iter().map(|x| x.0.as_str()).collect::<Vec<_>>(), ["a", "b"]);
+        drop_queued(&mut queue, "gizmo_tour");
+        assert_eq!(queue.len(), 2);
     }
 }
