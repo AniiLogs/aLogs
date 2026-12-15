@@ -256,8 +256,6 @@
   "plugins.update.needs_alogs": "{name}'s update needs aLogs {version}: update aLogs first, and it comes with it.",
   "plugins.update.button": "Update",
   "plugins.update.alogs_first": "Update aLogs",
-  "plugins.source.bundled": "came with aLogs",
-  "plugins.source.approved": "downloaded, approved",
   "plugins.source.dev": "unsigned (developer mode)",
   "plugins.version": "Version {version}",
   "plugins.details": "Details",

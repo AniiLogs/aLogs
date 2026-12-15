@@ -248,8 +248,6 @@
   "plugins.update.needs_alogs": "{name} のアップデートには aLogs {version} が必要です：先に aLogs をアップデートすると、一緒に入ります。",
   "plugins.update.button": "アップデート",
   "plugins.update.alogs_first": "aLogs をアップデート",
-  "plugins.source.bundled": "aLogs に同梱",
-  "plugins.source.approved": "ダウンロード済み・承認済み",
   "plugins.source.dev": "署名なし（開発者モード）",
   "plugins.version": "バージョン {version}",
   "plugins.details": "詳細",
