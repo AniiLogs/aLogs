@@ -248,8 +248,6 @@
   "plugins.update.needs_alogs": "{name} 的更新需要 aLogs {version}：請先更新 aLogs，它會隨之安裝。",
   "plugins.update.button": "更新",
   "plugins.update.alogs_first": "更新 aLogs",
-  "plugins.source.bundled": "隨 aLogs 附帶",
-  "plugins.source.approved": "已下載，已核准",
   "plugins.source.dev": "未簽署（開發者模式）",
   "plugins.version": "版本 {version}",
   "plugins.details": "詳情",

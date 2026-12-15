@@ -248,8 +248,6 @@
   "plugins.update.needs_alogs": "Pembaruan {name} perlu aLogs {version}: perbarui aLogs dulu, pembaruan ini ikut bersamanya.",
   "plugins.update.button": "Perbarui",
   "plugins.update.alogs_first": "Perbarui aLogs",
-  "plugins.source.bundled": "bawaan aLogs",
-  "plugins.source.approved": "diunduh, disetujui",
   "plugins.source.dev": "tanpa tanda tangan (mode pengembang)",
   "plugins.version": "Versi {version}",
   "plugins.details": "Detail",

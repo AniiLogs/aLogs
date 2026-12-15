@@ -248,8 +248,6 @@
   "plugins.update.needs_alogs": "อัปเดตของ {name} ต้องใช้ aLogs {version}: อัปเดต aLogs ก่อน แล้วอัปเดตนี้จะมาพร้อมกัน",
   "plugins.update.button": "อัปเดต",
   "plugins.update.alogs_first": "อัปเดต aLogs",
-  "plugins.source.bundled": "มาพร้อม aLogs",
-  "plugins.source.approved": "ดาวน์โหลดแล้ว อนุมัติแล้ว",
   "plugins.source.dev": "ไม่มีลายเซ็น (โหมดนักพัฒนา)",
   "plugins.version": "เวอร์ชัน {version}",
   "plugins.details": "รายละเอียด",

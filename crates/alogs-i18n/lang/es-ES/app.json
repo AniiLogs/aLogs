@@ -256,8 +256,6 @@
   "plugins.update.needs_alogs": "La actualización de {name} necesita aLogs {version}: actualiza aLogs primero y llegará con él.",
   "plugins.update.button": "Actualizar",
   "plugins.update.alogs_first": "Actualizar aLogs",
-  "plugins.source.bundled": "incluido con aLogs",
-  "plugins.source.approved": "descargado, aprobado",
   "plugins.source.dev": "sin firmar (modo de desarrollador)",
   "plugins.version": "Versión {version}",
   "plugins.details": "Detalles",

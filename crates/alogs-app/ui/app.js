@@ -837,7 +837,9 @@ window.alogsI18n.ready.then(() => {
       }
     };
     for (const p of hosting.plugins) {
-      const from = t(`plugins.source.${p.source}`);
+      // only a developer copy says where it's from: outside developer mode every plug-in that runs is an approved one,
+      // so "approved" / "came with aLogs" told players nothing (owner, 15 Dec 2026)
+      const from = p.source === "dev" ? t("plugins.source.dev") : "";
       const line = pluginLine(p);
       const waits = p.autoWaiting && !p.busy && !p.error ? t("plugins.auto.waiting", { version: p.autoWaiting }) : "";
       const detail = [t("plugins.version", { version: p.version }), from, p.error || waits || line].filter(Boolean).join(" · ");

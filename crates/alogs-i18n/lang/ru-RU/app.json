@@ -270,8 +270,6 @@
   "plugins.update.needs_alogs": "Для обновления {name} нужен aLogs {version}: сначала обновите aLogs, и оно установится вместе с ним.",
   "plugins.update.button": "Обновить",
   "plugins.update.alogs_first": "Обновить aLogs",
-  "plugins.source.bundled": "входит в aLogs",
-  "plugins.source.approved": "загружен, одобрен",
   "plugins.source.dev": "без подписи (режим разработчика)",
   "plugins.version": "Версия {version}",
   "plugins.details": "Подробнее",
