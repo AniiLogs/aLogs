@@ -978,6 +978,10 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
     if let Some(text) = photos::player_log_dirs(&read_settings()).iter().find(|d| d.join("Player.log").is_file()).and_then(|d| game_log_extract::extract(d)) {
         files.push(("game/player-log-areas.txt".into(), text.into_bytes()));
     }
+    // the game's own settings (graphics, screen, audio, language, server), none of any account's (game_saved.rs)
+    if let Some(text) = game_saved::settings_report_here() {
+        files.push(("game/settings.txt".into(), text.into_bytes()));
+    }
     add(&mut files, "meter.log.1", logs.join("meter.log.1"));
 
     // Each file is compressed on its own first to see what it adds, and only added if the report stays under the
