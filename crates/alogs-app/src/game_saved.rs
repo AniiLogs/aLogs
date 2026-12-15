@@ -97,6 +97,53 @@ pub fn values(all: &[(String, Raw)], uid: &str) -> BTreeMap<String, Value> {
         .collect()
 }
 
+/// The game's own settings, for a log report (`game/settings.txt`, main.rs `collect_logs`): graphics, screen, audio,
+/// controls, language and server, so a report about lag, capture or a slow Sanctum map shows how the game is set up
+/// (owner, 15 Dec 2026). Only values that belong to no account: the settings profile's (the prefix of its language
+/// value, "CBT2_"), Unity's "Screenmanager ..." and a few plain ones. A name holding a run of 6+ digits (a UID: one
+/// profile value is named by the player's UID) is left out, and so is everything else (every per-account value, the
+/// game's analytics flags). One "name = value" line each, sorted, "_h<hash>" dropped; first the Baked Global
+/// Illumination setting as the game uses it (alogs_i18n::game_baked_gi). Empty when the game never ran here.
+pub fn settings_report(all: &[(String, Raw)], baked_gi: Option<bool>) -> String {
+    const PLAIN: [&str; 12] = ["serverName", "serverId", "pcResolution", "pcScreenMode", "VideoQuality", "VideoQualityRecommend",
+        "Antialiasing", "xgiConfigRecipeInt", "UnityGraphicsQuality", "UnitySelectMonitor", "ClientPetCountLimit", "ClientPlayerCountLimit"];
+    let bare = |name: &str| -> String {
+        match name.rfind("_h") {
+            Some(at) if name.len() > at + 2 && name[at + 2..].bytes().all(|b| b.is_ascii_digit()) => name[..at].to_string(),
+            _ => name.to_string(),
+        }
+    };
+    let profile = all.iter().map(|(n, _)| bare(n)).find_map(|n| {
+        let at = n.find("_language")?;
+        (at > 0 && n.len() == at + "_language".len()).then(|| n[..=at].to_string())
+    });
+    let has_uid = |name: &str| name.as_bytes().split(|b| !b.is_ascii_digit()).any(|run| run.len() >= 6);
+    if all.is_empty() {
+        return String::new();
+    }
+    let mut lines: Vec<String> = all.iter()
+        .filter_map(|(name, raw)| {
+            let name = bare(name);
+            let kept = profile.as_deref().is_some_and(|p| name.starts_with(p)) || name.starts_with("Screenmanager ") || PLAIN.contains(&name.as_str());
+            if !kept || has_uid(&name) {
+                return None;
+            }
+            let value = match to_json(raw)? { Value::String(s) => s, v => v.to_string() };
+            Some(format!("{name} = {value}"))
+        })
+        .collect();
+    lines.sort();
+    let gi = match baked_gi { Some(true) => "on", Some(false) => "off", None => "unknown" };
+    format!("Baked Global Illumination (for the graphics quality in use): {gi}\n\n{}\n", lines.join("\n"))
+}
+
+/// [`settings_report`] for this PC's game, or None when the game's key isn't there.
+pub fn settings_report_here() -> Option<String> {
+    let all = read_registry()?;
+    let text = settings_report(&all, alogs_i18n::game_baked_gi());
+    (!text.is_empty()).then_some(text)
+}
+
 /// The file's text for these values.
 pub fn file_text(values: &BTreeMap<String, Value>, time_ms: u64) -> String {
     let map: Map<String, Value> = values.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
@@ -179,7 +226,8 @@ fn read_registry() -> Option<Vec<(String, Raw)>> {
             let d = &data[..data_len as usize];
             let raw = match kind {
                 REG_DWORD if d.len() == 4 => Raw::Dword(u32::from_le_bytes(d.try_into().unwrap())),
-                REG_QWORD if d.len() == 8 => Raw::Qword(u64::from_le_bytes(d.try_into().unwrap())),
+                // Unity saves a float as a double in 8 bytes, and Aniimo's are typed REG_DWORD (the volumes)
+                REG_QWORD | REG_DWORD if d.len() == 8 => Raw::Qword(u64::from_le_bytes(d.try_into().unwrap())),
                 REG_BINARY => Raw::Binary(d.to_vec()),
                 _ => continue,
             };
@@ -260,6 +308,34 @@ mod tests {
         assert_eq!(own_name("Screenmanager Resolution Width_h182942802", uid), None, "the game's own settings");
         assert_eq!(own_name("1234567", uid), None);
         assert_eq!(own_name("1234567Key_h1", ""), None, "no UID yet: nothing");
+    }
+
+    #[test]
+    fn the_settings_report_has_the_games_settings_and_no_account() {
+        let all = vec![
+            ("CBT2_language_h1".to_string(), Raw::Binary(b"2\0".to_vec())),
+            ("CBT2_targetFramerate_h2".to_string(), Raw::Dword(120)),
+            ("CBT2_pcResolution_h3".to_string(), Raw::Binary(b"3840x2160\0".to_vec())),
+            ("CBT2_bgm_bus_volume_h4".to_string(), Raw::Qword(37.0f64.to_bits())),
+            ("CBT2_TeamSpeechSpeakType123456789012_h5".to_string(), Raw::Dword(1)),
+            ("Screenmanager Resolution Width_h6".to_string(), Raw::Dword(3840)),
+            ("serverName_h7".to_string(), Raw::Binary(b"EN-Official\0".to_vec())),
+            ("oversea_serverName_fp_account_global:123456789012_h8".to_string(), Raw::Binary(b"Aniimo-Americas\0".to_vec())),
+            ("123456789012CampCarDispatchRewardItemIds_551002_h9".to_string(), Raw::Dword(4)),
+            ("123456789012FriendshipValue123456789099_h10".to_string(), Raw::Dword(4279)),
+            ("abcdefghijklmnop_ARKCARN_PHOTO_PATH_1017101_h11".to_string(), Raw::Binary(b"C:/x.png\0".to_vec())),
+            ("BI_LoadingLaunchCount_h12".to_string(), Raw::Dword(60)),
+        ];
+        let text = settings_report(&all, Some(false));
+        assert!(text.starts_with("Baked Global Illumination (for the graphics quality in use): off\n"));
+        for line in ["CBT2_language = 2", "CBT2_targetFramerate = 120", "CBT2_pcResolution = 3840x2160", "CBT2_bgm_bus_volume = 37.0",
+            "Screenmanager Resolution Width = 3840", "serverName = EN-Official"] {
+            assert!(text.lines().any(|l| l == line), "{line} missing:\n{text}");
+        }
+        for gone in ["123456789", "Camp", "Friendship", "PHOTO", "BI_", "Americas"] {
+            assert!(!text.contains(gone), "{gone} got in:\n{text}");
+        }
+        assert_eq!(settings_report(&[], Some(true)), "", "no game here: nothing");
     }
 
     #[test]
