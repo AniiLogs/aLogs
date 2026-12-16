@@ -166,3 +166,30 @@ fn the_exp_card_is_noted_once_it_goes() {
     m.profile_notes(&IndexMap::new(), &im, t + 13.0, 1920.0, 0.0, 1080.0);
     assert_eq!(std::fs::read_to_string(&path).unwrap().lines().count(), 2);
 }
+
+#[test]
+fn another_players_profile_is_a_sighting_after_two_reads() {
+    use alogs_meter::menu::uid_after_label;
+    // the UID after its label, wherever the bottom line puts it; not without the label or with too few digits
+    assert_eq!(uid_after_label("Class 7 | UID: 987654321098").as_deref(), Some("987654321098"));
+    assert_eq!(uid_after_label("UID 9876O4321098").as_deref(), Some("987604321098"));
+    assert_eq!(uid_after_label("Class 7 | 987654321098"), None);
+    assert_eq!(uid_after_label("UID: 123"), None);
+    let mut m = meter("menu-sighting");
+    let seen = |m: &Meter| m.menu.sighted.keys().cloned().collect::<Vec<_>>();
+    m.profile_sighting("Wexley", "Class 3 | UID: 987654321098", true);
+    assert!(seen(&m).is_empty(), "one read isn't enough");
+    m.profile_sighting("Wexley", "Class 3 | UID: 987654321098", true);
+    assert_eq!(seen(&m), vec![("987654321098".to_string(), "Wexley".to_string())]);
+    assert_eq!(m.character_name, None, "never taken as your own name");
+    // your own Profile, a name read unsure, or one without a letter first: nothing
+    let mut m = meter("menu-sighting-not");
+    for _ in 0..2 { m.profile_sighting("Kyhra", "UID: 123456789", true); }
+    for _ in 0..2 { m.profile_sighting("Wexley", "UID: 987654321098", false); }
+    for _ in 0..2 { m.profile_sighting("·Wex", "UID: 987654321098", true); }
+    assert!(seen(&m).is_empty());
+    // two reads that disagree: nothing until two agree
+    m.profile_sighting("Wexley", "UID: 987654321098", true);
+    m.profile_sighting("Wexley", "UID: 987654321099", true);
+    assert!(seen(&m).is_empty());
+}
