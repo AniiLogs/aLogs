@@ -46,7 +46,9 @@ window.PATCH_NOTES = [
      "**Holo-Battle Sim: the Gizmo screen reads every gizmo again since Season 2** (it read only some of them).",
      "**Holo-Battle Sim: your controller no longer reaches the game while aLogs reads the Gizmo screen.**",
      "**Interlink runs carry their Party picture again** (the Party screen is titled Team since Season 2).",
-     "**Holo-Battle Sim: a run no longer goes out with none of its gizmos read** when the Gizmo screen's title is misread for a moment, and the \"Reading your gizmos\" notice no longer shows after your controls are back."
+     "**Holo-Battle Sim: a run no longer goes out with none of its gizmos read** when the Gizmo screen's title is misread for a moment, and the \"Reading your gizmos\" notice no longer shows after your controls are back.",
+     "**The button over the game shows your controller button whenever you play with a controller:** it follows the last thing you used, controller or keyboard and mouse, also while the game hides its icons, and with only a controller button set it always shows it. It was blank there.",
+     "**Sanctum Helper page:** the live map box showed \"[object HTMLParagraphElement]\" instead of its address, its Open button and its network switch."
     ]
    }
   ]
@@ -261,7 +263,9 @@ window.PATCH_NOTES_I18N = {
       "**Holo-Kampfsimulation: Der Apparat-Bildschirm liest seit Season 2 wieder jeden Apparat** (er las nur einen Teil davon).",
       "**Holo-Kampfsimulation: Dein Controller erreicht das Spiel nicht mehr, während aLogs den Apparat-Bildschirm liest.**",
       "**Interlink-Durchläufe haben wieder ihr Team-Bild** (der Team-Bildschirm hat seit Staffel 2 einen neuen Titel).",
-      "**Holo-Kampfsimulation: Ein Lauf wird nicht mehr ohne gelesene Apparate gesendet,** wenn der Titel des Apparat-Bildschirms einen Moment lang falsch gelesen wird, und der Hinweis „Apparate werden gelesen“ erscheint nicht mehr, nachdem du die Steuerung zurückhast."
+      "**Holo-Kampfsimulation: Ein Lauf wird nicht mehr ohne gelesene Apparate gesendet,** wenn der Titel des Apparat-Bildschirms einen Moment lang falsch gelesen wird, und der Hinweis „Apparate werden gelesen“ erscheint nicht mehr, nachdem du die Steuerung zurückhast.",
+      "**Die Schaltfläche über dem Spiel zeigt deine Controller-Taste, sobald du mit Controller spielst:** Sie richtet sich nach dem, was du zuletzt benutzt hast, Controller oder Tastatur und Maus, auch während das Spiel seine Symbole ausblendet; ist nur eine Controller-Taste eingestellt, zeigt sie immer diese. Bisher blieb sie dort leer.",
+      "**Sanctum-Helper-Seite:** Der Bereich zur Live-Karte zeigte „[object HTMLParagraphElement]“ statt der Adresse, der Schaltfläche „Öffnen“ und des Netzwerkschalters."
      ]
     }
    ]
@@ -348,7 +352,9 @@ window.PATCH_NOTES_I18N = {
       "**Holosimulador: la pantalla de Gizmo vuelve a leer todos los gizmos desde la Temporada 2** (solo leía algunos).",
       "**Holosimulador: tu mando ya no llega al juego mientras aLogs lee la pantalla de Gizmo.**",
       "**Las partidas de Interlink vuelven a llevar su imagen de Alineación** (la pantalla de Alineación tiene un título nuevo desde la Temporada 2).",
-      "**Holosimulador: una partida ya no se envía sin ningún gizmo leído** cuando el título de la pantalla de Gizmo se lee mal por un momento, y el aviso «Leyendo tus gizmos» ya no aparece después de que recuperas el control."
+      "**Holosimulador: una partida ya no se envía sin ningún gizmo leído** cuando el título de la pantalla de Gizmo se lee mal por un momento, y el aviso «Leyendo tus gizmos» ya no aparece después de que recuperas el control.",
+      "**El botón sobre el juego muestra tu botón del mando cuando juegas con mando:** sigue lo último que usaste, mando o teclado y ratón, también mientras el juego oculta sus iconos, y si solo tienes un botón del mando asignado, siempre muestra ese. Antes aparecía en blanco.",
+      "**Página de Sanctum Helper:** el recuadro del mapa en vivo mostraba «[object HTMLParagraphElement]» en lugar de su dirección, su botón Abrir y su interruptor de red."
      ]
     }
    ]
@@ -435,7 +441,9 @@ window.PATCH_NOTES_I18N = {
       "**Simulateur : l'écran Gizmo lit de nouveau chaque gizmo depuis la Saison 2** (il n'en lisait qu'une partie).",
       "**Simulateur : votre manette n'atteint plus le jeu pendant qu'aLogs lit l'écran Gizmo.**",
       "**Les parties du Nexus ont de nouveau leur image de Composition** (l’écran Composition a un nouveau titre depuis la Saison 2).",
-      "**Simulateur : une partie n'est plus envoyée sans aucun gizmo lu** quand le titre de l'écran Gizmo est mal lu un instant, et l'avis « Lecture des gizmos » ne s'affiche plus une fois vos commandes rendues."
+      "**Simulateur : une partie n'est plus envoyée sans aucun gizmo lu** quand le titre de l'écran Gizmo est mal lu un instant, et l'avis « Lecture des gizmos » ne s'affiche plus une fois vos commandes rendues.",
+      "**Le bouton sur le jeu affiche votre touche de manette dès que vous jouez à la manette :** il suit ce que vous avez utilisé en dernier, manette ou clavier et souris, même quand le jeu masque ses icônes, et s’il n’y a qu’une touche de manette, il l’affiche toujours. Il restait vide.",
+      "**Page Sanctum Helper :** l’encadré de la carte en direct affichait « [object HTMLParagraphElement] » au lieu de son adresse, de son bouton Ouvrir et de son interrupteur réseau."
      ]
     }
    ]
@@ -522,7 +530,9 @@ window.PATCH_NOTES_I18N = {
       "**Sim Tempur Holo: layar Gizmo kembali membaca setiap gizmo sejak Season 2** (sebelumnya hanya membaca sebagian).",
       "**Sim Tempur Holo: controller kamu tidak lagi sampai ke game saat aLogs membaca layar Gizmo.**",
       "**Run Interlink kembali membawa gambar Roster-nya** (layar Roster punya judul baru sejak Season 2).",
-      "**Sim Tempur Holo: run tidak lagi terkirim tanpa satu pun gizmo terbaca** saat judul layar Gizmo sesaat salah terbaca, dan pemberitahuan \"Membaca gizmo-mu\" tidak lagi muncul setelah kendalimu kembali."
+      "**Sim Tempur Holo: run tidak lagi terkirim tanpa satu pun gizmo terbaca** saat judul layar Gizmo sesaat salah terbaca, dan pemberitahuan \"Membaca gizmo-mu\" tidak lagi muncul setelah kendalimu kembali.",
+      "**Tombol di atas game menampilkan tombol kontrolermu setiap kali kamu bermain dengan kontroler:** tombol ini mengikuti apa yang terakhir kamu pakai, kontroler atau keyboard dan mouse, juga saat game menyembunyikan ikonnya, dan jika hanya tombol kontroler yang diatur, tombol itulah yang selalu ditampilkan. Sebelumnya kosong.",
+      "**Halaman Sanctum Helper:** kotak peta langsung menampilkan \"[object HTMLParagraphElement]\" alih-alih alamatnya, tombol Buka, dan sakelar jaringannya."
      ]
     }
    ]
@@ -609,7 +619,9 @@ window.PATCH_NOTES_I18N = {
       "**ホログラフィ訓練：シーズン2以降、回路画面がすべての回路を再び読み取るようになりました**（一部しか読み取れていませんでした）。",
       "**ホログラフィ訓練：aLogs が回路画面を読み取っている間、コントローラーの操作がゲームに届かなくなりました。**",
       "**Interlink の記録にチーム画面の画像が再び付くように。**（シーズン2からチーム画面のタイトルが変わったため）",
-      "**ホログラフィ訓練：回路画面のタイトルが一瞬読み間違えられても、回路が一つも読まれないまま記録が送られることはなくなりました。**また、操作が戻った後に「回路を読み取り中」の通知が表示されることもなくなりました。"
+      "**ホログラフィ訓練：回路画面のタイトルが一瞬読み間違えられても、回路が一つも読まれないまま記録が送られることはなくなりました。**また、操作が戻った後に「回路を読み取り中」の通知が表示されることもなくなりました。",
+      "**コントローラーで遊んでいるとき、ゲーム上のボタンにコントローラーのボタンが表示されるようになりました：** ゲームがアイコンを隠している間も、最後に使ったもの（コントローラー、またはキーボードとマウス）に合わせて切り替わります。コントローラーのボタンだけを設定している場合は常にそれを表示します。これまでは空欄でした。",
+      "**Sanctum Helper のページ：** ライブマップの欄に、アドレス・「開く」ボタン・ネットワークのスイッチではなく「[object HTMLParagraphElement]」と表示されていました。"
      ]
     }
    ]
@@ -696,7 +708,9 @@ window.PATCH_NOTES_I18N = {
       "**홀로그램 훈련: 시즌 2 이후 회로 화면이 다시 모든 회로를 읽습니다** (일부만 읽고 있었습니다).",
       "**홀로그램 훈련: aLogs가 회로 화면을 읽는 동안 컨트롤러 입력이 더 이상 게임에 전달되지 않습니다.**",
       "**Interlink 기록에 편성 화면 사진이 다시 함께 갑니다.** (시즌 2부터 편성 화면의 제목이 바뀌었습니다.)",
-      "**홀로그램 훈련: 회로 화면의 제목이 잠깐 잘못 읽혀도 회로를 하나도 읽지 못한 채 기록이 전송되지 않습니다.** 또한 조작이 돌아온 뒤에 \"회로를 읽는 중\" 알림이 더 이상 뜨지 않습니다."
+      "**홀로그램 훈련: 회로 화면의 제목이 잠깐 잘못 읽혀도 회로를 하나도 읽지 못한 채 기록이 전송되지 않습니다.** 또한 조작이 돌아온 뒤에 \"회로를 읽는 중\" 알림이 더 이상 뜨지 않습니다.",
+      "**컨트롤러로 플레이할 때 게임 위 버튼에 컨트롤러 버튼이 표시됩니다:** 게임이 아이콘을 숨기는 동안에도 마지막으로 사용한 장치(컨트롤러 또는 키보드와 마우스)를 따르며, 컨트롤러 버튼만 설정한 경우에는 항상 그것을 표시합니다. 전에는 비어 있었습니다.",
+      "**Sanctum Helper 페이지:** 라이브 지도 상자에 주소, 열기 버튼, 네트워크 스위치 대신 \"[object HTMLParagraphElement]\"가 표시되던 문제."
      ]
     }
    ]
@@ -783,7 +797,9 @@ window.PATCH_NOTES_I18N = {
       "**Simulador: o ecrã de Engenhocas volta a ler todas as engenhocas desde a Temporada 2** (só lia algumas).",
       "**Simulador: o teu comando já não chega ao jogo enquanto o aLogs lê o ecrã de Engenhocas.**",
       "**As partidas de Interlink voltam a levar a imagem de Formação** (o ecrã de Formação tem um título novo desde a Temporada 2).",
-      "**Simulador: uma partida já não é enviada sem nenhuma engenhoca lida** quando o título do ecrã de Engenhocas é mal lido por um instante, e o aviso «A ler as engenhocas» já não aparece depois de recuperares os controlos."
+      "**Simulador: uma partida já não é enviada sem nenhuma engenhoca lida** quando o título do ecrã de Engenhocas é mal lido por um instante, e o aviso «A ler as engenhocas» já não aparece depois de recuperares os controlos.",
+      "**O botão sobre o jogo mostra o botão do comando sempre que jogas com comando:** segue o que usaste por último, comando ou teclado e rato, também enquanto o jogo esconde os ícones, e se só tiveres um botão do comando definido, mostra-o sempre. Antes ficava em branco.",
+      "**Página do Sanctum Helper:** a caixa do mapa em direto mostrava \"[object HTMLParagraphElement]\" em vez do endereço, do botão Abrir e do interruptor de rede."
      ]
     }
    ]
@@ -870,7 +886,9 @@ window.PATCH_NOTES_I18N = {
       "**Голосимулятор: экран гаджетов снова читает все гаджеты после Сезона 2** (читалась только часть).",
       "**Голосимулятор: ваш контроллер больше не влияет на игру, пока aLogs читает экран гаджетов.**",
       "**Забеги Interlink снова отправляются с картинкой экрана группы** (с 2-го сезона у этого экрана новый заголовок).",
-      "**Голосимулятор: забег больше не отправляется без прочитанных гаджетов,** если заголовок экрана гаджетов на миг прочитан неверно, а уведомление «Читаем гаджеты» больше не появляется после возврата управления."
+      "**Голосимулятор: забег больше не отправляется без прочитанных гаджетов,** если заголовок экрана гаджетов на миг прочитан неверно, а уведомление «Читаем гаджеты» больше не появляется после возврата управления.",
+      "**Кнопка поверх игры показывает кнопку геймпада, когда вы играете с геймпадом:** она следует за тем, чем вы пользовались последним, геймпадом или клавиатурой и мышью, даже пока игра скрывает свои значки, а если задана только кнопка геймпада, показывает её всегда. Раньше там было пусто.",
+      "**Страница Sanctum Helper:** в блоке живой карты вместо адреса, кнопки «Открыть» и переключателя сети было написано «[object HTMLParagraphElement]»."
      ]
     }
    ]
@@ -957,7 +975,9 @@ window.PATCH_NOTES_I18N = {
       "**จำลองศึกโฮโล: หน้าจอกิซโมอ่านกิซโมได้ครบทุกชิ้นอีกครั้งหลังซีซัน 2** (ก่อนหน้านี้อ่านได้เพียงบางส่วน)",
       "**จำลองศึกโฮโล: คอนโทรลเลอร์ของคุณจะไม่ส่งถึงเกมอีกต่อไปขณะที่ aLogs อ่านหน้าจอกิซโม**",
       "**รอบ Interlink มีภาพหน้าจอปาร์ตี้แนบไปอีกครั้ง** (หน้าจอปาร์ตี้มีชื่อใหม่ตั้งแต่ซีซัน 2)",
-      "**จำลองศึกโฮโล: รอบการเล่นจะไม่ถูกส่งไปโดยไม่ได้อ่านกิซโมเลยอีกต่อไป** เมื่อชื่อหน้าจอกิซโมถูกอ่านผิดชั่วขณะ และข้อความ \"กำลังอ่านกิซโม\" จะไม่แสดงขึ้นหลังจากการควบคุมกลับมาแล้ว"
+      "**จำลองศึกโฮโล: รอบการเล่นจะไม่ถูกส่งไปโดยไม่ได้อ่านกิซโมเลยอีกต่อไป** เมื่อชื่อหน้าจอกิซโมถูกอ่านผิดชั่วขณะ และข้อความ \"กำลังอ่านกิซโม\" จะไม่แสดงขึ้นหลังจากการควบคุมกลับมาแล้ว",
+      "**ปุ่มบนเกมแสดงปุ่มคอนโทรลเลอร์ของคุณเมื่อเล่นด้วยคอนโทรลเลอร์:** จะเปลี่ยนตามสิ่งที่คุณใช้ล่าสุด คอนโทรลเลอร์ หรือคีย์บอร์ดและเมาส์ แม้ในขณะที่เกมซ่อนไอคอน และถ้าตั้งไว้แค่ปุ่มคอนโทรลเลอร์ ก็จะแสดงปุ่มนั้นเสมอ ก่อนหน้านี้แสดงว่างเปล่า",
+      "**หน้า Sanctum Helper:** กล่องแผนที่สดแสดง \"[object HTMLParagraphElement]\" แทนที่อยู่ ปุ่มเปิด และสวิตช์เครือข่าย"
      ]
     }
    ]
@@ -1044,7 +1064,9 @@ window.PATCH_NOTES_I18N = {
       "**Mô Phỏng: màn hình Gizmo lại đọc đủ mọi gizmo kể từ Mùa 2** (trước đó chỉ đọc được một phần).",
       "**Mô Phỏng: tay cầm của bạn không còn tác động vào game khi aLogs đang đọc màn hình Gizmo.**",
       "**Lượt Interlink lại có ảnh màn hình Đội Hình** (màn hình Đội Hình có tiêu đề mới từ Mùa 2).",
-      "**Mô Phỏng: lượt chơi không còn bị gửi đi mà chưa đọc được gizmo nào** khi tiêu đề màn hình Gizmo bị đọc sai trong chốc lát, và thông báo \"Đang đọc Gizmo\" không còn hiện ra sau khi bạn đã điều khiển lại."
+      "**Mô Phỏng: lượt chơi không còn bị gửi đi mà chưa đọc được gizmo nào** khi tiêu đề màn hình Gizmo bị đọc sai trong chốc lát, và thông báo \"Đang đọc Gizmo\" không còn hiện ra sau khi bạn đã điều khiển lại.",
+      "**Nút trên game hiện nút tay cầm của bạn khi bạn chơi bằng tay cầm:** nút đi theo thứ bạn dùng gần nhất, tay cầm hoặc bàn phím và chuột, kể cả khi game ẩn các biểu tượng; nếu chỉ đặt nút tay cầm thì luôn hiện nút đó. Trước đây nó để trống.",
+      "**Trang Sanctum Helper:** ô bản đồ trực tiếp hiện \"[object HTMLParagraphElement]\" thay vì địa chỉ, nút Mở và công tắc mạng."
      ]
     }
    ]
@@ -1131,7 +1153,9 @@ window.PATCH_NOTES_I18N = {
       "**全息训练：第二赛季以来，回路界面重新能读取全部回路**（之前只读到一部分）。",
       "**全息训练：aLogs 读取回路界面时，你的手柄操作不会再传到游戏。**",
       "**Interlink 记录再次附带队伍界面图片。**（第 2 赛季起队伍界面的标题有所变化）",
-      "**全息训练：回路界面的标题一时读错时，记录不会再在一个回路都没读到的情况下发出**；操作恢复后，也不会再出现“正在读取回路”的提示。"
+      "**全息训练：回路界面的标题一时读错时，记录不会再在一个回路都没读到的情况下发出**；操作恢复后，也不会再出现“正在读取回路”的提示。",
+      "**用手柄游玩时，游戏上的按钮会显示你的手柄按键：** 它跟随你最后使用的设备（手柄，或键盘和鼠标），游戏隐藏图标时也一样；只设置了手柄按键时，总是显示手柄按键。之前这里是空白的。",
+      "**Sanctum Helper 页面：** 实时地图一栏显示“[object HTMLParagraphElement]”，而不是地址、“打开”按钮和网络开关。"
      ]
     }
    ]
@@ -1218,7 +1242,9 @@ window.PATCH_NOTES_I18N = {
       "**全像訓練：第二賽季以來，迴路畫面重新能讀取全部迴路**（之前只讀到一部分）。",
       "**全像訓練：aLogs 讀取迴路畫面時，你的控制器操作不會再傳到遊戲。**",
       "**Interlink 紀錄再次附帶隊伍畫面圖片。**（第 2 賽季起隊伍畫面的標題有所變動）",
-      "**全像訓練：迴路畫面的標題一時讀錯時，紀錄不會再在一個迴路都沒讀到的情況下送出**；操作恢復後，也不會再出現「正在讀取迴路」的提示。"
+      "**全像訓練：迴路畫面的標題一時讀錯時，紀錄不會再在一個迴路都沒讀到的情況下送出**；操作恢復後，也不會再出現「正在讀取迴路」的提示。",
+      "**用手把遊玩時，遊戲上的按鈕會顯示你的手把按鍵：** 它會跟隨你最後使用的裝置（手把，或鍵盤和滑鼠），遊戲隱藏圖示時也一樣；只設定了手把按鍵時，一律顯示手把按鍵。之前這裡是空白的。",
+      "**Sanctum Helper 頁面：** 即時地圖一欄顯示「[object HTMLParagraphElement]」，而不是位址、「開啟」按鈕和網路開關。"
      ]
     }
    ]
