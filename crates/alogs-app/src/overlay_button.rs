@@ -795,13 +795,15 @@ fn ui_box(w: i32, h: i32) -> (f64, f64) {
 /// The hotkey under the button: the controller's while the game shows its controller icons (wider apart), else the key.
 fn label() -> Option<String> {
     let controller = ROW.lock().unwrap().is_some_and(|r| r.1);
-    STATE.lock().unwrap().as_ref().and_then(|s| {
-        if controller && s.pad_buttons != 0 && !s.pad_label.is_empty() {
-            Some(s.pad_label.clone())
-        } else {
-            (s.hotkey_vk != 0 && !s.hotkey_label.is_empty()).then(|| s.hotkey_label.clone())
-        }
-    })
+    STATE.lock().unwrap().as_ref().and_then(|s| pick_label(controller, s))
+}
+
+/// Which hotkey to show: the controller's in controller mode, the key otherwise; whichever is set when only one is
+/// (a player who only uses a controller has no key, and the controller's label is all there is to show).
+fn pick_label(controller: bool, s: &State) -> Option<String> {
+    let pad = (s.pad_buttons != 0 && !s.pad_label.is_empty()).then(|| s.pad_label.clone());
+    let key = (s.hotkey_vk != 0 && !s.hotkey_label.is_empty()).then(|| s.hotkey_label.clone());
+    if controller { pad.or(key) } else { key.or(pad) }
 }
 
 /// The pill's width for `text` at `font` px (the game's pills fit their text with ~12 px each side at 4K).
@@ -1420,6 +1422,24 @@ unsafe fn run() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn label_falls_back_to_whichever_hotkey_is_set() {
+        use super::{pick_label, State};
+        let s = |vk: u32, key: &str, pad: u32, pl: &str| State {
+            show: true, x: None, y: None, locked: false, always: false, icon: None, hotkey_vk: vk, hotkey_mods: 0,
+            hotkey_label: key.into(), pad_buttons: pad, pad_label: pl.into(), hide_ms: 750, resume: None,
+        };
+        // controller only (no key): its button shows with a keyboard row too
+        assert_eq!(pick_label(false, &s(0, "", 1, "Xbox")).as_deref(), Some("Xbox"));
+        assert_eq!(pick_label(true, &s(0, "", 1, "Xbox")).as_deref(), Some("Xbox"));
+        // both: the controller's in controller mode, the key otherwise
+        assert_eq!(pick_label(true, &s(45, "Ins", 1, "Xbox")).as_deref(), Some("Xbox"));
+        assert_eq!(pick_label(false, &s(45, "Ins", 1, "Xbox")).as_deref(), Some("Ins"));
+        // key only: the key, even in controller mode
+        assert_eq!(pick_label(true, &s(45, "Ins", 0, "")).as_deref(), Some("Ins"));
+        assert_eq!(pick_label(true, &s(0, "", 0, "")), None);
+    }
+
     #[test]
     fn the_game_leaving_the_front_and_coming_back_are_each_said_once() {
         let mut w = FrontWatch::default();
