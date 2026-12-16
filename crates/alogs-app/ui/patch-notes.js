@@ -18,12 +18,14 @@ window.PATCH_NOTES = [
      "**aLogs' version beside its name in the sidebar:** \"v0.1.40\", or with the beta number in amber on a beta (\"v0.1.40 B14\").",
      "**Aniimo Outings, a new plug-in, comes with aLogs and is on:** it reads the Trip Rewards screen when your Aniimo come back from an Outing and sends what they brought to AniiLogs for drop charts. It has no place in the sidebar: switch it off in General Settings › Plug-ins if you don't want it; it stays off.",
      "**Read the game's saved data on this PC:** a new switch in General Settings › Account. While the game runs, aLogs reads what the game saves on this PC for the character you're playing, so plug-ins can check what they read from the screen (Aniimo Outings uses it for what your outings brought back). It never leaves this PC and is deleted when the game closes.",
-     "**Plug-ins can update themselves:** tick **Auto update** on a plug-in's row in General Settings › Plug-ins, and aLogs installs each new approved version by itself and restarts the plug-in, only between runs, never in the middle of one (also with aLogs minimized or in the tray). A notice says when it's done. It's off unless you tick it."
+     "**Plug-ins can update themselves:** tick **Auto update** on a plug-in's row in General Settings › Plug-ins, and aLogs installs each new approved version by itself and restarts the plug-in, only between runs, never in the middle of one (also with aLogs minimized or in the tray). A notice says when it's done. It's off unless you tick it.",
+     "**Sanctum Helper's live map in a browser:** **Open the live map** on the Sanctum Helper page shows the whole Sanctum map with you on it in your browser, to put on another monitor; zoom, pan, fit it, or let it follow you. Under Sanctum Helper › General, **Other devices on my network** lets a phone or tablet on the same network open it too, with a private address to copy. It draws nothing while no page is open."
     ]
    },
    {
     "heading": "Improved",
     "items": [
+     "**Teammates are credited from their Profile:** when you open another player's Profile in the game (from chat, your friend list or Say Hello), aLogs sends the name and UID it shows to AniiLogs, so that player's seat in your runs can go to their account. Only with your character linked; nothing is sent from files.",
      "**Ready for Aniimo's Season 2 update (10 Dec):** the meter and the leaderboards know the new and changed bosses, the Interlink weeks run to 18 January, and Sanctum Helper has maps for the new Sanctum layouts.",
      "**A tip for instant Sanctum maps:** with the game's Settings › Display › Baked Global Illumination off, the Sanctum Helper page suggests turning it on. The game then says which Sanctum it loads, and Sanctum Helper shows its map at once instead of waiting to recognise your minimap.",
      "**Sanctum Helper tells lookalike Sanctums apart more safely:** where two layouts look alike from your minimap, it compares the parts where their maps differ, and waits instead of guessing while two still fit what you've explored.",
@@ -231,12 +233,14 @@ window.PATCH_NOTES_I18N = {
       "**Die Version von aLogs neben seinem Namen in der Seitenleiste:** „v0.1.40“, in einer Beta mit der Beta-Nummer in Bernstein („v0.1.40 B14“).",
       "**Aniimo Outings, ein neues Plug-in, kommt mit aLogs und ist eingeschaltet:** Es liest den Belohnungsbildschirm, wenn deine Aniimo von einem Ausflug zurückkommen, und sendet, was sie mitgebracht haben, für Beute-Tabellen an AniiLogs. Es hat keinen Platz in der Seitenleiste: Willst du es nicht, schalte es unter Allgemeine Einstellungen › Plug-ins aus; es bleibt aus.",
       "**Gespeicherte Spieldaten auf diesem PC lesen:** ein neuer Schalter unter Allgemeine Einstellungen › Konto. Während das Spiel läuft, liest aLogs, was das Spiel auf diesem PC für den Charakter speichert, den du spielst, damit Plug-ins prüfen können, was sie vom Bildschirm lesen (Aniimo Outings nutzt das für das, was deine Ausflüge mitgebracht haben). Es verlässt diesen PC nie und wird gelöscht, wenn das Spiel geschlossen wird.",
-      "**Plug-ins können sich selbst aktualisieren:** Setze in Allgemeine Einstellungen › Plug-ins in der Zeile eines Plug-ins den Haken bei **Automatisch aktualisieren**, dann installiert aLogs jede neue freigegebene Version von selbst und startet das Plug-in neu, nur zwischen zwei Läufen, nie mitten in einem (auch wenn aLogs minimiert oder im Infobereich ist). Ein Hinweis sagt, wenn es fertig ist. Ohne Haken bleibt es aus."
+      "**Plug-ins können sich selbst aktualisieren:** Setze in Allgemeine Einstellungen › Plug-ins in der Zeile eines Plug-ins den Haken bei **Automatisch aktualisieren**, dann installiert aLogs jede neue freigegebene Version von selbst und startet das Plug-in neu, nur zwischen zwei Läufen, nie mitten in einem (auch wenn aLogs minimiert oder im Infobereich ist). Ein Hinweis sagt, wenn es fertig ist. Ohne Haken bleibt es aus.",
+      "**Live-Karte von Sanctum Helper im Browser:** **Live-Karte öffnen** auf der Seite von Sanctum Helper zeigt die ganze Karte des Heiligtums mit dir darauf in deinem Browser, etwa für einen zweiten Bildschirm; zoome, verschiebe, passe sie ein oder lass sie dir folgen. Unter Sanctum Helper › Allgemein lässt **Andere Geräte in meinem Netzwerk** auch ein Handy oder Tablet im selben Netzwerk sie öffnen, mit einer privaten Adresse zum Kopieren. Solange keine Seite offen ist, zeichnet sie nichts."
      ]
     },
     {
      "heading": "Verbessert",
      "items": [
+      "**Mitspieler über ihr Profil zuordnen:** Wenn du im Spiel das Profil eines anderen Spielers öffnest (aus dem Chat, deiner Freundesliste oder über Hallo sagen), sendet aLogs den dort gezeigten Namen und die UID an AniiLogs, damit sein Platz in deinen Läufen seinem Konto zugeordnet werden kann. Nur mit verknüpftem Charakter; aus Dateien wird nichts gesendet.",
       "**Bereit für Aniimos Season-2-Update (10. Dez.):** die neuen und geänderten Bosse sind dem Meter und den Ranglisten bekannt, die Interlink-Wochen reichen bis zum 18. Januar, und Sanctum Helper hat Karten für die neuen Sanctum-Layouts.",
       "**Ein Tipp für sofortige Sanctum-Karten:** Ist im Spiel Einstellungen › Anzeige › Globale Beleuchtung (Statisch) aus, schlägt die Sanctum-Helper-Seite vor, sie einzuschalten. Das Spiel sagt dann, welches Sanctum es lädt, und Sanctum Helper zeigt dessen Karte sofort, statt zu warten, bis es deine Minikarte erkennt.",
       "**Sanctum Helper unterscheidet ähnliche Sanctums sicherer:** Wo zwei Layouts auf deiner Minikarte gleich aussehen, vergleicht es die Stellen, an denen sich ihre Karten unterscheiden, und wartet, statt zu raten, solange noch zwei zu dem passen, was du erkundet hast.",
@@ -316,12 +320,14 @@ window.PATCH_NOTES_I18N = {
       "**La versión de aLogs junto a su nombre en la barra lateral:** «v0.1.40», o con el número de beta en ámbar en una beta («v0.1.40 B14»).",
       "**Aniimo Outings, un plug-in nuevo, viene con aLogs y está activado:** lee la pantalla de recompensas cuando tus Aniimo vuelven de una salida y envía lo que han traído a AniiLogs para las tablas de botín. No tiene sitio en la barra lateral: si no lo quieres, desactívalo en Ajustes generales › Plug-ins; se queda desactivado.",
       "**Leer los datos guardados del juego en este PC:** un interruptor nuevo en Ajustes generales › Cuenta. Mientras el juego está abierto, aLogs lee lo que el juego guarda en este PC para el personaje con el que juegas, para que los plug-ins puedan comprobar lo que leen de la pantalla (Aniimo Outings lo usa para lo que trajeron tus salidas). Nunca sale de este PC y se borra al cerrar el juego.",
-      "**Los plug-ins pueden actualizarse solos:** marca **Actualizar automáticamente** en la fila de un plug-in en Ajustes generales › Plug-ins, y aLogs instala cada versión aprobada nueva por sí mismo y reinicia el plug-in, solo entre partidas, nunca en mitad de una (también con aLogs minimizado o en la bandeja). Un aviso te dice cuándo ha terminado. Está desactivado si no lo marcas."
+      "**Los plug-ins pueden actualizarse solos:** marca **Actualizar automáticamente** en la fila de un plug-in en Ajustes generales › Plug-ins, y aLogs instala cada versión aprobada nueva por sí mismo y reinicia el plug-in, solo entre partidas, nunca en mitad de una (también con aLogs minimizado o en la bandeja). Un aviso te dice cuándo ha terminado. Está desactivado si no lo marcas.",
+      "**El mapa en vivo de Sanctum Helper en el navegador:** **Abrir el mapa en vivo** en la página de Sanctum Helper muestra el mapa completo del Santuario contigo en él en tu navegador, para ponerlo en otro monitor; acércalo, desplázalo, ajústalo o deja que te siga. En Sanctum Helper › General, **Otros dispositivos de mi red** permite que un móvil o una tableta de la misma red también lo abra, con una dirección privada para copiar. No dibuja nada mientras no haya ninguna página abierta."
      ]
     },
     {
      "heading": "Mejoras",
      "items": [
+      "**Los compañeros se reconocen por su Perfil:** cuando abres el Perfil de otro jugador en el juego (desde el chat, tu lista de amigos o Saludar), aLogs envía a AniiLogs el nombre y el UID que muestra, para que su puesto en tus partidas pueda ir a su cuenta. Solo con tu personaje vinculado; no se envía nada desde archivos.",
       "**Listo para la actualización de la Temporada 2 de Aniimo (10 dic.):** el medidor y las clasificaciones conocen los jefes nuevos y modificados, las semanas de Interlink llegan hasta el 18 de enero y Sanctum Helper tiene mapas de las nuevas distribuciones de Sanctum.",
       "**Un consejo para ver al instante los mapas de los Sanctum:** con Ajustes › Pantalla › Iluminación global precalculada desactivada en el juego, la página de Sanctum Helper sugiere activarla. El juego indica entonces qué Sanctum carga, y Sanctum Helper muestra su mapa al instante en lugar de esperar a reconocer tu minimapa.",
       "**Sanctum Helper distingue con más seguridad los Sanctum que se parecen:** cuando dos disposiciones se ven iguales en tu minimapa, compara las zonas en las que sus mapas difieren, y espera en vez de adivinar mientras dos sigan encajando con lo que has explorado.",
@@ -401,12 +407,14 @@ window.PATCH_NOTES_I18N = {
       "**La version d'aLogs à côté de son nom dans la barre latérale :** « v0.1.40 », ou avec le numéro de bêta en ambre sur une bêta (« v0.1.40 B14 »).",
       "**Aniimo Outings, un nouveau plug-in, est fourni avec aLogs et activé :** il lit l’écran des récompenses quand vos Aniimo reviennent d’une sortie et envoie ce qu’ils ont rapporté à AniiLogs pour les tableaux de butin. Il n’a pas de place dans la barre latérale : si vous n’en voulez pas, désactivez-le dans Paramètres généraux › Plug-ins ; il reste désactivé.",
       "**Lire les données enregistrées du jeu sur ce PC :** un nouvel interrupteur dans Paramètres généraux › Compte. Pendant que le jeu tourne, aLogs lit ce que le jeu enregistre sur ce PC pour le personnage que tu joues, pour que les plug-ins puissent vérifier ce qu'ils lisent à l'écran (Aniimo Outings s'en sert pour ce que tes sorties ont rapporté). Cela ne quitte jamais ce PC et est supprimé à la fermeture du jeu.",
-      "**Les plug-ins peuvent se mettre à jour seuls :** cochez **Mise à jour auto** sur la ligne d'un plug-in dans Paramètres généraux › Plug-ins, et aLogs installe lui-même chaque nouvelle version approuvée puis redémarre le plug-in, uniquement entre deux parties, jamais au milieu d'une (aussi avec aLogs réduit ou dans la zone de notification). Un avis indique quand c'est fait. C'est désactivé tant que vous ne cochez pas."
+      "**Les plug-ins peuvent se mettre à jour seuls :** cochez **Mise à jour auto** sur la ligne d'un plug-in dans Paramètres généraux › Plug-ins, et aLogs installe lui-même chaque nouvelle version approuvée puis redémarre le plug-in, uniquement entre deux parties, jamais au milieu d'une (aussi avec aLogs réduit ou dans la zone de notification). Un avis indique quand c'est fait. C'est désactivé tant que vous ne cochez pas.",
+      "**La carte en direct de Sanctum Helper dans un navigateur :** **Ouvrir la carte en direct** sur la page de Sanctum Helper affiche toute la carte du Sanctuaire avec vous dessus dans votre navigateur, à mettre sur un autre écran ; zoomez, déplacez-la, ajustez-la ou laissez-la vous suivre. Dans Sanctum Helper › Général, **Autres appareils de mon réseau** permet aussi à un téléphone ou une tablette du même réseau de l'ouvrir, avec une adresse privée à copier. Elle ne dessine rien tant qu'aucune page n'est ouverte."
      ]
     },
     {
      "heading": "Améliorations",
      "items": [
+      "**Les coéquipiers sont reconnus par leur Profil :** quand vous ouvrez le Profil d'un autre joueur dans le jeu (depuis le chat, votre liste d'amis ou Dire bonjour), aLogs envoie à AniiLogs le nom et l'UID affichés, pour que sa place dans vos parties puisse aller à son compte. Seulement avec votre personnage lié ; rien n'est envoyé depuis des fichiers.",
       "**Prêt pour la mise à jour Saison 2 d'Aniimo (10 déc.) :** le compteur et les classements connaissent les boss nouveaux et modifiés, les semaines d'Interlink vont jusqu'au 18 janvier, et Sanctum Helper a les cartes des nouvelles dispositions de Sanctum.",
       "**Une astuce pour des cartes de Sanctum instantanées :** quand Paramètres › Paramètres d'affichage › Illumination globale précalculée est désactivée dans le jeu, la page de Sanctum Helper propose de l’activer. Le jeu indique alors quel Sanctum il charge, et Sanctum Helper affiche sa carte aussitôt au lieu d’attendre de reconnaître votre mini-carte.",
       "**Sanctum Helper distingue plus sûrement les Sanctums qui se ressemblent :** quand deux agencements se ressemblent sur votre mini-carte, il compare les endroits où leurs cartes diffèrent, et attend au lieu de deviner tant que deux correspondent encore à ce que vous avez exploré.",
@@ -486,12 +494,14 @@ window.PATCH_NOTES_I18N = {
       "**Versi aLogs di samping namanya di bilah samping:** \"v0.1.40\", atau dengan nomor beta berwarna amber pada beta (\"v0.1.40 B14\").",
       "**Aniimo Outings, plug-in baru, ikut bersama aLogs dan aktif:** plug-in ini membaca layar hadiah saat Aniimo-mu pulang dari perjalanan dan mengirim apa yang mereka bawa ke AniiLogs untuk tabel drop. Plug-in ini tidak punya tempat di bilah samping: kalau tidak mau, matikan di Pengaturan Umum › Plug-in; plug-in tetap mati.",
       "**Baca data simpanan game di PC ini:** sakelar baru di Pengaturan Umum › Akun. Selama game berjalan, aLogs membaca apa yang disimpan game di PC ini untuk karakter yang kamu mainkan, agar plug-in bisa memeriksa apa yang mereka baca dari layar (Aniimo Outings memakainya untuk apa yang dibawa pulang dari perjalananmu). Data tidak pernah keluar dari PC ini dan dihapus saat game ditutup.",
-      "**Plug-in bisa memperbarui dirinya sendiri:** centang **Perbarui otomatis** di baris plug-in pada Pengaturan Umum › Plug-in, dan aLogs memasang setiap versi baru yang disetujui dengan sendirinya lalu memulai ulang plug-in itu, hanya di antara run, tidak pernah di tengah run (juga saat aLogs diminimalkan atau di tray). Sebuah pemberitahuan muncul saat selesai. Mati kecuali kamu mencentangnya."
+      "**Plug-in bisa memperbarui dirinya sendiri:** centang **Perbarui otomatis** di baris plug-in pada Pengaturan Umum › Plug-in, dan aLogs memasang setiap versi baru yang disetujui dengan sendirinya lalu memulai ulang plug-in itu, hanya di antara run, tidak pernah di tengah run (juga saat aLogs diminimalkan atau di tray). Sebuah pemberitahuan muncul saat selesai. Mati kecuali kamu mencentangnya.",
+      "**Peta langsung Sanctum Helper di browser:** **Buka peta langsung** di halaman Sanctum Helper menampilkan seluruh peta Suaka beserta posisimu di browser, untuk ditaruh di monitor lain; perbesar, geser, paskan, atau biarkan peta mengikutimu. Di Sanctum Helper › Umum, **Perangkat lain di jaringanku** membuat ponsel atau tablet di jaringan yang sama juga bisa membukanya, dengan alamat pribadi untuk disalin. Tidak ada yang digambar selama tidak ada halaman yang terbuka."
      ]
     },
     {
      "heading": "Peningkatan",
      "items": [
+      "**Rekan tim dikenali dari Profil mereka:** saat kamu membuka Profil pemain lain di game (dari obrolan, daftar teman, atau Sapa), aLogs mengirim nama dan UID yang ditampilkan ke AniiLogs, agar posisinya dalam run-mu bisa masuk ke akunnya. Hanya jika karaktermu terhubung; tidak ada yang dikirim dari file.",
       "**Siap untuk pembaruan Season 2 Aniimo (10 Des):** meter dan papan peringkat mengenali bos baru dan yang berubah, minggu Interlink berlanjut hingga 18 Januari, dan Sanctum Helper punya peta untuk tata letak Sanctum yang baru.",
       "**Tips agar peta Sanctum langsung muncul:** jika Pengaturan › Tampilan › Penerangan Global Prakomputasi di game mati, halaman Sanctum Helper menyarankan untuk menyalakannya. Game lalu menyebut Sanctum yang dimuatnya, dan Sanctum Helper langsung menampilkan petanya tanpa menunggu mengenali minimap-mu.",
       "**Sanctum Helper membedakan Sanctum yang mirip dengan lebih aman:** saat dua tata letak tampak sama di minimap-mu, ia membandingkan bagian di mana peta keduanya berbeda, dan menunggu alih-alih menebak selama keduanya masih cocok dengan yang sudah kamu jelajahi.",
@@ -571,12 +581,14 @@ window.PATCH_NOTES_I18N = {
       "**サイドバーの aLogs の名前の横にバージョンを表示：** 「v0.1.40」、ベータ版ではベータ番号つきで琥珀色（「v0.1.40 B14」）。",
       "**新しいプラグイン「Aniimo Outings」が aLogs に同梱され、オンになっています：** Aniimo がお出かけから戻ったときの報酬画面を読み取り、持ち帰ったものをドロップ表のために AniiLogs へ送ります。サイドバーには表示されません。不要なら 一般設定 › プラグイン でオフにしてください。オフのままになります。",
       "**このPCに保存されたゲームデータを読む:** 一般設定 › アカウントに新しいスイッチ。ゲームの実行中、aLogsはプレイ中のキャラクターについてゲームがこのPCに保存した内容を読み取り、プラグインが画面から読んだ内容を確かめられるようにします（Aniimo Outingsはお出かけで持ち帰ったものに使います）。データはこのPCから出ることはなく、ゲームを閉じると削除されます。",
-      "**プラグインが自動で更新できるように：**一般設定 › プラグインでプラグインの行の **自動更新** にチェックを入れると、承認された新しいバージョンを aLogs が自動でインストールし、プラグインを再起動します。更新はプレイの合間だけで、プレイ中には行いません（aLogs が最小化中やトレイにあるときも動きます）。完了すると通知が出ます。チェックを入れない限りオフです。"
+      "**プラグインが自動で更新できるように：**一般設定 › プラグインでプラグインの行の **自動更新** にチェックを入れると、承認された新しいバージョンを aLogs が自動でインストールし、プラグインを再起動します。更新はプレイの合間だけで、プレイ中には行いません（aLogs が最小化中やトレイにあるときも動きます）。完了すると通知が出ます。チェックを入れない限りオフです。",
+      "**Sanctum Helper のライブマップをブラウザで：** Sanctum Helper ページの **ライブマップを開く** で、あなたの位置が入った宮殿のマップ全体をブラウザに表示します。別のモニターに置いて、拡大・移動・全体表示・追従ができます。Sanctum Helper › 一般 の **同じネットワークの他の端末** をオンにすると、同じネットワークのスマホやタブレットでも、コピーできる非公開アドレスで開けます。ページが開かれていない間は何も描画しません。"
      ]
     },
     {
      "heading": "改善",
      "items": [
+      "**プロフィールからチームメイトを記録：** ゲーム内で他のプレイヤーのプロフィールを開くと（チャット、フレンドリスト、あいさつから）、aLogs は表示された名前と UID を AniiLogs に送り、あなたのランでのその人の枠をその人のアカウントに結び付けられるようにします。キャラクターを連携している場合のみで、ファイルからは何も送りません。",
       "**Aniimo シーズン2 アップデート（12月10日）に対応：** 新しいボスと変更されたボスをメーターとランキングが認識し、Interlink の週は1月18日まで、Sanctum Helper は新しい Sanctum 配置のマップを持っています。",
       "**Sanctumのマップをすぐ表示するためのヒント：** ゲームの 設定 › 表示設定 › ベイクGI がオフのとき、Sanctum Helperのページでオンにするよう提案します。ゲームが読み込むSanctumを知らせるので、Sanctum Helperはミニマップの認識を待たずにすぐマップを表示します。",
       "**Sanctum Helperが似たSanctumをより確実に見分けるように：** ミニマップ上で2つのレイアウトが似て見える場合、マップが異なる部分を比べ、探索した範囲に2つとも当てはまる間は推測せずに待ちます。",
@@ -656,12 +668,14 @@ window.PATCH_NOTES_I18N = {
       "**사이드바의 aLogs 이름 옆에 버전 표시:** \"v0.1.40\", 베타에서는 베타 번호와 함께 호박색으로 표시됩니다(\"v0.1.40 B14\").",
       "**새 플러그인 Aniimo Outings가 aLogs와 함께 설치되고 켜져 있습니다:** Aniimo가 외출에서 돌아올 때 보상 화면을 읽고, 가져온 것을 드롭 표를 위해 AniiLogs로 보냅니다. 사이드바에는 표시되지 않습니다. 원하지 않으면 일반 설정 › 플러그인에서 끄세요. 꺼진 상태로 유지됩니다.",
       "**이 PC에 저장된 게임 데이터 읽기:** 일반 설정 › 계정의 새 스위치. 게임이 실행되는 동안 aLogs는 플레이 중인 캐릭터에 대해 게임이 이 PC에 저장한 내용을 읽어, 플러그인이 화면에서 읽은 내용을 확인할 수 있게 합니다(Aniimo Outings는 나들이에서 가져온 것에 사용합니다). 이 데이터는 이 PC를 떠나지 않으며, 게임을 닫으면 삭제됩니다.",
-      "**플러그인이 스스로 업데이트할 수 있습니다:** 일반 설정 › 플러그인에서 플러그인 줄의 **자동 업데이트**를 체크하면, aLogs가 승인된 새 버전을 직접 설치하고 플러그인을 다시 시작합니다. 플레이와 플레이 사이에만 하고, 플레이 도중에는 하지 않습니다 (aLogs가 최소화되었거나 트레이에 있어도 됩니다). 끝나면 알림이 뜹니다. 체크하지 않으면 꺼져 있습니다."
+      "**플러그인이 스스로 업데이트할 수 있습니다:** 일반 설정 › 플러그인에서 플러그인 줄의 **자동 업데이트**를 체크하면, aLogs가 승인된 새 버전을 직접 설치하고 플러그인을 다시 시작합니다. 플레이와 플레이 사이에만 하고, 플레이 도중에는 하지 않습니다 (aLogs가 최소화되었거나 트레이에 있어도 됩니다). 끝나면 알림이 뜹니다. 체크하지 않으면 꺼져 있습니다.",
+      "**브라우저에서 보는 Sanctum Helper 실시간 지도:** Sanctum Helper 페이지의 **실시간 지도 열기**로 내 위치가 표시된 지하 궁전 전체 지도를 브라우저에서 볼 수 있어 다른 모니터에 띄울 수 있습니다. 확대, 이동, 전체 보기, 나 따라가기를 지원합니다. Sanctum Helper › 일반의 **내 네트워크의 다른 기기**를 켜면 같은 네트워크의 휴대폰이나 태블릿에서도 복사할 수 있는 비공개 주소로 열 수 있습니다. 열린 페이지가 없으면 아무것도 그리지 않습니다."
      ]
     },
     {
      "heading": "개선",
      "items": [
+      "**프로필로 팀원 인정:** 게임에서 다른 플레이어의 프로필을 열면(채팅, 친구 목록, 인사하기에서) aLogs가 표시된 이름과 UID를 AniiLogs로 보내, 내 런에서 그 플레이어의 자리가 그 사람의 계정으로 연결될 수 있게 합니다. 캐릭터가 연결된 경우에만 보내며, 파일에서는 아무것도 보내지 않습니다.",
       "**Aniimo 시즌 2 업데이트(12월 10일) 대응:** 미터와 순위표가 새 보스와 바뀐 보스를 알고, Interlink 주간은 1월 18일까지 이어지며, Sanctum Helper에 새 Sanctum 배치의 지도가 있습니다.",
       "**Sanctum 지도를 바로 보기 위한 팁:** 게임의 설정 › 표시 설정 › 베이크된 전역 조명이 꺼져 있으면 Sanctum Helper 페이지에서 켜도록 권합니다. 그러면 게임이 불러오는 Sanctum을 알려 주어, Sanctum Helper가 미니맵을 알아볼 때까지 기다리지 않고 바로 지도를 보여 줍니다.",
       "**Sanctum Helper가 비슷한 Sanctum을 더 안전하게 구별합니다:** 미니맵에서 두 배치가 비슷해 보이면 지도가 다른 부분을 비교하고, 탐색한 곳에 두 배치가 모두 맞는 동안에는 추측하지 않고 기다립니다.",
@@ -741,12 +755,14 @@ window.PATCH_NOTES_I18N = {
       "**A versão do aLogs ao lado do nome na barra lateral:** «v0.1.40», ou com o número da beta em âmbar numa beta («v0.1.40 B14»).",
       "**Aniimo Outings, um plug-in novo, vem com o aLogs e está ligado:** lê o ecrã de recompensas quando os teus Aniimo voltam de uma saída e envia o que trouxeram para o AniiLogs, para as tabelas de saque. Não tem lugar na barra lateral: se não o quiseres, desliga-o em Definições gerais › Plug-ins; fica desligado.",
       "**Ler os dados guardados do jogo neste PC:** um novo interruptor em Definições gerais › Conta. Enquanto o jogo está aberto, o aLogs lê o que o jogo guarda neste PC para a personagem com que jogas, para que os plug-ins possam confirmar o que leem do ecrã (o Aniimo Outings usa-o para o que as tuas saídas trouxeram). Nunca sai deste PC e é apagado quando o jogo fecha.",
-      "**Os plug-ins podem atualizar-se sozinhos:** marca **Atualizar automaticamente** na linha de um plug-in em Definições gerais › Plug-ins, e o aLogs instala sozinho cada versão aprovada nova e reinicia o plug-in, só entre partidas, nunca a meio de uma (também com o aLogs minimizado ou na área de notificação). Um aviso diz quando terminou. Fica desligado se não o marcares."
+      "**Os plug-ins podem atualizar-se sozinhos:** marca **Atualizar automaticamente** na linha de um plug-in em Definições gerais › Plug-ins, e o aLogs instala sozinho cada versão aprovada nova e reinicia o plug-in, só entre partidas, nunca a meio de uma (também com o aLogs minimizado ou na área de notificação). Um aviso diz quando terminou. Fica desligado se não o marcares.",
+      "**O mapa ao vivo do Sanctum Helper no navegador:** **Abrir o mapa ao vivo** na página do Sanctum Helper mostra o mapa completo do Santuário contigo nele no teu navegador, para pores noutro monitor; aproxima, desloca, ajusta ou deixa-o seguir-te. Em Sanctum Helper › Geral, **Outros dispositivos da minha rede** deixa um telemóvel ou tablet na mesma rede abri-lo também, com um endereço privado para copiar. Não desenha nada enquanto nenhuma página estiver aberta."
      ]
     },
     {
      "heading": "Melhorias",
      "items": [
+      "**Os colegas de equipa são reconhecidos pelo Perfil:** quando abres o Perfil de outro jogador no jogo (no chat, na lista de amigos ou em Cumprimentar), o aLogs envia ao AniiLogs o nome e o UID mostrados, para que o lugar desse jogador nas tuas corridas possa ir para a conta dele. Só com a tua personagem associada; nada é enviado a partir de ficheiros.",
       "**Pronto para a atualização da Temporada 2 de Aniimo (10 dez.):** o medidor e as classificações conhecem os chefes novos e alterados, as semanas de Interlink vão até 18 de janeiro e o Sanctum Helper tem mapas das novas disposições de Sanctum.",
       "**Uma dica para mapas de Sanctum imediatos:** com Configurações › Vídeo › Iluminação Global Pré-calculada desligada no jogo, a página do Sanctum Helper sugere ligá-la. O jogo passa a indicar que Sanctum carrega, e o Sanctum Helper mostra logo o seu mapa em vez de esperar até reconhecer o seu minimapa.",
       "**O Sanctum Helper distingue com mais segurança Sanctums parecidos:** quando dois esquemas parecem iguais no seu minimapa, compara as partes em que os mapas diferem, e espera em vez de adivinhar enquanto ambos ainda corresponderem ao que explorou.",
@@ -826,12 +842,14 @@ window.PATCH_NOTES_I18N = {
       "**Версия aLogs рядом с его названием на боковой панели:** «v0.1.40», а в бета-версии — с номером беты янтарным цветом («v0.1.40 B14»).",
       "**Новый плагин Aniimo Outings входит в aLogs и включён:** он читает экран наград, когда ваши Aniimo возвращаются с прогулки, и отправляет принесённое в AniiLogs для таблиц добычи. В боковой панели его нет: если он вам не нужен, выключите его в разделе Общие настройки › Плагины — он останется выключенным.",
       "**Чтение сохранённых данных игры на этом ПК:** новый переключатель в разделе Общие настройки › Аккаунт. Пока игра запущена, aLogs читает то, что игра сохраняет на этом ПК для персонажа, за которого вы играете, чтобы плагины могли проверить то, что они считывают с экрана (Aniimo Outings использует это для того, что принесли ваши вылазки). Данные никогда не покидают этот ПК и удаляются, когда игра закрывается.",
-      "**Плагины могут обновляться сами:** отметьте **Автообновление** в строке плагина в Общие настройки › Плагины, и aLogs сам установит каждую новую одобренную версию и перезапустит плагин — только между забегами, никогда посреди забега (и когда aLogs свёрнут или в трее). Об окончании сообщит уведомление. Без отметки это выключено."
+      "**Плагины могут обновляться сами:** отметьте **Автообновление** в строке плагина в Общие настройки › Плагины, и aLogs сам установит каждую новую одобренную версию и перезапустит плагин — только между забегами, никогда посреди забега (и когда aLogs свёрнут или в трее). Об окончании сообщит уведомление. Без отметки это выключено.",
+      "**Живая карта Sanctum Helper в браузере:** кнопка **Открыть живую карту** на странице Sanctum Helper показывает всю карту Святилища с вами на ней в браузере, чтобы вывести её на другой монитор; приближайте, двигайте, вписывайте её или включите слежение за вами. В Sanctum Helper › Общие переключатель **Другие устройства в моей сети** позволяет открыть её и с телефона или планшета в той же сети, по личному адресу, который можно скопировать. Пока ни одна страница не открыта, она ничего не рисует."
      ]
     },
     {
      "heading": "Улучшено",
      "items": [
+      "**Напарники засчитываются по их профилю:** когда вы открываете в игре профиль другого игрока (из чата, списка друзей или через «Поздороваться»), aLogs отправляет в AniiLogs показанные имя и UID, чтобы его место в ваших забегах могло перейти к его аккаунту. Только при привязанном персонаже; из файлов ничего не отправляется.",
       "**Готов к обновлению 2-го сезона Aniimo (10 дек.):** счётчик и таблицы лидеров знают новых и изменённых боссов, недели Interlink расписаны до 18 января, а у Sanctum Helper есть карты новых раскладок Sanctum.",
       "**Совет для мгновенных карт Sanctum:** если в игре выключено Настройки › Изображение › Предварительно рассчитанное глобальное освещение, страница Sanctum Helper предлагает его включить. Тогда игра сообщает, какой Sanctum загружает, и Sanctum Helper сразу показывает его карту, не дожидаясь, пока узнает вашу мини-карту.",
       "**Sanctum Helper надежнее различает похожие Sanctum:** когда две раскладки выглядят одинаково на вашей мини-карте, он сравнивает места, где их карты различаются, и ждет вместо догадки, пока обе еще подходят к тому, что вы исследовали.",
@@ -911,12 +929,14 @@ window.PATCH_NOTES_I18N = {
       "**เวอร์ชันของ aLogs ข้างชื่อในแถบด้านข้าง:** \"v0.1.40\" หรือมีหมายเลขเบต้าเป็นสีอำพันในรุ่นเบต้า (\"v0.1.40 B14\")",
       "**Aniimo Outings ปลั๊กอินใหม่ มาพร้อมกับ aLogs และเปิดอยู่:** จะอ่านหน้าจอรางวัลเมื่อ Aniimo ของคุณกลับจากการออกไปเที่ยว แล้วส่งสิ่งที่พวกมันนำกลับมาให้ AniiLogs เพื่อทำตารางดรอป ไม่มีในแถบด้านข้าง หากไม่ต้องการ ให้ปิดได้ที่ การตั้งค่าทั่วไป › ปลั๊กอิน และจะปิดอยู่อย่างนั้น",
       "**อ่านข้อมูลที่เกมบันทึกไว้บนพีซีเครื่องนี้:** สวิตช์ใหม่ใน การตั้งค่าทั่วไป › บัญชี ขณะที่เกมทำงาน aLogs จะอ่านสิ่งที่เกมบันทึกไว้บนพีซีเครื่องนี้สำหรับตัวละครที่คุณเล่นอยู่ เพื่อให้ปลั๊กอินตรวจสอบสิ่งที่อ่านได้จากหน้าจอ (Aniimo Outings ใช้สำหรับสิ่งที่การออกไปเที่ยวนำกลับมา) ข้อมูลไม่ออกไปจากพีซีเครื่องนี้ และจะถูกลบเมื่อปิดเกม",
-      "**ปลั๊กอินอัปเดตตัวเองได้:** ติ๊ก **อัปเดตอัตโนมัติ** ในแถวของปลั๊กอินที่ การตั้งค่าทั่วไป › ปลั๊กอิน แล้ว aLogs จะติดตั้งเวอร์ชันใหม่ที่อนุมัติแล้วให้เองและรีสตาร์ทปลั๊กอิน เฉพาะระหว่างรอบเท่านั้น ไม่ทำระหว่างที่กำลังเล่นรอบอยู่ (ทำงานแม้ aLogs ถูกย่อหรืออยู่ในถาด) จะมีการแจ้งเตือนเมื่อเสร็จ ปิดอยู่จนกว่าคุณจะติ๊ก"
+      "**ปลั๊กอินอัปเดตตัวเองได้:** ติ๊ก **อัปเดตอัตโนมัติ** ในแถวของปลั๊กอินที่ การตั้งค่าทั่วไป › ปลั๊กอิน แล้ว aLogs จะติดตั้งเวอร์ชันใหม่ที่อนุมัติแล้วให้เองและรีสตาร์ทปลั๊กอิน เฉพาะระหว่างรอบเท่านั้น ไม่ทำระหว่างที่กำลังเล่นรอบอยู่ (ทำงานแม้ aLogs ถูกย่อหรืออยู่ในถาด) จะมีการแจ้งเตือนเมื่อเสร็จ ปิดอยู่จนกว่าคุณจะติ๊ก",
+      "**แผนที่สดของ Sanctum Helper ในเบราว์เซอร์:** **เปิดแผนที่สด** ในหน้า Sanctum Helper จะแสดงแผนที่ปูชนียสถานทั้งหมดพร้อมตำแหน่งของคุณในเบราว์เซอร์ วางไว้บนจออีกจอได้ ซูม เลื่อน พอดีจอ หรือให้ติดตามคุณ ใน Sanctum Helper › ทั่วไป **อุปกรณ์อื่นในเครือข่ายของฉัน** ให้โทรศัพท์หรือแท็บเล็ตในเครือข่ายเดียวกันเปิดได้ด้วย โดยใช้ที่อยู่ส่วนตัวที่คัดลอกได้ จะไม่วาดอะไรเลยขณะที่ไม่มีหน้าเปิดอยู่"
      ]
     },
     {
      "heading": "ปรับปรุง",
      "items": [
+      "**ให้เครดิตเพื่อนร่วมทีมจากโปรไฟล์:** เมื่อคุณเปิดโปรไฟล์ของผู้เล่นอื่นในเกม (จากแชท รายชื่อเพื่อน หรือทักทาย) aLogs จะส่งชื่อและ UID ที่แสดงไปยัง AniiLogs เพื่อให้ตำแหน่งของผู้เล่นนั้นในรันของคุณเชื่อมกับบัญชีของเขาได้ เฉพาะเมื่อเชื่อมตัวละครไว้แล้ว และไม่ส่งอะไรจากไฟล์",
       "**พร้อมสำหรับอัปเดต Season 2 ของ Aniimo (10 ธ.ค.):** มิเตอร์และกระดานอันดับรู้จักบอสใหม่และบอสที่เปลี่ยนไป สัปดาห์ Interlink ต่อไปถึง 18 มกราคม และ Sanctum Helper มีแผนที่ของผัง Sanctum ใหม่",
       "**เคล็ดลับให้แผนที่ Sanctum ขึ้นทันที:** เมื่อปิด การตั้งค่า › การแสดงผล › แสงถาวรทั่วทั้งฉาก ไว้ในเกม หน้า Sanctum Helper จะแนะนำให้เปิด แล้วเกมจะบอกว่ากำลังโหลด Sanctum ใด Sanctum Helper จึงแสดงแผนที่ได้ทันทีโดยไม่ต้องรอจดจำมินิแมปของคุณ",
       "**Sanctum Helper แยก Sanctum ที่หน้าตาคล้ายกันได้ปลอดภัยขึ้น:** เมื่อสองเลย์เอาต์ดูเหมือนกันบนมินิแมปของคุณ จะเปรียบเทียบส่วนที่แผนที่ต่างกัน และรอแทนการเดาตราบที่ทั้งสองยังตรงกับส่วนที่คุณสำรวจแล้ว",
@@ -996,12 +1016,14 @@ window.PATCH_NOTES_I18N = {
       "**Phiên bản aLogs cạnh tên ở thanh bên:** \"v0.1.40\", hoặc kèm số beta màu hổ phách trên bản beta (\"v0.1.40 B14\").",
       "**Aniimo Outings, một plug-in mới, đi kèm aLogs và được bật:** nó đọc màn hình phần thưởng khi Aniimo của bạn trở về từ chuyến đi chơi và gửi những gì chúng mang về cho AniiLogs để làm bảng rơi đồ. Nó không có mục ở thanh bên: nếu không muốn, hãy tắt nó trong Cài đặt chung › Plug-in; nó sẽ luôn tắt.",
       "**Đọc dữ liệu game đã lưu trên PC này:** một công tắc mới trong Cài đặt chung › Tài khoản. Khi game đang chạy, aLogs đọc những gì game lưu trên PC này cho nhân vật bạn đang chơi, để plug-in có thể kiểm tra những gì chúng đọc từ màn hình (Aniimo Outings dùng nó cho những gì các chuyến đi mang về). Dữ liệu không bao giờ rời khỏi PC này và bị xóa khi đóng game.",
-      "**Plug-in có thể tự cập nhật:** đánh dấu **Tự động cập nhật** ở dòng của một plug-in trong Cài đặt chung › Plug-in, và aLogs sẽ tự cài mỗi phiên bản mới đã được duyệt rồi khởi động lại plug-in, chỉ giữa các lượt chơi, không bao giờ giữa chừng (cả khi aLogs đang thu nhỏ hoặc ở khay hệ thống). Một thông báo cho biết khi xong. Mặc định tắt nếu bạn không đánh dấu."
+      "**Plug-in có thể tự cập nhật:** đánh dấu **Tự động cập nhật** ở dòng của một plug-in trong Cài đặt chung › Plug-in, và aLogs sẽ tự cài mỗi phiên bản mới đã được duyệt rồi khởi động lại plug-in, chỉ giữa các lượt chơi, không bao giờ giữa chừng (cả khi aLogs đang thu nhỏ hoặc ở khay hệ thống). Một thông báo cho biết khi xong. Mặc định tắt nếu bạn không đánh dấu.",
+      "**Bản đồ trực tiếp của Sanctum Helper trong trình duyệt:** **Mở bản đồ trực tiếp** trên trang Sanctum Helper hiển thị toàn bộ bản đồ Thánh Điện cùng vị trí của bạn trong trình duyệt, để đặt lên màn hình khác; phóng to, kéo, vừa khung hoặc để nó theo bạn. Trong Sanctum Helper › Chung, **Thiết bị khác trong mạng của tôi** cho phép điện thoại hoặc máy tính bảng cùng mạng mở nó, bằng một địa chỉ riêng để sao chép. Khi không có trang nào mở, nó không vẽ gì."
      ]
     },
     {
      "heading": "Cải thiện",
      "items": [
+      "**Ghi nhận đồng đội từ Hồ sơ của họ:** khi bạn mở Hồ sơ của người chơi khác trong game (từ trò chuyện, danh sách bạn bè hoặc Chào hỏi), aLogs gửi tên và UID hiển thị đến AniiLogs, để vị trí của người đó trong các lượt chơi của bạn có thể gắn với tài khoản của họ. Chỉ khi nhân vật của bạn đã liên kết; không gửi gì từ tệp.",
       "**Sẵn sàng cho bản cập nhật Mùa 2 của Aniimo (10/12):** đồng hồ đo và bảng xếp hạng nhận biết các boss mới và đã thay đổi, các tuần Interlink kéo dài đến 18/1, và Sanctum Helper có bản đồ cho các bố cục Sanctum mới.",
       "**Mẹo để bản đồ Sanctum hiện ngay:** khi Cài Đặt › Hiển Thị › Chiếu Sáng Toàn Cục Tính Toán Trước trong trò chơi đang tắt, trang Sanctum Helper gợi ý bật nó. Khi đó trò chơi cho biết Sanctum đang tải, và Sanctum Helper hiện bản đồ ngay thay vì chờ nhận ra bản đồ nhỏ của bạn.",
       "**Sanctum Helper phân biệt các Sanctum trông giống nhau an toàn hơn:** khi hai bố cục trông giống nhau trên bản đồ nhỏ của bạn, nó so sánh những chỗ bản đồ của chúng khác nhau, và chờ thay vì đoán khi cả hai vẫn khớp với những gì bạn đã khám phá.",
@@ -1081,12 +1103,14 @@ window.PATCH_NOTES_I18N = {
       "**侧边栏 aLogs 名称旁显示版本：** “v0.1.40”，测试版则以琥珀色附上测试版编号（“v0.1.40 B14”）。",
       "**新插件 Aniimo Outings 随 aLogs 附带并默认开启：** 在你的 Aniimo 外出归来时读取奖励界面，并把它们带回的东西发送到 AniiLogs，用于掉落统计表。它不在侧边栏中显示；不需要的话，可在 常规设置 › 插件 中关闭，之后会一直保持关闭。",
       "**读取游戏保存在本机的数据：** 常规设置 › 账号中的新开关。游戏运行时，aLogs 会读取游戏在本机为你正在玩的角色保存的内容，让插件可以核对它们从屏幕上读到的内容（Aniimo Outings 用它来核对外出带回的东西）。这些数据从不离开本机，游戏关闭时会删除。",
-      "**插件可以自动更新：**在常规设置 › 插件中勾选插件那一行的 **自动更新**，aLogs 会自行安装每个获批的新版本并重启该插件，只在两局之间进行，绝不在一局中途（aLogs 最小化或在托盘中时也会进行）。完成后会有通知。不勾选则保持关闭。"
+      "**插件可以自动更新：**在常规设置 › 插件中勾选插件那一行的 **自动更新**，aLogs 会自行安装每个获批的新版本并重启该插件，只在两局之间进行，绝不在一局中途（aLogs 最小化或在托盘中时也会进行）。完成后会有通知。不勾选则保持关闭。",
+      "**在浏览器中查看 Sanctum Helper 实时地图：** Sanctum Helper 页面上的 **打开实时地图** 会在浏览器中显示带有你位置的完整地宫地图，可放在另一台显示器上；支持缩放、拖动、适应窗口和跟随你。在 Sanctum Helper › 常规 中打开 **我网络中的其他设备**，同一网络的手机或平板也能通过可复制的私密地址打开。没有页面打开时它不会绘制任何内容。"
      ]
     },
     {
      "heading": "改进",
      "items": [
+      "**通过个人资料认定队友：** 在游戏中打开其他玩家的个人资料时（从聊天、好友列表或打招呼进入），aLogs 会把显示的名字和 UID 发送给 AniiLogs，让该玩家在你的记录中的位置能归到其账号。仅在已关联角色时发送；不会从文件发送任何内容。",
       "**已适配 Aniimo 第二赛季更新（12月10日）：** 伤害统计和排行榜已识别新增和改动的首领，Interlink 周次已排到1月18日，Sanctum Helper 有了新 Sanctum 布局的地图。",
       "**让 Sanctum 地图立刻显示的提示：** 游戏中的 设置 › 显示设置 › 烘焙全局光照 关闭时，Sanctum Helper 页面会建议开启。开启后游戏会说明正在加载哪个 Sanctum，Sanctum Helper 就能立刻显示它的地图，无需等待识别你的小地图。",
       "**Sanctum Helper 更稳妥地区分相似的 Sanctum：** 当两种布局在你的小地图上看起来相同时，它会比较两张地图不同的地方；只要两者仍都符合你已探索的部分，它就等待而不去猜测。",
@@ -1166,12 +1190,14 @@ window.PATCH_NOTES_I18N = {
       "**側邊欄 aLogs 名稱旁顯示版本：** 「v0.1.40」，測試版則以琥珀色附上測試版編號（「v0.1.40 B14」）。",
       "**新外掛 Aniimo Outings 隨 aLogs 附帶並預設開啟：** 在你的 Aniimo 外出歸來時讀取獎勵畫面，並把牠們帶回的東西傳送到 AniiLogs，用於掉落統計表。它不在側邊欄中顯示；不需要的話，可在 一般設定 › 外掛 中關閉，之後會一直保持關閉。",
       "**讀取遊戲儲存在本機的資料：** 一般設定 › 帳號中的新開關。遊戲執行時，aLogs 會讀取遊戲在本機為你正在玩的角色儲存的內容，讓外掛可以核對它們從畫面上讀到的內容（Aniimo Outings 用它來核對外出帶回的東西）。這些資料從不離開本機，遊戲關閉時會刪除。",
-      "**外掛可以自動更新：**在一般設定 › 外掛中勾選外掛那一列的 **自動更新**，aLogs 會自行安裝每個核准的新版本並重新啟動該外掛，只在兩局之間進行，絕不在一局途中（aLogs 最小化或在系統匣中時也會進行）。完成後會有通知。不勾選則保持關閉。"
+      "**外掛可以自動更新：**在一般設定 › 外掛中勾選外掛那一列的 **自動更新**，aLogs 會自行安裝每個核准的新版本並重新啟動該外掛，只在兩局之間進行，絕不在一局途中（aLogs 最小化或在系統匣中時也會進行）。完成後會有通知。不勾選則保持關閉。",
+      "**在瀏覽器中查看 Sanctum Helper 即時地圖：** Sanctum Helper 頁面上的 **開啟即時地圖** 會在瀏覽器中顯示含有你位置的完整地宮地圖，可放在另一台螢幕上；支援縮放、拖曳、符合視窗與跟隨你。在 Sanctum Helper › 一般 中開啟 **我網路中的其他裝置**，同一網路的手機或平板也能透過可複製的私密位址開啟。沒有頁面開啟時不會繪製任何內容。"
      ]
     },
     {
      "heading": "改進",
      "items": [
+      "**透過個人資料認定隊友：** 在遊戲中開啟其他玩家的個人資料時（從聊天、好友名單或打招呼進入），aLogs 會把顯示的名字和 UID 傳送給 AniiLogs，讓該玩家在你的紀錄中的位置能歸到其帳號。僅在已連結角色時傳送；不會從檔案傳送任何內容。",
       "**已支援 Aniimo 第二賽季更新（12月10日）：** 傷害統計與排行榜已認得新增與改動的首領，Interlink 週次已排到1月18日，Sanctum Helper 有了新 Sanctum 配置的地圖。",
       "**讓 Sanctum 地圖立刻顯示的提示：** 遊戲中的 設定 › 顯示設定 › 烘焙全局光照 關閉時，Sanctum Helper 頁面會建議開啟。開啟後遊戲會說明正在載入哪個 Sanctum，Sanctum Helper 就能立刻顯示它的地圖，不必等待辨識你的小地圖。",
       "**Sanctum Helper 更穩妥地區分相似的 Sanctum：** 當兩種配置在你的小地圖上看起來相同時，它會比較兩張地圖不同的地方；只要兩者仍都符合你已探索的部分，它就會等待而不去猜測。",
