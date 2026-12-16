@@ -786,7 +786,15 @@ fn set_autostart(on: bool) -> Result<(), String> {
     Ok(())
 }
 
-/// Opens one of the meter's folders/files, the folder of the game's Player.log, or a web page (https only) in the default browser.
+/// `http://localhost:<port>/` exactly: Sanctum Helper's live map page (its web_map.rs) on this PC.
+fn is_local_page(url: &str) -> bool {
+    url.strip_prefix("http://localhost:")
+        .and_then(|rest| rest.strip_suffix('/'))
+        .is_some_and(|port| !port.is_empty() && port.len() <= 5 && port.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// Opens one of the meter's folders/files, the folder of the game's Player.log, or a web page (https, or Sanctum
+/// Helper's live map on localhost) in the default browser.
 #[tauri::command]
 fn open_target(target: String) -> Result<(), String> {
     let data = data_dir();
@@ -799,7 +807,8 @@ fn open_target(target: String) -> Result<(), String> {
             .into_iter()
             .find(|dir| dir.is_dir())
             .ok_or_else(|| alogs_i18n::t("open.player_log.missing"))?,
-        url if url.starts_with("https://") => {
+        // Sanctum Helper's live map page on this PC: http://localhost:<port>/ and nothing else over plain http
+        url if url.starts_with("https://") || is_local_page(url) => {
             Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).creation_flags(NO_WINDOW).spawn().map_err(|e| e.to_string())?;
             return Ok(());
         }
@@ -1367,6 +1376,19 @@ fn main() {
         .expect("error while running the app");
 }
 
+
+#[cfg(test)]
+mod open_target_tests {
+    #[test]
+    fn only_the_live_map_on_this_pc_opens_over_plain_http() {
+        assert!(super::is_local_page("http://localhost:47615/"));
+        assert!(super::is_local_page("http://localhost:47624/"));
+        for url in ["http://localhost:47615", "http://localhost:/", "http://localhost:47615/x", "http://localhost:47615/?code=a",
+            "http://example.com:47615/", "http://192.168.1.2:47615/", "http://localhost:123456/", "file:///C:/x"] {
+            assert!(!super::is_local_page(url), "{url}");
+        }
+    }
+}
 
 #[cfg(test)]
 mod scrub_tests {
