@@ -16,7 +16,7 @@ window.alogsI18n.ready.then(() => {
     Layers: { doors: true, nest: true, key: true, challenge: true, legendary: true, luxurious: true, exquisite: false, simple: false, pot: false, pile: false },
     RecordableOverlay: true, MiniMapMode: "Corner", MiniMapCorner: "TopRight", MiniMapSize: 300, MiniMapZoom: 0.33,
     MiniMapOpacity: 0.85, OverlayZoom: 0.55, BigMapZoom: 0.8, BigMapSize: 0.8, OverlayOpacity: 0.65, IslandMap: true,
-    Difficulty: "Auto", ForcedLayout: 0, TrackMinimap: true, WindowTitle: "Aniimo", SaveDebugFrames: false,
+    Difficulty: "Auto", ForcedLayout: 0, TrackMinimap: true, WindowTitle: "Aniimo", SaveDebugFrames: false, WebMapNetwork: false,
   };
   // Marker layers as Sanctum Helper's settings window groups them: (group, key, label, icon).
   const OBJECTIVES = t("sanctum.markers.group.objectives");
@@ -166,6 +166,7 @@ window.alogsI18n.ready.then(() => {
       // (these two need it running: with the game closed it isn't, 14 Nov; Open log folder works either way)
       el("button", { class: "primary", textContent: t("sanctum.status.new_run"), title: t("sanctum.status.new_run.title"), disabled: !state.running, onclick: () => command("new-run").then((ok) => ok && toast(t("sanctum.toast.new_run"))) }),
       el("button", { textContent: t("sanctum.status.position_map"), disabled: !state.running, onclick: () => command("position-map").then((ok) => ok && toast(t("sanctum.toast.drag_map"))) }),
+      openLiveMapButton(),
       el("button", { textContent: t("sanctum.status.open_logs"), onclick: () => command("open-logs") }),
     ));
     const capture = st.sharedCapture ? t("sanctum.status.capture.shared") : st.windowCapture === false ? t("sanctum.status.capture.screen") : t("sanctum.status.capture.window");
@@ -178,6 +179,34 @@ window.alogsI18n.ready.then(() => {
       el("p", { class: "hint" }, t("sanctum.how.step3", { key: st.keyName || t("sanctum.how.key_fallback") })),
     ));
     return nodes;
+  }
+
+  // The live map page (Sanctum Helper 1.0.13+, its web_map.rs): its addresses come in status.json's webMap.
+  const liveMap = () => (state.running && status().webMap) || {};
+  function openLiveMapButton() {
+    const local = liveMap().local;
+    return el("button", {
+      textContent: t("sanctum.status.open_live_map"), title: t("sanctum.status.open_live_map.title"), disabled: !local,
+      onclick: () => invoke("open_target", { target: local }).catch((error) => toast(String(error), true)),
+    });
+  }
+  function liveMapGroup() {
+    const { local, network } = liveMap();
+    const nodes = [
+      el("p", { class: "hint" }, local ? t("sanctum.general.live_map.hint", { address: local }) : t("sanctum.general.live_map.not_running")),
+      local && el("div", { class: "row" }, openLiveMapButton()),
+      toggle("WebMapNetwork", t("sanctum.general.web_network.title"), t("sanctum.general.web_network.hint")),
+    ];
+    if (s.WebMapNetwork) {
+      if (network) {
+        const field = el("input", { type: "text", readOnly: true, value: network, onfocus: (e) => e.target.select() });
+        nodes.push(el("div", { class: "setting" },
+          el("div", {}, el("strong", { textContent: t("sanctum.general.web_network.address") })),
+          el("div", { class: "row" }, field, el("button", { textContent: t("sanctum.general.web_network.copy"), onclick: () => navigator.clipboard.writeText(network).then(() => toast(t("sanctum.general.web_network.copied")), (error) => toast(String(error), true)) })),
+        ));
+      } else nodes.push(el("p", { class: "hint" }, t("sanctum.general.web_network.waiting")));
+    }
+    return group(t("sanctum.general.live_map"), nodes);
   }
 
   function keyButton(kind) {
@@ -309,6 +338,7 @@ window.alogsI18n.ready.then(() => {
       group(t("sanctum.general.app"),
         toggle("ShowNotifications", t("sanctum.general.notifications.title"), t("sanctum.general.notifications.hint")),
       ),
+      liveMapGroup(),
       el("p", { class: "hint" }, t("sanctum.general.runs_with_game")),
     ];
   }

@@ -445,6 +445,16 @@ pinned to an aLogs commit: a change to them reaches it when that repository move
 | `hosted\status.json` | Sanctum Helper | What it sees. It must carry `time` (ms since 1970); one older than 5 s counts as not running. The meter reads `inRun` (an Egg Heist run is on) to know where you are: while it is on, the meter isn't idle (it looks and reads more often, `diag.rs` `idle`), takes whole pictures (`pacing.rs`) and skips the boxes that can't show in Egg Heist (`screens.rs` `place`). Egg Heist's input hold doesn't use it: that starts when the end screen is spotted (`egg.rs`). |
 | `hosted\cmd-<ms>-<pid>.json` | aLogs | A command: written to `.tmp` then renamed. Sanctum Helper picks it up and deletes it. `{"command": ...}` is one of `new-run`, `position-map`, `capture-key`, `capture-pad`, `clear-pad`, `render-layout` (`layout`, `width`, `height`), `open-logs`, `quit`. |
 
+### The live map page (Sanctum Helper 1.0.13+)
+- Sanctum Helper serves the whole map with the player on it to a browser (its `web_map.rs`), at
+  `http://localhost:47615/` (`WebMapPort`, or the next free of the 10 from it). The page zooms, pans, fits and follows
+  in the browser; nothing is drawn while no page is open.
+- Other devices on the network: `WebMapNetwork` (off by default) in settings.json; Sanctum Helper then makes
+  `WebMapCode` and answers other addresses only with `?code=<it>`. Windows may ask once to let it through the firewall.
+- `hosted\status.json` carries `webMap: {local, network}` (network null while the switch is off). aLogs' Sanctum Helper
+  page shows them: **Open the live map** on the Status tab, and on the General tab the network switch with the
+  address and a Copy button. `open_target` opens only `http://localhost:<port>/` over plain http.
+
 ### Notices
 - While the meter's `status.json` (`%LOCALAPPDATA%\aLogs\meter\status.json`) says `"notices": true` and is under
   5 s old, Sanctum Helper hands its notices to aLogs instead of showing its own.
