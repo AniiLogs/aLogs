@@ -37,6 +37,8 @@
 - **Sim Tempur Holo: controller kamu tidak lagi sampai ke game saat aLogs membaca layar Gizmo.**
 - **Run Interlink kembali membawa gambar Roster-nya** (layar Roster punya judul baru sejak Season 2).
 - **Sim Tempur Holo: run tidak lagi terkirim tanpa satu pun gizmo terbaca** saat judul layar Gizmo sesaat salah terbaca, dan pemberitahuan "Membaca gizmo-mu" tidak lagi muncul setelah kendalimu kembali.
+- **Tombol di atas game menampilkan tombol kontrolermu setiap kali kamu bermain dengan kontroler:** tombol ini mengikuti apa yang terakhir kamu pakai, kontroler atau keyboard dan mouse, juga saat game menyembunyikan ikonnya, dan jika hanya tombol kontroler yang diatur, tombol itulah yang selalu ditampilkan. Sebelumnya kosong.
+- **Halaman Sanctum Helper:** kotak peta langsung menampilkan "[object HTMLParagraphElement]" alih-alih alamatnya, tombol Buka, dan sakelar jaringannya.
 
 ## 0.1.39
 

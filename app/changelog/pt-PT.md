@@ -37,6 +37,8 @@
 - **Simulador: o teu comando já não chega ao jogo enquanto o aLogs lê o ecrã de Engenhocas.**
 - **As partidas de Interlink voltam a levar a imagem de Formação** (o ecrã de Formação tem um título novo desde a Temporada 2).
 - **Simulador: uma partida já não é enviada sem nenhuma engenhoca lida** quando o título do ecrã de Engenhocas é mal lido por um instante, e o aviso «A ler as engenhocas» já não aparece depois de recuperares os controlos.
+- **O botão sobre o jogo mostra o botão do comando sempre que jogas com comando:** segue o que usaste por último, comando ou teclado e rato, também enquanto o jogo esconde os ícones, e se só tiveres um botão do comando definido, mostra-o sempre. Antes ficava em branco.
+- **Página do Sanctum Helper:** a caixa do mapa em direto mostrava "[object HTMLParagraphElement]" em vez do endereço, do botão Abrir e do interruptor de rede.
 
 ## 0.1.39
 

@@ -37,6 +37,8 @@
 - **Holo-Kampfsimulation: Dein Controller erreicht das Spiel nicht mehr, während aLogs den Apparat-Bildschirm liest.**
 - **Interlink-Durchläufe haben wieder ihr Team-Bild** (der Team-Bildschirm hat seit Staffel 2 einen neuen Titel).
 - **Holo-Kampfsimulation: Ein Lauf wird nicht mehr ohne gelesene Apparate gesendet,** wenn der Titel des Apparat-Bildschirms einen Moment lang falsch gelesen wird, und der Hinweis „Apparate werden gelesen“ erscheint nicht mehr, nachdem du die Steuerung zurückhast.
+- **Die Schaltfläche über dem Spiel zeigt deine Controller-Taste, sobald du mit Controller spielst:** Sie richtet sich nach dem, was du zuletzt benutzt hast, Controller oder Tastatur und Maus, auch während das Spiel seine Symbole ausblendet; ist nur eine Controller-Taste eingestellt, zeigt sie immer diese. Bisher blieb sie dort leer.
+- **Sanctum-Helper-Seite:** Der Bereich zur Live-Karte zeigte „[object HTMLParagraphElement]“ statt der Adresse, der Schaltfläche „Öffnen“ und des Netzwerkschalters.
 
 ## 0.1.39
 
