@@ -206,7 +206,7 @@ window.alogsI18n.ready.then(() => {
         ));
       } else nodes.push(el("p", { class: "hint" }, t("sanctum.general.web_network.waiting")));
     }
-    return group(t("sanctum.general.live_map"), nodes);
+    return group(t("sanctum.general.live_map"), ...nodes.filter(Boolean));
   }
 
   function keyButton(kind) {
