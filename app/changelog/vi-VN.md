@@ -18,6 +18,7 @@
 - **Bản đồ trực tiếp của Sanctum Helper trong trình duyệt:** **Mở bản đồ trực tiếp** trên trang Sanctum Helper hiển thị toàn bộ bản đồ Thánh Điện cùng vị trí của bạn trong trình duyệt, để đặt lên màn hình khác; phóng to, kéo, vừa khung hoặc để nó theo bạn. Trong Sanctum Helper › Chung, **Thiết bị khác trong mạng của tôi** cho phép điện thoại hoặc máy tính bảng cùng mạng mở nó, bằng một địa chỉ riêng để sao chép. Khi không có trang nào mở, nó không vẽ gì.
 
 ### Cải thiện
+- **Ghi nhận đồng đội từ Hồ sơ của họ:** khi bạn mở Hồ sơ của người chơi khác trong game (từ trò chuyện, danh sách bạn bè hoặc Chào hỏi), aLogs gửi tên và UID hiển thị đến AniiLogs, để vị trí của người đó trong các lượt chơi của bạn có thể gắn với tài khoản của họ. Chỉ khi nhân vật của bạn đã liên kết; không gửi gì từ tệp.
 - **Sẵn sàng cho bản cập nhật Mùa 2 của Aniimo (10/12):** đồng hồ đo và bảng xếp hạng nhận biết các boss mới và đã thay đổi, các tuần Interlink kéo dài đến 18/1, và Sanctum Helper có bản đồ cho các bố cục Sanctum mới.
 - **Mẹo để bản đồ Sanctum hiện ngay:** khi Cài Đặt › Hiển Thị › Chiếu Sáng Toàn Cục Tính Toán Trước trong trò chơi đang tắt, trang Sanctum Helper gợi ý bật nó. Khi đó trò chơi cho biết Sanctum đang tải, và Sanctum Helper hiện bản đồ ngay thay vì chờ nhận ra bản đồ nhỏ của bạn.
 - **Sanctum Helper phân biệt các Sanctum trông giống nhau an toàn hơn:** khi hai bố cục trông giống nhau trên bản đồ nhỏ của bạn, nó so sánh những chỗ bản đồ của chúng khác nhau, và chờ thay vì đoán khi cả hai vẫn khớp với những gì bạn đã khám phá.
