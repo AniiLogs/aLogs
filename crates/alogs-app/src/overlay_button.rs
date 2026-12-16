@@ -792,9 +792,58 @@ fn ui_box(w: i32, h: i32) -> (f64, f64) {
     ((w as f64 - u) / 2.0, u * 9.0 / 16.0 / 2160.0)
 }
 
-/// The hotkey under the button: the controller's while the game shows its controller icons (wider apart), else the key.
+/// Keyboard or controller, from the last device the player used (the game switches the same way): 0 not known yet,
+/// 1 keyboard and mouse, 2 controller. Set by `InputWatch` 30 times a second, and by the game's icon row whenever it
+/// is on screen (its labels say which the game shows; the row is hidden in menus, on the map, while loading...).
+static INPUT_MODE: AtomicU32 = AtomicU32::new(0);
+const MODE_KEYBOARD: u32 = 1;
+const MODE_CONTROLLER: u32 = 2;
+
+/// Which device was used last: a change on any controller (buttons, triggers, a stick pushed well off centre: XInput)
+/// is the controller; Windows' time of the last keyboard or mouse input moving on without one is the keyboard. Both
+/// work without administrator rights, also while the game runs as administrator (no hook involved).
+#[derive(Default)]
+struct InputWatch {
+    pad: Option<u64>,
+    key_time: u32,
+    started: bool,
+}
+
+impl InputWatch {
+    /// One look: what the controllers do now and Windows' last keyboard/mouse time. Some(mode) when it changes.
+    fn look(&mut self, pad: Option<u64>, key_time: u32) -> Option<u32> {
+        let first = !self.started;
+        self.started = true;
+        let pad_moved = !first && pad.is_some() && pad != self.pad && self.pad.is_some();
+        let key_moved = !first && key_time != self.key_time;
+        self.pad = pad;
+        self.key_time = key_time;
+        if pad_moved {
+            Some(MODE_CONTROLLER)
+        } else if key_moved {
+            Some(MODE_KEYBOARD)
+        } else {
+            None
+        }
+    }
+}
+
+/// Windows' tick count of the last keyboard or mouse input, from any program (0: not available).
+fn last_key_time() -> u32 {
+    let mut info = windows::Win32::UI::Input::KeyboardAndMouse::LASTINPUTINFO {
+        cbSize: std::mem::size_of::<windows::Win32::UI::Input::KeyboardAndMouse::LASTINPUTINFO>() as u32,
+        dwTime: 0,
+    };
+    if unsafe { windows::Win32::UI::Input::KeyboardAndMouse::GetLastInputInfo(&mut info) }.as_bool() { info.dwTime } else { 0 }
+}
+
+/// The hotkey under the button: the controller's in controller mode (INPUT_MODE), else the key.
 fn label() -> Option<String> {
-    let controller = ROW.lock().unwrap().is_some_and(|r| r.1);
+    let controller = match INPUT_MODE.load(Ordering::SeqCst) {
+        MODE_CONTROLLER => true,
+        MODE_KEYBOARD => false,
+        _ => ROW.lock().unwrap().is_some_and(|r| r.1),
+    };
     STATE.lock().unwrap().as_ref().and_then(|s| pick_label(controller, s))
 }
 
@@ -988,6 +1037,8 @@ fn row_visible(reader: &mut crate::capture::AppReader, game: HWND, every: u32) -
         if seen.is_none() || seen.is_some_and(|s| close(s, r)) || next.is_some_and(|n| close(n, r)) {
             *seen = Some(r); // the first sighting, the same row, or a new one seen twice in a row
             *next = None;
+            // the game's own labels say which mode it shows: they confirm or correct the last device used
+            INPUT_MODE.store(if r.1 { MODE_CONTROLLER } else { MODE_KEYBOARD }, Ordering::SeqCst);
         } else {
             *next = Some(r);
         }
@@ -1258,6 +1309,7 @@ unsafe fn run() {
     let mut row_missed = 0u64;
     let mut pace = RowPace::default(); // Dev switch button-row-steady: how often the row is looked at
     let mut front_watch = FrontWatch::default();
+    let mut input_watch = InputWatch::default();
     let mut msg = MSG::default();
     while GetMessageW(&mut msg, None, 0, 0).as_bool() {
         if !WANTED.load(Ordering::SeqCst) {
@@ -1272,6 +1324,11 @@ unsafe fn run() {
                 if down != 0 && WINDOW_DOWN_AT.load(Ordering::SeqCst) + 250 < down {
                     crate::app_log("button: a click the game held on to - switching from the mouse hook");
                     master_toggle();
+                }
+            }
+            if let Some(mode) = input_watch.look(crate::gamepad::activity(), last_key_time()) {
+                if INPUT_MODE.swap(mode, Ordering::SeqCst) != mode {
+                    let _ = PostMessageW(Some(hwnd), WM_REFRESH, WPARAM(0), LPARAM(0)); // the label follows at once
                 }
             }
             let want = STATE.lock().unwrap().as_ref().map_or(0, |s| s.pad_buttons);
@@ -1422,6 +1479,25 @@ unsafe fn run() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_last_device_used_sets_the_mode() {
+        use super::{InputWatch, MODE_CONTROLLER, MODE_KEYBOARD};
+        let mut w = InputWatch::default();
+        assert_eq!(w.look(Some(0), 100), None); // the first look only remembers
+        assert_eq!(w.look(Some(0), 100), None); // nothing used
+        assert_eq!(w.look(Some(0x1000), 100), Some(MODE_CONTROLLER)); // A pressed
+        assert_eq!(w.look(Some(0x1000), 100), None); // still held: nothing new
+        assert_eq!(w.look(Some(0x1000), 250), Some(MODE_KEYBOARD)); // a key or the mouse
+        assert_eq!(w.look(Some(0), 250), Some(MODE_CONTROLLER)); // A let go
+        assert_eq!(w.look(Some(0), 400), Some(MODE_KEYBOARD));
+        // no controller connected, then one plugged in: plugging in is not use
+        let mut w = InputWatch::default();
+        assert_eq!(w.look(None, 1), None);
+        assert_eq!(w.look(None, 1), None);
+        assert_eq!(w.look(Some(0), 1), None);
+        assert_eq!(w.look(Some(4), 1), Some(MODE_CONTROLLER));
+    }
+
     #[test]
     fn label_falls_back_to_whichever_hotkey_is_set() {
         use super::{pick_label, State};

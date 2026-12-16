@@ -37,6 +37,8 @@
 - **Mô Phỏng: tay cầm của bạn không còn tác động vào game khi aLogs đang đọc màn hình Gizmo.**
 - **Lượt Interlink lại có ảnh màn hình Đội Hình** (màn hình Đội Hình có tiêu đề mới từ Mùa 2).
 - **Mô Phỏng: lượt chơi không còn bị gửi đi mà chưa đọc được gizmo nào** khi tiêu đề màn hình Gizmo bị đọc sai trong chốc lát, và thông báo "Đang đọc Gizmo" không còn hiện ra sau khi bạn đã điều khiển lại.
+- **Nút trên game hiện nút tay cầm của bạn khi bạn chơi bằng tay cầm:** nút đi theo thứ bạn dùng gần nhất, tay cầm hoặc bàn phím và chuột, kể cả khi game ẩn các biểu tượng; nếu chỉ đặt nút tay cầm thì luôn hiện nút đó. Trước đây nó để trống.
+- **Trang Sanctum Helper:** ô bản đồ trực tiếp hiện "[object HTMLParagraphElement]" thay vì địa chỉ, nút Mở và công tắc mạng.
 
 ## 0.1.39
 

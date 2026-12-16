@@ -37,6 +37,8 @@
 - **Holosimulador: tu mando ya no llega al juego mientras aLogs lee la pantalla de Gizmo.**
 - **Las partidas de Interlink vuelven a llevar su imagen de Alineación** (la pantalla de Alineación tiene un título nuevo desde la Temporada 2).
 - **Holosimulador: una partida ya no se envía sin ningún gizmo leído** cuando el título de la pantalla de Gizmo se lee mal por un momento, y el aviso «Leyendo tus gizmos» ya no aparece después de que recuperas el control.
+- **El botón sobre el juego muestra tu botón del mando cuando juegas con mando:** sigue lo último que usaste, mando o teclado y ratón, también mientras el juego oculta sus iconos, y si solo tienes un botón del mando asignado, siempre muestra ese. Antes aparecía en blanco.
+- **Página de Sanctum Helper:** el recuadro del mapa en vivo mostraba «[object HTMLParagraphElement]» en lugar de su dirección, su botón Abrir y su interruptor de red.
 
 ## 0.1.39
 

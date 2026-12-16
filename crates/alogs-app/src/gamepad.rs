@@ -58,8 +58,47 @@ pub fn held() -> u32 {
     all
 }
 
+/// What every connected controller is doing, coarsely: its buttons, each trigger pulled at all, and each stick's
+/// direction once it is pushed well past its rest (a stick resting a little off centre doesn't count). A change from
+/// one look to the next means the player used a controller. None: no XInput or no controller connected.
+pub fn activity() -> Option<u64> {
+    let get = get_state()?;
+    let mut all: Option<u64> = None;
+    for user in 0..4u64 {
+        let mut state = XState::default();
+        if unsafe { get(user as u32, &mut state) } == 0 {
+            let p = &state.pad;
+            let mut sig = p.buttons as u64 | ((p.left_trigger > TRIGGER_DEAD) as u64) << 16 | ((p.right_trigger > TRIGGER_DEAD) as u64) << 17;
+            for (i, &v) in p.thumbs.iter().enumerate() {
+                sig |= stick_dir(v) << (18 + i * 2);
+            }
+            all = Some(all.unwrap_or(0) ^ sig.rotate_left((user * 16) as u32)); // four pads in one number
+        }
+    }
+    all
+}
+
+/// A trigger pulled this far (of 255) counts as used.
+const TRIGGER_DEAD: u8 = 40;
+/// A stick pushed this far (of 32767) counts as used: well past Microsoft's suggested dead zones (7849 and 8689).
+const STICK_DEAD: i16 = 12000;
+
+/// One stick axis: 0 resting, 1 pushed one way, 2 the other.
+fn stick_dir(v: i16) -> u64 {
+    if v > STICK_DEAD { 1 } else if v < -STICK_DEAD { 2 } else { 0 }
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_stick_resting_off_centre_is_not_use() {
+        use super::stick_dir;
+        assert_eq!(stick_dir(3000), 0);
+        assert_eq!(stick_dir(-9000), 0);
+        assert_eq!(stick_dir(20000), 1);
+        assert_eq!(stick_dir(-32768), 2);
+    }
+
     /// XInput loads, and what's held now: `cargo test --bin alogs-app gamepad -- --ignored --nocapture`
     #[test]
     #[ignore]

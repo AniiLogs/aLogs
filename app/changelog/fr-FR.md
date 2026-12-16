@@ -37,6 +37,8 @@
 - **Simulateur : votre manette n'atteint plus le jeu pendant qu'aLogs lit l'écran Gizmo.**
 - **Les parties du Nexus ont de nouveau leur image de Composition** (l’écran Composition a un nouveau titre depuis la Saison 2).
 - **Simulateur : une partie n'est plus envoyée sans aucun gizmo lu** quand le titre de l'écran Gizmo est mal lu un instant, et l'avis « Lecture des gizmos » ne s'affiche plus une fois vos commandes rendues.
+- **Le bouton sur le jeu affiche votre touche de manette dès que vous jouez à la manette :** il suit ce que vous avez utilisé en dernier, manette ou clavier et souris, même quand le jeu masque ses icônes, et s’il n’y a qu’une touche de manette, il l’affiche toujours. Il restait vide.
+- **Page Sanctum Helper :** l’encadré de la carte en direct affichait « [object HTMLParagraphElement] » au lieu de son adresse, de son bouton Ouvrir et de son interrupteur réseau.
 
 ## 0.1.39
 
