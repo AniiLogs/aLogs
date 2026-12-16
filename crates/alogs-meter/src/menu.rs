@@ -56,6 +56,21 @@ pub struct MenuState {
     exp_last: Option<std::collections::HashMap<String, (i64, i64)>>,
     profile_seen: IndexMap<String, f64>,
     level_sent: Option<String>,
+    /// Another player's Profile: the last read (UID, name), kept when the next read agrees.
+    sighting_candidate: Option<(String, String)>,
+    /// Other players' (UID, name) sent as sightings, and when: sent again after SIGHTING_AGAIN_S.
+    pub sighted: IndexMap<(String, String), f64>,
+}
+
+/// A sighting already sent goes again after this long (the site counts it for runs within 7 days of when it was seen).
+pub const SIGHTING_AGAIN_S: f64 = 12.0 * 3600.0;
+
+/// The UID after the "UID" label of a Profile's bottom line ("Class 7 | UID: 302000123456"): None without the label, or
+/// when it isn't 6-20 digits. O read for 0 counts as 0.
+pub fn uid_after_label(text: &str) -> Option<String> {
+    static UID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)U[I1l]D[^0-9O]{0,4}([0-9O][0-9O ]{4,24})").unwrap());
+    let digits: String = UID.captures(text)?.get(1)?.as_str().replace(['O', 'o'], "0").chars().filter(char::is_ascii_digit).collect();
+    (6..=20).contains(&digits.len()).then_some(digits)
 }
 
 /// A profile note: ('exp', level, exp, needed) or ('catch', name, level).
@@ -308,6 +323,37 @@ impl Meter {
         self.game_menu(&name, &uid_text, Some(im), u, ux, h, "profile", sure);
         if self.uid.as_ref().is_some_and(|u| digits_of(&uid_text).contains(u.as_str())) {
             self.profile_stats(im, u, ux, h);
+        } else {
+            self.profile_sighting(&name, &uid_text, sure);
+        }
+    }
+
+    /// Another player's Profile (player card > Profile): its name and UID, kept when two reads in a row agree and sent
+    /// to the site as a sighting (aLogs issue 407), which credits that player's seat in runs you sent with them. Only
+    /// the name and UID: never their Collection Progress. Not logged by name or UID.
+    pub fn profile_sighting(&mut self, name: &str, uid_text: &str, sure: bool) {
+        static WS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s+").unwrap());
+        let Some(own) = self.uid.clone() else { return };
+        let Some(uid) = uid_after_label(uid_text) else { return };
+        let name = WS.replace_all(name.trim_matches(|c| c == ' ' || c == '/' || c == '|' || c == '.'), " ").into_owned();
+        let n = name.chars().count();
+        if uid == own || uid.contains(own.as_str()) || own.contains(uid.as_str()) || !sure || !(1..=40).contains(&n)
+            || !name.chars().next().is_some_and(char::is_alphanumeric)
+        {
+            return;
+        }
+        let pair = (uid, name);
+        if self.menu.sighting_candidate.replace(pair.clone()).as_ref() != Some(&pair) {
+            return;
+        }
+        let now = self.env.now();
+        if self.menu.sighted.get(&pair).is_some_and(|t| now - t < SIGHTING_AGAIN_S) {
+            return;
+        }
+        self.menu.sighted.insert(pair.clone(), now);
+        log::info!(target: "meter", "profile: another player's Profile read (name and UID sent as a sighting)");
+        if let Some(s) = &self.submitter {
+            s.sighting(&pair.0, &pair.1, now);
         }
     }
 

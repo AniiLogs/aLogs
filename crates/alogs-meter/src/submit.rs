@@ -29,6 +29,11 @@ fn now() -> f64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64())
 }
 
+/// FNV-1a: a file name that stays the same for the same input, without saying what the input was.
+fn fnv1a(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3))
+}
+
 /// The leaderboard account while signed in (an alb_ token).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Account {
@@ -756,6 +761,26 @@ impl Submitter {
         self.wake();
     }
 
+    /// Another player's name and UID as their Profile showed them (menu.rs profile_sighting), for the site to credit
+    /// their seat in your runs (characters/sightings). Queued like a run, so it goes only while sending is on and
+    /// you're signed in. Its file is named by a hash, never by the UID.
+    pub fn sighting(&self, uid: &str, name: &str, seen_at: f64) {
+        self.refresh();
+        if self.dev_plugins || uid.is_empty() || name.is_empty() || !self.account.lock().unwrap().as_ref().is_some_and(|a| a.link_character) {
+            return;
+        }
+        let one = dict([("gameUid", Value::Str(uid.into())), ("name", Value::Str(name.into())), ("seenAt", Value::Int(seen_at as i64))]);
+        let item = dict([
+            ("endpoint", Value::Str("characters/sightings".into())),
+            ("payload", dict([("sightings", Value::List(vec![one]))])),
+            ("queued_at", Value::Float(now())),
+        ]);
+        let key = format!("{:016x}", fnv1a(format!("{uid}\u{1f}{name}").as_bytes()));
+        let _ = write_json(&self.queue.join(format!("sighting__{key}.json")), &item, None);
+        log::info!(target: "meter", "leaderboard: queued a sighting from another player's Profile");
+        self.wake();
+    }
+
     /// Online / AFK / offline for your profile, sent straight away (not queued).
     pub fn presence(self: &Arc<Self>, uid: &str, state: &str, wait: bool) {
         self.refresh();
@@ -969,7 +994,7 @@ impl Submitter {
         } else {
             (payload.json_dumps().into_bytes(), "application/json".to_string())
         };
-        let ep = if ["characters", "characters/stats", "disputes", "submissions/breaks"].contains(&endpoint.as_str()) { endpoint.as_str() } else { "submissions" };
+        let ep = if ["characters", "characters/stats", "characters/sightings", "disputes", "submissions/breaks"].contains(&endpoint.as_str()) { endpoint.as_str() } else { "submissions" };
         self.post(acct, ep, body, &ctype)
     }
 
@@ -1226,8 +1251,8 @@ impl Submitter {
                             continue;
                         }
                         // an "I was in this run" note an older site doesn't know (or turns down), or break counts it
-                        // turns down: dropped quietly
-                        if (kind == "interlink_presence" || ep == "submissions/breaks") && [400, 404, 409, 413, 422].contains(&code) {
+                        // turns down, or a sighting it doesn't take: dropped quietly
+                        if (kind == "interlink_presence" || ep == "submissions/breaks" || ep == "characters/sightings") && [400, 404, 409, 413, 422].contains(&code) {
                             log::info!(target: "meter", "leaderboard: {name} not taken by the site ({code}), dropped");
                             let _ = std::fs::remove_file(&path);
                             continue;
@@ -1338,6 +1363,26 @@ mod finish_tests {
         s.enqueue_clip("interlink_run", "r1", 1, 1, 0.0, 0.0, "clip.mp4");
         assert_eq!(std::fs::read_dir(&s.queue).unwrap().count(), 0, "nothing queued");
         assert!(matches!(s.post(&acct, "runs", Vec::new(), "application/json"), Sent::Io(why) if why.contains("developer mode")));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// A sighting: queued for characters/sightings while signed in, its file named by a hash (never the UID or name).
+    #[test]
+    fn a_sighting_is_queued_under_a_hash() {
+        let (dir, s) = fresh("sighting");
+        s.sighting("987654321098", "Wexley", 1_800_000_000.0);
+        assert_eq!(std::fs::read_dir(&s.queue).unwrap().count(), 0, "not signed in: nothing");
+        let acct = Account { api_url: "https://example.invalid".into(), token: "alb_x".into(), screenshots: false, link_character: true, submit: true };
+        *s.account.lock().unwrap() = Some(acct);
+        *s.config_stamp.lock().unwrap() = std::fs::metadata(settings::settings_file(&dir)).and_then(|m| m.modified()).ok();
+        s.sighting("987654321098", "Wexley", 1_800_000_000.0);
+        let files: Vec<String> = std::fs::read_dir(&s.queue).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        assert_eq!(files.len(), 1);
+        assert!(files[0].starts_with("sighting__") && !files[0].contains("987654321098") && !files[0].contains("Wexley"), "{files:?}");
+        let item = read_json(&s.queue.join(&files[0])).unwrap();
+        assert_eq!(item.get("endpoint").py_str(), "characters/sightings");
+        let one = item.get("payload").get("sightings").as_list().unwrap()[0].clone();
+        assert_eq!((one.get("gameUid").py_str(), one.get("name").py_str(), one.get("seenAt").py_str()), ("987654321098".into(), "Wexley".into(), "1800000000".into()));
         let _ = std::fs::remove_dir_all(dir);
     }
 
