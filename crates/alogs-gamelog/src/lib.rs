@@ -1,6 +1,7 @@
 //! Following the game's own text log (Player.log). Port of `LogWatcher`, `uid_in`, `last_uid` and `scene_of` in aLogs
 //! B16 `bossbar/core.py`, plus the small text helpers next to them (`interlink_score`, `same_name`).
 
+pub mod client_cache;
 pub mod difflib;
 pub mod net;
 mod score;
