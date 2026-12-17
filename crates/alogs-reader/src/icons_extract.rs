@@ -199,6 +199,15 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
             }
         }
     }
+    // the Sim's levels (rogue_difficulty_data, keyed by roguelike_data.levelId, the key of the client cache's
+    // pet_team): level id -> [the trial's English name, its recommended level], as Training Details shows them
+    let mut sim_levels = serde_json::Map::new();
+    for (id, r) in table(&mut pm, "rogue_difficulty_data").unwrap_or_default() {
+        let (Ok(name), Some(lv)) = (en(r.get("levelName")), r.get("recommendLv").as_f64()) else { continue };
+        if !name.is_empty() {
+            sim_levels.insert(id.py_str(), json!([name, lv as i64]));
+        }
+    }
 
     let shipped: Vec<PathBuf> = bundles::shipped(&game)
         .into_iter()
@@ -329,7 +338,7 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
     let meta = json!({
         "version": CACHE_VERSION, "build": bundles::build(&game), "heads": heads, "cards": cards, "buffs": buffs, "sim": sim_out,
         "team_fade": art.contains_key(TEAM_FADE), "lead_fade": art.contains_key(LEAD_FADE), "sim_gizmos": sim_gizmos, "sim_gizmo_layers": sim_gizmo_layers,
-        "offer_pools": offer_pools, "skills": skills,
+        "sim_levels": sim_levels, "offer_pools": offer_pools, "skills": skills,
     });
     std::fs::write(cache_dir.join("icons.json"), meta.to_string()).map_err(|e| e.to_string())?;
     Ok(ok)

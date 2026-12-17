@@ -11,8 +11,9 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::Path;
 
-/// 13: `sim_gizmo_layers`, the names of a Core taken again (11 Dec 2026).
-pub const CACHE_VERSION: i64 = 13;
+/// 13: `sim_gizmo_layers`, the names of a Core taken again (11 Dec 2026). 14: `sim_levels`, the Sim's level ids
+/// by trial name and recommended level (17 Dec 2026).
+pub const CACHE_VERSION: i64 = 14;
 pub const HEAD_SIZE: usize = 96;
 pub const BUFF_SIZE: usize = 64;
 pub const SIM_SIZE: usize = 96;
@@ -125,6 +126,8 @@ pub struct Icons {
     pub sim_gizmos: J,
     /// A Core taken again, by the name the game shows for it -> [the Core's name, its level (2 or 3)].
     pub sim_gizmo_layers: J,
+    /// The Sim's levels: level id -> [the trial's English name, its recommended level].
+    pub sim_levels: J,
     /// Interlink week -> the Special Offering ids a player can pick that week (the game's own pick list).
     pub offer_pools: HashMap<String, Vec<String>>,
     pub skills: Vec<Skill>,
@@ -251,6 +254,7 @@ impl Icons {
             buff_art,
             sim_gizmos: meta.get("sim_gizmos").cloned().unwrap_or(J::Object(Default::default())),
             sim_gizmo_layers: meta.get("sim_gizmo_layers").cloned().unwrap_or(J::Object(Default::default())),
+            sim_levels: meta.get("sim_levels").cloned().unwrap_or(J::Object(Default::default())),
             offer_pools: meta.get("offer_pools").and_then(J::as_object).map(|m| m.iter().map(|(k, v)| (k.clone(), v.as_array().map(|a| a.iter().map(|x| x.as_i64().map_or_else(|| x.as_str().unwrap_or("").to_string(), |i| i.to_string())).collect()).unwrap_or_default())).collect()).unwrap_or_default(),
             skills,
             skill_art,
