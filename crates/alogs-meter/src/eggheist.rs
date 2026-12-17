@@ -116,7 +116,8 @@ pub fn parse_points(text: Option<&str>) -> (Option<i64>, Option<i64>) {
 }
 
 /// Season start dates (as YYYY-MM-DD) -> the game's season badge.
-pub const KNOWN_SEASONS: [(&str, &str); 1] = [("2026-09-15", "S1")];
+/// From the game's season_stage_timeline_data (S2-1 starts 2026-12-10 02:00 UTC; S1-1 2026-09-15 20:00 UTC).
+pub const KNOWN_SEASONS: [(&str, &str); 2] = [("2026-09-15", "S1"), ("2026-12-10", "S2")];
 
 /// The season running on `today` (YYYY-MM-DD), from the known start dates.
 pub fn current_season(today: &str) -> Option<String> {

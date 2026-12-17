@@ -39,6 +39,7 @@
 - **Holo-Kampfsimulation: Ein Lauf wird nicht mehr ohne gelesene Apparate gesendet,** wenn der Titel des Apparat-Bildschirms einen Moment lang falsch gelesen wird, und der Hinweis „Apparate werden gelesen“ erscheint nicht mehr, nachdem du die Steuerung zurückhast.
 - **Die Schaltfläche über dem Spiel zeigt deine Controller-Taste, sobald du mit Controller spielst:** Sie richtet sich nach dem, was du zuletzt benutzt hast, Controller oder Tastatur und Maus, auch während das Spiel seine Symbole ausblendet; ist nur eine Controller-Taste eingestellt, zeigt sie immer diese. Bisher blieb sie dort leer.
 - **Sanctum-Helper-Seite:** Der Bereich zur Live-Karte zeigte „[object HTMLParagraphElement]“ statt der Adresse, der Schaltfläche „Öffnen“ und des Netzwerkschalters.
+- **Operation: Eierraub: Matches und Saisonwertungen seit dem 10. Dezember zählen für Saison 2:** aLogs hat sie noch unter Saison 1 abgelegt.
 
 ## 0.1.39
 

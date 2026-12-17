@@ -44,6 +44,7 @@ the English source, and the GitHub Release notes are English.
 - **Holo-Battle Sim: a run no longer goes out with none of its gizmos read** when the Gizmo screen's title is misread for a moment, and the "Reading your gizmos" notice no longer shows after your controls are back.
 - **The button over the game shows your controller button whenever you play with a controller:** it follows the last thing you used, controller or keyboard and mouse, also while the game hides its icons, and with only a controller button set it always shows it. It was blank there.
 - **Sanctum Helper page:** the live map box showed "[object HTMLParagraphElement]" instead of its address, its Open button and its network switch.
+- **Egg Heist: matches and season standings since 10 December count for Season 2:** aLogs still filed them under Season 1.
 
 ## 0.1.39
 

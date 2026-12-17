@@ -39,6 +39,7 @@
 - **Holosimulador: una partida ya no se envía sin ningún gizmo leído** cuando el título de la pantalla de Gizmo se lee mal por un momento, y el aviso «Leyendo tus gizmos» ya no aparece después de que recuperas el control.
 - **El botón sobre el juego muestra tu botón del mando cuando juegas con mando:** sigue lo último que usaste, mando o teclado y ratón, también mientras el juego oculta sus iconos, y si solo tienes un botón del mando asignado, siempre muestra ese. Antes aparecía en blanco.
 - **Página de Sanctum Helper:** el recuadro del mapa en vivo mostraba «[object HTMLParagraphElement]» en lugar de su dirección, su botón Abrir y su interruptor de red.
+- **Operación: Robo de huevos: las partidas y clasificaciones desde el 10 de diciembre cuentan para la Temporada 2:** aLogs aún las guardaba en la Temporada 1.
 
 ## 0.1.39
 

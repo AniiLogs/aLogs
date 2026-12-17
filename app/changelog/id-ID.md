@@ -39,6 +39,7 @@
 - **Sim Tempur Holo: run tidak lagi terkirim tanpa satu pun gizmo terbaca** saat judul layar Gizmo sesaat salah terbaca, dan pemberitahuan "Membaca gizmo-mu" tidak lagi muncul setelah kendalimu kembali.
 - **Tombol di atas game menampilkan tombol kontrolermu setiap kali kamu bermain dengan kontroler:** tombol ini mengikuti apa yang terakhir kamu pakai, kontroler atau keyboard dan mouse, juga saat game menyembunyikan ikonnya, dan jika hanya tombol kontroler yang diatur, tombol itulah yang selalu ditampilkan. Sebelumnya kosong.
 - **Halaman Sanctum Helper:** kotak peta langsung menampilkan "[object HTMLParagraphElement]" alih-alih alamatnya, tombol Buka, dan sakelar jaringannya.
+- **Operasi: Curi Telur: pertandingan dan peringkat musim sejak 10 Desember masuk Musim 2:** aLogs masih mencatatnya di Musim 1.
 
 ## 0.1.39
 
