@@ -131,6 +131,10 @@ mod tests {
         assert_eq!(controlled(&lb, &serde_json::json!({ "button": { "controls": { "leaderboards": false } } })), false);
         assert!(controlled(&lb, &serde_json::json!({})), "every plug-in by default");
         let shown = plugins();
-        assert!(shown["plugins"].as_array().unwrap().iter().all(|p| p["about"].as_str().is_some_and(|a| !a.is_empty())), "every plug-in says what it does");
+        // aLogs' own say what they do in its language; a plug-in of its own may leave "about" out (plugin_host's test one
+        // does, and may be loaded into the shared host while this runs)
+        let own = shown["plugins"].as_array().unwrap().iter().filter(|p| p["outside"] != true);
+        assert!(own.clone().any(|p| p["id"] == "dps"));
+        assert!(own.into_iter().all(|p| p["about"].as_str().is_some_and(|a| !a.is_empty())), "every plug-in of aLogs' says what it does");
     }
 }
