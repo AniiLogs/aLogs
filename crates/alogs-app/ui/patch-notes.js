@@ -26,6 +26,8 @@ window.PATCH_NOTES = [
     "heading": "Improved",
     "items": [
      "**Teammates are credited from their Profile:** when you open another player's Profile in the game (from chat, your friend list or Say Hello), aLogs sends the name and UID it shows to AniiLogs, so that player's seat in your runs can go to their account. Only with your character linked; nothing is sent from files.",
+     "**Sanctum Helper's diagnostic pictures go with Report a problem:** with **Save screenshots when matching fails** on (Sanctum Helper › Detection › Troubleshooting), a report carries the newest of them. Once it's sent they're deleted, and a zip of them is kept in aLogs' folder for as long as you choose (7 to 90 days, or always).",
+     "**…and from their player card:** the card that opens when you Say hello to a player (or click one) counts too, so you no longer need to open their Profile. Only out in the world, and never a UID whose end the card cuts off.",
      "**Ready for Aniimo's Season 2 update (10 Dec):** the meter and the leaderboards know the new and changed bosses, the Interlink weeks run to 18 January, and Sanctum Helper has maps for the new Sanctum layouts.",
      "**A tip for instant Sanctum maps:** with the game's Settings › Display › Baked Global Illumination off, the Sanctum Helper page suggests turning it on. The game then says which Sanctum it loads, and Sanctum Helper shows its map at once instead of waiting to recognise your minimap.",
      "**Sanctum Helper tells lookalike Sanctums apart more safely:** where two layouts look alike from your minimap, it compares the parts where their maps differ, and waits instead of guessing while two still fit what you've explored.",
@@ -48,7 +50,8 @@ window.PATCH_NOTES = [
      "**Interlink runs carry their Party picture again** (the Party screen is titled Team since Season 2).",
      "**Holo-Battle Sim: a run no longer goes out with none of its gizmos read** when the Gizmo screen's title is misread for a moment, and the \"Reading your gizmos\" notice no longer shows after your controls are back.",
      "**The button over the game shows your controller button whenever you play with a controller:** it follows the last thing you used, controller or keyboard and mouse, also while the game hides its icons, and with only a controller button set it always shows it. It was blank there.",
-     "**Sanctum Helper page:** the live map box showed \"[object HTMLParagraphElement]\" instead of its address, its Open button and its network switch."
+     "**Sanctum Helper page:** the live map box showed \"[object HTMLParagraphElement]\" instead of its address, its Open button and its network switch.",
+     "**Egg Heist: matches and season standings since 10 December count for Season 2:** aLogs still filed them under Season 1."
     ]
    }
   ]
@@ -243,6 +246,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "Verbessert",
      "items": [
       "**Mitspieler über ihr Profil zuordnen:** Wenn du im Spiel das Profil eines anderen Spielers öffnest (aus dem Chat, deiner Freundesliste oder über Hallo sagen), sendet aLogs den dort gezeigten Namen und die UID an AniiLogs, damit sein Platz in deinen Läufen seinem Konto zugeordnet werden kann. Nur mit verknüpftem Charakter; aus Dateien wird nichts gesendet.",
+      "**Die Diagnosebilder von Sanctum Helper gehen mit „Problem melden“:** Ist **Screenshots speichern, wenn der Abgleich fehlschlägt** an (Sanctum Helper › Erkennung › Fehlerbehebung), sendet eine Meldung die neuesten davon mit. Danach werden sie gelöscht, und ein ZIP davon bleibt so lange im aLogs-Ordner, wie du wählst (7 bis 90 Tage oder immer).",
+      "**…und über ihre Spielerkarte:** Die Karte, die sich öffnet, wenn du einen Spieler grüßt (oder anklickst), zählt ebenfalls; du musst sein Profil nicht mehr öffnen. Nur in der offenen Welt, und nie eine UID, deren Ende die Karte abschneidet.",
       "**Bereit für Aniimos Season-2-Update (10. Dez.):** die neuen und geänderten Bosse sind dem Meter und den Ranglisten bekannt, die Interlink-Wochen reichen bis zum 18. Januar, und Sanctum Helper hat Karten für die neuen Sanctum-Layouts.",
       "**Ein Tipp für sofortige Sanctum-Karten:** Ist im Spiel Einstellungen › Anzeige › Globale Beleuchtung (Statisch) aus, schlägt die Sanctum-Helper-Seite vor, sie einzuschalten. Das Spiel sagt dann, welches Sanctum es lädt, und Sanctum Helper zeigt dessen Karte sofort, statt zu warten, bis es deine Minikarte erkennt.",
       "**Sanctum Helper unterscheidet ähnliche Sanctums sicherer:** Wo zwei Layouts auf deiner Minikarte gleich aussehen, vergleicht es die Stellen, an denen sich ihre Karten unterscheiden, und wartet, statt zu raten, solange noch zwei zu dem passen, was du erkundet hast.",
@@ -265,7 +270,8 @@ window.PATCH_NOTES_I18N = {
       "**Interlink-Durchläufe haben wieder ihr Team-Bild** (der Team-Bildschirm hat seit Staffel 2 einen neuen Titel).",
       "**Holo-Kampfsimulation: Ein Lauf wird nicht mehr ohne gelesene Apparate gesendet,** wenn der Titel des Apparat-Bildschirms einen Moment lang falsch gelesen wird, und der Hinweis „Apparate werden gelesen“ erscheint nicht mehr, nachdem du die Steuerung zurückhast.",
       "**Die Schaltfläche über dem Spiel zeigt deine Controller-Taste, sobald du mit Controller spielst:** Sie richtet sich nach dem, was du zuletzt benutzt hast, Controller oder Tastatur und Maus, auch während das Spiel seine Symbole ausblendet; ist nur eine Controller-Taste eingestellt, zeigt sie immer diese. Bisher blieb sie dort leer.",
-      "**Sanctum-Helper-Seite:** Der Bereich zur Live-Karte zeigte „[object HTMLParagraphElement]“ statt der Adresse, der Schaltfläche „Öffnen“ und des Netzwerkschalters."
+      "**Sanctum-Helper-Seite:** Der Bereich zur Live-Karte zeigte „[object HTMLParagraphElement]“ statt der Adresse, der Schaltfläche „Öffnen“ und des Netzwerkschalters.",
+      "**Operation: Eierraub: Matches und Saisonwertungen seit dem 10. Dezember zählen für Saison 2:** aLogs hat sie noch unter Saison 1 abgelegt."
      ]
     }
    ]
@@ -332,6 +338,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "Mejoras",
      "items": [
       "**Los compañeros se reconocen por su Perfil:** cuando abres el Perfil de otro jugador en el juego (desde el chat, tu lista de amigos o Saludar), aLogs envía a AniiLogs el nombre y el UID que muestra, para que su puesto en tus partidas pueda ir a su cuenta. Solo con tu personaje vinculado; no se envía nada desde archivos.",
+      "**Las imágenes de diagnóstico de Sanctum Helper van con «Informar de un problema»:** con **Guardar capturas cuando falle la coincidencia** activado (Sanctum Helper › Detección › Solución de problemas), el informe lleva las más recientes. Tras enviarlo se borran, y un ZIP con ellas se guarda en la carpeta de aLogs el tiempo que elijas (de 7 a 90 días, o siempre).",
+      "**…y desde su tarjeta de jugador:** la tarjeta que se abre al saludar a un jugador (o al hacer clic en él) también cuenta, así que ya no hace falta abrir su Perfil. Solo en el mundo abierto, y nunca un UID cuyo final queda cortado.",
       "**Listo para la actualización de la Temporada 2 de Aniimo (10 dic.):** el medidor y las clasificaciones conocen los jefes nuevos y modificados, las semanas de Interlink llegan hasta el 18 de enero y Sanctum Helper tiene mapas de las nuevas distribuciones de Sanctum.",
       "**Un consejo para ver al instante los mapas de los Sanctum:** con Ajustes › Pantalla › Iluminación global precalculada desactivada en el juego, la página de Sanctum Helper sugiere activarla. El juego indica entonces qué Sanctum carga, y Sanctum Helper muestra su mapa al instante en lugar de esperar a reconocer tu minimapa.",
       "**Sanctum Helper distingue con más seguridad los Sanctum que se parecen:** cuando dos disposiciones se ven iguales en tu minimapa, compara las zonas en las que sus mapas difieren, y espera en vez de adivinar mientras dos sigan encajando con lo que has explorado.",
@@ -354,7 +362,8 @@ window.PATCH_NOTES_I18N = {
       "**Las partidas de Interlink vuelven a llevar su imagen de Alineación** (la pantalla de Alineación tiene un título nuevo desde la Temporada 2).",
       "**Holosimulador: una partida ya no se envía sin ningún gizmo leído** cuando el título de la pantalla de Gizmo se lee mal por un momento, y el aviso «Leyendo tus gizmos» ya no aparece después de que recuperas el control.",
       "**El botón sobre el juego muestra tu botón del mando cuando juegas con mando:** sigue lo último que usaste, mando o teclado y ratón, también mientras el juego oculta sus iconos, y si solo tienes un botón del mando asignado, siempre muestra ese. Antes aparecía en blanco.",
-      "**Página de Sanctum Helper:** el recuadro del mapa en vivo mostraba «[object HTMLParagraphElement]» en lugar de su dirección, su botón Abrir y su interruptor de red."
+      "**Página de Sanctum Helper:** el recuadro del mapa en vivo mostraba «[object HTMLParagraphElement]» en lugar de su dirección, su botón Abrir y su interruptor de red.",
+      "**Operación: Robo de huevos: las partidas y clasificaciones desde el 10 de diciembre cuentan para la Temporada 2:** aLogs aún las guardaba en la Temporada 1."
      ]
     }
    ]
@@ -421,6 +430,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "Améliorations",
      "items": [
       "**Les coéquipiers sont reconnus par leur Profil :** quand vous ouvrez le Profil d'un autre joueur dans le jeu (depuis le chat, votre liste d'amis ou Dire bonjour), aLogs envoie à AniiLogs le nom et l'UID affichés, pour que sa place dans vos parties puisse aller à son compte. Seulement avec votre personnage lié ; rien n'est envoyé depuis des fichiers.",
+      "**Les images de diagnostic de Sanctum Helper partent avec « Signaler un problème » :** avec **Enregistrer des captures quand la correspondance échoue** activé (Sanctum Helper › Détection › Dépannage), un signalement emporte les plus récentes. Une fois envoyé, elles sont supprimées et un ZIP est gardé dans le dossier d’aLogs aussi longtemps que vous le choisissez (7 à 90 jours, ou toujours).",
+      "**…et depuis leur carte de joueur :** la carte qui s’ouvre quand vous saluez un joueur (ou cliquez dessus) compte aussi, plus besoin d’ouvrir son Profil. Seulement dans le monde ouvert, et jamais un UID dont la fin est coupée.",
       "**Prêt pour la mise à jour Saison 2 d'Aniimo (10 déc.) :** le compteur et les classements connaissent les boss nouveaux et modifiés, les semaines d'Interlink vont jusqu'au 18 janvier, et Sanctum Helper a les cartes des nouvelles dispositions de Sanctum.",
       "**Une astuce pour des cartes de Sanctum instantanées :** quand Paramètres › Paramètres d'affichage › Illumination globale précalculée est désactivée dans le jeu, la page de Sanctum Helper propose de l’activer. Le jeu indique alors quel Sanctum il charge, et Sanctum Helper affiche sa carte aussitôt au lieu d’attendre de reconnaître votre mini-carte.",
       "**Sanctum Helper distingue plus sûrement les Sanctums qui se ressemblent :** quand deux agencements se ressemblent sur votre mini-carte, il compare les endroits où leurs cartes diffèrent, et attend au lieu de deviner tant que deux correspondent encore à ce que vous avez exploré.",
@@ -443,7 +454,8 @@ window.PATCH_NOTES_I18N = {
       "**Les parties du Nexus ont de nouveau leur image de Composition** (l’écran Composition a un nouveau titre depuis la Saison 2).",
       "**Simulateur : une partie n'est plus envoyée sans aucun gizmo lu** quand le titre de l'écran Gizmo est mal lu un instant, et l'avis « Lecture des gizmos » ne s'affiche plus une fois vos commandes rendues.",
       "**Le bouton sur le jeu affiche votre touche de manette dès que vous jouez à la manette :** il suit ce que vous avez utilisé en dernier, manette ou clavier et souris, même quand le jeu masque ses icônes, et s’il n’y a qu’une touche de manette, il l’affiche toujours. Il restait vide.",
-      "**Page Sanctum Helper :** l’encadré de la carte en direct affichait « [object HTMLParagraphElement] » au lieu de son adresse, de son bouton Ouvrir et de son interrupteur réseau."
+      "**Page Sanctum Helper :** l’encadré de la carte en direct affichait « [object HTMLParagraphElement] » au lieu de son adresse, de son bouton Ouvrir et de son interrupteur réseau.",
+      "**Chasse aux œufs : les parties et classements depuis le 10 décembre comptent pour la Saison 2 :** aLogs les rangeait encore en Saison 1."
      ]
     }
    ]
@@ -510,6 +522,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "Peningkatan",
      "items": [
       "**Rekan tim dikenali dari Profil mereka:** saat kamu membuka Profil pemain lain di game (dari obrolan, daftar teman, atau Sapa), aLogs mengirim nama dan UID yang ditampilkan ke AniiLogs, agar posisinya dalam run-mu bisa masuk ke akunnya. Hanya jika karaktermu terhubung; tidak ada yang dikirim dari file.",
+      "**Gambar diagnostik Sanctum Helper ikut dengan Laporkan masalah:** saat **Simpan tangkapan layar saat pencocokan gagal** aktif (Sanctum Helper › Deteksi › Pemecahan masalah), laporan membawa gambar terbaru. Setelah terkirim gambar dihapus, dan ZIP-nya disimpan di folder aLogs selama yang kamu pilih (7 sampai 90 hari, atau selalu).",
+      "**…dan dari kartu pemain mereka:** kartu yang terbuka saat kamu menyapa pemain (atau mengekliknya) juga dihitung, jadi kamu tak perlu lagi membuka Profilnya. Hanya di dunia terbuka, dan tidak pernah UID yang ujungnya terpotong.",
       "**Siap untuk pembaruan Season 2 Aniimo (10 Des):** meter dan papan peringkat mengenali bos baru dan yang berubah, minggu Interlink berlanjut hingga 18 Januari, dan Sanctum Helper punya peta untuk tata letak Sanctum yang baru.",
       "**Tips agar peta Sanctum langsung muncul:** jika Pengaturan › Tampilan › Penerangan Global Prakomputasi di game mati, halaman Sanctum Helper menyarankan untuk menyalakannya. Game lalu menyebut Sanctum yang dimuatnya, dan Sanctum Helper langsung menampilkan petanya tanpa menunggu mengenali minimap-mu.",
       "**Sanctum Helper membedakan Sanctum yang mirip dengan lebih aman:** saat dua tata letak tampak sama di minimap-mu, ia membandingkan bagian di mana peta keduanya berbeda, dan menunggu alih-alih menebak selama keduanya masih cocok dengan yang sudah kamu jelajahi.",
@@ -532,7 +546,8 @@ window.PATCH_NOTES_I18N = {
       "**Run Interlink kembali membawa gambar Roster-nya** (layar Roster punya judul baru sejak Season 2).",
       "**Sim Tempur Holo: run tidak lagi terkirim tanpa satu pun gizmo terbaca** saat judul layar Gizmo sesaat salah terbaca, dan pemberitahuan \"Membaca gizmo-mu\" tidak lagi muncul setelah kendalimu kembali.",
       "**Tombol di atas game menampilkan tombol kontrolermu setiap kali kamu bermain dengan kontroler:** tombol ini mengikuti apa yang terakhir kamu pakai, kontroler atau keyboard dan mouse, juga saat game menyembunyikan ikonnya, dan jika hanya tombol kontroler yang diatur, tombol itulah yang selalu ditampilkan. Sebelumnya kosong.",
-      "**Halaman Sanctum Helper:** kotak peta langsung menampilkan \"[object HTMLParagraphElement]\" alih-alih alamatnya, tombol Buka, dan sakelar jaringannya."
+      "**Halaman Sanctum Helper:** kotak peta langsung menampilkan \"[object HTMLParagraphElement]\" alih-alih alamatnya, tombol Buka, dan sakelar jaringannya.",
+      "**Operasi: Curi Telur: pertandingan dan peringkat musim sejak 10 Desember masuk Musim 2:** aLogs masih mencatatnya di Musim 1."
      ]
     }
    ]
@@ -599,6 +614,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "改善",
      "items": [
       "**プロフィールからチームメイトを記録：** ゲーム内で他のプレイヤーのプロフィールを開くと（チャット、フレンドリスト、あいさつから）、aLogs は表示された名前と UID を AniiLogs に送り、あなたのランでのその人の枠をその人のアカウントに結び付けられるようにします。キャラクターを連携している場合のみで、ファイルからは何も送りません。",
+      "**Sanctum Helper の診断用画像が「問題を報告」で送られるように：** 「照合に失敗したらスクリーンショットを保存」がオン（Sanctum Helper › 検出 › トラブルシューティング）なら、最新の画像がレポートに含まれます。送信後は削除され、その ZIP が aLogs のフォルダーに選んだ期間（7〜90日、または無期限）保存されます。",
+      "**…プレイヤーカードからも：** プレイヤーに挨拶したとき（またはクリックしたとき）に開くカードでも記録されるので、プロフィールを開く必要がなくなりました。オープンワールドでのみ動作し、末尾が切れたUIDは送りません。",
       "**Aniimo シーズン2 アップデート（12月10日）に対応：** 新しいボスと変更されたボスをメーターとランキングが認識し、Interlink の週は1月18日まで、Sanctum Helper は新しい Sanctum 配置のマップを持っています。",
       "**Sanctumのマップをすぐ表示するためのヒント：** ゲームの 設定 › 表示設定 › ベイクGI がオフのとき、Sanctum Helperのページでオンにするよう提案します。ゲームが読み込むSanctumを知らせるので、Sanctum Helperはミニマップの認識を待たずにすぐマップを表示します。",
       "**Sanctum Helperが似たSanctumをより確実に見分けるように：** ミニマップ上で2つのレイアウトが似て見える場合、マップが異なる部分を比べ、探索した範囲に2つとも当てはまる間は推測せずに待ちます。",
@@ -621,7 +638,8 @@ window.PATCH_NOTES_I18N = {
       "**Interlink の記録にチーム画面の画像が再び付くように。**（シーズン2からチーム画面のタイトルが変わったため）",
       "**ホログラフィ訓練：回路画面のタイトルが一瞬読み間違えられても、回路が一つも読まれないまま記録が送られることはなくなりました。**また、操作が戻った後に「回路を読み取り中」の通知が表示されることもなくなりました。",
       "**コントローラーで遊んでいるとき、ゲーム上のボタンにコントローラーのボタンが表示されるようになりました：** ゲームがアイコンを隠している間も、最後に使ったもの（コントローラー、またはキーボードとマウス）に合わせて切り替わります。コントローラーのボタンだけを設定している場合は常にそれを表示します。これまでは空欄でした。",
-      "**Sanctum Helper のページ：** ライブマップの欄に、アドレス・「開く」ボタン・ネットワークのスイッチではなく「[object HTMLParagraphElement]」と表示されていました。"
+      "**Sanctum Helper のページ：** ライブマップの欄に、アドレス・「開く」ボタン・ネットワークのスイッチではなく「[object HTMLParagraphElement]」と表示されていました。",
+      "**タマゴ争奪大作戦：12月10日以降の試合とシーズン順位がシーズン2に記録されるように：** これまでシーズン1として扱われていました。"
      ]
     }
    ]
@@ -688,6 +706,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "개선",
      "items": [
       "**프로필로 팀원 인정:** 게임에서 다른 플레이어의 프로필을 열면(채팅, 친구 목록, 인사하기에서) aLogs가 표시된 이름과 UID를 AniiLogs로 보내, 내 런에서 그 플레이어의 자리가 그 사람의 계정으로 연결될 수 있게 합니다. 캐릭터가 연결된 경우에만 보내며, 파일에서는 아무것도 보내지 않습니다.",
+      "**Sanctum Helper의 진단 이미지가 문제 신고와 함께 전송됩니다:** **일치에 실패하면 스크린샷 저장**이 켜져 있으면(Sanctum Helper › 감지 › 문제 해결) 최신 이미지가 신고에 포함됩니다. 전송 후 이미지는 삭제되고, ZIP은 선택한 기간(7~90일 또는 계속) 동안 aLogs 폴더에 보관됩니다.",
+      "**…플레이어 카드로도:** 플레이어에게 인사하거나 클릭할 때 열리는 카드도 인식되므로 더 이상 프로필을 열 필요가 없습니다. 오픈 월드에서만 동작하며, 끝이 잘린 UID는 보내지 않습니다.",
       "**Aniimo 시즌 2 업데이트(12월 10일) 대응:** 미터와 순위표가 새 보스와 바뀐 보스를 알고, Interlink 주간은 1월 18일까지 이어지며, Sanctum Helper에 새 Sanctum 배치의 지도가 있습니다.",
       "**Sanctum 지도를 바로 보기 위한 팁:** 게임의 설정 › 표시 설정 › 베이크된 전역 조명이 꺼져 있으면 Sanctum Helper 페이지에서 켜도록 권합니다. 그러면 게임이 불러오는 Sanctum을 알려 주어, Sanctum Helper가 미니맵을 알아볼 때까지 기다리지 않고 바로 지도를 보여 줍니다.",
       "**Sanctum Helper가 비슷한 Sanctum을 더 안전하게 구별합니다:** 미니맵에서 두 배치가 비슷해 보이면 지도가 다른 부분을 비교하고, 탐색한 곳에 두 배치가 모두 맞는 동안에는 추측하지 않고 기다립니다.",
@@ -710,7 +730,8 @@ window.PATCH_NOTES_I18N = {
       "**Interlink 기록에 편성 화면 사진이 다시 함께 갑니다.** (시즌 2부터 편성 화면의 제목이 바뀌었습니다.)",
       "**홀로그램 훈련: 회로 화면의 제목이 잠깐 잘못 읽혀도 회로를 하나도 읽지 못한 채 기록이 전송되지 않습니다.** 또한 조작이 돌아온 뒤에 \"회로를 읽는 중\" 알림이 더 이상 뜨지 않습니다.",
       "**컨트롤러로 플레이할 때 게임 위 버튼에 컨트롤러 버튼이 표시됩니다:** 게임이 아이콘을 숨기는 동안에도 마지막으로 사용한 장치(컨트롤러 또는 키보드와 마우스)를 따르며, 컨트롤러 버튼만 설정한 경우에는 항상 그것을 표시합니다. 전에는 비어 있었습니다.",
-      "**Sanctum Helper 페이지:** 라이브 지도 상자에 주소, 열기 버튼, 네트워크 스위치 대신 \"[object HTMLParagraphElement]\"가 표시되던 문제."
+      "**Sanctum Helper 페이지:** 라이브 지도 상자에 주소, 열기 버튼, 네트워크 스위치 대신 \"[object HTMLParagraphElement]\"가 표시되던 문제.",
+      "**알 쟁탈전: 12월 10일 이후의 경기와 시즌 순위가 시즌 2로 집계됩니다:** aLogs가 여전히 시즌 1로 기록하고 있었습니다."
      ]
     }
    ]
@@ -777,6 +798,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "Melhorias",
      "items": [
       "**Os colegas de equipa são reconhecidos pelo Perfil:** quando abres o Perfil de outro jogador no jogo (no chat, na lista de amigos ou em Cumprimentar), o aLogs envia ao AniiLogs o nome e o UID mostrados, para que o lugar desse jogador nas tuas corridas possa ir para a conta dele. Só com a tua personagem associada; nada é enviado a partir de ficheiros.",
+      "**As imagens de diagnóstico do Sanctum Helper vão com «Comunicar um problema»:** com **Guardar capturas de ecrã quando a correspondência falha** ligado (Sanctum Helper › Deteção › Resolução de problemas), o relatório leva as mais recentes. Depois de enviado, são apagadas e um ZIP fica na pasta do aLogs durante o tempo que escolheres (7 a 90 dias, ou sempre).",
+      "**…e pelo cartão de jogador:** o cartão que abre quando cumprimentas um jogador (ou clicas nele) também conta, por isso já não precisas de abrir o Perfil. Só no mundo aberto, e nunca um UID cujo fim o cartão corta.",
       "**Pronto para a atualização da Temporada 2 de Aniimo (10 dez.):** o medidor e as classificações conhecem os chefes novos e alterados, as semanas de Interlink vão até 18 de janeiro e o Sanctum Helper tem mapas das novas disposições de Sanctum.",
       "**Uma dica para mapas de Sanctum imediatos:** com Configurações › Vídeo › Iluminação Global Pré-calculada desligada no jogo, a página do Sanctum Helper sugere ligá-la. O jogo passa a indicar que Sanctum carrega, e o Sanctum Helper mostra logo o seu mapa em vez de esperar até reconhecer o seu minimapa.",
       "**O Sanctum Helper distingue com mais segurança Sanctums parecidos:** quando dois esquemas parecem iguais no seu minimapa, compara as partes em que os mapas diferem, e espera em vez de adivinhar enquanto ambos ainda corresponderem ao que explorou.",
@@ -799,7 +822,8 @@ window.PATCH_NOTES_I18N = {
       "**As partidas de Interlink voltam a levar a imagem de Formação** (o ecrã de Formação tem um título novo desde a Temporada 2).",
       "**Simulador: uma partida já não é enviada sem nenhuma engenhoca lida** quando o título do ecrã de Engenhocas é mal lido por um instante, e o aviso «A ler as engenhocas» já não aparece depois de recuperares os controlos.",
       "**O botão sobre o jogo mostra o botão do comando sempre que jogas com comando:** segue o que usaste por último, comando ou teclado e rato, também enquanto o jogo esconde os ícones, e se só tiveres um botão do comando definido, mostra-o sempre. Antes ficava em branco.",
-      "**Página do Sanctum Helper:** a caixa do mapa em direto mostrava \"[object HTMLParagraphElement]\" em vez do endereço, do botão Abrir e do interruptor de rede."
+      "**Página do Sanctum Helper:** a caixa do mapa em direto mostrava \"[object HTMLParagraphElement]\" em vez do endereço, do botão Abrir e do interruptor de rede.",
+      "**Operação: Roubo dos Ovos: partidas e classificações desde 10 de dezembro contam para a Temporada 2:** o aLogs ainda as guardava na Temporada 1."
      ]
     }
    ]
@@ -866,6 +890,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "Улучшено",
      "items": [
       "**Напарники засчитываются по их профилю:** когда вы открываете в игре профиль другого игрока (из чата, списка друзей или через «Поздороваться»), aLogs отправляет в AniiLogs показанные имя и UID, чтобы его место в ваших забегах могло перейти к его аккаунту. Только при привязанном персонаже; из файлов ничего не отправляется.",
+      "**Диагностические снимки Sanctum Helper уходят с «Сообщить о проблеме»:** при включённом **Сохранять скриншоты, когда совпадение не найдено** (Sanctum Helper › Распознавание › Устранение неполадок) отчёт берёт самые свежие из них. После отправки они удаляются, а ZIP с ними хранится в папке aLogs столько, сколько вы выберете (от 7 до 90 дней или всегда).",
+      "**…и по карточке игрока:** карточка, которая открывается, когда вы приветствуете игрока (или нажимаете на него), тоже учитывается, так что открывать его профиль больше не нужно. Только в открытом мире, и никогда UID с обрезанным концом.",
       "**Готов к обновлению 2-го сезона Aniimo (10 дек.):** счётчик и таблицы лидеров знают новых и изменённых боссов, недели Interlink расписаны до 18 января, а у Sanctum Helper есть карты новых раскладок Sanctum.",
       "**Совет для мгновенных карт Sanctum:** если в игре выключено Настройки › Изображение › Предварительно рассчитанное глобальное освещение, страница Sanctum Helper предлагает его включить. Тогда игра сообщает, какой Sanctum загружает, и Sanctum Helper сразу показывает его карту, не дожидаясь, пока узнает вашу мини-карту.",
       "**Sanctum Helper надежнее различает похожие Sanctum:** когда две раскладки выглядят одинаково на вашей мини-карте, он сравнивает места, где их карты различаются, и ждет вместо догадки, пока обе еще подходят к тому, что вы исследовали.",
@@ -888,7 +914,8 @@ window.PATCH_NOTES_I18N = {
       "**Забеги Interlink снова отправляются с картинкой экрана группы** (с 2-го сезона у этого экрана новый заголовок).",
       "**Голосимулятор: забег больше не отправляется без прочитанных гаджетов,** если заголовок экрана гаджетов на миг прочитан неверно, а уведомление «Читаем гаджеты» больше не появляется после возврата управления.",
       "**Кнопка поверх игры показывает кнопку геймпада, когда вы играете с геймпадом:** она следует за тем, чем вы пользовались последним, геймпадом или клавиатурой и мышью, даже пока игра скрывает свои значки, а если задана только кнопка геймпада, показывает её всегда. Раньше там было пусто.",
-      "**Страница Sanctum Helper:** в блоке живой карты вместо адреса, кнопки «Открыть» и переключателя сети было написано «[object HTMLParagraphElement]»."
+      "**Страница Sanctum Helper:** в блоке живой карты вместо адреса, кнопки «Открыть» и переключателя сети было написано «[object HTMLParagraphElement]».",
+      "**Операция «Кража яиц»: матчи и сезонные места с 10 декабря идут в 2-й сезон:** aLogs всё ещё записывал их в 1-й."
      ]
     }
    ]
@@ -955,6 +982,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "ปรับปรุง",
      "items": [
       "**ให้เครดิตเพื่อนร่วมทีมจากโปรไฟล์:** เมื่อคุณเปิดโปรไฟล์ของผู้เล่นอื่นในเกม (จากแชท รายชื่อเพื่อน หรือทักทาย) aLogs จะส่งชื่อและ UID ที่แสดงไปยัง AniiLogs เพื่อให้ตำแหน่งของผู้เล่นนั้นในรันของคุณเชื่อมกับบัญชีของเขาได้ เฉพาะเมื่อเชื่อมตัวละครไว้แล้ว และไม่ส่งอะไรจากไฟล์",
+      "**ภาพวินิจฉัยของ Sanctum Helper ส่งไปกับรายงานปัญหา:** เมื่อเปิด **บันทึกภาพหน้าจอเมื่อจับคู่ไม่สำเร็จ** (Sanctum Helper › การตรวจจับ › การแก้ปัญหา) รายงานจะแนบภาพล่าสุดไปด้วย เมื่อส่งแล้วภาพจะถูกลบ และ ZIP ของภาพจะเก็บไว้ในโฟลเดอร์ aLogs ตามเวลาที่คุณเลือก (7 ถึง 90 วัน หรือตลอดไป)",
+      "**…และจากการ์ดผู้เล่น:** การ์ดที่เปิดขึ้นเมื่อคุณทักทายผู้เล่น (หรือคลิกที่ผู้เล่น) ก็นับด้วย จึงไม่ต้องเปิดโปรไฟล์อีกต่อไป เฉพาะในโลกเปิด และไม่ส่ง UID ที่ท้ายถูกตัด",
       "**พร้อมสำหรับอัปเดต Season 2 ของ Aniimo (10 ธ.ค.):** มิเตอร์และกระดานอันดับรู้จักบอสใหม่และบอสที่เปลี่ยนไป สัปดาห์ Interlink ต่อไปถึง 18 มกราคม และ Sanctum Helper มีแผนที่ของผัง Sanctum ใหม่",
       "**เคล็ดลับให้แผนที่ Sanctum ขึ้นทันที:** เมื่อปิด การตั้งค่า › การแสดงผล › แสงถาวรทั่วทั้งฉาก ไว้ในเกม หน้า Sanctum Helper จะแนะนำให้เปิด แล้วเกมจะบอกว่ากำลังโหลด Sanctum ใด Sanctum Helper จึงแสดงแผนที่ได้ทันทีโดยไม่ต้องรอจดจำมินิแมปของคุณ",
       "**Sanctum Helper แยก Sanctum ที่หน้าตาคล้ายกันได้ปลอดภัยขึ้น:** เมื่อสองเลย์เอาต์ดูเหมือนกันบนมินิแมปของคุณ จะเปรียบเทียบส่วนที่แผนที่ต่างกัน และรอแทนการเดาตราบที่ทั้งสองยังตรงกับส่วนที่คุณสำรวจแล้ว",
@@ -977,7 +1006,8 @@ window.PATCH_NOTES_I18N = {
       "**รอบ Interlink มีภาพหน้าจอปาร์ตี้แนบไปอีกครั้ง** (หน้าจอปาร์ตี้มีชื่อใหม่ตั้งแต่ซีซัน 2)",
       "**จำลองศึกโฮโล: รอบการเล่นจะไม่ถูกส่งไปโดยไม่ได้อ่านกิซโมเลยอีกต่อไป** เมื่อชื่อหน้าจอกิซโมถูกอ่านผิดชั่วขณะ และข้อความ \"กำลังอ่านกิซโม\" จะไม่แสดงขึ้นหลังจากการควบคุมกลับมาแล้ว",
       "**ปุ่มบนเกมแสดงปุ่มคอนโทรลเลอร์ของคุณเมื่อเล่นด้วยคอนโทรลเลอร์:** จะเปลี่ยนตามสิ่งที่คุณใช้ล่าสุด คอนโทรลเลอร์ หรือคีย์บอร์ดและเมาส์ แม้ในขณะที่เกมซ่อนไอคอน และถ้าตั้งไว้แค่ปุ่มคอนโทรลเลอร์ ก็จะแสดงปุ่มนั้นเสมอ ก่อนหน้านี้แสดงว่างเปล่า",
-      "**หน้า Sanctum Helper:** กล่องแผนที่สดแสดง \"[object HTMLParagraphElement]\" แทนที่อยู่ ปุ่มเปิด และสวิตช์เครือข่าย"
+      "**หน้า Sanctum Helper:** กล่องแผนที่สดแสดง \"[object HTMLParagraphElement]\" แทนที่อยู่ ปุ่มเปิด และสวิตช์เครือข่าย",
+      "**ปฏิบัติการ: ขโมยไข่: แมตช์และอันดับซีซันตั้งแต่ 10 ธันวาคมนับเป็นซีซัน 2:** ก่อนหน้านี้ aLogs ยังบันทึกเป็นซีซัน 1"
      ]
     }
    ]
@@ -1044,6 +1074,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "Cải thiện",
      "items": [
       "**Ghi nhận đồng đội từ Hồ sơ của họ:** khi bạn mở Hồ sơ của người chơi khác trong game (từ trò chuyện, danh sách bạn bè hoặc Chào hỏi), aLogs gửi tên và UID hiển thị đến AniiLogs, để vị trí của người đó trong các lượt chơi của bạn có thể gắn với tài khoản của họ. Chỉ khi nhân vật của bạn đã liên kết; không gửi gì từ tệp.",
+      "**Ảnh chẩn đoán của Sanctum Helper được gửi kèm Báo cáo sự cố:** khi bật **Lưu ảnh chụp màn hình khi không khớp được** (Sanctum Helper › Nhận diện › Khắc phục sự cố), báo cáo sẽ kèm các ảnh mới nhất. Sau khi gửi, ảnh bị xóa và tệp ZIP được giữ trong thư mục aLogs trong thời gian bạn chọn (7 đến 90 ngày, hoặc luôn giữ).",
+      "**…và từ thẻ người chơi:** thẻ mở ra khi bạn chào một người chơi (hoặc nhấp vào họ) cũng được tính, nên không cần mở Hồ sơ nữa. Chỉ trong thế giới mở, và không bao giờ gửi UID bị cắt mất phần cuối.",
       "**Sẵn sàng cho bản cập nhật Mùa 2 của Aniimo (10/12):** đồng hồ đo và bảng xếp hạng nhận biết các boss mới và đã thay đổi, các tuần Interlink kéo dài đến 18/1, và Sanctum Helper có bản đồ cho các bố cục Sanctum mới.",
       "**Mẹo để bản đồ Sanctum hiện ngay:** khi Cài Đặt › Hiển Thị › Chiếu Sáng Toàn Cục Tính Toán Trước trong trò chơi đang tắt, trang Sanctum Helper gợi ý bật nó. Khi đó trò chơi cho biết Sanctum đang tải, và Sanctum Helper hiện bản đồ ngay thay vì chờ nhận ra bản đồ nhỏ của bạn.",
       "**Sanctum Helper phân biệt các Sanctum trông giống nhau an toàn hơn:** khi hai bố cục trông giống nhau trên bản đồ nhỏ của bạn, nó so sánh những chỗ bản đồ của chúng khác nhau, và chờ thay vì đoán khi cả hai vẫn khớp với những gì bạn đã khám phá.",
@@ -1066,7 +1098,8 @@ window.PATCH_NOTES_I18N = {
       "**Lượt Interlink lại có ảnh màn hình Đội Hình** (màn hình Đội Hình có tiêu đề mới từ Mùa 2).",
       "**Mô Phỏng: lượt chơi không còn bị gửi đi mà chưa đọc được gizmo nào** khi tiêu đề màn hình Gizmo bị đọc sai trong chốc lát, và thông báo \"Đang đọc Gizmo\" không còn hiện ra sau khi bạn đã điều khiển lại.",
       "**Nút trên game hiện nút tay cầm của bạn khi bạn chơi bằng tay cầm:** nút đi theo thứ bạn dùng gần nhất, tay cầm hoặc bàn phím và chuột, kể cả khi game ẩn các biểu tượng; nếu chỉ đặt nút tay cầm thì luôn hiện nút đó. Trước đây nó để trống.",
-      "**Trang Sanctum Helper:** ô bản đồ trực tiếp hiện \"[object HTMLParagraphElement]\" thay vì địa chỉ, nút Mở và công tắc mạng."
+      "**Trang Sanctum Helper:** ô bản đồ trực tiếp hiện \"[object HTMLParagraphElement]\" thay vì địa chỉ, nút Mở và công tắc mạng.",
+      "**Chiến Dịch Trộm Trứng: trận đấu và thứ hạng mùa từ ngày 10 tháng 12 được tính cho Mùa 2:** trước đây aLogs vẫn ghi vào Mùa 1."
      ]
     }
    ]
@@ -1133,6 +1166,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "改进",
      "items": [
       "**通过个人资料认定队友：** 在游戏中打开其他玩家的个人资料时（从聊天、好友列表或打招呼进入），aLogs 会把显示的名字和 UID 发送给 AniiLogs，让该玩家在你的记录中的位置能归到其账号。仅在已关联角色时发送；不会从文件发送任何内容。",
+      "**Sanctum Helper 的诊断图片会随“报告问题”发送：** 开启**匹配失败时保存截图**（Sanctum Helper › 识别 › 故障排除）后，报告会附带最新的图片。发送后图片会被删除，其 ZIP 会在 aLogs 文件夹中保留你选择的时长（7 到 90 天，或一直保留）。",
+      "**…以及玩家名片：** 向玩家打招呼（或点击玩家）时打开的名片也会记录，不必再打开其个人资料。仅在开放世界中生效，末尾被截断的UID不会发送。",
       "**已适配 Aniimo 第二赛季更新（12月10日）：** 伤害统计和排行榜已识别新增和改动的首领，Interlink 周次已排到1月18日，Sanctum Helper 有了新 Sanctum 布局的地图。",
       "**让 Sanctum 地图立刻显示的提示：** 游戏中的 设置 › 显示设置 › 烘焙全局光照 关闭时，Sanctum Helper 页面会建议开启。开启后游戏会说明正在加载哪个 Sanctum，Sanctum Helper 就能立刻显示它的地图，无需等待识别你的小地图。",
       "**Sanctum Helper 更稳妥地区分相似的 Sanctum：** 当两种布局在你的小地图上看起来相同时，它会比较两张地图不同的地方；只要两者仍都符合你已探索的部分，它就等待而不去猜测。",
@@ -1155,7 +1190,8 @@ window.PATCH_NOTES_I18N = {
       "**Interlink 记录再次附带队伍界面图片。**（第 2 赛季起队伍界面的标题有所变化）",
       "**全息训练：回路界面的标题一时读错时，记录不会再在一个回路都没读到的情况下发出**；操作恢复后，也不会再出现“正在读取回路”的提示。",
       "**用手柄游玩时，游戏上的按钮会显示你的手柄按键：** 它跟随你最后使用的设备（手柄，或键盘和鼠标），游戏隐藏图标时也一样；只设置了手柄按键时，总是显示手柄按键。之前这里是空白的。",
-      "**Sanctum Helper 页面：** 实时地图一栏显示“[object HTMLParagraphElement]”，而不是地址、“打开”按钮和网络开关。"
+      "**Sanctum Helper 页面：** 实时地图一栏显示“[object HTMLParagraphElement]”，而不是地址、“打开”按钮和网络开关。",
+      "**抢蛋大作战：12月10日以来的对局和赛季排名计入第2赛季：** 此前aLogs仍将其记为第1赛季。"
      ]
     }
    ]
@@ -1222,6 +1258,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "改進",
      "items": [
       "**透過個人資料認定隊友：** 在遊戲中開啟其他玩家的個人資料時（從聊天、好友名單或打招呼進入），aLogs 會把顯示的名字和 UID 傳送給 AniiLogs，讓該玩家在你的紀錄中的位置能歸到其帳號。僅在已連結角色時傳送；不會從檔案傳送任何內容。",
+      "**Sanctum Helper 的診斷圖片會隨「回報問題」傳送：** 開啟**比對失敗時儲存螢幕截圖**（Sanctum Helper › 偵測 › 疑難排解）後，回報會附上最新的圖片。傳送後圖片會被刪除，其 ZIP 會在 aLogs 資料夾中保留你選擇的時長（7 到 90 天，或一直保留）。",
+      "**…以及玩家名片：** 向玩家打招呼（或點擊玩家）時開啟的名片也會記錄，不必再開啟其個人資料。僅在開放世界中生效，末尾被截斷的UID不會傳送。",
       "**已支援 Aniimo 第二賽季更新（12月10日）：** 傷害統計與排行榜已認得新增與改動的首領，Interlink 週次已排到1月18日，Sanctum Helper 有了新 Sanctum 配置的地圖。",
       "**讓 Sanctum 地圖立刻顯示的提示：** 遊戲中的 設定 › 顯示設定 › 烘焙全局光照 關閉時，Sanctum Helper 頁面會建議開啟。開啟後遊戲會說明正在載入哪個 Sanctum，Sanctum Helper 就能立刻顯示它的地圖，不必等待辨識你的小地圖。",
       "**Sanctum Helper 更穩妥地區分相似的 Sanctum：** 當兩種配置在你的小地圖上看起來相同時，它會比較兩張地圖不同的地方；只要兩者仍都符合你已探索的部分，它就會等待而不去猜測。",
@@ -1244,7 +1282,8 @@ window.PATCH_NOTES_I18N = {
       "**Interlink 紀錄再次附帶隊伍畫面圖片。**（第 2 賽季起隊伍畫面的標題有所變動）",
       "**全像訓練：迴路畫面的標題一時讀錯時，紀錄不會再在一個迴路都沒讀到的情況下送出**；操作恢復後，也不會再出現「正在讀取迴路」的提示。",
       "**用手把遊玩時，遊戲上的按鈕會顯示你的手把按鍵：** 它會跟隨你最後使用的裝置（手把，或鍵盤和滑鼠），遊戲隱藏圖示時也一樣；只設定了手把按鍵時，一律顯示手把按鍵。之前這裡是空白的。",
-      "**Sanctum Helper 頁面：** 即時地圖一欄顯示「[object HTMLParagraphElement]」，而不是位址、「開啟」按鈕和網路開關。"
+      "**Sanctum Helper 頁面：** 即時地圖一欄顯示「[object HTMLParagraphElement]」，而不是位址、「開啟」按鈕和網路開關。",
+      "**搶蛋大作戰：12月10日以來的對局和賽季排名計入第2賽季：** 先前aLogs仍將其記為第1賽季。"
      ]
     }
    ]
