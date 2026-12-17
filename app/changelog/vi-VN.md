@@ -19,6 +19,7 @@
 
 ### Cải thiện
 - **Ghi nhận đồng đội từ Hồ sơ của họ:** khi bạn mở Hồ sơ của người chơi khác trong game (từ trò chuyện, danh sách bạn bè hoặc Chào hỏi), aLogs gửi tên và UID hiển thị đến AniiLogs, để vị trí của người đó trong các lượt chơi của bạn có thể gắn với tài khoản của họ. Chỉ khi nhân vật của bạn đã liên kết; không gửi gì từ tệp.
+- **Ảnh chẩn đoán của Sanctum Helper được gửi kèm Báo cáo sự cố:** khi bật **Lưu ảnh chụp màn hình khi không khớp được** (Sanctum Helper › Nhận diện › Khắc phục sự cố), báo cáo sẽ kèm các ảnh mới nhất. Sau khi gửi, ảnh bị xóa và tệp ZIP được giữ trong thư mục aLogs trong thời gian bạn chọn (7 đến 90 ngày, hoặc luôn giữ).
 - **…và từ thẻ người chơi:** thẻ mở ra khi bạn chào một người chơi (hoặc nhấp vào họ) cũng được tính, nên không cần mở Hồ sơ nữa. Chỉ trong thế giới mở, và không bao giờ gửi UID bị cắt mất phần cuối.
 - **Sẵn sàng cho bản cập nhật Mùa 2 của Aniimo (10/12):** đồng hồ đo và bảng xếp hạng nhận biết các boss mới và đã thay đổi, các tuần Interlink kéo dài đến 18/1, và Sanctum Helper có bản đồ cho các bố cục Sanctum mới.
 - **Mẹo để bản đồ Sanctum hiện ngay:** khi Cài Đặt › Hiển Thị › Chiếu Sáng Toàn Cục Tính Toán Trước trong trò chơi đang tắt, trang Sanctum Helper gợi ý bật nó. Khi đó trò chơi cho biết Sanctum đang tải, và Sanctum Helper hiện bản đồ ngay thay vì chờ nhận ra bản đồ nhỏ của bạn.

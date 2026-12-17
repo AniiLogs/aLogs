@@ -19,6 +19,7 @@
 
 ### Mejoras
 - **Los compañeros se reconocen por su Perfil:** cuando abres el Perfil de otro jugador en el juego (desde el chat, tu lista de amigos o Saludar), aLogs envía a AniiLogs el nombre y el UID que muestra, para que su puesto en tus partidas pueda ir a su cuenta. Solo con tu personaje vinculado; no se envía nada desde archivos.
+- **Las imágenes de diagnóstico de Sanctum Helper van con «Informar de un problema»:** con **Guardar capturas cuando falle la coincidencia** activado (Sanctum Helper › Detección › Solución de problemas), el informe lleva las más recientes. Tras enviarlo se borran, y un ZIP con ellas se guarda en la carpeta de aLogs el tiempo que elijas (de 7 a 90 días, o siempre).
 - **…y desde su tarjeta de jugador:** la tarjeta que se abre al saludar a un jugador (o al hacer clic en él) también cuenta, así que ya no hace falta abrir su Perfil. Solo en el mundo abierto, y nunca un UID cuyo final queda cortado.
 - **Listo para la actualización de la Temporada 2 de Aniimo (10 dic.):** el medidor y las clasificaciones conocen los jefes nuevos y modificados, las semanas de Interlink llegan hasta el 18 de enero y Sanctum Helper tiene mapas de las nuevas distribuciones de Sanctum.
 - **Un consejo para ver al instante los mapas de los Sanctum:** con Ajustes › Pantalla › Iluminación global precalculada desactivada en el juego, la página de Sanctum Helper sugiere activarla. El juego indica entonces qué Sanctum carga, y Sanctum Helper muestra su mapa al instante en lugar de esperar a reconocer tu minimapa.

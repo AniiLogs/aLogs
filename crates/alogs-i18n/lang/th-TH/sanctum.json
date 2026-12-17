@@ -148,7 +148,11 @@
   "sanctum.detection.game_log.hint": "รู้ทันทีเมื่อคุณออกไปที่เกาะ กลับเข้าปูชนียสถาน หรือเริ่มรอบใหม่ จากล็อกข้อความที่เกมเขียนไว้",
   "sanctum.detection.troubleshooting": "การแก้ปัญหา",
   "sanctum.detection.debug_frames.title": "บันทึกภาพหน้าจอเมื่อจับคู่ไม่สำเร็จ",
-  "sanctum.detection.debug_frames.hint": "เก็บเฟรมที่จับคู่ไม่ได้ไว้ในโฟลเดอร์ล็อก สำหรับรายงานบั๊ก",
+  "sanctum.detection.debug_frames.hint": "เก็บภาพมินิแมปที่ Sanctum Helper หาตำแหน่งคุณไม่เจอ รายงานปัญหาจะส่งภาพล่าสุดไปด้วย เมื่อส่งแล้วภาพจะถูกลบจากที่นี่และเก็บเป็น ZIP ในโฟลเดอร์ของ aLogs",
+  "sanctum.detection.keep_zips.title": "ลบ ZIP การวินิจฉัยที่ส่งแล้วหลังจาก",
+  "sanctum.detection.keep_zips.hint": "ZIP ของภาพที่ส่งไปกับรายงานแล้ว ในโฟลเดอร์การวินิจฉัยของ aLogs",
+  "sanctum.detection.keep_zips.days": "{days} วัน",
+  "sanctum.detection.keep_zips.never": "ไม่ลบ",
 
   "sanctum.general.language": "ภาษา",
   "sanctum.general.game_language.title": "ภาษาของเกม",

@@ -148,7 +148,11 @@
   "sanctum.detection.game_log.hint": "Сразу узнает, когда вы выходите на остров, возвращаетесь в Святилище или начинаете новый забег, по текстовому логу, который пишет игра.",
   "sanctum.detection.troubleshooting": "Устранение неполадок",
   "sanctum.detection.debug_frames.title": "Сохранять скриншоты, когда совпадение не найдено",
-  "sanctum.detection.debug_frames.hint": "Сохраняет в папке логов кадры, которые не удалось сопоставить, для отчетов об ошибках.",
+  "sanctum.detection.debug_frames.hint": "Сохраняет изображения мини-карты, на которых Sanctum Helper не смог вас найти. «Сообщить о проблеме» отправляет самые свежие из них; после отправки они удаляются здесь и хранятся в ZIP в папке aLogs.",
+  "sanctum.detection.keep_zips.title": "Удалять отправленные ZIP диагностики через",
+  "sanctum.detection.keep_zips.hint": "ZIP изображений, уже отправленных с отчётом, в папке диагностики aLogs.",
+  "sanctum.detection.keep_zips.days": "{days} дн.",
+  "sanctum.detection.keep_zips.never": "Никогда",
 
   "sanctum.general.language": "Язык",
   "sanctum.general.game_language.title": "Язык игры",

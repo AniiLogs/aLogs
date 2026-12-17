@@ -148,7 +148,11 @@
   "sanctum.detection.game_log.hint": "게임이 남기는 텍스트 로그로 섬으로 나가거나, 지하 궁전으로 돌아가거나, 새 플레이를 시작하는 순간을 바로 알아냅니다.",
   "sanctum.detection.troubleshooting": "문제 해결",
   "sanctum.detection.debug_frames.title": "일치에 실패하면 스크린샷 저장",
-  "sanctum.detection.debug_frames.hint": "일치하지 않은 프레임을 버그 신고용으로 로그 폴더에 남깁니다.",
+  "sanctum.detection.debug_frames.hint": "Sanctum Helper가 위치를 찾지 못한 미니맵 이미지를 보관합니다. 문제 신고 시 최신 이미지가 함께 전송되며, 전송 후 여기에서 삭제되고 aLogs 폴더에 ZIP으로 보관됩니다.",
+  "sanctum.detection.keep_zips.title": "전송한 진단 ZIP 삭제 시점",
+  "sanctum.detection.keep_zips.hint": "신고와 함께 이미 전송한 이미지의 ZIP(aLogs 진단 폴더).",
+  "sanctum.detection.keep_zips.days": "{days}일 후",
+  "sanctum.detection.keep_zips.never": "삭제 안 함",
 
   "sanctum.general.language": "언어",
   "sanctum.general.game_language.title": "게임 언어",

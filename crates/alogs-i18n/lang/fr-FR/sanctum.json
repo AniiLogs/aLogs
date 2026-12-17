@@ -148,7 +148,11 @@
   "sanctum.detection.game_log.hint": "Sait immédiatement quand vous sortez sur l’île, retournez dans le Sanctuaire ou commencez une nouvelle partie, grâce au journal texte écrit par le jeu.",
   "sanctum.detection.troubleshooting": "Dépannage",
   "sanctum.detection.debug_frames.title": "Enregistrer des captures quand la correspondance échoue",
-  "sanctum.detection.debug_frames.hint": "Garde les images qui n’ont pas pu être reconnues dans le dossier des journaux, pour les rapports de bug.",
+  "sanctum.detection.debug_frames.hint": "Garde les images de la mini-carte où Sanctum Helper n’a pas pu vous situer. « Signaler un problème » envoie les plus récentes ; une fois envoyées, elles sont supprimées ici et gardées dans un ZIP dans le dossier d’aLogs.",
+  "sanctum.detection.keep_zips.title": "Supprimer les ZIP de diagnostic envoyés après",
+  "sanctum.detection.keep_zips.hint": "Les ZIP des images déjà envoyées avec un signalement, dans le dossier de diagnostic d’aLogs.",
+  "sanctum.detection.keep_zips.days": "{days} jours",
+  "sanctum.detection.keep_zips.never": "Jamais",
 
   "sanctum.general.language": "Langue",
   "sanctum.general.game_language.title": "Langue du jeu",

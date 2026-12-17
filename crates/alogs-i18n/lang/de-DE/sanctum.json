@@ -148,7 +148,11 @@
   "sanctum.detection.game_log.hint": "Weiß sofort, wenn du auf die Insel hinaustrittst, zurück ins Heiligtum gehst oder einen neuen Durchlauf startest, anhand des Text-Logs, das das Spiel schreibt.",
   "sanctum.detection.troubleshooting": "Fehlerbehebung",
   "sanctum.detection.debug_frames.title": "Screenshots speichern, wenn der Abgleich fehlschlägt",
-  "sanctum.detection.debug_frames.hint": "Behält die Bilder, die nicht zugeordnet werden konnten, im Log-Ordner, für Fehlerberichte.",
+  "sanctum.detection.debug_frames.hint": "Behält die Minikarten-Bilder, auf denen Sanctum Helper dich nicht finden konnte. „Problem melden“ sendet die neuesten davon mit; danach werden sie hier gelöscht und als ZIP im aLogs-Ordner aufbewahrt.",
+  "sanctum.detection.keep_zips.title": "Gesendete Diagnose-ZIPs löschen nach",
+  "sanctum.detection.keep_zips.hint": "Die ZIPs der Bilder, die schon mit einer Meldung gesendet wurden, im Diagnose-Ordner von aLogs.",
+  "sanctum.detection.keep_zips.days": "{days} Tagen",
+  "sanctum.detection.keep_zips.never": "Nie",
 
   "sanctum.general.language": "Sprache",
   "sanctum.general.game_language.title": "Sprache des Spiels",

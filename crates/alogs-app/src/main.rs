@@ -20,6 +20,7 @@ mod audio;
 mod auth;
 mod capture;
 mod dev;
+mod diagnostics;
 mod elevate;
 mod elevated_session;
 mod game_gate;
@@ -895,6 +896,16 @@ impl Scrubber {
 /// settings and state). Most useful first; whatever would take it past ~7.5 MB is left out.
 // (async): on a worker thread, not the window's (it showed "Not responding" while this ran)
 // dev_feedback (Beta Menu > Dev, "Send feedback"): the verdicts on the Dev switches go in as dev-feedback.json.
+// The page calls report_sent once the site took the report (the diagnostic pictures in it are then deleted).
+#[tauri::command(async)]
+fn report_sent() {
+    diagnostics::report_sent(&data_dir(), diagnostics::keep_days(&read_settings()), now_secs());
+}
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+
 #[tauri::command(async)]
 fn collect_logs(app: AppHandle, dev_feedback: Option<bool>) -> Result<String, String> {
     collect_logs_inner(&app.package_info().version.to_string(), meter_running(&app.state::<Meter>()), dev_feedback.unwrap_or(false))
@@ -992,6 +1003,10 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
         files.push(("game/settings.txt".into(), text.into_bytes()));
     }
     add(&mut files, "meter.log.1", logs.join("meter.log.1"));
+    // Sanctum Helper's diagnostic pictures, with its switch on (diagnostics.rs): last, so the logs come first
+    if let Some(zip) = diagnostics::for_report(&sh) {
+        files.push(("sanctum/debug.zip".into(), zip));
+    }
 
     // Each file is compressed on its own first to see what it adds, and only added if the report stays under the
     // limit (writing it and then aborting it left stray bytes that could make the whole zip unreadable).
@@ -1016,6 +1031,9 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
         };
         let adds = measure(&name, &body)?;
         if total + adds > LIMIT {
+            if name == "sanctum/debug.zip" {
+                diagnostics::left_out(); // not in this report: its pictures stay
+            }
             continue; // too big for what's left: the rest (smaller) may still fit
         }
         total += adds;
@@ -1284,7 +1302,7 @@ fn main() {
         .invoke_handler({
             let handler: Box<dyn Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync> = Box::new(tauri::generate_handler![
             get_settings, save_settings, get_status, open_target, capture_switch, set_capture_switch, capture_pad_held, capture_choose_icon,
-            auth::auth_listen_start, auth::auth_listen_wait, auth::auth_listen_cancel, auth::auth_window_open, auth::auth_window_close, controller_driver_state, remove_controller_driver, decline_controller_driver_removal, send_character_dispute, character_link, collect_logs, photos::game_photos, photos::photos_stamp, photos::photos_wait, site::site_view,
+            auth::auth_listen_start, auth::auth_listen_wait, auth::auth_listen_cancel, auth::auth_window_open, auth::auth_window_close, controller_driver_state, remove_controller_driver, decline_controller_driver_removal, send_character_dispute, character_link, collect_logs, report_sent, photos::game_photos, photos::photos_stamp, photos::photos_wait, site::site_view,
             install_english_ocr,
             languages::i18n_catalogue,
             network::network_state,
@@ -1306,6 +1324,8 @@ fn main() {
         .setup(move |app| {
             app_log(&format!("window: aLogs started{}", if minimized { " (in the tray)" } else { "" }));
             watchdog::start(app.handle().clone());
+            // sent diagnostic zips past the days chosen (diagnostics.rs)
+            diagnostics::prune(&data_dir().join("diagnostics"), diagnostics::keep_days(&read_settings()), now_secs());
             languages::apply_settings(None, &read_settings(), false);   // the tray's text in the app's language
             let show = MenuItem::with_id(app, "show", alogs_i18n::t("tray.open"), true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", alogs_i18n::t("tray.quit"), true, None::<&str>)?;
