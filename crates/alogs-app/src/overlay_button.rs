@@ -808,7 +808,16 @@ const MODE_CONTROLLER: u32 = 2;
 struct InputWatch {
     pad: Option<u64>,
     keys: Option<KeysAndPointer>,
+    /// Looks since a controller was last held (a stick pushed, a button or trigger down); large when never.
+    since_pad_held: u32,
 }
+
+/// The mouse buttons' virtual keys (left, right, middle, X1, X2).
+const MOUSE_BUTTONS: [u16; 5] = [0x01, 0x02, 0x04, 0x05, 0x06];
+/// While a controller is held, and this many looks after (half a second at 30 a second), the pointer and the mouse
+/// buttons are the controller's: the game or Steam Input moves the pointer with a stick and clicks with a button
+/// (watched on the owner's PC, 17 Dec 2026: holding a stick moved the pointer, a button pressed the left button).
+const PAD_MOUSE_LOOKS: u32 = 15;
 
 /// The keys and mouse buttons held (one bit per virtual key) and where the pointer is.
 #[derive(Clone, Copy, Default, PartialEq)]
@@ -818,11 +827,18 @@ struct KeysAndPointer {
 }
 
 impl KeysAndPointer {
-    /// Something pressed since `before` (a key or button that wasn't held), or the pointer moved more than 2 px.
-    fn used_since(&self, before: &KeysAndPointer) -> bool {
-        let pressed = (0..4).any(|i| self.held[i] & !before.held[i] != 0);
+    /// Something pressed since `before` (a key or button that wasn't held), or the pointer moved more than 2 px. With
+    /// `keys_only` (a controller is driving the mouse), only keyboard keys count.
+    fn used_since(&self, before: &KeysAndPointer, keys_only: bool) -> bool {
+        let mut mouse = [0u64; 4];
+        if keys_only {
+            for vk in MOUSE_BUTTONS {
+                mouse[(vk / 64) as usize] |= 1 << (vk % 64);
+            }
+        }
+        let pressed = (0..4).any(|i| self.held[i] & !before.held[i] & !mouse[i] != 0);
         let moved = (self.pointer.0 - before.pointer.0).abs() > 2 || (self.pointer.1 - before.pointer.1).abs() > 2;
-        pressed || moved
+        pressed || (moved && !keys_only)
     }
 }
 
@@ -830,7 +846,10 @@ impl InputWatch {
     /// One look: what the controllers and the keyboard and mouse do now. Some(mode) when it changes.
     fn look(&mut self, pad: Option<u64>, keys: KeysAndPointer) -> Option<u32> {
         let pad_moved = pad.is_some() && self.pad.is_some() && pad != self.pad;
-        let key_used = self.keys.is_some_and(|before| keys.used_since(&before));
+        let held = pad.is_some_and(|s| s != 0);
+        self.since_pad_held = if held { 0 } else { self.since_pad_held.saturating_add(1) };
+        let pad_drives_mouse = self.since_pad_held <= PAD_MOUSE_LOOKS;
+        let key_used = self.keys.is_some_and(|before| keys.used_since(&before, pad_drives_mouse));
         self.pad = pad;
         self.keys = Some(keys);
         if pad_moved {
@@ -1507,25 +1526,37 @@ unsafe fn run() {
 mod tests {
     #[test]
     fn the_last_device_used_sets_the_mode() {
-        use super::{InputWatch, KeysAndPointer, MODE_CONTROLLER, MODE_KEYBOARD};
+        use super::{InputWatch, KeysAndPointer, MODE_CONTROLLER, MODE_KEYBOARD, PAD_MOUSE_LOOKS};
         let idle = KeysAndPointer::default();
-        let mut w_key = idle;
-        w_key.held[1] |= 1 << (0x57 - 64); // W
-        let mut moved = idle;
-        moved.pointer = (40, 0);
+        let with = |vk: u16, pointer: (i32, i32)| {
+            let mut k = KeysAndPointer { pointer, ..idle };
+            k.held[(vk / 64) as usize] |= 1 << (vk % 64);
+            k
+        };
+        let at = |pointer: (i32, i32)| KeysAndPointer { pointer, ..idle };
         let mut w = InputWatch::default();
         assert_eq!(w.look(Some(0), idle), None); // the first look only remembers
         assert_eq!(w.look(Some(0x1000), idle), Some(MODE_CONTROLLER)); // A pressed
         // the controller held still (a stick kept pushed): nothing from the keyboard, so it stays the controller (B28
         // flipped to the key here: Windows' last-input time moves for controller input too)
         assert_eq!(w.look(Some(0x1000), idle), None);
-        assert_eq!(w.look(Some(0x1000), w_key), Some(MODE_KEYBOARD)); // W pressed
-        assert_eq!(w.look(Some(0x1000), w_key), None, "W still held: nothing new");
-        assert_eq!(w.look(Some(0), w_key), Some(MODE_CONTROLLER)); // A let go
-        assert_eq!(w.look(Some(0), moved), Some(MODE_KEYBOARD), "the mouse moved");
-        let mut jitter = moved;
-        jitter.pointer = (41, 1);
-        assert_eq!(w.look(Some(0), jitter), None, "a pixel or two is not use");
+        // a stick held moves the pointer, a button clicks the left mouse button (the game or Steam Input): still the
+        // controller (B30 flipped to the key here)
+        let stick = Some(1 << 18);
+        assert_eq!(w.look(stick, at((40, 0))), Some(MODE_CONTROLLER));
+        assert_eq!(w.look(stick, at((80, 10))), None, "the pointer moved by the stick");
+        assert_eq!(w.look(stick, with(0x01, (120, 20))), None, "the left button pressed by the controller");
+        assert_eq!(w.look(Some(0), at((150, 30))), Some(MODE_CONTROLLER), "let go: the pointer still glides");
+        // a keyboard key counts even with a stick held
+        assert_eq!(w.look(Some(0), with(0x57, (150, 30))), Some(MODE_KEYBOARD)); // W
+        assert_eq!(w.look(Some(0), with(0x57, (150, 30))), None, "W still held: nothing new");
+        assert_eq!(w.look(Some(0x1000), idle), Some(MODE_CONTROLLER));
+        // the controller left alone: after PAD_MOUSE_LOOKS looks the mouse is the player's again
+        for _ in 0..=PAD_MOUSE_LOOKS {
+            w.look(Some(0), idle);
+        }
+        assert_eq!(w.look(Some(0), at((40, 0))), Some(MODE_KEYBOARD), "the mouse moved");
+        assert_eq!(w.look(Some(0), at((41, 1))), None, "a pixel or two is not use");
         // no controller connected, then one plugged in: plugging in is not use
         let mut w = InputWatch::default();
         assert_eq!(w.look(None, idle), None);
@@ -1926,6 +1957,31 @@ mod live {
                 }
             }
             std::thread::sleep(std::time::Duration::from_millis(33));
+        }
+    }
+}
+
+#[cfg(test)]
+mod live_detail {
+    /// What makes the mode change, live for 20 s: the keys newly held, the pointer's move, the controller's change.
+    /// `cargo test --bin alogs-app watch_mode_detail -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn watch_mode_detail() {
+        let (mut pad, mut keys) = (crate::gamepad::activity(), super::keys_and_pointer());
+        for i in 0..600 {
+            std::thread::sleep(std::time::Duration::from_millis(33));
+            let (p, k) = (crate::gamepad::activity(), super::keys_and_pointer());
+            let mut what = vec![];
+            for vk in 1..=0xFEu32 {
+                let (now, was) = (k.held[(vk / 64) as usize] >> (vk % 64) & 1, keys.held[(vk / 64) as usize] >> (vk % 64) & 1);
+                if now == 1 && was == 0 { what.push(format!("key 0x{vk:02X} down")); }
+            }
+            if (k.pointer.0 - keys.pointer.0).abs() > 2 || (k.pointer.1 - keys.pointer.1).abs() > 2 {
+                what.push(format!("pointer {:?}->{:?}", keys.pointer, k.pointer));
+            }
+            if !what.is_empty() { println!("{:6} ms  {}  (pad changed: {})", i * 33, what.join(", "), p != pad); }
+            (pad, keys) = (p, k);
         }
     }
 }
