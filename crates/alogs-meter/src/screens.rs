@@ -110,7 +110,7 @@ pub fn screen_spotted(h: &Heads) -> Option<&'static str> {
     let head = g(h, "h");
     let hl = letters(&head);
     let pb = regex::Regex::new(r"view|close").unwrap();
-    let tests: [(&str, bool); 15] = [
+    let tests: [(&str, bool); 16] = [
         ("result", g(h, "lbl").contains("score") && g(h, "lbl").contains("time")),
         ("Holo-Battle Sim result", g(h, "sv").contains("battle time")),
         ("Training Details", crate::sim_details::training_details(h)),
@@ -126,6 +126,8 @@ pub fn screen_spotted(h: &Heads) -> Option<&'static str> {
         ("Battle Data", hl.contains("battle") && hl.contains("dat")),
         ("EXP card", exp_level_line(&g(h, "pl"))),
         ("catch card", pb.is_match(&g(h, "pb")) && g(h, "pc").contains('/')),
+        // another player's card: read from the game window alone (aLogs' own button can sit over its UID line)
+        ("player card", h.get("card").is_some_and(|c| crate::menu::uid_after_label(c).is_some())),
     ];
     tests.iter().find(|t| t.1).map(|t| t.0)
 }
@@ -212,7 +214,8 @@ impl Meter {
                 if !crate::menu::card_line_whole(im, u, ux, h, (top, bottom)) {
                     continue; // its end cut off or covered: not read, so a cut UID is never sent
                 }
-                b = (b.0, h * top, b.2, h * bottom);
+                // its end: before the copy icon in controller mode (menu.rs card_uid_end)
+                b = (b.0, h * top, ux + u * crate::menu::card_uid_end(im, u, ux, h, (top, bottom)), h * bottom);
             }
             // the player card's UID line is grey on light (the other text boxes are white on dark)
             let crop = if name == "card" {

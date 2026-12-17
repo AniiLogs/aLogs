@@ -216,14 +216,16 @@ fn a_real_player_card_is_read() {
         println!("its end is cut off or covered: aLogs leaves it unread");
         return;
     }
-    let (x0, _, x1, _) = alogs_meter::menu::CARD_UID;
+    let (x0, _, _, _) = alogs_meter::menu::CARD_UID;
+    let x1 = alogs_meter::menu::card_uid_end(&im, u, ux, h, (top, bottom));
+    println!("line ends at {x1} (controller mode: {})", x1 < alogs_meter::menu::CARD_UID.2);
     let crop = alogs_reader::prep::prep_grey_below(&im, (ux + u * x0, h * top, ux + u * x1, h * bottom), u / 2000.0, 3.0, 24, 175);
     let ocr = alogs_reader::ocr::Ocr::new(&exe).expect("the OCR helper");
     let mut crops = IndexMap::new();
     crops.insert("card".to_string(), crop);
     if let Some(dir) = std::env::var_os("ALOGS_CARD_DEBUG") { let _ = crops["card"].save_png(&std::path::Path::new(&dir).join("card_uid_crop.png")); }
     let line = ocr.read(&crops, &IndexMap::new(), &IndexMap::new()).get("card").cloned().unwrap_or_default();
-    if std::env::var_os("ALOGS_CARD_DEBUG").is_some() { println!("line chars: {}, has UID label: {}", line.chars().count(), line.to_uppercase().contains("UID")); }
+    if std::env::var_os("ALOGS_CARD_DEBUG").is_some() { println!("line chars: {}, has UID label: {}, shape: {:?}", line.chars().count(), line.to_uppercase().contains("UID"), line.chars().map(|c| if c.is_ascii_digit() { '#' } else { c }).collect::<String>()); }
     let uid = alogs_meter::menu::uid_after_label(&line);
     println!("UID line read: {} digits", uid.as_ref().map_or(0, String::len));
     let data = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("menu-real-card");
@@ -234,7 +236,7 @@ fn a_real_player_card_is_read() {
     let args = Args { cfg: alogs_protocol::settings::defaults(), duration: 180.0, level: None, boss_id: None, replay: true,
                       no_submit: true, no_debug_frames: true, no_overlay: true, no_auto_click: true, player_log: PathBuf::new() };
     let mut m = Meter::new(env, args, Box::new(alogs_reader::ocr::Ocr::new(&exe).unwrap()), None);
-    m.set_uid("1");
+    m.set_uid("999999999999999"); // (not a part of any UID read: a UID that contains your own is skipped as yours)
     for t in [0.0, 1.5] {
         m.player_card(&im, 1_800_000_000.0 + t, u, ux, h, &line);
     }
@@ -244,43 +246,51 @@ fn a_real_player_card_is_read() {
     assert_eq!(uid.as_deref(), Some(sighted[0].0.as_str()));
 }
 
-/// A drawn player card's UID strip (3840x2160): found at the keyboard or the controller height, and its line counted
-/// whole only when its last letter stays clear of the box's right edge.
+/// A drawn player card's UID strip (3840x2160, measured on the owner's 4K screen): found, its end chosen by the mode
+/// (controller: before the copy icon), and its line counted whole only when it ends clear of the box's edge and no part
+/// of it is covered by aLogs' own windows (the meter paints those in the cover colour).
 #[test]
 fn the_player_cards_uid_strip_and_a_cut_line() {
-    use alogs_meter::menu::{CARD_UID, CARD_UID_SPLIT, card_band, card_line_whole};
+    use alogs_meter::menu::{CARD_UID, CARD_UID_END_CONTROLLER, card_band, card_line_whole, card_uid_end};
     let (w, h) = (3840usize, 2160usize);
     let (u, ux, hf) = (w as f64, 0.0, h as f64);
-    let card = |strip: (f64, f64), text_end: f64| {
-        let mut im = alogs_pil::Image::new(alogs_pil::Mode::Rgb, w, h, &[60, 90, 70]); // scenery
-        let (x0, x1) = ((CARD_UID.0 * u) as usize - 40, w - 40);
-        for y in (strip.0 * hf) as usize..(strip.1 * hf) as usize {
-            for x in x0..x1 {
-                im.data[(y * w + x) * 3..][..3].copy_from_slice(&[210, 213, 222]);
-            }
-        }
-        // the line's grey letters: a run of strokes in the strip's middle third, ending at text_end
-        let (ty0, ty1) = (((strip.0 * 2.0 + strip.1) / 3.0 * hf) as usize, ((strip.0 + strip.1 * 2.0) / 3.0 * hf) as usize);
-        for y in ty0..ty1 {
-            for x in ((CARD_UID.0 + 0.01) * u) as usize..(text_end * u) as usize {
-                if x % 9 < 4 {
-                    im.data[(y * w + x) * 3..][..3].copy_from_slice(&[131, 132, 148]);
+    let strip = (0.914, 0.955);
+    let fill = |im: &mut alogs_pil::Image, x0: f64, x1: f64, y0: f64, y1: f64, rgb: [u8; 3], every: usize| {
+        for y in (y0 * hf) as usize..(y1 * hf) as usize {
+            for x in (x0 * u) as usize..(x1 * u) as usize {
+                if x % every < 4 || every == 1 {
+                    im.data[(y * w + x) * 3..][..3].copy_from_slice(&rgb);
                 }
             }
         }
+    };
+    let card = |uid_end: f64, icon: Option<(f64, f64)>| {
+        let mut im = alogs_pil::Image::new(alogs_pil::Mode::Rgb, w, h, &[60, 90, 70]); // scenery
+        fill(&mut im, CARD_UID.0 - 0.01, 0.99, strip.0, strip.1, [210, 213, 222], 1);
+        let (ty0, ty1) = ((strip.0 * 2.0 + strip.1) / 3.0, (strip.0 + strip.1 * 2.0) / 3.0);
+        fill(&mut im, CARD_UID.0 + 0.01, uid_end, ty0, ty1, [131, 132, 148], 9); // the line's grey letters
+        if let Some((a, b)) = icon {
+            fill(&mut im, a, b, ty0, ty1, [90, 92, 100], 1); // the copy icon
+        }
         im
     };
-    // keyboard and mouse: the strip around 0.934 (measured on the owner's 4K screen)
-    let im = card((0.914, 0.955), 0.965);
+    // keyboard and mouse: the UID runs to 0.9686, the copy icon from 0.9722
+    let im = card(0.9686, Some((0.9722, 0.983)));
     let band = card_band(&im, u, ux, hf).expect("the strip");
-    assert!((band.0 + band.1) / 2.0 < CARD_UID_SPLIT, "{band:?}: the keyboard layout");
-    assert!(card_line_whole(&im, u, ux, hf, band), "a UID ending at 0.965 is whole");
-    // controller mode: the strip around 0.955
-    let im = card((0.935, 0.975), 0.965);
+    assert_eq!(card_uid_end(&im, u, ux, hf, band), CARD_UID.2);
+    assert!(card_line_whole(&im, u, ux, hf, band), "a whole UID, keyboard");
+    // controller mode: the UID ends at 0.9477, the copy icon from 0.9529 (owner's 4K frame, 17 Dec)
+    let im = card(0.9477, Some((0.9529, 0.962)));
     let band = card_band(&im, u, ux, hf).expect("the strip");
-    assert!((band.0 + band.1) / 2.0 > CARD_UID_SPLIT, "{band:?}: the controller layout");
-    // a line running to the box's edge is cut off (or covered): not whole
-    let im = card((0.914, 0.955), CARD_UID.2 + 0.01);
+    assert_eq!(card_uid_end(&im, u, ux, hf, band), CARD_UID_END_CONTROLLER, "the box stops before the copy icon");
+    assert!(card_line_whole(&im, u, ux, hf, band), "a whole UID, controller");
+    // aLogs' button over the UID's end (painted in the cover colour by the meter): not whole, never read
+    let mut im = card(0.9686, None);
+    fill(&mut im, 0.9648, 0.9896, 0.90, 0.99, alogs_reader::bar::COVER, 1);
+    let band = card_band(&im, u, ux, hf).expect("the strip");
+    assert!(!card_line_whole(&im, u, ux, hf, band), "covered by aLogs' own button");
+    // a line running to the box's edge is cut off: not whole
+    let im = card(CARD_UID.2 + 0.01, None);
     let band = card_band(&im, u, ux, hf).expect("the strip");
     assert!(!card_line_whole(&im, u, ux, hf, band));
     // no card: scenery alone has no strip

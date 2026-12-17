@@ -68,16 +68,19 @@ pub struct MenuState {
 pub const SIGHTING_AGAIN_S: f64 = 12.0 * 3600.0;
 
 /// A player card (UI_Pb_InfoPlayer_Card, the panel at the right edge): its "Class n | UID: …" line at the bottom and the
-/// player's name near the top, as fractions of the 16:9 picture. The card sits lower with keyboard and mouse than in
-/// controller mode (measured on the owner's 4K screen, 17 Dec 2026; controller mode from the game's layout: units / 4800
-/// across, / 2700 down), so the UID box spans both places and the UID line's own height tells which name box to read.
+/// player's name near the top, as fractions of the 16:9 picture, measured on the owner's 4K screen (17 Dec 2026). The
+/// card sits at the same height with keyboard and mouse and in controller mode; across, controller mode adds a key
+/// prompt at the line's end, which moves the UID left (it ends at 0.948, then the copy icon from 0.953) where with
+/// keyboard and mouse it ends at about 0.969 (the copy icon from 0.972). The UID is right-aligned: its end is fixed,
+/// its start depends on its length.
 /// The UID line is one of the screen boxes ("card", screens.rs): bluish-grey text on the card's light bottom.
-pub const CARD_UID: (f64, f64, f64, f64) = (0.862, 0.905, 0.970, 0.975);
-/// The name with keyboard and mouse (its UID line centred near 0.934 of the height) and in controller mode (near 0.955).
-pub const CARD_NAME_KEYBOARD: (f64, f64, f64, f64) = (0.803, 0.236, 0.935, 0.279);
-pub const CARD_NAME_CONTROLLER: (f64, f64, f64, f64) = (0.803, 0.216, 0.935, 0.259);
-/// Between the two UID line heights: above it the keyboard layout, below it the controller one.
-pub const CARD_UID_SPLIT: f64 = 0.945;
+pub const CARD_UID: (f64, f64, f64, f64) = (0.758, 0.905, 0.970, 0.975);
+/// Where the UID line's box ends in controller mode: after the UID, before the copy icon.
+pub const CARD_UID_END_CONTROLLER: f64 = 0.950;
+/// The gap between the UID and the copy icon in controller mode; with keyboard and mouse the UID's last digits are there.
+pub const CARD_CONTROLLER_GAP: (f64, f64) = (0.9485, 0.952);
+/// The player's name (both modes).
+pub const CARD_NAME: (f64, f64, f64, f64) = (0.803, 0.236, 0.935, 0.279);
 
 /// The card's UID strip: the light grey band (about 200-225, under the card's white) its "Class n | UID: …" line sits
 /// on, found inside CARD_UID as (top, bottom) fractions of the height. None when there is no such band (no card up):
@@ -129,10 +132,18 @@ pub fn card_band(im: &Image, u: f64, ux: f64, h: f64) -> Option<(f64, f64)> {
 /// the end is cut off or something covers it, and a cut UID would credit a stranger. UIDs aren't all one length, so
 /// this is how a whole one is told from a cut one.
 pub fn card_line_whole(im: &Image, u: f64, ux: f64, h: f64, band: (f64, f64)) -> bool {
-    let (x0, _, x1, _) = CARD_UID;
+    let x1 = card_uid_end(im, u, ux, h, band);
+    let (x0, _, _, _) = CARD_UID;
     let (px0, px1) = ((ux + u * x0) as usize, ((ux + u * x1) as usize).min(im.width));
     let (py0, py1) = ((h * band.0) as usize, ((h * band.1) as usize).min(im.height));
     if px1 <= px0 + 8 || py1 <= py0 {
+        return false;
+    }
+    // aLogs' own windows (the game button, Sanctum Helper's map) are painted over in the cover colour wherever they
+    // are on the picture: any of it on the line (or just past its end) means part of the UID is hidden
+    let reach = ((ux + u * (x1 + 0.004)) as usize).min(im.width);
+    let wide = im.crop_i(px0 as i64, py0 as i64, reach as i64, py1 as i64).convert(Mode::Rgb);
+    if wide.data.chunks(3).any(|p| p == alogs_reader::bar::COVER) {
         return false;
     }
     let rgb = im.crop_i(px0 as i64, py0 as i64, px1 as i64, py1 as i64).convert(Mode::Rgb);
@@ -148,10 +159,29 @@ pub fn card_line_whole(im: &Image, u: f64, ux: f64, h: f64, band: (f64, f64)) ->
     last + margin < rgb.width
 }
 
-/// The UID after the "UID" label of a Profile's bottom line ("Class 7 | UID: 302000123456"): None without the label, or
+/// Where the UID line's box ends (a fraction across): before the copy icon in controller mode (no letters in the gap
+/// after the UID there), else CARD_UID's end. The UID is right-aligned, so with keyboard and mouse its last digits always
+/// fill that gap.
+pub fn card_uid_end(im: &Image, u: f64, ux: f64, h: f64, band: (f64, f64)) -> f64 {
+    let (g0, g1) = CARD_CONTROLLER_GAP;
+    let (px0, px1) = ((ux + u * g0) as usize, ((ux + u * g1) as usize).min(im.width));
+    let (py0, py1) = ((h * band.0) as usize, ((h * band.1) as usize).min(im.height));
+    if px1 <= px0 || py1 <= py0 {
+        return CARD_UID.2;
+    }
+    let gap = im.crop_i(px0 as i64, py0 as i64, px1 as i64, py1 as i64).convert(Mode::Rgb);
+    let letters = gap.data.chunks(3).any(|p| {
+        let (hi, lo) = (*p.iter().max().unwrap(), *p.iter().min().unwrap());
+        hi < 175 && hi - lo < 45
+    });
+    if letters { CARD_UID.2 } else { CARD_UID_END_CONTROLLER }
+}
+
+/// The UID after the "UID" label of a Profile's bottom line ("Class 7 | UID: 302000123456"; the OCR has read its U as "IJ"
+/// on a player card, 17 Dec 2026): None without the label, or
 /// when it isn't 6-20 digits. O read for 0 counts as 0.
 pub fn uid_after_label(text: &str) -> Option<String> {
-    static UID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)U[I1l]D[^0-9O]{0,4}([0-9O][0-9O ]{4,24})").unwrap());
+    static UID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)(?:U|IJ|LJ)[I1l]D[^0-9O]{0,4}([0-9O][0-9O ]{4,24})").unwrap());
     let digits: String = UID.captures(text)?.get(1)?.as_str().replace(['O', 'o'], "0").chars().filter(char::is_ascii_digit).collect();
     (6..=20).contains(&digits.len()).then_some(digits)
 }
@@ -381,8 +411,8 @@ impl Meter {
             return;
         }
         self.menu.card_read = now;
-        let controller = card_band(im, u, ux, h).is_some_and(|(a, b)| (a + b) / 2.0 > CARD_UID_SPLIT);
-        let (b0, b1, b2, b3) = if controller { CARD_NAME_CONTROLLER } else { CARD_NAME_KEYBOARD };
+
+        let (b0, b1, b2, b3) = CARD_NAME;
         let name_box = (ux + u * b0, h * b1, ux + u * b2, h * b3);
         let (name, sure, _) = self.name_and_uid(im, name_box, None, u, "player card");
         self.profile_sighting(&name, uid_text, sure);
