@@ -262,9 +262,11 @@ impl Meter {
         let ready = self.icons_state.as_deref() == Some("ready") && self.icons.as_ref().is_some_and(|i| !i.heads.is_empty());
         let mut names: Vec<Option<String>> = vec![None; TD_SLOTS];
         let mut got = vec![];
+        let mut seen_slots = vec![];
         if ready {
             for (i, (window, square, _)) in slots.iter().enumerate() {
                 let r = self.portrait_read(im, *window, *square, "", (200 + i, "sim".into()));
+                seen_slots.push(crate::aniimo_ids::slot_of(&r));
                 if crate::party_icons::tile_sure(&r) {
                     names[i] = r.as_ref().map(|r| r.0.clone());
                 }
@@ -310,6 +312,13 @@ impl Meter {
                 d.at("trial").py_str(), d.at("level").py_str(), d.at("difficulty").py_str(), d.at("style").py_str(), d.at("party").repr(),
                 if got.is_empty() { format!(" (portraits not read: the game's icons {})", self.icons_state.as_deref().unwrap_or("not loaded")) } else { format!(", portraits [{}]", got.join(", ")) });
             self.screen_settled("sim_details", now);
+        }
+        // Aniimo ID learning: this read's own portraits against the game's cache (once per different read)
+        if seen_slots.len() == TD_SLOTS
+            && let (Value::Str(trial), Some(level)) = (d.at("trial"), d.at("level").as_i64())
+        {
+            let trial = trial.clone();
+            self.learn_aniimo_ids(&trial, level, seen_slots);
         }
         self.sim.details = Some(d);
     }

@@ -43,6 +43,8 @@ pub struct SimState {
     pub details: Option<Dict>,
     pub details_tried: f64,
     pub details_said: f64,
+    /// The last Training Details read tried for Aniimo ID learning (aniimo_ids.rs): its Sim level and slots.
+    pub ids_tried: Option<(u32, Vec<crate::aniimo_ids::Slot>)>,
 }
 
 /// A card whose own line names an Aniimo is that Aniimo when its art fits the card this well. Above SIM_CARD_SCORE
