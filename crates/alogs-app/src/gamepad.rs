@@ -110,3 +110,31 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod watch {
+    /// What the controller and Windows' last keyboard/mouse time do while someone plays (for the label under the game
+    /// button): `cargo test --bin alogs-app watch_inputs -- --ignored --nocapture`, 20 s.
+    #[test]
+    #[ignore]
+    fn watch_inputs() {
+        use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+        use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
+        let (mut pad, mut key, mut cur) = (None, 0u32, (0, 0));
+        for i in 0..200 {
+            let p = super::activity();
+            let mut info = LASTINPUTINFO { cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+            let _ = unsafe { GetLastInputInfo(&mut info) };
+            let mut pt = windows::Win32::Foundation::POINT::default();
+            let _ = unsafe { GetCursorPos(&mut pt) };
+            let c = (pt.x, pt.y);
+            let mut changes = vec![];
+            if i > 0 && p != pad { changes.push(format!("pad {:?}->{:?}", pad, p)); }
+            if i > 0 && info.dwTime != key { changes.push(format!("lastinput +{} ms", info.dwTime.wrapping_sub(key))); }
+            if i > 0 && c != cur { changes.push(format!("cursor {:?}->{:?}", cur, c)); }
+            if !changes.is_empty() { println!("{:5} ms  {}", i * 100, changes.join("  ")); }
+            (pad, key, cur) = (p, info.dwTime, c);
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+    }
+}
