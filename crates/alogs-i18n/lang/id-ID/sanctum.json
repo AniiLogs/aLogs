@@ -148,7 +148,11 @@
   "sanctum.detection.game_log.hint": "Langsung tahu saat kamu keluar ke pulau, kembali ke Suaka atau memulai run baru, dari log teks yang ditulis game.",
   "sanctum.detection.troubleshooting": "Pemecahan masalah",
   "sanctum.detection.debug_frames.title": "Simpan tangkapan layar saat pencocokan gagal",
-  "sanctum.detection.debug_frames.hint": "Menyimpan frame yang tidak bisa dicocokkan di folder log, untuk laporan bug.",
+  "sanctum.detection.debug_frames.hint": "Menyimpan gambar minimap tempat Sanctum Helper tidak bisa menemukanmu. Laporkan masalah mengirim yang terbaru; setelah terkirim, gambar dihapus di sini dan disimpan sebagai ZIP di folder aLogs.",
+  "sanctum.detection.keep_zips.title": "Hapus ZIP diagnostik terkirim setelah",
+  "sanctum.detection.keep_zips.hint": "ZIP gambar yang sudah dikirim bersama laporan, di folder diagnostik aLogs.",
+  "sanctum.detection.keep_zips.days": "{days} hari",
+  "sanctum.detection.keep_zips.never": "Tidak pernah",
 
   "sanctum.general.language": "Bahasa",
   "sanctum.general.game_language.title": "Bahasa game",

@@ -19,6 +19,7 @@
 
 ### Verbessert
 - **Mitspieler über ihr Profil zuordnen:** Wenn du im Spiel das Profil eines anderen Spielers öffnest (aus dem Chat, deiner Freundesliste oder über Hallo sagen), sendet aLogs den dort gezeigten Namen und die UID an AniiLogs, damit sein Platz in deinen Läufen seinem Konto zugeordnet werden kann. Nur mit verknüpftem Charakter; aus Dateien wird nichts gesendet.
+- **Die Diagnosebilder von Sanctum Helper gehen mit „Problem melden“:** Ist **Screenshots speichern, wenn der Abgleich fehlschlägt** an (Sanctum Helper › Erkennung › Fehlerbehebung), sendet eine Meldung die neuesten davon mit. Danach werden sie gelöscht, und ein ZIP davon bleibt so lange im aLogs-Ordner, wie du wählst (7 bis 90 Tage oder immer).
 - **…und über ihre Spielerkarte:** Die Karte, die sich öffnet, wenn du einen Spieler grüßt (oder anklickst), zählt ebenfalls; du musst sein Profil nicht mehr öffnen. Nur in der offenen Welt, und nie eine UID, deren Ende die Karte abschneidet.
 - **Bereit für Aniimos Season-2-Update (10. Dez.):** die neuen und geänderten Bosse sind dem Meter und den Ranglisten bekannt, die Interlink-Wochen reichen bis zum 18. Januar, und Sanctum Helper hat Karten für die neuen Sanctum-Layouts.
 - **Ein Tipp für sofortige Sanctum-Karten:** Ist im Spiel Einstellungen › Anzeige › Globale Beleuchtung (Statisch) aus, schlägt die Sanctum-Helper-Seite vor, sie einzuschalten. Das Spiel sagt dann, welches Sanctum es lädt, und Sanctum Helper zeigt dessen Karte sofort, statt zu warten, bis es deine Minikarte erkennt.

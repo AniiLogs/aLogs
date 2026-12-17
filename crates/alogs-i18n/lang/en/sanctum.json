@@ -148,7 +148,11 @@
   "sanctum.detection.game_log.hint": "Knows at once when you step out to the island, go back into the Sanctum or start a new run, from the text log the game writes.",
   "sanctum.detection.troubleshooting": "Troubleshooting",
   "sanctum.detection.debug_frames.title": "Save screenshots when matching fails",
-  "sanctum.detection.debug_frames.hint": "Keeps the frames that couldn't be matched in the log folder, for bug reports.",
+  "sanctum.detection.debug_frames.hint": "Keeps the minimap pictures Sanctum Helper couldn't place you on. Report a problem sends the newest of them; once sent, they're deleted here and kept as a zip in aLogs' folder.",
+  "sanctum.detection.keep_zips.title": "Delete sent diagnostic zips after",
+  "sanctum.detection.keep_zips.hint": "The zips of pictures already sent with a report, kept in aLogs' diagnostics folder.",
+  "sanctum.detection.keep_zips.days": "{days} days",
+  "sanctum.detection.keep_zips.never": "Never",
 
   "sanctum.general.language": "Language",
   "sanctum.general.game_language.title": "Game language",

@@ -148,7 +148,11 @@
   "sanctum.detection.game_log.hint": "透過遊戲寫入的文字記錄檔，立即得知你何時走到島上、回到地宮內或開始新的一局。",
   "sanctum.detection.troubleshooting": "疑難排解",
   "sanctum.detection.debug_frames.title": "比對失敗時儲存螢幕截圖",
-  "sanctum.detection.debug_frames.hint": "將無法比對的畫面保存在記錄檔資料夾中，供錯誤回報使用。",
+  "sanctum.detection.debug_frames.hint": "保留 Sanctum Helper 無法定位你的小地圖圖片。「回報問題」會傳送其中最新的圖片；傳送後會從這裡刪除，並以 ZIP 保存在 aLogs 資料夾中。",
+  "sanctum.detection.keep_zips.title": "已傳送的診斷 ZIP 刪除時間",
+  "sanctum.detection.keep_zips.hint": "已隨回報傳送的圖片 ZIP，保存在 aLogs 的診斷資料夾中。",
+  "sanctum.detection.keep_zips.days": "{days} 天後",
+  "sanctum.detection.keep_zips.never": "永不",
 
   "sanctum.general.language": "語言",
   "sanctum.general.game_language.title": "遊戲語言",

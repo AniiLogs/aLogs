@@ -148,7 +148,11 @@
   "sanctum.detection.game_log.hint": "ゲームが書き出すテキストログから、島に出たとき、宮殿に戻ったとき、新しいプレイを始めたときをすぐに把握します。",
   "sanctum.detection.troubleshooting": "トラブルシューティング",
   "sanctum.detection.debug_frames.title": "照合に失敗したらスクリーンショットを保存",
-  "sanctum.detection.debug_frames.hint": "照合できなかったフレームを、不具合報告用にログフォルダーに残します。",
+  "sanctum.detection.debug_frames.hint": "Sanctum Helper があなたの位置を特定できなかったミニマップ画像を残します。「問題を報告」で最新のものが送られ、送信後はここから削除されて aLogs のフォルダーに ZIP として保存されます。",
+  "sanctum.detection.keep_zips.title": "送信済みの診断用 ZIP を削除するまでの期間",
+  "sanctum.detection.keep_zips.hint": "レポートと一緒に送信済みの画像の ZIP（aLogs の診断フォルダー内）。",
+  "sanctum.detection.keep_zips.days": "{days} 日",
+  "sanctum.detection.keep_zips.never": "削除しない",
 
   "sanctum.general.language": "言語",
   "sanctum.general.game_language.title": "ゲームの言語",

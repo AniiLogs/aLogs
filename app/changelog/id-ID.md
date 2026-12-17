@@ -19,6 +19,7 @@
 
 ### Peningkatan
 - **Rekan tim dikenali dari Profil mereka:** saat kamu membuka Profil pemain lain di game (dari obrolan, daftar teman, atau Sapa), aLogs mengirim nama dan UID yang ditampilkan ke AniiLogs, agar posisinya dalam run-mu bisa masuk ke akunnya. Hanya jika karaktermu terhubung; tidak ada yang dikirim dari file.
+- **Gambar diagnostik Sanctum Helper ikut dengan Laporkan masalah:** saat **Simpan tangkapan layar saat pencocokan gagal** aktif (Sanctum Helper › Deteksi › Pemecahan masalah), laporan membawa gambar terbaru. Setelah terkirim gambar dihapus, dan ZIP-nya disimpan di folder aLogs selama yang kamu pilih (7 sampai 90 hari, atau selalu).
 - **…dan dari kartu pemain mereka:** kartu yang terbuka saat kamu menyapa pemain (atau mengekliknya) juga dihitung, jadi kamu tak perlu lagi membuka Profilnya. Hanya di dunia terbuka, dan tidak pernah UID yang ujungnya terpotong.
 - **Siap untuk pembaruan Season 2 Aniimo (10 Des):** meter dan papan peringkat mengenali bos baru dan yang berubah, minggu Interlink berlanjut hingga 18 Januari, dan Sanctum Helper punya peta untuk tata letak Sanctum yang baru.
 - **Tips agar peta Sanctum langsung muncul:** jika Pengaturan › Tampilan › Penerangan Global Prakomputasi di game mati, halaman Sanctum Helper menyarankan untuk menyalakannya. Game lalu menyebut Sanctum yang dimuatnya, dan Sanctum Helper langsung menampilkan petanya tanpa menunggu mengenali minimap-mu.

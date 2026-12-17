@@ -321,10 +321,29 @@ window.alogsI18n.ready.then(() => {
       ),
       group(t("sanctum.detection.troubleshooting"),
         toggle("SaveDebugFrames", t("sanctum.detection.debug_frames.title"), t("sanctum.detection.debug_frames.hint")),
+        keepDaysRow(),
       ),
     ];
   }
 
+
+  // How long the zips of sent diagnostic pictures stay (aLogs' own setting, sanctum.diagnostics_keep_days; 0 = keep)
+  function keepDaysRow() {
+    const days = [[7, 7], [14, 14], [30, 30], [90, 90]].map(([v]) => [v, t("sanctum.detection.keep_zips.days", { days: v })]);
+    const options = [...days, [0, t("sanctum.detection.keep_zips.never")]];
+    const input = el("select", {}, options.map(([value, label]) => el("option", { value: String(value), textContent: label, selected: Number(state.keepDays ?? 14) === value })));
+    input.addEventListener("change", async () => {
+      try {
+        const settings = await invoke("get_settings");
+        settings.sanctum = { ...(settings.sanctum || {}), diagnostics_keep_days: Number(input.value) };
+        await invoke("save_settings", { settings });
+        state.keepDays = Number(input.value);
+      } catch (error) {
+        toast(String(error), true);
+      }
+    });
+    return el("div", { class: "setting" }, el("div", {}, el("strong", { textContent: t("sanctum.detection.keep_zips.title") }), el("small", { textContent: t("sanctum.detection.keep_zips.hint") })), input);
+  }
   function generalTab() {
     const languages = (info().languages || []).map((l) => [l.code, l.name]);
     const st = status();
@@ -428,7 +447,7 @@ window.alogsI18n.ready.then(() => {
     try {
       const next = await invoke("sanctum_state");
       const settings = await invoke("get_settings").catch(() => ({}));
-      state = { ...next, enabled: settings?.sanctum?.enabled ?? true };
+      state = { ...next, enabled: settings?.sanctum?.enabled ?? true, keepDays: settings?.sanctum?.diagnostics_keep_days ?? 14 };
       if (!Object.keys(pending).length && next.settings && typeof next.settings === "object") {
         s = { ...structuredClone(DEFAULTS), ...next.settings, Layers: { ...DEFAULTS.Layers, ...(next.settings.Layers || {}) } };
       }

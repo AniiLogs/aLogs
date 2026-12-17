@@ -1594,6 +1594,7 @@ window.alogsI18n.ready.then(() => {
     const response = await fetch(`${api()}/logs/reports`, { method: "POST", body: form });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(serverText(result, t("error.server_answered", { status: response.status })));
+    await invoke("report_sent").catch(() => {});   // the diagnostic pictures it carried are deleted (diagnostics.rs)
   }
   window.alogsSendReport = sendReport;
 
@@ -2241,6 +2242,7 @@ window.alogsI18n.ready.then(() => {
       const response = await fetch(`${api()}/logs/beta`, { method: "POST", headers: authHeaders(), body: form });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || `The server answered ${response.status}.`);
+      await invoke("report_sent").catch(() => {});   // the diagnostic pictures it carried are deleted (diagnostics.rs)
       return result;
     } catch (error) {
       toast(`Couldn't send: ${error.message || error}`, true);

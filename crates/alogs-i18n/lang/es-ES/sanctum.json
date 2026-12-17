@@ -148,7 +148,11 @@
   "sanctum.detection.game_log.hint": "Sabe al momento cuándo sales a la isla, vuelves al Santuario o empiezas una nueva partida, gracias al registro de texto que escribe el juego.",
   "sanctum.detection.troubleshooting": "Solución de problemas",
   "sanctum.detection.debug_frames.title": "Guardar capturas cuando falle la coincidencia",
-  "sanctum.detection.debug_frames.hint": "Conserva en la carpeta de registros los fotogramas que no se pudieron identificar, para los informes de errores.",
+  "sanctum.detection.debug_frames.hint": "Guarda las imágenes del minimapa en las que Sanctum Helper no pudo situarte. «Informar de un problema» envía las más recientes; una vez enviadas, se borran aquí y se guardan en un ZIP en la carpeta de aLogs.",
+  "sanctum.detection.keep_zips.title": "Borrar los ZIP de diagnóstico enviados tras",
+  "sanctum.detection.keep_zips.hint": "Los ZIP de imágenes ya enviadas con un informe, en la carpeta de diagnóstico de aLogs.",
+  "sanctum.detection.keep_zips.days": "{days} días",
+  "sanctum.detection.keep_zips.never": "Nunca",
 
   "sanctum.general.language": "Idioma",
   "sanctum.general.game_language.title": "Idioma del juego",

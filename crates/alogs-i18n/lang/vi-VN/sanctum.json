@@ -148,7 +148,11 @@
   "sanctum.detection.game_log.hint": "Biết ngay khi bạn ra đảo, quay lại Thánh Địa hoặc bắt đầu lượt mới, nhờ nhật ký văn bản mà trò chơi ghi.",
   "sanctum.detection.troubleshooting": "Khắc phục sự cố",
   "sanctum.detection.debug_frames.title": "Lưu ảnh chụp màn hình khi không khớp được",
-  "sanctum.detection.debug_frames.hint": "Giữ các khung hình không khớp được trong thư mục nhật ký, để báo lỗi.",
+  "sanctum.detection.debug_frames.hint": "Giữ các ảnh bản đồ nhỏ mà Sanctum Helper không xác định được vị trí của bạn. Báo cáo sự cố sẽ gửi các ảnh mới nhất; sau khi gửi, ảnh bị xóa ở đây và được lưu thành tệp ZIP trong thư mục aLogs.",
+  "sanctum.detection.keep_zips.title": "Xóa tệp ZIP chẩn đoán đã gửi sau",
+  "sanctum.detection.keep_zips.hint": "Các tệp ZIP ảnh đã gửi kèm báo cáo, trong thư mục chẩn đoán của aLogs.",
+  "sanctum.detection.keep_zips.days": "{days} ngày",
+  "sanctum.detection.keep_zips.never": "Không bao giờ",
 
   "sanctum.general.language": "Ngôn ngữ",
   "sanctum.general.game_language.title": "Ngôn ngữ trò chơi",

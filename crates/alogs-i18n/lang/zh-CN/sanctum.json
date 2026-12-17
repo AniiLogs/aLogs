@@ -148,7 +148,11 @@
   "sanctum.detection.game_log.hint": "根据游戏写入的文本日志，立即得知你何时走到岛上、回到地宫或开始新对局。",
   "sanctum.detection.troubleshooting": "故障排除",
   "sanctum.detection.debug_frames.title": "匹配失败时保存截图",
-  "sanctum.detection.debug_frames.hint": "将无法匹配的画面保存在日志文件夹中，用于错误报告。",
+  "sanctum.detection.debug_frames.hint": "保留 Sanctum Helper 无法定位你的小地图图片。“报告问题”会发送其中最新的图片；发送后会从这里删除，并以 ZIP 保存在 aLogs 文件夹中。",
+  "sanctum.detection.keep_zips.title": "已发送的诊断 ZIP 删除时间",
+  "sanctum.detection.keep_zips.hint": "已随报告发送的图片 ZIP，保存在 aLogs 的诊断文件夹中。",
+  "sanctum.detection.keep_zips.days": "{days} 天后",
+  "sanctum.detection.keep_zips.never": "从不",
 
   "sanctum.general.language": "语言",
   "sanctum.general.game_language.title": "游戏语言",
