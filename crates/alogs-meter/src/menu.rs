@@ -67,11 +67,86 @@ pub struct MenuState {
 /// A sighting already sent goes again after this long (the site counts it for runs within 7 days of when it was seen).
 pub const SIGHTING_AGAIN_S: f64 = 12.0 * 3600.0;
 
-/// A player card (UI_Pb_InfoPlayer_Card, the panel at the right edge): its name near the top and its "Class n | UID: …"
-/// line at the bottom, as fractions of the 16:9 picture (units / 4800 across, / 2700 down). The UID line is one of the
-/// screen boxes ("card", screens.rs).
-pub const CARD_NAME: (f64, f64, f64, f64) = (0.803, 0.214, 0.897, 0.262);
-pub const CARD_UID: (f64, f64, f64, f64) = (0.8625, 0.936, 0.9708, 0.974);
+/// A player card (UI_Pb_InfoPlayer_Card, the panel at the right edge): its "Class n | UID: …" line at the bottom and the
+/// player's name near the top, as fractions of the 16:9 picture. The card sits lower with keyboard and mouse than in
+/// controller mode (measured on the owner's 4K screen, 17 Dec 2026; controller mode from the game's layout: units / 4800
+/// across, / 2700 down), so the UID box spans both places and the UID line's own height tells which name box to read.
+/// The UID line is one of the screen boxes ("card", screens.rs): bluish-grey text on the card's light bottom.
+pub const CARD_UID: (f64, f64, f64, f64) = (0.862, 0.905, 0.970, 0.975);
+/// The name with keyboard and mouse (its UID line centred near 0.934 of the height) and in controller mode (near 0.955).
+pub const CARD_NAME_KEYBOARD: (f64, f64, f64, f64) = (0.803, 0.236, 0.935, 0.279);
+pub const CARD_NAME_CONTROLLER: (f64, f64, f64, f64) = (0.803, 0.216, 0.935, 0.259);
+/// Between the two UID line heights: above it the keyboard layout, below it the controller one.
+pub const CARD_UID_SPLIT: f64 = 0.945;
+
+/// The card's UID strip: the light grey band (about 200-225, under the card's white) its "Class n | UID: …" line sits
+/// on, found inside CARD_UID as (top, bottom) fractions of the height. None when there is no such band (no card up):
+/// rows count as band when most of their pixels are that light grey (the line's own grey letters are the rest).
+pub fn card_band(im: &Image, u: f64, ux: f64, h: f64) -> Option<(f64, f64)> {
+    let (x0, y0, x1, y1) = CARD_UID;
+    let (px0, px1) = ((ux + u * x0) as usize, ((ux + u * x1) as usize).min(im.width));
+    let (py0, py1) = ((h * y0) as usize, ((h * y1) as usize).min(im.height));
+    if px1 <= px0 + 8 || py1 <= py0 + 4 {
+        return None;
+    }
+    let rgb = im.crop_i(px0 as i64, py0 as i64, px1 as i64, py1 as i64).convert(Mode::Rgb);
+    // each row's share of that light grey: about 1 on the strip, 0.4-0.6 through the letters (measured, 17 Dec)
+    let share: Vec<f64> = (0..rgb.height)
+        .map(|y| {
+            let light = (0..rgb.width)
+                .filter(|&x| {
+                    let p = &rgb.data[(y * rgb.width + x) * 3..][..3];
+                    let (hi, lo) = (*p.iter().max().unwrap(), *p.iter().min().unwrap());
+                    lo >= 185 && hi <= 235 && hi - lo <= 25
+                })
+                .count();
+            light as f64 / rgb.width as f64
+        })
+        .collect();
+    // the longest run of rows at least a third light, a short gap inside it allowed
+    let gap = ((0.004 * h) as usize).max(2);
+    let (mut best, mut start, mut last) = (None::<(usize, usize)>, None::<usize>, 0usize);
+    for (y, &s) in share.iter().enumerate() {
+        if s >= 0.35 {
+            if start.is_none() || y > last + gap {
+                start = Some(y);
+            }
+            last = y;
+            let st = start.unwrap();
+            if best.is_none_or(|(a, b)| y - st > b - a) {
+                best = Some((st, y));
+            }
+        }
+    }
+    // the strip is about 0.04 of the height tall and mostly clean light rows: a bright sky or wall isn't it
+    let (a, b) = best?;
+    let clean = share[a..=b].iter().filter(|&&s| s >= 0.9).count();
+    ((b - a) as f64 >= 0.025 * h && clean * 2 >= b - a + 1).then(|| ((py0 + a) as f64 / h, (py0 + b + 1) as f64 / h))
+}
+
+/// The UID line inside the strip ends clear of the box's right edge: its last grey letter at least 0.0012 of the width
+/// in from it. A UID runs to the right (its end is fixed in the game's layout, about 0.969), so letters at the edge mean
+/// the end is cut off or something covers it, and a cut UID would credit a stranger. UIDs aren't all one length, so
+/// this is how a whole one is told from a cut one.
+pub fn card_line_whole(im: &Image, u: f64, ux: f64, h: f64, band: (f64, f64)) -> bool {
+    let (x0, _, x1, _) = CARD_UID;
+    let (px0, px1) = ((ux + u * x0) as usize, ((ux + u * x1) as usize).min(im.width));
+    let (py0, py1) = ((h * band.0) as usize, ((h * band.1) as usize).min(im.height));
+    if px1 <= px0 + 8 || py1 <= py0 {
+        return false;
+    }
+    let rgb = im.crop_i(px0 as i64, py0 as i64, px1 as i64, py1 as i64).convert(Mode::Rgb);
+    let ink = |x: usize| {
+        (0..rgb.height).any(|y| {
+            let p = &rgb.data[(y * rgb.width + x) * 3..][..3];
+            let (hi, lo) = (*p.iter().max().unwrap(), *p.iter().min().unwrap());
+            hi < 175 && hi - lo < 45
+        })
+    };
+    let Some(last) = (0..rgb.width).rev().find(|&x| ink(x)) else { return false };
+    let margin = ((0.0012 * u) as usize).max(2);
+    last + margin < rgb.width
+}
 
 /// The UID after the "UID" label of a Profile's bottom line ("Class 7 | UID: 302000123456"): None without the label, or
 /// when it isn't 6-20 digits. O read for 0 counts as 0.
@@ -306,7 +381,8 @@ impl Meter {
             return;
         }
         self.menu.card_read = now;
-        let (b0, b1, b2, b3) = CARD_NAME;
+        let controller = card_band(im, u, ux, h).is_some_and(|(a, b)| (a + b) / 2.0 > CARD_UID_SPLIT);
+        let (b0, b1, b2, b3) = if controller { CARD_NAME_CONTROLLER } else { CARD_NAME_KEYBOARD };
         let name_box = (ux + u * b0, h * b1, ux + u * b2, h * b3);
         let (name, sure, _) = self.name_and_uid(im, name_box, None, u, "player card");
         self.profile_sighting(&name, uid_text, sure);

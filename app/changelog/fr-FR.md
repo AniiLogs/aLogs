@@ -19,6 +19,7 @@
 
 ### Améliorations
 - **Les coéquipiers sont reconnus par leur Profil :** quand vous ouvrez le Profil d'un autre joueur dans le jeu (depuis le chat, votre liste d'amis ou Dire bonjour), aLogs envoie à AniiLogs le nom et l'UID affichés, pour que sa place dans vos parties puisse aller à son compte. Seulement avec votre personnage lié ; rien n'est envoyé depuis des fichiers.
+- **…et depuis leur carte de joueur :** la carte qui s’ouvre quand vous saluez un joueur (ou cliquez dessus) compte aussi, plus besoin d’ouvrir son Profil. Seulement dans le monde ouvert, et jamais un UID dont la fin est coupée.
 - **Prêt pour la mise à jour Saison 2 d'Aniimo (10 déc.) :** le compteur et les classements connaissent les boss nouveaux et modifiés, les semaines d'Interlink vont jusqu'au 18 janvier, et Sanctum Helper a les cartes des nouvelles dispositions de Sanctum.
 - **Une astuce pour des cartes de Sanctum instantanées :** quand Paramètres › Paramètres d'affichage › Illumination globale précalculée est désactivée dans le jeu, la page de Sanctum Helper propose de l’activer. Le jeu indique alors quel Sanctum il charge, et Sanctum Helper affiche sa carte aussitôt au lieu d’attendre de reconnaître votre mini-carte.
 - **Sanctum Helper distingue plus sûrement les Sanctums qui se ressemblent :** quand deux agencements se ressemblent sur votre mini-carte, il compare les endroits où leurs cartes diffèrent, et attend au lieu de deviner tant que deux correspondent encore à ce que vous avez exploré.

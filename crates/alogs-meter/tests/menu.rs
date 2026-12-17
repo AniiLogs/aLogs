@@ -193,3 +193,97 @@ fn another_players_profile_is_a_sighting_after_two_reads() {
     m.profile_sighting("Wexley", "UID: 987654321099", true);
     assert!(seen(&m).is_empty());
 }
+
+/// A real player card picture (a screenshot of the game with another player's card up, any resolution) read end to end
+/// with the real OCR helper: its UID strip is found, its UID line read, and after two reads the pair is a sighting.
+/// `ALOGS_CARD_SHOT=<png> cargo test -p alogs-meter --test menu a_real_player_card -- --ignored --nocapture`
+/// (prints only whether each step worked and the UID's length, never the name or UID).
+#[test]
+#[ignore]
+fn a_real_player_card_is_read() {
+    let Some(shot) = std::env::var_os("ALOGS_CARD_SHOT") else { return };
+    let exe = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../app/ocr-helper/target/release/ocr-helper.exe");
+    let im = alogs_pil::Image::open_png(std::path::Path::new(&shot)).expect("a PNG");
+    let (w, h) = (im.width as f64, im.height as f64);
+    let u = w.min(h * 16.0 / 9.0);
+    let ux = (w - u) / 2.0;
+    let band = alogs_meter::menu::card_band(&im, u, ux, h);
+    println!("UID strip: {band:?}");
+    let (top, bottom) = band.expect("the card's UID strip");
+    let whole = alogs_meter::menu::card_line_whole(&im, u, ux, h, (top, bottom));
+    println!("UID line whole (not cut at the right): {whole}");
+    if !whole {
+        println!("its end is cut off or covered: aLogs leaves it unread");
+        return;
+    }
+    let (x0, _, x1, _) = alogs_meter::menu::CARD_UID;
+    let crop = alogs_reader::prep::prep_grey_below(&im, (ux + u * x0, h * top, ux + u * x1, h * bottom), u / 2000.0, 3.0, 24, 175);
+    let ocr = alogs_reader::ocr::Ocr::new(&exe).expect("the OCR helper");
+    let mut crops = IndexMap::new();
+    crops.insert("card".to_string(), crop);
+    if let Some(dir) = std::env::var_os("ALOGS_CARD_DEBUG") { let _ = crops["card"].save_png(&std::path::Path::new(&dir).join("card_uid_crop.png")); }
+    let line = ocr.read(&crops, &IndexMap::new(), &IndexMap::new()).get("card").cloned().unwrap_or_default();
+    if std::env::var_os("ALOGS_CARD_DEBUG").is_some() { println!("line chars: {}, has UID label: {}", line.chars().count(), line.to_uppercase().contains("UID")); }
+    let uid = alogs_meter::menu::uid_after_label(&line);
+    println!("UID line read: {} digits", uid.as_ref().map_or(0, String::len));
+    let data = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("menu-real-card");
+    let _ = std::fs::remove_dir_all(&data);
+    std::fs::create_dir_all(&data).unwrap();
+    let env = Env::new(data.join("res"), data);
+    env.fixed_now.set(Some(1_800_000_000.0));
+    let args = Args { cfg: alogs_protocol::settings::defaults(), duration: 180.0, level: None, boss_id: None, replay: true,
+                      no_submit: true, no_debug_frames: true, no_overlay: true, no_auto_click: true, player_log: PathBuf::new() };
+    let mut m = Meter::new(env, args, Box::new(alogs_reader::ocr::Ocr::new(&exe).unwrap()), None);
+    m.set_uid("1");
+    for t in [0.0, 1.5] {
+        m.player_card(&im, 1_800_000_000.0 + t, u, ux, h, &line);
+    }
+    let sighted: Vec<_> = m.menu.sighted.keys().cloned().collect();
+    println!("sightings: {}; name length {:?}", sighted.len(), sighted.first().map(|p| p.1.chars().count()));
+    assert_eq!(sighted.len(), 1, "one sighting from the card");
+    assert_eq!(uid.as_deref(), Some(sighted[0].0.as_str()));
+}
+
+/// A drawn player card's UID strip (3840x2160): found at the keyboard or the controller height, and its line counted
+/// whole only when its last letter stays clear of the box's right edge.
+#[test]
+fn the_player_cards_uid_strip_and_a_cut_line() {
+    use alogs_meter::menu::{CARD_UID, CARD_UID_SPLIT, card_band, card_line_whole};
+    let (w, h) = (3840usize, 2160usize);
+    let (u, ux, hf) = (w as f64, 0.0, h as f64);
+    let card = |strip: (f64, f64), text_end: f64| {
+        let mut im = alogs_pil::Image::new(alogs_pil::Mode::Rgb, w, h, &[60, 90, 70]); // scenery
+        let (x0, x1) = ((CARD_UID.0 * u) as usize - 40, w - 40);
+        for y in (strip.0 * hf) as usize..(strip.1 * hf) as usize {
+            for x in x0..x1 {
+                im.data[(y * w + x) * 3..][..3].copy_from_slice(&[210, 213, 222]);
+            }
+        }
+        // the line's grey letters: a run of strokes in the strip's middle third, ending at text_end
+        let (ty0, ty1) = (((strip.0 * 2.0 + strip.1) / 3.0 * hf) as usize, ((strip.0 + strip.1 * 2.0) / 3.0 * hf) as usize);
+        for y in ty0..ty1 {
+            for x in ((CARD_UID.0 + 0.01) * u) as usize..(text_end * u) as usize {
+                if x % 9 < 4 {
+                    im.data[(y * w + x) * 3..][..3].copy_from_slice(&[131, 132, 148]);
+                }
+            }
+        }
+        im
+    };
+    // keyboard and mouse: the strip around 0.934 (measured on the owner's 4K screen)
+    let im = card((0.914, 0.955), 0.965);
+    let band = card_band(&im, u, ux, hf).expect("the strip");
+    assert!((band.0 + band.1) / 2.0 < CARD_UID_SPLIT, "{band:?}: the keyboard layout");
+    assert!(card_line_whole(&im, u, ux, hf, band), "a UID ending at 0.965 is whole");
+    // controller mode: the strip around 0.955
+    let im = card((0.935, 0.975), 0.965);
+    let band = card_band(&im, u, ux, hf).expect("the strip");
+    assert!((band.0 + band.1) / 2.0 > CARD_UID_SPLIT, "{band:?}: the controller layout");
+    // a line running to the box's edge is cut off (or covered): not whole
+    let im = card((0.914, 0.955), CARD_UID.2 + 0.01);
+    let band = card_band(&im, u, ux, hf).expect("the strip");
+    assert!(!card_line_whole(&im, u, ux, hf, band));
+    // no card: scenery alone has no strip
+    let im = alogs_pil::Image::new(alogs_pil::Mode::Rgb, w, h, &[60, 90, 70]);
+    assert!(card_band(&im, u, ux, hf).is_none());
+}

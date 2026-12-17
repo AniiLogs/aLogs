@@ -204,8 +204,24 @@ impl Meter {
             if (quick && !quick_boxes.contains(&name)) || skip.contains(&name) || only.is_some_and(|o| !o.contains(&name)) {
                 continue;
             }
-            let b = (ux + u * x0, h * y0, ux + u * x1, h * y1);
-            let crop = if text { prep::prep_text(im, b, u / 2000.0, 190, 3.0, 24) } else { prep::prep_bright(im, b, u / 2000.0, 2.0) };
+            let mut b = (ux + u * x0, h * y0, ux + u * x1, h * y1);
+            // the player card: only out in the world, and only its light UID strip (the scenery around it unread)
+            if name == "card" {
+                let band = if self.place(now) == Some("world") { crate::menu::card_band(im, u, ux, h) } else { None };
+                let Some((top, bottom)) = band else { continue };
+                if !crate::menu::card_line_whole(im, u, ux, h, (top, bottom)) {
+                    continue; // its end cut off or covered: not read, so a cut UID is never sent
+                }
+                b = (b.0, h * top, b.2, h * bottom);
+            }
+            // the player card's UID line is grey on light (the other text boxes are white on dark)
+            let crop = if name == "card" {
+                prep::prep_grey_below(im, b, u / 2000.0, 3.0, 24, 175)
+            } else if text {
+                prep::prep_text(im, b, u / 2000.0, 190, 3.0, 24)
+            } else {
+                prep::prep_bright(im, b, u / 2000.0, 2.0)
+            };
             if text && crop.convert(Mode::L).histogram(None)[..128].iter().sum::<u64>() < INK_MIN {
                 continue;
             }
