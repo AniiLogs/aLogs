@@ -22,7 +22,7 @@ pub const RUN_FAST_BOXES: [&str; 1] = ["eh"];
 pub const RUN_BOXES_S: f64 = 1.0;
 
 /// (name, preparation: true = text, false = bright, box as shares of the 16:9 UI area).
-pub const SCREEN_BOXES: [(&str, bool, (f64, f64, f64, f64)); 18] = [
+pub const SCREEN_BOXES: [(&str, bool, (f64, f64, f64, f64)); 19] = [
     ("h", true, (0.065, 0.035, 0.17, 0.08)),
     ("cs", true, (0.35, 0.075, 0.65, 0.155)),
     ("ph", true, (0.39, 0.005, 0.60, 0.045)),
@@ -42,15 +42,17 @@ pub const SCREEN_BOXES: [(&str, bool, (f64, f64, f64, f64)); 18] = [
     ("sv", false, (0.36, 0.198, 0.65, 0.233)),
     // Holo-Battle Sim's Training Details: its "Start Training" button (white on dark)
     ("td", true, (0.80, 0.893, 0.93, 0.94)),
+    // another player's card (Say hello, or a click on a player): its bottom line "Class n | UID: …" (menu.rs CARD_UID)
+    ("card", true, crate::menu::CARD_UID),
 ];
 pub const QUICK_BOXES: [&str; 4] = ["h", "cs", "lbl", "cc"];
 
 /// The boxes that can't show where the game log has you.
 pub fn place_skip(place: Option<&str>) -> &'static [&'static str] {
     match place {
-        Some("interlink") => &["ph", "cc", "pl", "pe", "pc", "pb", "eh", "ep", "es", "et", "sv", "td"],
-        Some("holo-sim") => &["ph", "cs", "lbl", "bs", "cc", "pc", "pb", "eh", "ep", "es", "et"],
-        Some("egg heist") => &["ph", "cs", "lbl", "bs", "cc", "sv", "pc", "pb", "td"],
+        Some("interlink") => &["ph", "cc", "pl", "pe", "pc", "pb", "eh", "ep", "es", "et", "sv", "td", "card"],
+        Some("holo-sim") => &["ph", "cs", "lbl", "bs", "cc", "pc", "pb", "eh", "ep", "es", "et", "card"],
+        Some("egg heist") => &["ph", "cs", "lbl", "bs", "cc", "sv", "pc", "pb", "td", "card"],
         Some("world") => &["cs", "lbl", "sv"],
         _ => &[],
     }
@@ -202,8 +204,24 @@ impl Meter {
             if (quick && !quick_boxes.contains(&name)) || skip.contains(&name) || only.is_some_and(|o| !o.contains(&name)) {
                 continue;
             }
-            let b = (ux + u * x0, h * y0, ux + u * x1, h * y1);
-            let crop = if text { prep::prep_text(im, b, u / 2000.0, 190, 3.0, 24) } else { prep::prep_bright(im, b, u / 2000.0, 2.0) };
+            let mut b = (ux + u * x0, h * y0, ux + u * x1, h * y1);
+            // the player card: only out in the world, and only its light UID strip (the scenery around it unread)
+            if name == "card" {
+                let band = if self.place(now) == Some("world") { crate::menu::card_band(im, u, ux, h) } else { None };
+                let Some((top, bottom)) = band else { continue };
+                if !crate::menu::card_line_whole(im, u, ux, h, (top, bottom)) {
+                    continue; // its end cut off or covered: not read, so a cut UID is never sent
+                }
+                b = (b.0, h * top, b.2, h * bottom);
+            }
+            // the player card's UID line is grey on light (the other text boxes are white on dark)
+            let crop = if name == "card" {
+                prep::prep_grey_below(im, b, u / 2000.0, 3.0, 24, 175)
+            } else if text {
+                prep::prep_text(im, b, u / 2000.0, 190, 3.0, 24)
+            } else {
+                prep::prep_bright(im, b, u / 2000.0, 2.0)
+            };
             if text && crop.convert(Mode::L).histogram(None)[..128].iter().sum::<u64>() < INK_MIN {
                 continue;
             }
@@ -347,6 +365,11 @@ impl Meter {
         let ux = (w - u) / 2.0;
         self.menu_name(im, u, ux, h, heads);
         self.profile_notes(heads, im, now, u, ux, h);
+        if let Some(card) = heads.get("card").filter(|c| crate::menu::uid_after_label(c).is_some()) {
+            let card = card.clone();
+            self.test_frame(im, "player_card", now);
+            self.player_card(im, now, u, ux, h, &card);
+        }
         let cc = g(heads, "cc");
         if cc.contains("catch") {
             if now - self.catch_seen > 30.0 {

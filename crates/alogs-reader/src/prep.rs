@@ -80,13 +80,18 @@ pub fn prep_white(img: &Image, b: BoxF, scale: f64, size: f64) -> Image {
 
 /// Dark grey text on a light card -> black on white.
 pub fn prep_grey(img: &Image, b: BoxF, scale: f64, size: f64, pad: usize) -> Image {
+    prep_grey_below(img, b, scale, size, pad, 135)
+}
+
+/// As prep_grey, for grey text up to `brightest` (the player card's bluish-grey "Class n | UID: …" line is near 150).
+pub fn prep_grey_below(img: &Image, b: BoxF, scale: f64, size: f64, pad: usize, brightest: u8) -> Image {
     let c = crop_int(img, b).convert(Mode::Rgb);
     let c = scaled(&c, size / scale, Filter::Bicubic);
     let (r, g, bb) = split3(&c);
     let high = lighter(&lighter(&r, &g), &bb);
     let low = darker(&darker(&r, &g), &bb);
     let text = multiply(
-        &high.point(|v| if v < 135 { 255.0 } else { 0.0 }),
+        &high.point(move |v| if v < brightest { 255.0 } else { 0.0 }),
         &subtract(&high, &low, 1.0, 0).point(|v| if v < 45 { 255.0 } else { 0.0 }),
     );
     expand(&invert(&text), pad, &[255])
