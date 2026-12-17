@@ -60,10 +60,18 @@ pub struct MenuState {
     sighting_candidate: Option<(String, String)>,
     /// Other players' (UID, name) sent as sightings, and when: sent again after SIGHTING_AGAIN_S.
     pub sighted: IndexMap<(String, String), f64>,
+    /// When a player card's name was last read (at most once a second while one is up).
+    card_read: f64,
 }
 
 /// A sighting already sent goes again after this long (the site counts it for runs within 7 days of when it was seen).
 pub const SIGHTING_AGAIN_S: f64 = 12.0 * 3600.0;
+
+/// A player card (UI_Pb_InfoPlayer_Card, the panel at the right edge): its name near the top and its "Class n | UID: …"
+/// line at the bottom, as fractions of the 16:9 picture (units / 4800 across, / 2700 down). The UID line is one of the
+/// screen boxes ("card", screens.rs).
+pub const CARD_NAME: (f64, f64, f64, f64) = (0.803, 0.214, 0.897, 0.262);
+pub const CARD_UID: (f64, f64, f64, f64) = (0.8625, 0.936, 0.9708, 0.974);
 
 /// The UID after the "UID" label of a Profile's bottom line ("Class 7 | UID: 302000123456"): None without the label, or
 /// when it isn't 6-20 digits. O read for 0 counts as 0.
@@ -279,10 +287,40 @@ impl Meter {
         self.menu.profile_read = now;
         let name_box = (ux + u * 0.092, h * 0.139, ux + u * 0.272, h * 0.185);
         let uid_box = (ux + u * 0.03, h * 0.905, ux + u * 0.17, h * 0.945);
+        let (name, sure, uid_text) = self.name_and_uid(im, name_box, Some(uid_box), u, "profile");
+        self.game_menu(&name, &uid_text, Some(im), u, ux, h, "profile", sure);
+        if self.uid.as_ref().is_some_and(|u| digits_of(&uid_text).contains(u.as_str())) {
+            self.profile_stats(im, u, ux, h);
+        } else {
+            self.profile_sighting(&name, &uid_text, sure);
+        }
+    }
+
+    /// Another player's card, the panel at the right edge when you Say hello (or click a player): its bottom line
+    /// "Class n | UID: …" was read in the screen boxes ("card"). Its name, near the top, is read like a Profile's and
+    /// the pair goes the same way as a Profile's (profile_sighting: two agreeing reads, never your own UID).
+    /// Boxes from the game's layout (UI_Pb_InfoPlayer_Card: a 1250-unit panel 45 units from the right edge; units are
+    /// the screen height / 2700).
+    pub fn player_card(&mut self, im: &Image, now: f64, u: f64, ux: f64, h: f64, uid_text: &str) {
+        if now - self.menu.card_read < 1.0 || uid_after_label(uid_text).is_none() {
+            return;
+        }
+        self.menu.card_read = now;
+        let (b0, b1, b2, b3) = CARD_NAME;
+        let name_box = (ux + u * b0, h * b1, ux + u * b2, h * b3);
+        let (name, sure, _) = self.name_and_uid(im, name_box, None, u, "player card");
+        self.profile_sighting(&name, uid_text, sure);
+    }
+
+    /// A name in the game's name lettering (Profile, player card), and the UID line under `uid_box` when given:
+    /// (name, sure, the UID line's text).
+    fn name_and_uid(&mut self, im: &Image, name_box: (f64, f64, f64, f64), uid_box: Option<(f64, f64, f64, f64)>, u: f64, what: &str) -> (String, bool, String) {
         let (ink, bg) = nr::ink_colour(im, name_box, 80, false);
         let mask = ink.and_then(|ink| nr::ink_mask(im, name_box, ink, bg)).map(|m| nr::drop_icon(&m));
         let mut reads = IndexMap::new();
-        reads.insert("u".to_string(), prep::prep_text(im, uid_box, u / 2000.0, 190, 3.0, 24));
+        if let Some(uid_box) = uid_box {
+            reads.insert("u".to_string(), prep::prep_text(im, uid_box, u / 2000.0, 190, 3.0, 24));
+        }
         if let Some(m) = &mask {
             let k = 2.0 * 2000.0 / u;
             let text = invert(&m.convert(Mode::L)).resize(((m.width as f64 * k) as usize).max(1), ((m.height as f64 * k) as usize).max(1), Some(Filter::Lanczos));
@@ -310,22 +348,16 @@ impl Meter {
         {
             let (settled, _) = r.settle_mask_in_line(m, &name);
             if settled != name {
-                log::info!(target: "meter", "profile: a look-alike in the name (0 / O / o, 1 / l / I) settled by its ink against the game's font");
+                log::info!(target: "meter", "{what}: a look-alike in the name (0 / O / o, 1 / l / I) settled by its ink against the game's font");
                 name = settled;
             }
         }
         if name.is_empty()
             && let Some(m) = &mask
         {
-            log::info!(target: "meter", "profile: name not read ({}x{} px of text)", m.width, m.height);
+            log::info!(target: "meter", "{what}: name not read ({}x{} px of text)", m.width, m.height);
         }
-        let uid_text = r.get("u").cloned().unwrap_or_default();
-        self.game_menu(&name, &uid_text, Some(im), u, ux, h, "profile", sure);
-        if self.uid.as_ref().is_some_and(|u| digits_of(&uid_text).contains(u.as_str())) {
-            self.profile_stats(im, u, ux, h);
-        } else {
-            self.profile_sighting(&name, &uid_text, sure);
-        }
+        (name, sure, r.get("u").cloned().unwrap_or_default())
     }
 
     /// Another player's Profile (player card > Profile): its name and UID, kept when two reads in a row agree and sent
@@ -351,7 +383,7 @@ impl Meter {
             return;
         }
         self.menu.sighted.insert(pair.clone(), now);
-        log::info!(target: "meter", "profile: another player's Profile read (name and UID sent as a sighting)");
+        log::info!(target: "meter", "another player's Profile or card read (name and UID sent as a sighting)");
         if let Some(s) = &self.submitter {
             s.sighting(&pair.0, &pair.1, now);
         }
