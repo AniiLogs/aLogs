@@ -132,6 +132,7 @@ fn a_cores_level_names_count_as_its_level() {
     // the OCR splits a long one at its " - " (a Season 2 run: "Reflective Barrier - / Final", read as 1 pick of 3)
     assert_eq!(read("Energizing Bracer - / Final / Focused Strike"), ["Energizing Bracer: Final", "Focused Strike"]);
     assert_eq!(read("Energizing Bracer - / Final Core / Focused Strike"), ["Energizing Bracer: Final", "Focused Strike"]);
+    assert_eq!(read("Energizing Bracer / - Final / Focused Strike"), ["Energizing Bracer: Final", "Focused Strike"]);
     // only a Core is taken 3 times: a stray "Final" after another gizmo joins nothing
     assert_eq!(read("Focused Strike / Final"), ["Focused Strike"]);
     assert_eq!(sim_count(&read("Resonance Knuckles Plus / Resonance Knuckles Max / Focused Strike")), 6);
@@ -190,6 +191,67 @@ fn the_gizmo_tour_ends_only_after_several_looks_in_a_row_without_the_title() {
     assert_eq!(*looks.last().unwrap(), TitleLook::Left);
     // the screen really left is still noticed within about half a second
     assert!(GIZMO_TITLE_MISSES >= 3 && (GIZMO_TITLE_MISSES - 1) as f64 * GIZMO_TITLE_RELOOK <= 0.5);
+}
+
+/// A "- Final" the OCR read away from its Core: the view is read again row by row, so it goes to the Core on its row.
+#[test]
+fn a_final_read_away_from_its_core_is_read_by_rows() {
+    use alogs_meter::sim_tour::{sim_view_names, text_rows};
+    use alogs_pil::{Image, Mode};
+    use indexmap::IndexMap;
+    struct Rows;
+    impl alogs_reader::ocr::Reader for Rows {
+        fn read(&self, c: &IndexMap<String, Image>, _: &IndexMap<String, usize>, _: &IndexMap<String, Image>) -> IndexMap<String, String> {
+            let by_row = ["Reflective Barrier", "Energizing Bracer / - Final", "Focused Strike"];
+            c.keys().map(|k| (k.clone(), if k == "n" { "Reflective Barrier / Energizing Bracer / Focused Strike / - Final".into() } else { by_row[k.parse::<usize>().unwrap()].into() })).collect()
+        }
+        fn cached(&self, _: &IndexMap<String, Image>, _: &IndexMap<String, usize>) -> bool {
+            false
+        }
+        fn language(&self) -> Option<String> {
+            None
+        }
+        fn started(&self) -> bool {
+            true
+        }
+    }
+    // three rows of white text on black, 60 apart
+    let (w, h) = (200usize, 200usize);
+    let mut px = vec![0u8; w * h * 3];
+    for top in [10, 70, 130] {
+        for y in top..top + 20 {
+            for x in (20..180).filter(|x| x % 6 < 3) {
+                px[(y * w + x) * 3..(y * w + x) * 3 + 3].fill(255);
+            }
+        }
+    }
+    let view = Image::from_raw(Mode::Rgb, w, h, px);
+    assert_eq!(text_rows(&alogs_meter::sim_tour::prep_gizmo_list(&view, 2.0)).len(), 3);
+    let s = |x: &str| x.to_string();
+    let names = [(s("Energizing Bracer"), s("0")), (s("Reflective Barrier"), s("2")), (s("Focused Strike"), s("0"))];
+    let layers = [(s("Energizing Bracer - Final"), s("Energizing Bracer"), 3), (s("Reflective Barrier - Final"), s("Reflective Barrier"), 3)];
+    assert_eq!(sim_view_names(&view, 2.0, &names, &layers, &Rows), ["Reflective Barrier", "Energizing Bracer: Final", "Focused Strike"]);
+}
+
+/// The Gizmo screen is up when "All" and its count read, whatever its title reads as.
+#[test]
+fn all_and_its_count_say_the_gizmo_screen_is_up() {
+    use alogs_meter::sim_tour::all_shown;
+    for t in ["All 34", ".All / 34", "all 7"] {
+        assert!(all_shown(t), "{t}");
+    }
+    for t in ["", "All", "34", "Ball 3", "Victory"] {
+        assert!(!all_shown(t), "{t}");
+    }
+}
+
+/// A list not yet moving just after a scroll is looked at again, not taken as at its end; a moved one counts at once.
+#[test]
+fn a_list_still_to_move_is_not_at_its_end() {
+    use alogs_meter::sim_tour::scroll_may_come;
+    assert!(scroll_may_come(true, 0.1));
+    assert!(!scroll_may_come(true, 0.6));
+    assert!(!scroll_may_come(false, 0.1));
 }
 
 /// By hand, on real Gizmo screens (16:9 PNGs in a folder) and the OCR helper: what the title reads as on each.
