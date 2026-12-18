@@ -32,6 +32,8 @@
 - **Plug-in hanya berjalan saat dibutuhkan:** setiap plug-in menentukan kapan ia berjalan: bersama game, hanya selama halamannya terbuka di aLogs, atau terus-menerus. Plug-in yang tidak sedang kamu pakai tidak membebani PC-mu.
 
 ### Perbaikan
+- **Sim Tempur Holo: semua gizmo terbaca di akhir:** aLogs menggulir seluruh daftar gizmo di layar hasil, tidak lagi berhenti setelah satu atau dua detik, jadi run kamu terkirim dengan semua gizmo-nya. Core yang ditingkatkan sampai tingkat akhir dihitung penuh.
+- **Sim Tempur Holo: peringatan penukaran di gerbang keluar kamu yang jawab:** saat game bertanya apakah kamu mau pergi tanpa menukar item, aLogs mengembalikan kontrolmu sampai kamu menjawab, bukan menahannya 8 detik.
 - **Penjelajah tata letak Sanctum Helper menampilkan setiap tata letak saat game tertutup:** tanpa Aniimo berjalan, setiap tata letak tampil sebagai gambar rusak.
 - **Server Eropa: Sanctum Helper melihat permainan Curi Telur-mu.** Server Eropa menamai server game-nya berbeda dari Amerika dan Asia-Pasifik, jadi aLogs tidak pernah tahu kamu sedang dalam pertandingan di sana.
 - **Tautkan karakter berfungsi meski aLogs dimulai sebelum kamu masuk ke game,** dan aplikasi menunjukkan saat Profilmu sedang dibaca.

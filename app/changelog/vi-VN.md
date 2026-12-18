@@ -32,6 +32,8 @@
 - **Plug-in chỉ chạy khi cần:** mỗi plug-in tự cho biết khi nào nó chạy: cùng với game, chỉ khi trang của nó đang mở trong aLogs, hoặc luôn luôn. Plug-in bạn không dùng sẽ không tốn tài nguyên máy tính của bạn.
 
 ### Sửa lỗi
+- **Mô Phỏng Chiến Đấu Holo: đọc đủ mọi gizmo khi kết thúc:** aLogs cuộn hết danh sách gizmo trên màn hình kết quả thay vì dừng sau một hai giây, nên lượt chơi của bạn được gửi kèm đủ gizmo. Lõi nâng cấp đến bậc cuối được tính đủ.
+- **Mô Phỏng Chiến Đấu Holo: bạn tự trả lời cảnh báo đổi vật phẩm ở cổng ra:** khi game hỏi bạn có muốn rời đi mà chưa đổi vật phẩm không, aLogs trả lại quyền điều khiển cho đến khi bạn trả lời, thay vì giữ 8 giây.
 - **Trình xem bố cục của Sanctum Helper hiện mọi bố cục khi đã đóng game:** khi Aniimo không chạy, bố cục nào cũng hiện ảnh lỗi.
 - **Máy chủ Châu Âu: Sanctum Helper nhận ra các lượt Trộm Trứng của bạn.** Máy chủ Châu Âu đặt tên máy chủ trò chơi khác với Châu Mỹ và Châu Á - Thái Bình Dương, nên aLogs chưa bao giờ biết bạn đang ở trong trận tại đó.
 - **Liên kết nhân vật hoạt động kể cả khi aLogs khởi động trước khi bạn đăng nhập game,** và ứng dụng cho biết khi đang đọc Hồ sơ của bạn.

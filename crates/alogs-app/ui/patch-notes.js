@@ -42,6 +42,8 @@ window.PATCH_NOTES = [
    {
     "heading": "Fixed",
     "items": [
+     "**Holo-Battle Sim: every gizmo is read at the end:** aLogs scrolls through the whole Gizmo list on the result screen instead of stopping after a second or two, so your run is sent with all its gizmos. A Core upgraded to Final counts in full.",
+     "**Holo-Battle Sim: the Redeem Alert at the exit gate is yours to answer:** when the game asks whether you want to leave without exchanging your items, aLogs gives your controls back until you've answered, instead of holding them for 8 seconds.",
      "**Sanctum Helper's Layout browser shows every layout with the game closed:** it showed a broken picture for each one unless Aniimo was running.",
      "**Europe server: Sanctum Helper sees your Egg Heist runs.** The Europe server names its game servers differently from Americas and Asia-Pacific, so aLogs never knew you were in a match there.",
      "**Link character works when aLogs started before you logged in,** and the app shows when your Profile is being read.",
@@ -264,6 +266,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Behoben",
      "items": [
+      "**Holo-Kampfsimulation: am Ende wird jeder Apparat gelesen:** aLogs scrollt auf dem Ergebnisbildschirm durch die ganze Apparat-Liste, statt nach ein, zwei Sekunden aufzuhören; so wird dein Durchlauf mit allen Apparaten gesendet. Ein auf die letzte Stufe verbesserter Core zählt voll.",
+      "**Holo-Kampfsimulation: die Nachfrage am Ausgang beantwortest du:** fragt das Spiel, ob du gehen willst, ohne deine Gegenstände einzutauschen, gibt aLogs dir die Steuerung zurück, bis du geantwortet hast, statt sie 8 Sekunden festzuhalten.",
       "**Der Layout-Browser von Sanctum Helper zeigt jedes Layout auch bei geschlossenem Spiel:** ohne laufendes Aniimo zeigte er für jedes ein defektes Bild.",
       "**Europa-Server: Sanctum Helper erkennt deine Eierraub-Runden.** Der Europa-Server benennt seine Spielserver anders als Amerika und Asien-Pazifik, daher wusste aLogs dort nie, dass du in einem Match warst.",
       "**„Charakter verknüpfen“ funktioniert auch, wenn aLogs vor deiner Anmeldung im Spiel gestartet wurde,** und die App zeigt, wenn dein Profil gerade gelesen wird.",
@@ -358,6 +362,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Correcciones",
      "items": [
+      "**Holosimulador de batalla: al final se leen todos los gizmos:** aLogs recorre toda la lista de gizmos en la pantalla de resultados en vez de pararse al cabo de uno o dos segundos, así tu partida se envía con todos. Un núcleo mejorado al nivel final cuenta entero.",
+      "**Holosimulador de batalla: el aviso de canje en la salida lo respondes tú:** cuando el juego pregunta si quieres salir sin canjear tus objetos, aLogs te devuelve los controles hasta que respondas, en vez de retenerlos 8 segundos.",
       "**El explorador de distribuciones de Sanctum Helper muestra todas con el juego cerrado:** sin Aniimo abierto mostraba una imagen rota en cada una.",
       "**Servidor de Europa: Sanctum Helper ve tus partidas de Robo de huevos.** El servidor de Europa nombra sus servidores de juego de forma distinta a América y Asia-Pacífico, así que aLogs nunca sabía que estabas en una partida allí.",
       "**Vincular personaje funciona aunque aLogs se iniciara antes de que entraras en el juego,** y la app muestra cuándo se está leyendo tu Perfil.",
@@ -452,6 +458,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Corrections",
      "items": [
+      "**Simulateur de holo-combat : tous les gizmos sont lus à la fin :** aLogs fait défiler toute la liste des gizmos sur l'écran de résultat au lieu de s'arrêter après une ou deux secondes ; ta partie est donc envoyée avec tous ses gizmos. Un noyau amélioré au niveau final compte en entier.",
+      "**Simulateur de holo-combat : c'est toi qui réponds à l'alerte d'échange à la sortie :** quand le jeu demande si tu veux partir sans échanger tes objets, aLogs te rend les commandes jusqu'à ta réponse, au lieu de les garder 8 secondes.",
       "**Le navigateur de dispositions de Sanctum Helper affiche chaque disposition jeu fermé :** sans Aniimo lancé, il affichait une image cassée pour chacune.",
       "**Serveur Europe : Sanctum Helper voit vos parties de Chasse aux œufs.** Le serveur Europe nomme ses serveurs de jeu autrement que les serveurs Amériques et Asie-Pacifique, si bien qu’aLogs ne savait jamais que vous étiez en partie là-bas.",
       "**Lier le personnage fonctionne même si aLogs a démarré avant votre connexion,** et l'appli indique quand votre Profil est en cours de lecture.",
@@ -546,6 +554,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Perbaikan",
      "items": [
+      "**Sim Tempur Holo: semua gizmo terbaca di akhir:** aLogs menggulir seluruh daftar gizmo di layar hasil, tidak lagi berhenti setelah satu atau dua detik, jadi run kamu terkirim dengan semua gizmo-nya. Core yang ditingkatkan sampai tingkat akhir dihitung penuh.",
+      "**Sim Tempur Holo: peringatan penukaran di gerbang keluar kamu yang jawab:** saat game bertanya apakah kamu mau pergi tanpa menukar item, aLogs mengembalikan kontrolmu sampai kamu menjawab, bukan menahannya 8 detik.",
       "**Penjelajah tata letak Sanctum Helper menampilkan setiap tata letak saat game tertutup:** tanpa Aniimo berjalan, setiap tata letak tampil sebagai gambar rusak.",
       "**Server Eropa: Sanctum Helper melihat permainan Curi Telur-mu.** Server Eropa menamai server game-nya berbeda dari Amerika dan Asia-Pasifik, jadi aLogs tidak pernah tahu kamu sedang dalam pertandingan di sana.",
       "**Tautkan karakter berfungsi meski aLogs dimulai sebelum kamu masuk ke game,** dan aplikasi menunjukkan saat Profilmu sedang dibaca.",
@@ -640,6 +650,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "修正",
      "items": [
+      "**ホログラフィ訓練：最後にすべての回路を読み取ります：**結果画面の回路一覧を1～2秒で止まらずに最後までスクロールするので、すべての回路付きで記録が送信されます。最終段階まで強化したコアも正しく数えます。",
+      "**ホログラフィ訓練：出口での交換の確認に自分で答えられます：**アイテムを交換せずに出るかゲームに聞かれたとき、aLogsは操作を8秒間止めたままにせず、答えるまで操作を返します。",
       "**Sanctum Helper の配置ブラウザがゲームを閉じていても全配置を表示：** Aniimo が起動していないと、どの配置も壊れた画像になっていました。",
       "**ヨーロッパサーバー：Sanctum Helper がタマゴ争奪のプレイを認識するようになりました。**ヨーロッパサーバーはゲームサーバーの名前の付け方がアメリカやアジア太平洋と異なるため、aLogs はそこで対戦中であることを認識できていませんでした。",
       "**ゲームにログインする前に aLogs を起動していても、「キャラクターを紐付け」が動作するようになりました。** プロフィールを読み取っている間はアプリに表示されます。",
@@ -734,6 +746,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "수정",
      "items": [
+      "**홀로그램 훈련: 마지막에 모든 회로를 읽습니다:** 결과 화면의 회로 목록을 1~2초 만에 멈추지 않고 끝까지 스크롤하므로, 기록이 모든 회로와 함께 전송됩니다. 최종 단계까지 강화한 코어도 제대로 셉니다.",
+      "**홀로그램 훈련: 출구의 교환 알림에 직접 답할 수 있습니다:** 아이템을 교환하지 않고 나갈지 게임이 물으면, aLogs가 조작을 8초간 붙잡지 않고 답할 때까지 돌려줍니다.",
       "**Sanctum Helper 배치 브라우저가 게임이 꺼져 있어도 모든 배치를 표시:** Aniimo가 실행 중이 아니면 모든 배치가 깨진 그림으로 보였습니다.",
       "**유럽 서버: Sanctum Helper가 알 쟁탈 플레이를 인식합니다.** 유럽 서버는 게임 서버 이름을 아메리카 및 아시아 태평양과 다르게 붙이기 때문에, aLogs는 그곳에서 매치 중이라는 것을 알지 못했습니다.",
       "**게임에 로그인하기 전에 aLogs를 시작해도 캐릭터 연결이 작동합니다.** 프로필을 읽는 중일 때 앱에 표시됩니다.",
@@ -828,6 +842,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Correções",
      "items": [
+      "**Simulador de Holobatalha: no fim são lidas todas as engenhocas:** o aLogs percorre toda a lista de engenhocas no ecrã de resultados em vez de parar ao fim de um ou dois segundos, por isso a tua partida é enviada com todas. Um núcleo melhorado até ao nível final conta por inteiro.",
+      "**Simulador de Holobatalha: és tu que respondes ao aviso de troca na saída:** quando o jogo pergunta se queres sair sem trocar os teus itens, o aLogs devolve-te os controlos até responderes, em vez de os reter 8 segundos.",
       "**O navegador de disposições do Sanctum Helper mostra todas com o jogo fechado:** sem o Aniimo aberto, mostrava uma imagem partida em cada uma.",
       "**Servidor da Europa: o Sanctum Helper vê as suas partidas do Roubo dos Ovos.** O servidor da Europa dá nomes aos servidores de jogo de forma diferente das Américas e da Ásia-Pacífico, por isso o aLogs nunca sabia que estava numa partida lá.",
       "**Associar personagem funciona mesmo que o aLogs tenha arrancado antes de entrares no jogo,** e a app mostra quando o teu Perfil está a ser lido.",
@@ -922,6 +938,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Исправлено",
      "items": [
+      "**Голосимулятор боя: в конце читаются все гаджеты:** aLogs прокручивает весь список гаджетов на экране результатов, а не останавливается через секунду-другую, поэтому забег отправляется со всеми гаджетами. Ядро, улучшенное до последнего уровня, считается полностью.",
+      "**Голосимулятор боя: на вопрос об обмене у выхода отвечаете вы:** когда игра спрашивает, хотите ли вы уйти, не обменяв предметы, aLogs возвращает управление, пока вы не ответите, а не удерживает его 8 секунд.",
       "**Обозреватель раскладок Sanctum Helper показывает все раскладки при закрытой игре:** без запущенной Aniimo вместо каждой была битая картинка.",
       "**Европейский сервер: Sanctum Helper видит ваши забеги в «Краже яиц».** Европейский сервер называет свои игровые серверы иначе, чем Америка и Азиатско-Тихоокеанский регион, поэтому aLogs не знал, что вы там в матче.",
       "**Привязка персонажа работает, даже если aLogs был запущен до входа в игру,** а приложение показывает, когда читается ваш профиль.",
@@ -1016,6 +1034,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "แก้ไข",
      "items": [
+      "**จําลองศึกโฮโล: อ่านกิซโมครบทุกชิ้นตอนจบ:** aLogs เลื่อนรายการกิซโมบนหน้าผลลัพธ์จนสุด ไม่หยุดหลังหนึ่งหรือสองวินาทีอีกต่อไป รอบของคุณจึงถูกส่งพร้อมกิซโมทั้งหมด คอร์ที่อัปเกรดถึงขั้นสุดท้ายนับเต็ม",
+      "**จําลองศึกโฮโล: คุณตอบคำเตือนเรื่องการแลกที่ประตูทางออกได้เอง:** เมื่อเกมถามว่าจะออกโดยไม่แลกไอเทมหรือไม่ aLogs จะคืนการควบคุมให้จนกว่าคุณจะตอบ แทนที่จะกันไว้ 8 วินาที",
       "**ตัวเรียกดูผังของ Sanctum Helper แสดงทุกผังแม้ปิดเกมอยู่:** ถ้าไม่ได้เปิด Aniimo ทุกผังจะแสดงเป็นภาพเสีย",
       "**เซิร์ฟเวอร์ยุโรป: Sanctum Helper เห็นรอบขโมยไข่ของคุณแล้ว** เซิร์ฟเวอร์ยุโรปตั้งชื่อเซิร์ฟเวอร์เกมต่างจากอเมริกาและเอเชียแปซิฟิก aLogs จึงไม่เคยรู้ว่าคุณอยู่ในแมตช์ที่นั่น",
       "**ลิงก์ตัวละครใช้งานได้แม้ aLogs เริ่มก่อนที่คุณจะล็อกอินเข้าเกม** และแอปจะแสดงเมื่อกำลังอ่านโปรไฟล์ของคุณ",
@@ -1110,6 +1130,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Sửa lỗi",
      "items": [
+      "**Mô Phỏng Chiến Đấu Holo: đọc đủ mọi gizmo khi kết thúc:** aLogs cuộn hết danh sách gizmo trên màn hình kết quả thay vì dừng sau một hai giây, nên lượt chơi của bạn được gửi kèm đủ gizmo. Lõi nâng cấp đến bậc cuối được tính đủ.",
+      "**Mô Phỏng Chiến Đấu Holo: bạn tự trả lời cảnh báo đổi vật phẩm ở cổng ra:** khi game hỏi bạn có muốn rời đi mà chưa đổi vật phẩm không, aLogs trả lại quyền điều khiển cho đến khi bạn trả lời, thay vì giữ 8 giây.",
       "**Trình xem bố cục của Sanctum Helper hiện mọi bố cục khi đã đóng game:** khi Aniimo không chạy, bố cục nào cũng hiện ảnh lỗi.",
       "**Máy chủ Châu Âu: Sanctum Helper nhận ra các lượt Trộm Trứng của bạn.** Máy chủ Châu Âu đặt tên máy chủ trò chơi khác với Châu Mỹ và Châu Á - Thái Bình Dương, nên aLogs chưa bao giờ biết bạn đang ở trong trận tại đó.",
       "**Liên kết nhân vật hoạt động kể cả khi aLogs khởi động trước khi bạn đăng nhập game,** và ứng dụng cho biết khi đang đọc Hồ sơ của bạn.",
@@ -1204,6 +1226,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "修复",
      "items": [
+      "**全息训练：结束时读取全部回路：**aLogs 会把结算画面的回路列表滚动到底，不再一两秒就停下，所以你的记录会带着全部回路发送。升到最终级的核心会按全数计算。",
+      "**全息训练：出口处的兑换提醒由你来回答：**当游戏询问是否不兑换物品就离开时，aLogs 会把操作交还给你，直到你回答为止，而不是锁住 8 秒。",
       "**Sanctum Helper 的布局浏览器在关闭游戏时也能显示所有布局：** 之前 Aniimo 未运行时，每个布局都显示为损坏的图片。",
       "**欧洲服务器：Sanctum Helper 能识别你的抢蛋对局了。**欧洲服务器给游戏服务器的命名方式与美洲和亚太不同，所以 aLogs 一直不知道你在那里正处于对局中。",
       "**即使 aLogs 在你登录游戏前就已启动，关联角色也能正常使用，** 并且应用会显示正在读取你的个人资料。",
@@ -1298,6 +1322,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "修正",
      "items": [
+      "**全像訓練：結束時讀取全部迴路：**aLogs 會把結算畫面的迴路清單捲動到底，不再一兩秒就停下，所以你的紀錄會帶著全部迴路送出。升到最終級的核心會按全數計算。",
+      "**全像訓練：出口處的兌換提醒由你來回答：**當遊戲詢問是否不兌換物品就離開時，aLogs 會把操作交還給你，直到你回答為止，而不是鎖住 8 秒。",
       "**Sanctum Helper 的配置瀏覽器在關閉遊戲時也能顯示所有配置：** 之前 Aniimo 未執行時，每個配置都顯示為損壞的圖片。",
       "**歐洲伺服器：Sanctum Helper 能辨識你的搶蛋對局了。**歐洲伺服器為遊戲伺服器命名的方式與美洲和亞太不同，因此 aLogs 一直不知道你在那裡正處於對局中。",
       "**即使 aLogs 在你登入遊戲前就已啟動，連結角色也能正常使用，** 並且應用程式會顯示正在讀取你的個人資料。",

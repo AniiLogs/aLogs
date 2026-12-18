@@ -32,6 +32,8 @@
 - **Los plug-ins solo se ejecutan cuando hacen falta:** cada plug-in indica cuándo se ejecuta: con el juego, solo mientras su página está abierta en aLogs, o siempre. Uno que no estés usando no le cuesta nada a tu PC.
 
 ### Correcciones
+- **Holosimulador de batalla: al final se leen todos los gizmos:** aLogs recorre toda la lista de gizmos en la pantalla de resultados en vez de pararse al cabo de uno o dos segundos, así tu partida se envía con todos. Un núcleo mejorado al nivel final cuenta entero.
+- **Holosimulador de batalla: el aviso de canje en la salida lo respondes tú:** cuando el juego pregunta si quieres salir sin canjear tus objetos, aLogs te devuelve los controles hasta que respondas, en vez de retenerlos 8 segundos.
 - **El explorador de distribuciones de Sanctum Helper muestra todas con el juego cerrado:** sin Aniimo abierto mostraba una imagen rota en cada una.
 - **Servidor de Europa: Sanctum Helper ve tus partidas de Robo de huevos.** El servidor de Europa nombra sus servidores de juego de forma distinta a América y Asia-Pacífico, así que aLogs nunca sabía que estabas en una partida allí.
 - **Vincular personaje funciona aunque aLogs se iniciara antes de que entraras en el juego,** y la app muestra cuándo se está leyendo tu Perfil.
