@@ -20,7 +20,7 @@ window.PATCH_NOTES = [
      "**Read the game's saved data on this PC:** a new switch in General Settings › Account. While the game runs, aLogs reads what the game saves on this PC for the character you're playing, so plug-ins can check what they read from the screen (Aniimo Outings uses it for what your outings brought back). It never leaves this PC and is deleted when the game closes.",
      "**Plug-ins can update themselves:** tick **Auto update** on a plug-in's row in General Settings › Plug-ins, and aLogs installs each new approved version by itself and restarts the plug-in, only between runs, never in the middle of one (also with aLogs minimized or in the tray). A notice says when it's done. It's off unless you tick it.",
      "**Sanctum Helper's live map in a browser:** **Open the live map** on the Sanctum Helper page shows the whole Sanctum map with you on it in your browser, to put on another monitor; zoom, pan, fit it, or let it follow you. Under Sanctum Helper › General, **Other devices on my network** lets a phone or tablet on the same network open it too, with a private address to copy. It draws nothing while no page is open.",
-     "**aLogs learns your Aniimo for the Holo-Battle Sim:** while a Sim trial's Training Details screen is open, aLogs matches its team's portraits with the team the game keeps on this PC, and remembers which of your Aniimo each one is. It stays on this PC and nothing is sent. It's the first step towards importing your Sim teams into the website's Team Builder."
+     "**aLogs learns your Aniimo for the Holo-Battle Sim:** while a Sim trial's Training Details screen is open, aLogs matches its team's portraits with the team the game keeps on this PC, and remembers which of your Aniimo each one is. Which Aniimo is which stays on this PC. With sending to the leaderboards on, your Sim teams go to your AniiLogs account as species, for **Import from game** in the website's Team Builder."
     ]
    },
    {
@@ -35,7 +35,8 @@ window.PATCH_NOTES = [
      "**Report a problem sends the game's own area-loading lines** from its log, so a Sanctum that was named wrong can be checked against what the game loaded.",
      "**Your controls come back as soon as aLogs has captured the screen:** in Egg Heist, Interlink and the Holo-Battle Sim, aLogs holds your controls only until the screen is read and its screenshots are kept; sending happens in the background. On Egg Heist's rank screen they come back after 15 s at most, and the screen is still read and sent.",
      "**Everything aLogs shows is now in your language,** including messages from the AniiLogs server (signing in, profile photos, Report a problem, the leaderboards' line on the Dashboard), Sanctum Helper's map labels, compass and key names, the plug-ins' descriptions and the installer's language box.",
-     "**Up to date with the game's 11 Dec update (build 4168523):** the renamed bosses (Alpha Thunderstorm Turbo, Alpha Jartillary) and the new names the game added are known in all 13 languages, so the meter and the leaderboards show them as the game does."
+     "**Up to date with the game's 11 Dec update (build 4168523):** the renamed bosses (Alpha Thunderstorm Turbo, Alpha Jartillary) and the new names the game added are known in all 13 languages, so the meter and the leaderboards show them as the game does.",
+     "**Plug-ins run only when they're needed:** each plug-in says when it runs: with the game, only while its page is open in aLogs, or all the time. One you aren't using costs your PC nothing."
     ]
    },
    {
@@ -241,7 +242,7 @@ window.PATCH_NOTES_I18N = {
       "**Gespeicherte Spieldaten auf diesem PC lesen:** ein neuer Schalter unter Allgemeine Einstellungen › Konto. Während das Spiel läuft, liest aLogs, was das Spiel auf diesem PC für den Charakter speichert, den du spielst, damit Plug-ins prüfen können, was sie vom Bildschirm lesen (Aniimo Outings nutzt das für das, was deine Ausflüge mitgebracht haben). Es verlässt diesen PC nie und wird gelöscht, wenn das Spiel geschlossen wird.",
       "**Plug-ins können sich selbst aktualisieren:** Setze in Allgemeine Einstellungen › Plug-ins in der Zeile eines Plug-ins den Haken bei **Automatisch aktualisieren**, dann installiert aLogs jede neue freigegebene Version von selbst und startet das Plug-in neu, nur zwischen zwei Läufen, nie mitten in einem (auch wenn aLogs minimiert oder im Infobereich ist). Ein Hinweis sagt, wenn es fertig ist. Ohne Haken bleibt es aus.",
       "**Live-Karte von Sanctum Helper im Browser:** **Live-Karte öffnen** auf der Seite von Sanctum Helper zeigt die ganze Karte des Heiligtums mit dir darauf in deinem Browser, etwa für einen zweiten Bildschirm; zoome, verschiebe, passe sie ein oder lass sie dir folgen. Unter Sanctum Helper › Allgemein lässt **Andere Geräte in meinem Netzwerk** auch ein Handy oder Tablet im selben Netzwerk sie öffnen, mit einer privaten Adresse zum Kopieren. Solange keine Seite offen ist, zeichnet sie nichts.",
-      "**aLogs lernt deine Aniimo für die Holo-Battle Sim kennen:** Solange der Bildschirm „Trainingsdetails“ eines Sim-Trainings offen ist, gleicht aLogs die Porträts des Teams mit dem Team ab, das das Spiel auf diesem PC speichert, und merkt sich, welches deiner Aniimo jedes ist. Das bleibt auf diesem PC, es wird nichts gesendet. Es ist der erste Schritt, um deine Sim-Teams in den Team-Builder der Website zu übernehmen."
+      "**aLogs lernt deine Aniimo für die Holo-Battle Sim kennen:** Solange der Bildschirm „Trainingsdetails“ eines Sim-Trainings offen ist, gleicht aLogs die Porträts des Teams mit dem Team ab, das das Spiel auf diesem PC speichert, und merkt sich, welches deiner Aniimo jedes ist. Welches Aniimo welches ist, bleibt auf diesem PC. Ist das Senden an die Bestenlisten an, gehen deine Sim-Teams als Arten an dein AniiLogs-Konto, für **Aus dem Spiel importieren** im Team-Builder der Website."
      ]
     },
     {
@@ -256,7 +257,8 @@ window.PATCH_NOTES_I18N = {
       "**„Problem melden“ sendet die Zeilen, in denen das Spiel seine Gebiete lädt,** aus seinem Log mit, damit ein falsch erkanntes Sanctum mit dem verglichen werden kann, was das Spiel geladen hat.",
       "**Deine Steuerung kommt zurück, sobald aLogs den Bildschirm erfasst hat:** In Eierraub, Interlink und der Holo-Kampfsimulation hält aLogs deine Steuerung nur, bis der Bildschirm gelesen ist und seine Screenshots aufgenommen sind; gesendet wird im Hintergrund. Auf dem Rang-Bildschirm von Eierraub kommt sie nach höchstens 15 s zurück, und der Bildschirm wird trotzdem gelesen und gesendet.",
       "**Alles, was aLogs zeigt, ist jetzt in deiner Sprache,** auch die Meldungen des AniiLogs-Servers (Anmeldung, Profilfotos, „Problem melden“, die Bestenlisten-Zeile in der Übersicht), die Kartenbeschriftungen, der Kompass und die Tastennamen von Sanctum Helper, die Beschreibungen der Plug-ins und das Sprachfenster des Installationsprogramms.",
-      "**Auf dem Stand des Spiel-Updates vom 11. Dez. (Build 4168523):** Die umbenannten Bosse (Alpha Thunderstorm Turbo, Alpha Jartillary) und die neuen Namen, die das Spiel hinzugefügt hat, sind in allen 13 Sprachen bekannt, sodass das Meter und die Bestenlisten sie so zeigen wie das Spiel."
+      "**Auf dem Stand des Spiel-Updates vom 11. Dez. (Build 4168523):** Die umbenannten Bosse (Alpha Thunderstorm Turbo, Alpha Jartillary) und die neuen Namen, die das Spiel hinzugefügt hat, sind in allen 13 Sprachen bekannt, sodass das Meter und die Bestenlisten sie so zeigen wie das Spiel.",
+      "**Plug-ins laufen nur, wenn sie gebraucht werden:** Jedes Plug-in gibt an, wann es läuft: mit dem Spiel, nur solange seine Seite in aLogs offen ist, oder immer. Eines, das du gerade nicht nutzt, kostet deinen PC nichts."
      ]
     },
     {
@@ -334,7 +336,7 @@ window.PATCH_NOTES_I18N = {
       "**Leer los datos guardados del juego en este PC:** un interruptor nuevo en Ajustes generales › Cuenta. Mientras el juego está abierto, aLogs lee lo que el juego guarda en este PC para el personaje con el que juegas, para que los plug-ins puedan comprobar lo que leen de la pantalla (Aniimo Outings lo usa para lo que trajeron tus salidas). Nunca sale de este PC y se borra al cerrar el juego.",
       "**Los plug-ins pueden actualizarse solos:** marca **Actualizar automáticamente** en la fila de un plug-in en Ajustes generales › Plug-ins, y aLogs instala cada versión aprobada nueva por sí mismo y reinicia el plug-in, solo entre partidas, nunca en mitad de una (también con aLogs minimizado o en la bandeja). Un aviso te dice cuándo ha terminado. Está desactivado si no lo marcas.",
       "**El mapa en vivo de Sanctum Helper en el navegador:** **Abrir el mapa en vivo** en la página de Sanctum Helper muestra el mapa completo del Santuario contigo en él en tu navegador, para ponerlo en otro monitor; acércalo, desplázalo, ajústalo o deja que te siga. En Sanctum Helper › General, **Otros dispositivos de mi red** permite que un móvil o una tableta de la misma red también lo abra, con una dirección privada para copiar. No dibuja nada mientras no haya ninguna página abierta.",
-      "**aLogs aprende tus Aniimo para el Holo-Battle Sim:** mientras está abierta la pantalla de detalles del entrenamiento de una prueba del Sim, aLogs compara los retratos de su equipo con el equipo que el juego guarda en este PC y recuerda cuál de tus Aniimo es cada uno. Se queda en este PC y no se envía nada. Es el primer paso para importar tus equipos del Sim al creador de equipos de la web."
+      "**aLogs aprende tus Aniimo para el Holo-Battle Sim:** mientras está abierta la pantalla de detalles del entrenamiento de una prueba del Sim, aLogs compara los retratos de su equipo con el equipo que el juego guarda en este PC y recuerda cuál de tus Aniimo es cada uno. Qué Aniimo es cuál se queda en este PC. Con el envío a las clasificaciones activado, tus equipos del Sim van a tu cuenta de AniiLogs como especies, para **Importar del juego** en el creador de equipos de la web."
      ]
     },
     {
@@ -349,7 +351,8 @@ window.PATCH_NOTES_I18N = {
       "**Informar de un problema envía las líneas en las que el juego carga sus zonas,** de su propio registro, para comprobar un Sanctum mal identificado con lo que cargó el juego.",
       "**Recuperas los controles en cuanto aLogs ha capturado la pantalla:** en Robo de huevos, Interconexión y el Holosimulador de batalla, aLogs retiene tus controles solo hasta leer la pantalla y guardar sus capturas; el envío se hace en segundo plano. En la pantalla de rango de Robo de huevos vuelven tras 15 s como máximo, y la pantalla se sigue leyendo y enviando.",
       "**Todo lo que muestra aLogs está ahora en tu idioma,** también los mensajes del servidor de AniiLogs (inicio de sesión, fotos del perfil, Informar de un problema, la línea de las clasificaciones en el Panel), las etiquetas del mapa, la brújula y los nombres de teclas de Sanctum Helper, las descripciones de los complementos y la ventana de idioma del instalador.",
-      "**Al día con la actualización del juego del 11 de dic. (build 4168523):** los jefes renombrados (Alpha Thunderstorm Turbo, Alpha Jartillary) y los nombres nuevos que añadió el juego se conocen en los 13 idiomas, así que el medidor y las clasificaciones los muestran como el juego."
+      "**Al día con la actualización del juego del 11 de dic. (build 4168523):** los jefes renombrados (Alpha Thunderstorm Turbo, Alpha Jartillary) y los nombres nuevos que añadió el juego se conocen en los 13 idiomas, así que el medidor y las clasificaciones los muestran como el juego.",
+      "**Los plug-ins solo se ejecutan cuando hacen falta:** cada plug-in indica cuándo se ejecuta: con el juego, solo mientras su página está abierta en aLogs, o siempre. Uno que no estés usando no le cuesta nada a tu PC."
      ]
     },
     {
@@ -427,7 +430,7 @@ window.PATCH_NOTES_I18N = {
       "**Lire les données enregistrées du jeu sur ce PC :** un nouvel interrupteur dans Paramètres généraux › Compte. Pendant que le jeu tourne, aLogs lit ce que le jeu enregistre sur ce PC pour le personnage que tu joues, pour que les plug-ins puissent vérifier ce qu'ils lisent à l'écran (Aniimo Outings s'en sert pour ce que tes sorties ont rapporté). Cela ne quitte jamais ce PC et est supprimé à la fermeture du jeu.",
       "**Les plug-ins peuvent se mettre à jour seuls :** cochez **Mise à jour auto** sur la ligne d'un plug-in dans Paramètres généraux › Plug-ins, et aLogs installe lui-même chaque nouvelle version approuvée puis redémarre le plug-in, uniquement entre deux parties, jamais au milieu d'une (aussi avec aLogs réduit ou dans la zone de notification). Un avis indique quand c'est fait. C'est désactivé tant que vous ne cochez pas.",
       "**La carte en direct de Sanctum Helper dans un navigateur :** **Ouvrir la carte en direct** sur la page de Sanctum Helper affiche toute la carte du Sanctuaire avec vous dessus dans votre navigateur, à mettre sur un autre écran ; zoomez, déplacez-la, ajustez-la ou laissez-la vous suivre. Dans Sanctum Helper › Général, **Autres appareils de mon réseau** permet aussi à un téléphone ou une tablette du même réseau de l'ouvrir, avec une adresse privée à copier. Elle ne dessine rien tant qu'aucune page n'est ouverte.",
-      "**aLogs apprend à connaître vos Aniimo pour le Holo-Battle Sim :** tant que l’écran des détails de l’entraînement d’une épreuve du Sim est ouvert, aLogs compare les portraits de l’équipe avec l’équipe que le jeu garde sur ce PC, et retient lequel de vos Aniimo est chacun d’eux. Cela reste sur ce PC et rien n’est envoyé. C’est la première étape pour importer vos équipes du Sim dans le créateur d’équipes du site."
+      "**aLogs apprend à connaître vos Aniimo pour le Holo-Battle Sim :** tant que l’écran des détails de l’entraînement d’une épreuve du Sim est ouvert, aLogs compare les portraits de l’équipe avec l’équipe que le jeu garde sur ce PC, et retient lequel de vos Aniimo est chacun d’eux. Quel Aniimo est lequel reste sur ce PC. Avec l’envoi aux classements activé, vos équipes du Sim partent vers votre compte AniiLogs sous forme d’espèces, pour **Importer depuis le jeu** dans le créateur d’équipes du site."
      ]
     },
     {
@@ -442,7 +445,8 @@ window.PATCH_NOTES_I18N = {
       "**Signaler un problème envoie les lignes où le jeu charge ses zones,** tirées de son propre journal, pour vérifier un Sanctum mal identifié par rapport à ce que le jeu a chargé.",
       "**Vos commandes reviennent dès qu’aLogs a capturé l’écran :** en Chasse aux œufs, au Nexus et au Simulateur de holo-combat, aLogs garde vos commandes seulement jusqu’à ce que l’écran soit lu et ses captures conservées ; l’envoi se fait en arrière-plan. Sur l’écran de rang de la Chasse aux œufs, elles reviennent au bout de 15 s au plus, et l’écran est quand même lu et envoyé.",
       "**Tout ce qu’affiche aLogs est désormais dans votre langue,** y compris les messages du serveur AniiLogs (connexion, photos de profil, Signaler un problème, la ligne des classements sur le Tableau de bord), les étiquettes de carte, la boussole et les noms de touches de Sanctum Helper, les descriptions des modules et la fenêtre de langue du programme d’installation.",
-      "**À jour avec la mise à jour du jeu du 11 déc. (build 4168523) :** les boss renommés (Alpha Thunderstorm Turbo, Alpha Jartillary) et les nouveaux noms ajoutés par le jeu sont connus dans les 13 langues, donc le compteur et les classements les affichent comme le jeu."
+      "**À jour avec la mise à jour du jeu du 11 déc. (build 4168523) :** les boss renommés (Alpha Thunderstorm Turbo, Alpha Jartillary) et les nouveaux noms ajoutés par le jeu sont connus dans les 13 langues, donc le compteur et les classements les affichent comme le jeu.",
+      "**Les plug-ins ne tournent que quand il le faut :** chaque plug-in indique quand il tourne : avec le jeu, seulement tant que sa page est ouverte dans aLogs, ou tout le temps. Un plug-in que vous n’utilisez pas ne coûte rien à votre PC."
      ]
     },
     {
@@ -520,7 +524,7 @@ window.PATCH_NOTES_I18N = {
       "**Baca data simpanan game di PC ini:** sakelar baru di Pengaturan Umum › Akun. Selama game berjalan, aLogs membaca apa yang disimpan game di PC ini untuk karakter yang kamu mainkan, agar plug-in bisa memeriksa apa yang mereka baca dari layar (Aniimo Outings memakainya untuk apa yang dibawa pulang dari perjalananmu). Data tidak pernah keluar dari PC ini dan dihapus saat game ditutup.",
       "**Plug-in bisa memperbarui dirinya sendiri:** centang **Perbarui otomatis** di baris plug-in pada Pengaturan Umum › Plug-in, dan aLogs memasang setiap versi baru yang disetujui dengan sendirinya lalu memulai ulang plug-in itu, hanya di antara run, tidak pernah di tengah run (juga saat aLogs diminimalkan atau di tray). Sebuah pemberitahuan muncul saat selesai. Mati kecuali kamu mencentangnya.",
       "**Peta langsung Sanctum Helper di browser:** **Buka peta langsung** di halaman Sanctum Helper menampilkan seluruh peta Suaka beserta posisimu di browser, untuk ditaruh di monitor lain; perbesar, geser, paskan, atau biarkan peta mengikutimu. Di Sanctum Helper › Umum, **Perangkat lain di jaringanku** membuat ponsel atau tablet di jaringan yang sama juga bisa membukanya, dengan alamat pribadi untuk disalin. Tidak ada yang digambar selama tidak ada halaman yang terbuka.",
-      "**aLogs mengenali Aniimo-mu untuk Holo-Battle Sim:** selama layar detail latihan sebuah ujian Sim terbuka, aLogs mencocokkan potret timnya dengan tim yang disimpan game di PC ini, dan mengingat Aniimo-mu yang mana masing-masing itu. Semuanya tetap di PC ini dan tidak ada yang dikirim. Ini langkah pertama untuk mengimpor tim Sim-mu ke Team Builder di situs web."
+      "**aLogs mengenali Aniimo-mu untuk Holo-Battle Sim:** selama layar detail latihan sebuah ujian Sim terbuka, aLogs mencocokkan potret timnya dengan tim yang disimpan game di PC ini, dan mengingat Aniimo-mu yang mana masing-masing itu. Aniimo mana yang mana tetap di PC ini. Dengan pengiriman ke papan peringkat aktif, tim Sim-mu dikirim ke akun AniiLogs-mu sebagai spesies, untuk **Impor dari game** di Team Builder situs web."
      ]
     },
     {
@@ -535,7 +539,8 @@ window.PATCH_NOTES_I18N = {
       "**Laporkan masalah mengirim baris-baris saat game memuat areanya** dari log game sendiri, agar Sanctum yang salah dikenali bisa dicek terhadap apa yang dimuat game.",
       "**Kendalimu kembali begitu aLogs selesai menangkap layar:** di Curi Telur, Interlink, dan Sim Tempur Holo, aLogs menahan kendalimu hanya sampai layar terbaca dan tangkapan layarnya disimpan; pengiriman berjalan di latar belakang. Di layar peringkat Curi Telur, kendali kembali paling lama 15 dtk, dan layar tetap dibaca dan dikirim.",
       "**Semua yang ditampilkan aLogs kini dalam bahasamu,** termasuk pesan dari server AniiLogs (masuk, foto profil, Laporkan masalah, baris papan peringkat di Dasbor), label peta, kompas, dan nama tombol Sanctum Helper, deskripsi plug-in, dan jendela bahasa penginstal.",
-      "**Mengikuti pembaruan game 11 Des (build 4168523):** bos yang namanya berubah (Alpha Thunderstorm Turbo, Alpha Jartillary) dan nama baru yang ditambahkan game dikenali dalam ke-13 bahasa, jadi meter dan papan peringkat menampilkannya seperti di game."
+      "**Mengikuti pembaruan game 11 Des (build 4168523):** bos yang namanya berubah (Alpha Thunderstorm Turbo, Alpha Jartillary) dan nama baru yang ditambahkan game dikenali dalam ke-13 bahasa, jadi meter dan papan peringkat menampilkannya seperti di game.",
+      "**Plug-in hanya berjalan saat dibutuhkan:** setiap plug-in menentukan kapan ia berjalan: bersama game, hanya selama halamannya terbuka di aLogs, atau terus-menerus. Plug-in yang tidak sedang kamu pakai tidak membebani PC-mu."
      ]
     },
     {
@@ -613,7 +618,7 @@ window.PATCH_NOTES_I18N = {
       "**このPCに保存されたゲームデータを読む:** 一般設定 › アカウントに新しいスイッチ。ゲームの実行中、aLogsはプレイ中のキャラクターについてゲームがこのPCに保存した内容を読み取り、プラグインが画面から読んだ内容を確かめられるようにします（Aniimo Outingsはお出かけで持ち帰ったものに使います）。データはこのPCから出ることはなく、ゲームを閉じると削除されます。",
       "**プラグインが自動で更新できるように：**一般設定 › プラグインでプラグインの行の **自動更新** にチェックを入れると、承認された新しいバージョンを aLogs が自動でインストールし、プラグインを再起動します。更新はプレイの合間だけで、プレイ中には行いません（aLogs が最小化中やトレイにあるときも動きます）。完了すると通知が出ます。チェックを入れない限りオフです。",
       "**Sanctum Helper のライブマップをブラウザで：** Sanctum Helper ページの **ライブマップを開く** で、あなたの位置が入った宮殿のマップ全体をブラウザに表示します。別のモニターに置いて、拡大・移動・全体表示・追従ができます。Sanctum Helper › 一般 の **同じネットワークの他の端末** をオンにすると、同じネットワークのスマホやタブレットでも、コピーできる非公開アドレスで開けます。ページが開かれていない間は何も描画しません。",
-      "**Holo-Battle Simのために、aLogsがあなたのAniimoを覚えます：** Simのトレーニング詳細画面が開いている間、aLogsはチームの肖像を、ゲームがこのPCに保存しているチームと照らし合わせ、それぞれがあなたのどのAniimoかを覚えます。データはこのPCに残り、何も送信されません。Simのチームをサイトのチームビルダーに取り込むための最初の一歩です。"
+      "**Holo-Battle Simのために、aLogsがあなたのAniimoを覚えます：** Simのトレーニング詳細画面が開いている間、aLogsはチームの肖像を、ゲームがこのPCに保存しているチームと照らし合わせ、それぞれがあなたのどのAniimoかを覚えます。どのAniimoがどれかはこのPCに残ります。ランキングへの送信がオンなら、SimのチームはAniimoの種類としてあなたのAniiLogsアカウントに送られ、サイトのチームビルダーの**ゲームから取り込む**で使えます。"
      ]
     },
     {
@@ -628,7 +633,8 @@ window.PATCH_NOTES_I18N = {
       "**「問題を報告」で、ゲームがエリアを読み込んだ行をゲーム自身のログから送信するように：** 誤って判別されたSanctumを、ゲームが読み込んだものと照らし合わせられます。",
       "**aLogsが画面をキャプチャし終えたらすぐに操作が戻るように：** タマゴ争奪、協力バトル、ホログラフィ訓練で、aLogsが操作を止めるのは画面を読み取ってスクリーンショットを保存するまでです。送信はバックグラウンドで行います。タマゴ争奪のランキング画面では最長15秒で操作が戻り、画面はその後も読み取って送信します。",
       "**aLogsが表示するものはすべてあなたの言語に：** AniiLogsサーバーからのメッセージ（サインイン、プロフィール写真、問題を報告、ダッシュボードのリーダーボードの行）、Sanctum Helperのマップのラベル、コンパスとキーの名前、プラグインの説明、インストーラーの言語選択画面も含みます。",
-      "**12月11日のゲームアップデート（ビルド 4168523）に対応：** 名前が変わったボス（Alpha Thunderstorm Turbo、Alpha Jartillary）とゲームに追加された新しい名前を 13 言語すべてで認識し、メーターとランキングでゲームと同じ名前で表示します。"
+      "**12月11日のゲームアップデート（ビルド 4168523）に対応：** 名前が変わったボス（Alpha Thunderstorm Turbo、Alpha Jartillary）とゲームに追加された新しい名前を 13 言語すべてで認識し、メーターとランキングでゲームと同じ名前で表示します。",
+      "**プラグインは必要なときだけ動きます：** 各プラグインは、いつ動くかを自分で決めます。ゲームと一緒に、aLogsでそのページを開いている間だけ、または常に。使っていないプラグインはPCに負担をかけません。"
      ]
     },
     {
@@ -706,7 +712,7 @@ window.PATCH_NOTES_I18N = {
       "**이 PC에 저장된 게임 데이터 읽기:** 일반 설정 › 계정의 새 스위치. 게임이 실행되는 동안 aLogs는 플레이 중인 캐릭터에 대해 게임이 이 PC에 저장한 내용을 읽어, 플러그인이 화면에서 읽은 내용을 확인할 수 있게 합니다(Aniimo Outings는 나들이에서 가져온 것에 사용합니다). 이 데이터는 이 PC를 떠나지 않으며, 게임을 닫으면 삭제됩니다.",
       "**플러그인이 스스로 업데이트할 수 있습니다:** 일반 설정 › 플러그인에서 플러그인 줄의 **자동 업데이트**를 체크하면, aLogs가 승인된 새 버전을 직접 설치하고 플러그인을 다시 시작합니다. 플레이와 플레이 사이에만 하고, 플레이 도중에는 하지 않습니다 (aLogs가 최소화되었거나 트레이에 있어도 됩니다). 끝나면 알림이 뜹니다. 체크하지 않으면 꺼져 있습니다.",
       "**브라우저에서 보는 Sanctum Helper 실시간 지도:** Sanctum Helper 페이지의 **실시간 지도 열기**로 내 위치가 표시된 지하 궁전 전체 지도를 브라우저에서 볼 수 있어 다른 모니터에 띄울 수 있습니다. 확대, 이동, 전체 보기, 나 따라가기를 지원합니다. Sanctum Helper › 일반의 **내 네트워크의 다른 기기**를 켜면 같은 네트워크의 휴대폰이나 태블릿에서도 복사할 수 있는 비공개 주소로 열 수 있습니다. 열린 페이지가 없으면 아무것도 그리지 않습니다.",
-      "**aLogs가 Holo-Battle Sim을 위해 내 Aniimo를 익힙니다:** Sim 훈련의 훈련 상세 화면이 열려 있는 동안 aLogs는 팀의 초상화를 게임이 이 PC에 저장한 팀과 맞춰 보고, 각각이 내 어느 Aniimo인지 기억합니다. 이 정보는 이 PC에만 남으며 아무것도 전송되지 않습니다. Sim 팀을 웹사이트의 팀 빌더로 가져오기 위한 첫 단계입니다."
+      "**aLogs가 Holo-Battle Sim을 위해 내 Aniimo를 익힙니다:** Sim 훈련의 훈련 상세 화면이 열려 있는 동안 aLogs는 팀의 초상화를 게임이 이 PC에 저장한 팀과 맞춰 보고, 각각이 내 어느 Aniimo인지 기억합니다. 어느 Aniimo가 어느 것인지는 이 PC에만 남습니다. 순위표로 보내기가 켜져 있으면 Sim 팀이 종 이름으로 내 AniiLogs 계정에 전송되어, 웹사이트 팀 빌더의 **게임에서 가져오기**에 쓰입니다."
      ]
     },
     {
@@ -721,7 +727,8 @@ window.PATCH_NOTES_I18N = {
       "**문제 신고에 게임이 지역을 불러온 줄이 게임 자체 로그에서 함께 전송됩니다:** 잘못 인식된 Sanctum을 게임이 불러온 것과 비교할 수 있습니다.",
       "**aLogs가 화면을 캡처하는 즉시 조작이 돌아옵니다:** 알 쟁탈, 협동전, 홀로그램 훈련에서 aLogs는 화면을 읽고 스크린샷을 저장할 때까지만 조작을 붙잡으며, 전송은 백그라운드에서 이루어집니다. 알 쟁탈 랭킹 화면에서는 최대 15초 후 조작이 돌아오고, 화면은 그래도 읽혀서 전송됩니다.",
       "**aLogs가 보여 주는 모든 것이 이제 내 언어로:** AniiLogs 서버의 메시지(로그인, 프로필 사진, 문제 신고, 대시보드의 리더보드 줄), Sanctum Helper의 지도 라벨, 나침반과 키 이름, 플러그인 설명, 설치 프로그램의 언어 선택 창까지 포함합니다.",
-      "**12월 11일 게임 업데이트(빌드 4168523) 반영:** 이름이 바뀐 보스(Alpha Thunderstorm Turbo, Alpha Jartillary)와 게임에 추가된 새 이름을 13개 언어 모두에서 인식하므로, 미터와 순위표가 게임과 똑같이 표시합니다."
+      "**12월 11일 게임 업데이트(빌드 4168523) 반영:** 이름이 바뀐 보스(Alpha Thunderstorm Turbo, Alpha Jartillary)와 게임에 추가된 새 이름을 13개 언어 모두에서 인식하므로, 미터와 순위표가 게임과 똑같이 표시합니다.",
+      "**플러그인은 필요할 때만 실행됩니다:** 각 플러그인이 언제 실행될지 스스로 정합니다. 게임과 함께, aLogs에서 해당 페이지가 열려 있는 동안만, 또는 항상. 사용하지 않는 플러그인은 PC에 부담을 주지 않습니다."
      ]
     },
     {
@@ -799,7 +806,7 @@ window.PATCH_NOTES_I18N = {
       "**Ler os dados guardados do jogo neste PC:** um novo interruptor em Definições gerais › Conta. Enquanto o jogo está aberto, o aLogs lê o que o jogo guarda neste PC para a personagem com que jogas, para que os plug-ins possam confirmar o que leem do ecrã (o Aniimo Outings usa-o para o que as tuas saídas trouxeram). Nunca sai deste PC e é apagado quando o jogo fecha.",
       "**Os plug-ins podem atualizar-se sozinhos:** marca **Atualizar automaticamente** na linha de um plug-in em Definições gerais › Plug-ins, e o aLogs instala sozinho cada versão aprovada nova e reinicia o plug-in, só entre partidas, nunca a meio de uma (também com o aLogs minimizado ou na área de notificação). Um aviso diz quando terminou. Fica desligado se não o marcares.",
       "**O mapa ao vivo do Sanctum Helper no navegador:** **Abrir o mapa ao vivo** na página do Sanctum Helper mostra o mapa completo do Santuário contigo nele no teu navegador, para pores noutro monitor; aproxima, desloca, ajusta ou deixa-o seguir-te. Em Sanctum Helper › Geral, **Outros dispositivos da minha rede** deixa um telemóvel ou tablet na mesma rede abri-lo também, com um endereço privado para copiar. Não desenha nada enquanto nenhuma página estiver aberta.",
-      "**O aLogs aprende os seus Aniimo para o Holo-Battle Sim:** enquanto o ecrã de detalhes do treino de uma prova do Sim está aberto, o aLogs compara os retratos da equipa com a equipa que o jogo guarda neste PC e memoriza qual dos seus Aniimo é cada um. Fica neste PC e nada é enviado. É o primeiro passo para importar as suas equipas do Sim para o criador de equipas do site."
+      "**O aLogs aprende os seus Aniimo para o Holo-Battle Sim:** enquanto o ecrã de detalhes do treino de uma prova do Sim está aberto, o aLogs compara os retratos da equipa com a equipa que o jogo guarda neste PC e memoriza qual dos seus Aniimo é cada um. Qual Aniimo é qual fica neste PC. Com o envio para as classificações ligado, as suas equipas do Sim vão para a sua conta AniiLogs como espécies, para **Importar do jogo** no criador de equipas do site."
      ]
     },
     {
@@ -814,7 +821,8 @@ window.PATCH_NOTES_I18N = {
       "**Comunicar um problema envia as linhas em que o jogo carrega as suas áreas,** do próprio registo do jogo, para que um Sanctum mal identificado possa ser comparado com o que o jogo carregou.",
       "**Os seus controlos voltam assim que o aLogs captura o ecrã:** no Roubo dos Ovos, na Interligação e no Simulador de Holobatalha, o aLogs retém os seus controlos só até o ecrã ser lido e as capturas de ecrã guardadas; o envio é feito em segundo plano. No ecrã de ranque do Roubo dos Ovos, voltam após 15 s no máximo, e o ecrã continua a ser lido e enviado.",
       "**Tudo o que o aLogs mostra está agora no seu idioma,** incluindo as mensagens do servidor do AniiLogs (início de sessão, fotos do perfil, Comunicar um problema, a linha das classificações no Painel), as etiquetas do mapa, a bússola e os nomes das teclas do Sanctum Helper, as descrições dos plug-ins e a janela de idioma do instalador.",
-      "**Atualizado com a atualização do jogo de 11 de dez. (build 4168523):** os chefes renomeados (Alpha Thunderstorm Turbo, Alpha Jartillary) e os nomes novos que o jogo acrescentou são conhecidos nas 13 línguas, por isso o medidor e as classificações mostram-nos como o jogo."
+      "**Atualizado com a atualização do jogo de 11 de dez. (build 4168523):** os chefes renomeados (Alpha Thunderstorm Turbo, Alpha Jartillary) e os nomes novos que o jogo acrescentou são conhecidos nas 13 línguas, por isso o medidor e as classificações mostram-nos como o jogo.",
+      "**Os plug-ins só correm quando são precisos:** cada plug-in indica quando corre: com o jogo, só enquanto a sua página está aberta no aLogs, ou sempre. Um que não esteja a usar não custa nada ao seu PC."
      ]
     },
     {
@@ -892,7 +900,7 @@ window.PATCH_NOTES_I18N = {
       "**Чтение сохранённых данных игры на этом ПК:** новый переключатель в разделе Общие настройки › Аккаунт. Пока игра запущена, aLogs читает то, что игра сохраняет на этом ПК для персонажа, за которого вы играете, чтобы плагины могли проверить то, что они считывают с экрана (Aniimo Outings использует это для того, что принесли ваши вылазки). Данные никогда не покидают этот ПК и удаляются, когда игра закрывается.",
       "**Плагины могут обновляться сами:** отметьте **Автообновление** в строке плагина в Общие настройки › Плагины, и aLogs сам установит каждую новую одобренную версию и перезапустит плагин — только между забегами, никогда посреди забега (и когда aLogs свёрнут или в трее). Об окончании сообщит уведомление. Без отметки это выключено.",
       "**Живая карта Sanctum Helper в браузере:** кнопка **Открыть живую карту** на странице Sanctum Helper показывает всю карту Святилища с вами на ней в браузере, чтобы вывести её на другой монитор; приближайте, двигайте, вписывайте её или включите слежение за вами. В Sanctum Helper › Общие переключатель **Другие устройства в моей сети** позволяет открыть её и с телефона или планшета в той же сети, по личному адресу, который можно скопировать. Пока ни одна страница не открыта, она ничего не рисует.",
-      "**aLogs запоминает ваших Aniimo для Holo-Battle Sim:** пока открыт экран с деталями тренировки испытания Sim, aLogs сопоставляет портреты команды с командой, которую игра хранит на этом ПК, и запоминает, кто из ваших Aniimo каждый из них. Это остаётся на этом ПК, ничего не отправляется. Это первый шаг к импорту ваших команд Sim в конструктор команд на сайте."
+      "**aLogs запоминает ваших Aniimo для Holo-Battle Sim:** пока открыт экран с деталями тренировки испытания Sim, aLogs сопоставляет портреты команды с командой, которую игра хранит на этом ПК, и запоминает, кто из ваших Aniimo каждый из них. Какой Aniimo какой, остаётся на этом ПК. Если отправка в рейтинги включена, ваши команды Sim уходят в ваш аккаунт AniiLogs в виде видов, для **Импорта из игры** в конструкторе команд на сайте."
      ]
     },
     {
@@ -907,7 +915,8 @@ window.PATCH_NOTES_I18N = {
       "**«Сообщить о проблеме» отправляет строки, в которых игра загружает свои зоны,** из ее собственного журнала, чтобы неверно определенный Sanctum можно было сверить с тем, что загрузила игра.",
       "**Управление возвращается, как только aLogs захватил экран:** в «Краже яиц», командном бою и голосимуляторе боя aLogs удерживает управление только до тех пор, пока экран не прочитан и его скриншоты не сохранены; отправка идет в фоне. На экране ранга «Кражи яиц» управление возвращается не позже чем через 15 с, а экран все равно читается и отправляется.",
       "**Всё, что показывает aLogs, теперь на вашем языке,** включая сообщения сервера AniiLogs (вход, фото профиля, «Сообщить о проблеме», строка таблиц лидеров на Панели), подписи на карте, компас и названия клавиш Sanctum Helper, описания плагинов и окно выбора языка установщика.",
-      "**С учётом обновления игры от 11 дек. (сборка 4168523):** переименованные боссы (Alpha Thunderstorm Turbo, Alpha Jartillary) и новые имена, добавленные игрой, известны на всех 13 языках, поэтому измеритель и рейтинги показывают их так же, как игра."
+      "**С учётом обновления игры от 11 дек. (сборка 4168523):** переименованные боссы (Alpha Thunderstorm Turbo, Alpha Jartillary) и новые имена, добавленные игрой, известны на всех 13 языках, поэтому измеритель и рейтинги показывают их так же, как игра.",
+      "**Плагины работают, только когда нужны:** каждый плагин сам указывает, когда он работает: вместе с игрой, только пока его страница открыта в aLogs, или всегда. Плагин, которым вы сейчас не пользуетесь, не нагружает ваш ПК."
      ]
     },
     {
@@ -985,7 +994,7 @@ window.PATCH_NOTES_I18N = {
       "**อ่านข้อมูลที่เกมบันทึกไว้บนพีซีเครื่องนี้:** สวิตช์ใหม่ใน การตั้งค่าทั่วไป › บัญชี ขณะที่เกมทำงาน aLogs จะอ่านสิ่งที่เกมบันทึกไว้บนพีซีเครื่องนี้สำหรับตัวละครที่คุณเล่นอยู่ เพื่อให้ปลั๊กอินตรวจสอบสิ่งที่อ่านได้จากหน้าจอ (Aniimo Outings ใช้สำหรับสิ่งที่การออกไปเที่ยวนำกลับมา) ข้อมูลไม่ออกไปจากพีซีเครื่องนี้ และจะถูกลบเมื่อปิดเกม",
       "**ปลั๊กอินอัปเดตตัวเองได้:** ติ๊ก **อัปเดตอัตโนมัติ** ในแถวของปลั๊กอินที่ การตั้งค่าทั่วไป › ปลั๊กอิน แล้ว aLogs จะติดตั้งเวอร์ชันใหม่ที่อนุมัติแล้วให้เองและรีสตาร์ทปลั๊กอิน เฉพาะระหว่างรอบเท่านั้น ไม่ทำระหว่างที่กำลังเล่นรอบอยู่ (ทำงานแม้ aLogs ถูกย่อหรืออยู่ในถาด) จะมีการแจ้งเตือนเมื่อเสร็จ ปิดอยู่จนกว่าคุณจะติ๊ก",
       "**แผนที่สดของ Sanctum Helper ในเบราว์เซอร์:** **เปิดแผนที่สด** ในหน้า Sanctum Helper จะแสดงแผนที่ปูชนียสถานทั้งหมดพร้อมตำแหน่งของคุณในเบราว์เซอร์ วางไว้บนจออีกจอได้ ซูม เลื่อน พอดีจอ หรือให้ติดตามคุณ ใน Sanctum Helper › ทั่วไป **อุปกรณ์อื่นในเครือข่ายของฉัน** ให้โทรศัพท์หรือแท็บเล็ตในเครือข่ายเดียวกันเปิดได้ด้วย โดยใช้ที่อยู่ส่วนตัวที่คัดลอกได้ จะไม่วาดอะไรเลยขณะที่ไม่มีหน้าเปิดอยู่",
-      "**aLogs จดจำ Aniimo ของคุณสำหรับ Holo-Battle Sim:** ขณะที่หน้ารายละเอียดการฝึกของการฝึกใน Sim เปิดอยู่ aLogs จะจับคู่ภาพของทีมกับทีมที่เกมเก็บไว้ในพีซีเครื่องนี้ และจดจำว่าแต่ละตัวคือ Aniimo ตัวไหนของคุณ ข้อมูลอยู่ในพีซีเครื่องนี้เท่านั้นและไม่มีการส่งสิ่งใดออกไป นี่คือก้าวแรกสู่การนำเข้าทีม Sim ของคุณไปยังเครื่องมือจัดทีมบนเว็บไซต์"
+      "**aLogs จดจำ Aniimo ของคุณสำหรับ Holo-Battle Sim:** ขณะที่หน้ารายละเอียดการฝึกของการฝึกใน Sim เปิดอยู่ aLogs จะจับคู่ภาพของทีมกับทีมที่เกมเก็บไว้ในพีซีเครื่องนี้ และจดจำว่าแต่ละตัวคือ Aniimo ตัวไหนของคุณ ข้อมูลว่า Aniimo ตัวไหนเป็นตัวไหนอยู่ในพีซีเครื่องนี้เท่านั้น เมื่อเปิดการส่งไปยังกระดานอันดับ ทีม Sim ของคุณจะถูกส่งไปยังบัญชี AniiLogs ของคุณในรูปของสายพันธุ์ เพื่อใช้กับ **นำเข้าจากเกม** ในเครื่องมือจัดทีมบนเว็บไซต์"
      ]
     },
     {
@@ -1000,7 +1009,8 @@ window.PATCH_NOTES_I18N = {
       "**รายงานปัญหาจะส่งบรรทัดที่เกมโหลดพื้นที่ต่าง ๆ** จากบันทึกของเกมเอง เพื่อให้ตรวจ Sanctum ที่ระบุผิดเทียบกับสิ่งที่เกมโหลดได้",
       "**คุณได้การควบคุมคืนทันทีที่ aLogs จับภาพหน้าจอเสร็จ:** ในขโมยไข่ อินเตอร์ลิงก์ และจำลองศึกโฮโล aLogs จะยึดการควบคุมไว้จนกว่าจะอ่านหน้าจอและเก็บภาพหน้าจอไว้เท่านั้น การส่งจะทำเบื้องหลัง บนหน้าจออันดับของขโมยไข่ การควบคุมจะกลับมาภายใน 15 วินาที และหน้าจอยังถูกอ่านและส่งตามปกติ",
       "**ทุกอย่างที่ aLogs แสดงเป็นภาษาของคุณแล้ว:** รวมถึงข้อความจากเซิร์ฟเวอร์ AniiLogs (การลงชื่อเข้าใช้ รูปโปรไฟล์ รายงานปัญหา บรรทัดกระดานจัดอันดับบนแดชบอร์ด) ป้ายบนแผนที่ เข็มทิศ และชื่อปุ่มของ Sanctum Helper คำอธิบายปลั๊กอิน และหน้าต่างเลือกภาษาของตัวติดตั้ง",
-      "**อัปเดตตามแพตช์เกมวันที่ 11 ธ.ค. (บิลด์ 4168523):** บอสที่เปลี่ยนชื่อ (Alpha Thunderstorm Turbo, Alpha Jartillary) และชื่อใหม่ที่เกมเพิ่มเข้ามารองรับครบทั้ง 13 ภาษา มิเตอร์และกระดานอันดับจึงแสดงชื่อเหมือนในเกม"
+      "**อัปเดตตามแพตช์เกมวันที่ 11 ธ.ค. (บิลด์ 4168523):** บอสที่เปลี่ยนชื่อ (Alpha Thunderstorm Turbo, Alpha Jartillary) และชื่อใหม่ที่เกมเพิ่มเข้ามารองรับครบทั้ง 13 ภาษา มิเตอร์และกระดานอันดับจึงแสดงชื่อเหมือนในเกม",
+      "**ปลั๊กอินทำงานเฉพาะตอนที่จำเป็น:** ปลั๊กอินแต่ละตัวกำหนดเองว่าจะทำงานเมื่อใด: พร้อมกับเกม, เฉพาะตอนที่เปิดหน้าของมันใน aLogs อยู่ หรือตลอดเวลา ปลั๊กอินที่คุณไม่ได้ใช้อยู่จะไม่กินทรัพยากรพีซีของคุณ"
      ]
     },
     {
@@ -1078,7 +1088,7 @@ window.PATCH_NOTES_I18N = {
       "**Đọc dữ liệu game đã lưu trên PC này:** một công tắc mới trong Cài đặt chung › Tài khoản. Khi game đang chạy, aLogs đọc những gì game lưu trên PC này cho nhân vật bạn đang chơi, để plug-in có thể kiểm tra những gì chúng đọc từ màn hình (Aniimo Outings dùng nó cho những gì các chuyến đi mang về). Dữ liệu không bao giờ rời khỏi PC này và bị xóa khi đóng game.",
       "**Plug-in có thể tự cập nhật:** đánh dấu **Tự động cập nhật** ở dòng của một plug-in trong Cài đặt chung › Plug-in, và aLogs sẽ tự cài mỗi phiên bản mới đã được duyệt rồi khởi động lại plug-in, chỉ giữa các lượt chơi, không bao giờ giữa chừng (cả khi aLogs đang thu nhỏ hoặc ở khay hệ thống). Một thông báo cho biết khi xong. Mặc định tắt nếu bạn không đánh dấu.",
       "**Bản đồ trực tiếp của Sanctum Helper trong trình duyệt:** **Mở bản đồ trực tiếp** trên trang Sanctum Helper hiển thị toàn bộ bản đồ Thánh Điện cùng vị trí của bạn trong trình duyệt, để đặt lên màn hình khác; phóng to, kéo, vừa khung hoặc để nó theo bạn. Trong Sanctum Helper › Chung, **Thiết bị khác trong mạng của tôi** cho phép điện thoại hoặc máy tính bảng cùng mạng mở nó, bằng một địa chỉ riêng để sao chép. Khi không có trang nào mở, nó không vẽ gì.",
-      "**aLogs ghi nhớ các Aniimo của bạn cho Holo-Battle Sim:** khi màn hình chi tiết huấn luyện của một thử thách Sim đang mở, aLogs đối chiếu chân dung của đội với đội mà trò chơi lưu trên máy tính này, và ghi nhớ mỗi con là Aniimo nào của bạn. Dữ liệu chỉ ở trên máy tính này, không gửi đi bất cứ thứ gì. Đây là bước đầu tiên để nhập các đội Sim của bạn vào công cụ xây dựng đội trên trang web."
+      "**aLogs ghi nhớ các Aniimo của bạn cho Holo-Battle Sim:** khi màn hình chi tiết huấn luyện của một thử thách Sim đang mở, aLogs đối chiếu chân dung của đội với đội mà trò chơi lưu trên máy tính này, và ghi nhớ mỗi con là Aniimo nào của bạn. Việc Aniimo nào là con nào chỉ ở trên máy tính này. Khi bật gửi lên bảng xếp hạng, các đội Sim của bạn được gửi lên tài khoản AniiLogs của bạn dưới dạng loài, để dùng với **Nhập từ game** trong công cụ xây dựng đội trên trang web."
      ]
     },
     {
@@ -1093,7 +1103,8 @@ window.PATCH_NOTES_I18N = {
       "**Báo cáo sự cố gửi kèm các dòng trò chơi tải khu vực** từ nhật ký của chính trò chơi, để một Sanctum bị nhận sai có thể được đối chiếu với những gì trò chơi đã tải.",
       "**Quyền điều khiển trở lại ngay khi aLogs ghi nhận xong màn hình:** trong Trộm Trứng, Liên Kết và Mô Phỏng Chiến Đấu Holo, aLogs chỉ giữ quyền điều khiển cho đến khi đọc màn hình và giữ lại ảnh chụp màn hình; việc gửi diễn ra ở chế độ nền. Trên màn hình Hạng của Trộm Trứng, quyền điều khiển trở lại sau tối đa 15 giây, và màn hình vẫn được đọc và gửi.",
       "**Mọi thứ aLogs hiển thị giờ đều bằng ngôn ngữ của bạn,** kể cả tin nhắn từ máy chủ AniiLogs (đăng nhập, ảnh hồ sơ, Báo cáo sự cố, dòng bảng xếp hạng trên Bảng điều khiển), nhãn bản đồ, la bàn và tên phím của Sanctum Helper, mô tả plug-in và hộp chọn ngôn ngữ của trình cài đặt.",
-      "**Cập nhật theo bản cập nhật game ngày 11/12 (build 4168523):** các boss được đổi tên (Alpha Thunderstorm Turbo, Alpha Jartillary) và các tên mới mà game thêm vào đều được nhận biết ở cả 13 ngôn ngữ, nên đồng hồ đo và bảng xếp hạng hiển thị đúng như trong game."
+      "**Cập nhật theo bản cập nhật game ngày 11/12 (build 4168523):** các boss được đổi tên (Alpha Thunderstorm Turbo, Alpha Jartillary) và các tên mới mà game thêm vào đều được nhận biết ở cả 13 ngôn ngữ, nên đồng hồ đo và bảng xếp hạng hiển thị đúng như trong game.",
+      "**Plug-in chỉ chạy khi cần:** mỗi plug-in tự cho biết khi nào nó chạy: cùng với game, chỉ khi trang của nó đang mở trong aLogs, hoặc luôn luôn. Plug-in bạn không dùng sẽ không tốn tài nguyên máy tính của bạn."
      ]
     },
     {
@@ -1171,7 +1182,7 @@ window.PATCH_NOTES_I18N = {
       "**读取游戏保存在本机的数据：** 常规设置 › 账号中的新开关。游戏运行时，aLogs 会读取游戏在本机为你正在玩的角色保存的内容，让插件可以核对它们从屏幕上读到的内容（Aniimo Outings 用它来核对外出带回的东西）。这些数据从不离开本机，游戏关闭时会删除。",
       "**插件可以自动更新：**在常规设置 › 插件中勾选插件那一行的 **自动更新**，aLogs 会自行安装每个获批的新版本并重启该插件，只在两局之间进行，绝不在一局中途（aLogs 最小化或在托盘中时也会进行）。完成后会有通知。不勾选则保持关闭。",
       "**在浏览器中查看 Sanctum Helper 实时地图：** Sanctum Helper 页面上的 **打开实时地图** 会在浏览器中显示带有你位置的完整地宫地图，可放在另一台显示器上；支持缩放、拖动、适应窗口和跟随你。在 Sanctum Helper › 常规 中打开 **我网络中的其他设备**，同一网络的手机或平板也能通过可复制的私密地址打开。没有页面打开时它不会绘制任何内容。",
-      "**aLogs 为 Holo-Battle Sim 认识你的 Aniimo：** 在 Sim 训练的训练详情界面打开时，aLogs 会把队伍的头像与游戏保存在这台电脑上的队伍对照，并记住每一只是你的哪只 Aniimo。这些只保存在这台电脑上，不会发送任何内容。这是将你的 Sim 队伍导入网站配队工具的第一步。"
+      "**aLogs 为 Holo-Battle Sim 认识你的 Aniimo：** 在 Sim 训练的训练详情界面打开时，aLogs 会把队伍的头像与游戏保存在这台电脑上的队伍对照，并记住每一只是你的哪只 Aniimo。哪只 Aniimo 是哪只，只保存在这台电脑上。开启向排行榜发送时，你的 Sim 队伍会以物种的形式发送到你的 AniiLogs 账号，供网站配队工具的**从游戏导入**使用。"
      ]
     },
     {
@@ -1186,7 +1197,8 @@ window.PATCH_NOTES_I18N = {
       "**报告问题会附上游戏自己日志中加载区域的行，** 以便将识别错误的 Sanctum 与游戏实际加载的内容进行核对。",
       "**aLogs 截取完画面后立即交还控制：** 在抢蛋、全息协战和全息训练中，aLogs 只在读取画面并保存截图期间接管控制，发送在后台进行。在抢蛋的排名画面，控制最多 15 秒后交还，画面仍会被读取并发送。",
       "**aLogs 显示的所有内容现在都使用你的语言：** 包括来自 AniiLogs 服务器的消息（登录、个人资料照片、报告问题、仪表盘上的排行榜状态行）、Sanctum Helper 的地图标签、罗盘和按键名称、插件说明，以及安装程序的语言选择框。",
-      "**已跟上 12 月 11 日的游戏更新（版本 4168523）：** 改名的首领（Alpha Thunderstorm Turbo、Alpha Jartillary）以及游戏新增的名称在全部 13 种语言中都能识别，计量器和排行榜会与游戏显示一致。"
+      "**已跟上 12 月 11 日的游戏更新（版本 4168523）：** 改名的首领（Alpha Thunderstorm Turbo、Alpha Jartillary）以及游戏新增的名称在全部 13 种语言中都能识别，计量器和排行榜会与游戏显示一致。",
+      "**插件只在需要时运行：** 每个插件自己说明何时运行：随游戏运行、仅在 aLogs 中打开它的页面时运行，或一直运行。你没在用的插件不会占用电脑资源。"
      ]
     },
     {
@@ -1264,7 +1276,7 @@ window.PATCH_NOTES_I18N = {
       "**讀取遊戲儲存在本機的資料：** 一般設定 › 帳號中的新開關。遊戲執行時，aLogs 會讀取遊戲在本機為你正在玩的角色儲存的內容，讓外掛可以核對它們從畫面上讀到的內容（Aniimo Outings 用它來核對外出帶回的東西）。這些資料從不離開本機，遊戲關閉時會刪除。",
       "**外掛可以自動更新：**在一般設定 › 外掛中勾選外掛那一列的 **自動更新**，aLogs 會自行安裝每個核准的新版本並重新啟動該外掛，只在兩局之間進行，絕不在一局途中（aLogs 最小化或在系統匣中時也會進行）。完成後會有通知。不勾選則保持關閉。",
       "**在瀏覽器中查看 Sanctum Helper 即時地圖：** Sanctum Helper 頁面上的 **開啟即時地圖** 會在瀏覽器中顯示含有你位置的完整地宮地圖，可放在另一台螢幕上；支援縮放、拖曳、符合視窗與跟隨你。在 Sanctum Helper › 一般 中開啟 **我網路中的其他裝置**，同一網路的手機或平板也能透過可複製的私密位址開啟。沒有頁面開啟時不會繪製任何內容。",
-      "**aLogs 為 Holo-Battle Sim 認識你的 Aniimo：** 在 Sim 訓練的訓練詳情畫面開啟時，aLogs 會將隊伍的頭像與遊戲儲存在這台電腦上的隊伍比對，並記住每一隻是你的哪隻 Aniimo。這些只保存在這台電腦上，不會傳送任何內容。這是將你的 Sim 隊伍匯入網站配隊工具的第一步。"
+      "**aLogs 為 Holo-Battle Sim 認識你的 Aniimo：** 在 Sim 訓練的訓練詳情畫面開啟時，aLogs 會將隊伍的頭像與遊戲儲存在這台電腦上的隊伍比對，並記住每一隻是你的哪隻 Aniimo。哪隻 Aniimo 是哪隻，只保存在這台電腦上。開啟傳送至排行榜時，你的 Sim 隊伍會以物種的形式傳送到你的 AniiLogs 帳號，供網站配隊工具的**從遊戲匯入**使用。"
      ]
     },
     {
@@ -1279,7 +1291,8 @@ window.PATCH_NOTES_I18N = {
       "**回報問題會附上遊戲自己記錄中載入區域的行，** 以便將辨識錯誤的 Sanctum 與遊戲實際載入的內容進行核對。",
       "**aLogs 擷取完畫面後立即交還控制：** 在搶蛋、全像協戰和全像訓練中，aLogs 只在讀取畫面並保存截圖期間接手控制，傳送在背景進行。在搶蛋的排名畫面，控制最多 15 秒後交還，畫面仍會被讀取並傳送。",
       "**aLogs 顯示的所有內容現在都使用你的語言：** 包括來自 AniiLogs 伺服器的訊息（登入、個人檔案照片、回報問題、儀表板上的排行榜狀態列）、Sanctum Helper 的地圖標籤、羅盤和按鍵名稱、外掛說明，以及安裝程式的語言選擇框。",
-      "**已跟上 12 月 11 日的遊戲更新（版本 4168523）：** 改名的首領（Alpha Thunderstorm Turbo、Alpha Jartillary）以及遊戲新增的名稱在全部 13 種語言中都能辨識，計量器和排行榜會與遊戲顯示一致。"
+      "**已跟上 12 月 11 日的遊戲更新（版本 4168523）：** 改名的首領（Alpha Thunderstorm Turbo、Alpha Jartillary）以及遊戲新增的名稱在全部 13 種語言中都能辨識，計量器和排行榜會與遊戲顯示一致。",
+      "**外掛只在需要時執行：** 每個外掛自己說明何時執行：隨遊戲執行、僅在 aLogs 中開啟它的頁面時執行，或一直執行。你沒在用的外掛不會占用電腦資源。"
      ]
     },
     {
