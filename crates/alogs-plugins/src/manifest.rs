@@ -16,8 +16,10 @@
 //!   "min_alogs": "0.1.40",                 // the lowest aLogs it works with
 //!   "updates": "approved",                 // where its updates come from: "approved" (the owner's signed list) or
 //!                                          // "alogs" (built in: it comes with aLogs' own updates)
-//!   "exe": "SanctumHelper.exe",            // its program, started with the game while its switch is on
+//!   "exe": "SanctumHelper.exe",            // its program, run while its switch is on
 //!   "args": ["--hosted"],                  // and its arguments (aLogs adds --parent <pid> and --data <folder>)
+//!   "runs": "game",                        // when: "game" (only while the game is open; missing = this) or
+//!                                          // "always" (whenever aLogs runs)
 //!   "switch": "/sanctum/enabled", "default": true, "opt_in": false, "log": "sanctum", "about": "...",
 //!   "sidebar": true                        // false: no sidebar entry; its switch (and settings page) are in its own section
 //!                                          // of General Settings › Plug-ins (missing: true)
@@ -36,6 +38,20 @@ pub enum Updates {
     Alogs,
     /// The owner's signed list of approved plug-ins.
     Approved,
+}
+
+/// When aLogs runs a plug-in's program (while its switch is on). The plug-in chooses (owner, 17 Dec 2026: "let
+/// plug-ins choose for optimization"; "some plug-ins may not need the game running at all. just access to the game
+/// files").
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Runs {
+    /// Only while the game is open: started when its window is there, stopped a minute after it goes. For a plug-in
+    /// that only does something while you play (what it was before `runs` existed, so missing means this).
+    #[default]
+    Game,
+    /// Whenever aLogs runs, game open or not: for one that reads the game's files, or works on its own.
+    Always,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -61,6 +77,9 @@ pub struct Manifest {
     pub exe: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub args: Vec<String>,
+    /// When its program runs: "game" (missing) or "always".
+    #[serde(default)]
+    pub runs: Runs,
     /// A settings.json pointer; for a plug-in of its own `/plugins/<id>/enabled` unless aLogs keeps its switch.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub switch: Option<String>,
@@ -184,6 +203,17 @@ mod tests {
         Manifest::parse(r#"{"id": "sanctum", "name": "Sanctum Helper", "version": "1.0.0", "icon": null, "page": "sanctum",
             "settings": null, "needs": ["capture"], "notices": {"sanctum": null}, "min_alogs": "0.1.40", "updates": "approved",
             "exe": "SanctumHelper.exe", "args": ["--hosted"], "switch": "/sanctum/enabled", "default": true}"#).unwrap()
+    }
+
+    /// `runs`: "game" when missing (as before it existed), "always" when it says so; anything else is refused.
+    #[test]
+    fn runs_with_the_game_unless_it_says_always() {
+        assert_eq!(sanctum().runs, Runs::Game);
+        let with = |runs: &str| Manifest::parse(&format!(r#"{{"id": "demo", "name": "X", "version": "0.1.0", "page": "page/index.html",
+            "updates": "approved", "exe": "x.exe", "runs": {runs}}}"#));
+        assert_eq!(with(r#""always""#).unwrap().runs, Runs::Always);
+        assert_eq!(with(r#""game""#).unwrap().runs, Runs::Game);
+        assert!(with(r#""sometimes""#).is_err());
     }
 
     /// A sidebar entry unless plugin.json says `"sidebar": false` or aLogs lists it as settings only (Aniimo Outings).

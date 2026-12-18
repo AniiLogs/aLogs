@@ -27,7 +27,7 @@
 
 use alogs_plugins::installed::{self, Refusal};
 use alogs_plugins::release::Release;
-use alogs_plugins::{approved, package, Approved, ApprovedList, Manifest};
+use alogs_plugins::{approved, package, Approved, ApprovedList, Manifest, Runs};
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeSet, HashMap};
 use std::fs;
@@ -913,8 +913,20 @@ fn stop_child(id: &str, child: &mut Child) {
     let _ = child.wait();
 }
 
-/// Starts and stops the plug-ins of their own besides Sanctum Helper, as sanctum::ensure does it: with the game while
-/// their switch is on (called from there, at each look for the game and each change of settings).
+/// Whether a plug-in's program should run (`starting`: to start it now; else to keep it running), its switch being on:
+/// "game" starts while the game's window is there and keeps through the minute's grace after it goes; "always"
+/// runs whenever aLogs does.
+pub fn should_run(runs: Runs, phase: crate::game_gate::Phase, starting: bool) -> bool {
+    match runs {
+        Runs::Always => true,
+        Runs::Game if starting => phase == crate::game_gate::Phase::Playing,
+        Runs::Game => phase.helpers(),
+    }
+}
+
+/// Starts and stops the plug-ins of their own besides Sanctum Helper, while their switch is on: with the game, or the
+/// whole time aLogs runs for one whose plugin.json says `"runs": "always"` (should_run). Called from sanctum::ensure,
+/// at each look for the game and each change of settings.
 pub fn ensure(settings: &Value) {
     // a plug-in loaded or unloaded (General Settings › Plug-ins): worked out again (one turned off stops below), and the
     // window told, so its sidebar entry, page and tab come or go without a restart
@@ -939,7 +951,7 @@ pub fn ensure(settings: &Value) {
         // gone, or no longer to run
         let ids: Vec<String> = host.procs.keys().cloned().collect();
         for id in ids {
-            let keep = wanted.iter().find(|r| r.manifest.id == id).is_some_and(|r| is_on(&r.manifest, settings) && phase.helpers());
+            let keep = wanted.iter().find(|r| r.manifest.id == id).is_some_and(|r| is_on(&r.manifest, settings) && should_run(r.manifest.runs, phase, false));
             let ended = host.procs.get_mut(&id).is_some_and(|c| !matches!(c.try_wait(), Ok(None)));
             if ended {
                 host.procs.remove(&id);
@@ -952,7 +964,7 @@ pub fn ensure(settings: &Value) {
         }
         for r in &wanted {
             let id = &r.manifest.id;
-            if host.procs.contains_key(id) || swapping(id) || !is_on(&r.manifest, settings) || phase != crate::game_gate::Phase::Playing {
+            if host.procs.contains_key(id) || swapping(id) || !is_on(&r.manifest, settings) || !should_run(r.manifest.runs, phase, true) {
                 continue;
             }
             if now_ms().saturating_sub(host.started.get(id).copied().unwrap_or(0)) < RESTART_GAP_MS {
@@ -1157,6 +1169,20 @@ pub fn list_entries() -> Vec<Value> {
 mod tests {
     use super::*;
     use base64::Engine as _;
+
+    /// "game": started while the game's window is there, kept through the grace; "always": whenever aLogs runs.
+    #[test]
+    fn a_plug_in_runs_when_it_chose() {
+        use crate::game_gate::Phase::{Grace, Playing, Resting};
+        for (runs, phase, starting, want) in [
+            (Runs::Game, Playing, true, true), (Runs::Game, Grace, true, false), (Runs::Game, Resting, true, false),
+            (Runs::Game, Playing, false, true), (Runs::Game, Grace, false, true), (Runs::Game, Resting, false, false),
+            (Runs::Always, Playing, true, true), (Runs::Always, Grace, true, true), (Runs::Always, Resting, true, true),
+            (Runs::Always, Resting, false, true),
+        ] {
+            assert_eq!(should_run(runs, phase, starting), want, "{runs:?} {phase:?} starting {starting}");
+        }
+    }
 
     /// Sanctum Helper's plugin.json, as its repository has it.
     const SANCTUM_JSON: &str = r#"{"id": "sanctum", "name": "Sanctum Helper", "version": "1.0.0", "page": "sanctum", "needs": ["capture"],

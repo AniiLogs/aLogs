@@ -387,9 +387,11 @@ Made outside aLogs, installed and updated by it, one by one (GitHub issue 340). 
   in the plug-ins folder itself and checks it against the owner's signed list (the key compiled in,
   `alogs_plugins::installed::OWNER_KEY`) right before it starts it; a request never names a program, and an unsigned or
   changed copy never runs elevated.
-- Any other with an `exe`: started with the game while its switch (`/plugins/<id>/enabled`, in the sidebar) is on, as
+- Any other with an `exe`: run while its switch (`/plugins/<id>/enabled`, in the sidebar) is on, when its plugin.json
+  `runs` says (owner, 17 Dec 2026: the plug-in chooses): `"game"` (missing too) starts it with the game's window and
+  keeps it through the minute's grace; `"always"` runs it whenever aLogs does (`plugin_host::should_run`). Started as
   `<exe> <args> --parent <aLogs pid> --data <its data folder>` (also `ALOGS_PLUGIN_DATA`), from its folder, with no
-  window; stopped like Sanctum Helper (a `quit` command file, then ended after 3 s); started at most every 10 s.
+  console (it may open windows of its own); stopped like Sanctum Helper (a `quit` command file, then ended after 3 s); started at most every 10 s.
 - Its page and its settings tab are its own .html files, shown in a sandboxed frame (scripts only, no same origin, so no
   `window.__TAURI__`). They talk to aLogs only through messages: [plugin-makers.md](plugin-makers.md).
 - A plug-in of its own may need `capture` and `input`; `reader` isn't offered to them yet (nothing of the meter's reads

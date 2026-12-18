@@ -51,14 +51,16 @@ pub fn run_pack(paths: &Paths, args: &[String]) -> Result<()> {
 }
 
 pub fn run_approve(paths: &Paths, args: &[String]) -> Result<()> {
-    let usage = "usage: cargo xtask plugin-approve <id> <version> <file-or-url> [--url <download url>] [--list <approved.json>]";
+    let usage = "usage: cargo xtask plugin-approve <id> <version> <file-or-url> [--url <download url>] [--list <approved.json>] [--pinned]";
     let mut plain = Vec::new();
-    let (mut url, mut list) = (None, None);
+    let (mut url, mut list, mut pinned) = (None, None, false);
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match a.as_str() {
             "--url" => url = Some(it.next().ok_or(usage)?.clone()),
             "--list" => list = Some(PathBuf::from(it.next().ok_or(usage)?)),
+            // only this version: no repository, so its later releases need approving one by one
+            "--pinned" => pinned = true,
             other if other.starts_with("--") => return Err(format!("{other}: {usage}")),
             _ => plain.push(a.clone()),
         }
@@ -67,7 +69,7 @@ pub fn run_approve(paths: &Paths, args: &[String]) -> Result<()> {
     let list_file = list.unwrap_or_else(|| list_dir(paths).join("approved.json"));
     let key = crate::sign::key_file();
     let pubkey = std::env::var("ALOGS_UPDATER_PUBKEY").ok().filter(|k| !k.is_empty()).map_or_else(|| crate::sign::pubkey(paths), Ok)?;
-    let done = approve(id, version, source, url.as_deref(), &list_file, &key, &pubkey, crate::sign::now())?;
+    let done = approve_with(id, version, source, url.as_deref(), &list_file, &key, &pubkey, crate::sign::now(), pinned)?;
     println!("{done}");
     Ok(())
 }
@@ -76,6 +78,13 @@ pub fn run_approve(paths: &Paths, args: &[String]) -> Result<()> {
 /// then also where aLogs downloads it from). Returns what to upload where.
 #[allow(clippy::too_many_arguments)]
 pub fn approve(id: &str, version: &str, source: &str, url: Option<&str>, list_file: &Path, key: &Path, pubkey: &str, now: u64) -> Result<String> {
+    approve_with(id, version, source, url, list_file, key, pubkey, now, false)
+}
+
+/// approve, and with `pinned` no repository on the entry (an earlier one dropped too): only this version, approved by
+/// hand, installs; later releases wait for the next plugin-approve. For a plug-in from outside AniiLogs.
+#[allow(clippy::too_many_arguments)]
+pub fn approve_with(id: &str, version: &str, source: &str, url: Option<&str>, list_file: &Path, key: &Path, pubkey: &str, now: u64, pinned: bool) -> Result<String> {
     let dir = list_file.parent().map(Path::to_path_buf).unwrap_or_default();
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let name = format!("{id}-{version}.zip");
@@ -124,7 +133,7 @@ pub fn approve(id: &str, version: &str, source: &str, url: Option<&str>, list_fi
     let entry = Approved {
         id: id.into(), name: manifest.name.clone(), version: version.into(), min_alogs: manifest.min_alogs.clone().unwrap_or_default(),
         url: url.clone(), sha256: package::sha256_file(&file)?, size,
-        repo: from_repo.or_else(|| earlier.and_then(|e| e.repo.clone())),
+        repo: if pinned { None } else { from_repo.or_else(|| earlier.and_then(|e| e.repo.clone())) },
         blocked_versions: earlier.map(|e| e.blocked_versions.iter().filter(|v| *v != version).cloned().collect()).unwrap_or_default(),
     };
     let before = list.get(id).map(|p| p.version.clone());
@@ -148,10 +157,15 @@ pub fn approve(id: &str, version: &str, source: &str, url: Option<&str>, list_fi
     };
     Ok(format!(
         "approved: {id} {version}{} (sha256 {}, {:.1} MB, aLogs {} or newer)\n\
+         {}\n\
          signed: {} and {}\n\
          to publish (ask the owner first): {publish}",
         before.map(|b| format!(" (was {b})")).unwrap_or_default(), entry.sha256, size as f64 / 1e6,
         if entry.min_alogs.is_empty() { "any" } else { &entry.min_alogs },
+        match &entry.repo {
+            Some(repo) => format!("updates: every release published in {repo} installs, with nothing to approve again"),
+            None => "updates: only this version installs; approve each later one by hand (pinned)".to_string(),
+        },
         list_file.display(), sig_file.display(),
     ))
 }
@@ -343,6 +357,23 @@ mod tests {
         let zip = dir.join(format!("built-{version}.zip"));
         package::pack(&src, &zip).unwrap();
         zip
+    }
+
+    /// --pinned (a plug-in from outside AniiLogs): no repository on the entry, and the summary says only this version
+    /// installs.
+    #[test]
+    fn pinned_approval_keeps_no_repository() {
+        let dir = std::env::temp_dir().join(format!("alogs-xtask-pinned-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let (key, pubkey) = crate::sign::tests::test_key(&dir);
+        let list = dir.join("list").join("approved.json");
+        let v1 = plugin_zip(&dir, "1.0.0");
+        let said = approve_with("demo", "1.0.0", v1.to_str().unwrap(), None, &list, &key, &pubkey, 100, true).unwrap();
+        assert!(said.contains("only this version installs"), "{said}");
+        let read = approved::verify(&std::fs::read(&list).unwrap(), &std::fs::read_to_string(signature_file(&list)).unwrap(), &pubkey).unwrap();
+        assert_eq!(read.get("demo").unwrap().repo, None);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
