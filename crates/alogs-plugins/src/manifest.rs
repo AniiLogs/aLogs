@@ -18,8 +18,8 @@
 //!                                          // "alogs" (built in: it comes with aLogs' own updates)
 //!   "exe": "SanctumHelper.exe",            // its program, run while its switch is on
 //!   "args": ["--hosted"],                  // and its arguments (aLogs adds --parent <pid> and --data <folder>)
-//!   "runs": "game",                        // when: "game" (only while the game is open; missing = this) or
-//!                                          // "always" (whenever aLogs runs)
+//!   "runs": "game",                        // when: "game" (only while the game is open; missing = this), "page"
+//!                                          // (while its page is open in aLogs) or "always" (whenever aLogs runs)
 //!   "switch": "/sanctum/enabled", "default": true, "opt_in": false, "log": "sanctum", "about": "...",
 //!   "sidebar": true                        // false: no sidebar entry; its switch (and settings page) are in its own section
 //!                                          // of General Settings › Plug-ins (missing: true)
@@ -50,7 +50,10 @@ pub enum Runs {
     /// that only does something while you play (what it was before `runs` existed, so missing means this).
     #[default]
     Game,
-    /// Whenever aLogs runs, game open or not: for one that reads the game's files, or works on its own.
+    /// Only while the player is using it: started when its page is opened in aLogs, stopped a minute after they leave
+    /// that page (owner, 17 Dec 2026: runs only when a user is using said plug-in). For a tool the player opens.
+    Page,
+    /// Whenever aLogs runs, game open or not: for one that has to keep working in the background without the game.
     Always,
 }
 
@@ -160,6 +163,10 @@ impl Manifest {
         if self.needs.iter().any(|n| n == "reader") {
             return Err(format!("{id}: \"reader\" isn't offered to plug-ins of their own yet (capture and input are)"));
         }
+        // "page": its program runs while its page is open, so it needs a page the player can open in the sidebar
+        if self.runs == Runs::Page && !self.in_sidebar() {
+            return Err(format!("{id}: \"runs\": \"page\" needs a sidebar entry with its page (not \"sidebar\": false)"));
+        }
         let kept = KEPT.iter().find(|(k, ..)| k == id);
         if self.own_page() {
             inside(&self.page).map_err(|e| format!("{id}: page {e}"))?;
@@ -213,6 +220,11 @@ mod tests {
             "updates": "approved", "exe": "x.exe", "runs": {runs}}}"#));
         assert_eq!(with(r#""always""#).unwrap().runs, Runs::Always);
         assert_eq!(with(r#""game""#).unwrap().runs, Runs::Game);
+        assert_eq!(with(r#""page""#).unwrap().runs, Runs::Page);
+        with(r#""page""#).unwrap().check_outside().unwrap();
+        let hidden = Manifest::parse(r#"{"id": "demo", "name": "X", "version": "0.1.0", "page": "page/index.html", "updates": "approved",
+            "exe": "x.exe", "runs": "page", "sidebar": false}"#).unwrap();
+        assert!(hidden.check_outside().unwrap_err().contains("needs a sidebar entry"));
         assert!(with(r#""sometimes""#).is_err());
     }
 

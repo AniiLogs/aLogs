@@ -114,6 +114,9 @@ window.alogsI18n.ready.then(() => {
     $$("[data-page]").forEach((b) => b.classList.toggle("is-active", b === button));
     $$("[data-page-body]").forEach((page) => page.classList.toggle("is-active", page.dataset.pageBody === button.dataset.page));
     placeSite();
+    // which plug-in's page is open, if any: a plug-in whose plugin.json says "runs": "page" runs only then (plugin_host.rs)
+    const page = String(button.dataset.page || "");
+    invoke("plugin_viewing", { id: page.startsWith("plugin-") ? page.slice("plugin-".length) : null }).catch(() => {});
   });
   $$("[data-page]").forEach(bindPage);
 

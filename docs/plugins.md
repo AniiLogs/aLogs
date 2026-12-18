@@ -389,7 +389,9 @@ Made outside aLogs, installed and updated by it, one by one (GitHub issue 340). 
   changed copy never runs elevated.
 - Any other with an `exe`: run while its switch (`/plugins/<id>/enabled`, in the sidebar) is on, when its plugin.json
   `runs` says (owner, 17 Dec 2026: the plug-in chooses): `"game"` (missing too) starts it with the game's window and
-  keeps it through the minute's grace; `"always"` runs it whenever aLogs does (`plugin_host::should_run`). Started as
+  keeps it through the minute's grace; `"page"` runs it while its page is open in the window (the window says which
+  page is open: `plugin_viewing`) and a minute after; `"always"` runs it whenever aLogs does (`plugin_host::should_run`).
+  Started as
   `<exe> <args> --parent <aLogs pid> --data <its data folder>` (also `ALOGS_PLUGIN_DATA`), from its folder, with no
   console (it may open windows of its own); stopped like Sanctum Helper (a `quit` command file, then ended after 3 s); started at most every 10 s.
 - Its page and its settings tab are its own .html files, shown in a sandboxed frame (scripts only, no same origin, so no
