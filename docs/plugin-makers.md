@@ -24,7 +24,7 @@ repository (github.com/AniiLogs/SanctumHelper): the same footing as yours.
 | Captures the game once and shares the picture (`needs: ["capture"]`) | reads the shared picture | captures the screen itself while aLogs runs |
 | Shows notices over the game, queued, in the player's chosen place | writes a notice file with its own kind | draws its own window over another plug-in's |
 | Gives it a sidebar entry, switch, version line, page and settings tab | puts its interface there | needs another plug-in to be on |
-| Starts it with the game and stops it after | keeps state in its own data folder | writes in another plug-in's folder or its own install folder |
+| Starts its program when it chose (`runs`: with the game, or whenever aLogs runs) and stops it after | keeps state in its own data folder | writes in another plug-in's folder or its own install folder |
 | Installs and updates it from its GitHub releases | publishes a release for each version | updates itself or downloads code |
 | Runs its program apart, and starts it again if it exits (at most every 10 s) | handles its own errors | takes aLogs or another plug-in down with it |
 
@@ -38,7 +38,7 @@ A folder with `plugin.json` at its top, the files it names, and anything else it
 ```
 my-plugin\
   plugin.json
-  my-plugin.exe          (optional: a program that runs while the game does)
+  my-plugin.exe          (optional: its program, run with the game or whenever aLogs runs: `runs`)
   page\index.html        (its page in aLogs)
   page\settings.html     (optional: its General Settings tab)
   page\app.js, icon.png, ...
@@ -60,6 +60,7 @@ my-plugin\
   "updates": "approved",
   "exe": "my-plugin.exe",
   "args": [],
+  "runs": "game",
   "default": true,
   "opt_in": false,
   "about": "One line on what it does, shown in aLogs."
@@ -72,6 +73,12 @@ my-plugin\
   `null`.
 - `needs`: `capture` (the game picture from aLogs' shared capture) and `input` (it may press keys or buttons for the
   player, only where the rules below allow). `reader` (the meter's reads of the game) isn't offered to plug-ins yet.
+- `runs`: when its program runs (its switch being on). **Choose the one that fits, for the player's PC's sake:**
+  - `"game"` (also when missing): only while the game is open. aLogs starts it when the game's window appears and
+    stops it a minute after the window goes. Pick this for anything that only does something while the player plays
+    (reading the screen, notices over the game): it costs nothing the rest of the time.
+  - `"always"`: whenever aLogs runs, game open or not. For a plug-in that doesn't need the game running, say one that
+    works from the game's installed files or is an app of its own.
 - `notices`: each notice kind you send (below). `button` and `record` are aLogs' own.
 - `min_alogs`: the oldest aLogs it works with.
 - `default`: whether its switch starts on; `opt_in: true` keeps it off until the player turns it on.
@@ -84,13 +91,20 @@ folder as the zip aLogs downloads.
 
 ## How a plug-in talks to aLogs
 
-**Its program** (if it has an `exe`) runs only while the game's window is there and its switch is on. aLogs starts it as
+**Its program** (if it has an `exe`) runs while its switch is on, when `runs` says: with the game, or whenever aLogs
+runs. aLogs starts it as
 
 ```
 my-plugin.exe <args> --parent <aLogs' process id> --data <its data folder>
 ```
 
-with its folder as the working folder and no window. Quit when the parent process is gone.
+with its folder as the working folder and no console. It may open windows of its own: an app that already exists can
+be packed as a plug-in and aLogs houses it (its page in aLogs can still be a small one: what it is, its state, a
+button to open it). Quit when the parent process is gone. The shared capture and the game's saved data are there only
+while the game runs, whatever `runs` says.
+
+- **The game's installed files:** a plug-in may read the files the game installed on the PC (its art, tables and
+  other assets), with the game open or not. Read them only: never change, move, lock or delete them.
 
 - **Its data folder** (`--data`, also `ALOGS_PLUGIN_DATA`; `%LOCALAPPDATA%\aLogs\plugin-data\<id>\`) is where it keeps
   everything it writes. Don't write into its install folder: aLogs checks those files against the approved download
@@ -150,8 +164,9 @@ Start aLogs with `--dev-plugins` (in a shortcut: Target `"...\aLogs\alogs-app.ex
 
 A plug-in is refused, or taken off the approved list, if it:
 
-- reads or changes the game's memory, files the game is using, or its network traffic (including packet capture or
-  proxies);
+- reads or changes the game's memory or its network traffic (including packet capture or proxies), or changes, moves,
+  locks or deletes any of the game's files (reading its installed files is fine);
+- runs `"always"` when it only does something while the game is open (choose `runs` for the player's PC, above);
 - plays for the player: aiming, moving, fighting, farming or answering for them, or anything that acts without the
   player in front of it. `input` is for the kind of help aLogs itself gives (opening a screen the player asked for),
   nothing more;

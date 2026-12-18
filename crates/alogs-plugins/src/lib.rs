@@ -16,7 +16,7 @@ pub mod package;
 pub mod release;
 
 pub use approved::{Approved, ApprovedList};
-pub use manifest::{Manifest, Updates};
+pub use manifest::{Manifest, Runs, Updates};
 
 /// Where aLogs fetches the approved list (and `approved.json.sig` beside it): the site's data bucket (R2
 /// `aniilogs-data-prod`, key `plugins/approved.json`), served read-only by the site's API (aniilogs.github.io PR 254).
