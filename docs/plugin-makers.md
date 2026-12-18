@@ -179,6 +179,9 @@ A plug-in is refused, or taken off the approved list, if it:
 
 Every plug-in ships the same way: **its own GitHub repository, and a GitHub release there for each version.**
 
+Your repository can be anywhere on GitHub, in the AniiLogs organization or not: the approved list takes any
+`owner/name` repository.
+
 1. Put the source in a public GitHub repository, with a short README: what it does, what it reads, what it writes, and
    what it sends anywhere.
 2. For each version, publish a **GitHub release** whose assets include the plug-in's zip, named `<id>-<version>.zip`
@@ -191,6 +194,11 @@ Every plug-in ships the same way: **its own GitHub repository, and a GitHub rele
 4. AniiLogs looks at the code and the release. **Approval is for your plug-in, not one version** (owner, 11 Dec 2026):
    the owner puts it on the signed approved list with your repository (`cargo xtask plugin-approve <id> <version>
    <release link>` on his PC). Players can then install it from General Settings › Plug-ins.
+
+   **Pinned instead** (the owner's choice, for a plug-in from outside AniiLogs he wants to check each time): `cargo
+   xtask plugin-approve <id> <version> <release link> --pinned` puts no repository on the entry, so only that version
+   installs and step 5 doesn't apply: each later version waits until the owner approves it the same way. (An entry
+   with a repository lets every release published there reach players.)
 5. **From then on, every release you publish reaches players.** aLogs looks at your repository's latest release and
    shows "Update available" under your plug-in's name, usually within 15 minutes. It looks at its start, every 15
    minutes while it runs (minimized or in the tray too), when a player opens General Settings › Plug-ins or your
