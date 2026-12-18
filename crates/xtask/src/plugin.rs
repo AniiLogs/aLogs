@@ -76,6 +76,8 @@ pub fn run_approve(paths: &Paths, args: &[String]) -> Result<()> {
 
 /// Puts `id` `version` on the list at `list_file` and signs it. `source`: a file, or a URL to download (which is
 /// then also where aLogs downloads it from). Returns what to upload where.
+/// (The tests' shorthand: plugin-approve itself calls approve_with.)
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 pub fn approve(id: &str, version: &str, source: &str, url: Option<&str>, list_file: &Path, key: &Path, pubkey: &str, now: u64) -> Result<String> {
     approve_with(id, version, source, url, list_file, key, pubkey, now, false)
