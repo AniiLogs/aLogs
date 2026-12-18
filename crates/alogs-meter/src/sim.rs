@@ -45,6 +45,8 @@ pub struct SimState {
     pub details_said: f64,
     /// The last Training Details read tried for Aniimo ID learning (aniimo_ids.rs): its Sim level and slots.
     pub ids_tried: Option<(u32, Vec<crate::aniimo_ids::Slot>)>,
+    /// The Sim teams last queued for the site (account and teams), so an unchanged list isn't queued again.
+    pub teams_sent: Option<String>,
 }
 
 /// A card whose own line names an Aniimo is that Aniimo when its art fits the card this well. Above SIM_CARD_SCORE
