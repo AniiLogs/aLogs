@@ -57,7 +57,86 @@ pub struct GateState {
     look: f64,
     /// The newest looks at the gate's button: (time, up).
     looks: Vec<(f64, bool)>,
+    /// The game's alert after a press at the gate.
+    alert: GateAlert,
 }
+
+/// After a press at the gate the game can ask first ("Redeem Alert: You haven't exchanged your items ...", when the
+/// chests weren't opened with energy): Confirm goes on to the Victory screen, Back returns to the gate. Until 18 Dec
+/// 2026 the inputs stayed held over it for SIM_VICTORY_WAIT, so it couldn't be answered.
+#[derive(Default, Debug, PartialEq)]
+pub struct GateAlert {
+    /// When it was last on screen; None: not asked, or settled.
+    seen: Option<f64>,
+    gone: u8,
+    back: u8,
+    /// Control was taken again when it went.
+    taken: bool,
+}
+
+/// What a look does about the alert.
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub enum AlertStep {
+    Nothing,
+    /// It is up: the player answers it, so the inputs go back.
+    GiveBack,
+    /// It is gone and the gate's button isn't there: confirmed, the Victory screen comes.
+    Take,
+    /// The gate's button is back: not confirmed.
+    WentBack,
+}
+
+impl GateAlert {
+    /// One look: is the alert up, is the gate's button up?
+    pub fn step(&mut self, now: f64, alert: bool, button: bool) -> AlertStep {
+        if alert {
+            *self = GateAlert { seen: Some(now), ..Default::default() };
+            return AlertStep::GiveBack;
+        }
+        let Some(seen) = self.seen else { return AlertStep::Nothing };
+        if button {
+            (self.back, self.gone) = (self.back + 1, 0);
+        } else {
+            (self.gone, self.back) = (self.gone.saturating_add(1), 0);
+        }
+        if self.back >= 2 {
+            *self = GateAlert::default();
+            return AlertStep::WentBack;
+        }
+        if self.gone >= 2 && !self.taken {
+            self.taken = true;
+            return AlertStep::Take;
+        }
+        if now - seen > SIM_VICTORY_WAIT {
+            *self = GateAlert::default();
+        }
+        AlertStep::Nothing
+    }
+}
+
+/// The game's question box is up: a light band across the middle with two dark buttons under it (whatever the language).
+pub fn sim_alert_up(im: &Image) -> bool {
+    let (w, h) = (im.width as f64, im.height as f64);
+    let u = w.min(h * 16.0 / 9.0);
+    let ux = (w - u) / 2.0;
+    // the share of a box (parts of the 16:9 area) whose pixels pass
+    let share = |b: (f64, f64, f64, f64), pass: fn(i32, i32) -> bool| {
+        let c = im.crop_i((ux + u * b.0) as i64, (h * b.1) as i64, (ux + u * b.2) as i64, (h * b.3) as i64).convert(Mode::Rgb).resize(60, 20, Some(Filter::Box));
+        let n = c.data.chunks_exact(3).filter(|p| {
+            let (lo, hi) = (p[0].min(p[1]).min(p[2]) as i32, p[0].max(p[1]).max(p[2]) as i32);
+            pass(lo, hi)
+        }).count();
+        n as f64 / (c.data.len() / 3) as f64
+    };
+    let light = |lo: i32, hi: i32| lo >= 195 && hi - lo <= 30;
+    let dark = |lo: i32, hi: i32| hi <= 110 && lo >= 35 && hi - lo <= 45;
+    share((0.35, 0.375, 0.65, 0.41), light) >= 0.9          // the band above its title
+        && share((0.35, 0.53, 0.65, 0.56), light) >= 0.9    // ... and below its text
+        && share((0.30, 0.30, 0.70, 0.35), light) <= 0.2    // not a light screen
+        && share((0.35, 0.588, 0.38, 0.627), dark) >= 0.8   // Back, left of its word
+        && share((0.555, 0.588, 0.575, 0.627), dark) >= 0.8 // Confirm, left of its word
+}
+
 
 /// Looks at the gate's button kept, for telling which button a press was for.
 pub const GATE_LOOKS: usize = 40;
@@ -617,7 +696,10 @@ impl Meter {
             }
             log::info!(target: "meter", "Holo-Battle Sim: last level ({}): the exit gate is watched", alogs_pyval::str_repr(&t));
         }
-        if self.sim.ctl.is_some() {
+        // only after a press at the gate: the game's question, if it asks one
+        let asked = self.sim.gate.used > 0.0 && self.sim.ctl.as_ref().is_none_or(|c| c.stage == Some("gate"));
+        let alert = asked && sim_alert_up(im);
+        if self.sim.ctl.is_some() && !alert && !self.sim.gate.alert.taken {
             return;
         }
         let b = (ux + u * 0.50, h * 0.40, ux + u * 0.90, h * 0.66);
@@ -626,6 +708,25 @@ impl Meter {
             c.insert("b".to_string(), prep::prep_bright(im, b, k, 2.0));
             norm(&self.ocr.read(&c, &IndexMap::new(), &IndexMap::new()).get("b").cloned().unwrap_or_default()).contains("endholo")
         };
+        match if asked { self.sim.gate.alert.step(now, alert, up) } else { AlertStep::Nothing } {
+            AlertStep::GiveBack => {
+                self.sim_release("the game asks something before it leaves: yours to answer");
+                return;
+            }
+            AlertStep::Take => {
+                self.sim_control(now, "the game's question at the gate is answered");
+                if let Some(c) = self.sim.ctl.as_mut() {
+                    c.stage = Some("gate");
+                    c.done = Some(now);
+                }
+                return;
+            }
+            AlertStep::WentBack => self.sim_release("you went back to the gate"),
+            AlertStep::Nothing => {}
+        }
+        if self.sim.ctl.is_some() {
+            return;
+        }
         let gt = &mut self.sim.gate;
         gt.looks.push((now, up));
         if gt.looks.len() > GATE_LOOKS {
