@@ -8,8 +8,10 @@
 //! many Aniimo as the cache holds, or when ids already learned leave one way to line them up (of the ways that fit,
 //! the one using the most known ids, and only when no other uses as many); else the level isn't learned this time. Ids already learned check every pairing: one that disagrees drops the pairing, never overwrites.
 //!
-//! What's learned stays on this PC (`<data>\aniimo-ids\<uid>.json`), is never sent, and is read only while the
-//! Training Details screen is up: one small file read per new read of that screen.
+//! What's learned stays on this PC (`<data>\aniimo-ids\<uid>.json`), and is read only while the
+//! Training Details screen is up: one small file read per new read of that screen. The ids are never sent; once a
+//! read teaches or confirms something, each level's team goes to the site as species only (`teams`, for the Team
+//! Builder's "Import from game"), while leaderboard sending is on.
 
 use crate::meter::Meter;
 use alogs_gamelog::client_cache::{self, ClientCache};
@@ -165,6 +167,35 @@ pub fn learn(cache: &ClientCache, level: u32, slots: &[Slot], store: &Path) -> O
     Some(p)
 }
 
+/// Each Sim level's team as species in slot order (None for an id not learned yet), for the levels with at least one
+/// learned id: what the site's Team Builder imports. The game's ids stay here.
+pub fn teams(cache: &ClientCache, known: &BTreeMap<String, String>) -> BTreeMap<u32, Vec<Option<String>>> {
+    cache
+        .sim_teams
+        .iter()
+        .map(|(level, ids)| (*level, ids.iter().map(|id| known.get(id).cloned()).collect::<Vec<_>>()))
+        .filter(|(_, team)| team.iter().any(Option::is_some))
+        .collect()
+}
+
+/// The teams as the site takes them: [{ levelId, trial, level, aniimo: [species | null] }], the trial's name and
+/// recommended level from the game's level list (`Icons::sim_levels`) when it has the level.
+pub fn teams_payload(teams: &BTreeMap<u32, Vec<Option<String>>>, sim_levels: &J) -> alogs_pyval::Value {
+    use alogs_pyval::{Value, dict};
+    Value::List(
+        teams
+            .iter()
+            .map(|(level, team)| {
+                let named = sim_levels.get(level.to_string());
+                let trial = named.and_then(|v| v.get(0)).and_then(J::as_str).map_or(Value::None, |s| Value::Str(s.into()));
+                let rec = named.and_then(|v| v.get(1)).and_then(J::as_i64).map_or(Value::None, Value::Int);
+                let aniimo = team.iter().map(|s| s.clone().map_or(Value::None, Value::Str)).collect();
+                dict([("levelId", Value::Int(*level as i64)), ("trial", trial), ("level", rec), ("aniimo", Value::List(aniimo))])
+            })
+            .collect(),
+    )
+}
+
 impl Meter {
     /// Learn from a Training Details read: `slots` = this read's five portraits, `trial` and `level` the screen's.
     /// Tried once per different read (the same screen read again does nothing).
@@ -186,9 +217,21 @@ impl Meter {
         };
         let shown = slots.iter().filter(|s| matches!(s, Slot::Aniimo(_))).count();
         let held = cache.sim_teams.get(&level_id).map_or(0, Vec::len);
-        let said = match learn(&cache, level_id, &slots, &store_path(&self.env.data, &uid)) {
+        let store = store_path(&self.env.data, &uid);
+        let said = match learn(&cache, level_id, &slots, &store) {
             None => return,
-            Some(Pairing::Paired { learned, confirmed }) => format!("{} learned, {confirmed} confirmed", learned.len()),
+            Some(Pairing::Paired { learned, confirmed }) => {
+                // the teams as species go to the site's Team Builder when they changed since the last time
+                let all = teams(&cache, &load(&store));
+                let key = format!("{uid}\u{1f}{all:?}");
+                if self.sim.teams_sent.as_deref() != Some(key.as_str())
+                    && let Some(s) = &self.submitter
+                {
+                    s.sim_teams(&uid, teams_payload(&all, &ic.sim_levels));
+                    self.sim.teams_sent = Some(key);
+                }
+                format!("{} learned, {confirmed} confirmed", learned.len())
+            }
             Some(Pairing::Ambiguous) => "more than one way to pair them: not learned".into(),
             Some(Pairing::Conflict) => "they don't fit what's known: not learned".into(),
         };
@@ -206,6 +249,24 @@ mod tests {
 
     fn known(v: &[(&str, &str)]) -> BTreeMap<String, String> {
         v.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect()
+    }
+
+    /// The site gets species per level (never the ids): an unlearned id is null, a level with none learned is left out.
+    #[test]
+    fn teams_go_as_species_per_level() {
+        let cache = ClientCache {
+            version: None,
+            sim_teams: [(26, s(&["a", "b", "x"])), (23, s(&["y", "z"]))].into_iter().collect(),
+            new_pets: vec![],
+        };
+        let all = teams(&cache, &known(&[("a", "Turbo"), ("b", "Wavwal")]));
+        assert_eq!(all.len(), 1);
+        assert_eq!(all[&26], vec![Some("Turbo".to_string()), Some("Wavwal".to_string()), None]);
+        let levels = json!({ "26": ["Training of Water", 40] });
+        let sent = teams_payload(&all, &levels).json_dumps();
+        assert!(sent.contains("\"levelId\": 26") || sent.contains("\"levelId\":26"), "{sent}");
+        assert!(sent.contains("Training of Water") && sent.contains("Turbo") && sent.contains("null"), "{sent}");
+        assert!(!sent.contains("\"a\"") && !sent.contains("\"x\""), "no ids: {sent}");
     }
 
     #[test]
