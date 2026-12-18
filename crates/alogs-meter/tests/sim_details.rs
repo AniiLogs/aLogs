@@ -5,7 +5,7 @@
 use alogs_meter::env::Env;
 use alogs_meter::meter::{Args, Frames, Meter, Out};
 use alogs_meter::payloads::sim_payload;
-use alogs_meter::sim_details::{TD_SLOT_PITCH, TD_SLOT_X, TD_SLOT_Y, TD_SQUARE, difficulty_of, merge_details, parse_cp, parse_level, parse_style, parse_trial, training_details};
+use alogs_meter::sim_details::{TD_SLOT_PITCH, TD_SLOT_X, TD_SLOT_Y, TD_SQUARE, difficulty_of, merge_details, parse_cp, parse_level, parse_style, parse_trial, training_details, trial_from_names};
 use alogs_pil::{Filter, Image, Mode};
 use alogs_pyval::{Dict, Value, dict};
 use alogs_reader::icons::{CACHE_VERSION, Icons};
@@ -148,6 +148,11 @@ fn the_screen_s_text_reads() {
     assert_eq!(parse_trial("earth  training\n"), Some("Earth Training".into()));
     assert_eq!(parse_trial("Training of Flame"), Some("Training of Flame".into()));
     assert_eq!(parse_trial("Recommended"), None);
+    // the game's own names: any trial, spelled as the game spells it, the longest name that fits
+    let names = ["Water Challenge", "Earth Training", "Training of Flame", "Flame"];
+    assert_eq!(trial_from_names("water  challenge\n", names), Some("Water Challenge".into()));
+    assert_eq!(trial_from_names("Training of Flame", names), Some("Training of Flame".into()));
+    assert_eq!(trial_from_names("Recommended", names), None);
     assert_eq!(parse_level("Lv. 73"), Some(73));
     assert_eq!(parse_level("Lv.6O"), Some(60));
     assert_eq!(parse_level("73"), Some(73));

@@ -83,6 +83,21 @@ pub fn parse_trial(text: &str) -> Option<String> {
     Some(format!("{} {}", cap(&m[1]), cap(&m[2])))
 }
 
+/// The trial's name as the game's own level list spells it (`Icons::sim_levels` names), when the screen's text holds
+/// one: any name works ("Water Challenge" too), not only the shapes `parse_trial` knows. The longest name that fits wins.
+pub fn trial_from_names<'a>(text: &str, names: impl IntoIterator<Item = &'a str>) -> Option<String> {
+    let key = |s: &str| s.chars().filter(char::is_ascii_alphabetic).map(|c| c.to_ascii_lowercase()).collect::<String>();
+    let seen = key(text);
+    names
+        .into_iter()
+        .filter(|n| {
+            let k = key(n);
+            k.len() >= 3 && seen.contains(&k)
+        })
+        .max_by_key(|n| key(n).len())
+        .map(str::to_string)
+}
+
 /// "Lv. 73" -> 73.
 pub fn parse_level(text: &str) -> Option<i64> {
     static LV: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)l\W?v\W*(\d{2,3})\b").unwrap());
@@ -257,7 +272,12 @@ impl Meter {
             (None, o) => o,
         };
         let cp: Vec<Option<i64>> = (0..TD_SLOTS).map(|i| cp_font[i].filter(|v| (10..100_000).contains(v)).or_else(|| parse_cp(get(&format!("tdcp{i}"))))).collect();
-        let trial = parse_trial(get("tdtrial"));
+        // the game's own trial names first (every trial, "Water Challenge" too); the known shapes when the list isn't there
+        let trial = self
+            .icons
+            .as_ref()
+            .and_then(|ic| ic.sim_levels.as_object().and_then(|m| trial_from_names(get("tdtrial"), m.values().filter_map(|v| v.get(0)?.as_str()))))
+            .or_else(|| parse_trial(get("tdtrial")));
         let style = parse_style(get("tdstyle"), &self.sim_style_names());
         let ready = self.icons_state.as_deref() == Some("ready") && self.icons.as_ref().is_some_and(|i| !i.heads.is_empty());
         let mut names: Vec<Option<String>> = vec![None; TD_SLOTS];
