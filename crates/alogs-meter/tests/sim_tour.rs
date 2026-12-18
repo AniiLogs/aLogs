@@ -191,3 +191,28 @@ fn the_gizmo_tour_ends_only_after_several_looks_in_a_row_without_the_title() {
     // the screen really left is still noticed within about half a second
     assert!(GIZMO_TITLE_MISSES >= 3 && (GIZMO_TITLE_MISSES - 1) as f64 * GIZMO_TITLE_RELOOK <= 0.5);
 }
+
+/// By hand, on real Gizmo screens (16:9 PNGs in a folder) and the OCR helper: what the title reads as on each.
+/// `ALOGS_OCR=... ALOGS_GIZMO_SHOTS=<folder> cargo test -p alogs-meter --release --test sim_tour -- --ignored --nocapture`
+#[test]
+#[ignore = "needs real Gizmo screens and the OCR helper"]
+fn real_gizmo_screens_title() {
+    use alogs_reader::ocr::Reader;
+    let var = |k: &str| std::env::var(k).unwrap_or_else(|_| panic!("set {k}"));
+    let ocr = alogs_reader::ocr::Ocr::new(std::path::Path::new(&var("ALOGS_OCR"))).expect("the OCR helper");
+    let mut files: Vec<_> = std::fs::read_dir(var("ALOGS_GIZMO_SHOTS")).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "png")).collect();
+    files.sort();
+    for f in files {
+        let im = alogs_pil::Image::open_png(&f).unwrap();
+        let (w, h) = (im.width as f64, im.height as f64);
+        let k = w / 2000.0;
+        let g = alogs_meter::sim_tour::GIZMO_TITLE;
+        let b = (w * g.0, h * g.1, w * g.2, h * g.3);
+        let mut c = indexmap::IndexMap::new();
+        let crop = im.crop_i(b.0 as i64, b.1 as i64, b.2 as i64, b.3 as i64);
+        c.insert("t".to_string(), alogs_meter::sim_tour::prep_gizmo_text(&crop, k, 2.0));
+        let t = ocr.read(&c, &indexmap::IndexMap::new(), &indexmap::IndexMap::new());
+        println!("{} {t:?}", f.file_name().unwrap().to_string_lossy());
+        assert!(t["t"].to_lowercase().contains("gizmo"), "{}", f.display());
+    }
+}

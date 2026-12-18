@@ -794,7 +794,9 @@ impl Meter {
             return true;
         }
         let g = GIZMO_TITLE;
-        let title = read1(self, "t", prep::prep_grey(im, (ux + u * g.0, h * g.1, ux + u * g.2, h * g.3), k, 3.0, 24));
+        // white text on the see-through backdrop, read as the list's names are (18 Dec 2026: read as dark grey text, it
+        // was empty or "Gi" wherever the backdrop was light, and the tour ended with most of the gizmos unread)
+        let title = read1(self, "t", prep_gizmo_text(&im.crop_i((ux + u * g.0) as i64, (h * g.1) as i64, (ux + u * g.2) as i64, (h * g.3) as i64), k, GIZMO_PREP_SIZE));
         let on_page = norm(&title).contains("gizmo");
         let tour = self.sim.tour.as_mut().unwrap();
         if stage == "wait" {
