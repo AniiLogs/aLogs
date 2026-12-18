@@ -79,6 +79,8 @@ pub struct Tour {
     tries: i64,
     read: IndexMap<String, Vec<String>>,
     scrolls: i64,
+    /// When the last scroll was sent.
+    scrolled: f64,
     shots: Vec<String>,
     want: Option<i64>,
     prompt_from: Option<f64>,
@@ -123,6 +125,12 @@ pub enum TitleLook {
     Left,
 }
 
+/// Does this text hold the filter column's "All" with its count ("All 34")?
+pub fn all_shown(text: &str) -> bool {
+    static ALL: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"(?i)\ball\W*\d{1,3}\b").unwrap());
+    ALL.is_match(text)
+}
+
 /// One look at the title: `misses` is the count of looks in a row without it, kept by the caller.
 pub fn title_look(misses: &mut i64, on_page: bool) -> TitleLook {
     if on_page {
@@ -143,6 +151,15 @@ pub const GIZMO_ROWS_A_SCROLL: i64 = 3;
 pub fn views_needed(gizmos: i64) -> usize {
     let more = (gizmos - GIZMO_ROWS_SHOWN).max(0);
     1 + ((more + GIZMO_ROWS_A_SCROLL - 1) / GIZMO_ROWS_A_SCROLL) as usize
+}
+
+/// A list that looks the same counts as at its end only this long after the scroll: the game can start moving it later
+/// than the first look (18 Dec 2026: a look 0.1 s after the last scroll ended the tour, its last two gizmos unread).
+pub const GIZMO_SCROLL_WAIT: f64 = 0.5;
+
+/// Is a list that hasn't moved `since` seconds after the last scroll to be looked at again before that counts?
+pub fn scroll_may_come(same: bool, since: f64) -> bool {
+    same && since < GIZMO_SCROLL_WAIT
 }
 
 /// The middle of the Gizmo list, where the wheel is turned, as a share of the 16:9 area: on the list's rows, clear of
@@ -397,11 +414,40 @@ pub fn prep_gizmo_text(view: &Image, k: f64, size: f64) -> Image {
     alogs_pil::ops::expand(&Image::from_raw(Mode::L, w, h, out), 24, &[255])
 }
 
+/// The text rows of a prepared list (black on white), top to bottom, each a picture of its own with a white edge.
+pub fn text_rows(prepared: &Image) -> Vec<Image> {
+    let (w, h) = (prepared.width, prepared.height);
+    let ink: Vec<bool> = prepared.data.chunks_exact(w).map(|r| r.iter().filter(|p| **p < 128).count() >= 2).collect();
+    let mut rows: Vec<(usize, usize)> = vec![];
+    for y in (0..h).filter(|y| ink[*y]) {
+        match rows.last_mut() {
+            Some((_, end)) if y - *end <= ROW_GAP => *end = y,
+            _ => rows.push((y, y)),
+        }
+    }
+    rows.into_iter()
+        .filter(|(a, b)| b - a >= ROW_LEAST)
+        .map(|(a, b)| alogs_pil::ops::expand(&prepared.crop_i(0, a as i64, w as i64, b as i64 + 1), 24, &[255]))
+        .collect()
+}
+/// Rows of a prepared list: ink lines at most this far apart are one row, and a row is at least this high (px at
+/// GIZMO_PREP_SIZE; a name is about 40, the next one over 100 below).
+const ROW_GAP: usize = 8;
+const ROW_LEAST: usize = 12;
+
 /// The gizmo names one view of the list (the GIZMO_LIST crop, `k` its scale) reads as.
 pub fn sim_view_names(view: &Image, k: f64, names: &[(String, String)], layers: &[(String, String, i64)], ocr: &dyn alogs_reader::ocr::Reader) -> Vec<String> {
     let mut c = IndexMap::new();
     c.insert("n".to_string(), prep_gizmo_list(view, k));
-    let text = ocr.read(&c, &IndexMap::new(), &IndexMap::new()).get("n").cloned().unwrap_or_default();
+    let mut text = ocr.read(&c, &IndexMap::new(), &IndexMap::new()).get("n").cloned().unwrap_or_default();
+    // A long upgraded Core's "- Final" can come as a line of its own after rows below it (18 Dec 2026: 32 picks of 34),
+    // and then nothing in the text says which Core it is: the view is read again a row at a time
+    if text.split(" / ").any(|l| norm(l) == "final") {
+        let rows: IndexMap<String, Image> = text_rows(&c["n"]).into_iter().enumerate().map(|(i, r)| (format!("{i:02}"), r)).collect();
+        let read = ocr.read(&rows, &IndexMap::new(), &IndexMap::new());
+        text = rows.keys().filter_map(|k| read.get(k)).filter(|t| !t.is_empty()).cloned().collect::<Vec<_>>().join(" / ");
+    }
+    log::debug!(target: "meter", "Holo-Battle Sim Gizmo view read: {text}"); // (what a gizmo missing from the run was read as)
     sim_names_layered(&text, names, layers, None)
 }
 
@@ -797,7 +843,13 @@ impl Meter {
         // white text on the see-through backdrop, read as the list's names are (18 Dec 2026: read as dark grey text, it
         // was empty or "Gi" wherever the backdrop was light, and the tour ended with most of the gizmos unread)
         let title = read1(self, "t", prep_gizmo_text(&im.crop_i((ux + u * g.0) as i64, (h * g.1) as i64, (ux + u * g.2) as i64, (h * g.3) as i64), k, GIZMO_PREP_SIZE));
-        let on_page = norm(&title).contains("gizmo");
+        // a title that doesn't read never ends the scroll by itself: "All" and its count, beside the list, say it is up too
+        let on_page = norm(&title).contains("gizmo") || {
+            let c = GIZMO_ALL_COUNT;
+            let crop = im.crop_i((ux + u * c.0) as i64, (h * c.1) as i64, (ux + u * c.2) as i64, (h * c.3) as i64);
+            let sizes: IndexMap<String, Image> = GIZMO_ALL_SIZES.iter().map(|s| (format!("a{s}"), prep_gizmo_text(&crop, k, *s))).collect();
+            self.ocr.read(&sizes, &IndexMap::new(), &IndexMap::new()).values().any(|t| all_shown(t))
+        };
         let tour = self.sim.tour.as_mut().unwrap();
         if stage == "wait" {
             tour.title = title;
@@ -905,6 +957,10 @@ impl Meter {
         tour.moved = None;
         tour.sig = Some(sig.clone());
         let same = tour.sigs.iter().any(|old| gizmo_list_diff(&sig, old) < 3.5);
+        if scroll_may_come(same, now - tour.scrolled) {
+            tour.next = now + 0.1;
+            return true;
+        }
         tour.stuck = if same { tour.stuck + 1 } else { 0 };
         if !same {
             tour.sigs.push(sig);
@@ -927,6 +983,7 @@ impl Meter {
         }
         if tour.stuck == 0 && tour.scrolls < 25 {
             tour.scrolls += 1;
+            tour.scrolled = now;
             tour.next = now + 0.1;
             let p = list_spot(&at);
             let from = win::pointer();
