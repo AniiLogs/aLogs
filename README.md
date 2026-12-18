@@ -93,7 +93,7 @@ moved out into a repository of its own: it is a plug-in like any you could make.
   other.
 - **A place in aLogs:** a sidebar entry with an on/off switch and its version, its own page, a General Settings tab,
   and the button over the game, which turns it off and on with the rest.
-- **Starting and stopping its program** when the plug-in chose (`runs`: with the game, or whenever aLogs runs), and its
+- **Starting and stopping its program** when the plug-in chose (`runs`: with the game, while its page is open, or whenever aLogs runs), and its
   own data folder. Its program runs on its own: if it crashes, aLogs
   and the other plug-ins carry on, and aLogs starts it again (at most every 10 seconds).
 - **Installs and updates:** players install it from General Settings › Plug-ins, and every release you publish on

@@ -24,7 +24,7 @@ repository (github.com/AniiLogs/SanctumHelper): the same footing as yours.
 | Captures the game once and shares the picture (`needs: ["capture"]`) | reads the shared picture | captures the screen itself while aLogs runs |
 | Shows notices over the game, queued, in the player's chosen place | writes a notice file with its own kind | draws its own window over another plug-in's |
 | Gives it a sidebar entry, switch, version line, page and settings tab | puts its interface there | needs another plug-in to be on |
-| Starts its program when it chose (`runs`: with the game, or whenever aLogs runs) and stops it after | keeps state in its own data folder | writes in another plug-in's folder or its own install folder |
+| Starts its program when it chose (`runs`: with the game, while its page is open, or whenever aLogs runs) and stops it after | keeps state in its own data folder | writes in another plug-in's folder or its own install folder |
 | Installs and updates it from its GitHub releases | publishes a release for each version | updates itself or downloads code |
 | Runs its program apart, and starts it again if it exits (at most every 10 s) | handles its own errors | takes aLogs or another plug-in down with it |
 
@@ -38,7 +38,7 @@ A folder with `plugin.json` at its top, the files it names, and anything else it
 ```
 my-plugin\
   plugin.json
-  my-plugin.exe          (optional: its program, run with the game or whenever aLogs runs: `runs`)
+  my-plugin.exe          (optional: its program, run with the game, while its page is open, or always: `runs`)
   page\index.html        (its page in aLogs)
   page\settings.html     (optional: its General Settings tab)
   page\app.js, icon.png, ...
@@ -77,8 +77,12 @@ my-plugin\
   - `"game"` (also when missing): only while the game is open. aLogs starts it when the game's window appears and
     stops it a minute after the window goes. Pick this for anything that only does something while the player plays
     (reading the screen, notices over the game): it costs nothing the rest of the time.
-  - `"always"`: whenever aLogs runs, game open or not. For a plug-in that doesn't need the game running, say one that
-    works from the game's installed files or is an app of its own.
+  - `"page"`: only while the player is using it: aLogs starts it when they open its page in aLogs (its sidebar entry)
+    and stops it a minute after they leave that page. Pick this for a tool the player opens and works in (an app of
+    its own, a viewer for the game's files): nothing runs while they're elsewhere. It needs a sidebar entry (not
+    `"sidebar": false`).
+  - `"always"`: whenever aLogs runs, game open or not. Only for a plug-in that has to keep working in the background
+    without the game; most that don't need the game want `"page"`.
 - `notices`: each notice kind you send (below). `button` and `record` are aLogs' own.
 - `min_alogs`: the oldest aLogs it works with.
 - `default`: whether its switch starts on; `opt_in: true` keeps it off until the player turns it on.
@@ -91,17 +95,23 @@ folder as the zip aLogs downloads.
 
 ## How a plug-in talks to aLogs
 
-**Its program** (if it has an `exe`) runs while its switch is on, when `runs` says: with the game, or whenever aLogs
-runs. aLogs starts it as
+**Its program** (if it has an `exe`) runs while its switch is on, when `runs` says: with the game, while its page is
+open, or whenever aLogs runs. aLogs starts it as
 
 ```
 my-plugin.exe <args> --parent <aLogs' process id> --data <its data folder>
 ```
 
-with its folder as the working folder and no console. It may open windows of its own: an app that already exists can
-be packed as a plug-in and aLogs houses it (its page in aLogs can still be a small one: what it is, its state, a
-button to open it). Quit when the parent process is gone. The shared capture and the game's saved data are there only
-while the game runs, whatever `runs` says.
+with its folder as the working folder and no console. Quit when the parent process is gone.
+
+**A plug-in with an interface, or an app of its own,** lives in aLogs like everything else there: its name and version
+in the left sidebar, and the right side for its page. An app that already exists can be packed as a plug-in and aLogs
+houses it: put its interface in its page (the `.html` page aLogs shows), and choose `"runs": "page"` so its program
+runs only while that page is open. Its program may also open windows of its own when that page can't hold what it
+needs. This is how plug-ins look today, not a hard rule: if a plug-in needs a richer or different interface, open an
+issue and the core can grow for it.
+
+The shared capture and the game's saved data are there only while the game runs, whatever `runs` says.
 
 - **The game's installed files:** a plug-in may read the files the game installed on the PC (its art, tables and
   other assets), with the game open or not. Read them only: never change, move, lock or delete them.

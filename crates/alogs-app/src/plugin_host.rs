@@ -913,20 +913,70 @@ fn stop_child(id: &str, child: &mut Child) {
     let _ = child.wait();
 }
 
+/// How long a "page" plug-in's program keeps running after the player left its page (a quick look elsewhere doesn't
+/// restart it).
+pub const PAGE_GRACE_MS: u64 = 60_000;
+
+/// Whether the player is on a plug-in's page in aLogs: open now, left under PAGE_GRACE_MS ago, or neither.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PageUse {
+    Open,
+    JustLeft,
+    Away,
+}
+
+/// The page the player has open in aLogs (the window's sidebar, `plugin_viewing`), and the one they left last and when.
+#[derive(Default)]
+struct Viewing {
+    open: Option<String>,
+    left: Option<(String, u64)>,
+}
+static VIEWING: LazyLock<Mutex<Viewing>> = LazyLock::new(|| Mutex::new(Viewing::default()));
+
+fn page_use(id: &str) -> PageUse {
+    let v = VIEWING.lock().unwrap();
+    if v.open.as_deref() == Some(id) {
+        PageUse::Open
+    } else if v.left.as_ref().is_some_and(|(left, at)| left == id && now_ms().saturating_sub(*at) < PAGE_GRACE_MS) {
+        PageUse::JustLeft
+    } else {
+        PageUse::Away
+    }
+}
+
+/// The window says which page is open (`id`: a plug-in's, or null for any other page): a "page" plug-in starts or
+/// stops by it at once.
+#[tauri::command]
+pub fn plugin_viewing(app: AppHandle, id: Option<String>) {
+    {
+        let mut v = VIEWING.lock().unwrap();
+        if v.open == id {
+            return;
+        }
+        if let Some(was) = v.open.take() {
+            v.left = Some((was, now_ms()));
+        }
+        v.open = id;
+    }
+    crate::sanctum::ensure(&app, &crate::read_settings());
+}
+
 /// Whether a plug-in's program should run (`starting`: to start it now; else to keep it running), its switch being on:
-/// "game" starts while the game's window is there and keeps through the minute's grace after it goes; "always"
-/// runs whenever aLogs does.
-pub fn should_run(runs: Runs, phase: crate::game_gate::Phase, starting: bool) -> bool {
+/// "game" starts while the game's window is there and keeps through the minute's grace after it goes; "page" starts
+/// when its page is opened and keeps for PAGE_GRACE_MS after the player leaves it; "always" runs whenever aLogs does.
+pub fn should_run(runs: Runs, phase: crate::game_gate::Phase, page: PageUse, starting: bool) -> bool {
     match runs {
         Runs::Always => true,
         Runs::Game if starting => phase == crate::game_gate::Phase::Playing,
         Runs::Game => phase.helpers(),
+        Runs::Page if starting => page == PageUse::Open,
+        Runs::Page => page != PageUse::Away,
     }
 }
 
-/// Starts and stops the plug-ins of their own besides Sanctum Helper, while their switch is on: with the game, or the
-/// whole time aLogs runs for one whose plugin.json says `"runs": "always"` (should_run). Called from sanctum::ensure,
-/// at each look for the game and each change of settings.
+/// Starts and stops the plug-ins of their own besides Sanctum Helper, while their switch is on, when their plugin.json
+/// `runs` says (should_run): with the game, while their page is open, or the whole time aLogs runs. Called from
+/// sanctum::ensure, at each look for the game, each change of settings and each change of page.
 pub fn ensure(settings: &Value) {
     // a plug-in loaded or unloaded (General Settings › Plug-ins): worked out again (one turned off stops below), and the
     // window told, so its sidebar entry, page and tab come or go without a restart
@@ -951,7 +1001,7 @@ pub fn ensure(settings: &Value) {
         // gone, or no longer to run
         let ids: Vec<String> = host.procs.keys().cloned().collect();
         for id in ids {
-            let keep = wanted.iter().find(|r| r.manifest.id == id).is_some_and(|r| is_on(&r.manifest, settings) && should_run(r.manifest.runs, phase, false));
+            let keep = wanted.iter().find(|r| r.manifest.id == id).is_some_and(|r| is_on(&r.manifest, settings) && should_run(r.manifest.runs, phase, page_use(&id), false));
             let ended = host.procs.get_mut(&id).is_some_and(|c| !matches!(c.try_wait(), Ok(None)));
             if ended {
                 host.procs.remove(&id);
@@ -964,7 +1014,7 @@ pub fn ensure(settings: &Value) {
         }
         for r in &wanted {
             let id = &r.manifest.id;
-            if host.procs.contains_key(id) || swapping(id) || !is_on(&r.manifest, settings) || !should_run(r.manifest.runs, phase, true) {
+            if host.procs.contains_key(id) || swapping(id) || !is_on(&r.manifest, settings) || !should_run(r.manifest.runs, phase, page_use(id), true) {
                 continue;
             }
             if now_ms().saturating_sub(host.started.get(id).copied().unwrap_or(0)) < RESTART_GAP_MS {
@@ -1180,7 +1230,16 @@ mod tests {
             (Runs::Always, Playing, true, true), (Runs::Always, Grace, true, true), (Runs::Always, Resting, true, true),
             (Runs::Always, Resting, false, true),
         ] {
-            assert_eq!(should_run(runs, phase, starting), want, "{runs:?} {phase:?} starting {starting}");
+            assert_eq!(should_run(runs, phase, PageUse::Away, starting), want, "{runs:?} {phase:?} starting {starting}");
+        }
+        // "page": started only on its page, kept a minute after leaving it, whatever the game does
+        for (page, starting, want) in [
+            (PageUse::Open, true, true), (PageUse::JustLeft, true, false), (PageUse::Away, true, false),
+            (PageUse::Open, false, true), (PageUse::JustLeft, false, true), (PageUse::Away, false, false),
+        ] {
+            for phase in [Playing, Grace, Resting] {
+                assert_eq!(should_run(Runs::Page, phase, page, starting), want, "{page:?} {phase:?} starting {starting}");
+            }
         }
     }
 
