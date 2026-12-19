@@ -32,6 +32,7 @@
 - **Plug-ins laufen nur, wenn sie gebraucht werden:** Jedes Plug-in gibt an, wann es läuft: mit dem Spiel, nur solange seine Seite in aLogs offen ist, oder immer. Eines, das du gerade nicht nutzt, kostet deinen PC nichts.
 
 ### Behoben
+- **Holo-Kampfsimulation: angezeigt wird der Stil, mit dem du aufhörst:** aLogs liest deinen Alpha auf dem Siegbildschirm, und jeder Alpha gehört zu genau einem Stil. Bisher zählte dein erster Kern, sodass ein Lauf unter dem falschen Stil stehen konnte.
 - **Holo-Kampfsimulation: am Ende wird jeder Apparat gelesen:** aLogs scrollt auf dem Ergebnisbildschirm durch die ganze Apparat-Liste, statt nach ein, zwei Sekunden aufzuhören; so wird dein Durchlauf mit allen Apparaten gesendet. Ein auf die letzte Stufe verbesserter Core zählt voll.
 - **Holo-Kampfsimulation: die Nachfrage am Ausgang beantwortest du:** fragt das Spiel, ob du gehen willst, ohne deine Gegenstände einzutauschen, gibt aLogs dir die Steuerung zurück, bis du geantwortet hast, statt sie 8 Sekunden festzuhalten.
 - **Der Layout-Browser von Sanctum Helper zeigt jedes Layout auch bei geschlossenem Spiel:** ohne laufendes Aniimo zeigte er für jedes ein defektes Bild.

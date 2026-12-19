@@ -32,6 +32,7 @@
 - **Plug-in chỉ chạy khi cần:** mỗi plug-in tự cho biết khi nào nó chạy: cùng với game, chỉ khi trang của nó đang mở trong aLogs, hoặc luôn luôn. Plug-in bạn không dùng sẽ không tốn tài nguyên máy tính của bạn.
 
 ### Sửa lỗi
+- **Mô Phỏng Chiến Đấu Holo: trường phái hiển thị là trường phái bạn kết thúc:** aLogs đọc Alpha của bạn trên màn hình Chiến Thắng, và mỗi Alpha chỉ thuộc một trường phái. Trước đây aLogs dựa vào lõi đầu tiên nên có thể hiện sai trường phái.
 - **Mô Phỏng Chiến Đấu Holo: đọc đủ mọi gizmo khi kết thúc:** aLogs cuộn hết danh sách gizmo trên màn hình kết quả thay vì dừng sau một hai giây, nên lượt chơi của bạn được gửi kèm đủ gizmo. Lõi nâng cấp đến bậc cuối được tính đủ.
 - **Mô Phỏng Chiến Đấu Holo: bạn tự trả lời cảnh báo đổi vật phẩm ở cổng ra:** khi game hỏi bạn có muốn rời đi mà chưa đổi vật phẩm không, aLogs trả lại quyền điều khiển cho đến khi bạn trả lời, thay vì giữ 8 giây.
 - **Trình xem bố cục của Sanctum Helper hiện mọi bố cục khi đã đóng game:** khi Aniimo không chạy, bố cục nào cũng hiện ảnh lỗi.

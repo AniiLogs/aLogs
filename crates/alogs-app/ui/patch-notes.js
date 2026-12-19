@@ -42,6 +42,7 @@ window.PATCH_NOTES = [
    {
     "heading": "Fixed",
     "items": [
+     "**Holo-Battle Sim: the style shown is the one you ended with:** aLogs reads your alpha on the Victory screen, and each alpha belongs to one style. It used to go by your first Core, so a Valor run could show as Energy.",
      "**Holo-Battle Sim: every gizmo is read at the end:** aLogs scrolls through the whole Gizmo list on the result screen instead of stopping after a second or two, so your run is sent with all its gizmos. A Core upgraded to Final counts in full.",
      "**Holo-Battle Sim: the Redeem Alert at the exit gate is yours to answer:** when the game asks whether you want to leave without exchanging your items, aLogs gives your controls back until you've answered, instead of holding them for 8 seconds.",
      "**Sanctum Helper's Layout browser shows every layout with the game closed:** it showed a broken picture for each one unless Aniimo was running.",
@@ -265,6 +266,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Behoben",
      "items": [
+      "**Holo-Kampfsimulation: angezeigt wird der Stil, mit dem du aufhörst:** aLogs liest deinen Alpha auf dem Siegbildschirm, und jeder Alpha gehört zu genau einem Stil. Bisher zählte dein erster Kern, sodass ein Lauf unter dem falschen Stil stehen konnte.",
       "**Holo-Kampfsimulation: am Ende wird jeder Apparat gelesen:** aLogs scrollt auf dem Ergebnisbildschirm durch die ganze Apparat-Liste, statt nach ein, zwei Sekunden aufzuhören; so wird dein Durchlauf mit allen Apparaten gesendet. Ein auf die letzte Stufe verbesserter Core zählt voll.",
       "**Holo-Kampfsimulation: die Nachfrage am Ausgang beantwortest du:** fragt das Spiel, ob du gehen willst, ohne deine Gegenstände einzutauschen, gibt aLogs dir die Steuerung zurück, bis du geantwortet hast, statt sie 8 Sekunden festzuhalten.",
       "**Der Layout-Browser von Sanctum Helper zeigt jedes Layout auch bei geschlossenem Spiel:** ohne laufendes Aniimo zeigte er für jedes ein defektes Bild.",
@@ -360,6 +362,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Correcciones",
      "items": [
+      "**Holosimulador de batalla: el estilo que se muestra es con el que terminas:** aLogs lee tu alfa en la pantalla de victoria, y cada alfa pertenece a un solo estilo. Antes se guiaba por tu primer núcleo, así que una partida podía aparecer con un estilo equivocado.",
       "**Holosimulador de batalla: al final se leen todos los gizmos:** aLogs recorre toda la lista de gizmos en la pantalla de resultados en vez de pararse al cabo de uno o dos segundos, así tu partida se envía con todos. Un núcleo mejorado al nivel final cuenta entero.",
       "**Holosimulador de batalla: el aviso de canje en la salida lo respondes tú:** cuando el juego pregunta si quieres salir sin canjear tus objetos, aLogs te devuelve los controles hasta que respondas, en vez de retenerlos 8 segundos.",
       "**El explorador de distribuciones de Sanctum Helper muestra todas con el juego cerrado:** sin Aniimo abierto mostraba una imagen rota en cada una.",
@@ -455,6 +458,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Corrections",
      "items": [
+      "**Simulateur de holo-combat : le type affiché est celui avec lequel vous finissez :** aLogs lit votre Alpha sur l'écran de victoire, et chaque Alpha correspond à un seul type d'entraînement. Il se fiait à votre premier noyau, et une partie pouvait donc afficher le mauvais type.",
       "**Simulateur de holo-combat : tous les gizmos sont lus à la fin :** aLogs fait défiler toute la liste des gizmos sur l'écran de résultat au lieu de s'arrêter après une ou deux secondes ; ta partie est donc envoyée avec tous ses gizmos. Un noyau amélioré au niveau final compte en entier.",
       "**Simulateur de holo-combat : c'est toi qui réponds à l'alerte d'échange à la sortie :** quand le jeu demande si tu veux partir sans échanger tes objets, aLogs te rend les commandes jusqu'à ta réponse, au lieu de les garder 8 secondes.",
       "**Le navigateur de dispositions de Sanctum Helper affiche chaque disposition jeu fermé :** sans Aniimo lancé, il affichait une image cassée pour chacune.",
@@ -550,6 +554,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Perbaikan",
      "items": [
+      "**Sim Tempur Holo: gaya yang ditampilkan adalah gaya akhirmu:** aLogs membaca alpha-mu di layar Menang, dan setiap alpha hanya milik satu gaya. Sebelumnya aLogs memakai inti pertamamu, jadi run bisa tampil dengan gaya yang salah.",
       "**Sim Tempur Holo: semua gizmo terbaca di akhir:** aLogs menggulir seluruh daftar gizmo di layar hasil, tidak lagi berhenti setelah satu atau dua detik, jadi run kamu terkirim dengan semua gizmo-nya. Core yang ditingkatkan sampai tingkat akhir dihitung penuh.",
       "**Sim Tempur Holo: peringatan penukaran di gerbang keluar kamu yang jawab:** saat game bertanya apakah kamu mau pergi tanpa menukar item, aLogs mengembalikan kontrolmu sampai kamu menjawab, bukan menahannya 8 detik.",
       "**Penjelajah tata letak Sanctum Helper menampilkan setiap tata letak saat game tertutup:** tanpa Aniimo berjalan, setiap tata letak tampil sebagai gambar rusak.",
@@ -645,6 +650,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "修正",
      "items": [
+      "**ホログラフィ訓練：表示されるスタイルが、最後に決まったスタイルになりました：**勝利画面の変身先のボスを読み取ります（ボスごとに戦闘スタイルは1つです）。これまでは最初のコアで判断していたため、違うスタイルで表示されることがありました。",
       "**ホログラフィ訓練：最後にすべての回路を読み取ります：**結果画面の回路一覧を1～2秒で止まらずに最後までスクロールするので、すべての回路付きで記録が送信されます。最終段階まで強化したコアも正しく数えます。",
       "**ホログラフィ訓練：出口での交換の確認に自分で答えられます：**アイテムを交換せずに出るかゲームに聞かれたとき、aLogsは操作を8秒間止めたままにせず、答えるまで操作を返します。",
       "**Sanctum Helper の配置ブラウザがゲームを閉じていても全配置を表示：** Aniimo が起動していないと、どの配置も壊れた画像になっていました。",
@@ -740,6 +746,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "수정",
      "items": [
+      "**홀로그램 훈련: 마지막에 결정된 스타일이 표시됩니다:** 승리 화면의 변신 보스를 읽으며, 보스마다 전투 스타일이 하나씩 정해져 있습니다. 이전에는 첫 번째 코어를 기준으로 삼아 다른 스타일로 표시될 수 있었습니다.",
       "**홀로그램 훈련: 마지막에 모든 회로를 읽습니다:** 결과 화면의 회로 목록을 1~2초 만에 멈추지 않고 끝까지 스크롤하므로, 기록이 모든 회로와 함께 전송됩니다. 최종 단계까지 강화한 코어도 제대로 셉니다.",
       "**홀로그램 훈련: 출구의 교환 알림에 직접 답할 수 있습니다:** 아이템을 교환하지 않고 나갈지 게임이 물으면, aLogs가 조작을 8초간 붙잡지 않고 답할 때까지 돌려줍니다.",
       "**Sanctum Helper 배치 브라우저가 게임이 꺼져 있어도 모든 배치를 표시:** Aniimo가 실행 중이 아니면 모든 배치가 깨진 그림으로 보였습니다.",
@@ -835,6 +842,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Correções",
      "items": [
+      "**Simulador de Holobatalha: o estilo mostrado é aquele com que acabas:** o aLogs lê o teu alfa no ecrã de vitória, e cada alfa pertence a um só estilo. Antes guiava-se pelo teu primeiro núcleo, por isso uma partida podia aparecer com o estilo errado.",
       "**Simulador de Holobatalha: no fim são lidas todas as engenhocas:** o aLogs percorre toda a lista de engenhocas no ecrã de resultados em vez de parar ao fim de um ou dois segundos, por isso a tua partida é enviada com todas. Um núcleo melhorado até ao nível final conta por inteiro.",
       "**Simulador de Holobatalha: és tu que respondes ao aviso de troca na saída:** quando o jogo pergunta se queres sair sem trocar os teus itens, o aLogs devolve-te os controlos até responderes, em vez de os reter 8 segundos.",
       "**O navegador de disposições do Sanctum Helper mostra todas com o jogo fechado:** sem o Aniimo aberto, mostrava uma imagem partida em cada uma.",
@@ -930,6 +938,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Исправлено",
      "items": [
+      "**Голосимулятор боя: показывается стиль, с которым вы закончили:** aLogs считывает вашего альфу на экране победы, а каждый альфа относится только к одному стилю. Раньше стиль определялся по первому ядру, и забег мог получить не тот стиль.",
       "**Голосимулятор боя: в конце читаются все гаджеты:** aLogs прокручивает весь список гаджетов на экране результатов, а не останавливается через секунду-другую, поэтому забег отправляется со всеми гаджетами. Ядро, улучшенное до последнего уровня, считается полностью.",
       "**Голосимулятор боя: на вопрос об обмене у выхода отвечаете вы:** когда игра спрашивает, хотите ли вы уйти, не обменяв предметы, aLogs возвращает управление, пока вы не ответите, а не удерживает его 8 секунд.",
       "**Обозреватель раскладок Sanctum Helper показывает все раскладки при закрытой игре:** без запущенной Aniimo вместо каждой была битая картинка.",
@@ -1025,6 +1034,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "แก้ไข",
      "items": [
+      "**จําลองศึกโฮโล: สไตล์ที่แสดงคือสไตล์ที่คุณจบด้วย:** aLogs อ่านอัลฟาของคุณบนหน้าจอชัยชนะ และอัลฟาแต่ละตัวเป็นของสไตล์เดียว ก่อนหน้านี้ดูจากแก่นชิ้นแรก รันจึงอาจแสดงสไตล์ผิด",
       "**จําลองศึกโฮโล: อ่านกิซโมครบทุกชิ้นตอนจบ:** aLogs เลื่อนรายการกิซโมบนหน้าผลลัพธ์จนสุด ไม่หยุดหลังหนึ่งหรือสองวินาทีอีกต่อไป รอบของคุณจึงถูกส่งพร้อมกิซโมทั้งหมด คอร์ที่อัปเกรดถึงขั้นสุดท้ายนับเต็ม",
       "**จําลองศึกโฮโล: คุณตอบคำเตือนเรื่องการแลกที่ประตูทางออกได้เอง:** เมื่อเกมถามว่าจะออกโดยไม่แลกไอเทมหรือไม่ aLogs จะคืนการควบคุมให้จนกว่าคุณจะตอบ แทนที่จะกันไว้ 8 วินาที",
       "**ตัวเรียกดูผังของ Sanctum Helper แสดงทุกผังแม้ปิดเกมอยู่:** ถ้าไม่ได้เปิด Aniimo ทุกผังจะแสดงเป็นภาพเสีย",
@@ -1120,6 +1130,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Sửa lỗi",
      "items": [
+      "**Mô Phỏng Chiến Đấu Holo: trường phái hiển thị là trường phái bạn kết thúc:** aLogs đọc Alpha của bạn trên màn hình Chiến Thắng, và mỗi Alpha chỉ thuộc một trường phái. Trước đây aLogs dựa vào lõi đầu tiên nên có thể hiện sai trường phái.",
       "**Mô Phỏng Chiến Đấu Holo: đọc đủ mọi gizmo khi kết thúc:** aLogs cuộn hết danh sách gizmo trên màn hình kết quả thay vì dừng sau một hai giây, nên lượt chơi của bạn được gửi kèm đủ gizmo. Lõi nâng cấp đến bậc cuối được tính đủ.",
       "**Mô Phỏng Chiến Đấu Holo: bạn tự trả lời cảnh báo đổi vật phẩm ở cổng ra:** khi game hỏi bạn có muốn rời đi mà chưa đổi vật phẩm không, aLogs trả lại quyền điều khiển cho đến khi bạn trả lời, thay vì giữ 8 giây.",
       "**Trình xem bố cục của Sanctum Helper hiện mọi bố cục khi đã đóng game:** khi Aniimo không chạy, bố cục nào cũng hiện ảnh lỗi.",
@@ -1215,6 +1226,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "修复",
      "items": [
+      "**全息训练：显示的是你最终的战斗风格：**aLogs 会读取胜利画面上的变身头目，每个头目只对应一种风格。以前是看你的第一个核心，所以可能显示成别的风格。",
       "**全息训练：结束时读取全部回路：**aLogs 会把结算画面的回路列表滚动到底，不再一两秒就停下，所以你的记录会带着全部回路发送。升到最终级的核心会按全数计算。",
       "**全息训练：出口处的兑换提醒由你来回答：**当游戏询问是否不兑换物品就离开时，aLogs 会把操作交还给你，直到你回答为止，而不是锁住 8 秒。",
       "**Sanctum Helper 的布局浏览器在关闭游戏时也能显示所有布局：** 之前 Aniimo 未运行时，每个布局都显示为损坏的图片。",
@@ -1310,6 +1322,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "修正",
      "items": [
+      "**全像訓練：顯示的是你最終的戰鬥風格：**aLogs 會讀取勝利畫面上的變身頭目，每個頭目只對應一種風格。以前是看你的第一個核心，所以可能顯示成別的風格。",
       "**全像訓練：結束時讀取全部迴路：**aLogs 會把結算畫面的迴路清單捲動到底，不再一兩秒就停下，所以你的紀錄會帶著全部迴路送出。升到最終級的核心會按全數計算。",
       "**全像訓練：出口處的兌換提醒由你來回答：**當遊戲詢問是否不兌換物品就離開時，aLogs 會把操作交還給你，直到你回答為止，而不是鎖住 8 秒。",
       "**Sanctum Helper 的配置瀏覽器在關閉遊戲時也能顯示所有配置：** 之前 Aniimo 未執行時，每個配置都顯示為損壞的圖片。",

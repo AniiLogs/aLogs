@@ -32,6 +32,7 @@
 - **Les plug-ins ne tournent que quand il le faut :** chaque plug-in indique quand il tourne : avec le jeu, seulement tant que sa page est ouverte dans aLogs, ou tout le temps. Un plug-in que vous n’utilisez pas ne coûte rien à votre PC.
 
 ### Corrections
+- **Simulateur de holo-combat : le type affiché est celui avec lequel vous finissez :** aLogs lit votre Alpha sur l'écran de victoire, et chaque Alpha correspond à un seul type d'entraînement. Il se fiait à votre premier noyau, et une partie pouvait donc afficher le mauvais type.
 - **Simulateur de holo-combat : tous les gizmos sont lus à la fin :** aLogs fait défiler toute la liste des gizmos sur l'écran de résultat au lieu de s'arrêter après une ou deux secondes ; ta partie est donc envoyée avec tous ses gizmos. Un noyau amélioré au niveau final compte en entier.
 - **Simulateur de holo-combat : c'est toi qui réponds à l'alerte d'échange à la sortie :** quand le jeu demande si tu veux partir sans échanger tes objets, aLogs te rend les commandes jusqu'à ta réponse, au lieu de les garder 8 secondes.
 - **Le navigateur de dispositions de Sanctum Helper affiche chaque disposition jeu fermé :** sans Aniimo lancé, il affichait une image cassée pour chacune.

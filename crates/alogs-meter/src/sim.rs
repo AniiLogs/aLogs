@@ -206,8 +206,12 @@ impl Meter {
         out
     }
 
-    /// The Victory screen's pictures matched to the game's own: the Training Style (Core gizmo), the Alpha
-    /// Transformation, and each Holo-gizmo row icon's series. {} without the game's icons.
+    /// The Victory screen's pictures matched to the game's own: the Alpha Transformation and with it the Training Style,
+    /// the first Core gizmo, and each Holo-gizmo row icon's series. {} without the game's icons.
+    ///
+    /// The style is the one the run ended with: the alpha's (the game has one alpha per style, rogue_transform_data by
+    /// the gizmo series' id). Never the style picked at the start, nor the first Core's: a run takes the style its first
+    /// gizmos add up to, and can carry Cores of several. No alpha on the screen: no style.
     pub fn sim_pictures(&self, im: &Image, u: f64, ux: f64, h: f64, dy: f64) -> Dict {
         let mut out = Dict::new();
         let Some(ic) = self.icons.as_ref().filter(|i| i.has_sim_art()) else {
@@ -220,14 +224,16 @@ impl Meter {
             && c.1 >= 0.3
             && c.2 >= 0.1
         {
-            out.insert(s("style"), jstr(&ic.sim, &c.0, "name"));
             out.insert(s("core"), jstr(&ic.sim, &c.0, "core"));
         }
-        let tf = ic.sim_picture(im, b(0.472, 0.41, 0.032), "transform");
+        // in either place the screen draws its rows (SIM_LOW), whichever the gizmo row was found in
+        let alpha = |dy: f64| ic.sim_alpha(im, (ux + u * (0.4715 - 0.0325), h * (0.41 + dy) - u * 0.0325, ux + u * (0.4715 + 0.0325), h * (0.41 + dy) + u * 0.0325));
+        let tf = [0.0, SIM_LOW].into_iter().filter_map(alpha).reduce(|a, b| if b.1 > a.1 { b } else { a });
         if let Some(t) = &tf
-            && t.1 >= 0.35
-            && t.2 >= 0.1
+            && t.1 >= 0.58
+            && t.2 >= 0.15
         {
+            out.insert(s("style"), jstr(&ic.sim, &t.0, "name"));
             out.insert(s("transform"), jstr(&ic.sim, &t.0, "transform"));
         }
         let mut row: Option<Vec<String>> = Some(vec![]);

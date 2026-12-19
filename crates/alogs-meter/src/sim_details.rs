@@ -1,8 +1,8 @@
 //! Holo-Battle Sim's Training Details screen, the last screen before a run ("Start Training"): the trial, its level
 //! (which gives the difficulty), the Training Style picked and the team's five Aniimo in slots 01-05, each with its
 //! CP. The read is kept in the Sim's state and sent with the run's Victory as `extra.setup.prep`, so the site can show
-//! the fifth (swap-in) Aniimo, which the Victory screen doesn't, and the style when the Victory screen's art wasn't
-//! read.
+//! the fifth (swap-in) Aniimo, which the Victory screen doesn't, and the style picked at the start (a run can end with
+//! another: that one is its alpha's, on the Victory screen).
 //!
 //! The portraits are named against the game's head art (party_icons.rs `portrait_read`, as on the Party screen); the
 //! numbers by the game's own digits where the font is read, else by OCR. Places measured on a 2000x1125 picture of
@@ -192,9 +192,9 @@ fn same_difficulty(a: &str, b: &str) -> bool {
 /// The Training Details read (`details`: trial, level, difficulty, style, party) into a Victory's `setup` as `prep`;
 /// `trial` and `difficulty` are the Victory screen's. The one Aniimo of the five not in the Victory's team is marked
 /// `swap`. Where the two screens disagree on the trial or the difficulty, the Victory's stand and `prep.mismatch`
-/// names what disagreed (returned too); only when they agree does the prep's style stand in for a style the Victory
-/// screen's art didn't give (`core_of`: a style's Core gizmo).
-pub fn merge_details(setup: &mut Dict, details: &Dict, trial: &Value, difficulty: &Value, core_of: &dyn Fn(&str) -> Option<String>) -> Vec<String> {
+/// names what disagreed (returned too). The style picked there stays in `prep`: a run can end with another one, so it
+/// never stands in for the Victory screen's (its alpha's, `sim_pictures`).
+pub fn merge_details(setup: &mut Dict, details: &Dict, trial: &Value, difficulty: &Value) -> Vec<String> {
     let mut prep = Dict::new();
     for k in ["trial", "level", "difficulty", "style"] {
         prep.insert(k.into(), details.at(k).clone());
@@ -223,18 +223,7 @@ pub fn merge_details(setup: &mut Dict, details: &Dict, trial: &Value, difficulty
     {
         mismatch.push("difficulty".to_string());
     }
-    if mismatch.is_empty() {
-        if !setup.at("style").truthy()
-            && let Some(style) = details.at("style").as_str()
-        {
-            setup.insert("style".into(), Value::Str(style.to_string()));
-            if !setup.at("core").truthy()
-                && let Some(core) = core_of(style)
-            {
-                setup.insert("core".into(), Value::Str(core));
-            }
-        }
-    } else {
+    if !mismatch.is_empty() {
         prep.insert("mismatch".into(), Value::List(mismatch.iter().map(|m| Value::Str(m.clone())).collect()));
     }
     setup.insert("prep".into(), Value::Dict(prep));
@@ -353,11 +342,7 @@ impl Meter {
             return;
         }
         let mut setup = sim.at("setup").as_dict().cloned().unwrap_or_default();
-        let core_of = |style: &str| -> Option<String> {
-            let ic = self.icons.as_ref()?;
-            ic.sim.as_object()?.values().find(|v| v.get("name").and_then(|n| n.as_str()) == Some(style))?.get("core")?.as_str().map(str::to_string)
-        };
-        let mismatch = merge_details(&mut setup, &d, sim.at("trial"), sim.at("difficulty"), &core_of);
+        let mismatch = merge_details(&mut setup, &d, sim.at("trial"), sim.at("difficulty"));
         if !mismatch.is_empty() {
             log::info!(target: "meter", "Holo-Battle Sim: Training Details read {} - {}, the Victory screen {} - {}: the Victory's kept, the prep marked ({})",
                 d.at("trial").py_str(), d.at("difficulty").py_str(), sim.at("trial").py_str(), sim.at("difficulty").py_str(), mismatch.join(", "));

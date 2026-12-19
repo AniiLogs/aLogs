@@ -37,6 +37,7 @@ the English source, and the GitHub Release notes are English.
 - **Plug-ins run only when they're needed:** each plug-in says when it runs: with the game, only while its page is open in aLogs, or all the time. One you aren't using costs your PC nothing.
 
 ### Fixed
+- **Holo-Battle Sim: the style shown is the one you ended with:** aLogs reads your alpha on the Victory screen, and each alpha belongs to one style. It used to go by your first Core, so a Valor run could show as Energy.
 - **Holo-Battle Sim: every gizmo is read at the end:** aLogs scrolls through the whole Gizmo list on the result screen instead of stopping after a second or two, so your run is sent with all its gizmos. A Core upgraded to Final counts in full.
 - **Holo-Battle Sim: the Redeem Alert at the exit gate is yours to answer:** when the game asks whether you want to leave without exchanging your items, aLogs gives your controls back until you've answered, instead of holding them for 8 seconds.
 - **Sanctum Helper's Layout browser shows every layout with the game closed:** it showed a broken picture for each one unless Aniimo was running.

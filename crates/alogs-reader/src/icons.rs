@@ -560,7 +560,39 @@ impl Icons {
         Some((sid, s, s - res.get(1).map_or(0.0, |x| x.0)))
     }
 
-    /// The series whose `part` picture ("core" / "transform") shows in `box`: (series id, score, margin).
+    /// The series whose Alpha Transformation shows in the Victory screen's round frame (`b`: the square around it):
+    /// (series id, score, margin). The frame cuts a circle out of the portrait, a little under its top and 1.28 times the
+    /// frame's width across; only the portrait's own pixels are compared, never what shows through around it. On 75 real
+    /// Victory screens: the right alpha 0.68 to 0.91 and 0.49 or more ahead, everything else 0.43 at most.
+    pub fn sim_alpha(&self, im: &Image, b: BoxF) -> Option<(String, f64, f64)> {
+        const N: usize = 80;
+        let crop = crop_int(im, b).convert(Mode::Rgb).resize(N, N, Some(Filter::Bilinear));
+        let mut disc = Image::new(Mode::L, N, N, &[0]);
+        alogs_pil::draw::ellipse(&mut disc, (5.0, 5.0, 75.0, 75.0), Some(&[255]), None, 1);
+        let mut res = Vec::new();
+        for ((_, sid), art) in self.sim_art.iter().filter(|((part, _), _)| part == "transform") {
+            let mut best = -1.0f64;
+            for side in [98usize, 102, 106] {
+                let g = art.resize(side, (side * art.height / art.width.max(1)).max(1), Some(Filter::Bilinear));
+                let (rgb, solid) = (g.convert(Mode::Rgb), alpha(&g).point(above(200)));
+                let x = (N as i64 - side as i64) / 2;
+                for dy in [-24i64, -21, -18, -15] {
+                    let y = (N as i64 - g.height as i64) / 2 + dy;
+                    let mut full = Image::new(Mode::Rgb, N, N, &[0, 0, 0]);
+                    let mut mask = Image::new(Mode::L, N, N, &[0]);
+                    full.paste(&rgb, x, y);
+                    mask.paste(&solid, x, y);
+                    best = best.max(ncc(&crop, &full, &darker(&mask, &disc)));
+                }
+            }
+            res.push((best, sid.clone()));
+        }
+        let res = desc_keys(res);
+        let (s, sid) = res.first()?.clone();
+        Some((sid, s, s - res.get(1).map_or(-1.0, |x| x.0)))
+    }
+
+    /// The series whose `part` picture ("core") shows in `box`: (series id, score, margin).
     pub fn sim_picture(&self, im: &Image, b: BoxF, part: &str) -> Option<(String, f64, f64)> {
         const N: usize = 80;
         let crop = crop_int(im, b).convert(Mode::Rgb).resize(N, N, Some(Filter::Bilinear));
@@ -570,21 +602,6 @@ impl Icons {
                 continue;
             }
             let mut best = -1.0f64;
-            if part == "transform" {
-                for inset in [0usize, 4, 8] {
-                    let side = N - 2 * inset;
-                    let mut mask = Image::new(Mode::L, N, N, &[0]);
-                    let e = ((inset + 4) as f64, (inset + 4) as f64, (N - inset - 4) as f64, (N - inset - 4) as f64);
-                    alogs_pil::draw::ellipse(&mut mask, e, Some(&[255]), None, 1);
-                    let mut bg = Image::new(Mode::Rgb, art.width, art.height, &[128, 128, 128]);
-                    bg.paste_mask(art, 0, 0, Some(art));
-                    let mut rf = Image::new(Mode::Rgb, N, N, &[128, 128, 128]);
-                    rf.paste(&bg.resize(side, side, Some(Filter::Bilinear)), inset as i64, inset as i64);
-                    best = best.max(ncc(&crop, &rf, &mask));
-                }
-                res.push((best, sid.clone()));
-                continue;
-            }
             for side in [52usize, 58, 64, 70] {
                 let g = art.thumbnail_filter(side, side, Filter::Bilinear);
                 let mask = alpha(&g).point(above(160));
@@ -778,4 +795,51 @@ fn shape(mask: &Image) -> Option<Image> {
         return None;
     }
     Some(mask.crop_i(b.0 as i64, b.1 as i64, b.2 as i64, b.3 as i64).resize(14, 20, Some(Filter::Bilinear)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A made-up portrait: a solid shape with its own colours, nothing around it.
+    fn portrait(seed: usize) -> Image {
+        let mut im = Image::new(Mode::Rgba, 96, 96, &[0, 0, 0, 0]);
+        for y in 8..96 {
+            for x in 10..86 {
+                let v = |k: usize| ((((x + seed * 13) / (9 + seed * 4 + k)) * 71 + ((y + k * 7) / (7 + seed * 3)) * 53 + seed * 37 * (k + 1)) % 220) as u8 + 20;
+                im.putpixel(x, y, &[v(0), v(1), v(2), 255]);
+            }
+        }
+        im
+    }
+
+    #[test]
+    fn the_alpha_in_the_round_frame_names_its_series_and_an_empty_frame_names_none() {
+        let dir = std::env::temp_dir().join(format!("alogs-sim-alpha-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("sim")).unwrap();
+        let mut sim = serde_json::Map::new();
+        for sid in 0..4usize {
+            portrait(sid).save_png(&dir.join("sim").join(format!("transform_{sid}.png"))).unwrap();
+            sim.insert(sid.to_string(), json_entry(sid));
+        }
+        let meta = serde_json::json!({ "version": CACHE_VERSION, "heads": {}, "cards": {}, "buffs": {}, "sim": sim });
+        std::fs::write(dir.join("icons.json"), meta.to_string()).unwrap();
+        let ic = Icons::open(&dir).expect("the made-up icons");
+        let _ = std::fs::remove_dir_all(&dir);
+        let b = (437.0, 221.0, 563.0, 347.0);
+        for sid in 0..4usize {
+            let mut screen = Image::new(Mode::Rgb, 1000, 600, &[190, 180, 130]);
+            let art = portrait(sid).resize(160, 160, Some(Filter::Bilinear));
+            screen.paste_mask(&art, 420, 172, Some(&art));
+            let (got, score, margin) = ic.sim_alpha(&screen, b).unwrap();
+            assert_eq!(got, sid.to_string());
+            assert!(score >= 0.58 && margin >= 0.15, "{sid}: {score:.2} by {margin:.2}");
+        }
+        let empty = ic.sim_alpha(&Image::new(Mode::Rgb, 1000, 600, &[190, 180, 130]), b).unwrap();
+        assert!(empty.1 < 0.3, "an empty frame: {:.2}", empty.1);
+    }
+
+    fn json_entry(sid: usize) -> J {
+        serde_json::json!({ "name": format!("Style {sid}"), "transform": format!("Alpha {sid}"), "transform_art": true })
+    }
 }

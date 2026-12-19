@@ -32,6 +32,7 @@
 - **Los plug-ins solo se ejecutan cuando hacen falta:** cada plug-in indica cuándo se ejecuta: con el juego, solo mientras su página está abierta en aLogs, o siempre. Uno que no estés usando no le cuesta nada a tu PC.
 
 ### Correcciones
+- **Holosimulador de batalla: el estilo que se muestra es con el que terminas:** aLogs lee tu alfa en la pantalla de victoria, y cada alfa pertenece a un solo estilo. Antes se guiaba por tu primer núcleo, así que una partida podía aparecer con un estilo equivocado.
 - **Holosimulador de batalla: al final se leen todos los gizmos:** aLogs recorre toda la lista de gizmos en la pantalla de resultados en vez de pararse al cabo de uno o dos segundos, así tu partida se envía con todos. Un núcleo mejorado al nivel final cuenta entero.
 - **Holosimulador de batalla: el aviso de canje en la salida lo respondes tú:** cuando el juego pregunta si quieres salir sin canjear tus objetos, aLogs te devuelve los controles hasta que respondas, en vez de retenerlos 8 segundos.
 - **El explorador de distribuciones de Sanctum Helper muestra todas con el juego cerrado:** sin Aniimo abierto mostraba una imagen rota en cada una.
