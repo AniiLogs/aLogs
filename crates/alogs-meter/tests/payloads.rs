@@ -392,3 +392,17 @@ fn bosses_carry_their_break_count() {
     // and the fight's total, which the meter keeps even when it has no count per boss
     assert_eq!(p.get("extra").get("breaks").repr(), "4");
 }
+
+/// Someone left before the end: the result screen lists four players and Battle Data has three cards. Each card goes to
+/// its player by name; names that can't tell leave them by slot.
+#[test]
+fn fewer_cards_than_players_go_by_name() {
+    let v = |slot: i64, name: &str, dps: Option<i64>| {
+        alogs_pyval::dict([("slot", Value::Int(slot)), ("name", Value::Str(name.into())), ("avg_dps", dps.map_or(Value::None, Value::Int))])
+    };
+    let players = [v(0, "Abel", None), v(1, "Panda", None), v(2, "Mina", None), v(3, "Arno", None)];
+    let dps = |cards: &[Value]| pl::cards_of(cards, &players).iter().map(|c| c.get("avg_dps").as_i64()).collect::<Vec<_>>();
+    assert_eq!(dps(&[v(0, "Abel", Some(10)), v(1, "Mina", Some(20)), v(2, "Arno", Some(30))]), [Some(10), None, Some(20), Some(30)]);
+    assert_eq!(dps(&[v(0, "Abel", Some(10)), v(1, "", Some(20)), v(2, "Arno", Some(30))]), [Some(10), Some(20), Some(30), None]);
+    assert_eq!(dps(&[v(0, "Abel", Some(1)), v(1, "Mina", Some(2)), v(2, "x", Some(3)), v(3, "y", Some(4))]), [Some(1), Some(2), Some(3), Some(4)]);
+}

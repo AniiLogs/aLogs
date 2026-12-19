@@ -699,8 +699,9 @@ pub fn party_slots(team: &Teammates, players: &mut [Dict], party: Option<&[Value
             rest.push(i);
         }
     }
-    // the two screens have the players in another order: someone read here stands at another seat of the Party screen's
-    let mut moved = me.is_some_and(|i| !mine.is_empty() && !mine.contains(&players[i].at("slot").as_i64().unwrap_or(-1)));
+    // the two screens have the players in another order: someone read here stands at another seat of the Party screen's, or
+    // someone left before the end (fewer columns than players: the seats after theirs moved up)
+    let mut moved = players.len() < party.len() || me.is_some_and(|i| !mine.is_empty() && !mine.contains(&players[i].at("slot").as_i64().unwrap_or(-1)));
     let named = |p: &Dict, taken: &BTreeSet<i64>| -> Option<(f64, Value)> {
         let slot = p.at("slot").as_i64().unwrap_or(-1);
         let m = by_slot.get(&slot);

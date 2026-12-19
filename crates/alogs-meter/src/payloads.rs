@@ -436,6 +436,30 @@ pub fn card_of<'a>(cards: &'a [Value], player: &Value, i: usize) -> Value {
     cards.get(i).cloned().unwrap_or(Value::Dict(Dict::new()))
 }
 
+/// Each result-screen player's Battle Data card. When someone left before the end there are fewer cards than players, and
+/// a card's place says nothing about whose it is: then by name, when every card's is one player's, in the same order;
+/// else by slot (card_of).
+pub fn cards_of(cards: &[Value], players: &[Value]) -> Vec<Value> {
+    let by_slot = || players.iter().enumerate().map(|(i, p)| card_of(cards, p, i)).collect();
+    if cards.is_empty() || cards.len() >= players.len() {
+        return by_slot();
+    }
+    let name = |v: &Value| fold(v.get("name").as_str().unwrap_or(""));
+    let mut out = vec![Value::Dict(Dict::new()); players.len()];
+    let mut from = 0;
+    for c in cards {
+        let own = name(c);
+        let same: Vec<usize> = (0..players.len()).filter(|&i| !own.is_empty() && name(&players[i]) == own).collect();
+        let [i] = same[..] else { return by_slot() };
+        if i < from {
+            return by_slot();
+        }
+        out[i] = c.clone();
+        from = i + 1;
+    }
+    out
+}
+
 fn thousands(v: &Value) -> Option<String> {
     match v {
         Value::Int(i) => {
@@ -667,8 +691,7 @@ pub fn run_payload(summary: &Value, uid: &Value, sched: &Schedule, clock: &dyn C
         listed.sort_by_key(|p| if is_slot(p.get("slot")) { p.get("slot").as_i64().unwrap() } else { 4 });
     }
     let mut players = Vec::new();
-    for (i, p) in listed.iter().enumerate() {
-        let c = card_of(&cards, p, i);
+    for (p, c) in listed.iter().zip(cards_of(&cards, &listed)) {
         let name_src = if p.get("name").truthy() {
             p.get("name").clone()
         } else if p.get("unnamed").truthy() {
