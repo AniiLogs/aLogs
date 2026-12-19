@@ -26,6 +26,11 @@ pub const BD_LAYOUTS: [f64; 2] = [0.0, -0.0176];
 /// A card's width across its middle at rest (share of u; 0.1663 on every saved picture, in both layouts).
 const BD_CARD_W: f64 = 0.1663;
 pub const LEADER_NOTE: (f64, f64, f64, f64) = (0.33, 0.140, 0.67, 0.195);
+/// The same line one row down: where the game puts it while another message is up ("Remaining 10 s"). Seen on a run
+/// whose early exit was missed and sent as a kill (19 Dec 2026).
+pub const LEADER_NOTE_2: (f64, f64, f64, f64) = (0.33, 0.200, 0.67, 0.248);
+/// Looks the result screen waits for names it hasn't read before it counts as read without them.
+pub const NAME_LOOKS: i64 = 4;
 pub const CLEAR_STARS: i64 = 20;
 pub const CENTER_STARS: i64 = 40;
 
@@ -546,21 +551,24 @@ impl Meter {
         let (w, h) = (im.width as f64, im.height as f64);
         let u = w.min(h * 16.0 / 9.0);
         let ux = (w - u) / 2.0;
-        let (x0, y0, x1, y1) = LEADER_NOTE;
-        let b = (ux + u * x0, h * y0, ux + u * x1, h * y1);
-        let c = im.crop_i(b.0 as i64, b.1 as i64, b.2 as i64, b.3 as i64).convert(Mode::L);
-        let hist = c.histogram(None);
-        let white = hist[230..].iter().sum::<u64>() as f64 / (c.width * c.height).max(1) as f64;
-        if !(0.01..=0.15).contains(&white) || Stat::new(&c, None).mean()[0] > 140.0 {
+        let mut crops = IndexMap::new();
+        for (key, (x0, y0, x1, y1)) in [("n", LEADER_NOTE), ("n2", LEADER_NOTE_2)] {
+            let b = (ux + u * x0, h * y0, ux + u * x1, h * y1);
+            let c = im.crop_i(b.0 as i64, b.1 as i64, b.2 as i64, b.3 as i64).convert(Mode::L);
+            let hist = c.histogram(None);
+            let white = hist[230..].iter().sum::<u64>() as f64 / (c.width * c.height).max(1) as f64;
+            if (0.01..=0.15).contains(&white) && Stat::new(&c, None).mean()[0] <= 140.0 {
+                crops.insert(key.to_string(), prep::prep_white(im, b, u / 2000.0, 4.0));
+            }
+        }
+        if crops.is_empty() {
             return;
         }
-        let mut crops = IndexMap::new();
-        crops.insert("n".to_string(), prep::prep_white(im, b, u / 2000.0, 4.0));
-        let t = self.ocr.read(&crops, &IndexMap::new(), &IndexMap::new()).get("n").cloned().unwrap_or_default();
+        let read = self.ocr.read(&crops, &IndexMap::new(), &IndexMap::new());
         let re = regex::Regex::new(r"(?i)leader\W+has\W+ended|ended\W+the\W+challenge").unwrap();
-        if re.is_match(&t) {
+        if let Some(t) = read.values().find(|t| re.is_match(t)) {
             if self.rs.leader_ended.as_ref() != Some(&name) {
-                log::info!(target: "meter", "Interlink: the team leader ended the challenge ({})", alogs_pyval::str_repr(&t));
+                log::info!(target: "meter", "Interlink: the team leader ended the challenge ({})", alogs_pyval::str_repr(t));
             }
             self.rs.leader_ended = Some(name);
         }
@@ -774,6 +782,8 @@ impl Meter {
                 ]));
             }
         }
+        // columns whose name no look of this screen has read yet (the portraits' names can come in after the numbers)
+        let unnamed = players.iter().filter(|p| !p.at("name").truthy()).count();
         let party = self.party_for_result(now, !again);
         let sure_slots: std::collections::BTreeSet<i64> = (0..4).filter(|i| self.ocr_sure(&named[&format!("name{i}")])).collect();
         let agreed = rp::agreed_slots(&self.rs.result_votes, |i| format!("name{i}"));
@@ -830,6 +840,15 @@ impl Meter {
         let agrees = self.rs.result_look.as_deref() == Some(look.as_str());
         self.rs.result_look = Some(look);
         let whole = rating.is_some() && score.is_some() && secs.is_some() && !players.is_empty() && players.iter().all(|p| !p.at("value").is_none() || rp::no_value_stat(&p.at("stat").py_str()));
+        // without its names the screen isn't read: the Party screen's, seat by seat, can be another player's (the two
+        // screens don't always have the same order). For some looks only: a name may be one that can't be read.
+        let whole = whole && {
+            let wait = unnamed > 0 && self.rs.result_reads < NAME_LOOKS;
+            if wait {
+                log::info!(target: "meter", "result screen read {}: {unnamed} name(s) not read yet, looking again", self.rs.result_reads);
+            }
+            !wait
+        };
         if whole && !agrees && self.rs.result_ready < self.rs.result_seen {
             log::info!(target: "meter", "result screen read {}: read whole, waiting for a look that agrees with it", self.rs.result_reads);
         }

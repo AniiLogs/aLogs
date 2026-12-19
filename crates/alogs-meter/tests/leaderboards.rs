@@ -818,3 +818,49 @@ fn a_runs_one_notice_says_its_link_was_copied() {
     assert_eq!(out.0.len(), 1);
     assert!(said(&out)[0].0.starts_with("1 ") && said(&out)[0].1.starts_with("Link copied \u{b7} "), "{:?}", said(&out));
 }
+
+/// The line "The team leader has ended the challenge." is read where the game puts it when it's alone, and one row
+/// lower, where it stands while "Remaining 10 s" is up too (a run ended early was sent as a kill, 19 Dec 2026).
+#[test]
+fn the_leaders_end_is_read_on_both_rows() {
+    for (key, y) in [("n", 0.165), ("n2", 0.223)] {
+        let mut m = sending(&format!("lb-leader-{key}"), false);
+        m.last_fight = Some((interlink_fight(&m, "fight_a"), T));
+        m.fight_ended_at = T;
+        m.frame_full = true;
+        let mut im = alogs_pil::Image::new(alogs_pil::Mode::Rgb, 1920, 1080, &[40, 40, 50]);
+        // some white ink on that row only
+        for px in 0..260 {
+            for dy in 0..12 {
+                im.putpixel(800 + px, (1080.0 * y) as usize + dy, &[255, 255, 255]);
+            }
+        }
+        m.ocr = Box::new(Answers([(key.to_string(), "The team leader has ended the challenge.".to_string())].into_iter().collect()));
+        m.leader_ended_note(&im, T + 5.0);
+        assert_eq!(m.rs.leader_ended.as_deref(), Some("fight_a"), "row {key}");
+    }
+}
+
+/// A result screen whose names aren't read yet isn't read: no click, nothing sent, until a look has them (then two
+/// looks agree as ever). A name that can't be read at all holds it for NAME_LOOKS looks only.
+#[test]
+fn a_result_screen_waits_for_its_names() {
+    let im = alogs_pil::Image::new(alogs_pil::Mode::Rgb, 1920, 1080, &[20, 20, 20]);
+    let mut out = Said::default();
+    let mut m = sending("lb-late-names", false);
+    m.last_fight = Some((interlink_fight(&m, "fight_a"), T));
+    let mut look = |m: &mut Meter, n: i64, name: &str| {
+        let at = T + n as f64 * 0.6;
+        m.env.fixed_now.set(Some(at));
+        m.ocr = result_answers(name);
+        m.result_screen(&mut NoFrames, &mut out, &im, at, 1920.0, 0.0, 1080.0, "Challenge Complete", None);
+        m.rs.result_ready >= m.rs.result_seen
+    };
+    assert!(!look(&mut m, 0, "") && !look(&mut m, 1, ""), "two looks agree, without a name");
+    assert!(!look(&mut m, 2, "Made-up One"), "the first with it");
+    assert!(look(&mut m, 3, "Made-up One"), "and one that agrees");
+    let mut m = sending("lb-no-names", false);
+    m.last_fight = Some((interlink_fight(&m, "fight_a"), T));
+    let read: Vec<bool> = (0..4).map(|n| look(&mut m, n, "")).collect();
+    assert_eq!(read, [false, false, false, true], "a name that can't be read doesn't hold it for good");
+}

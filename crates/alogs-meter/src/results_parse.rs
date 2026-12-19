@@ -699,6 +699,8 @@ pub fn party_slots(team: &Teammates, players: &mut [Dict], party: Option<&[Value
             rest.push(i);
         }
     }
+    // the two screens have the players in another order: someone read here stands at another seat of the Party screen's
+    let mut moved = me.is_some_and(|i| !mine.is_empty() && !mine.contains(&players[i].at("slot").as_i64().unwrap_or(-1)));
     let named = |p: &Dict, taken: &BTreeSet<i64>| -> Option<(f64, Value)> {
         let slot = p.at("slot").as_i64().unwrap_or(-1);
         let m = by_slot.get(&slot);
@@ -731,9 +733,13 @@ pub fn party_slots(team: &Teammates, players: &mut [Dict], party: Option<&[Value
         let m = by_slot.get(&slot);
         log::info!(target: "meter", "result: column {} reads {:?}, the Party screen's {:?} (slot {}), not slot {}'s {:?}", slot + 1, s(players[pi].at("name")),
             s(other.get("name")), other.get("slot").as_i64().unwrap_or(-1) + 1, slot + 1, m.map(|m| s(m.get("name"))));
+        moved = moved || other.get("slot").as_i64() != Some(slot);
         give(&mut players[pi], &other, &mut taken);
         rest.retain(|&x| x != pi);
     }
+    // a seat says nothing then: a column without a read of its own waits for the others (below)
+    let unread: Vec<usize> = rest.iter().copied().filter(|&pi| moved && s(players[pi].at("name")).is_empty()).collect();
+    rest.retain(|pi| !unread.contains(pi));
     for pi in rest {
         let slot = players[pi].at("slot").as_i64().unwrap_or(-1);
         let Some(m) = by_slot.get(&slot).cloned() else { continue };
@@ -747,10 +753,24 @@ pub fn party_slots(team: &Teammates, players: &mut [Dict], party: Option<&[Value
             continue;
         }
         let pn = s(players[pi].at("name"));
+        if pn.is_empty() {
+            log::info!(target: "meter", "result: column {} isn't read, taken as slot {}'s {:?}", slot + 1, slot + 1, s(m.get("name")));
+        }
         if !pn.is_empty() && sim(&s(m.get("name")), &pn) < 0.3 {
             log::info!(target: "meter", "result: column {} reads {:?}, taken as slot {}'s {:?}", slot + 1, pn, slot + 1, s(m.get("name")));
         }
         give(&mut players[pi], &m, &mut taken);
+    }
+    // the only player left, or no name
+    let left: Vec<Value> = party.iter().filter(|x| !taken.contains(&x.get("slot").as_i64().unwrap_or(-1))).cloned().collect();
+    for &pi in &unread {
+        let slot = players[pi].at("slot").as_i64().unwrap_or(-1);
+        if let ([m], 1) = (left.as_slice(), unread.len()) {
+            log::info!(target: "meter", "result: column {} isn't read: {:?}, the only player left", slot + 1, s(m.get("name")));
+            give(&mut players[pi], m, &mut taken);
+        } else {
+            log::info!(target: "meter", "result: column {} isn't read, and the Party screen has another order: unnamed", slot + 1);
+        }
     }
     settled.into_inner()
 }
