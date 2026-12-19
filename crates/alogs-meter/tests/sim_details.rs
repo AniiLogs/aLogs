@@ -190,14 +190,13 @@ fn the_five_slots_are_named_and_sent_with_the_run_the_swap_marked() {
     let slots: Vec<i64> = d.at("party").as_list().unwrap().iter().map(|p| p.get("slot").as_i64().unwrap()).collect();
     assert_eq!(slots, [1, 2, 3, 4, 5]);
 
-    // the Victory: its art gave no style; the prep's stands in, with its Core
+    // the Victory: its alpha gave no style, and the one picked at the start never stands in (a run can end with another)
     let mut sim = victory("Trial", None);
     m.sim_details_into(&mut sim);
     assert!(m.sim.details.is_none(), "sent once, then dropped");
     let p = sim_payload(&Value::Dict(sim), &Value::Str("1".into()), None, &m.env.record_clock());
     let setup = p.get("extra").get("setup");
-    assert_eq!(setup.get("style").py_str(), "Energy");
-    assert_eq!(setup.get("core").py_str(), "Energizing Bracer");
+    assert!(!setup.get("style").truthy() && !setup.get("core").truthy());
     let prep = setup.get("prep");
     assert_eq!(prep.get("level").as_i64(), Some(73));
     assert_eq!(prep.get("difficulty").py_str(), "Trial");
@@ -244,7 +243,7 @@ fn a_disagreeing_difficulty_keeps_the_victory_s_and_marks_the_prep() {
         .as_dict().cloned().unwrap();
     let mut sim = victory("Hard", None);
     let mut setup = sim.at("setup").as_dict().cloned().unwrap();
-    let mismatch = merge_details(&mut setup, &details, sim.at("trial"), sim.at("difficulty"), &|_| None);
+    let mismatch = merge_details(&mut setup, &details, sim.at("trial"), sim.at("difficulty"));
     assert_eq!(mismatch, ["difficulty"]);
     assert_eq!(setup.at("prep").get("mismatch").repr(), "['difficulty']");
     assert!(!setup.at("style").truthy(), "no style taken from a read that may be another run's");
@@ -254,12 +253,12 @@ fn a_disagreeing_difficulty_keeps_the_victory_s_and_marks_the_prep() {
     // a team with a card unread (two of the five missing): no swap is guessed
     let mut setup = dict([("team", Value::List(["Leafy", "Somniwing", "Hexxih"].iter().map(|n| dict([("name", Value::Str(n.to_string()))])).collect()))])
         .as_dict().cloned().unwrap();
-    let mismatch = merge_details(&mut setup, &details, &Value::Str("Earth Training".into()), &Value::Str("Trial".into()), &|_| None);
+    let mismatch = merge_details(&mut setup, &details, &Value::Str("Earth Training".into()), &Value::Str("Trial".into()));
     assert!(mismatch.is_empty());
     assert!(setup.at("prep").get("party").as_list().unwrap().iter().all(|p| !p.get("swap").truthy()));
     // the Victory's own style stands
     let mut setup = dict([("team", Value::List(vec![])), ("style", Value::Str("Surge".into()))]).as_dict().cloned().unwrap();
-    merge_details(&mut setup, &details, &Value::Str("Earth Training".into()), &Value::Str("Trial".into()), &|_| None);
+    merge_details(&mut setup, &details, &Value::Str("Earth Training".into()), &Value::Str("Trial".into()));
     assert_eq!(setup.at("style").py_str(), "Surge");
 }
 

@@ -32,6 +32,7 @@
 - **Os plug-ins só correm quando são precisos:** cada plug-in indica quando corre: com o jogo, só enquanto a sua página está aberta no aLogs, ou sempre. Um que não esteja a usar não custa nada ao seu PC.
 
 ### Correções
+- **Simulador de Holobatalha: o estilo mostrado é aquele com que acabas:** o aLogs lê o teu alfa no ecrã de vitória, e cada alfa pertence a um só estilo. Antes guiava-se pelo teu primeiro núcleo, por isso uma partida podia aparecer com o estilo errado.
 - **Simulador de Holobatalha: no fim são lidas todas as engenhocas:** o aLogs percorre toda a lista de engenhocas no ecrã de resultados em vez de parar ao fim de um ou dois segundos, por isso a tua partida é enviada com todas. Um núcleo melhorado até ao nível final conta por inteiro.
 - **Simulador de Holobatalha: és tu que respondes ao aviso de troca na saída:** quando o jogo pergunta se queres sair sem trocar os teus itens, o aLogs devolve-te os controlos até responderes, em vez de os reter 8 segundos.
 - **O navegador de disposições do Sanctum Helper mostra todas com o jogo fechado:** sem o Aniimo aberto, mostrava uma imagem partida em cada uma.
