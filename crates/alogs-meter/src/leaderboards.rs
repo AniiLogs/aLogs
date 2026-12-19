@@ -119,7 +119,8 @@ impl Meter {
         let cards = s.get_str("battle_data").map_or(Value::None, |b| b.get("players").clone()).as_list().cloned().unwrap_or_default();
         let me = players.iter().position(|p| p.get("self").truthy()).or(if players.len() <= 1 { Some(0) } else { None });
         let card = match me {
-            Some(i) => payloads::card_of(&cards, players.get(i).unwrap_or(&empty), i),
+            Some(i) if i < players.len() => payloads::cards_of(&cards, &players).swap_remove(i),
+            Some(i) => payloads::card_of(&cards, &empty, i),
             None => empty.clone(),
         };
         let n = |v: &Value| v.as_i64();
