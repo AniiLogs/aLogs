@@ -5,6 +5,12 @@ changed for them, not how it was done. Group under the headings that apply: **Ne
 The same sections in the app's other languages are in `changelog/<language>.md` (docs/languages.md); this file stays
 the English source, and the GitHub Release notes are English.
 
+## 0.1.41
+
+### Fixed
+- **Interlink: a run your team leader ends early is never taken for a boss kill:** when another message was on screen at the same moment, aLogs missed the game's notice and the run went out as a kill.
+- **Interlink: your numbers stay with your name:** when a name on the result screen couldn't be read yet, aLogs filled it in from the Party screen, which can list the players in another order. It now looks again, and leaves a name empty rather than guess when the order differs.
+
 ## 0.1.40
 
 ### New

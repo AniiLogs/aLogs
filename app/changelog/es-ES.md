@@ -1,5 +1,11 @@
 # aLogs — notas del parche (Español)
 
+## 0.1.41
+
+### Correcciones
+- **Interlink: una partida que el líder termina antes de tiempo ya no cuenta como jefe derrotado:** si había otro mensaje en pantalla en ese momento, aLogs no veía el aviso del juego y la partida se enviaba como victoria.
+- **Interlink: tus cifras se quedan con tu nombre:** si un nombre de la pantalla de resultados aún no se podía leer, aLogs lo tomaba de la pantalla de equipo, que puede mostrar a los jugadores en otro orden. Ahora vuelve a mirar y, si el orden es distinto, deja el nombre vacío en vez de adivinarlo.
+
 ## 0.1.40
 
 ### Novedades

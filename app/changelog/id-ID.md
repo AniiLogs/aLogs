@@ -1,5 +1,11 @@
 # aLogs — patch notes (Bahasa Indonesia)
 
+## 0.1.41
+
+### Perbaikan
+- **Interlink: run yang diakhiri lebih awal oleh ketua tim tidak lagi dianggap bos kalah:** jika ada pesan lain di layar pada saat yang sama, aLogs melewatkan pemberitahuan game dan run terkirim sebagai kemenangan.
+- **Interlink: angkamu tetap bersama namamu:** jika sebuah nama di layar hasil belum terbaca, aLogs mengisinya dari layar tim, yang urutan pemainnya bisa berbeda. Sekarang aLogs melihat lagi, dan membiarkan nama kosong daripada menebak jika urutannya berbeda.
+
 ## 0.1.40
 
 ### Baru
