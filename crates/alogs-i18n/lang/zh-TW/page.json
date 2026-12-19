@@ -126,6 +126,8 @@
   "lb.sending.link_character.desc": "你的紀錄會以你的遊戲名稱顯示。每個 UID 只能連結到一個 AniiLogs 帳號。",
   "lb.sending.notify_sent.title": "紀錄傳送至排行榜時通知我",
   "lb.sending.notify_sent.desc": "紀錄提交至排行榜時，在遊戲上顯示小通知，說明提交了什麼以及傳送到哪裡（全像協戰對局、全像訓練對局、你的搶蛋排名…）。當對局打破你的最佳紀錄時，會顯示你的排名已更新以及名次；之後對該對局的更新只有在提升名次時才會通知。僅在遊戲位於前景時顯示。",
+  "lb.sending.copy_link.title": "複製我的對局連結",
+  "lb.sending.copy_link.desc": "每當你的一場對局傳送至排行榜，它的連結就會複製到剪貼簿，可以直接貼到 Discord。它會取代你之前複製的內容。每場對局只複製一次，而且僅在所有人都能開啟連結時複製；此時通知會顯示「連結已複製」。",
   "lb.sending.status_label": "排行榜：",
   "lb.automation.lead": "有些證明只差一次點擊：全像協戰對局的戰鬥資訊、全像訓練的迴路。在這些畫面上連按按鈕會跳過它們，對局就會在沒有這些資料的情況下送出。",
   "lb.automation.enable.title": "讓 aLogs 控制遊戲以收集證明",

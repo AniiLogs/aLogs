@@ -126,6 +126,8 @@
   "lb.sending.link_character.desc": "你的记录会以你的游戏内名称显示。每个 UID 只能关联一个 AniiLogs 账号。",
   "lb.sending.notify_sent.title": "记录发送到排行榜时通知我",
   "lb.sending.notify_sent.desc": "记录提交到排行榜时，在游戏上显示一条小通知，说明提交了什么以及去向（全息协战对局、全息训练对局、你的抢蛋排名……）。当对局刷新你的最佳成绩时，会提示你的排名已更新并显示名次；之后同一局的更新只有在提升名次时才会通知。仅在游戏处于前台时显示。",
+  "lb.sending.copy_link.title": "复制我的对局链接",
+  "lb.sending.copy_link.desc": "每当你的一场对局发送到排行榜，它的链接就会复制到剪贴板，可以直接粘贴到 Discord。它会替换你之前复制的内容。每场对局只复制一次，并且仅在所有人都能打开链接时复制；此时通知会显示“链接已复制”。",
   "lb.sending.status_label": "排行榜：",
   "lb.automation.lead": "有些凭证只差一次点击：全息协战对局的战斗数据、全息训练的回路。在这些画面上连按按钮会跳过它们，对局就会在缺少这些内容的情况下提交。",
   "lb.automation.enable.title": "允许 aLogs 接管游戏以收集凭证",

@@ -59,6 +59,7 @@
   "overlay.notice.lb.stars.other": "{n} bintang",
   "overlay.notice.lb.placement": "#{position}",
   "overlay.notice.lb.placement_of": "#{position} dari {total}",
+  "overlay.notice.lb.link_copied": "Tautan disalin",
   "meter.status.starting": "memulai",
   "meter.status.off": "Meter DPS mati",
   "meter.status.no_window": "menunggu jendela game",

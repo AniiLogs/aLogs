@@ -59,6 +59,7 @@
   "overlay.notice.lb.stars.other": "{n} 星",
   "overlay.notice.lb.placement": "第 {position} 名",
   "overlay.notice.lb.placement_of": "第 {position} 名 / 共 {total} 名",
+  "overlay.notice.lb.link_copied": "链接已复制",
   "meter.status.starting": "正在启动",
   "meter.status.off": "DPS 统计已关闭",
   "meter.status.no_window": "正在等待游戏窗口",

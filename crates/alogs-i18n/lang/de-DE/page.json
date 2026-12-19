@@ -126,6 +126,8 @@
   "lb.sending.link_character.desc": "Deine Rekorde erscheinen unter deinem Namen im Spiel. Jede UID kann nur mit einem AniiLogs-Konto verknüpft werden.",
   "lb.sending.notify_sent.title": "Mich benachrichtigen, wenn ein Rekord an die Bestenlisten gesendet wird",
   "lb.sending.notify_sent.desc": "Ein kleiner Hinweis über dem Spiel, wenn ein Rekord bei den Bestenlisten eingereicht wird, mit dem, was es war und wohin es ging (ein Interlink-Durchlauf, ein Durchlauf der Holo-Kampfsimulation, dein Eierraub-Rang...). Wenn ein Durchlauf deinen Bestwert schlägt, meldet er, dass deine Platzierung aktualisiert wurde, mit deinem Platz; spätere Aktualisierungen eines Durchlaufs bringen nur dann einen Hinweis, wenn sie ihn verbessern. Wird angezeigt, solange das Spiel im Vordergrund ist.",
+  "lb.sending.copy_link.title": "Den Link zu meinem Durchlauf kopieren",
+  "lb.sending.copy_link.desc": "Jedes Mal, wenn einer deiner Durchläufe an die Bestenlisten gesendet wird, kommt sein Link in deine Zwischenablage, bereit zum Einfügen in Discord. Er ersetzt, was du vorher kopiert hattest. Einmal pro Durchlauf und nur, wenn der Link sich für alle öffnet; der Hinweis sagt dann „Link kopiert“.",
   "lb.sending.status_label": "Bestenlisten:",
   "lb.automation.lead": "Mancher Nachweis ist nur einen Klick entfernt: die Kampfdaten eines Interlink-Durchlaufs, die Apparate einer Holo-Kampfsimulation. Wildes Tastendrücken auf diesen Bildschirmen überspringt sie, und dann geht der Durchlauf ohne sie ein.",
   "lb.automation.enable.title": "aLogs die Steuerung des Spiels übernehmen lassen, um Nachweise zu sammeln",

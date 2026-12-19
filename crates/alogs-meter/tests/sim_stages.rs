@@ -465,7 +465,7 @@ fn submitting(m: &mut Meter, data: &std::path::Path) {
     std::fs::create_dir_all(data.join("logs")).unwrap();
     let s = alogs_meter::submit::Submitter::new(data.to_path_buf());
     *s.config.lock().unwrap() = Some(alogs_meter::submit::Account { api_url: "http://127.0.0.1:9".into(), token: "alb_x".into(), screenshots: true,
-                                                                    link_character: true, submit: true });
+                                                                    link_character: true, submit: true, copy_link: false });
     m.submitter = Some(s);
 }
 

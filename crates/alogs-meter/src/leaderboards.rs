@@ -20,6 +20,22 @@ pub const BATTLE_DATA_PAUSE: f64 = 5.0;
 pub const HOLD_MIN: f64 = RESULT_PAUSE + BATTLE_DATA_PAUSE;
 /// How many runs the meter remembers its leaderboard notice of (Meter::noticed_runs), in memory only.
 pub const NOTICED_RUNS: usize = 16;
+/// "Copy the link to my run": a run that opens for others only with its first clip has its notice wait this long for
+/// that clip, so the one notice can say the link was copied; then it goes up as it is.
+pub const LINK_NOTICE_WAIT_S: f64 = 30.0;
+
+/// A run's notice waiting for the run's link: up it goes with `copied` once the link is on the clipboard, or as it is
+/// (`plain`) when that doesn't happen by `until`.
+pub struct LinkNotice {
+    pub run: String,
+    pub plain: (String, String, String),
+    pub copied: (String, String, String),
+    pub until: f64,
+}
+
+fn toast(out: &mut dyn Out, (head, detail, accent): (String, String, String)) {
+    out.out("toast", Value::List(vec![Value::Str(head), Value::Str(detail), Value::Str(accent)]));
+}
 /// A run's fight evidence (fight_shots.rs) goes in a request of its own that holds nothing, never in the first send
 /// and never in an update that holds the player's inputs: no sooner than this long after the first send, and only
 /// once every other update of the run is out (the Battle Data update sent or given up). The automatic Battle Data
@@ -634,15 +650,30 @@ impl Meter {
             Some((title, _, _)) => log::info!(target: "meter", "leaderboard: notice \"{title}\" ({})", n.why),
             None => log::info!(target: "meter", "leaderboard: {}", n.why),
         }
-        if let (Some(run), Some(a)) = (run, n.announce) {
+        if let (Some(run), Some(a)) = (run.clone(), n.announce) {
             self.noticed_runs.retain(|(id, _)| *id != run);
             self.noticed_runs.push_back((run, a));
             while self.noticed_runs.len() > NOTICED_RUNS {
                 self.noticed_runs.pop_front();
             }
         }
-        if let Some((a, b, c)) = n.show {
-            out.out("toast", Value::List(vec![Value::Str(a), Value::Str(b), Value::Str(c)]));
+        let Some(plain) = n.show else { return };
+        // (a newer notice of the run takes the place of one still waiting)
+        self.link_notices.retain(|w| Some(&w.run) != run.as_ref());
+        match (n.copied, run) {
+            (Some(copied), _) if reply.get("linkCopied").truthy() => toast(out, copied),
+            (Some(copied), Some(run)) if reply.get("linkAfterClip").truthy() => {
+                self.link_notices.push(LinkNotice { run, plain, copied, until: self.env.now() + LINK_NOTICE_WAIT_S });
+            }
+            _ => toast(out, plain),
+        }
+    }
+
+    /// The run's link is on the clipboard: its notice, if it waited for that, goes up and says so. A run whose notice is
+    /// up already gets no second one.
+    fn link_copied(&mut self, out: &mut dyn Out, run: &Value) {
+        if let Some(i) = self.link_notices.iter().position(|w| run.as_str() == Some(&w.run)) {
+            toast(out, self.link_notices.remove(i).copied);
         }
     }
 
@@ -668,22 +699,44 @@ impl Meter {
             self.stop_send_hold();
         }
         while let Ok((payload, reply)) = sent.try_recv() {
+            let copied = reply.get("linkCopied").truthy();
+            self.offline_link |= copied && self.offline_sent.is_some();
+            // a run's clip, here only for the run's link: no record of its own
+            if reply.get("clip").truthy() {
+                if copied {
+                    self.link_copied(out, payload.get("clientRunId"));
+                }
+                continue;
+            }
             match &mut self.offline_sent {
                 Some(n) => *n += 1,
                 None => self.sent_notice(out, &payload, &reply),
             }
+            if copied {
+                self.link_copied(out, payload.get("clientRunId"));
+            }
             self.result_sent(&payload);
+        }
+        if !self.link_notices.is_empty() {
+            let now = self.env.now();
+            for w in self.link_notices.extract_if(.., |w| now >= w.until) {
+                toast(out, w.plain);
+            }
         }
         if !down
             && let Some(n) = self.offline_sent
             && self.submitter.as_ref().is_none_or(|s| s.pending() == 0)
         {
             self.offline_sent = None;
+            let link = std::mem::take(&mut self.offline_link);
             log::info!(target: "meter", "leaderboard: the site is back: {n} records sent");
             if n > 0 {
                 let head = alogs_i18n::tn("overlay.notice.lb.back.head", n as i64, &[]);
-                out.out("toast", Value::List(vec![Value::Str(head), Value::Str(alogs_i18n::t("overlay.notice.lb.back.detail")),
-                    Value::Str("#7fb2ff".into())]));
+                let mut detail = alogs_i18n::t("overlay.notice.lb.back.detail");
+                if link {
+                    detail = format!("{} \u{b7} {detail}", alogs_i18n::t("overlay.notice.lb.link_copied"));
+                }
+                toast(out, (head, detail, "#7fb2ff".into()));
             }
         }
     }

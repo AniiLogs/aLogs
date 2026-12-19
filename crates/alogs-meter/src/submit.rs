@@ -5,6 +5,7 @@
 //! Known difference: proof pictures are JPEG-encoded by `jpeg-encoder`, not libjpeg, so their bytes differ from the
 //! Python meter's (the same pictures, sizes and qualities; the site decodes either).
 
+use crate::run_link::RunLinks;
 use crate::payloads::{safe, send_check, species_names, standing_key};
 use alogs_pil::{Filter, Image, Mode};
 use alogs_protocol::devflags::DevFlags;
@@ -42,6 +43,8 @@ pub struct Account {
     pub screenshots: bool,
     pub link_character: bool,
     pub submit: bool,
+    /// Copy a run's link to the clipboard once the site has it (run_link.rs).
+    pub copy_link: bool,
 }
 
 pub fn load_account(data: &Path) -> Option<Account> {
@@ -63,6 +66,7 @@ pub fn load_account(data: &Path) -> Option<Account> {
         screenshots: flag("include_screenshots", true),
         link_character: flag("link_character", true),
         submit: c.get("submit").truthy(),
+        copy_link: flag("copy_link", false),
     })
 }
 
@@ -441,11 +445,13 @@ pub struct Submitter {
     linked: Mutex<Option<(String, String, bool)>>,
     pub dispute: Mutex<Option<Value>>,
     pub last_result: Mutex<Option<(f64, String)>>,
-    /// (payload, reply) after a record reached the leaderboards (the meter's notice).
+    /// (payload, reply) after a record reached the leaderboards (the meter's notice). With "Copy the link to my run" on,
+    /// a run's clip comes too (reply "clip": true), and a reply says when the link was copied ("linkCopied": true).
     pub on_sent: Mutex<Option<Sender<(Value, Value)>>>,
     /// When the meter last said whether a fight is on (queue-wait-fight).
     pub fight_seen: Mutex<Option<(f64, bool)>>,
     proofs: Mutex<Proofs>,
+    pub links: Mutex<RunLinks>,
     wake_tx: Sender<()>,
     wake_rx: Mutex<Option<Receiver<()>>>,
     pub stop: AtomicBool,
@@ -485,6 +491,7 @@ impl Submitter {
             on_sent: Mutex::new(None),
             fight_seen: Mutex::new(None),
             proofs: Mutex::new(Proofs::default()),
+            links: Mutex::new(RunLinks::new(&data)),
             wake_tx: tx,
             wake_rx: Mutex::new(Some(rx)),
             stop: AtomicBool::new(false),
@@ -881,7 +888,9 @@ impl Submitter {
         }
     }
 
-    fn send(&self, acct: &Account, item: &Value) -> Sent {
+    /// `ask_link`: the answer is to have the run's link (run_link.rs).
+    fn send(&self, acct: &Account, item: &Value, ask_link: bool) -> Sent {
+        let query = if ask_link { "?link=1" } else { "" };
         let endpoint = item.get("endpoint").py_str();
         if (endpoint == "characters" || endpoint == "disputes") && item.get("proof").truthy() {
             let rel = item.get("proof").py_str();
@@ -898,7 +907,7 @@ impl Submitter {
             return match std::fs::read(self.data.join(item.get("clip").py_str())) {
                 Ok(clip) => {
                     let (body, ctype) = multipart(item.get("payload"), &IndexMap::from([("clip".to_string(), clip)]));
-                    self.post_for(acct, &endpoint, body, &ctype, CLIP_TIMEOUT_S)
+                    self.post_for(acct, &format!("{endpoint}{query}"), body, &ctype, CLIP_TIMEOUT_S)
                 }
                 // (gone: nothing to send; the queue drops it)
                 Err(_) => Sent::Http(400, "the clip's file is missing".into()),
@@ -1014,7 +1023,7 @@ impl Submitter {
             (payload.json_dumps().into_bytes(), "application/json".to_string())
         };
         let ep = if ["characters", "characters/stats", "characters/sightings", "characters/sim-teams", "disputes", "submissions/breaks"].contains(&endpoint.as_str()) { endpoint.as_str() } else { "submissions" };
-        self.post(acct, ep, body, &ctype)
+        self.post(acct, &format!("{ep}{query}"), body, &ctype)
     }
 
     fn expire(&self) {
@@ -1223,8 +1232,10 @@ impl Submitter {
                     self.drop_proof(&item);
                     continue;
                 }
-                match self.send(&acct, &item) {
-                    Sent::Ok(status, reply) => {
+                let clip = ep == "submissions/clips";
+                let ask_link = acct.copy_link && (clip || ep == "submissions") && self.links.lock().unwrap().asks(item.get("payload"));
+                match self.send(&acct, &item, ask_link) {
+                    Sent::Ok(status, mut reply) => {
                         self.unreachable.store(false, Ordering::SeqCst);
                         let id = [reply.get("submissionId"), reply.get("gameUid"), reply.get("disputeId")].into_iter().find(|v| v.truthy()).map_or("None".into(), Value::py_str);
                         log::info!(target: "meter", "leaderboard: sent {name} -> {status} {id}{}", if reply.get("updated").truthy() { " (updated)" } else { "" });
@@ -1237,7 +1248,20 @@ impl Submitter {
                         if kind == "eggheist_season" {
                             self.remember_standing(item.get("payload"));
                         }
-                        if ep == "submissions"
+                        // the run's link on the clipboard, here on the sender's thread: a busy clipboard never holds up
+                        // the meter, and whatever comes of it the record is sent
+                        if ask_link {
+                            let p = item.get("payload");
+                            let when = p.get(if clip { "at" } else { "playedAt" }).as_f64().or_else(|| item.get("queued_at").as_f64()).unwrap_or(0.0);
+                            let copied = self.links.lock().unwrap().answered(p, when, reply.get("link"), alogs_i18n::language(), now());
+                            if let Value::Dict(d) = &mut reply {
+                                d.insert("linkCopied".into(), Value::Bool(copied));
+                                if clip {
+                                    d.insert("clip".into(), Value::Bool(true));
+                                }
+                            }
+                        }
+                        if (ep == "submissions" || (clip && ask_link))
                             && let Some(tx) = self.on_sent.lock().unwrap().as_ref()
                         {
                             let _ = tx.send((item.get("payload").clone(), reply));
@@ -1374,7 +1398,7 @@ mod finish_tests {
     fn developer_mode_queues_nothing() {
         let (dir, mut s) = fresh("devplugins");
         Arc::get_mut(&mut s).unwrap().dev_plugins = true;
-        let acct = Account { api_url: "https://example.invalid".into(), token: "alb_x".into(), screenshots: true, link_character: true, submit: true };
+        let acct = Account { api_url: "https://example.invalid".into(), token: "alb_x".into(), screenshots: true, link_character: true, submit: true, copy_link: false };
         *s.config.lock().unwrap() = Some(acct.clone());
         *s.account.lock().unwrap() = Some(acct.clone());
         let run = dict([("kind", Value::Str("interlink_run".into())), ("clientRunId", Value::Str("r1".into()))]);
@@ -1391,7 +1415,7 @@ mod finish_tests {
         let (dir, s) = fresh("sighting");
         s.sighting("987654321098", "Wexley", 1_800_000_000.0);
         assert_eq!(std::fs::read_dir(&s.queue).unwrap().count(), 0, "not signed in: nothing");
-        let acct = Account { api_url: "https://example.invalid".into(), token: "alb_x".into(), screenshots: false, link_character: true, submit: true };
+        let acct = Account { api_url: "https://example.invalid".into(), token: "alb_x".into(), screenshots: false, link_character: true, submit: true, copy_link: false };
         *s.account.lock().unwrap() = Some(acct);
         *s.config_stamp.lock().unwrap() = std::fs::metadata(settings::settings_file(&dir)).and_then(|m| m.modified()).ok();
         s.sighting("987654321098", "Wexley", 1_800_000_000.0);

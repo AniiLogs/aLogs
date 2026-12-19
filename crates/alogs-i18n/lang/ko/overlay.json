@@ -59,6 +59,7 @@
   "overlay.notice.lb.stars.other": "별 {n}개",
   "overlay.notice.lb.placement": "{position}위",
   "overlay.notice.lb.placement_of": "{total}명 중 {position}위",
+  "overlay.notice.lb.link_copied": "링크 복사됨",
   "meter.status.starting": "시작하는 중",
   "meter.status.off": "DPS 미터가 꺼져 있습니다",
   "meter.status.no_window": "게임 창을 기다리는 중",

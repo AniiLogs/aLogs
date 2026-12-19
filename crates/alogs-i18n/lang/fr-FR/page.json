@@ -126,6 +126,8 @@
   "lb.sending.link_character.desc": "Vos résultats apparaissent sous votre nom en jeu. Chaque UID ne peut être lié qu’à un seul compte AniiLogs.",
   "lb.sending.notify_sent.title": "Me prévenir quand un résultat est envoyé aux classements",
   "lb.sending.notify_sent.desc": "Une petite notification sur le jeu quand un résultat est soumis aux classements, avec ce que c’était et où il est allé (une partie du Nexus, une partie du Simulateur de holo-combat, votre rang à la Chasse aux œufs...). Quand une partie bat votre record, elle indique que votre classement a été mis à jour, avec votre place ; les mises à jour suivantes d’une partie n’affichent une notification que si elles l’améliorent. Affichée quand le jeu est au premier plan.",
+  "lb.sending.copy_link.title": "Copier le lien de ma partie",
+  "lb.sending.copy_link.desc": "Chaque fois qu’une de vos parties est envoyée aux classements, son lien est placé dans le presse-papiers, prêt à être collé dans Discord. Il remplace ce que vous aviez copié. Une fois par partie, et seulement quand le lien s’ouvre pour tout le monde ; la notification indique alors « Lien copié ».",
   "lb.sending.status_label": "Classements :",
   "lb.automation.lead": "Certaines preuves ne sont qu’à un clic : les Données de combat d’une partie du Nexus, les gizmos d’un Simulateur de holo-combat. Marteler les boutons sur ces écrans les fait passer, et la partie est alors envoyée sans elles.",
   "lb.automation.enable.title": "Laisser aLogs prendre le contrôle du jeu pour recueillir les preuves",

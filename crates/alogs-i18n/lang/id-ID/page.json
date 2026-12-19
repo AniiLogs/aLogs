@@ -126,6 +126,8 @@
   "lb.sending.link_character.desc": "Catatanmu tampil dengan nama dalam game-mu. Setiap UID hanya bisa ditautkan ke satu akun AniiLogs.",
   "lb.sending.notify_sent.title": "Beri tahu aku saat catatan dikirim ke papan peringkat",
   "lb.sending.notify_sent.desc": "Notifikasi kecil di atas game saat catatan dikirim ke papan peringkat, berisi apa yang dikirim dan ke mana (run Interlink, run Sim Tempur Holo, peringkat Curi Telur-mu...). Saat sebuah run mengalahkan rekor terbaikmu, notifikasi menyebut peringkatmu diperbarui, beserta posisimu; pembaruan run berikutnya hanya memunculkan notifikasi jika posisimu naik. Tampil saat game ada di depan.",
+  "lb.sending.copy_link.title": "Salin tautan run-ku",
+  "lb.sending.copy_link.desc": "Setiap kali salah satu run-mu dikirim ke papan peringkat, tautannya disalin ke papan klip, siap ditempel di Discord. Ini menggantikan apa yang sebelumnya kamu salin. Sekali per run, dan hanya jika tautannya bisa dibuka semua orang; notifikasinya lalu menyebut \"Tautan disalin\".",
   "lb.sending.status_label": "Papan peringkat:",
   "lb.automation.lead": "Sebagian bukti hanya berjarak satu klik: Data Pertempuran run Interlink, gizmo Sim Tempur Holo. Menekan tombol berulang-ulang di layar itu akan melewatinya, lalu run masuk tanpa bukti tersebut.",
   "lb.automation.enable.title": "Izinkan aLogs mengendalikan game untuk mengumpulkan bukti",

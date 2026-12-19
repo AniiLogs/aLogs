@@ -760,3 +760,61 @@ fn battle_data_with_no_result_read_takes_a_party_no_result_took() {
     let party = m.battle_data_party(T + 5.0).expect("the Party read no result took");
     assert_eq!(party.len(), 2);
 }
+
+/// "Copy the link to my run": the run's one notice says the link was copied, at once or with the run's clip, and goes up
+/// as it is when the clip doesn't come.
+#[test]
+fn a_runs_one_notice_says_its_link_was_copied() {
+    use alogs_meter::leaderboards::LINK_NOTICE_WAIT_S;
+    let mut m = meter("lb-link-notice");
+    let (tx, rx) = std::sync::mpsc::channel();
+    let run = |id: &str| Value::json_loads(&format!(r#"{{"kind": "interlink_run", "clientRunId": "{id}", "boss": {{"name": "Made-up Boss"}}, "stars": 3, "score": 12345}}"#)).unwrap();
+    let clip = |id: &str| Value::json_loads(&format!(r#"{{"kind": "interlink_run", "clientRunId": "{id}", "n": 1, "of": 1}}"#)).unwrap();
+    let reply = |s: &str| Value::json_loads(s).unwrap();
+    let said = |out: &Said| out.0.iter().map(|o| { let l = o.1.as_list().unwrap(); (l[0].py_str(), l[1].py_str()) }).collect::<Vec<_>>();
+    let mut out = Said::default();
+
+    // the link came with the run's answer: first in the details, then the place
+    tx.send((run("a"), reply(r#"{"linkCopied": true, "standing": {"best": true, "position": 2, "of": 41}}"#))).unwrap();
+    m.take_sent(&mut out, &rx);
+    assert_eq!(said(&out), [("Interlink ranking updated".to_string(), "Link copied \u{b7} #2 of 41 \u{b7} Made-up Boss \u{b7} 3 stars \u{b7} 12,345".to_string())]);
+
+    // it comes with the clip: the notice waits for that, and there is one
+    out.0.clear();
+    tx.send((run("b"), reply(r#"{"linkCopied": false, "linkAfterClip": true}"#))).unwrap();
+    m.take_sent(&mut out, &rx);
+    assert!(out.0.is_empty());
+    tx.send((clip("b"), reply(r#"{"clip": true, "linkCopied": true}"#))).unwrap();
+    m.take_sent(&mut out, &rx);
+    assert_eq!(said(&out), [("Interlink run submitted".to_string(), "Link copied \u{b7} Made-up Boss \u{b7} 3 stars \u{b7} 12,345".to_string())]);
+    m.env.fixed_now.set(Some(1_800_000_000.0 + LINK_NOTICE_WAIT_S + 1.0));
+    m.take_sent(&mut out, &rx);
+    assert_eq!(out.0.len(), 1, "no second notice");
+
+    // no clip in time: the notice as it is; the link copied later says nothing more
+    out.0.clear();
+    tx.send((run("c"), reply(r#"{"linkCopied": false, "linkAfterClip": true}"#))).unwrap();
+    m.take_sent(&mut out, &rx);
+    assert!(out.0.is_empty());
+    m.env.fixed_now.set(Some(1_800_000_000.0 + 2.0 * LINK_NOTICE_WAIT_S + 2.0));
+    m.take_sent(&mut out, &rx);
+    assert_eq!(said(&out), [("Interlink run submitted".to_string(), "Made-up Boss \u{b7} 3 stars \u{b7} 12,345".to_string())]);
+    tx.send((clip("c"), reply(r#"{"clip": true, "linkCopied": true}"#))).unwrap();
+    m.take_sent(&mut out, &rx);
+    assert_eq!(out.0.len(), 1);
+
+    // a run held for review, or a busy clipboard: the notice as always, at once
+    out.0.clear();
+    tx.send((run("d"), reply(r#"{"linkCopied": false, "hidden": "check"}"#))).unwrap();
+    m.take_sent(&mut out, &rx);
+    assert_eq!(said(&out)[0].1, "Made-up Boss \u{b7} 3 stars \u{b7} 12,345");
+
+    // runs that waited for the site: their one notice says it; a clip isn't counted as a record
+    out.0.clear();
+    m.offline_sent = Some(0);
+    tx.send((run("e"), reply(r#"{"linkCopied": false, "linkAfterClip": true}"#))).unwrap();
+    tx.send((clip("e"), reply(r#"{"clip": true, "linkCopied": true}"#))).unwrap();
+    m.take_sent(&mut out, &rx);
+    assert_eq!(out.0.len(), 1);
+    assert!(said(&out)[0].0.starts_with("1 ") && said(&out)[0].1.starts_with("Link copied \u{b7} "), "{:?}", said(&out));
+}

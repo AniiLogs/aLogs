@@ -29,6 +29,7 @@ pub mod results;
 pub mod skill_uses;
 pub mod submit;
 pub mod results_parse;
+pub mod run_link;
 pub mod screens;
 pub mod seat_note;
 pub mod sim;

@@ -79,6 +79,7 @@
   "overlay.notice.lb.stars.other": "{n} звезды",
   "overlay.notice.lb.placement": "№{position}",
   "overlay.notice.lb.placement_of": "№{position} из {total}",
+  "overlay.notice.lb.link_copied": "Ссылка скопирована",
   "meter.status.starting": "запуск",
   "meter.status.off": "DPS-метр выключен",
   "meter.status.no_window": "ожидание окна игры",
