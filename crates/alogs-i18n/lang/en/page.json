@@ -126,6 +126,8 @@
   "lb.sending.link_character.desc": "Your records show under your in-game name. Each UID can be linked to only one AniiLogs account.",
   "lb.sending.notify_sent.title": "Tell me when a record is sent to the leaderboards",
   "lb.sending.notify_sent.desc": "A small notice over the game when a record is submitted to the leaderboards, with what it was and where it went (an Interlink run, a Holo-Battle Sim run, your Egg Heist rank...). When a run beats your best it says your ranking was updated, with your place; a run's later updates only bring a notice when they raise it. Shown while the game is in front.",
+  "lb.sending.copy_link.title": "Copy the link to my run",
+  "lb.sending.copy_link.desc": "Each time one of your runs is sent to the leaderboards, its link goes on your clipboard, ready to paste into Discord. It replaces what you had copied. Once per run, and only when the link opens for everyone; the notice then says \"Link copied\".",
   "lb.sending.status_label": "Leaderboards:",
   "lb.automation.lead": "Some proof is only one click away: an Interlink run's Battle Data, a Holo-Battle Sim's gizmos. Mashing buttons on those screens skips them, and then the run goes in without them.",
   "lb.automation.enable.title": "Let aLogs take control of the game to collect proof",

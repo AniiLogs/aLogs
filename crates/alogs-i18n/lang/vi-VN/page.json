@@ -126,6 +126,8 @@
   "lb.sending.link_character.desc": "Thành tích của bạn hiện dưới tên trong trò chơi. Mỗi UID chỉ có thể liên kết với một tài khoản AniiLogs.",
   "lb.sending.notify_sent.title": "Báo cho tôi khi thành tích được gửi lên bảng xếp hạng",
   "lb.sending.notify_sent.desc": "Một thông báo nhỏ trên trò chơi khi thành tích được gửi lên bảng xếp hạng, cho biết đó là gì và được gửi đến đâu (lượt Liên Kết, lượt Mô Phỏng Chiến Đấu Holo, Hạng Trộm Trứng của bạn...). Khi một lượt vượt kỷ lục của bạn, thông báo cho biết xếp hạng đã được cập nhật, kèm thứ hạng; các lần cập nhật sau của lượt đó chỉ có thông báo khi chúng nâng thứ hạng. Hiện khi trò chơi đang ở phía trước.",
+  "lb.sending.copy_link.title": "Sao chép liên kết lượt chơi của tôi",
+  "lb.sending.copy_link.desc": "Mỗi khi một lượt chơi của bạn được gửi lên bảng xếp hạng, liên kết của lượt đó được sao chép vào bảng nhớ tạm, sẵn sàng để dán vào Discord. Nó thay thế nội dung bạn đã sao chép trước đó. Mỗi lượt một lần, và chỉ khi ai cũng mở được liên kết; khi đó thông báo ghi \"Đã sao chép liên kết\".",
   "lb.sending.status_label": "Bảng xếp hạng:",
   "lb.automation.lead": "Một số bằng chứng chỉ cách một cú nhấp: Dữ Liệu Chiến Đấu của lượt Liên Kết, các Gizmo của Mô Phỏng Chiến Đấu Holo. Bấm liên tục trên các màn hình đó sẽ bỏ qua chúng, và lượt chơi sẽ được gửi mà thiếu chúng.",
   "lb.automation.enable.title": "Cho phép aLogs điều khiển trò chơi để thu thập bằng chứng",

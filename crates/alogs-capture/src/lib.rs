@@ -2,6 +2,7 @@
 //! Port of aLogs B16 `bossbar/wincapture.py`.
 
 pub mod clip;
+pub mod clipboard;
 pub mod inactive;
 pub mod input;
 pub mod layered;

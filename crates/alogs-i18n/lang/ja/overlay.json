@@ -59,6 +59,7 @@
   "overlay.notice.lb.stars.other": "星{n}",
   "overlay.notice.lb.placement": "{position}位",
   "overlay.notice.lb.placement_of": "{position}位 / {total}",
+  "overlay.notice.lb.link_copied": "リンクをコピーしました",
   "meter.status.starting": "起動中",
   "meter.status.off": "DPSメーターはオフです",
   "meter.status.no_window": "ゲームウィンドウを待機中",

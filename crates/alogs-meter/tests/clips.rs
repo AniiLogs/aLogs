@@ -115,7 +115,7 @@ fn a_clip_is_sent_as_an_mp4_and_its_file_removed() {
     let (_, data) = meter("clips-sender");
     clip(&data, "clip_sim_1_2.mp4");
     let s = Submitter::new(data.clone());
-    let a = || Some(Account { api_url: url.clone(), token: "alb_test".into(), screenshots: false, link_character: true, submit: true });
+    let a = || Some(Account { api_url: url.clone(), token: "alb_test".into(), screenshots: false, link_character: true, submit: true, copy_link: false });
     std::fs::write(data.join("settings.json"), format!(r#"{{"leaderboard": {{"submit": true, "token": "alb_test", "api_url": "{url}"}}}}"#)).unwrap();
     *s.account.lock().unwrap() = a();
     *s.config.lock().unwrap() = a();

@@ -59,6 +59,7 @@
   "overlay.notice.lb.stars.other": "{n} 星",
   "overlay.notice.lb.placement": "第 {position} 名",
   "overlay.notice.lb.placement_of": "第 {position} 名（共 {total}）",
+  "overlay.notice.lb.link_copied": "連結已複製",
   "meter.status.starting": "啟動中",
   "meter.status.off": "DPS 計量器已關閉",
   "meter.status.no_window": "正在等待遊戲視窗",

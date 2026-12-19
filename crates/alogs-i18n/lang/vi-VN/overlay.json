@@ -59,6 +59,7 @@
   "overlay.notice.lb.stars.other": "{n} sao",
   "overlay.notice.lb.placement": "#{position}",
   "overlay.notice.lb.placement_of": "#{position}/{total}",
+  "overlay.notice.lb.link_copied": "Đã sao chép liên kết",
   "meter.status.starting": "đang khởi động",
   "meter.status.off": "Bộ đo DPS đang tắt",
   "meter.status.no_window": "đang chờ cửa sổ trò chơi",

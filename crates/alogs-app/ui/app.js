@@ -16,7 +16,7 @@ window.alogsI18n.ready.then(() => {
       rush_position: "corner", result_seconds: 10 },
     capture: { game_window_only: false, look_interval: 0.05, fight_rate: 30, gpu_priority: "normal", test_frames: false, damage_numbers: false, debug_frames: false, end_screens: false, nobar_frames: false, keep_hours: 0 },
     results: { auto_open_battle_data: true, sim_gizmos: true, sim_gate: false, hold_inputs: true, hold_seconds: 60, egg_auto_next: true },
-    leaderboard: { submit: false, automation: false, api_url: "https://aniilogs-api.pages.dev/api", token: "", link_character: true, include_screenshots: true, notify_sent: true },
+    leaderboard: { submit: false, automation: false, api_url: "https://aniilogs-api.pages.dev/api", token: "", link_character: true, include_screenshots: true, notify_sent: true, copy_link: false },
     // every plug-in's notices over the game: where and how (each plug-in's own on/off is on its page), and the button's
     notifications: { place: "top-right", motion: "fade", locked: true, button: true },
     // General Settings › Network: the ping bottom left of the game (the meter draws it, overlay.rs)

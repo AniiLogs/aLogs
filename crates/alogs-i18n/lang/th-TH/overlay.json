@@ -59,6 +59,7 @@
   "overlay.notice.lb.stars.other": "{n} ดาว",
   "overlay.notice.lb.placement": "#{position}",
   "overlay.notice.lb.placement_of": "#{position} จาก {total}",
+  "overlay.notice.lb.link_copied": "คัดลอกลิงก์แล้ว",
   "meter.status.starting": "กำลังเริ่มทำงาน",
   "meter.status.off": "มิเตอร์ DPS ปิดอยู่",
   "meter.status.no_window": "กำลังรอหน้าต่างเกม",

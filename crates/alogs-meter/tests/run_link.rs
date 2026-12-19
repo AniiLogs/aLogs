@@ -1,0 +1,222 @@
+//! "Copy the link to my run" (run_link.rs): the sender against a stand-in for the site, with a stand-in clipboard.
+
+use alogs_meter::run_link::{REMEMBERED, RunLinks, link_to_copy};
+use alogs_meter::submit::Submitter;
+use alogs_pyval::{Value, dict};
+use std::io::{Read, Write};
+use std::path::PathBuf;
+use std::sync::atomic::Ordering;
+use std::sync::mpsc::{Receiver, channel};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+type Copied = Arc<Mutex<Vec<String>>>;
+
+fn folder(name: &str) -> PathBuf {
+    let data = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
+    let _ = std::fs::remove_dir_all(&data);
+    std::fs::create_dir_all(data.join("logs").join("submit_queue")).unwrap();
+    std::fs::create_dir_all(data.join("logs").join("screens")).unwrap();
+    // (an account that has been here before: no break counts of past runs to queue)
+    std::fs::write(data.join("logs").join("past_breaks_sent"), b"").unwrap();
+    data
+}
+
+fn v(s: &str) -> Value {
+    Value::json_loads(s).unwrap()
+}
+
+/// A run's queued record or clip, in the sender's queue.
+fn queue(data: &std::path::Path, name: &str, item: &str) {
+    std::fs::write(data.join("logs/submit_queue").join(name), item).unwrap();
+}
+fn record(kind: &str, run: &str, played: i64) -> String {
+    format!(r#"{{"endpoint": "submissions", "payload": {{"kind": "{kind}", "clientRunId": "{run}", "playedAt": {played}}}, "queued_at": {played}}}"#)
+}
+
+/// Sends what is queued to a site that answers `answers` in order (status, body); gives the asked paths and what the
+/// meter's loop was handed. The clipboard takes everything unless `busy`.
+fn send_all(data: &std::path::Path, on: bool, answers: &[(u16, &str)], copied: &Copied, busy: bool) -> (Vec<String>, Vec<(Value, Value)>, usize) {
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    let answers: Vec<(u16, String)> = answers.iter().map(|(s, b)| (*s, b.to_string())).collect();
+    let site = std::thread::spawn(move || {
+        let mut asked = vec![];
+        for (status, body) in answers {
+            let (mut c, _) = l.accept().unwrap();
+            c.set_read_timeout(Some(Duration::from_millis(250))).unwrap();
+            let (mut all, mut b) = (vec![], [0u8; 4096]);
+            while let Ok(n) = c.read(&mut b) {
+                if n == 0 {
+                    break;
+                }
+                all.extend_from_slice(&b[..n]);
+            }
+            asked.push(String::from_utf8_lossy(&all).split(' ').nth(1).unwrap_or("").to_string());
+            write!(c, "HTTP/1.1 {status} X\r\nconnection: close\r\ncontent-length: {}\r\n\r\n{body}", body.len()).unwrap();
+        }
+        asked
+    });
+    std::fs::write(data.join("settings.json"), format!(r#"{{"leaderboard": {{"submit": true, "token": "alb_test", "api_url": "{url}", "copy_link": {on}}}}}"#)).unwrap();
+    let s = Submitter::new(data.to_path_buf());
+    let put = copied.clone();
+    s.links.lock().unwrap().clipboard = Box::new(move |t| if busy { Err("the clipboard is busy".into()) } else { put.lock().unwrap().push(t.into()); Ok(()) });
+    let (tx, rx): (_, Receiver<(Value, Value)>) = channel();
+    *s.on_sent.lock().unwrap() = Some(tx);
+    let runner = s.clone();
+    let sender = std::thread::spawn(move || runner.run());
+    // a clip with no file, dropped without a request: it only wakes the sender
+    let wake = || s.enqueue_clip("none", "none", 1, 1, 0.0, 0.0, "logs/screens/none.mp4");
+    wake();
+    let asked = site.join().unwrap();
+    std::thread::sleep(Duration::from_millis(300));
+    s.stop.store(true, Ordering::SeqCst);
+    wake();
+    sender.join().unwrap();
+    for e in std::fs::read_dir(data.join("logs/submit_queue")).unwrap().flatten() {
+        if e.file_name().to_string_lossy().starts_with("none__") {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
+    let left = std::fs::read_dir(data.join("logs/submit_queue")).unwrap().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "json")).count();
+    (asked, rx.try_iter().collect(), left)
+}
+
+const LINK: &str = "https://aniilogs.app/lb/abcde";
+fn taken(link: &str) -> String {
+    format!(r#"{{"ok": true, "submissionId": "s1", "link": "{link}"}}"#)
+}
+
+#[test]
+fn off_by_default_and_off_asks_for_nothing() {
+    let data = folder("link-off");
+    assert!(matches!(alogs_protocol::settings::defaults().get("leaderboard").get("copy_link"), Value::Bool(false)));
+    let copied = Copied::default();
+    queue(&data, "sim_run__a.json", &record("sim_run", "a", 100));
+    let (asked, sent, left) = send_all(&data, false, &[(201, &taken(LINK))], &copied, false);
+    assert_eq!(asked, ["/leaderboard/submissions"]);
+    assert!(copied.lock().unwrap().is_empty());
+    assert_eq!((sent.len(), left), (1, 0));
+    assert!(sent[0].1.get("linkCopied").is_none());
+}
+
+#[test]
+fn every_kind_of_run_is_copied_once_and_the_newest_stays() {
+    let data = folder("link-kinds");
+    let copied = Copied::default();
+    // in the order the sender takes them: the Egg Heist match, the Interlink runs, the Sim run (the oldest)
+    queue(&data, "eggheist_match__e.json", &record("eggheist_match", "e", 200));
+    queue(&data, "interlink_run__i1.json", &record("interlink_run", "i1", 300));
+    queue(&data, "interlink_run__i2.json", &record("interlink_run", "i2", 400));
+    queue(&data, "sim_run__s.json", &record("sim_run", "s", 100));
+    let link = |n: &str| taken(&format!("https://aniilogs.app/lb/{n}"));
+    let (asked, sent, left) = send_all(&data, true, &[(201, &link("eeeee")), (201, &link("iiii2")), (201, &link("iiii3")), (201, &link("sssss"))], &copied, false);
+    assert!(asked.iter().all(|a| a == "/leaderboard/submissions?link=1"), "{asked:?}");
+    assert_eq!(copied.lock().unwrap().last().unwrap(), "https://aniilogs.app/lb/iiii3", "the run played last stays on the clipboard");
+    assert_eq!(copied.lock().unwrap().len(), 3);
+    assert_eq!(sent.iter().map(|s| s.1.get("linkCopied").truthy()).collect::<Vec<_>>(), [true, true, true, false]);
+    assert_eq!(left, 0);
+
+    // updates of them, in an aLogs started again: nothing is asked or copied; nor is the one passed over
+    queue(&data, "interlink_run__i2.json", &record("interlink_run", "i2", 400));
+    queue(&data, "sim_run__s.json", &record("sim_run", "s", 100));
+    let (asked, ..) = send_all(&data, true, &[(200, &link("iiii3")), (200, &link("sssss"))], &copied, false);
+    assert_eq!(asked, ["/leaderboard/submissions"; 2]);
+    assert_eq!(copied.lock().unwrap().len(), 3);
+}
+
+#[test]
+fn a_rank_and_a_run_note_have_no_link() {
+    let links = RunLinks::new(&folder("link-none"));
+    for kind in ["eggheist_season", "interlink_best", "interlink_presence"] {
+        assert!(!links.asks(&dict([("kind", Value::Str(kind.into())), ("clientRunId", Value::Str("x".into()))])), "{kind}");
+    }
+    assert!(!links.asks(&v(r#"{"kind": "sim_run"}"#)));
+}
+
+#[test]
+fn a_failed_or_rejected_send_copies_nothing() {
+    for (status, left_queued) in [(503u16, 1), (400, 0)] {
+        let data = folder(&format!("link-failed-{status}"));
+        let copied = Copied::default();
+        queue(&data, "sim_run__a.json", &record("sim_run", "a", 100));
+        let (_, sent, left) = send_all(&data, true, &[(status, &taken(LINK))], &copied, false);
+        assert!(copied.lock().unwrap().is_empty(), "{status}");
+        assert_eq!((sent.len(), left), (0, left_queued), "{status}");
+        if status == 503 {
+            // it goes through later: copied then
+            let (asked, sent, left) = send_all(&data, true, &[(201, &taken(LINK))], &copied, false);
+            assert_eq!(asked, ["/leaderboard/submissions?link=1"]);
+            assert_eq!(*copied.lock().unwrap(), [LINK]);
+            assert_eq!((sent.len(), left), (1, 0));
+        }
+    }
+}
+
+#[test]
+fn a_run_held_for_review_copies_nothing_until_an_answer_has_its_link() {
+    let data = folder("link-held");
+    let copied = Copied::default();
+    queue(&data, "sim_run__a.json", &record("sim_run", "a", 100));
+    let (_, sent, _) = send_all(&data, true, &[(201, r#"{"ok": true, "submissionId": "s1", "hidden": "check"}"#)], &copied, false);
+    assert!(copied.lock().unwrap().is_empty());
+    assert!(!sent[0].1.get("linkCopied").truthy());
+}
+
+#[test]
+fn a_run_that_waits_for_its_clip_is_copied_with_the_clip() {
+    let data = folder("link-clip");
+    let copied = Copied::default();
+    std::fs::write(data.join("logs/screens/c.mp4"), b"mp4").unwrap();
+    queue(&data, "sim_run__a.json", &record("sim_run", "a", 100));
+    queue(&data, "sim_run__a__clip1.json", r#"{"endpoint": "submissions/clips", "payload": {"kind": "sim_run", "clientRunId": "a", "n": 1, "of": 1, "at": 90.0, "t": 2.0}, "clip": "logs/screens/c.mp4", "queued_at": 101.0}"#);
+    let (asked, sent, left) = send_all(&data, true, &[(201, r#"{"ok": true, "submissionId": "s1", "linkAfterClip": true}"#), (200, &taken(LINK))], &copied, false);
+    assert_eq!(asked, ["/leaderboard/submissions?link=1", "/leaderboard/submissions/clips?link=1"]);
+    assert_eq!(*copied.lock().unwrap(), [LINK]);
+    assert_eq!((sent.len(), left), (2, 0));
+    assert!(sent[1].1.get("clip").truthy() && sent[1].1.get("linkCopied").truthy());
+}
+
+#[test]
+fn a_busy_clipboard_never_stops_the_send() {
+    let data = folder("link-busy");
+    let copied = Copied::default();
+    queue(&data, "sim_run__a.json", &record("sim_run", "a", 100));
+    queue(&data, "sim_run__b.json", &record("sim_run", "b", 200));
+    let (_, sent, left) = send_all(&data, true, &[(201, &taken(LINK)), (201, &taken(LINK))], &copied, true);
+    assert_eq!((sent.len(), left), (2, 0), "both went");
+    assert!(sent.iter().all(|s| !s.1.get("linkCopied").truthy()), "and nothing says a link was copied");
+    // the run's next answer tries again
+    queue(&data, "sim_run__b.json", &record("sim_run", "b", 200));
+    send_all(&data, true, &[(200, &taken(LINK))], &copied, false);
+    assert_eq!(*copied.lock().unwrap(), [LINK]);
+}
+
+#[test]
+fn only_a_web_link_is_copied_and_a_short_one_in_alogs_language() {
+    assert_eq!(link_to_copy(LINK, "en").as_deref(), Some(LINK));
+    assert_eq!(link_to_copy(LINK, "fr-FR").as_deref(), Some("https://aniilogs.app/lb/abcde?lang=fr-FR"));
+    let own = "https://aniilogs.app/leaderboard/?mode=sim&run=abcdefgh1234";
+    assert_eq!(link_to_copy(own, "fr-FR").as_deref(), Some(own));
+    for bad in ["", "http://aniilogs.app/lb/abcde", "javascript:alert(1)", "https://aniilogs.app/lb/abcde\nrun this", "https://aniilogs.app/a b"] {
+        assert_eq!(link_to_copy(bad, "en"), None, "{bad:?}");
+    }
+    assert_eq!(link_to_copy(&format!("https://{}", "a".repeat(400)), "en"), None);
+}
+
+#[test]
+fn the_memory_is_bounded_and_a_clock_set_back_does_not_stop_it() {
+    let data = folder("link-memory");
+    let mut links = RunLinks::new(&data);
+    links.clipboard = Box::new(|_| Ok(()));
+    let run = |n: usize| dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str(format!("r{n}")))]);
+    let link = Value::Str(LINK.into());
+    for n in 0..REMEMBERED + 5 {
+        assert!(links.answered(&run(n), 1000.0 + n as f64, &link, "en", 5000.0));
+    }
+    let again = RunLinks::new(&data);
+    assert!(again.asks(&run(4)) && !again.asks(&run(5)) && !again.asks(&run(REMEMBERED + 4)));
+    // a run "played" in a future that was a wrong clock, then one now
+    assert!(links.answered(&run(900), 90_000.0, &link, "en", 5000.0));
+    assert!(links.answered(&run(901), 5000.0, &link, "en", 5010.0));
+}

@@ -243,6 +243,10 @@ pub struct Meter {
     pub quiet_sends: std::collections::VecDeque<String>,
     /// While the leaderboards can't be reached: how many records went since they came back (one notice for all).
     pub offline_sent: Option<usize>,
+    /// A run's link went on the clipboard among them (that one notice says so).
+    pub offline_link: bool,
+    /// Runs' notices that wait for the run's link (Meter::sent_notice), oldest first.
+    pub link_notices: Vec<crate::leaderboards::LinkNotice>,
     /// The overlay's windows, to cover in a picture of the screen.
     pub own: Option<std::sync::Arc<std::sync::Mutex<crate::overlay::Own>>>,
     /// The app's newest audio cue (Frames::audio_cue), as of the last look.
@@ -428,6 +432,8 @@ impl Meter {
             hit_at: 0.0,
             quiet_sends: Default::default(),
             offline_sent: None,
+            offline_link: false,
+            link_notices: vec![],
             own: None,
             audio_cue: None,
             hp_ocr: None,

@@ -126,6 +126,8 @@
   "lb.sending.link_character.desc": "Os seus resultados aparecem com o seu nome no jogo. Cada UID só pode ser associado a uma conta AniiLogs.",
   "lb.sending.notify_sent.title": "Avisar-me quando um resultado for enviado para as classificações",
   "lb.sending.notify_sent.desc": "Um pequeno aviso sobre o jogo quando um resultado é submetido às classificações, com o que era e para onde foi (uma partida da Interligação, uma partida do Simulador de Holobatalha, o seu ranque do Roubo dos Ovos...). Quando uma partida bate o seu melhor, diz que a sua classificação foi atualizada, com a sua posição; as atualizações posteriores de uma partida só trazem aviso quando a melhoram. Mostrado enquanto o jogo está em primeiro plano.",
+  "lb.sending.copy_link.title": "Copiar a ligação da minha partida",
+  "lb.sending.copy_link.desc": "Sempre que uma das suas partidas é enviada para as classificações, a ligação dela fica na área de transferência, pronta a colar no Discord. Substitui o que tinha copiado. Uma vez por partida e só quando a ligação abre para todos; o aviso diz então \"Ligação copiada\".",
   "lb.sending.status_label": "Classificações:",
   "lb.automation.lead": "Algumas provas estão a um só clique: os Dados de batalha de uma partida da Interligação, as engenhocas de um Simulador de Holobatalha. Carregar repetidamente em botões nesses ecrãs salta-os, e a partida entra sem eles.",
   "lb.automation.enable.title": "Deixar o aLogs controlar o jogo para recolher provas",

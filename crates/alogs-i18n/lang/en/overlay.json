@@ -61,6 +61,7 @@
   "overlay.notice.lb.stars.other": "{n} stars",
   "overlay.notice.lb.placement": "#{position}",
   "overlay.notice.lb.placement_of": "#{position} of {total}",
+  "overlay.notice.lb.link_copied": "Link copied",
   "meter.status.starting": "starting",
   "meter.status.off": "The DPS meter is off",
   "meter.status.no_window": "waiting for the game window",

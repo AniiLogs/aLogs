@@ -467,6 +467,9 @@ pub struct Announced {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Notice {
     pub show: Option<(String, String, String)>,
+    /// The same notice once the run's link is on the clipboard (run_link.rs): "Link copied" first, then the place, as a
+    /// long line is cut at its end.
+    pub copied: Option<(String, String, String)>,
     pub why: String,
     pub announce: Option<Announced>,
 }
@@ -536,13 +539,13 @@ pub fn sent_notice_for(payload: &Value, reply: Option<&Value>, before: Option<&A
             vec![s(payload.get("rank").get("name")), thousands(payload.get("score"))], "#ffc861"),
         _ => {
             let what = if kind.is_empty() { "a record without a kind" } else { kind };
-            return Notice { show: None, why: format!("no notice for {what}"), announce: None };
+            return Notice { show: None, copied: None, why: format!("no notice for {what}"), announce: None };
         }
     };
     let join = |parts: Vec<Option<String>>| parts.into_iter().flatten().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" \u{b7} ");
     let Some(ranked) = mode else {
         let why = if updated { "an update" } else { "a first send" };
-        return Notice { show: Some((head, join(parts), accent.into())), why: why.into(), announce: None };
+        return Notice { show: Some((head, join(parts), accent.into())), copied: None, why: why.into(), announce: None };
     };
     let (best, position, of) = standing(reply);
     let pc_best = || kind == "interlink_run" && payload.get("extra").get("newBests").as_list().is_some_and(|l| l.iter().any(|b| b.as_str() == Some("score")));
@@ -564,13 +567,15 @@ pub fn sent_notice_for(payload: &Value, reply: Option<&Value>, before: Option<&A
     let fig = figure(payload);
     if updated {
         let Some(b) = before else {
-            return Notice { show: None, why: "no notice for this update of the run (the meter has no notice of it)".into(), announce: None };
+            return Notice { show: None, copied: None, why: "no notice for this update of the run (the meter has no notice of it)".into(), announce: None };
         };
         let higher = matches!((fig, b.figure), (Some(n), Some(o)) if n > o);
         if !(improved && (!b.improved || higher)) {
-            return Notice { show: None, why: "no notice for this update of the run (its notice is up already)".into(), announce: None };
+            return Notice { show: None, copied: None, why: "no notice for this update of the run (its notice is up already)".into(), announce: None };
         }
     }
+    let placed = if improved { placement_shown.clone() } else { None };
+    let with_link = [Some(alogs_i18n::t("overlay.notice.lb.link_copied")), placed].into_iter().chain(parts.iter().cloned()).collect();
     let head = if improved {
         parts.push(placement_shown);
         ranked
@@ -578,7 +583,8 @@ pub fn sent_notice_for(payload: &Value, reply: Option<&Value>, before: Option<&A
         head
     };
     let why = if updated { format!("{source}; an update, better than its notice") } else { source };
-    Notice { show: Some((head, join(parts), accent.into())), why, announce: Some(Announced { improved, figure: fig }) }
+    let copied = Some((head.clone(), join(with_link), accent.to_string()));
+    Notice { show: Some((head, join(parts), accent.into())), copied, why, announce: Some(Announced { improved, figure: fig }) }
 }
 
 fn played_at(clock: &dyn Clock, started: &Value) -> Value {

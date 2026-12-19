@@ -52,7 +52,8 @@ const DEFAULTS_JSON: &str = r#"{
  "results": {"auto_open_battle_data": true, "sim_gizmos": true, "sim_gate": false, "egg_auto_next": true,
              "hold_inputs": true, "egg_fade_hold": false, "hold_seconds": 60},
  "leaderboard": {"submit": false, "automation": false, "api_url": "https://aniilogs-api.pages.dev/api", "token": "",
-                 "link_character": true, "include_screenshots": true, "notify_sent": true},
+                 "link_character": true, "include_screenshots": true, "notify_sent": true,
+                 "copy_link": false},
  "notifications": {"place": "top-right", "motion": "fade", "locked": true, "button": true},
  "network": {"overlay_ping": true},
  "user_set": []
