@@ -431,3 +431,26 @@ fn a_party_read_goes_with_its_own_run_only() {
     assert!(m.party_for_result(t + 401.0, true).is_none());
     assert_eq!(m.overtime_limit(t + 401.0), None);
 }
+
+/// The result screen can have the players in another order than the Party screen: once a read name shows that, a
+/// column without a read never takes its seat's name: the only player left, or none.
+#[test]
+fn an_unread_column_is_not_named_by_its_seat_when_the_order_differs() {
+    use alogs_meter::results_parse::party_slots;
+    use alogs_meter::team::Teammates;
+    use std::collections::BTreeSet;
+    let team = Teammates::load(PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("order-teammates.json"));
+    let member = |slot: i64, name: &str, me: bool| alogs_pyval::dict([("slot", Value::Int(slot)), ("name", Value::Str(name.into())), ("self", Value::Bool(me)), ("ai", Value::Bool(false))]);
+    let party = vec![member(0, "Pandamade", false), member(1, "Zubamade", true), member(2, "Maxmade", false), member(3, "Arashmade", false)];
+    let run = |names: [&str; 4]| -> Vec<String> {
+        let mut players: Vec<alogs_pyval::Dict> = names.iter().enumerate()
+            .map(|(i, n)| alogs_pyval::dict([("slot", Value::Int(i as i64)), ("name", Value::Str(n.to_string()))]).as_dict().unwrap().clone()).collect();
+        party_slots(&team, &mut players, Some(&party), &BTreeSet::new(), Some("Zubamade"), &BTreeSet::new());
+        players.iter().map(|p| p.at("name").py_str()).collect()
+    };
+    let all = ["Maxmade", "Pandamade", "Zubamade", "Arashmade"];
+    assert_eq!(run(all), all);
+    assert_eq!(run(["", "Pandamade", "Zubamade", "Arashmade"]), all, "the only player left");
+    assert_eq!(run(["", "", "Zubamade", "Arashmade"]), ["", "", "Zubamade", "Arashmade"], "two left: unnamed");
+    assert_eq!(run(["Pandamade", "", "Maxmade", ""]), ["Pandamade", "Zubamade", "Maxmade", "Arashmade"], "the same order: by seat as before");
+}
