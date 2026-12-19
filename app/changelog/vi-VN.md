@@ -1,5 +1,11 @@
 # aLogs — patch notes (Tiếng Việt)
 
+## 0.1.41
+
+### Sửa lỗi
+- **Interlink: lượt chơi bị đội trưởng kết thúc sớm không còn bị tính là hạ boss:** nếu lúc đó có thông báo khác trên màn hình, aLogs bỏ lỡ thông báo của game và lượt chơi được gửi như đã hạ boss.
+- **Interlink: số liệu của bạn luôn đi với tên của bạn:** khi chưa đọc được một tên trên màn hình kết quả, aLogs lấy tên từ màn hình đội, nơi thứ tự người chơi có thể khác. Giờ aLogs đọc lại, và để trống tên thay vì đoán khi thứ tự khác nhau.
+
 ## 0.1.40
 
 ### Mới

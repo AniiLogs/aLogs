@@ -1,5 +1,11 @@
 # aLogs — Patchnotes (Deutsch)
 
+## 0.1.41
+
+### Behoben
+- **Interlink: Beendet der Teamleiter einen Durchlauf vorzeitig, zählt er nie als besiegter Boss:** Stand im selben Moment eine andere Meldung auf dem Bildschirm, übersah aLogs den Hinweis des Spiels, und der Durchlauf wurde als Sieg gesendet.
+- **Interlink: Deine Werte bleiben bei deinem Namen:** Konnte ein Name auf dem Ergebnisbildschirm noch nicht gelesen werden, übernahm aLogs ihn vom Teambildschirm, der die Spieler in anderer Reihenfolge zeigen kann. Jetzt schaut aLogs noch einmal nach und lässt einen Namen lieber leer, statt zu raten, wenn die Reihenfolge abweicht.
+
 ## 0.1.40
 
 ### Neu

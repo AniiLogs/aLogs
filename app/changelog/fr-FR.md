@@ -1,5 +1,11 @@
 # aLogs — notes de version (Français)
 
+## 0.1.41
+
+### Corrections
+- **Interlink : une partie arrêtée par le chef d'équipe ne passe plus pour un boss vaincu :** si un autre message était à l'écran au même moment, aLogs manquait l'avis du jeu et la partie était envoyée comme une victoire.
+- **Interlink : vos chiffres restent avec votre nom :** quand un nom de l'écran de résultats n'était pas encore lisible, aLogs le prenait sur l'écran d'équipe, qui peut afficher les joueurs dans un autre ordre. Il regarde maintenant une nouvelle fois et laisse un nom vide plutôt que de deviner quand l'ordre diffère.
+
 ## 0.1.40
 
 ### Nouveautés

@@ -1,5 +1,11 @@
 # aLogs — notas de atualização (Português)
 
+## 0.1.41
+
+### Correções
+- **Interlink: uma partida terminada mais cedo pelo líder já não conta como boss derrotado:** se houvesse outra mensagem no ecrã nesse momento, o aLogs não via o aviso do jogo e a partida era enviada como vitória.
+- **Interlink: os teus números ficam com o teu nome:** quando um nome no ecrã de resultados ainda não se conseguia ler, o aLogs usava o do ecrã da equipa, que pode mostrar os jogadores por outra ordem. Agora volta a ver e, se a ordem for diferente, deixa o nome vazio em vez de adivinhar.
+
 ## 0.1.40
 
 ### Novidades

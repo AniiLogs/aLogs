@@ -1,6 +1,19 @@
 // Generated from CHANGELOG.md by `cargo xtask notes` - edit the changelog, not this file.
 window.PATCH_NOTES = [
  {
+  "version": "0.1.41",
+  "intro": "",
+  "sections": [
+   {
+    "heading": "Fixed",
+    "items": [
+     "**Interlink: a run your team leader ends early is never taken for a boss kill:** when another message was on screen at the same moment, aLogs missed the game's notice and the run went out as a kill.",
+     "**Interlink: your numbers stay with your name:** when a name on the result screen couldn't be read yet, aLogs filled it in from the Party screen, which can list the players in another order. It now looks again, and leaves a name empty rather than guess when the order differs."
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.1.40",
   "intro": "",
   "sections": [
@@ -165,65 +178,24 @@ window.PATCH_NOTES = [
     ]
    }
   ]
- },
- {
-  "version": "0.1.36",
-  "intro": "",
-  "sections": [
-   {
-    "heading": "New",
-    "items": [
-     "**Each part of aLogs runs on its own switch:** the DPS meter, Sanctum Helper and sending to the leaderboards turn on and off separately, and none needs another. With the DPS meter off, your records are still sent and Sanctum Helper keeps running.",
-     "**The button over the game turns everything off, and back on:** one press turns off the parts it controls, the next brings back the ones that were on. Pick those parts in General Settings › The button over the game.",
-     "**A status line in the sidebar** under a part that needs a look: not signed in to the leaderboards, Sanctum Helper needing .NET 9, or a part stopped after errors.",
-     "**Egg Heist runs have their party:** who played, their lead Aniimo and their team are read from the Party screen and sent with each match.",
-     "**Egg Heist's rank screen is read and sent after a match,** on keyboard or controller, with the points that match gained or lost.",
-     "**aLogs can press Next on Egg Heist's end screen:** with Leaderboards › Automation on, it moves on to the rank screen once the end screen is read. Turn just this off under Sanctum Helper › Egg Heist on the leaderboards.",
-     "**Inputs are held until a run is sent:** with Leaderboards › Automation on, your presses are ignored while a result is read and sent, so nothing gets skipped. The notice shows, then they come back, after 10 seconds at most.",
-     "**Show an example of the DPS window:** DPS Meter › Overlay can show it with made-up numbers, so you can place it without a fight.",
-     "**Windows 10: capture only the game window:** a new switch in General Settings keeps other programs' overlays out of what aLogs reads and out of your proof pictures. Windows then draws a yellow border round the game while aLogs is capturing. About explains both ways.",
-     "**A heads-up about Discord's overlay:** Discord draws it inside the game's own picture, so it ends up in proof pictures. aLogs says so once, with where to turn it off."
-    ]
-   },
-   {
-    "heading": "Improved",
-    "items": [
-     "**Result, Party, menu and Battle Data screens are read from the game window itself on Windows 10,** so nothing on top of the game gets into what's read or sent. Windows shows its yellow border for a moment while one of these screens is up, even with the switch above off.",
-     "**Runs are sent sooner:** a run goes as soon as its pictures are taken and its numbers are read, and your inputs come back right after.",
-     "**Battle Data opens sooner:** View Battle Data is clicked as soon as the result screen is read, and moving your mouse no longer pulls the click off the button.",
-     "**Party screen reads take under half the time,** with the same answers.",
-     "**Scores the site already has aren't sent again:** this covers a menu best on your board row and an unchanged Egg Heist rank.",
-     "**Checking for updates copes with GitHub hiccups:** it tries again when a download server has trouble, and an update it found still shows if its download fails.",
-     "**The updating window** shows the animated aLogs icon and says which beta it's installing.",
-     "**Notices belong to their part:** each shows only while its part is on. \"Tell me when a record is sent\" moved to Leaderboards › Sending.",
-     "**A problem in one part no longer stops the others:** only that part stops and the sidebar says so. Turn it off and on to try again.",
-     "**Lighter with only sending on:** with the DPS meter off, bosses out in the world aren't followed."
-    ]
-   },
-   {
-    "heading": "Fixed",
-    "items": [
-     "**Teams on the Party screen** are read far more often, look-alike Aniimo aren't mixed up, and each run sends its own teams instead of the previous run's.",
-     "**Special Offerings and Season Buffs** are read wherever the game draws the panel, including offerings like Resurgence, a change made late, and someone else's party. Your own lobby's Season Buffs no longer go with their run.",
-     "**Party screens aren't missed or cut short:** one is read right up to the fight, even when its title reads oddly. A name missed on one read no longer drops that player, and lead Aniimo and your own name stay on their cards.",
-     "**Battle Data numbers are read far more strictly:** each comes from its own spot on its own card once the cards stop moving, and only goes out after two reads agree. One player's numbers can no longer land on another's card.",
-     "**Result pictures are the screen that was read,** never a loading screen the game had moved on to.",
-     "**Names go to the leaderboards correctly:** a misread on the Party screen can't replace a clearer read from the result screen, a Korean name read from your menu or Profile stays Korean, and AI teammates the game renames stay marked as AI.",
-     "**Egg Heist results are read properly:** Loot This Match and Total Defeats are sent once two reads agree, a match can't be sent twice, and leaving the rank screen quickly doesn't lose your rank.",
-     "**Sanctum Helper's maps in Egg Heist:** they stay up after Interlink or Holo-Battle Sim and with the \"Escape Condition\" panel showing, and they go away after you leave. They no longer show in a Pathfinder challenge.",
-     "**Sanctum Helper keeps your spot on the map screen:** backing out of the map (M, or Select on a controller) carries on from where you were.",
-     "**The DPS meter no longer starts on the Party screen:** a player's title banner there could pass for a boss bar.",
-     "**HP labels stay put:** a boss bar read short could put a label over its right end, and then labels disappeared or the HP % froze.",
-     "**Dragging the DPS window or an HP label no longer loses it off screen,** and a spot saved off screen is forgotten so the window comes back.",
-     "**General Settings no longer has a second scrollbar.**"
-    ]
-   }
-  ]
  }
 ];
 // The same notes in aLogs' other languages (app/changelog/<language>.md), where translated.
 window.PATCH_NOTES_I18N = {
  "de-DE": [
+  {
+   "version": "0.1.41",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Behoben",
+     "items": [
+      "**Interlink: Beendet der Teamleiter einen Durchlauf vorzeitig, zählt er nie als besiegter Boss:** Stand im selben Moment eine andere Meldung auf dem Bildschirm, übersah aLogs den Hinweis des Spiels, und der Durchlauf wurde als Sieg gesendet.",
+      "**Interlink: Deine Werte bleiben bei deinem Namen:** Konnte ein Name auf dem Ergebnisbildschirm noch nicht gelesen werden, übernahm aLogs ihn vom Teambildschirm, der die Spieler in anderer Reihenfolge zeigen kann. Jetzt schaut aLogs noch einmal nach und lässt einen Namen lieber leer, statt zu raten, wenn die Reihenfolge abweicht."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.40",
    "intro": "",
@@ -321,6 +293,19 @@ window.PATCH_NOTES_I18N = {
  ],
  "es-ES": [
   {
+   "version": "0.1.41",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Correcciones",
+     "items": [
+      "**Interlink: una partida que el líder termina antes de tiempo ya no cuenta como jefe derrotado:** si había otro mensaje en pantalla en ese momento, aLogs no veía el aviso del juego y la partida se enviaba como victoria.",
+      "**Interlink: tus cifras se quedan con tu nombre:** si un nombre de la pantalla de resultados aún no se podía leer, aLogs lo tomaba de la pantalla de equipo, que puede mostrar a los jugadores en otro orden. Ahora vuelve a mirar y, si el orden es distinto, deja el nombre vacío en vez de adivinarlo."
+     ]
+    }
+   ]
+  },
+  {
    "version": "0.1.40",
    "intro": "",
    "sections": [
@@ -416,6 +401,19 @@ window.PATCH_NOTES_I18N = {
   }
  ],
  "fr-FR": [
+  {
+   "version": "0.1.41",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Corrections",
+     "items": [
+      "**Interlink : une partie arrêtée par le chef d'équipe ne passe plus pour un boss vaincu :** si un autre message était à l'écran au même moment, aLogs manquait l'avis du jeu et la partie était envoyée comme une victoire.",
+      "**Interlink : vos chiffres restent avec votre nom :** quand un nom de l'écran de résultats n'était pas encore lisible, aLogs le prenait sur l'écran d'équipe, qui peut afficher les joueurs dans un autre ordre. Il regarde maintenant une nouvelle fois et laisse un nom vide plutôt que de deviner quand l'ordre diffère."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.40",
    "intro": "",
@@ -513,6 +511,19 @@ window.PATCH_NOTES_I18N = {
  ],
  "id-ID": [
   {
+   "version": "0.1.41",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Perbaikan",
+     "items": [
+      "**Interlink: run yang diakhiri lebih awal oleh ketua tim tidak lagi dianggap bos kalah:** jika ada pesan lain di layar pada saat yang sama, aLogs melewatkan pemberitahuan game dan run terkirim sebagai kemenangan.",
+      "**Interlink: angkamu tetap bersama namamu:** jika sebuah nama di layar hasil belum terbaca, aLogs mengisinya dari layar tim, yang urutan pemainnya bisa berbeda. Sekarang aLogs melihat lagi, dan membiarkan nama kosong daripada menebak jika urutannya berbeda."
+     ]
+    }
+   ]
+  },
+  {
    "version": "0.1.40",
    "intro": "",
    "sections": [
@@ -608,6 +619,19 @@ window.PATCH_NOTES_I18N = {
   }
  ],
  "ja": [
+  {
+   "version": "0.1.41",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "修正",
+     "items": [
+      "**Interlink：リーダーが途中で終了した挑戦をボス撃破と扱わなくなりました：**同時に別のメッセージが表示されていると、aLogs がゲームの通知を見落とし、撃破として送信していました。",
+      "**Interlink：あなたの数値はあなたの名前のまま：**結果画面の名前がまだ読み取れないとき、aLogs はチーム画面の名前で補っていましたが、並び順が違うことがありました。今はもう一度読み取り、順番が違うときは推測せずに空欄にします。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.40",
    "intro": "",
@@ -705,6 +729,19 @@ window.PATCH_NOTES_I18N = {
  ],
  "ko": [
   {
+   "version": "0.1.41",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "수정",
+     "items": [
+      "**Interlink: 팀장이 일찍 끝낸 도전을 더 이상 보스 처치로 처리하지 않습니다:** 같은 순간 다른 메시지가 떠 있으면 aLogs가 게임의 알림을 놓쳐 처치로 전송되었습니다.",
+      "**Interlink: 내 수치는 내 이름 그대로:** 결과 화면의 이름을 아직 읽지 못하면 aLogs가 편성 화면의 이름으로 채웠는데, 두 화면의 플레이어 순서가 다를 수 있습니다. 이제 다시 확인하고, 순서가 다르면 추측하지 않고 이름을 비워 둡니다."
+     ]
+    }
+   ]
+  },
+  {
    "version": "0.1.40",
    "intro": "",
    "sections": [
@@ -800,6 +837,19 @@ window.PATCH_NOTES_I18N = {
   }
  ],
  "pt-PT": [
+  {
+   "version": "0.1.41",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Correções",
+     "items": [
+      "**Interlink: uma partida terminada mais cedo pelo líder já não conta como boss derrotado:** se houvesse outra mensagem no ecrã nesse momento, o aLogs não via o aviso do jogo e a partida era enviada como vitória.",
+      "**Interlink: os teus números ficam com o teu nome:** quando um nome no ecrã de resultados ainda não se conseguia ler, o aLogs usava o do ecrã da equipa, que pode mostrar os jogadores por outra ordem. Agora volta a ver e, se a ordem for diferente, deixa o nome vazio em vez de adivinhar."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.40",
    "intro": "",
@@ -897,6 +947,19 @@ window.PATCH_NOTES_I18N = {
  ],
  "ru-RU": [
   {
+   "version": "0.1.41",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Исправлено",
+     "items": [
+      "**Interlink: забег, который лидер завершил досрочно, больше не считается победой над боссом:** если в этот момент на экране было другое сообщение, aLogs пропускал уведомление игры, и забег отправлялся как победа.",
+      "**Interlink: ваши цифры остаются с вашим именем:** если имя на экране результатов ещё не читалось, aLogs брал его с экрана команды, где порядок игроков может быть другим. Теперь он смотрит ещё раз, а если порядок отличается, оставляет имя пустым, а не угадывает."
+     ]
+    }
+   ]
+  },
+  {
    "version": "0.1.40",
    "intro": "",
    "sections": [
@@ -992,6 +1055,19 @@ window.PATCH_NOTES_I18N = {
   }
  ],
  "th-TH": [
+  {
+   "version": "0.1.41",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "แก้ไข",
+     "items": [
+      "**Interlink: รอบที่หัวหน้าทีมจบก่อนเวลาไม่ถูกนับเป็นการล้มบอสอีกต่อไป:** ถ้ามีข้อความอื่นขึ้นบนหน้าจอในเวลาเดียวกัน aLogs จะพลาดข้อความแจ้งของเกม และส่งรอบนั้นเป็นการล้มบอส",
+      "**Interlink: ตัวเลขของคุณอยู่กับชื่อของคุณ:** เมื่อยังอ่านชื่อบนหน้าผลลัพธ์ไม่ได้ aLogs เคยใช้ชื่อจากหน้าทีมแทน ซึ่งอาจเรียงผู้เล่นต่างกัน ตอนนี้ aLogs จะอ่านอีกครั้ง และถ้าลําดับต่างกันจะเว้นชื่อว่างไว้แทนการเดา"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.40",
    "intro": "",
@@ -1089,6 +1165,19 @@ window.PATCH_NOTES_I18N = {
  ],
  "vi-VN": [
   {
+   "version": "0.1.41",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Sửa lỗi",
+     "items": [
+      "**Interlink: lượt chơi bị đội trưởng kết thúc sớm không còn bị tính là hạ boss:** nếu lúc đó có thông báo khác trên màn hình, aLogs bỏ lỡ thông báo của game và lượt chơi được gửi như đã hạ boss.",
+      "**Interlink: số liệu của bạn luôn đi với tên của bạn:** khi chưa đọc được một tên trên màn hình kết quả, aLogs lấy tên từ màn hình đội, nơi thứ tự người chơi có thể khác. Giờ aLogs đọc lại, và để trống tên thay vì đoán khi thứ tự khác nhau."
+     ]
+    }
+   ]
+  },
+  {
    "version": "0.1.40",
    "intro": "",
    "sections": [
@@ -1185,6 +1274,19 @@ window.PATCH_NOTES_I18N = {
  ],
  "zh-CN": [
   {
+   "version": "0.1.41",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "修复",
+     "items": [
+      "**Interlink：队长提前结束的挑战不再被当作击败首领：**如果当时屏幕上还有别的提示，aLogs 会漏看游戏的通知，把这次挑战当作击败发送。",
+      "**Interlink：你的数据始终对应你的名字：**结算画面的名字还没读出来时，aLogs 会用队伍画面的名字补上，但两个画面的玩家顺序可能不同。现在它会再读一次；顺序不同时宁可留空，也不猜测。"
+     ]
+    }
+   ]
+  },
+  {
    "version": "0.1.40",
    "intro": "",
    "sections": [
@@ -1280,6 +1382,19 @@ window.PATCH_NOTES_I18N = {
   }
  ],
  "zh-TW": [
+  {
+   "version": "0.1.41",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "修正",
+     "items": [
+      "**Interlink：隊長提前結束的挑戰不再被當成擊敗首領：**如果當時畫面上還有別的提示，aLogs 會漏看遊戲的通知，把這次挑戰當成擊敗送出。",
+      "**Interlink：你的數據始終對應你的名字：**結算畫面的名字還沒讀出來時，aLogs 會用隊伍畫面的名字補上，但兩個畫面的玩家順序可能不同。現在它會再讀一次；順序不同時寧可留空，也不猜測。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.40",
    "intro": "",
