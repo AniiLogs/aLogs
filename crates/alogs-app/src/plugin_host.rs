@@ -317,8 +317,8 @@ fn subdirs(dir: &Path) -> Vec<String> {
     fs::read_dir(dir).into_iter().flatten().flatten().filter(|e| e.path().is_dir()).map(|e| e.file_name().to_string_lossy().into_owned()).collect()
 }
 
-/// Whether aLogs loads a plug-in at all (General Settings › Plug-ins, developer mode: `/plugins/<id>/loaded`, on unless
-/// turned off). One that isn't loaded doesn't run and has no sidebar entry, page, settings tab, button-over-the-game
+/// Whether aLogs loads a plug-in at all (its switch in General Settings › Plug-ins › Your plug-ins, for everyone since
+/// 0.1.42: `/plugins/<id>/loaded`, on unless turned off). One that isn't loaded doesn't run and has no sidebar entry, page, settings tab, button-over-the-game
 /// place or notices. Its own switch (`/sanctum/enabled`, `/plugins/<id>/enabled`) is the other, everyday one.
 pub fn loaded(id: &str, settings: &Value) -> bool {
     settings.pointer(&format!("/plugins/{id}/loaded")).and_then(Value::as_bool) != Some(false)
@@ -455,6 +455,7 @@ pub fn start(app: &AppHandle) {
     }
     resolve();
     STARTED.store(true, Ordering::SeqCst);
+    crate::overlay_button::settle_paused();
     let app = app.clone();
     let auto_app = app.clone();
     std::thread::spawn(move || loop {

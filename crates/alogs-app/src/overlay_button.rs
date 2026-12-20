@@ -488,7 +488,7 @@ fn changed() {
 
 /// The button over the game (a click, its key, the controller combo) switches every plug-in it controls (plugins.json;
 /// General Settings › The button over the game picks which): with any of them on it turns them all off and remembers
-/// which were on; with all off it turns those back on. The sidebar and settings switches each control only their own.
+/// which were on; with all off it turns those back on, and every one without a switch of its own in the sidebar. The sidebar and settings switches each control only their own.
 fn plugin_on(settings: &Value, pointer: &str, default: bool) -> bool {
     settings.pointer(pointer).and_then(Value::as_bool).unwrap_or(default)
 }
@@ -501,13 +501,21 @@ pub fn master_toggle() {
         return;
     }
     let now: Vec<bool> = ours.iter().map(|p| crate::plugins::is_on(p, &settings)).collect();
-    let fresh: Vec<bool> = ours.iter().map(|p| !p.opt_in).collect();
+    let kinds: Vec<Kind> = ours.iter().map(Kind::of).collect();
     let to = with_state(|s| {
         let remembered = s.resume.as_ref().map(|r| ours.iter().map(|p| r.get(&p.id).and_then(Value::as_bool).unwrap_or(false)).collect());
-        let (to, resume) = next_plugins(&now, remembered, &fresh);
+        let (to, resume) = next_plugins(&now, remembered, &kinds);
         s.resume = resume.map(|r| ours.iter().zip(r).map(|(p, on)| (p.id.clone(), Value::Bool(on))).collect());
         to
     });
+    // its notice first (owner, 19 Dec 2026: "should be instant"): switching everything takes up to 0.3 s
+    let any = to.iter().any(|&on| on);
+    if plugin_on(&settings, "/notifications/button", true) {
+        // which ones it switched: off, the ones that were on; on, the ones turned back on
+        let which = if any { &to } else { &now };
+        let names: Vec<String> = ours.iter().zip(which).filter(|(_, &w)| w).map(|(p, _)| crate::plugins::shown_name(p)).collect();
+        button_notice(any, &names);
+    }
     // the settings first, the meter's own switch last (it refreshes the button's look)
     let mut meter = None;
     for (p, (&was, &on)) in ours.iter().zip(now.iter().zip(&to)) {
@@ -526,15 +534,8 @@ pub fn master_toggle() {
         let _ = app.emit("plugins-switch", Value::Object(state));
         crate::sanctum::ensure(app, &all);
     }
-    let any = to.iter().any(|&on| on);
     let said: Vec<String> = ours.iter().zip(&to).map(|(p, on)| format!("{} {}", p.id, on)).collect();
     crate::app_log(&format!("button: plug-ins switched {} ({})", if any { "on" } else { "off" }, said.join(", ")));
-    if plugin_on(&settings, "/notifications/button", true) {
-        // which ones it switched: off, the ones that were on; on, the ones turned back on
-        let which = if any { &to } else { &now };
-        let names: Vec<String> = ours.iter().zip(which).filter(|(_, &w)| w).map(|(p, _)| crate::plugins::shown_name(p)).collect();
-        button_notice(any, &names);
-    }
 }
 
 /// The button's own notice ("aLogs off" / "aLogs on", General Settings › Notifications › The button over the game):
@@ -588,14 +589,59 @@ fn write_notice(head: &str, detail: &str, accent: &str, from: &str, game_only: b
     std::fs::write(&tmp, notice.to_string()).is_ok() && std::fs::rename(&tmp, dir.join(format!("{name}.json"))).is_ok()
 }
 
+/// How a press of the button treats a plug-in.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Kind {
+    /// On and off by its own switch in the sidebar too.
+    Switched,
+    /// The same, and on only when the player turned it on (sending to the leaderboards).
+    OptIn,
+    /// No switch of its own but the one that takes it out of aLogs (Aniimo Outings): a press that turns aLogs on always
+    /// turns it on, since nothing else would.
+    Always,
+}
+
+impl Kind {
+    fn of(p: &crate::plugins::Plugin) -> Kind {
+        if p.opt_in { Kind::OptIn } else if p.sidebar { Kind::Switched } else { Kind::Always }
+    }
+}
+
+/// aLogs counts as on while a plug-in with a switch the player sees is on (or any, when none has one).
+fn any_on(now: &[bool], kinds: &[Kind]) -> bool {
+    let seen = kinds.iter().any(|k| *k != Kind::Always);
+    now.iter().zip(kinds).any(|(&on, k)| on && (!seen || *k != Kind::Always))
+}
+
 /// What a press of the button turns on, for the plug-ins it controls: with any of them on, all off, remembering which
-/// were on; with all off, the remembered ones back on. Nothing remembered (they were turned off one by one): `fresh`,
-/// the ones that aren't opt-in (sending to the leaderboards is). Returns (switched to, remembered).
-fn next_plugins(now: &[bool], resume: Option<Vec<bool>>, fresh: &[bool]) -> (Vec<bool>, Option<Vec<bool>>) {
-    if now.iter().any(|&on| on) {
-        (vec![false; now.len()], Some(now.to_vec()))
+/// were on; with all off, the remembered ones back on. Nothing remembered (they were turned off one by one): the ones
+/// that aren't opt-in. One the button turned off itself stays remembered when another was turned on by hand before the
+/// next press: forgotten then, it never came back (19 Dec 2026, Aniimo Outings off after every press). Not an opt-in
+/// one: that follows only what it was just now. Returns (switched to, remembered).
+fn next_plugins(now: &[bool], resume: Option<Vec<bool>>, kinds: &[Kind]) -> (Vec<bool>, Option<Vec<bool>>) {
+    let resume = resume.filter(|r| r.len() == now.len());
+    if any_on(now, kinds) {
+        let keep = (0..now.len()).map(|i| now[i] || (kinds[i] != Kind::OptIn && resume.as_ref().is_some_and(|r| r[i]))).collect();
+        (vec![false; now.len()], Some(keep))
     } else {
-        (resume.filter(|r| r.len() == now.len() && r.iter().any(|&on| on)).unwrap_or_else(|| fresh.to_vec()), None)
+        let back = resume.filter(|r| r.iter().zip(kinds).any(|(&on, k)| on && *k != Kind::Always));
+        let to = (0..now.len()).map(|i| kinds[i] == Kind::Always || back.as_ref().map_or(kinds[i] != Kind::OptIn, |r| r[i])).collect();
+        (to, None)
+    }
+}
+
+/// A plug-in without a switch of its own that was turned off before 0.1.42, when its row's switch only paused it: off
+/// for good now, as the player meant it. Left alone while the button has it off (its next press brings it back).
+pub fn settle_paused() {
+    let settings = crate::read_settings();
+    let resume = STATE.lock().unwrap().get_or_insert_with(load).resume.clone();
+    for p in crate::plugins::list().iter().filter(|p| Kind::of(p) == Kind::Always && !crate::plugins::is_on(p, &settings)) {
+        if resume.as_ref().is_some_and(|r| r.get(&p.id).and_then(Value::as_bool) == Some(true)) {
+            continue;
+        }
+        crate::app_log(&format!("plug-ins: {} was switched off: not loaded from now on (General Settings › Plug-ins)", p.id));
+        crate::write_setting(&format!("/plugins/{}/loaded", p.id), Value::Bool(false));
+        crate::plugins::set_on(p, true);
     }
 }
 
@@ -603,7 +649,8 @@ fn next_plugins(now: &[bool], resume: Option<Vec<bool>>, fresh: &[bool]) -> (Vec
 pub fn refresh() {
     let settings = crate::read_settings();
     let ours: Vec<crate::plugins::Plugin> = crate::plugins::list().into_iter().filter(|p| crate::plugins::controlled(p, &settings)).collect();
-    let any = ours.iter().any(|p| crate::plugins::is_on(p, &settings));
+    let now: Vec<bool> = ours.iter().map(|p| crate::plugins::is_on(p, &settings)).collect();
+    let any = any_on(&now, &ours.iter().map(Kind::of).collect::<Vec<_>>());
     if ANY_ON.swap(any, Ordering::SeqCst) != any {
         changed();
     }
@@ -1623,19 +1670,30 @@ mod tests {
 
     #[test]
     fn button_switches_every_plugin() {
-        // [DPS meter, Sanctum Helper, leaderboards]; fresh: the ones that aren't opt-in
-        let fresh = [true, true, false];
+        use Kind::{Always, OptIn, Switched};
+        // [DPS meter, Sanctum Helper, leaderboards]
+        let kinds = [Switched, Switched, OptIn];
         let v = |a: &[bool]| a.to_vec();
-        assert_eq!(next_plugins(&[true, true, true], None, &fresh), (v(&[false; 3]), Some(v(&[true, true, true]))), "all on: all off, remembered");
-        assert_eq!(next_plugins(&[false, true, false], None, &fresh), (v(&[false; 3]), Some(v(&[false, true, false]))), "any one on: all off");
-        assert_eq!(next_plugins(&[false; 3], Some(v(&[false, true, true])), &fresh), (v(&[false, true, true]), None), "back on: just those");
-        assert_eq!(next_plugins(&[false; 3], None, &fresh), (v(&fresh), None), "nothing remembered: not the opt-in leaderboards");
-        assert_eq!(next_plugins(&[false; 3], Some(v(&[false; 3])), &fresh), (v(&fresh), None), "remembered none: the same");
-        // a plug-in turned on by its own switch meanwhile: the press turns it off and remembers the new set
-        assert_eq!(next_plugins(&[false, false, true], Some(v(&[true, true, false])), &fresh), (v(&[false; 3]), Some(v(&[false, false, true]))));
+        assert_eq!(next_plugins(&[true, true, true], None, &kinds), (v(&[false; 3]), Some(v(&[true, true, true]))), "all on: all off, remembered");
+        assert_eq!(next_plugins(&[false, true, false], None, &kinds), (v(&[false; 3]), Some(v(&[false, true, false]))), "any one on: all off");
+        assert_eq!(next_plugins(&[false; 3], Some(v(&[false, true, true])), &kinds), (v(&[false, true, true]), None), "back on: just those");
+        assert_eq!(next_plugins(&[false; 3], None, &kinds), (v(&[true, true, false]), None), "nothing remembered: not the opt-in leaderboards");
+        assert_eq!(next_plugins(&[false; 3], Some(v(&[false; 3])), &kinds), (v(&[true, true, false]), None), "remembered none: the same");
+        // a plug-in turned on by its own switch meanwhile: the press turns it off, and the ones the button had turned off
+        // before are still remembered; never sending to the leaderboards, which is the player's alone
+        assert_eq!(next_plugins(&[false, false, true], Some(v(&[true, true, false])), &kinds), (v(&[false; 3]), Some(v(&[true, true, true]))));
+        assert_eq!(next_plugins(&[true, false, false], Some(v(&[true, true, true])), &kinds), (v(&[false; 3]), Some(v(&[true, true, false]))));
+        // Aniimo Outings (no switch of its own) already off, as on 19 Dec 2026: the press that turns aLogs on brings it back
+        let with = [Switched, Switched, OptIn, Always];
+        let (off, kept) = next_plugins(&[true, true, true, false], None, &with);
+        assert_eq!(off, v(&[false; 4]));
+        assert_eq!(next_plugins(&off, kept, &with), (v(&[true; 4]), None));
+        // and it alone running isn't "aLogs is on": the press turns the rest on, not it off
+        assert_eq!(next_plugins(&[false, false, false, true], None, &with), (v(&[true, true, false, true]), None));
+        assert_eq!(next_plugins(&[true], None, &[Always]), (v(&[false]), Some(v(&[true]))), "the only one the button controls");
         // the button controlling only two: just those
-        assert_eq!(next_plugins(&[false, true], None, &[true, true]), (v(&[false, false]), Some(v(&[false, true]))));
-        assert_eq!(next_plugins(&[false, false], None, &[true, true]), (v(&[true, true]), None));
+        assert_eq!(next_plugins(&[false, true], None, &[Switched, Switched]), (v(&[false, false]), Some(v(&[false, true]))));
+        assert_eq!(next_plugins(&[false, false], None, &[Switched, Switched]), (v(&[true, true]), None));
     }
     use super::*;
 

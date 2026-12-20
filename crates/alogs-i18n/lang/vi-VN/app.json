@@ -262,12 +262,11 @@
   "plugins.list.issued": "Danh sách đã duyệt ngày {date}",
   "plugins.list.none": "Chưa lấy được danh sách đã duyệt: các plug-in đi kèm aLogs đang chạy.",
 
-  "plugins.loaded": "Tải vào aLogs",
   "plugins.auto": "Tự động cập nhật",
   "plugins.auto.title": "Khi chọn: aLogs tự cài bản cập nhật đã duyệt của {name} giữa các lượt và khởi động lại nó",
   "plugins.auto.waiting": "Sẽ cập nhật lên {version} giữa các lượt",
   "plugins.auto.done": "Đã cập nhật {name} lên {version}",
   "plugins.auto.failed": "Tự động cập nhật lên {version} thất bại, giữ {kept}: {error}",
-  "plugins.unloaded": "Không tải",
-  "plugins.unloaded.update": "đã có phiên bản {version}: hãy tải để cập nhật"
+  "plugins.unloaded": "Đã tắt",
+  "plugins.unloaded.update": "đã có phiên bản {version}: bật lên để cập nhật"
 }

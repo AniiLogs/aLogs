@@ -9,9 +9,12 @@ the English source, and the GitHub Release notes are English.
 
 ### New
 - **Plug-ins in two tabs:** General Settings › Plug-ins now has **Your plug-ins**, every plug-in you have with its on/off switch, its settings and its updates, and **Approved plug-ins**, every one AniiLogs has approved, with **Install** to add it to your aLogs.
+- **A plug-in's switch under Your plug-ins turns it off completely:** it doesn't run and it leaves the sidebar, until you switch it back on there. The sidebar's switches, the button over the game and its hotkey only pause the plug-ins that are on.
 - **Plug-ins can keep your checklist in step:** signed in, a pin you mark as collected in a plug-in is ticked in your checklist on the website, and the other way round. Overworld Map, a live map of the world you're in (Approved plug-ins), is the first to use it.
+- **The aLogs on/off hotkey answers at once:** a new notice over the game now shows right away under the one still up, and scrolls up when that one is gone. The hotkey's own notice never waits.
 
 ### Fixed
+- **The aLogs on/off hotkey brings everything back:** a plug-in it had turned off could stay off for good after a few presses (Aniimo Outings did).
 - **Interlink: the numbers stay with the right player when someone leaves early:** Battle Data then shows fewer cards than the party had, and aLogs gave them to the wrong players. It now goes by the name on each card.
 - **Your Profile:** when your name wasn't on the screen yet as the page slid in, aLogs dropped everything it was reading at that moment. It now just looks again.
 

@@ -270,12 +270,11 @@
   "plugins.list.issued": "Lista aprovada de {date}",
   "plugins.list.none": "Ainda não foi possível obter a lista aprovada: correm os plug-ins que vieram com o aLogs.",
 
-  "plugins.loaded": "Carregar no aLogs",
   "plugins.auto": "Atualizar automaticamente",
   "plugins.auto.title": "Marcado: o aLogs instala sozinho as atualizações aprovadas de {name} entre partidas e reinicia-o",
   "plugins.auto.waiting": "Atualiza para {version} quando estiveres entre partidas",
   "plugins.auto.done": "{name} atualizado para {version}",
   "plugins.auto.failed": "A atualização automática para {version} falhou, mantém-se {kept}: {error}",
-  "plugins.unloaded": "Não carregado",
-  "plugins.unloaded.update": "já saiu a versão {version}: carrega-o para o atualizar"
+  "plugins.unloaded": "Desligado",
+  "plugins.unloaded.update": "a versão {version} já saiu: liga-o para o atualizar"
 }

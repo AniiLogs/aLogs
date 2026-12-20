@@ -344,7 +344,7 @@
   "plugins.check": "Jetzt prüfen",
 
   "plugins.open_folder": "Plug-in-Ordner öffnen",
-  "plugins.loaded.hint": "Der Schalter neben jedem Plug-in lädt es in aLogs. Aus lädt aLogs es gar nicht: Es läuft nicht und hat keinen Platz in der Seitenleiste, keine Seite und nichts über dem Spiel. Das bleibt auch nach einem Neustart so.",
+  "plugins.loaded.hint": "Schaltest du ein Plug-in hier aus, ist es ganz aus: Es läuft nicht und verschwindet aus der Seitenleiste und allem über dem Spiel, bis du es hier wieder einschaltest.",
 
   "plugins.tab.install": "Alle Plug-ins, die AniiLogs freigegeben hat. Installieren fügt eines zu deinem aLogs hinzu; danach steht es unter Deine Plug-ins.",
   "plugins.tabs.mine": "Deine Plug-ins",

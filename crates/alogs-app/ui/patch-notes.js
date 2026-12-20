@@ -8,12 +8,15 @@ window.PATCH_NOTES = [
     "heading": "New",
     "items": [
      "**Plug-ins in two tabs:** General Settings › Plug-ins now has **Your plug-ins**, every plug-in you have with its on/off switch, its settings and its updates, and **Approved plug-ins**, every one AniiLogs has approved, with **Install** to add it to your aLogs.",
-     "**Plug-ins can keep your checklist in step:** signed in, a pin you mark as collected in a plug-in is ticked in your checklist on the website, and the other way round. Overworld Map, a live map of the world you're in (Approved plug-ins), is the first to use it."
+     "**A plug-in's switch under Your plug-ins turns it off completely:** it doesn't run and it leaves the sidebar, until you switch it back on there. The sidebar's switches, the button over the game and its hotkey only pause the plug-ins that are on.",
+     "**Plug-ins can keep your checklist in step:** signed in, a pin you mark as collected in a plug-in is ticked in your checklist on the website, and the other way round. Overworld Map, a live map of the world you're in (Approved plug-ins), is the first to use it.",
+     "**The aLogs on/off hotkey answers at once:** a new notice over the game now shows right away under the one still up, and scrolls up when that one is gone. The hotkey's own notice never waits."
     ]
    },
    {
     "heading": "Fixed",
     "items": [
+     "**The aLogs on/off hotkey brings everything back:** a plug-in it had turned off could stay off for good after a few presses (Aniimo Outings did).",
      "**Interlink: the numbers stay with the right player when someone leaves early:** Battle Data then shows fewer cards than the party had, and aLogs gave them to the wrong players. It now goes by the name on each card.",
      "**Your Profile:** when your name wasn't on the screen yet as the page slid in, aLogs dropped everything it was reading at that moment. It now just looks again."
     ]
@@ -152,12 +155,15 @@ window.PATCH_NOTES_I18N = {
      "heading": "Neu",
      "items": [
       "**Plug-ins in zwei Tabs:** Allgemeine Einstellungen › Plug-ins hat jetzt **Deine Plug-ins**, also jedes Plug-in, das du hast, mit Schalter, Einstellungen und Updates, und **Freigegebene Plug-ins**, also alle von AniiLogs freigegebenen, mit **Installieren**, um sie zu deinem aLogs hinzuzufügen.",
-      "**Plug-ins können deine Checkliste abgleichen:** Bist du angemeldet, wird eine Markierung, die du in einem Plug-in als gesammelt markierst, auch in deiner Checkliste auf der Website abgehakt, und umgekehrt. Overworld Map, eine Live-Karte der Welt, in der du gerade bist (Freigegebene Plug-ins), nutzt das als erstes."
+      "**Der Schalter unter Deine Plug-ins schaltet ein Plug-in ganz aus:** Es läuft nicht und verschwindet aus der Seitenleiste, bis du es dort wieder einschaltest. Die Schalter in der Seitenleiste, der Knopf über dem Spiel und sein Tastenkürzel pausieren nur die eingeschalteten Plug-ins.",
+      "**Plug-ins können deine Checkliste abgleichen:** Bist du angemeldet, wird eine Markierung, die du in einem Plug-in als gesammelt markierst, auch in deiner Checkliste auf der Website abgehakt, und umgekehrt. Overworld Map, eine Live-Karte der Welt, in der du gerade bist (Freigegebene Plug-ins), nutzt das als erstes.",
+      "**Das Tastenkürzel für aLogs an/aus reagiert sofort:** Ein neuer Hinweis über dem Spiel erscheint jetzt gleich unter dem noch sichtbaren und rückt nach oben, sobald dieser weg ist. Der Hinweis des Tastenkürzels wartet nie."
      ]
     },
     {
      "heading": "Behoben",
      "items": [
+      "**Das Tastenkürzel für aLogs an/aus bringt alles zurück:** Ein damit ausgeschaltetes Plug-in konnte nach einigen Malen dauerhaft aus bleiben (so bei Aniimo Outings).",
       "**Interlink: Die Werte bleiben beim richtigen Spieler, wenn jemand früher geht:** Die Kampfdaten zeigen dann weniger Karten, als Spieler im Team waren, und aLogs gab sie den falschen Spielern. Jetzt richtet es sich nach dem Namen auf jeder Karte.",
       "**Dein Profil:** War dein Name beim Einblenden der Seite noch nicht zu sehen, verwarf aLogs alles, was es in dem Moment las. Jetzt schaut es einfach noch einmal nach."
      ]
@@ -281,12 +287,15 @@ window.PATCH_NOTES_I18N = {
      "heading": "Novedades",
      "items": [
       "**Plug-ins en dos pestañas:** Ajustes generales › Plug-ins tiene ahora **Tus plug-ins**, todos los que tienes con su interruptor, sus ajustes y sus actualizaciones, y **Plug-ins aprobados**, todos los que AniiLogs ha aprobado, con **Instalar** para añadirlos a tu aLogs.",
-      "**Los plug-ins pueden sincronizar tu lista:** con la sesión iniciada, un punto que marcas como recogido en un plug-in queda marcado en tu lista del sitio web, y al revés. Overworld Map, un mapa en vivo del mundo en el que estás (Plug-ins aprobados), es el primero en usarlo."
+      "**El interruptor de Tus plug-ins apaga un plug-in del todo:** no se ejecuta y desaparece de la barra lateral hasta que lo vuelvas a encender allí. Los interruptores de la barra lateral, el botón sobre el juego y su atajo solo pausan los plug-ins encendidos.",
+      "**Los plug-ins pueden sincronizar tu lista:** con la sesión iniciada, un punto que marcas como recogido en un plug-in queda marcado en tu lista del sitio web, y al revés. Overworld Map, un mapa en vivo del mundo en el que estás (Plug-ins aprobados), es el primero en usarlo.",
+      "**El atajo para encender o apagar aLogs responde al instante:** un aviso nuevo sobre el juego aparece enseguida debajo del que sigue visible, y sube cuando ese desaparece. El aviso del atajo nunca espera."
      ]
     },
     {
      "heading": "Correcciones",
      "items": [
+      "**El atajo para encender o apagar aLogs lo recupera todo:** un plug-in que había apagado podía quedarse apagado para siempre tras varias pulsaciones (le pasaba a Aniimo Outings).",
       "**Interlink: las cifras se quedan con el jugador correcto cuando alguien se va antes:** los datos de combate muestran entonces menos tarjetas que jugadores tenía el equipo, y aLogs las asignaba a quien no era. Ahora se guía por el nombre de cada tarjeta.",
       "**Tu perfil:** si tu nombre aún no se veía mientras la página aparecía, aLogs descartaba todo lo que estaba leyendo en ese momento. Ahora simplemente vuelve a mirar."
      ]
@@ -410,12 +419,15 @@ window.PATCH_NOTES_I18N = {
      "heading": "Nouveautés",
      "items": [
       "**Les plug-ins en deux onglets :** Paramètres généraux › Plug-ins contient maintenant **Vos plug-ins**, tous ceux que vous avez avec leur interrupteur, leurs paramètres et leurs mises à jour, et **Plug-ins approuvés**, tous ceux qu'AniiLogs a approuvés, avec **Installer** pour les ajouter à votre aLogs.",
-      "**Les plug-ins peuvent synchroniser votre liste :** une fois connecté, un point marqué comme récupéré dans un plug-in est coché dans votre liste sur le site, et inversement. Overworld Map, une carte en direct du monde où vous êtes (Plug-ins approuvés), est le premier à s'en servir."
+      "**L'interrupteur de Vos plug-ins désactive un plug-in complètement :** il ne tourne plus et disparaît de la barre latérale jusqu'à ce que vous le réactiviez là. Les interrupteurs de la barre latérale, le bouton sur le jeu et son raccourci ne font que mettre en pause les plug-ins activés.",
+      "**Les plug-ins peuvent synchroniser votre liste :** une fois connecté, un point marqué comme récupéré dans un plug-in est coché dans votre liste sur le site, et inversement. Overworld Map, une carte en direct du monde où vous êtes (Plug-ins approuvés), est le premier à s'en servir.",
+      "**Le raccourci marche/arrêt d'aLogs répond tout de suite :** un nouvel avis sur le jeu s'affiche aussitôt sous celui encore visible, et remonte quand celui-ci a disparu. L'avis du raccourci n'attend jamais."
      ]
     },
     {
      "heading": "Corrections",
      "items": [
+      "**Le raccourci marche/arrêt d'aLogs rétablit tout :** un plug-in qu'il avait désactivé pouvait le rester pour de bon après quelques appuis (c'était le cas d'Aniimo Outings).",
       "**Interlink : les chiffres restent avec le bon joueur quand quelqu'un part plus tôt :** les données de combat affichent alors moins de cartes que l'équipe n'avait de joueurs, et aLogs les attribuait aux mauvais joueurs. Il se fie maintenant au nom de chaque carte.",
       "**Votre profil :** si votre nom n'était pas encore affiché pendant l'ouverture de la page, aLogs abandonnait tout ce qu'il lisait à ce moment-là. Il regarde maintenant simplement une nouvelle fois."
      ]
@@ -539,12 +551,15 @@ window.PATCH_NOTES_I18N = {
      "heading": "Baru",
      "items": [
       "**Plug-in dalam dua tab:** Pengaturan Umum › Plug-in kini punya **Plug-in kamu**, semua plug-in yang kamu punya dengan sakelar, pengaturan, dan pembaruannya, dan **Plug-in yang disetujui**, semua yang disetujui AniiLogs, dengan **Pasang** untuk menambahkannya ke aLogs kamu.",
-      "**Plug-in bisa menyelaraskan checklist kamu:** saat kamu masuk, pin yang kamu tandai sudah diambil di sebuah plug-in ikut dicentang di checklist kamu di situs web, dan sebaliknya. Overworld Map, peta langsung dunia tempat kamu berada (Plug-in yang disetujui), adalah yang pertama memakainya."
+      "**Sakelar di Plug-in kamu mematikan plug-in sepenuhnya:** plug-in tidak berjalan dan hilang dari bilah samping sampai kamu menyalakannya lagi di sana. Sakelar di bilah samping, tombol di atas game, dan pintasannya hanya menjeda plug-in yang menyala.",
+      "**Plug-in bisa menyelaraskan checklist kamu:** saat kamu masuk, pin yang kamu tandai sudah diambil di sebuah plug-in ikut dicentang di checklist kamu di situs web, dan sebaliknya. Overworld Map, peta langsung dunia tempat kamu berada (Plug-in yang disetujui), adalah yang pertama memakainya.",
+      "**Pintasan nyala/mati aLogs langsung merespons:** pemberitahuan baru di atas game kini langsung muncul di bawah yang masih tampil, lalu naik saat yang itu hilang. Pemberitahuan pintasan tidak pernah menunggu."
      ]
     },
     {
      "heading": "Perbaikan",
      "items": [
+      "**Pintasan nyala/mati aLogs mengembalikan semuanya:** plug-in yang dimatikannya bisa tetap mati selamanya setelah beberapa kali ditekan (terjadi pada Aniimo Outings).",
       "**Interlink: angka tetap pada pemain yang benar saat ada yang keluar lebih awal:** data pertempuran lalu menampilkan kartu lebih sedikit daripada jumlah pemain, dan aLogs memberikannya ke pemain yang salah. Sekarang aLogs mengikuti nama di setiap kartu.",
       "**Profil kamu:** jika namamu belum tampil saat halamannya muncul, aLogs membuang semua yang sedang dibacanya. Sekarang aLogs cukup melihat lagi."
      ]
@@ -668,12 +683,15 @@ window.PATCH_NOTES_I18N = {
      "heading": "新機能",
      "items": [
       "**プラグインが 2 つのタブに：**一般設定 › プラグインに、持っているプラグインのオン／オフ、設定、更新をまとめた**あなたのプラグイン**と、AniiLogs が承認したすべてのプラグインを**インストール**できる**承認済みプラグイン**ができました。",
-      "**プラグインがチェックリストと同期できるように：**サインイン中は、プラグインで回収済みにしたピンがサイトのチェックリストにも反映され、その逆も同じです。今いる世界のライブマップ「Overworld Map」（承認済みプラグイン）が最初に対応します。"
+      "**「あなたのプラグイン」のスイッチで完全にオフに：**そこで再びオンにするまで動作せず、サイドバーからも消えます。サイドバーのスイッチ、ゲーム上のボタンとそのホットキーは、オンのプラグインを一時停止するだけです。",
+      "**プラグインがチェックリストと同期できるように：**サインイン中は、プラグインで回収済みにしたピンがサイトのチェックリストにも反映され、その逆も同じです。今いる世界のライブマップ「Overworld Map」（承認済みプラグイン）が最初に対応します。",
+      "**aLogs のオン／オフのホットキーがすぐ反応：**ゲーム上の新しい通知は、表示中の通知のすぐ下に即座に表示され、それが消えると上に移動します。ホットキーの通知が待たされることはありません。"
      ]
     },
     {
      "heading": "修正",
      "items": [
+      "**aLogs のオン／オフのホットキーがすべてを元に戻すように：**何度か押すと、オフにしたプラグインが戻らないことがありました（Aniimo Outings で発生）。",
       "**Interlink：誰かが途中で抜けても数値は正しいプレイヤーのまま：**戦闘データのカードがチームの人数より少なくなり、aLogs が別のプレイヤーに割り当てていました。今は各カードの名前で判断します。",
       "**あなたのプロフィール：**ページが表示される途中で名前がまだ出ていないと、aLogs はその時に読んでいた内容をすべて捨てていました。今はもう一度読み取るだけです。"
      ]
@@ -797,12 +815,15 @@ window.PATCH_NOTES_I18N = {
      "heading": "새 기능",
      "items": [
       "**플러그인이 두 탭으로:** 일반 설정 › 플러그인에 내가 가진 플러그인의 켜기/끄기, 설정, 업데이트를 모은 **내 플러그인**과, AniiLogs가 승인한 모든 플러그인을 **설치**할 수 있는 **승인된 플러그인**이 생겼습니다.",
-      "**플러그인이 체크리스트와 동기화됩니다:** 로그인하면 플러그인에서 수집 완료로 표시한 핀이 웹사이트의 체크리스트에도 체크되고, 반대도 마찬가지입니다. 지금 있는 월드의 실시간 지도인 Overworld Map(승인된 플러그인)이 처음으로 사용합니다."
+      "**내 플러그인의 스위치는 플러그인을 완전히 끕니다:** 거기서 다시 켤 때까지 실행되지 않고 사이드바에서도 사라집니다. 사이드바의 스위치, 게임 위 버튼과 단축키는 켜진 플러그인을 일시 중지할 뿐입니다.",
+      "**플러그인이 체크리스트와 동기화됩니다:** 로그인하면 플러그인에서 수집 완료로 표시한 핀이 웹사이트의 체크리스트에도 체크되고, 반대도 마찬가지입니다. 지금 있는 월드의 실시간 지도인 Overworld Map(승인된 플러그인)이 처음으로 사용합니다.",
+      "**aLogs 켜기/끄기 단축키가 바로 반응합니다:** 게임 위의 새 알림이 떠 있는 알림 바로 아래에 즉시 나타나고, 그 알림이 사라지면 위로 올라갑니다. 단축키 알림은 절대 기다리지 않습니다."
      ]
     },
     {
      "heading": "수정",
      "items": [
+      "**aLogs 켜기/끄기 단축키가 모두 되돌립니다:** 몇 번 누르면 단축키로 끈 플러그인이 계속 꺼져 있을 수 있었습니다(Aniimo Outings가 그랬습니다).",
       "**Interlink: 누가 일찍 나가도 수치는 맞는 플레이어에게:** 이때 전투 데이터의 카드 수가 팀 인원보다 적어, aLogs가 다른 플레이어에게 배정했습니다. 이제 각 카드의 이름을 따릅니다.",
       "**내 프로필:** 페이지가 나타나는 동안 이름이 아직 보이지 않으면 aLogs가 그 순간 읽던 내용을 모두 버렸습니다. 이제 다시 한번 읽습니다."
      ]
@@ -926,12 +947,15 @@ window.PATCH_NOTES_I18N = {
      "heading": "Novidades",
      "items": [
       "**Plug-ins em dois separadores:** Definições gerais › Plug-ins tem agora **Os teus plug-ins**, todos os que tens com o seu interruptor, as suas definições e as suas atualizações, e **Plug-ins aprovados**, todos os que a AniiLogs aprovou, com **Instalar** para os adicionar ao teu aLogs.",
-      "**Os plug-ins podem sincronizar a tua lista:** com a sessão iniciada, um ponto que marcas como recolhido num plug-in fica marcado na tua lista no site, e vice-versa. O Overworld Map, um mapa em direto do mundo onde estás (Plug-ins aprovados), é o primeiro a usá-lo."
+      "**O interruptor em Os teus plug-ins desliga um plug-in por completo:** não é executado e desaparece da barra lateral até o voltares a ligar ali. Os interruptores da barra lateral, o botão sobre o jogo e o seu atalho apenas põem em pausa os plug-ins ligados.",
+      "**Os plug-ins podem sincronizar a tua lista:** com a sessão iniciada, um ponto que marcas como recolhido num plug-in fica marcado na tua lista no site, e vice-versa. O Overworld Map, um mapa em direto do mundo onde estás (Plug-ins aprovados), é o primeiro a usá-lo.",
+      "**O atalho para ligar/desligar o aLogs responde de imediato:** um novo aviso sobre o jogo aparece logo por baixo do que ainda está visível, e sobe quando esse desaparece. O aviso do atalho nunca espera."
      ]
     },
     {
      "heading": "Correções",
      "items": [
+      "**O atalho para ligar/desligar o aLogs repõe tudo:** um plug-in que tinha desligado podia ficar desligado para sempre após algumas vezes (acontecia com o Aniimo Outings).",
       "**Interlink: os números ficam com o jogador certo quando alguém sai mais cedo:** os dados de combate mostram então menos cartões do que jogadores na equipa, e o aLogs atribuía-os aos jogadores errados. Agora guia-se pelo nome em cada cartão.",
       "**O teu perfil:** se o teu nome ainda não aparecia enquanto a página abria, o aLogs descartava tudo o que estava a ler nesse momento. Agora volta simplesmente a ver."
      ]
@@ -1055,12 +1079,15 @@ window.PATCH_NOTES_I18N = {
      "heading": "Новое",
      "items": [
       "**Плагины в двух вкладках:** в разделе «Общие настройки › Плагины» теперь есть **Ваши плагины** — все ваши плагины с переключателем, настройками и обновлениями — и **Одобренные плагины** — все, что одобрил AniiLogs, с кнопкой **Установить**.",
-      "**Плагины могут синхронизировать ваш чек-лист:** если вы вошли в аккаунт, метка, отмеченная собранной в плагине, отмечается и в чек-листе на сайте, и наоборот. Первым это использует Overworld Map — живая карта мира, в котором вы находитесь (Одобренные плагины)."
+      "**Переключатель в «Ваших плагинах» выключает плагин полностью:** он не работает и исчезает с боковой панели, пока вы не включите его там снова. Переключатели боковой панели, кнопка поверх игры и её горячая клавиша лишь приостанавливают включённые плагины.",
+      "**Плагины могут синхронизировать ваш чек-лист:** если вы вошли в аккаунт, метка, отмеченная собранной в плагине, отмечается и в чек-листе на сайте, и наоборот. Первым это использует Overworld Map — живая карта мира, в котором вы находитесь (Одобренные плагины).",
+      "**Горячая клавиша включения aLogs отвечает сразу:** новое уведомление поверх игры появляется сразу под тем, что ещё видно, и поднимается, когда то исчезнет. Уведомление горячей клавиши никогда не ждёт."
      ]
     },
     {
      "heading": "Исправлено",
      "items": [
+      "**Горячая клавиша включения aLogs возвращает всё:** после нескольких нажатий выключенный ею плагин мог остаться выключенным навсегда (так было с Aniimo Outings).",
       "**Interlink: цифры остаются у нужного игрока, если кто-то вышел раньше:** в данных боя тогда меньше карточек, чем было игроков, и aLogs отдавал их не тем игрокам. Теперь он смотрит на имя на каждой карточке.",
       "**Ваш профиль:** если имя ещё не появилось, пока открывалась страница, aLogs терял всё, что читал в этот момент. Теперь он просто смотрит ещё раз."
      ]
@@ -1184,12 +1211,15 @@ window.PATCH_NOTES_I18N = {
      "heading": "ใหม่",
      "items": [
       "**ปลั๊กอินแบ่งเป็นสองแท็บ:** การตั้งค่าทั่วไป › ปลั๊กอิน มี **ปลั๊กอินของคุณ** รวมปลั๊กอินที่คุณมีพร้อมสวิตช์ การตั้งค่า และการอัปเดต และ **ปลั๊กอินที่อนุมัติแล้ว** รวมทุกตัวที่ AniiLogs อนุมัติ พร้อมปุ่ม **ติดตั้ง** เพื่อเพิ่มลงใน aLogs ของคุณ",
-      "**ปลั๊กอินซิงก์กับเช็กลิสต์ของคุณได้:** เมื่อลงชื่อเข้าใช้ หมุดที่คุณทำเครื่องหมายว่าเก็บแล้วในปลั๊กอินจะถูกติ๊กในเช็กลิสต์บนเว็บไซต์ และในทางกลับกันด้วย Overworld Map แผนที่สดของโลกที่คุณอยู่ (ปลั๊กอินที่อนุมัติแล้ว) เป็นตัวแรกที่ใช้"
+      "**สวิตช์ในปลั๊กอินของคุณปิดปลั๊กอินอย่างสมบูรณ์:** จะไม่ทำงานและหายไปจากแถบด้านข้าง จนกว่าคุณจะเปิดอีกครั้งที่นั่น ส่วนสวิตช์ในแถบด้านข้าง ปุ่มบนเกม และปุ่มลัด จะแค่หยุดปลั๊กอินที่เปิดอยู่ชั่วคราว",
+      "**ปลั๊กอินซิงก์กับเช็กลิสต์ของคุณได้:** เมื่อลงชื่อเข้าใช้ หมุดที่คุณทำเครื่องหมายว่าเก็บแล้วในปลั๊กอินจะถูกติ๊กในเช็กลิสต์บนเว็บไซต์ และในทางกลับกันด้วย Overworld Map แผนที่สดของโลกที่คุณอยู่ (ปลั๊กอินที่อนุมัติแล้ว) เป็นตัวแรกที่ใช้",
+      "**ปุ่มลัดเปิด/ปิด aLogs ตอบสนองทันที:** การแจ้งเตือนใหม่บนเกมจะแสดงทันทีใต้อันที่ยังแสดงอยู่ และเลื่อนขึ้นเมื่ออันนั้นหายไป การแจ้งเตือนของปุ่มลัดไม่ต้องรอเลย"
      ]
     },
     {
      "heading": "แก้ไข",
      "items": [
+      "**ปุ่มลัดเปิด/ปิด aLogs นำทุกอย่างกลับมา:** ก่อนหน้านี้หลังกดหลายครั้ง ปลั๊กอินที่ถูกปิดอาจปิดค้างตลอดไป (เกิดกับ Aniimo Outings)",
       "**Interlink: ตัวเลขอยู่กับผู้เล่นที่ถูกต้องเมื่อมีคนออกก่อน:** ข้อมูลการต่อสู้จะแสดงการ์ดน้อยกว่าจำนวนผู้เล่นในทีม และ aLogs เคยให้ตัวเลขผิดคน ตอนนี้ดูจากชื่อบนการ์ดแต่ละใบ",
       "**โปรไฟล์ของคุณ:** ถ้าชื่อยังไม่ขึ้นตอนที่หน้ากำลังเปิด aLogs เคยทิ้งทุกอย่างที่กำลังอ่านอยู่ ตอนนี้จะอ่านใหม่อีกครั้ง"
      ]
@@ -1313,12 +1343,15 @@ window.PATCH_NOTES_I18N = {
      "heading": "Mới",
      "items": [
       "**Plug-in chia thành hai thẻ:** Cài đặt chung › Plug-in nay có **Plug-in của bạn**, mọi plug-in bạn có cùng công tắc, tùy chỉnh và bản cập nhật, và **Plug-in đã duyệt**, mọi plug-in AniiLogs đã duyệt, với nút **Cài đặt** để thêm vào aLogs của bạn.",
-      "**Plug-in có thể đồng bộ checklist của bạn:** khi đã đăng nhập, ghim bạn đánh dấu đã nhặt trong plug-in cũng được đánh dấu trong checklist trên trang web, và ngược lại. Overworld Map, bản đồ trực tiếp của thế giới bạn đang ở (Plug-in đã duyệt), là plug-in đầu tiên dùng tính năng này."
+      "**Công tắc trong Plug-in của bạn tắt hẳn một plug-in:** nó không chạy và biến mất khỏi thanh bên cho đến khi bạn bật lại ở đó. Công tắc ở thanh bên, nút trên game và phím tắt của nó chỉ tạm dừng những plug-in đang bật.",
+      "**Plug-in có thể đồng bộ checklist của bạn:** khi đã đăng nhập, ghim bạn đánh dấu đã nhặt trong plug-in cũng được đánh dấu trong checklist trên trang web, và ngược lại. Overworld Map, bản đồ trực tiếp của thế giới bạn đang ở (Plug-in đã duyệt), là plug-in đầu tiên dùng tính năng này.",
+      "**Phím tắt bật/tắt aLogs phản hồi ngay:** thông báo mới trên game hiện ngay bên dưới thông báo còn hiển thị, và trượt lên khi thông báo đó biến mất. Thông báo của phím tắt không bao giờ phải chờ."
      ]
     },
     {
      "heading": "Sửa lỗi",
      "items": [
+      "**Phím tắt bật/tắt aLogs khôi phục mọi thứ:** sau vài lần nhấn, một plug-in bị nó tắt có thể tắt luôn (đã xảy ra với Aniimo Outings).",
       "**Interlink: số liệu ở đúng người chơi khi có người rời sớm:** lúc đó dữ liệu trận đấu hiện ít thẻ hơn số người trong đội, và aLogs đã gán nhầm người. Giờ aLogs dựa vào tên trên từng thẻ.",
       "**Hồ sơ của bạn:** nếu tên bạn chưa hiện khi trang đang mở, aLogs bỏ hết những gì đang đọc lúc đó. Giờ aLogs chỉ cần đọc lại."
      ]
@@ -1442,12 +1475,15 @@ window.PATCH_NOTES_I18N = {
      "heading": "新增",
      "items": [
       "**插件分为两个标签页：**常规设置 › 插件现在有**你的插件**，列出你拥有的每个插件及其开关、设置和更新；以及**已批准的插件**，列出 AniiLogs 批准的所有插件，点击**安装**即可添加到你的 aLogs。",
-      "**插件可以同步你的清单：**登录后，你在插件中标记为已收集的图钉会在网站的清单中勾选，反之亦然。Overworld Map（你所在世界的实时地图，见“已批准的插件”）是第一个使用它的插件。"
+      "**“你的插件”中的开关会完全关闭插件：**它不会运行，并会从侧边栏消失，直到你在那里重新打开。侧边栏的开关、游戏上的按钮及其快捷键只会暂停已打开的插件。",
+      "**插件可以同步你的清单：**登录后，你在插件中标记为已收集的图钉会在网站的清单中勾选，反之亦然。Overworld Map（你所在世界的实时地图，见“已批准的插件”）是第一个使用它的插件。",
+      "**aLogs 开关快捷键立即响应：**游戏上的新通知会立刻显示在仍可见的通知下方，待其消失后向上滚动。快捷键的通知无需等待。"
      ]
     },
     {
      "heading": "修复",
      "items": [
+      "**aLogs 开关快捷键会恢复所有插件：**此前多按几次后，被它关闭的插件可能一直关着（Aniimo Outings 就是如此）。",
       "**Interlink：有人提前离开时，数据仍归对应的玩家：**这时战斗数据的卡片会少于队伍人数，aLogs 曾把它们分给错误的玩家。现在它会按每张卡片上的名字来判断。",
       "**你的个人资料：**页面打开过程中名字还没显示时，aLogs 会丢掉当时正在读取的所有内容。现在它只会再读一次。"
      ]
@@ -1571,12 +1607,15 @@ window.PATCH_NOTES_I18N = {
      "heading": "新增",
      "items": [
       "**外掛分為兩個分頁：**一般設定 › 外掛現在有**你的外掛**，列出你擁有的每個外掛及其開關、設定和更新；以及**已核准的外掛**，列出 AniiLogs 核准的所有外掛，點選**安裝**即可加入你的 aLogs。",
-      "**外掛可以同步你的清單：**登入後，你在外掛中標記為已收集的圖釘會在網站的清單中勾選，反之亦然。Overworld Map（你所在世界的即時地圖，見「已核准的外掛」）是第一個使用它的外掛。"
+      "**「你的外掛」中的開關會完全關閉外掛：**它不會執行，並會從側邊欄消失，直到你在那裡重新開啟。側邊欄的開關、遊戲上的按鈕及其快速鍵只會暫停已開啟的外掛。",
+      "**外掛可以同步你的清單：**登入後，你在外掛中標記為已收集的圖釘會在網站的清單中勾選，反之亦然。Overworld Map（你所在世界的即時地圖，見「已核准的外掛」）是第一個使用它的外掛。",
+      "**aLogs 開關快速鍵立即回應：**遊戲上的新通知會立刻顯示在仍可見的通知下方，待其消失後向上捲動。快速鍵的通知無需等待。"
      ]
     },
     {
      "heading": "修正",
      "items": [
+      "**aLogs 開關快速鍵會恢復所有外掛：**先前多按幾次後，被它關閉的外掛可能一直關著（Aniimo Outings 就是如此）。",
       "**Interlink：有人提早離開時，數據仍歸對應的玩家：**這時戰鬥數據的卡片會少於隊伍人數，aLogs 曾把它們分給錯誤的玩家。現在它會依每張卡片上的名字來判斷。",
       "**你的個人檔案：**頁面開啟過程中名字還沒顯示時，aLogs 會丟掉當時正在讀取的所有內容。現在它只會再讀一次。"
      ]

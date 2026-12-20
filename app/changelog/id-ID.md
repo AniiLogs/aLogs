@@ -4,9 +4,12 @@
 
 ### Baru
 - **Plug-in dalam dua tab:** Pengaturan Umum › Plug-in kini punya **Plug-in kamu**, semua plug-in yang kamu punya dengan sakelar, pengaturan, dan pembaruannya, dan **Plug-in yang disetujui**, semua yang disetujui AniiLogs, dengan **Pasang** untuk menambahkannya ke aLogs kamu.
+- **Sakelar di Plug-in kamu mematikan plug-in sepenuhnya:** plug-in tidak berjalan dan hilang dari bilah samping sampai kamu menyalakannya lagi di sana. Sakelar di bilah samping, tombol di atas game, dan pintasannya hanya menjeda plug-in yang menyala.
 - **Plug-in bisa menyelaraskan checklist kamu:** saat kamu masuk, pin yang kamu tandai sudah diambil di sebuah plug-in ikut dicentang di checklist kamu di situs web, dan sebaliknya. Overworld Map, peta langsung dunia tempat kamu berada (Plug-in yang disetujui), adalah yang pertama memakainya.
+- **Pintasan nyala/mati aLogs langsung merespons:** pemberitahuan baru di atas game kini langsung muncul di bawah yang masih tampil, lalu naik saat yang itu hilang. Pemberitahuan pintasan tidak pernah menunggu.
 
 ### Perbaikan
+- **Pintasan nyala/mati aLogs mengembalikan semuanya:** plug-in yang dimatikannya bisa tetap mati selamanya setelah beberapa kali ditekan (terjadi pada Aniimo Outings).
 - **Interlink: angka tetap pada pemain yang benar saat ada yang keluar lebih awal:** data pertempuran lalu menampilkan kartu lebih sedikit daripada jumlah pemain, dan aLogs memberikannya ke pemain yang salah. Sekarang aLogs mengikuti nama di setiap kartu.
 - **Profil kamu:** jika namamu belum tampil saat halamannya muncul, aLogs membuang semua yang sedang dibacanya. Sekarang aLogs cukup melihat lagi.
 

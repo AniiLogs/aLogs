@@ -4,9 +4,12 @@
 
 ### Neu
 - **Plug-ins in zwei Tabs:** Allgemeine Einstellungen › Plug-ins hat jetzt **Deine Plug-ins**, also jedes Plug-in, das du hast, mit Schalter, Einstellungen und Updates, und **Freigegebene Plug-ins**, also alle von AniiLogs freigegebenen, mit **Installieren**, um sie zu deinem aLogs hinzuzufügen.
+- **Der Schalter unter Deine Plug-ins schaltet ein Plug-in ganz aus:** Es läuft nicht und verschwindet aus der Seitenleiste, bis du es dort wieder einschaltest. Die Schalter in der Seitenleiste, der Knopf über dem Spiel und sein Tastenkürzel pausieren nur die eingeschalteten Plug-ins.
 - **Plug-ins können deine Checkliste abgleichen:** Bist du angemeldet, wird eine Markierung, die du in einem Plug-in als gesammelt markierst, auch in deiner Checkliste auf der Website abgehakt, und umgekehrt. Overworld Map, eine Live-Karte der Welt, in der du gerade bist (Freigegebene Plug-ins), nutzt das als erstes.
+- **Das Tastenkürzel für aLogs an/aus reagiert sofort:** Ein neuer Hinweis über dem Spiel erscheint jetzt gleich unter dem noch sichtbaren und rückt nach oben, sobald dieser weg ist. Der Hinweis des Tastenkürzels wartet nie.
 
 ### Behoben
+- **Das Tastenkürzel für aLogs an/aus bringt alles zurück:** Ein damit ausgeschaltetes Plug-in konnte nach einigen Malen dauerhaft aus bleiben (so bei Aniimo Outings).
 - **Interlink: Die Werte bleiben beim richtigen Spieler, wenn jemand früher geht:** Die Kampfdaten zeigen dann weniger Karten, als Spieler im Team waren, und aLogs gab sie den falschen Spielern. Jetzt richtet es sich nach dem Namen auf jeder Karte.
 - **Dein Profil:** War dein Name beim Einblenden der Seite noch nicht zu sehen, verwarf aLogs alles, was es in dem Moment las. Jetzt schaut es einfach noch einmal nach.
 

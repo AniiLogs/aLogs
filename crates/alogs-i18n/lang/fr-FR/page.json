@@ -344,7 +344,7 @@
   "plugins.check": "Vérifier maintenant",
 
   "plugins.open_folder": "Ouvrir le dossier des plug-ins",
-  "plugins.loaded.hint": "L'interrupteur à côté de chaque plug-in le charge dans aLogs. Désactivé, aLogs ne le charge pas du tout : il ne tourne pas, et il n'a ni place dans la barre latérale, ni page, ni rien par-dessus le jeu. Cela reste après un redémarrage.",
+  "plugins.loaded.hint": "Désactivez un plug-in ici et il l'est complètement : il ne tourne plus et disparaît de la barre latérale et de tout ce qui s'affiche sur le jeu, jusqu'à ce que vous le réactiviez ici.",
 
   "plugins.tab.install": "Tous les plug-ins qu'AniiLogs a approuvés. Installer en ajoute un à votre aLogs ; il apparaît ensuite dans Vos plug-ins.",
   "plugins.tabs.mine": "Vos plug-ins",

@@ -344,7 +344,7 @@
   "plugins.check": "立即檢查",
 
   "plugins.open_folder": "開啟外掛資料夾",
-  "plugins.loaded.hint": "每個外掛旁的開關決定是否將其載入 aLogs。關閉後 aLogs 完全不載入它：它不會執行，側邊欄沒有它的位置，沒有頁面，遊戲上也不顯示任何內容。重新啟動後依然保持。",
+  "plugins.loaded.hint": "在這裡關閉外掛即為完全關閉：它不會執行，並會從側邊欄和遊戲上的所有顯示中消失，直到你在這裡重新開啟。",
 
   "plugins.tab.install": "AniiLogs 核准的所有外掛。點選「安裝」即可加入你的 aLogs，之後會顯示在「你的外掛」中。",
   "plugins.tabs.mine": "你的外掛",

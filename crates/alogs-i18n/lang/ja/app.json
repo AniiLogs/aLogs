@@ -262,12 +262,11 @@
   "plugins.list.issued": "{date} の承認リスト",
   "plugins.list.none": "承認リストをまだ取得できていません：aLogs に同梱のプラグインが動作します。",
 
-  "plugins.loaded": "aLogs に読み込む",
   "plugins.auto": "自動更新",
   "plugins.auto.title": "オン: aLogs が承認済みの {name} の更新をラン間に自動でインストールし、再起動します",
   "plugins.auto.waiting": "ラン間に {version} へ更新します",
   "plugins.auto.done": "{name} を {version} に更新しました",
   "plugins.auto.failed": "{version} への自動更新に失敗しました。{kept} のままです: {error}",
-  "plugins.unloaded": "読み込まない",
-  "plugins.unloaded.update": "バージョン {version} が出ています：アップデートするには読み込んでください"
+  "plugins.unloaded": "オフ",
+  "plugins.unloaded.update": "バージョン {version} が出ています：更新するにはオンにしてください"
 }

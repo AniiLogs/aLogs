@@ -4,9 +4,12 @@
 
 ### Novidades
 - **Plug-ins em dois separadores:** Definições gerais › Plug-ins tem agora **Os teus plug-ins**, todos os que tens com o seu interruptor, as suas definições e as suas atualizações, e **Plug-ins aprovados**, todos os que a AniiLogs aprovou, com **Instalar** para os adicionar ao teu aLogs.
+- **O interruptor em Os teus plug-ins desliga um plug-in por completo:** não é executado e desaparece da barra lateral até o voltares a ligar ali. Os interruptores da barra lateral, o botão sobre o jogo e o seu atalho apenas põem em pausa os plug-ins ligados.
 - **Os plug-ins podem sincronizar a tua lista:** com a sessão iniciada, um ponto que marcas como recolhido num plug-in fica marcado na tua lista no site, e vice-versa. O Overworld Map, um mapa em direto do mundo onde estás (Plug-ins aprovados), é o primeiro a usá-lo.
+- **O atalho para ligar/desligar o aLogs responde de imediato:** um novo aviso sobre o jogo aparece logo por baixo do que ainda está visível, e sobe quando esse desaparece. O aviso do atalho nunca espera.
 
 ### Correções
+- **O atalho para ligar/desligar o aLogs repõe tudo:** um plug-in que tinha desligado podia ficar desligado para sempre após algumas vezes (acontecia com o Aniimo Outings).
 - **Interlink: os números ficam com o jogador certo quando alguém sai mais cedo:** os dados de combate mostram então menos cartões do que jogadores na equipa, e o aLogs atribuía-os aos jogadores errados. Agora guia-se pelo nome em cada cartão.
 - **O teu perfil:** se o teu nome ainda não aparecia enquanto a página abria, o aLogs descartava tudo o que estava a ler nesse momento. Agora volta simplesmente a ver.
 

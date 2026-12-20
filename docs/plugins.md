@@ -342,12 +342,15 @@ Made outside aLogs, installed and updated by it, one by one (GitHub issue 340). 
   click: downloaded, checked and installed like an update, then it has its own sidebar entry) and **Check now**. It's a
   tab here rather than a sidebar entry because the sidebar is where each plug-in has its own place; this is the list
   that manages them, next to aLogs' other settings.
-- **Developer mode adds** (`--dev-plugins`, 10 Dec 2026) **Open plug-ins folder** and the load switches below.
-- **Each plug-in has a load switch** (developer mode only) (`/plugins/<id>/loaded` in settings.json, on unless turned off, kept across
-  restarts and applied in every start, developer mode or not). Off, aLogs doesn't load it at all: it isn't started, and
+- **Developer mode adds** (`--dev-plugins`, 10 Dec 2026) **Open plug-ins folder**.
+- **The switch on a plug-in's row** (General Settings › Plug-ins › Your plug-ins, for everyone since 0.1.42; owner, 19 Dec
+  2026: "it's a switch to completely disable or enable the plug-in") is its load switch (`/plugins/<id>/loaded` in
+  settings.json, on unless turned off, kept across restarts). Off, aLogs doesn't load it at all: it isn't started, and
   it has no sidebar entry, page, settings tab, place on the button over the game or notices. Turning it back on loads it
   at once: the next look (`plugin_host::ensure`, on every save of the settings) works out what runs again and the window
   shows it, with no restart.
+- A plug-in without a sidebar entry (Aniimo Outings) has no other switch: loaded, it is on, and the button over the game's
+  "on" press always turns it on.
 - That switch is the second of two. The everyday one stays: the switch in the sidebar (`/sanctum/enabled`,
   `/plugins/<id>/enabled`) runs a loaded plug-in or not, and the button over the game turns it off and on. The load switch
   is the one that takes it out of aLogs.
@@ -406,7 +409,7 @@ Made outside aLogs, installed and updated by it, one by one (GitHub issue 340). 
 - It also loads unsigned plug-ins from `%LOCALAPPDATA%\aLogs\plugins-dev\<id>\` (its `plugin.json` must still pass the
   same checks). These are never downloaded or updated, and one there takes the place of the approved copy of the same id.
 - A banner across aLogs says it is on and names the unsigned plug-ins.
-- General Settings › Plug-ins (above) adds the load switches and Open plug-ins folder.
+- General Settings › Plug-ins (above) adds Open plug-ins folder.
 - **No leaderboard runs are sent while it is on** (owner, 10 Dec 2026): the app starts the meter with
   `ALOGS_DEV_PLUGINS=1` (also through the elevated broker), and the meter's sender (`submit.rs`) then queues no run and
   no clip, sends nothing (presence, character link and the schedule upload included) and leaves what was queued before

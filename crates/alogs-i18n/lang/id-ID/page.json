@@ -344,7 +344,7 @@
   "plugins.check": "Periksa sekarang",
 
   "plugins.open_folder": "Buka folder plug-in",
-  "plugins.loaded.hint": "Sakelar di samping tiap plug-in memuatnya ke aLogs. Jika nonaktif, aLogs sama sekali tidak memuatnya: tidak berjalan, dan tidak punya tempat di bilah samping, tidak ada halaman, dan tidak ada apa pun di atas game. Tetap begitu setelah dimulai ulang.",
+  "plugins.loaded.hint": "Matikan plug-in di sini dan plug-in itu mati sepenuhnya: tidak berjalan, dan hilang dari bilah samping serta semua yang tampil di atas game, sampai kamu menyalakannya lagi di sini.",
 
   "plugins.tab.install": "Semua plug-in yang disetujui AniiLogs. Pasang menambahkannya ke aLogs kamu; setelah itu muncul di Plug-in kamu.",
   "plugins.tabs.mine": "Plug-in kamu",
