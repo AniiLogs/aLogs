@@ -408,7 +408,11 @@ window.alogsI18n.ready.then(() => {
     }
   });
   const showSanctumSwitch = (on) => $('[data-nav-switch="sanctum"]').setAttribute("aria-checked", String(on !== false));
-  document.addEventListener("sanctum-enabled", (event) => showSanctumSwitch(event.detail));
+  document.addEventListener("sanctum-enabled", (event) => {
+    showSanctumSwitch(event.detail);
+    const row = $("[data-plugin-sanctum]");   // General Settings › Plug-ins has the same switch
+    if (row) row.checked = event.detail !== false;
+  });
   const bindNavSwitch = (sw) => {
     const flip = (event) => {
       event.preventDefault(); event.stopPropagation();
@@ -752,13 +756,13 @@ window.alogsI18n.ready.then(() => {
     for (const el of $$("[data-plugin-dev-only]")) el.hidden = !hosting.dev;
     const rows = $("[data-plugin-rows]");
     if (!rows) return;
-    // One list, a row per plug-in (owner, 13 Dec 2026: "these boxes can be combined. the update button can show up next
-    // to the plug-in title"): its name with Update or Install beside it, its version line under it, and for a
-    // settings-only one its switch and Details. Rows are kept between redraws, so an open Details (and its settings
-    // page) stays open.
+    // Two tabs (owner, 19 Dec 2026): Your plug-ins, a row per plug-in this aLogs has (its switch, its name with Update
+    // beside it, its version line under it, Auto update, and Settings or Details), and Approved plug-ins, every one on
+    // the approved list with Install or "Installed". Rows are kept between redraws, so an open Details (and its
+    // settings page) stays open.
     const order = [];
     // key: which row; id: its load switch (plugins.<id>.loaded, on unless turned off: off, aLogs doesn't load it at
-    // all); own: a settings-only plug-in, with its on switch and Details
+    // all); own: a settings-only plug-in, with Details (any other has its own page: Settings opens it)
     const row = (key, name, detail, action, onClick, attention, id, own) => {
       let item = pluginItems.get(key);
       if (!item) {
@@ -790,7 +794,15 @@ window.alogsI18n.ready.then(() => {
         const loadKey = `plugins.${id}.loaded`;
         add(switchFor(loadKey, t("plugins.loaded"), get(loadKey) !== false, () => {}));
       }
-      if (own) add(switchFor(`plugins.${id}.enabled`, t("plugins.switch", { name }), pluginOn(id), () => fill(), id));
+      // the same switch as its sidebar entry's; Sanctum Helper's is its own setting (setSanctum)
+      if (id === "sanctum" && key.startsWith("on:")) {
+        const label = switchFor("sanctum.enabled", t("plugins.switch", { name }), settings.sanctum?.enabled !== false, () => {});
+        const input = label.firstElementChild.cloneNode();
+        input.dataset.pluginSanctum = "";
+        input.addEventListener("change", () => void setSanctum(input.checked));
+        label.firstElementChild.replaceWith(input);
+        add(label);
+      } else if (id && key.startsWith("on:")) add(switchFor(`plugins.${id}.enabled`, t("plugins.switch", { name }), pluginOn(id), () => fill(), id));
       const text = document.createElement("div");
       const title = document.createElement("div");
       title.className = "plugin-title";
@@ -810,6 +822,19 @@ window.alogsI18n.ready.then(() => {
       if (attention) small.dataset.state = "attention";
       text.append(title, small);
       add(text);
+      if (id && !own && key.startsWith("on:")) {
+        // its settings: its General Settings tab when it has one, else its page
+        const tab = $(`[data-page-body="general"] [data-tab="plugin-${id}"]`);
+        const page = $(`.nav [data-page="${id === "sanctum" ? "sanctum" : `plugin-${id}`}"]`);
+        if (tab || page) {
+          const go = document.createElement("button");
+          go.type = "button";
+          go.className = "btn plugin-get";
+          go.textContent = t("plugins.settings");
+          go.addEventListener("click", () => (tab || page).click());
+          add(go);
+        }
+      }
       if (own) {
         // Details: what it does, whether it runs, and its settings page if it has one, in aLogs' own look
         const more = document.createElement("button");
@@ -870,19 +895,67 @@ window.alogsI18n.ready.then(() => {
       const detail = [t("plugins.version", { version: p.version }), t("plugins.unloaded"), p.latest ? t("plugins.unloaded.update", { version: p.latest }) : ""].filter(Boolean).join(" · ");
       row(`unloaded:${p.id}`, p.name, detail, null, null, false, p.id);
     }
-    for (const p of hosting.available) {
-      const detail = [t("plugins.version", { version: p.version }), p.busy ? t("plugins.update.updating") : p.error || (p.needsAlogs ? t("plugins.update.needs_alogs_short", { version: p.needsAlogs }) : t("plugins.available"))].join(" · ");
-      row(`available:${p.id}`, p.name, detail, p.busy || p.needsAlogs ? null : t("plugins.install"), () => void installPlugin(p), Boolean(p.error));
-    }
     for (const r of hosting.refused) row(`refused:${r.id}`, r.id, t("plugins.refused", { why: r.why }), null, null, true);
     // moved only when the list changed: moving a row would reload its open settings page
     const now = [...rows.children];
     if (now.length !== order.length || order.some((item, i) => now[i] !== item)) rows.replaceChildren(...order);
+    approvedPlugins();
     $("[data-plugin-list-state]").textContent = hosting.listIssued
       ? t("plugins.list.issued", { date: new Date(hosting.listIssued * 1000).toLocaleString() }) + (hosting.listError ? ` · ${hosting.listError}` : "")
       : t("plugins.list.none") + (hosting.listError ? ` (${hosting.listError})` : "");
     pluginFacts();
   }
+  // Approved plug-ins: every one on the approved list, the ones not installed first, with Install; what it does is on its
+  // GitHub page (the list itself only carries names and versions).
+  function approvedPlugins() {
+    const mine = [...hosting.plugins.filter((p) => p.source !== "dev"), ...(hosting.unloaded || []).filter((p) => p.source !== "dev")];
+    const entry = (p, installed) => {
+      const line = document.createElement("div");
+      line.className = "plugin-row";
+      const text = document.createElement("div");
+      const title = document.createElement("div");
+      title.className = "plugin-title";
+      const strong = document.createElement("strong");
+      strong.textContent = p.name;
+      title.append(strong);
+      if (/^[\w.-]+\/[\w.-]+$/.test(p.repo || "")) {
+        const about = document.createElement("button");
+        about.type = "button";
+        about.className = "link";
+        about.textContent = t("plugins.what");
+        about.addEventListener("click", () => void invoke("open_target", { target: `https://github.com/${p.repo}` }).catch((e) => toast(String(e), true)));
+        title.append(about);
+      }
+      const small = document.createElement("small");
+      const what = (pluginList.find((x) => x.id === p.id) || {}).about;
+      small.textContent = [t("plugins.version", { version: p.version }),
+        installed ? what : p.busy ? t("plugins.update.updating") : p.error || (p.needsAlogs ? t("plugins.update.needs_alogs_short", { version: p.needsAlogs }) : "")].filter(Boolean).join(" · ");
+      if (!installed && p.error) small.dataset.state = "attention";
+      text.append(title, small);
+      line.append(text);
+      if (installed) {
+        const done = document.createElement("span");
+        done.className = "plugin-done";
+        done.textContent = `✓ ${t("plugins.installed")}`;
+        line.append(done);
+      } else {
+        const get = document.createElement("button");
+        get.type = "button";
+        get.className = "btn primary plugin-get";
+        get.textContent = t("plugins.install");
+        get.disabled = Boolean(p.busy || p.needsAlogs);
+        get.addEventListener("click", () => void installPlugin(p));
+        line.append(get);
+      }
+      return line;
+    };
+    $("[data-plugin-approved]").replaceChildren(...hosting.available.map((p) => entry(p, false)), ...mine.map((p) => entry(p, true)));
+    $("[data-plugin-new]").textContent = hosting.available.length || "";
+  }
+  $$("[data-plugin-tab]").forEach((tab) => tab.addEventListener("click", () => {
+    $$("[data-plugin-tab]").forEach((other) => other.setAttribute("aria-selected", String(other === tab)));
+    $$("[data-plugin-view]").forEach((view) => { view.hidden = view.dataset.pluginView !== tab.dataset.pluginTab; });
+  }));
   $("[data-plugin-folder]").addEventListener("click", () => void invoke("plugin_open_folder").catch((e) => toast(String(e), true)));
   // A plug-in that isn't loaded (or isn't there) shows nowhere: its sidebar entry, page and settings tab are hidden, and
   // come back when it is loaded again (plugins-changed).

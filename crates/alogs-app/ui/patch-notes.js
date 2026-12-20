@@ -1,6 +1,26 @@
 // Generated from CHANGELOG.md by `cargo xtask notes` - edit the changelog, not this file.
 window.PATCH_NOTES = [
  {
+  "version": "0.1.42",
+  "intro": "",
+  "sections": [
+   {
+    "heading": "New",
+    "items": [
+     "**Plug-ins in two tabs:** General Settings › Plug-ins now has **Your plug-ins**, every plug-in you have with its on/off switch, its settings and its updates, and **Approved plug-ins**, every one AniiLogs has approved, with **Install** to add it to your aLogs.",
+     "**Plug-ins can keep your checklist in step:** signed in, a pin you mark as collected in a plug-in is ticked in your checklist on the website, and the other way round. Overworld Map, a live map of the world you're in (Approved plug-ins), is the first to use it."
+    ]
+   },
+   {
+    "heading": "Fixed",
+    "items": [
+     "**Interlink: the numbers stay with the right player when someone leaves early:** Battle Data then shows fewer cards than the party had, and aLogs gave them to the wrong players. It now goes by the name on each card.",
+     "**Your Profile:** when your name wasn't on the screen yet as the page slid in, aLogs dropped everything it was reading at that moment. It now just looks again."
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.1.41",
   "intro": "",
   "sections": [
@@ -119,70 +139,31 @@ window.PATCH_NOTES = [
     ]
    }
   ]
- },
- {
-  "version": "0.1.37",
-  "intro": "",
-  "sections": [
-   {
-    "heading": "New",
-    "items": [
-     "**Breaks on your Interlink runs:** each run sends how many times the boss was broken, and the run view on the site shows it. Runs you sent before get theirs once, from your saved fight logs.",
-     "**Cyrillic names** show as they are on the result, Battle Data, Party, menu and Profile screens, not as Latin look-alike letters.",
-     "**Your seat is linked even when the result screen went by too fast:** aLogs tells the site you were in the run (seat and name only), so a team-mate's copy links you.",
-     "**A Performance tab in General Settings:** the options that make aLogs lighter or finer sit together under one main switch, off by default. Priority and the meter's fight read rate moved here.",
-     "**Diagnostics (Performance › Diagnostics, off by default):** if aLogs seems to slow your PC, turn it on and send a report; the log then says how much each part of aLogs uses.",
-     "**A size limit for the meter's pictures** (Captures & logs › Size limit, 1 GB): the oldest go first, never a record waiting to be sent, your proofs or fight logs."
-    ]
-   },
-   {
-    "heading": "Improved",
-    "items": [
-     "**The DPS meter reads the boss bar sooner and more truly:** a fight counts from the bar's first sight, the HP % shows at once, under the bar, and a mark on the bar is no longer taken for its end.",
-     "**No yellow border in menus on Windows 10:** it only shows for the few seconds aLogs records a run, or while a window covers the game.",
-     "**No stutter while another window is focused (Windows 10).**",
-     "**A smaller download, no .NET:** the meter and Sanctum Helper are rebuilt; the download is about 46 MB instead of 80, and Sanctum Helper no longer needs Microsoft's .NET runtime.",
-     "**A new first install:** a small aLogs window with a desktop-shortcut and start-with-Windows choice, instead of Windows' installer pages.",
-     "**Lighter on your PC, with the same readings:** faster boss HP and counter reads, a cheaper screen-change check, work that had nothing to do now rests, and fewer pictures are kept unless Save test pictures is on.",
-     "**Runs are sent sooner:** an Interlink run goes as soon as its result screen is read (it used to wait up to 45 s for Battle Data), and Battle Data or a corrected read is added to it afterwards.",
-     "**Names are read side by side** in Latin, Korean and Cyrillic, about half a second a screen.",
-     "**Egg Heist is sent like Interlink and Holo-Battle Sim:** your controls are held from the end screen until the match and your rank are sent, then given back at once. Ctrl+F12 always takes control back.",
-     "**A notice stays up while aLogs has your controls**, and you get them back at once when the leaderboards can't be reached (everything saved is sent later).",
-     "**One notice per run:** \"submitted\", or \"ranking updated\" with your place when it beats your best.",
-     "**Every record says which version of the game it was played in.**",
-     "**Sanctum Helper runs with the game**, knows a Sanctum's layout from the game's log as it loads, says the chosen difficulty each time, and shows the boss room in the Sanctums that have one.",
-     "**The About page fills a wide window**, with the patch notes in two columns."
-    ]
-   },
-   {
-    "heading": "Fixed",
-    "items": [
-     "**The leader's Special Offering is read on the controller layout,** and offerings that share an icon are told apart.",
-     "**Battle Data is read with a controller,** where the cards sit higher.",
-     "**0 and O, 1 and l are no longer mixed up in names,** on every screen aLogs reads names from.",
-     "**A misread boss level no longer makes the DPS far too low,** and a burst of damage across several health bars is counted in full.",
-     "**The boss bar's true ends are kept for the whole fight,** so the damage no longer stands still or jumps ahead.",
-     "**Breaks count only when the boss is really broken:** not on a skill flash, a misread gauge or the lock icon.",
-     "**Every player on the Party screen goes with the run,** even with an unread or one- or two-character name, and a run never goes with the previous run's players or team.",
-     "**A record isn't lost** when you quit aLogs right after a run, when it waits hours to be sent, or when you skip the result screen quickly.",
-     "**Bots are told apart from real players** by the Party screen's card (a real player has CP).",
-     "**A team-mate's new best is no longer taken for yours.**",
-     "**Holo-Battle Sim:** every gizmo and count is read, quickly, no gizmo is counted twice, and your team is known by its pictures even with nicknames.",
-     "**Your Aniimo are known by their picture,** not the name you gave them.",
-     "**Screens are read in your homeland,** so the Egg Heist rank after a match queued from home is sent.",
-     "**Sanctum Helper** keeps your place on the map and the door you went in by (through a restart too), finds the layout faster, keeps it through long fights and while the game is minimized, shows the egg steadily while twined, and no longer shows a wrong map in a Sanctum it doesn't know.",
-     "**Game data is read where the game keeps it:** an Interlink week's Special Offerings, two bosses' HP and the rarity of 11 Sim gizmos are now right.",
-     "**Up to date with the game's 26 November update.**",
-     "**aLogs opens again from the tray** after you've visited the Site tab.",
-     "**The button over the game blinks less** on older installs, and 60 fight reads a second now works."
-    ]
-   }
-  ]
  }
 ];
 // The same notes in aLogs' other languages (app/changelog/<language>.md), where translated.
 window.PATCH_NOTES_I18N = {
  "de-DE": [
+  {
+   "version": "0.1.42",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Neu",
+     "items": [
+      "**Plug-ins in zwei Tabs:** Allgemeine Einstellungen › Plug-ins hat jetzt **Deine Plug-ins**, also jedes Plug-in, das du hast, mit Schalter, Einstellungen und Updates, und **Freigegebene Plug-ins**, also alle von AniiLogs freigegebenen, mit **Installieren**, um sie zu deinem aLogs hinzuzufügen.",
+      "**Plug-ins können deine Checkliste abgleichen:** Bist du angemeldet, wird eine Markierung, die du in einem Plug-in als gesammelt markierst, auch in deiner Checkliste auf der Website abgehakt, und umgekehrt. Overworld Map, eine Live-Karte der Welt, in der du gerade bist (Freigegebene Plug-ins), nutzt das als erstes."
+     ]
+    },
+    {
+     "heading": "Behoben",
+     "items": [
+      "**Interlink: Die Werte bleiben beim richtigen Spieler, wenn jemand früher geht:** Die Kampfdaten zeigen dann weniger Karten, als Spieler im Team waren, und aLogs gab sie den falschen Spielern. Jetzt richtet es sich nach dem Namen auf jeder Karte.",
+      "**Dein Profil:** War dein Name beim Einblenden der Seite noch nicht zu sehen, verwarf aLogs alles, was es in dem Moment las. Jetzt schaut es einfach noch einmal nach."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.41",
    "intro": "",
@@ -293,6 +274,26 @@ window.PATCH_NOTES_I18N = {
  ],
  "es-ES": [
   {
+   "version": "0.1.42",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Novedades",
+     "items": [
+      "**Plug-ins en dos pestañas:** Ajustes generales › Plug-ins tiene ahora **Tus plug-ins**, todos los que tienes con su interruptor, sus ajustes y sus actualizaciones, y **Plug-ins aprobados**, todos los que AniiLogs ha aprobado, con **Instalar** para añadirlos a tu aLogs.",
+      "**Los plug-ins pueden sincronizar tu lista:** con la sesión iniciada, un punto que marcas como recogido en un plug-in queda marcado en tu lista del sitio web, y al revés. Overworld Map, un mapa en vivo del mundo en el que estás (Plug-ins aprobados), es el primero en usarlo."
+     ]
+    },
+    {
+     "heading": "Correcciones",
+     "items": [
+      "**Interlink: las cifras se quedan con el jugador correcto cuando alguien se va antes:** los datos de combate muestran entonces menos tarjetas que jugadores tenía el equipo, y aLogs las asignaba a quien no era. Ahora se guía por el nombre de cada tarjeta.",
+      "**Tu perfil:** si tu nombre aún no se veía mientras la página aparecía, aLogs descartaba todo lo que estaba leyendo en ese momento. Ahora simplemente vuelve a mirar."
+     ]
+    }
+   ]
+  },
+  {
    "version": "0.1.41",
    "intro": "",
    "sections": [
@@ -401,6 +402,26 @@ window.PATCH_NOTES_I18N = {
   }
  ],
  "fr-FR": [
+  {
+   "version": "0.1.42",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Nouveautés",
+     "items": [
+      "**Les plug-ins en deux onglets :** Paramètres généraux › Plug-ins contient maintenant **Vos plug-ins**, tous ceux que vous avez avec leur interrupteur, leurs paramètres et leurs mises à jour, et **Plug-ins approuvés**, tous ceux qu'AniiLogs a approuvés, avec **Installer** pour les ajouter à votre aLogs.",
+      "**Les plug-ins peuvent synchroniser votre liste :** une fois connecté, un point marqué comme récupéré dans un plug-in est coché dans votre liste sur le site, et inversement. Overworld Map, une carte en direct du monde où vous êtes (Plug-ins approuvés), est le premier à s'en servir."
+     ]
+    },
+    {
+     "heading": "Corrections",
+     "items": [
+      "**Interlink : les chiffres restent avec le bon joueur quand quelqu'un part plus tôt :** les données de combat affichent alors moins de cartes que l'équipe n'avait de joueurs, et aLogs les attribuait aux mauvais joueurs. Il se fie maintenant au nom de chaque carte.",
+      "**Votre profil :** si votre nom n'était pas encore affiché pendant l'ouverture de la page, aLogs abandonnait tout ce qu'il lisait à ce moment-là. Il regarde maintenant simplement une nouvelle fois."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.41",
    "intro": "",
@@ -511,6 +532,26 @@ window.PATCH_NOTES_I18N = {
  ],
  "id-ID": [
   {
+   "version": "0.1.42",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Baru",
+     "items": [
+      "**Plug-in dalam dua tab:** Pengaturan Umum › Plug-in kini punya **Plug-in kamu**, semua plug-in yang kamu punya dengan sakelar, pengaturan, dan pembaruannya, dan **Plug-in yang disetujui**, semua yang disetujui AniiLogs, dengan **Pasang** untuk menambahkannya ke aLogs kamu.",
+      "**Plug-in bisa menyelaraskan checklist kamu:** saat kamu masuk, pin yang kamu tandai sudah diambil di sebuah plug-in ikut dicentang di checklist kamu di situs web, dan sebaliknya. Overworld Map, peta langsung dunia tempat kamu berada (Plug-in yang disetujui), adalah yang pertama memakainya."
+     ]
+    },
+    {
+     "heading": "Perbaikan",
+     "items": [
+      "**Interlink: angka tetap pada pemain yang benar saat ada yang keluar lebih awal:** data pertempuran lalu menampilkan kartu lebih sedikit daripada jumlah pemain, dan aLogs memberikannya ke pemain yang salah. Sekarang aLogs mengikuti nama di setiap kartu.",
+      "**Profil kamu:** jika namamu belum tampil saat halamannya muncul, aLogs membuang semua yang sedang dibacanya. Sekarang aLogs cukup melihat lagi."
+     ]
+    }
+   ]
+  },
+  {
    "version": "0.1.41",
    "intro": "",
    "sections": [
@@ -619,6 +660,26 @@ window.PATCH_NOTES_I18N = {
   }
  ],
  "ja": [
+  {
+   "version": "0.1.42",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新機能",
+     "items": [
+      "**プラグインが 2 つのタブに：**一般設定 › プラグインに、持っているプラグインのオン／オフ、設定、更新をまとめた**あなたのプラグイン**と、AniiLogs が承認したすべてのプラグインを**インストール**できる**承認済みプラグイン**ができました。",
+      "**プラグインがチェックリストと同期できるように：**サインイン中は、プラグインで回収済みにしたピンがサイトのチェックリストにも反映され、その逆も同じです。今いる世界のライブマップ「Overworld Map」（承認済みプラグイン）が最初に対応します。"
+     ]
+    },
+    {
+     "heading": "修正",
+     "items": [
+      "**Interlink：誰かが途中で抜けても数値は正しいプレイヤーのまま：**戦闘データのカードがチームの人数より少なくなり、aLogs が別のプレイヤーに割り当てていました。今は各カードの名前で判断します。",
+      "**あなたのプロフィール：**ページが表示される途中で名前がまだ出ていないと、aLogs はその時に読んでいた内容をすべて捨てていました。今はもう一度読み取るだけです。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.41",
    "intro": "",
@@ -729,6 +790,26 @@ window.PATCH_NOTES_I18N = {
  ],
  "ko": [
   {
+   "version": "0.1.42",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "새 기능",
+     "items": [
+      "**플러그인이 두 탭으로:** 일반 설정 › 플러그인에 내가 가진 플러그인의 켜기/끄기, 설정, 업데이트를 모은 **내 플러그인**과, AniiLogs가 승인한 모든 플러그인을 **설치**할 수 있는 **승인된 플러그인**이 생겼습니다.",
+      "**플러그인이 체크리스트와 동기화됩니다:** 로그인하면 플러그인에서 수집 완료로 표시한 핀이 웹사이트의 체크리스트에도 체크되고, 반대도 마찬가지입니다. 지금 있는 월드의 실시간 지도인 Overworld Map(승인된 플러그인)이 처음으로 사용합니다."
+     ]
+    },
+    {
+     "heading": "수정",
+     "items": [
+      "**Interlink: 누가 일찍 나가도 수치는 맞는 플레이어에게:** 이때 전투 데이터의 카드 수가 팀 인원보다 적어, aLogs가 다른 플레이어에게 배정했습니다. 이제 각 카드의 이름을 따릅니다.",
+      "**내 프로필:** 페이지가 나타나는 동안 이름이 아직 보이지 않으면 aLogs가 그 순간 읽던 내용을 모두 버렸습니다. 이제 다시 한번 읽습니다."
+     ]
+    }
+   ]
+  },
+  {
    "version": "0.1.41",
    "intro": "",
    "sections": [
@@ -837,6 +918,26 @@ window.PATCH_NOTES_I18N = {
   }
  ],
  "pt-PT": [
+  {
+   "version": "0.1.42",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Novidades",
+     "items": [
+      "**Plug-ins em dois separadores:** Definições gerais › Plug-ins tem agora **Os teus plug-ins**, todos os que tens com o seu interruptor, as suas definições e as suas atualizações, e **Plug-ins aprovados**, todos os que a AniiLogs aprovou, com **Instalar** para os adicionar ao teu aLogs.",
+      "**Os plug-ins podem sincronizar a tua lista:** com a sessão iniciada, um ponto que marcas como recolhido num plug-in fica marcado na tua lista no site, e vice-versa. O Overworld Map, um mapa em direto do mundo onde estás (Plug-ins aprovados), é o primeiro a usá-lo."
+     ]
+    },
+    {
+     "heading": "Correções",
+     "items": [
+      "**Interlink: os números ficam com o jogador certo quando alguém sai mais cedo:** os dados de combate mostram então menos cartões do que jogadores na equipa, e o aLogs atribuía-os aos jogadores errados. Agora guia-se pelo nome em cada cartão.",
+      "**O teu perfil:** se o teu nome ainda não aparecia enquanto a página abria, o aLogs descartava tudo o que estava a ler nesse momento. Agora volta simplesmente a ver."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.41",
    "intro": "",
@@ -947,6 +1048,26 @@ window.PATCH_NOTES_I18N = {
  ],
  "ru-RU": [
   {
+   "version": "0.1.42",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Новое",
+     "items": [
+      "**Плагины в двух вкладках:** в разделе «Общие настройки › Плагины» теперь есть **Ваши плагины** — все ваши плагины с переключателем, настройками и обновлениями — и **Одобренные плагины** — все, что одобрил AniiLogs, с кнопкой **Установить**.",
+      "**Плагины могут синхронизировать ваш чек-лист:** если вы вошли в аккаунт, метка, отмеченная собранной в плагине, отмечается и в чек-листе на сайте, и наоборот. Первым это использует Overworld Map — живая карта мира, в котором вы находитесь (Одобренные плагины)."
+     ]
+    },
+    {
+     "heading": "Исправлено",
+     "items": [
+      "**Interlink: цифры остаются у нужного игрока, если кто-то вышел раньше:** в данных боя тогда меньше карточек, чем было игроков, и aLogs отдавал их не тем игрокам. Теперь он смотрит на имя на каждой карточке.",
+      "**Ваш профиль:** если имя ещё не появилось, пока открывалась страница, aLogs терял всё, что читал в этот момент. Теперь он просто смотрит ещё раз."
+     ]
+    }
+   ]
+  },
+  {
    "version": "0.1.41",
    "intro": "",
    "sections": [
@@ -1055,6 +1176,26 @@ window.PATCH_NOTES_I18N = {
   }
  ],
  "th-TH": [
+  {
+   "version": "0.1.42",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "ใหม่",
+     "items": [
+      "**ปลั๊กอินแบ่งเป็นสองแท็บ:** การตั้งค่าทั่วไป › ปลั๊กอิน มี **ปลั๊กอินของคุณ** รวมปลั๊กอินที่คุณมีพร้อมสวิตช์ การตั้งค่า และการอัปเดต และ **ปลั๊กอินที่อนุมัติแล้ว** รวมทุกตัวที่ AniiLogs อนุมัติ พร้อมปุ่ม **ติดตั้ง** เพื่อเพิ่มลงใน aLogs ของคุณ",
+      "**ปลั๊กอินซิงก์กับเช็กลิสต์ของคุณได้:** เมื่อลงชื่อเข้าใช้ หมุดที่คุณทำเครื่องหมายว่าเก็บแล้วในปลั๊กอินจะถูกติ๊กในเช็กลิสต์บนเว็บไซต์ และในทางกลับกันด้วย Overworld Map แผนที่สดของโลกที่คุณอยู่ (ปลั๊กอินที่อนุมัติแล้ว) เป็นตัวแรกที่ใช้"
+     ]
+    },
+    {
+     "heading": "แก้ไข",
+     "items": [
+      "**Interlink: ตัวเลขอยู่กับผู้เล่นที่ถูกต้องเมื่อมีคนออกก่อน:** ข้อมูลการต่อสู้จะแสดงการ์ดน้อยกว่าจำนวนผู้เล่นในทีม และ aLogs เคยให้ตัวเลขผิดคน ตอนนี้ดูจากชื่อบนการ์ดแต่ละใบ",
+      "**โปรไฟล์ของคุณ:** ถ้าชื่อยังไม่ขึ้นตอนที่หน้ากำลังเปิด aLogs เคยทิ้งทุกอย่างที่กำลังอ่านอยู่ ตอนนี้จะอ่านใหม่อีกครั้ง"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.41",
    "intro": "",
@@ -1165,6 +1306,26 @@ window.PATCH_NOTES_I18N = {
  ],
  "vi-VN": [
   {
+   "version": "0.1.42",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Mới",
+     "items": [
+      "**Plug-in chia thành hai thẻ:** Cài đặt chung › Plug-in nay có **Plug-in của bạn**, mọi plug-in bạn có cùng công tắc, tùy chỉnh và bản cập nhật, và **Plug-in đã duyệt**, mọi plug-in AniiLogs đã duyệt, với nút **Cài đặt** để thêm vào aLogs của bạn.",
+      "**Plug-in có thể đồng bộ checklist của bạn:** khi đã đăng nhập, ghim bạn đánh dấu đã nhặt trong plug-in cũng được đánh dấu trong checklist trên trang web, và ngược lại. Overworld Map, bản đồ trực tiếp của thế giới bạn đang ở (Plug-in đã duyệt), là plug-in đầu tiên dùng tính năng này."
+     ]
+    },
+    {
+     "heading": "Sửa lỗi",
+     "items": [
+      "**Interlink: số liệu ở đúng người chơi khi có người rời sớm:** lúc đó dữ liệu trận đấu hiện ít thẻ hơn số người trong đội, và aLogs đã gán nhầm người. Giờ aLogs dựa vào tên trên từng thẻ.",
+      "**Hồ sơ của bạn:** nếu tên bạn chưa hiện khi trang đang mở, aLogs bỏ hết những gì đang đọc lúc đó. Giờ aLogs chỉ cần đọc lại."
+     ]
+    }
+   ]
+  },
+  {
    "version": "0.1.41",
    "intro": "",
    "sections": [
@@ -1274,6 +1435,26 @@ window.PATCH_NOTES_I18N = {
  ],
  "zh-CN": [
   {
+   "version": "0.1.42",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新增",
+     "items": [
+      "**插件分为两个标签页：**常规设置 › 插件现在有**你的插件**，列出你拥有的每个插件及其开关、设置和更新；以及**已批准的插件**，列出 AniiLogs 批准的所有插件，点击**安装**即可添加到你的 aLogs。",
+      "**插件可以同步你的清单：**登录后，你在插件中标记为已收集的图钉会在网站的清单中勾选，反之亦然。Overworld Map（你所在世界的实时地图，见“已批准的插件”）是第一个使用它的插件。"
+     ]
+    },
+    {
+     "heading": "修复",
+     "items": [
+      "**Interlink：有人提前离开时，数据仍归对应的玩家：**这时战斗数据的卡片会少于队伍人数，aLogs 曾把它们分给错误的玩家。现在它会按每张卡片上的名字来判断。",
+      "**你的个人资料：**页面打开过程中名字还没显示时，aLogs 会丢掉当时正在读取的所有内容。现在它只会再读一次。"
+     ]
+    }
+   ]
+  },
+  {
    "version": "0.1.41",
    "intro": "",
    "sections": [
@@ -1382,6 +1563,26 @@ window.PATCH_NOTES_I18N = {
   }
  ],
  "zh-TW": [
+  {
+   "version": "0.1.42",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新增",
+     "items": [
+      "**外掛分為兩個分頁：**一般設定 › 外掛現在有**你的外掛**，列出你擁有的每個外掛及其開關、設定和更新；以及**已核准的外掛**，列出 AniiLogs 核准的所有外掛，點選**安裝**即可加入你的 aLogs。",
+      "**外掛可以同步你的清單：**登入後，你在外掛中標記為已收集的圖釘會在網站的清單中勾選，反之亦然。Overworld Map（你所在世界的即時地圖，見「已核准的外掛」）是第一個使用它的外掛。"
+     ]
+    },
+    {
+     "heading": "修正",
+     "items": [
+      "**Interlink：有人提早離開時，數據仍歸對應的玩家：**這時戰鬥數據的卡片會少於隊伍人數，aLogs 曾把它們分給錯誤的玩家。現在它會依每張卡片上的名字來判斷。",
+      "**你的個人檔案：**頁面開啟過程中名字還沒顯示時，aLogs 會丟掉當時正在讀取的所有內容。現在它只會再讀一次。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.41",
    "intro": "",

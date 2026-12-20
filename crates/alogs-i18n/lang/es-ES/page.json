@@ -346,7 +346,9 @@
   "plugins.open_folder": "Abrir la carpeta de plug-ins",
   "plugins.loaded.hint": "El interruptor junto a cada plug-in lo carga en aLogs. Desactivado, aLogs no lo carga en absoluto: no se ejecuta, no tiene sitio en la barra lateral, ni página, ni nada sobre el juego. Se mantiene tras reiniciar.",
 
-  "plugins.tab.install": "Los plug-ins aprobados que no has instalado también están en la lista, con Instalar.",
+  "plugins.tab.install": "Todos los plug-ins que AniiLogs ha aprobado. Instalar añade uno a tu aLogs; después aparece en Tus plug-ins.",
+  "plugins.tabs.mine": "Tus plug-ins",
+  "plugins.tabs.approved": "Plug-ins aprobados",
 
   "general.account.this_pc.title": "En este PC",
   "general.account.game_saved.title": "Leer los datos guardados del juego en este PC",

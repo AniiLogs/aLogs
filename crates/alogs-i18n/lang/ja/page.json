@@ -346,7 +346,9 @@
   "plugins.open_folder": "プラグインフォルダーを開く",
   "plugins.loaded.hint": "各プラグインの横のスイッチで aLogs に読み込みます。オフにすると aLogs はまったく読み込みません：動作せず、サイドバーにもページにもゲーム上にも表示されません。再起動後もそのままです。",
 
-  "plugins.tab.install": "まだインストールしていない承認済みプラグインも、「インストール」付きで一覧に表示されます。",
+  "plugins.tab.install": "AniiLogs が承認したすべてのプラグインです。「インストール」で aLogs に追加され、「あなたのプラグイン」に表示されます。",
+  "plugins.tabs.mine": "あなたのプラグイン",
+  "plugins.tabs.approved": "承認済みプラグイン",
 
   "general.account.this_pc.title": "このPC",
   "general.account.game_saved.title": "このPCに保存されたゲームデータを読む",
