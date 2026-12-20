@@ -1,5 +1,15 @@
 # aLogs — notas de atualização (Português)
 
+## 0.1.42
+
+### Novidades
+- **Plug-ins em dois separadores:** Definições gerais › Plug-ins tem agora **Os teus plug-ins**, todos os que tens com o seu interruptor, as suas definições e as suas atualizações, e **Plug-ins aprovados**, todos os que a AniiLogs aprovou, com **Instalar** para os adicionar ao teu aLogs.
+- **Os plug-ins podem sincronizar a tua lista:** com a sessão iniciada, um ponto que marcas como recolhido num plug-in fica marcado na tua lista no site, e vice-versa. O Overworld Map, um mapa em direto do mundo onde estás (Plug-ins aprovados), é o primeiro a usá-lo.
+
+### Correções
+- **Interlink: os números ficam com o jogador certo quando alguém sai mais cedo:** os dados de combate mostram então menos cartões do que jogadores na equipa, e o aLogs atribuía-os aos jogadores errados. Agora guia-se pelo nome em cada cartão.
+- **O teu perfil:** se o teu nome ainda não aparecia enquanto a página abria, o aLogs descartava tudo o que estava a ler nesse momento. Agora volta simplesmente a ver.
+
 ## 0.1.41
 
 ### Correções

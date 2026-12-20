@@ -1,5 +1,15 @@
 # aLogs — Patchnotes (Deutsch)
 
+## 0.1.42
+
+### Neu
+- **Plug-ins in zwei Tabs:** Allgemeine Einstellungen › Plug-ins hat jetzt **Deine Plug-ins**, also jedes Plug-in, das du hast, mit Schalter, Einstellungen und Updates, und **Freigegebene Plug-ins**, also alle von AniiLogs freigegebenen, mit **Installieren**, um sie zu deinem aLogs hinzuzufügen.
+- **Plug-ins können deine Checkliste abgleichen:** Bist du angemeldet, wird eine Markierung, die du in einem Plug-in als gesammelt markierst, auch in deiner Checkliste auf der Website abgehakt, und umgekehrt. Overworld Map, eine Live-Karte der Welt, in der du gerade bist (Freigegebene Plug-ins), nutzt das als erstes.
+
+### Behoben
+- **Interlink: Die Werte bleiben beim richtigen Spieler, wenn jemand früher geht:** Die Kampfdaten zeigen dann weniger Karten, als Spieler im Team waren, und aLogs gab sie den falschen Spielern. Jetzt richtet es sich nach dem Namen auf jeder Karte.
+- **Dein Profil:** War dein Name beim Einblenden der Seite noch nicht zu sehen, verwarf aLogs alles, was es in dem Moment las. Jetzt schaut es einfach noch einmal nach.
+
 ## 0.1.41
 
 ### Behoben

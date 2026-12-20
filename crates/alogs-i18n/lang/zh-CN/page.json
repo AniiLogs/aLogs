@@ -346,7 +346,9 @@
   "plugins.open_folder": "打开插件文件夹",
   "plugins.loaded.hint": "每个插件旁的开关决定是否将其加载到 aLogs。关闭后 aLogs 完全不加载它：它不会运行，侧边栏没有它的位置，没有页面，游戏上也不显示任何内容。重启后依然保持。",
 
-  "plugins.tab.install": "尚未安装的已批准插件也在列表中，带有“安装”按钮。",
+  "plugins.tab.install": "AniiLogs 批准的所有插件。点击“安装”即可添加到你的 aLogs，之后会显示在“你的插件”中。",
+  "plugins.tabs.mine": "你的插件",
+  "plugins.tabs.approved": "已批准的插件",
 
   "general.account.this_pc.title": "本机",
   "general.account.game_saved.title": "读取游戏保存在本机的数据",

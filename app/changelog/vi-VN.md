@@ -1,5 +1,15 @@
 # aLogs — patch notes (Tiếng Việt)
 
+## 0.1.42
+
+### Mới
+- **Plug-in chia thành hai thẻ:** Cài đặt chung › Plug-in nay có **Plug-in của bạn**, mọi plug-in bạn có cùng công tắc, tùy chỉnh và bản cập nhật, và **Plug-in đã duyệt**, mọi plug-in AniiLogs đã duyệt, với nút **Cài đặt** để thêm vào aLogs của bạn.
+- **Plug-in có thể đồng bộ checklist của bạn:** khi đã đăng nhập, ghim bạn đánh dấu đã nhặt trong plug-in cũng được đánh dấu trong checklist trên trang web, và ngược lại. Overworld Map, bản đồ trực tiếp của thế giới bạn đang ở (Plug-in đã duyệt), là plug-in đầu tiên dùng tính năng này.
+
+### Sửa lỗi
+- **Interlink: số liệu ở đúng người chơi khi có người rời sớm:** lúc đó dữ liệu trận đấu hiện ít thẻ hơn số người trong đội, và aLogs đã gán nhầm người. Giờ aLogs dựa vào tên trên từng thẻ.
+- **Hồ sơ của bạn:** nếu tên bạn chưa hiện khi trang đang mở, aLogs bỏ hết những gì đang đọc lúc đó. Giờ aLogs chỉ cần đọc lại.
+
 ## 0.1.41
 
 ### Sửa lỗi

@@ -346,7 +346,9 @@
   "plugins.open_folder": "Mở thư mục plug-in",
   "plugins.loaded.hint": "Công tắc bên cạnh mỗi plug-in sẽ tải nó vào aLogs. Khi tắt, aLogs hoàn toàn không tải nó: nó không chạy, không có chỗ ở thanh bên, không có trang và không hiện gì trên game. Vẫn giữ nguyên sau khi khởi động lại.",
 
-  "plugins.tab.install": "Các plug-in đã duyệt mà bạn chưa cài cũng có trong danh sách, kèm nút Cài đặt.",
+  "plugins.tab.install": "Mọi plug-in AniiLogs đã duyệt. Cài đặt sẽ thêm plug-in vào aLogs của bạn; sau đó nó hiện trong Plug-in của bạn.",
+  "plugins.tabs.mine": "Plug-in của bạn",
+  "plugins.tabs.approved": "Plug-in đã duyệt",
 
   "general.account.this_pc.title": "Trên PC này",
   "general.account.game_saved.title": "Đọc dữ liệu game đã lưu trên PC này",

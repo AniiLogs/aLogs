@@ -253,6 +253,12 @@ impl Ocr {
     }
 }
 
+/// The name boxes there is a picture of. A caller can name a box it found nothing to cut for (a Profile whose name
+/// lettering isn't found while the page slides in, 19 Dec 2026): looked up all the same, that ended the whole look.
+fn names_there(images: &IndexMap<String, Image>, names: &IndexMap<String, usize>) -> IndexMap<String, usize> {
+    names.iter().filter(|(k, _)| images.contains_key(*k)).map(|(k, v)| (k.clone(), *v)).collect()
+}
+
 impl Reader for Ocr {
     fn engine(&self) -> Option<String> {
         self.engine.lock().unwrap().clone()
@@ -272,11 +278,12 @@ impl Reader for Ocr {
 
     fn cached(&self, images: &IndexMap<String, Image>, names: &IndexMap<String, usize>) -> bool {
         let now = self.now();
-        names.keys().all(|k| self.cached_read(&name_signature(&images[k]), now).is_some())
+        names_there(images, names).keys().all(|k| self.cached_read(&name_signature(&images[k]), now).is_some())
     }
 
     fn read(&self, images: &IndexMap<String, Image>, names: &IndexMap<String, usize>, raws: &IndexMap<String, Image>) -> IndexMap<String, String> {
         let now = self.now();
+        let names = &names_there(images, names);
         let mut known: IndexMap<String, String> = IndexMap::new();
         let mut sigs: HashMap<String, Sig> = HashMap::new();
         for k in names.keys() {
@@ -477,5 +484,20 @@ impl Reader for NoOcr {
     }
     fn started(&self) -> bool {
         false
+    }
+}
+
+#[cfg(test)]
+mod names_there_tests {
+    use super::*;
+
+    #[test]
+    fn a_name_box_without_a_picture_is_left_out() {
+        let mut names = IndexMap::new();
+        names.insert("n".to_string(), 40usize);
+        assert!(names_there(&IndexMap::new(), &names).is_empty());
+        let mut images = IndexMap::new();
+        images.insert("n".to_string(), Image { width: 1, height: 1, mode: alogs_pil::Mode::L, data: vec![0] });
+        assert_eq!(names_there(&images, &names), names);
     }
 }

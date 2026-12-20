@@ -1107,6 +1107,7 @@ pub fn plugin_hosting() -> Value {
             "on": is_on(&r.manifest, &settings), "running": host.procs.contains_key(id),
             "builtInPage": !r.manifest.own_page(),
             "sidebar": r.manifest.in_sidebar(),
+            "repo": entry.and_then(|e| e.repo.clone()),
         })
     };
     let running: Vec<Value> = host.resolved.iter().map(shown).collect();
@@ -1117,7 +1118,7 @@ pub fn plugin_hosting() -> Value {
     let available: Vec<Value> = list.map(|l| l.plugins.iter()
         .filter(|p| !host.resolved.iter().chain(&host.unloaded).any(|r| r.manifest.id == p.id))
         .filter_map(|p| host.releases.get(&p.id).map(|rel| (p, rel)))
-        .map(|(p, rel)| json!({ "id": p.id, "name": p.name, "version": rel.version, "busy": host.busy.get(&p.id), "error": host.errors.get(&p.id),
+        .map(|(p, rel)| json!({ "id": p.id, "name": p.name, "repo": p.repo, "version": rel.version, "busy": host.busy.get(&p.id), "error": host.errors.get(&p.id),
                          "needsAlogs": (!alogs_plugins::alogs_at_least(alogs_version(), &p.min_alogs)).then(|| p.min_alogs.clone()) }))
         .collect()).unwrap_or_default();
     json!({

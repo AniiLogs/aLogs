@@ -477,7 +477,16 @@ button.capturing { border-color: var(--gold); color: var(--gold-text); }
 .nav-plugin-update[data-state="version"] { cursor: default; font-variant-numeric: tabular-nums; }
 .nav-plugin-update[data-state="update"] { color: var(--accent-text); font-weight: 650; text-decoration: underline; }
 .nav-plugin-update[data-state="attention"] { color: var(--gold-text); }
-.plugin-rows { display: grid; gap: 8px; margin-bottom: 12px; }
+/* tabs inside a tab (Plug-ins: yours / approved): one joined control, so it doesn't read as the page's own tabs */
+.subtabs { display: inline-flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 12px; padding: 4px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); }
+.subtabs button { padding: 6px 14px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); }
+.subtabs button:hover { color: var(--text); }
+.subtabs button[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-text); font-weight: 650; }
+[data-plugin-view] > .hint { margin: 0 0 10px; }
+.plugin-check { margin-top: 12px; }
+.plugin-done { flex: 0 0 auto; color: var(--muted); font-size: 12.5px; }
+.plugin-row > .plugin-get { flex: 0 0 auto; }
+.plugin-rows { display: grid; gap: 8px; }
 .plugin-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); }
 .plugin-row small { display: block; color: var(--muted); }
 .plugin-row small[data-state="attention"] { color: var(--gold-text); }

@@ -346,7 +346,9 @@
   "plugins.open_folder": "Buka folder plug-in",
   "plugins.loaded.hint": "Sakelar di samping tiap plug-in memuatnya ke aLogs. Jika nonaktif, aLogs sama sekali tidak memuatnya: tidak berjalan, dan tidak punya tempat di bilah samping, tidak ada halaman, dan tidak ada apa pun di atas game. Tetap begitu setelah dimulai ulang.",
 
-  "plugins.tab.install": "Plug-in yang disetujui tetapi belum kamu pasang juga ada di daftar, dengan Pasang.",
+  "plugins.tab.install": "Semua plug-in yang disetujui AniiLogs. Pasang menambahkannya ke aLogs kamu; setelah itu muncul di Plug-in kamu.",
+  "plugins.tabs.mine": "Plug-in kamu",
+  "plugins.tabs.approved": "Plug-in yang disetujui",
 
   "general.account.this_pc.title": "Di PC ini",
   "general.account.game_saved.title": "Baca data simpanan game di PC ini",

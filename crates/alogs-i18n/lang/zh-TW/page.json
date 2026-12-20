@@ -346,7 +346,9 @@
   "plugins.open_folder": "開啟外掛資料夾",
   "plugins.loaded.hint": "每個外掛旁的開關決定是否將其載入 aLogs。關閉後 aLogs 完全不載入它：它不會執行，側邊欄沒有它的位置，沒有頁面，遊戲上也不顯示任何內容。重新啟動後依然保持。",
 
-  "plugins.tab.install": "尚未安裝的已核准外掛也在清單中，附有「安裝」按鈕。",
+  "plugins.tab.install": "AniiLogs 核准的所有外掛。點選「安裝」即可加入你的 aLogs，之後會顯示在「你的外掛」中。",
+  "plugins.tabs.mine": "你的外掛",
+  "plugins.tabs.approved": "已核准的外掛",
 
   "general.account.this_pc.title": "本機",
   "general.account.game_saved.title": "讀取遊戲儲存在本機的資料",
