@@ -262,16 +262,42 @@ impl Win {
     }
 }
 
-struct Toast {
-    queue: Vec<(String, String, String, Option<(i32, i32, i32, i32)>, String)>,
-    since: Option<f64>,
-    img: Option<Image>,
+/// A notice on screen.
+struct Card {
+    /// Its window (TOASTS).
+    slot: usize,
+    since: f64,
+    kind: String,
+    img: Image,
+    /// Where the first card of the stack stands, and how far this one is from there now; `step`: from card to card.
     at: (f64, f64),
+    off: f64,
+    step: f64,
     edge: &'static str,
     motion: String,
     screen: (i32, i32, i32, i32),
     alpha: i32,
     shown: Option<(i32, i32)>,
+}
+
+/// The notices' windows, by name (win_mut): the first also shows the sample card to drag.
+const TOASTS: [&str; TOAST_CARDS + 1] = ["toast", "toast1", "toast2", "toast3", "toast4"];
+/// Notices up at once; one window more is kept for the button's own.
+const TOAST_CARDS: usize = 4;
+/// Between two notices, px at 1080p.
+const TOAST_GAP: f64 = 8.0;
+
+/// A card on its way to its place in the stack: most of the way in about 0.15 s, then exactly there.
+fn glide(off: f64, to: f64, dt: f64) -> f64 {
+    let next = to + (off - to) * (-dt / 0.06).exp();
+    if (next - to).abs() < 0.5 { to } else { next }
+}
+
+struct Toast {
+    queue: Vec<(String, String, String, Option<(i32, i32, i32, i32)>, String)>,
+    /// On screen, the oldest first (the top of the stack).
+    cards: Vec<Card>,
+    ticked: f64,
     looked: f64,
     sample: Option<(i32, i32)>,
     drag: Option<(i32, i32)>,
@@ -396,6 +422,8 @@ pub struct Overlay {
     aw: Win,
     ew: Win,
     tw: Win,
+    /// The notices' other windows (TOASTS after the first).
+    tws: Vec<Win>,
     /// The ping, bottom left (General Settings › Network › "Show my ping on the game").
     pw: Win,
     ping: Ping,
@@ -501,12 +529,11 @@ impl Overlay {
             hp.insert(name, (Win::new()?, None, 1.0));
         }
         let o = Overlay {
-            data, view, rx, hide, text: Text { game, plain }, pos, dw: Win::new()?, hp, aw: Win::new()?, ew: Win::new()?, tw: Win::new()?, pw: Win::new()?, ping: Ping::new(player_log.clone()), away: false,
+            data, view, rx, hide, text: Text { game, plain }, pos, dw: Win::new()?, hp, aw: Win::new()?, ew: Win::new()?, tw: Win::new()?, tws: TOASTS[1..].iter().map(|_| Win::new()).collect::<Option<Vec<_>>>()?, pw: Win::new()?, ping: Ping::new(player_log.clone()), away: false,
             dps_base: None, dps_h: 1.0, dps_key: String::new(), dps_shown: false, hide_at: None, dps_lines: None, dps_img: None, dps_scale: 1.0,
             dps_locked: None, dps_end: false, dps_quiet: false, hp_up: false, bar_only: None, pct_at: None, pct_inset: 0.0, bar_left: None, example: false, example_at: 0.0, dragging: None,
             pending: None, drawn_at: 0.0, alert_screen: None, alert_shown: false, alert_since: None, alert_alpha: -1,
-            toast: Toast { queue: vec![], since: None, img: None, at: (0.0, 0.0), edge: "right", motion: "fade".into(), screen: (0, 0, 1920, 1080),
-                alpha: -1, shown: None, looked: 0.0, sample: None, drag: None , control: None },
+            toast: Toast { queue: vec![], cards: vec![], ticked: 0.0, looked: 0.0, sample: None, drag: None , control: None },
             in_capture: None,
             own,
             cur: HashMap::new(),
@@ -520,12 +547,14 @@ impl Overlay {
         }
         o.ew.w.click_through(true);
         o.tw.w.click_through(true);
+        o.tws.iter().for_each(|w| w.w.click_through(true));
         o.pw.w.click_through(true);
         Some(o)
     }
 
     fn wins(&self) -> Vec<&Layered> {
         let mut v = vec![&self.dw.w, &self.aw.w, &self.ew.w, &self.tw.w, &self.pw.w];
+        v.extend(self.tws.iter().map(|w| &w.w));
         v.extend(self.hp.values().map(|h| &h.0.w));
         v
     }
@@ -588,7 +617,12 @@ impl Overlay {
         self.published = t;
         let mut rects: Vec<(i32, i32, i32, i32, f64, usize)> = self.cur.iter().map(|(h, r)| (r.0, r.1, r.2, r.3, 0.0, *h)).collect();
         rects.extend(self.old.iter().copied());
-        let live: Vec<(i32, i32, i32, i32)> = rects.iter().filter(|r| r.4 == 0.0 || r.4 > t).map(|r| (r.0, r.1, r.2, r.3)).collect();
+        // the notices as one spot, first: the shared list holds 8, and a stack that scrolls leaves many
+        let toasts: Vec<usize> = std::iter::once(&self.tw).chain(&self.tws).map(|w| w.w.hwnd).collect();
+        type Spots<'a> = Vec<&'a (i32, i32, i32, i32, f64, usize)>;
+        let (cards, others): (Spots, Spots) = rects.iter().filter(|r| r.4 == 0.0 || r.4 > t).partition(|r| toasts.contains(&r.5));
+        let stack = cards.iter().map(|r| (r.0, r.1, r.2, r.3)).reduce(|a, b| (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)));
+        let live: Vec<(i32, i32, i32, i32)> = stack.into_iter().chain(others.iter().map(|r| (r.0, r.1, r.2, r.3))).collect();
         self.shared.publish_overlays(alogs_capture::shared::OWNER_METER, &live);
         // The meter covers only the windows that can be in its pictures. The HP labels are kept out of captures (in
         // tick): covered all the same, the HP numbers' window (anchored at the right bracket, with its shadow margin)
@@ -603,6 +637,7 @@ impl Overlay {
             "alert" => &mut self.aw,
             "edge" => &mut self.ew,
             "toast" => &mut self.tw,
+            n if n.starts_with("toast") => &mut self.tws[TOASTS.iter().position(|t| *t == n).unwrap() - 1],
             "ping" => &mut self.pw,
             n => &mut self.hp.get_mut(n).unwrap().0,
         }
@@ -1157,7 +1192,7 @@ impl Overlay {
         let front = self.game_in_front(&v);
         if self.away != !front {
             self.away = !front;
-            for which in ["dps", "toast", "ping", "pct", "bar", "total", "break"] {
+            for which in ["dps", "ping", "pct", "bar", "total", "break"].into_iter().chain(TOASTS) {
                 let away = self.away;
                 let win = self.win_mut(which);
                 if away {
@@ -1312,9 +1347,9 @@ impl Overlay {
         }
     }
 
-    /// Sanctum Helper's notice files, four times a second: into the queue in the order they came, then deleted.
+    /// The notice files other programs leave (Sanctum Helper, the app's button), 20 times a second: into the queue in the order they came, then deleted.
     fn take_notices(&mut self, t: f64) {
-        if t - self.toast.looked < 0.25 {
+        if t - self.toast.looked < 0.05 {
             return;
         }
         self.toast.looked = t;
@@ -1404,7 +1439,7 @@ impl Overlay {
         let motion = n.get("motion").as_str().unwrap_or("fade").to_string();
         let locked = !matches!(n.get("locked"), Value::Bool(false));
         // custom and unlocked: the sample card to drag
-        let want_sample = place == "custom" && !locked && self.toast.since.is_none() && !self.away && !self.hide;
+        let want_sample = place == "custom" && !locked && self.toast.cards.is_empty() && !self.away && !self.hide;
         if !want_sample {
             if self.toast.sample.is_some() && self.toast.drag.is_none() {
                 self.park("toast");
@@ -1416,7 +1451,6 @@ impl Overlay {
             let (x, y, _) = self.toast_spot(if self.pos.contains_key("notice") { "custom" } else { "top-right" }, screen, img.width as f64, img.height as f64, s);
             let (xi, yi) = (x.round_ties_even() as i32, y.round_ties_even() as i32);
             self.toast.sample = Some((xi, yi));
-            self.toast.alpha = -1;
             self.present("toast", img, xi, yi);
             self.tw.w.click_through(false);
             self.tw.w.set_alpha(255);
@@ -1429,7 +1463,7 @@ impl Overlay {
         let held = alogs_capture::input::holding();
         self.toast.control = if held { Some(self.toast.control.unwrap_or((t, false))) } else { None };
         if let Some((from, shown)) = self.toast.control {
-            if self.toast.since.is_some() || !self.toast.queue.is_empty() {
+            if !self.toast.cards.is_empty() || !self.toast.queue.is_empty() {
                 self.toast.control = Some((from, true));
             } else if !shown && t - from >= 0.4 {
                 let (head, detail) = control_notice(&CONTROL_MODE.lock().unwrap());
@@ -1437,10 +1471,8 @@ impl Overlay {
                 self.toast.control = Some((from, true));
             }
         }
-        if self.toast.since.is_none() {
-            if self.toast.queue.is_empty() || self.away || self.hide {
-                return;
-            }
+        // each notice at once, under the ones still up (owner, 19 Dec 2026); more than fit wait their turn
+        while !self.away && !self.hide && let Some(slot) = self.next_slot(t) {
             let first = self.toast.queue[0].clone();
             let records = self.toast.queue.iter().take_while(|q| q.4 == "record").count();
             let (head, detail, accent) = if records >= 3 {
@@ -1456,59 +1488,88 @@ impl Overlay {
             };
             let img = self.toast_image(&head, &detail, &accent, s);
             let (x, y, edge) = self.toast_spot(&place, screen, img.width as f64, img.height as f64, s);
-            self.toast.since = Some(t);
-            self.toast.img = Some(img);
-            self.toast.at = (x, y);
-            self.toast.edge = edge;
-            self.toast.motion = motion;
-            self.toast.screen = screen;
-            self.toast.alpha = -1;
-            self.toast.shown = None;
+            let step = img.height as f64 + (TOAST_GAP * s).round_ties_even();
+            // under the last one; a spot low on the screen stacks upwards
+            let room = f64::from(screen.1 + screen.3) - y;
+            let step = if room < step * TOAST_CARDS as f64 { -step } else { step };
+            let off = step * self.toast.cards.len() as f64;
             log::info!(target: "meter", "notice: {head}{}", if detail.is_empty() { String::new() } else { format!(" - {detail}") });
+            self.toast.cards.push(Card { slot, since: t, kind: first.4, img, at: (x, y), edge, motion: motion.clone(), screen, alpha: -1, shown: None, step, off });
         }
-        let mut el = t - self.toast.since.unwrap();
-        if held && self.toast.queue.is_empty() && el > TOAST_SHOW - TOAST_OUT {
-            // kept whole until the controls come back, then it fades as usual
-            el = TOAST_SHOW - TOAST_OUT;
-            self.toast.since = Some(t - el);
+        let dt = (t - self.toast.ticked).clamp(0.0, 0.1);
+        self.toast.ticked = t;
+        // the newest stays whole until the controls come back, then it fades as usual
+        if held && self.toast.queue.is_empty()
+            && let Some(c) = self.toast.cards.last_mut()
+        {
+            c.since = c.since.max(t - (TOAST_SHOW - TOAST_OUT));
         }
-        if el >= TOAST_SHOW {
-            self.park("toast");
-            self.toast.since = None;
-            return;
+        let done: Vec<usize> = self.toast.cards.iter().filter(|c| t - c.since >= TOAST_SHOW).map(|c| c.slot).collect();
+        for slot in done {
+            self.park(TOASTS[slot]);
+            self.toast.cards.retain(|c| c.slot != slot);
         }
-        let e = (el / TOAST_IN).min((TOAST_SHOW - el) / TOAST_OUT).min(1.0);
-        let e = 1.0 - (1.0 - e).powi(3);
-        let (mut x, mut y) = self.toast.at;
-        let img = self.toast.img.clone().unwrap();
-        let (ox, oy, sw, _) = self.toast.screen;
-        let (ox, oy, sw) = (f64::from(ox), f64::from(oy), f64::from(sw));
-        if self.toast.motion == "slide" {
-            let gap = match self.toast.edge {
-                "right" => ox + sw - x,
-                "left" => x - ox + img.width as f64,
-                _ => y - oy + img.height as f64,
-            };
-            match self.toast.edge {
-                "right" => x += (1.0 - e) * gap,
-                "left" => x -= (1.0 - e) * gap,
-                _ => y -= (1.0 - e) * gap,
+        for i in 0..self.toast.cards.len() {
+            // one gone: the ones under it scroll up to its place
+            let c = &mut self.toast.cards[i];
+            c.off = glide(c.off, c.step * i as f64, dt);
+            let el = t - c.since;
+            let e = (el / TOAST_IN).min((TOAST_SHOW - el) / TOAST_OUT).clamp(0.0, 1.0);
+            let e = 1.0 - (1.0 - e).powi(3);
+            let (mut x, mut y) = (c.at.0, c.at.1 + c.off);
+            let (w, h) = (c.img.width as f64, c.img.height as f64);
+            let (ox, oy, sw) = (f64::from(c.screen.0), f64::from(c.screen.1), f64::from(c.screen.2));
+            if c.motion == "slide" {
+                match c.edge {
+                    "right" => x += (1.0 - e) * (ox + sw - x),
+                    "left" => x -= (1.0 - e) * (x - ox + w),
+                    _ => y -= (1.0 - e) * (y - oy + h),
+                }
+            } else if c.motion == "drop" {
+                y -= (1.0 - e) * (y - oy + h);
             }
-        } else if self.toast.motion == "drop" {
-            y -= (1.0 - e) * (y - oy + img.height as f64);
+            let spot = (x.round_ties_even() as i32, y.round_ties_even() as i32);
+            let (slot, a) = (c.slot, (255.0 * e).round_ties_even() as i32);
+            if self.away {
+                continue;
+            }
+            if Some(spot) != self.toast.cards[i].shown {
+                let img = self.toast.cards[i].img.clone();
+                self.present(TOASTS[slot], img, spot.0, spot.1);
+                self.win_mut(TOASTS[slot]).w.click_through(true);
+                self.toast.cards[i].shown = Some(spot);
+                self.toast.cards[i].alpha = -1;
+            }
+            if a != self.toast.cards[i].alpha {
+                self.win_mut(TOASTS[slot]).w.set_alpha(a);
+                self.toast.cards[i].alpha = a;
+            }
         }
-        let spot = (x.round_ties_even() as i32, y.round_ties_even() as i32);
-        if Some(spot) != self.toast.shown && !self.away {
-            self.present("toast", img, spot.0, spot.1);
-            self.tw.w.click_through(true);
-            self.toast.shown = Some(spot);
-            self.toast.alpha = -1;
+    }
+
+    /// The window the queue's first notice goes in now, or None when it waits. The button's own ("aLogs off" / "aLogs
+    /// on") never waits: it goes before the others, the one before it starts to fade, and a window is kept for it.
+    fn next_slot(&mut self, t: f64) -> Option<usize> {
+        if let Some(i) = self.toast.queue.iter().rposition(|q| q.4 == "button") {
+            let newest = self.toast.queue.remove(i);
+            drop_queued(&mut self.toast.queue, "button");
+            self.toast.queue.insert(0, newest);
+            for c in self.toast.cards.iter_mut().filter(|c| c.kind == "button") {
+                c.since = c.since.min(t - (TOAST_SHOW - TOAST_OUT));
+            }
         }
-        let a = (255.0 * e).round_ties_even() as i32;
-        if a != self.toast.alpha && !self.away {
-            self.tw.w.set_alpha(a);
-            self.toast.alpha = a;
+        let button = self.toast.queue.first()?.4 == "button";
+        let free = (0..TOASTS.len()).find(|s| self.toast.cards.iter().all(|c| c.slot != *s));
+        if button {
+            // pressed faster than its notices fade: the oldest of them goes at once
+            return free.or_else(|| {
+                let i = self.toast.cards.iter().position(|c| c.kind == "button").unwrap_or(0);
+                let slot = self.toast.cards.remove(i).slot;
+                self.park(TOASTS[slot]);
+                Some(slot)
+            });
         }
+        free.filter(|_| self.toast.cards.iter().filter(|c| c.kind != "button").count() < TOAST_CARDS)
     }
 
     /// The window loop, until the meter stops.
@@ -1781,8 +1842,78 @@ mod ping_tests {
 }
 
 #[cfg(test)]
+mod toast_stack_tests {
+    use super::*;
+
+    /// The real windows, far off the screen, ticked in real time: a notice comes at once under the one still up, scrolls
+    /// to its place when that one is gone, and the button's never wait. Needs a desktop: run with --ignored.
+    #[test]
+    #[ignore]
+    fn notices_stack_and_the_buttons_never_wait() {
+        let data = std::env::temp_dir().join(format!("alogs-toasts-{}", std::process::id()));
+        std::fs::create_dir_all(&data).unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let view = View { fight: false, bar_seen: 0.0, hit_at: 0.0, last_screen: Some((-9000, -5000, 3840, 2160)), frame_size: (3840, 2160), origin: (-9000, -5000),
+            cfg: Value::Dict(Dict::new()), quiet: false, capture_off: false, bossrush_space: false, holosim_space: false, hwnd: Some(1), notice_owners: Dict::new(), running: true };
+        let mut o = Overlay::new(data.clone(), None, Arc::new(Mutex::new(view)), rx, false, Default::default()).unwrap();
+        let run = |o: &mut Overlay, secs: f64| {
+            let until = now() + secs;
+            while now() < until {
+                // whatever window is in front counts as the game
+                o.view.lock().unwrap().hwnd = Some(layered::foreground());
+                o.tick();
+                std::thread::sleep(std::time::Duration::from_millis(POLL_MS));
+            }
+        };
+        let say = |head: &str, kind: &str| tx.send(("toast".to_string(), alogs_pyval::dict([("head", Value::Str(head.into())), ("kind", Value::Str(kind.into()))]))).unwrap();
+        let ys = |o: &Overlay| o.toast.cards.iter().map(|c| (c.kind.clone(), c.shown.unwrap().1)).collect::<Vec<_>>();
+        say("run submitted", "notice");
+        run(&mut o, 1.0);
+        say("aLogs off", "button");
+        run(&mut o, 0.1);
+        let two = ys(&o);
+        assert_eq!(two.len(), 2, "the second at once: {two:?}");
+        let step = two[1].1 - two[0].1;
+        assert!((130..170).contains(&step), "under the first: {two:?}");
+        say("aLogs on", "button");
+        run(&mut o, 0.1);
+        assert_eq!(ys(&o).len(), 3, "{:?}", ys(&o));
+        run(&mut o, 0.6);
+        assert_eq!(ys(&o), [two[0].clone(), ("button".to_string(), two[1].1)], "the old one faded, the new one scrolled up");
+        run(&mut o, 2.6);
+        assert_eq!(ys(&o), [("button".to_string(), two[0].1)], "the first is gone: at the top");
+        for i in 0..8 {
+            say(&format!("press {i}"), "button");
+            run(&mut o, 0.05);
+            assert!(o.toast.queue.is_empty(), "press {i} shown at once");
+        }
+        for i in 0..6 {
+            say(&format!("notice {i}"), "notice");
+        }
+        run(&mut o, 0.6); // (the quick presses are gone by then)
+        assert_eq!(o.toast.queue.len(), 2, "four at once, the rest wait");
+        run(&mut o, 9.0);
+        assert!(o.toast.cards.is_empty() && o.toast.queue.is_empty());
+        let _ = std::fs::remove_dir_all(&data);
+    }
+}
+
+#[cfg(test)]
 mod toast_queue_tests {
-    use super::drop_queued;
+    use super::{drop_queued, glide};
+
+    /// The card above is gone: the next one scrolls into its place within a quarter second, never past it.
+    #[test]
+    fn a_card_scrolls_up_to_its_place() {
+        let mut off = 144.0;
+        for _ in 0..24 {
+            let next = glide(off, 0.0, 0.015);
+            assert!((0.0..=off).contains(&next));
+            off = next;
+        }
+        assert_eq!(off, 0.0);
+        assert_eq!(glide(144.0, 144.0, 0.015), 144.0);
+    }
 
     #[test]
     fn a_dropped_kind_leaves_the_queue_and_the_rest_stays_in_order() {

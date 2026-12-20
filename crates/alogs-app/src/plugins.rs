@@ -21,6 +21,9 @@ pub struct Plugin {
     pub default: bool,
     /// on only when the player turns it on (the button's first press never does)
     pub opt_in: bool,
+    /// it has a switch in the sidebar; one without (Aniimo Outings) is on whenever aLogs loads it, and only the button
+    /// over the game pauses it
+    pub sidebar: bool,
 }
 
 /// Whether a plugins.json entry counts: a built-in one always; one of its own (`"updates": "approved"`) while aLogs has it
@@ -37,6 +40,7 @@ pub fn list() -> Vec<Plugin> {
         switch: p["switch"].as_str().unwrap_or_default().into(),
         default: p["default"].as_bool().unwrap_or(false),
         opt_in: p["opt_in"].as_bool().unwrap_or(false),
+        sidebar: p["sidebar"].as_bool().unwrap_or(true),
     };
     // a plug-in of its own whose aLogs side is kept here (Sanctum Helper) counts only while it is there and loaded
     let mut out: Vec<Plugin> = manifest()["plugins"].as_array().map(|a| a.iter().filter(|p| present(p)).map(entry).collect()).unwrap_or_default();

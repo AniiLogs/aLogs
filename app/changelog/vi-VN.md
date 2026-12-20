@@ -4,9 +4,12 @@
 
 ### Mới
 - **Plug-in chia thành hai thẻ:** Cài đặt chung › Plug-in nay có **Plug-in của bạn**, mọi plug-in bạn có cùng công tắc, tùy chỉnh và bản cập nhật, và **Plug-in đã duyệt**, mọi plug-in AniiLogs đã duyệt, với nút **Cài đặt** để thêm vào aLogs của bạn.
+- **Công tắc trong Plug-in của bạn tắt hẳn một plug-in:** nó không chạy và biến mất khỏi thanh bên cho đến khi bạn bật lại ở đó. Công tắc ở thanh bên, nút trên game và phím tắt của nó chỉ tạm dừng những plug-in đang bật.
 - **Plug-in có thể đồng bộ checklist của bạn:** khi đã đăng nhập, ghim bạn đánh dấu đã nhặt trong plug-in cũng được đánh dấu trong checklist trên trang web, và ngược lại. Overworld Map, bản đồ trực tiếp của thế giới bạn đang ở (Plug-in đã duyệt), là plug-in đầu tiên dùng tính năng này.
+- **Phím tắt bật/tắt aLogs phản hồi ngay:** thông báo mới trên game hiện ngay bên dưới thông báo còn hiển thị, và trượt lên khi thông báo đó biến mất. Thông báo của phím tắt không bao giờ phải chờ.
 
 ### Sửa lỗi
+- **Phím tắt bật/tắt aLogs khôi phục mọi thứ:** sau vài lần nhấn, một plug-in bị nó tắt có thể tắt luôn (đã xảy ra với Aniimo Outings).
 - **Interlink: số liệu ở đúng người chơi khi có người rời sớm:** lúc đó dữ liệu trận đấu hiện ít thẻ hơn số người trong đội, và aLogs đã gán nhầm người. Giờ aLogs dựa vào tên trên từng thẻ.
 - **Hồ sơ của bạn:** nếu tên bạn chưa hiện khi trang đang mở, aLogs bỏ hết những gì đang đọc lúc đó. Giờ aLogs chỉ cần đọc lại.
 

@@ -344,7 +344,7 @@
   "plugins.check": "Kiểm tra ngay",
 
   "plugins.open_folder": "Mở thư mục plug-in",
-  "plugins.loaded.hint": "Công tắc bên cạnh mỗi plug-in sẽ tải nó vào aLogs. Khi tắt, aLogs hoàn toàn không tải nó: nó không chạy, không có chỗ ở thanh bên, không có trang và không hiện gì trên game. Vẫn giữ nguyên sau khi khởi động lại.",
+  "plugins.loaded.hint": "Tắt một plug-in ở đây là tắt hoàn toàn: nó không chạy, và biến mất khỏi thanh bên cùng mọi thứ hiện trên game, cho đến khi bạn bật lại ở đây.",
 
   "plugins.tab.install": "Mọi plug-in AniiLogs đã duyệt. Cài đặt sẽ thêm plug-in vào aLogs của bạn; sau đó nó hiện trong Plug-in của bạn.",
   "plugins.tabs.mine": "Plug-in của bạn",

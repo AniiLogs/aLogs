@@ -262,12 +262,11 @@
   "plugins.list.issued": "รายการที่อนุมัติเมื่อ {date}",
   "plugins.list.none": "ยังดึงรายการที่อนุมัติไม่ได้: ปลั๊กอินที่มาพร้อม aLogs ทำงานอยู่",
 
-  "plugins.loaded": "โหลดใน aLogs",
   "plugins.auto": "อัปเดตอัตโนมัติ",
   "plugins.auto.title": "เมื่อเลือก: aLogs จะติดตั้งอัปเดตที่อนุมัติแล้วของ {name} เองระหว่างรอบและเริ่มใหม่",
   "plugins.auto.waiting": "จะอัปเดตเป็น {version} ระหว่างรอบ",
   "plugins.auto.done": "อัปเดต {name} เป็น {version} แล้ว",
   "plugins.auto.failed": "อัปเดตอัตโนมัติเป็น {version} ไม่สำเร็จ ยังคงใช้ {kept}: {error}",
-  "plugins.unloaded": "ไม่ได้โหลด",
-  "plugins.unloaded.update": "เวอร์ชัน {version} ออกแล้ว: โหลดเพื่ออัปเดต"
+  "plugins.unloaded": "ปิด",
+  "plugins.unloaded.update": "มีเวอร์ชัน {version} แล้ว: เปิดเพื่ออัปเดต"
 }

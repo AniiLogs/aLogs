@@ -362,7 +362,10 @@ window.alogsI18n.ready.then(() => {
         const on = event.payload || {};
         for (const p of pluginList) {
           if (typeof on[p.id] !== "boolean" || !String(p.switch).startsWith("/")) continue;   // the meter's: capture-switch
-          set(p.switch.slice(1).split("/").join("."), on[p.id]);
+          // already saved by the app: kept out of this window's own changes, whose next save would write it again
+          const keys = p.switch.slice(1).split("/");
+          const last = keys.pop();
+          keys.reduce((value, key) => (value[key] ??= {}), settings)[last] = on[p.id];
         }
         fill();
       });
@@ -408,11 +411,7 @@ window.alogsI18n.ready.then(() => {
     }
   });
   const showSanctumSwitch = (on) => $('[data-nav-switch="sanctum"]').setAttribute("aria-checked", String(on !== false));
-  document.addEventListener("sanctum-enabled", (event) => {
-    showSanctumSwitch(event.detail);
-    const row = $("[data-plugin-sanctum]");   // General Settings › Plug-ins has the same switch
-    if (row) row.checked = event.detail !== false;
-  });
+  document.addEventListener("sanctum-enabled", (event) => showSanctumSwitch(event.detail));
   const bindNavSwitch = (sw) => {
     const flip = (event) => {
       event.preventDefault(); event.stopPropagation();
@@ -752,7 +751,7 @@ window.alogsI18n.ready.then(() => {
   const pluginItems = new Map();   // General Settings › Plug-ins' rows, by which row (pluginTab)
   function pluginTab() {
     // for everyone (owner, 11 Dec 2026: players install approved plug-ins normally): what is installed, its update, and
-    // the approved ones not installed (Install). Developer mode only (10 Dec): the folder button and the load switches.
+    // the approved ones not installed (Install). Developer mode only (10 Dec): the folder button.
     for (const el of $$("[data-plugin-dev-only]")) el.hidden = !hosting.dev;
     const rows = $("[data-plugin-rows]");
     if (!rows) return;
@@ -761,9 +760,11 @@ window.alogsI18n.ready.then(() => {
     // the approved list with Install or "Installed". Rows are kept between redraws, so an open Details (and its
     // settings page) stays open.
     const order = [];
-    // key: which row; id: its load switch (plugins.<id>.loaded, on unless turned off: off, aLogs doesn't load it at
-    // all); own: a settings-only plug-in, with Details (any other has its own page: Settings opens it)
-    const row = (key, name, detail, action, onClick, attention, id, own) => {
+    // key: which row; id: its switch (plugins.<id>.loaded, on unless turned off). Owner, 19 Dec 2026: off, the plug-in
+    // is off completely and leaves the sidebar; it is not the sidebar's switch, nor what the button over the game
+    // switches. own: a settings-only plug-in, with Details (any other has its own page: Settings opens it); off: not
+    // loaded, so neither
+    const row = (key, name, detail, action, onClick, attention, id, own, off) => {
       let item = pluginItems.get(key);
       if (!item) {
         item = document.createElement("div");
@@ -777,7 +778,7 @@ window.alogsI18n.ready.then(() => {
       const head = item.firstElementChild;
       head.replaceChildren();
       const add = (el) => head.append(el);
-      const switchFor = (setting, title, checked, onChange, pluginSwitch) => {
+      const switchFor = (setting, title, checked, onChange) => {
         const label = document.createElement("label");
         label.className = "toggle plugin-load";
         label.title = title;
@@ -785,24 +786,19 @@ window.alogsI18n.ready.then(() => {
         input.type = "checkbox";
         input.checked = checked;
         input.setAttribute("aria-label", title);
-        if (pluginSwitch) input.dataset.pluginSwitch = pluginSwitch;   // kept in step by dependents()
-        input.addEventListener("change", () => { set(setting, input.checked); markUserSet(setting); onChange(); scheduleSave(); });
+        input.addEventListener("change", () => { set(setting, input.checked); markUserSet(setting); onChange(input.checked); scheduleSave(); });
         label.append(input, document.createElement("span"));
         return label;
       };
-      if (id && hosting.dev) {
+      if (id) {
         const loadKey = `plugins.${id}.loaded`;
-        add(switchFor(loadKey, t("plugins.loaded"), get(loadKey) !== false, () => {}));
+        add(switchFor(loadKey, t("plugins.switch", { name }), get(loadKey) !== false, (on) => {
+          // one without a sidebar switch runs whenever it's loaded: nothing else would turn it back on
+          if (on && id !== "sanctum" && (own || off)) set(`plugins.${id}.enabled`, true);
+        }));
       }
-      // the same switch as its sidebar entry's; Sanctum Helper's is its own setting (setSanctum)
-      if (id === "sanctum" && key.startsWith("on:")) {
-        const label = switchFor("sanctum.enabled", t("plugins.switch", { name }), settings.sanctum?.enabled !== false, () => {});
-        const input = label.firstElementChild.cloneNode();
-        input.dataset.pluginSanctum = "";
-        input.addEventListener("change", () => void setSanctum(input.checked));
-        label.firstElementChild.replaceWith(input);
-        add(label);
-      } else if (id && key.startsWith("on:")) add(switchFor(`plugins.${id}.enabled`, t("plugins.switch", { name }), pluginOn(id), () => fill(), id));
+      const body = item.querySelector(".plugin-section-body");
+      if (off && body) body.remove();
       const text = document.createElement("div");
       const title = document.createElement("div");
       title.className = "plugin-title";
@@ -822,7 +818,7 @@ window.alogsI18n.ready.then(() => {
       if (attention) small.dataset.state = "attention";
       text.append(title, small);
       add(text);
-      if (id && !own && key.startsWith("on:")) {
+      if (id && !own && !off) {
         // its settings: its General Settings tab when it has one, else its page
         const tab = $(`[data-page-body="general"] [data-tab="plugin-${id}"]`);
         const page = $(`.nav [data-page="${id === "sanctum" ? "sanctum" : `plugin-${id}`}"]`);
@@ -835,7 +831,7 @@ window.alogsI18n.ready.then(() => {
           add(go);
         }
       }
-      if (own) {
+      if (own && !off) {
         // Details: what it does, whether it runs, and its settings page if it has one, in aLogs' own look
         const more = document.createElement("button");
         more.type = "button";
@@ -864,7 +860,15 @@ window.alogsI18n.ready.then(() => {
         add(more);
       }
     };
-    for (const p of hosting.plugins) {
+    // off ones stay where they were in the list (by name)
+    const all = [...hosting.plugins, ...(hosting.unloaded || []).map((p) => ({ ...p, off: true }))].sort((a, b) => a.name.localeCompare(b.name));
+    for (const p of all) {
+      if (p.off) {
+        // no badge anywhere else; here, whether a newer approved one is out
+        const detail = [t("plugins.version", { version: p.version }), t("plugins.unloaded"), p.latest ? t("plugins.unloaded.update", { version: p.latest }) : ""].filter(Boolean).join(" · ");
+        row(`on:${p.id}`, p.name, detail, null, null, false, p.id, false, true);
+        continue;
+      }
       // only a developer copy says where it's from: outside developer mode every plug-in that runs is an approved one,
       // so "approved" / "came with aLogs" told players nothing (owner, 15 Dec 2026)
       const from = p.source === "dev" ? t("plugins.source.dev") : "";
@@ -889,11 +893,6 @@ window.alogsI18n.ready.then(() => {
         label.append(input, text);
         pluginItems.get(`on:${p.id}`).firstElementChild.append(label);
       }
-    }
-    // not loaded: no badge anywhere else; here, whether a newer approved one is out
-    for (const p of hosting.unloaded || []) {
-      const detail = [t("plugins.version", { version: p.version }), t("plugins.unloaded"), p.latest ? t("plugins.unloaded.update", { version: p.latest }) : ""].filter(Boolean).join(" · ");
-      row(`unloaded:${p.id}`, p.name, detail, null, null, false, p.id);
     }
     for (const r of hosting.refused) row(`refused:${r.id}`, r.id, t("plugins.refused", { why: r.why }), null, null, true);
     // moved only when the list changed: moving a row would reload its open settings page
@@ -1050,7 +1049,6 @@ window.alogsI18n.ready.then(() => {
     for (const sw of $$('[data-nav-switch^="plugin:"]')) {   // plug-ins of their own: /plugins/<id>/enabled
       sw.setAttribute("aria-checked", String(pluginOn(sw.dataset.navSwitch.slice(7))));
     }
-    for (const input of $$("[data-plugin-switch]")) input.checked = pluginOn(input.dataset.pluginSwitch);   // settings-only ones
     pluginFacts();
     $('[data-k="leaderboard.automation"]').disabled = !sending;
     $('[data-guide-k="leaderboard.automation"]').disabled = !sending;   // the setup guide's copy (fill() runs on its changes)

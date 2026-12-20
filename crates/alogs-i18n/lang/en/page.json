@@ -344,7 +344,7 @@
   "plugins.check": "Check now",
 
   "plugins.open_folder": "Open plug-ins folder",
-  "plugins.loaded.hint": "The switch beside each plug-in loads it into aLogs. Off, aLogs doesn't load it at all: it doesn't run, and it has no place in the sidebar, no page and nothing over the game. That stays after a restart.",
+  "plugins.loaded.hint": "Switch a plug-in off here and it's off completely: it doesn't run, and it leaves the sidebar and everything over the game, until you switch it back on here.",
 
   "plugins.tab.install": "Every plug-in AniiLogs has approved. Install adds one to your aLogs; it then shows under Your plug-ins.",
   "plugins.tabs.mine": "Your plug-ins",

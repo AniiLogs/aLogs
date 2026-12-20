@@ -262,12 +262,11 @@
   "plugins.list.issued": "{date} 的核准清單",
   "plugins.list.none": "尚未取得核准清單：正在執行隨 aLogs 附帶的外掛。",
 
-  "plugins.loaded": "在 aLogs 中載入",
   "plugins.auto": "自動更新",
   "plugins.auto.title": "勾選後：aLogs 會在兩場之間自行安裝 {name} 的已核准更新並重新啟動它",
   "plugins.auto.waiting": "將在兩場之間更新至 {version}",
   "plugins.auto.done": "{name} 已更新至 {version}",
   "plugins.auto.failed": "自動更新至 {version} 失敗，保留 {kept}：{error}",
-  "plugins.unloaded": "未載入",
-  "plugins.unloaded.update": "版本 {version} 已推出：載入後即可更新"
+  "plugins.unloaded": "已關閉",
+  "plugins.unloaded.update": "版本 {version} 已推出：開啟後即可更新"
 }

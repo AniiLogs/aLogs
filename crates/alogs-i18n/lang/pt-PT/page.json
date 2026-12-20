@@ -344,7 +344,7 @@
   "plugins.check": "Verificar agora",
 
   "plugins.open_folder": "Abrir a pasta de plug-ins",
-  "plugins.loaded.hint": "O interruptor ao lado de cada plug-in carrega-o no aLogs. Desligado, o aLogs não o carrega de todo: não corre, e não tem lugar na barra lateral, nem página, nem nada por cima do jogo. Mantém-se depois de reiniciar.",
+  "plugins.loaded.hint": "Se desligares um plug-in aqui, fica totalmente desligado: não é executado e desaparece da barra lateral e de tudo o que aparece sobre o jogo, até o voltares a ligar aqui.",
 
   "plugins.tab.install": "Todos os plug-ins que a AniiLogs aprovou. Instalar adiciona um ao teu aLogs; depois aparece em Os teus plug-ins.",
   "plugins.tabs.mine": "Os teus plug-ins",
