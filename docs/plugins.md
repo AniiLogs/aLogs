@@ -157,6 +157,7 @@ or **Let aLogs reach the game** (`elevate_helpers`).
 | `switch` | A `settings.json` pointer (`/leaderboard/submit`), or `"meter"` for the DPS meter's own switch (`overlay_button.json` `capture_on`). |
 | `default` | Its switch before the player touches it. |
 | `opt_in` | Never turned on except by the player. A press of the button with nothing remembered skips it. |
+| `checklist` | Plug-ins of their own: `true` syncs the pins it marks with the player's checklist on aniilogs.app through aLogs (`crates/alogs-app/src/checklist.rs`; the plug-in never gets the sign-in or the UID). Off in developer mode. |
 | `sidebar` | Plug-ins of their own: `false` gives it no sidebar entry; its row in General Settings › Plug-ins' one list (a row per plug-in, Update or Install beside the name) holds its switch instead, and under Details (closed at first) its about line, state and settings page if it has one, in aLogs' own look; its page isn't shown (missing: `true`). aLogs keeps Aniimo Outings there whatever its `plugin.json` says (`alogs_plugins::manifest::SETTINGS_ONLY`; owner, 13 Dec 2026). |
 | `needs` | `reader`: the meter process must read the game. `capture`: the app's screen capture. `input`: aLogs may take control of the game. |
 | `notices` | Each notice kind it owns, with the setting that turns it off (`null`: only its switch). |

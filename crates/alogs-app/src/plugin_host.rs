@@ -129,7 +129,7 @@ struct Host {
 
 static HOST: LazyLock<Mutex<Host>> = LazyLock::new(|| Mutex::new(Host::default()));
 
-fn now_ms() -> u64 {
+pub fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
@@ -208,7 +208,7 @@ fn sig_path(list: &Path) -> PathBuf {
     PathBuf::from(name)
 }
 
-fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
+pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
@@ -394,6 +394,12 @@ pub fn current(id: &str) -> Option<Resolved> {
 /// the game and the sidebar.
 pub fn others() -> Vec<Resolved> {
     HOST.lock().unwrap().resolved.iter().filter(|r| r.manifest.id != "sanctum").cloned().collect()
+}
+
+/// The plug-ins running now that sync with the player's checklist on the site (checklist.rs).
+pub fn with_checklist() -> Vec<String> {
+    let host = HOST.lock().unwrap();
+    host.resolved.iter().filter(|r| r.manifest.checklist && host.procs.contains_key(&r.manifest.id)).map(|r| r.manifest.id.clone()).collect()
 }
 
 /// Swaps in an update downloaded earlier that waited for a newer aLogs, now that this one is new enough.
