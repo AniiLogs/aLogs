@@ -129,6 +129,9 @@ The shared capture and the game's saved data are there only while the game runs,
   `{"command": "quit"}` comes from aLogs itself: save and exit within 3 s, or it is ended.
 - **The game picture:** read aLogs' shared capture (`Local\aLogs.Capture.v2`, [shared-capture.md](shared-capture.md));
   never capture the screen on your own while aLogs runs.
+  Call `SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)` before anything else in your program:
+  without it, a PC with display scaling above 100% tells you a smaller game window than it is, the picture never fits
+  what you ask for, and what you draw lands in the wrong place. Test at 150%.
 - **Notices over the game:** a JSON file in `%LOCALAPPDATA%\aLogs\meter\notices\`, written whole then renamed, named so
   it sorts by time: `{head, detail, accent: "#rrggbb", screen: null, from: "<a kind from your notices>"}`. Only while
   `%LOCALAPPDATA%\aLogs\meter\status.json` says `"notices": true` and is under 5 s old.
