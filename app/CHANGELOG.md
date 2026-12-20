@@ -5,6 +5,11 @@ changed for them, not how it was done. Group under the headings that apply: **Ne
 The same sections in the app's other languages are in `changelog/<language>.md` (docs/languages.md); this file stays
 the English source, and the GitHub Release notes are English.
 
+## 0.1.43
+
+### Fixed
+- **Plug-in updates show without a restart:** after a plug-in updated, aLogs kept showing its old page and old settings tab until you restarted aLogs. Now the new ones show right away.
+
 ## 0.1.42
 
 ### New

@@ -1,5 +1,10 @@
 # aLogs — patch notes (Tiếng Việt)
 
+## 0.1.43
+
+### Sửa lỗi
+- **Bản cập nhật plug-in hiện ra mà không cần khởi động lại:** sau khi một plug-in được cập nhật, aLogs vẫn hiện trang và thẻ cài đặt cũ của nó cho đến khi khởi động lại aLogs. Giờ trang và thẻ mới hiện ngay.
+
 ## 0.1.42
 
 ### Mới

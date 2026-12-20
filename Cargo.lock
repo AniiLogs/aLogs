@@ -59,7 +59,7 @@ dependencies = [
 
 [[package]]
 name = "alogs-app"
-version = "0.1.42"
+version = "0.1.43"
 dependencies = [
  "alogs-capture",
  "alogs-gamelog",
@@ -89,7 +89,7 @@ dependencies = [
 
 [[package]]
 name = "alogs-capture"
-version = "0.1.42"
+version = "0.1.43"
 dependencies = [
  "alogs-pil",
  "log",
@@ -100,7 +100,7 @@ dependencies = [
 
 [[package]]
 name = "alogs-gamedata"
-version = "0.1.42"
+version = "0.1.43"
 dependencies = [
  "alogs-i18n",
  "alogs-pyval",
@@ -113,7 +113,7 @@ dependencies = [
 
 [[package]]
 name = "alogs-gamelog"
-version = "0.1.42"
+version = "0.1.43"
 dependencies = [
  "chrono",
  "log",
@@ -125,7 +125,7 @@ dependencies = [
 
 [[package]]
 name = "alogs-i18n"
-version = "0.1.42"
+version = "0.1.43"
 dependencies = [
  "regex",
  "serde_json",
@@ -134,7 +134,7 @@ dependencies = [
 
 [[package]]
 name = "alogs-meter"
-version = "0.1.42"
+version = "0.1.43"
 dependencies = [
  "alogs-capture",
  "alogs-gamedata",
@@ -164,7 +164,7 @@ dependencies = [
 
 [[package]]
 name = "alogs-pcstats"
-version = "0.1.42"
+version = "0.1.43"
 dependencies = [
  "regex",
  "serde_json",
@@ -174,7 +174,7 @@ dependencies = [
 
 [[package]]
 name = "alogs-pil"
-version = "0.1.42"
+version = "0.1.43"
 dependencies = [
  "md5",
  "png 0.17.16",
@@ -184,7 +184,7 @@ dependencies = [
 
 [[package]]
 name = "alogs-plugins"
-version = "0.1.42"
+version = "0.1.43"
 dependencies = [
  "base64 0.22.1",
  "crc32fast",
@@ -199,7 +199,7 @@ dependencies = [
 
 [[package]]
 name = "alogs-protocol"
-version = "0.1.42"
+version = "0.1.43"
 dependencies = [
  "alogs-pyval",
  "log",
@@ -209,7 +209,7 @@ dependencies = [
 
 [[package]]
 name = "alogs-pyval"
-version = "0.1.42"
+version = "0.1.43"
 dependencies = [
  "indexmap 2.14.2",
  "serde_json",
@@ -217,7 +217,7 @@ dependencies = [
 
 [[package]]
 name = "alogs-reader"
-version = "0.1.42"
+version = "0.1.43"
 dependencies = [
  "ab_glyph",
  "alogs-gamedata",
@@ -236,7 +236,7 @@ dependencies = [
 
 [[package]]
 name = "alogs-unity"
-version = "0.1.42"
+version = "0.1.43"
 dependencies = [
  "alogs-pil",
  "lz4_flex",
@@ -5967,7 +5967,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.1.42"
+version = "0.1.43"
 dependencies = [
  "alogs-gamedata",
  "alogs-plugins",

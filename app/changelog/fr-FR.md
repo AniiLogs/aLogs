@@ -1,5 +1,10 @@
 # aLogs — notes de version (Français)
 
+## 0.1.43
+
+### Corrections
+- **Les mises à jour de plug-ins s'affichent sans redémarrage :** après la mise à jour d'un plug-in, aLogs gardait son ancienne page et son ancien onglet de paramètres jusqu'au redémarrage d'aLogs. Les nouveaux s'affichent maintenant tout de suite.
+
 ## 0.1.42
 
 ### Nouveautés

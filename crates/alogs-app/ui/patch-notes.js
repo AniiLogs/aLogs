@@ -1,6 +1,18 @@
 // Generated from CHANGELOG.md by `cargo xtask notes` - edit the changelog, not this file.
 window.PATCH_NOTES = [
  {
+  "version": "0.1.43",
+  "intro": "",
+  "sections": [
+   {
+    "heading": "Fixed",
+    "items": [
+     "**Plug-in updates show without a restart:** after a plug-in updated, aLogs kept showing its old page and old settings tab until you restarted aLogs. Now the new ones show right away."
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.1.42",
   "intro": "",
   "sections": [
@@ -129,24 +141,23 @@ window.PATCH_NOTES = [
     ]
    }
   ]
- },
- {
-  "version": "0.1.38",
-  "intro": "",
-  "sections": [
-   {
-    "heading": "Improved",
-    "items": [
-     "**aLogs rests completely while Aniimo isn't running:** no keyboard or mouse watching and nothing over your screen; the meter and Sanctum Helper start with the game and stop a minute after it closes. Anything not yet sent goes the next time you play.",
-     "**Controller blocking is gone:** it couldn't stop a running game, and aLogs holds the game's controller another way. aLogs removes its old driver once, with one Windows prompt; if you say Not now, General Settings keeps a button for it."
-    ]
-   }
-  ]
  }
 ];
 // The same notes in aLogs' other languages (app/changelog/<language>.md), where translated.
 window.PATCH_NOTES_I18N = {
  "de-DE": [
+  {
+   "version": "0.1.43",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Behoben",
+     "items": [
+      "**Plug-in-Updates ohne Neustart sichtbar:** Nach dem Update eines Plug-ins zeigte aLogs bis zum Neustart weiter dessen alte Seite und alten Einstellungs-Tab. Jetzt erscheinen die neuen sofort."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.42",
    "intro": "",
@@ -280,6 +291,18 @@ window.PATCH_NOTES_I18N = {
  ],
  "es-ES": [
   {
+   "version": "0.1.43",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Correcciones",
+     "items": [
+      "**Las actualizaciones de plug-ins se ven sin reiniciar:** tras actualizar un plug-in, aLogs seguía mostrando su página y su pestaña de ajustes antiguas hasta reiniciar aLogs. Ahora las nuevas aparecen al momento."
+     ]
+    }
+   ]
+  },
+  {
    "version": "0.1.42",
    "intro": "",
    "sections": [
@@ -411,6 +434,18 @@ window.PATCH_NOTES_I18N = {
   }
  ],
  "fr-FR": [
+  {
+   "version": "0.1.43",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Corrections",
+     "items": [
+      "**Les mises à jour de plug-ins s'affichent sans redémarrage :** après la mise à jour d'un plug-in, aLogs gardait son ancienne page et son ancien onglet de paramètres jusqu'au redémarrage d'aLogs. Les nouveaux s'affichent maintenant tout de suite."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.42",
    "intro": "",
@@ -544,6 +579,18 @@ window.PATCH_NOTES_I18N = {
  ],
  "id-ID": [
   {
+   "version": "0.1.43",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Perbaikan",
+     "items": [
+      "**Pembaruan plug-in langsung tampil tanpa memulai ulang:** setelah sebuah plug-in diperbarui, aLogs tetap menampilkan halaman dan tab pengaturan lamanya sampai aLogs dimulai ulang. Sekarang yang baru langsung tampil."
+     ]
+    }
+   ]
+  },
+  {
    "version": "0.1.42",
    "intro": "",
    "sections": [
@@ -675,6 +722,18 @@ window.PATCH_NOTES_I18N = {
   }
  ],
  "ja": [
+  {
+   "version": "0.1.43",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "修正",
+     "items": [
+      "**プラグインの更新が再起動なしで反映されるように：**プラグインを更新しても、aLogs を再起動するまで古いページと古い設定タブが表示されたままでした。これからは新しいものがすぐに表示されます。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.42",
    "intro": "",
@@ -808,6 +867,18 @@ window.PATCH_NOTES_I18N = {
  ],
  "ko": [
   {
+   "version": "0.1.43",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "수정",
+     "items": [
+      "**플러그인 업데이트가 재시작 없이 표시됩니다:** 플러그인을 업데이트해도 aLogs를 다시 시작할 때까지 이전 페이지와 이전 설정 탭이 계속 보였습니다. 이제 새 페이지와 설정이 바로 표시됩니다."
+     ]
+    }
+   ]
+  },
+  {
    "version": "0.1.42",
    "intro": "",
    "sections": [
@@ -939,6 +1010,18 @@ window.PATCH_NOTES_I18N = {
   }
  ],
  "pt-PT": [
+  {
+   "version": "0.1.43",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Correções",
+     "items": [
+      "**As atualizações de plug-ins aparecem sem reiniciar:** depois de um plug-in ser atualizado, o aLogs continuava a mostrar a página e o separador de definições antigos até o aLogs ser reiniciado. Agora os novos aparecem logo."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.42",
    "intro": "",
@@ -1072,6 +1155,18 @@ window.PATCH_NOTES_I18N = {
  ],
  "ru-RU": [
   {
+   "version": "0.1.43",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Исправлено",
+     "items": [
+      "**Обновления плагинов видны без перезапуска:** после обновления плагина aLogs показывал его старую страницу и старую вкладку настроек, пока вы не перезапустите aLogs. Теперь новые появляются сразу."
+     ]
+    }
+   ]
+  },
+  {
    "version": "0.1.42",
    "intro": "",
    "sections": [
@@ -1203,6 +1298,18 @@ window.PATCH_NOTES_I18N = {
   }
  ],
  "th-TH": [
+  {
+   "version": "0.1.43",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "แก้ไข",
+     "items": [
+      "**อัปเดตปลั๊กอินแล้วเห็นผลโดยไม่ต้องเริ่มใหม่:** ก่อนหน้านี้หลังอัปเดตปลั๊กอิน aLogs ยังแสดงหน้าและแท็บการตั้งค่าเดิมจนกว่าจะเริ่ม aLogs ใหม่ ตอนนี้ของใหม่จะแสดงทันที"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.42",
    "intro": "",
@@ -1336,6 +1443,18 @@ window.PATCH_NOTES_I18N = {
  ],
  "vi-VN": [
   {
+   "version": "0.1.43",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Sửa lỗi",
+     "items": [
+      "**Bản cập nhật plug-in hiện ra mà không cần khởi động lại:** sau khi một plug-in được cập nhật, aLogs vẫn hiện trang và thẻ cài đặt cũ của nó cho đến khi khởi động lại aLogs. Giờ trang và thẻ mới hiện ngay."
+     ]
+    }
+   ]
+  },
+  {
    "version": "0.1.42",
    "intro": "",
    "sections": [
@@ -1468,6 +1587,18 @@ window.PATCH_NOTES_I18N = {
  ],
  "zh-CN": [
   {
+   "version": "0.1.43",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "修复",
+     "items": [
+      "**插件更新后无需重启即可显示：**此前插件更新后，aLogs 会一直显示它的旧页面和旧设置标签页，直到重启 aLogs。现在会立即显示新的。"
+     ]
+    }
+   ]
+  },
+  {
    "version": "0.1.42",
    "intro": "",
    "sections": [
@@ -1599,6 +1730,18 @@ window.PATCH_NOTES_I18N = {
   }
  ],
  "zh-TW": [
+  {
+   "version": "0.1.43",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "修正",
+     "items": [
+      "**外掛更新後無須重新啟動即可顯示：**先前外掛更新後，aLogs 會一直顯示它的舊頁面和舊設定分頁，直到重新啟動 aLogs。現在會立即顯示新的。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.42",
    "intro": "",
