@@ -630,8 +630,22 @@ window.alogsI18n.ready.then(() => {
     }
   }
   // A plug-in updated while aLogs runs: its page and settings are shown from the new version's folder, and a settings tab
-  // the new version no longer has goes away (owner, 20 Dec 2026: Overworld Map's stayed until aLogs was restarted).
+  // the new version no longer has goes away (owner, 20 Dec 2026: Overworld Map's stayed until aLogs was restarted). Its
+  // name and description follow too: a new version may be called something else (Overworld Map became Idyll Helper).
   function freshFrames() {
+    for (const { id, name, about, builtInPage } of hosting.plugins) {
+      const known = pluginList.find((x) => x.id === id);
+      if (builtInPage || !known || (known.name === name && (known.about || "") === (about || ""))) continue;
+      Object.assign(known, { name, about });
+      const label = $(`.nav [data-page="plugin-${id}"] > span:first-child`);
+      if (label) label.firstChild.data = name;   // its version line stays under it
+      const sw = $(`[data-nav-switch="plugin:${id}"]`);
+      if (sw) sw.title = t("plugins.switch", { name });
+      const page = $(`[data-page-body="plugin-${id}"]`);
+      if (page) { $("h1", page).textContent = name; $(".lead", page).textContent = about || ""; }
+      const tab = $(`[data-page-body="general"] [data-tab="plugin-${id}"]`);
+      if (tab) tab.textContent = name;
+    }
     for (const frame of $$("iframe.plugin-frame")) {
       const { pluginId: id, what, file } = frame.dataset;
       const h = hosting.plugins.find((x) => x.id === id);
