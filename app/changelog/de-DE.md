@@ -1,5 +1,10 @@
 # aLogs — Patchnotes (Deutsch)
 
+## 0.1.43
+
+### Behoben
+- **Plug-in-Updates ohne Neustart sichtbar:** Nach dem Update eines Plug-ins zeigte aLogs bis zum Neustart weiter dessen alte Seite und alten Einstellungs-Tab. Jetzt erscheinen die neuen sofort.
+
 ## 0.1.42
 
 ### Neu

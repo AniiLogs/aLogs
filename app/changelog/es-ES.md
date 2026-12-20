@@ -1,5 +1,10 @@
 # aLogs — notas del parche (Español)
 
+## 0.1.43
+
+### Correcciones
+- **Las actualizaciones de plug-ins se ven sin reiniciar:** tras actualizar un plug-in, aLogs seguía mostrando su página y su pestaña de ajustes antiguas hasta reiniciar aLogs. Ahora las nuevas aparecen al momento.
+
 ## 0.1.42
 
 ### Novedades

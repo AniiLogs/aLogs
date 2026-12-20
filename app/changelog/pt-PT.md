@@ -1,5 +1,10 @@
 # aLogs — notas de atualização (Português)
 
+## 0.1.43
+
+### Correções
+- **As atualizações de plug-ins aparecem sem reiniciar:** depois de um plug-in ser atualizado, o aLogs continuava a mostrar a página e o separador de definições antigos até o aLogs ser reiniciado. Agora os novos aparecem logo.
+
 ## 0.1.42
 
 ### Novidades

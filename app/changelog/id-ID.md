@@ -1,5 +1,10 @@
 # aLogs — patch notes (Bahasa Indonesia)
 
+## 0.1.43
+
+### Perbaikan
+- **Pembaruan plug-in langsung tampil tanpa memulai ulang:** setelah sebuah plug-in diperbarui, aLogs tetap menampilkan halaman dan tab pengaturan lamanya sampai aLogs dimulai ulang. Sekarang yang baru langsung tampil.
+
 ## 0.1.42
 
 ### Baru
