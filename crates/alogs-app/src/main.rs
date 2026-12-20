@@ -19,6 +19,7 @@ use tauri::{AppHandle, Manager, State, WindowEvent};
 mod audio;
 mod auth;
 mod capture;
+mod checklist;
 mod dev;
 mod diagnostics;
 mod elevate;
@@ -1354,6 +1355,7 @@ fn main() {
             // hotkey), the shared capture and audio cues, the meter and Sanctum Helper all start at the first look that
             // finds the game's window; with no game, nothing of them runs.
             update::at_start(app.handle());      // an update set for "next time aLogs opens" installs before the meter starts
+            checklist::start();   // a plug-in's marks and the checklist on the site
             plugin_host::start(app.handle());   // which copy of each plug-in runs, before Sanctum Helper is started
             sanctum::share_settings(&read_settings());
             gpu_capture::apply_settings(&read_settings());

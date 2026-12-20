@@ -21,6 +21,7 @@
 //!   "runs": "game",                        // when: "game" (only while the game is open; missing = this), "page"
 //!                                          // (while its page is open in aLogs) or "always" (whenever aLogs runs)
 //!   "switch": "/sanctum/enabled", "default": true, "opt_in": false, "log": "sanctum", "about": "...",
+//!   "checklist": false,                    // true: pins marked in it and on the player's checklist on the site are one
 //!   "sidebar": true                        // false: no sidebar entry; its switch (and settings page) are in its own section
 //!                                          // of General Settings › Plug-ins (missing: true)
 //! }
@@ -94,6 +95,10 @@ pub struct Manifest {
     pub log: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub about: Option<String>,
+    /// It marks pins on the player's checklist on aniilogs.app and reads which are marked, through aLogs (alogs-app
+    /// checklist.rs): a field of its own rather than a `needs`, so an aLogs from before it runs the plug-in all the same.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub checklist: bool,
     /// Whether it has a sidebar entry (with its page and switch); false: settings only, its switch (and settings page) in its
     /// own section of General Settings › Plug-ins. Missing: yes, unless aLogs lists it in SETTINGS_ONLY.
     #[serde(default, skip_serializing_if = "Option::is_none")]

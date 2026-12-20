@@ -73,6 +73,9 @@ my-plugin\
   `null`.
 - `needs`: `capture` (the game picture from aLogs' shared capture) and `input` (it may press keys or buttons for the
   player, only where the rules below allow). `reader` (the meter's reads of the game) isn't offered to plug-ins yet.
+- `checklist` (optional, `false` when missing; aLogs 0.1.42): `true` lets it mark pins on the player's checklist on
+  aniilogs.app and read which are marked, through aLogs (below). An older aLogs ignores the field, so the plug-in must
+  work without it.
 - `runs`: when its program runs (its switch being on). **Choose the one that fits, for the player's PC's sake:**
   - `"game"` (also when missing): only while the game is open. aLogs starts it when the game's window appears and
     stops it a minute after the window goes. Pick this for anything that only does something while the player plays
@@ -135,6 +138,18 @@ The shared capture and the game's saved data are there only while the game runs,
   values for the character being played, names without the UID and the `_h<hash>` end. No file: the switch is off or
   the game isn't running, so fall back to what you read from the screen. Use it to check your own reads; don't send
   it anywhere. More in [plugins.md](plugins.md#the-games-saved-data-game-savedjson).
+
+- **The player's checklist on aniilogs.app** (`"checklist": true`): aLogs sends with the player's own sign-in, so your
+  plug-in never asks for one and never sees the UID. Only "collected" pins pass (`pin:<map>:<item>:<coordinate
+  key>:collected`, `amber:...:collected`, the website's own ids). Say on your page that marks go to their account, and
+  let the player turn it off.
+  - Read `checklist\state.json` in your data folder: `{"state", "character", "at", "completed": [ids]}`. `state`: `ok`,
+    `signed_out`, `no_character` (none in the game yet), `not_linked` (the character isn't on their account), `offline`
+    (what was last read stays) or `dev` (developer mode: nothing is synced). `character` names the character without
+    their UID: marks belong to one character, so keep them apart by it. No file: an aLogs from before this.
+  - To mark or unmark, write `checklist\change-<time>.json`: `{"character": "<from state.json>", "set": [ids], "clear":
+    [ids]}`. aLogs deletes it once the site has it and then writes the new state; until then it waits (no internet,
+    another character in the game). On the site the newest change to a pin wins.
 
 **Its page and settings tab** are its own HTML, shown in a sandboxed frame: scripts run, but the frame has no access to
 aLogs, the player's files or the network beyond what HTML allows. It talks to aLogs with `postMessage`; each answer
