@@ -559,10 +559,13 @@ window.alogsI18n.ready.then(() => {
   // plugins-dev): each its own sidebar entry with a switch, its own page and General Settings tab (its .html files, in a
   // sandboxed frame), and "Update available" under its name when the list has a newer one. docs/plugin-makers.md.
   let hosting = null;
-  const frameFor = (id, file) => {
+  // what: which of its files this is (plugin_hosting's "pageFile" or "settingsFile"), for freshFrames
+  const frameFor = (id, file, what) => {
     const frame = document.createElement("iframe");
     frame.className = "plugin-frame";
     frame.dataset.pluginId = id;
+    frame.dataset.what = what;
+    frame.dataset.file = file;
     frame.setAttribute("sandbox", "allow-scripts");   // no same origin: it reaches aLogs only through messages
     // convertFileSrc encodes the whole path as one piece (C%3A%5C...%5Cindex.html), so the page's own relative files
     // (style.css, alogs.js) would be looked for at the top of asset.localhost and refused: its folders become real
@@ -604,7 +607,7 @@ window.alogsI18n.ready.then(() => {
       lead.textContent = p.about || "";
       section.append(head, lead);
       if (hostInfo.pageFile) {
-        const frame = frameFor(p.id, hostInfo.pageFile);
+        const frame = frameFor(p.id, hostInfo.pageFile, "pageFile");
         section.append(frame);
       }
       $("main").append(section);
@@ -621,9 +624,25 @@ window.alogsI18n.ready.then(() => {
       const panel = document.createElement("div");
       panel.className = "dps-panel";
       panel.dataset.panel = `plugin-${p.id}`;
-      const frame = frameFor(p.id, hostInfo.settingsFile);
+      const frame = frameFor(p.id, hostInfo.settingsFile, "settingsFile");
       panel.append(frame);
       $('[data-page-body="general"]').append(panel);
+    }
+  }
+  // A plug-in updated while aLogs runs: its page and settings are shown from the new version's folder, and a settings tab
+  // the new version no longer has goes away (owner, 20 Dec 2026: Overworld Map's stayed until aLogs was restarted).
+  function freshFrames() {
+    for (const frame of $$("iframe.plugin-frame")) {
+      const { pluginId: id, what, file } = frame.dataset;
+      const h = hosting.plugins.find((x) => x.id === id);
+      if (!h || (h[what] || "") === file) continue;   // not loaded now: looked at again when it is
+      if (h[what]) { frame.replaceWith(frameFor(id, h[what], what)); continue; }
+      const panel = frame.closest(`[data-panel="plugin-${id}"]`);
+      if (!panel) { frame.remove(); continue; }
+      const tab = $(`[data-page-body="general"] [data-tab="plugin-${id}"]`);
+      if (tab?.getAttribute("aria-selected") === "true") showTab("general", "plugins");
+      tab?.remove();
+      panel.remove();
     }
   }
   // A settings-only plug-in (plugin.json "sidebar": false, or aLogs' SETTINGS_ONLY: Aniimo Outings; owner, 13 Dec 2026)
@@ -671,6 +690,7 @@ window.alogsI18n.ready.then(() => {
   async function loadHosting() {
     try { hosting = await invoke("plugin_hosting"); } catch { hosting = null; }
     if (!hosting) return;
+    freshFrames();
     // a plug-in installed, or one changed copy: its sidebar entry and page are made (or remade) from the list
     const own = hosting.plugins.filter((p) => !p.builtInPage);
     const missing = (p) => p.sidebar === false ? !pluginList.some((x) => x.id === p.id)
@@ -852,7 +872,7 @@ window.alogsI18n.ready.then(() => {
             item.append(body);
           }
           const settingsFile = (hosting?.plugins || []).find((x) => x.id === id)?.settingsFile;
-          if (settingsFile && !body.querySelector("iframe")) body.append(frameFor(id, settingsFile));
+          if (settingsFile && !body.querySelector("iframe")) body.append(frameFor(id, settingsFile, "settingsFile"));
           body.hidden = !body.hidden;
           more.setAttribute("aria-expanded", String(!body.hidden));
           pluginFacts();
