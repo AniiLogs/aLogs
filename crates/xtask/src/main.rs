@@ -60,8 +60,9 @@ Other:
                     <id> <version> <release-url | download-url | file> [--url <download url>] [--list <approved.json>]
                     (approval is per plug-in: a release page records its repository, and every later release there
                     reaches players)
+                    or --org <GitHub org> [--remove]: approve every repository of an org as a whole (or no longer)
   plugin-block      withdraw a version of an approved plug-in (or give it back) and sign the list again:
-                    <id> <version> [--undo] [--list <approved.json>]
+                    <id> <version | * (every version of one approved by its org)> [--undo] [--list <approved.json>]
 
   --root <folder> first: work on another checkout of the repository than the one this was built in";
 

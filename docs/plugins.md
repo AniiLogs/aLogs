@@ -258,8 +258,8 @@ Made outside aLogs, installed and updated by it, one by one (GitHub issue 340). 
   `alogs_plugins::LIST_URL` (no rate limit: our own host) at its start and every 15 minutes while it runs, minimized
   or in the tray too (`CHECK_EVERY`; owner, 11 Dec 2026). It also checks when the Plug-ins tab or a plug-in's page
   opens (at most once a minute), on **Check now** and on About › **Check for updates** (which checks aLogs and every plug-in at once). It never takes a list older (`issued`) than the one it has.
-- aLogs installs nothing the list doesn't name, and no download whose size and sha256 aren't the list's. A plug-in the
-  newest list no longer names isn't run any more.
+- aLogs installs nothing the list doesn't approve (by name, or by its repository's org: below), and no download whose
+  size and sha256 aren't what was approved. A plug-in the newest list no longer approves isn't run any more.
 - **How a plug-in ships** (the standard, owner, 10 Dec 2026): it lives in its own repository and ships as a **GitHub
   release** there, its zip (`<id>-<version>.zip`, `plugin.json` at its top) a release asset. aLogs downloads it from
   GitHub.
@@ -276,11 +276,36 @@ Made outside aLogs, installed and updated by it, one by one (GitHub issue 340). 
     - the version isn't in the entry's `blocked_versions`.
   - What was installed keeps its release record (`<version>.release.json`) with the signed list, and is checked
     against both each time it is about to run.
+- **Approval by organisation** (owner, 21 Dec 2026: every plug-in under AniiLogs is approved). The signed list may
+  carry `"orgs": ["AniiLogs"]`: every repository that org owns is then approved as a whole, with no entry per plug-in.
+  The owner accepted the risk that anyone with write access to the org can ship to every player; the line is signed,
+  so taking it off stops it.
+  - At each check aLogs lists the org's repositories (`GET /orgs/<org>/repos`, cached like releases) and asks each one
+    for its latest release (`plugin_host.rs org_offers`). A repository counts when GitHub gives the org as its owner
+    (owner and full name compared exactly but for case), it is public and not a template (the plug-in template's
+    `example` isn't a plug-in), and it isn't a listed plug-in's repository. Its latest release counts when it carries
+    exactly one asset `<id>-<version>.zip`, read by the same rules as a listed plug-in's (above).
+  - **A listed id comes only from its entry:** a plug-in the list names (`sanctum`, `overworld-map`, `aniimo-outings`)
+    is never taken from any other repository, in the org or not. An id two org repositories publish is offered by
+    neither.
+  - Forks and repositories moved to another owner don't count: the owner is another account.
+  - The name and lowest aLogs shown before installing come from the repository's `plugin.json` at the release's tag
+    (else the repository's name); the zip's own `plugin.json` is then checked as for every plug-in.
+  - Installing and running (`alogs_plugins::release::approved_by`, used by `installed::install` and `installed::check`
+    before every start): a plug-in the list doesn't name passes only when its kept release record names a repository
+    of an org that the signed list kept with it approves, and it is that repository's own asset. With the org line taken
+    off the newest list, it stops ("withdrawn").
+  - Older aLogs (0.1.43 and before) ignores `orgs` and keeps to the listed plug-ins; the format stays 1.
+  - `cargo xtask plugin-approve --org AniiLogs` adds the line and signs the list; `--org AniiLogs --remove` takes it
+    off. Like every signing, it uploads nothing.
 - **Blocking a version:** `cargo xtask plugin-block <id> <version> [--undo]` re-signs the list with it blocked. aLogs
   never installs it, and a copy that runs it stops until the next release, which is offered at once. Removing a plug-in
-  from the list stops it everywhere.
+  from the list stops it everywhere. A plug-in approved by its org has no entry: its blocked versions go in the list's
+  `blocked` (`{"<id>": ["1.0.3"]}`), and `plugin-block <id> "*"` withdraws every version of it.
 - **GitHub's limits:** the unauthenticated API allows 60 requests an hour per address.
-  - aLogs asks once per approved plug-in at each check (every 15 minutes, page opens at most once a minute).
+  - aLogs asks once per approved plug-in at each check (every 15 minutes, page opens at most once a minute), plus once
+    per approved org and once per repository of it (at most 50). A repository with no release (a 404) isn't asked
+    again within the hour.
   - It keeps the answer with its ETag (`plugins\github-cache.json`) and asks again with `If-None-Match`. An unchanged
     release is a 304, which doesn't count against the limit.
   - When GitHub says to wait (`Retry-After`, or `x-ratelimit-remaining: 0` until `x-ratelimit-reset`), it asks nothing

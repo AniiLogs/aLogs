@@ -9,8 +9,11 @@
 //! The zip's own plugin.json must then name the same id and version (installed.rs).
 //!
 //! A list without `repo` (or an older aLogs) uses the version the list pins (`Release::pinned`).
+//!
+//! Since 21 Dec 2026 the list may also approve whole GitHub organisations (`orgs`): a plug-in the list doesn't name is
+//! installable when its release is the own release of a repository such an org owns, by the same rules (`approved_by`).
 
-use crate::approved::Approved;
+use crate::approved::{Approved, ApprovedList};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -61,10 +64,43 @@ impl Release {
         }
     }
 
-    /// Whether its download is `repo`'s own asset `<id>-<version>.zip` of its tag.
+    /// Whether its download is `repo`'s own asset `<id>-<version>.zip` of its tag (`v<version>` or `<version>`).
     pub fn from_repo(&self, repo: &str, id: &str) -> bool {
         let want = format!("https://github.com/{repo}/releases/download/{}/{id}-{}.zip", self.tag, self.version);
-        same_repo(&self.repo, repo) && self.url.eq_ignore_ascii_case(&want)
+        let tag_fine = self.tag.strip_prefix('v').unwrap_or(&self.tag) == self.version;
+        tag_fine && same_repo(&self.repo, repo) && self.url.eq_ignore_ascii_case(&want)
+    }
+
+    /// A plug-in in a release of an org repository (`/repos/<repo>/releases/latest`): the one asset named
+    /// `<id>-<version>.zip` for the release's tag, with a usable id, read as `from_github` reads a listed plug-in's.
+    /// None when the release carries no plug-in (an app's installer, say) or more than one.
+    pub fn plugin_in(repo: &str, release: &serde_json::Value) -> Option<(String, Release)> {
+        let tag = release["tag_name"].as_str()?;
+        let suffix = format!("-{}.zip", tag.strip_prefix('v').unwrap_or(tag));
+        let mut ids = release["assets"].as_array().into_iter().flatten().filter_map(|a| a["name"].as_str()?.strip_suffix(suffix.as_str()))
+            .filter(|id| !id.is_empty() && id.len() <= 32 && id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'));
+        let id = ids.next()?.to_string();
+        if ids.next().is_some() {
+            return None;
+        }
+        Release::from_github(repo, &id, release).ok().map(|r| (id, r))
+    }
+}
+
+/// Whether the signed `list` lets aLogs install or run `release` of plug-in `id`, the one check for both:
+/// - never a withdrawn version (`ApprovedList::blocks`);
+/// - an id the list names comes only from its own entry (`allowed`: its repository, or the version it pins), so no
+///   org repository can take over a listed plug-in;
+/// - any other id only from a repository an approved org owns (`ApprovedList::orgs`), as that repository's own asset.
+pub fn approved_by(list: &ApprovedList, id: &str, release: &Release) -> Result<(), crate::installed::Refusal> {
+    use crate::installed::Refusal;
+    if list.blocks(id, &release.version) {
+        return Err(Refusal::Blocked);
+    }
+    match list.get(id) {
+        Some(entry) => allowed(id, entry, release),
+        None if list.org_of(&release.repo).is_some() && release.from_repo(&release.repo, id) => Ok(()),
+        None => Err(Refusal::NotListed),
     }
 }
 
@@ -117,6 +153,86 @@ mod tests {
         let mut blocked = entry();
         blocked.blocked_versions = vec!["1.0.2".into()];
         assert_eq!(allowed("sanctum", &blocked, &r), Err(crate::installed::Refusal::Blocked));
+    }
+
+    fn org_list() -> ApprovedList {
+        ApprovedList { format: 1, issued: 1, plugins: vec![entry()], orgs: vec!["AniiLogs".into()], ..Default::default() }
+    }
+
+    fn idyll(repo: &str, version: &str) -> serde_json::Value {
+        github(&format!("v{version}"), &format!("idyll-{version}.zip"),
+            &format!("https://github.com/{repo}/releases/download/v{version}/idyll-{version}.zip"), Some(&format!("sha256:{}", "cc".repeat(32))))
+    }
+
+    #[test]
+    fn a_plug_in_of_an_approved_org() {
+        let list = org_list();
+        let (id, r) = Release::plugin_in("AniiLogs/IdyllHelper", &idyll("AniiLogs/IdyllHelper", "0.5.0")).unwrap();
+        assert_eq!((id.as_str(), r.version.as_str()), ("idyll", "0.5.0"));
+        assert_eq!(approved_by(&list, "idyll", &r), Ok(()));
+        // no org line: not approved
+        let mut none = org_list();
+        none.orgs.clear();
+        assert_eq!(approved_by(&none, "idyll", &r), Err(crate::installed::Refusal::NotListed));
+        // a release that carries no plug-in, or two
+        let app = github("v0.1.43", "aLogs_0.1.43_x64-setup.exe", "https://github.com/AniiLogs/aLogs/releases/download/v0.1.43/aLogs_0.1.43_x64-setup.exe", Some(&format!("sha256:{}", "dd".repeat(32))));
+        assert!(Release::plugin_in("AniiLogs/aLogs", &app).is_none());
+        let mut two = idyll("AniiLogs/IdyllHelper", "0.5.0");
+        let mut other = two["assets"][0].clone();
+        other["name"] = "other-0.5.0.zip".into();
+        two["assets"].as_array_mut().unwrap().push(other);
+        assert!(Release::plugin_in("AniiLogs/IdyllHelper", &two).is_none());
+    }
+
+    /// Rule 1: an id the list names only ever comes from its own repository, whatever an org repository publishes.
+    #[test]
+    fn an_org_repository_cant_take_a_listed_id() {
+        let list = org_list();
+        let fake = github("v9.0.0", "sanctum-9.0.0.zip", "https://github.com/AniiLogs/SomethingElse/releases/download/v9.0.0/sanctum-9.0.0.zip",
+            Some(&format!("sha256:{}", "ee".repeat(32))));
+        let (id, r) = Release::plugin_in("AniiLogs/SomethingElse", &fake).unwrap();
+        assert_eq!(id, "sanctum");
+        assert_eq!(approved_by(&list, "sanctum", &r), Err(crate::installed::Refusal::NotListed));
+        // its own repository's release still installs
+        let own = Release::from_github("AniiLogs/SanctumHelper", "sanctum", &github("v1.0.2", "sanctum-1.0.2.zip",
+            "https://github.com/AniiLogs/SanctumHelper/releases/download/v1.0.2/sanctum-1.0.2.zip", Some(&format!("sha256:{}", "bb".repeat(32))))).unwrap();
+        assert_eq!(approved_by(&list, "sanctum", &own), Ok(()));
+    }
+
+    /// Rule 2: only repositories the approved org owns; forks, moved repositories and look-alike owners don't count.
+    #[test]
+    fn only_the_orgs_own_repositories() {
+        let list = org_list();
+        for repo in ["someone/IdyllHelper", "AniiLogs-x/IdyllHelper", "xAniiLogs/IdyllHelper"] {
+            let (_, r) = Release::plugin_in(repo, &idyll(repo, "0.5.0")).unwrap();
+            assert_eq!(approved_by(&list, "idyll", &r), Err(crate::installed::Refusal::NotListed), "{repo}");
+        }
+        // case doesn't matter to GitHub, so not here either
+        let (_, r) = Release::plugin_in("aniilogs/IdyllHelper", &idyll("aniilogs/IdyllHelper", "0.5.0")).unwrap();
+        assert_eq!(approved_by(&list, "idyll", &r), Ok(()));
+        // a record that says the org's repository but downloads from elsewhere (a moved repository's address)
+        let (_, mut r) = Release::plugin_in("AniiLogs/IdyllHelper", &idyll("AniiLogs/IdyllHelper", "0.5.0")).unwrap();
+        r.url = "https://github.com/someone/IdyllHelper/releases/download/v0.5.0/idyll-0.5.0.zip".into();
+        assert_eq!(approved_by(&list, "idyll", &r), Err(crate::installed::Refusal::NotListed));
+        // and a release asset of another repository isn't read as this one's
+        assert!(Release::plugin_in("AniiLogs/IdyllHelper", &idyll("someone/IdyllHelper", "0.5.0")).is_none());
+    }
+
+    /// Rule 3: withdrawn versions stay withdrawn for an org's plug-in.
+    #[test]
+    fn an_orgs_plug_in_can_be_blocked() {
+        let mut list = org_list();
+        let (_, r) = Release::plugin_in("AniiLogs/IdyllHelper", &idyll("AniiLogs/IdyllHelper", "0.5.0")).unwrap();
+        list.blocked.insert("idyll".into(), vec!["0.5.0".into()]);
+        assert_eq!(approved_by(&list, "idyll", &r), Err(crate::installed::Refusal::Blocked));
+        list.blocked.insert("idyll".into(), vec!["*".into()]);
+        assert_eq!(approved_by(&list, "idyll", &r), Err(crate::installed::Refusal::Blocked));
+        // a listed plug-in's own blocked versions still count through approved_by
+        let mut listed = org_list();
+        listed.plugins[0].blocked_versions = vec!["1.0.2".into()];
+        let own = Release::from_github("AniiLogs/SanctumHelper", "sanctum", &github("v1.0.2", "sanctum-1.0.2.zip",
+            "https://github.com/AniiLogs/SanctumHelper/releases/download/v1.0.2/sanctum-1.0.2.zip", Some(&format!("sha256:{}", "bb".repeat(32))))).unwrap();
+        assert_eq!(approved_by(&listed, "sanctum", &own), Err(crate::installed::Refusal::Blocked));
     }
 
     #[test]

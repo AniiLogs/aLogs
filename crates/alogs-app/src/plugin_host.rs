@@ -119,6 +119,9 @@ struct Host {
     off: Vec<String>,
     /// Each listed plug-in's offered release (its repository's latest that passes, or the list's pinned version).
     releases: HashMap<String, Release>,
+    /// Plug-ins the list approves by an org line (no entry of their own): their name, repository and lowest aLogs, as
+    /// their repository says, for the window (refresh_releases).
+    by_org: HashMap<String, Approved>,
     /// Auto update (General Settings › Plug-ins): the version each plug-in waits to install until the player is between
     /// runs, the one it installed by itself since aLogs started, and the one that failed (not tried again until the
     /// next check of the list).
@@ -324,6 +327,13 @@ pub fn loaded(id: &str, settings: &Value) -> bool {
     settings.pointer(&format!("/plugins/{id}/loaded")).and_then(Value::as_bool) != Some(false)
 }
 
+/// Whether the newest list still approves an installed plug-in: it names it (as before org lines), or its kept release
+/// record is the own release of a repository of an org the list approves (the org line taken away: withdrawn).
+fn still_approved(list: &ApprovedList, id: &str, version: &str) -> bool {
+    list.get(id).is_some()
+        || installed::kept_release(&plugins_dir().join(id), version).is_some_and(|r| alogs_plugins::release::approved_by(list, id, &r).is_ok())
+}
+
 /// Works out which copy of each plug-in runs (and which are refused or not loaded), from what is on disk.
 pub fn resolve() {
     let newest = HOST.lock().unwrap().list.clone();
@@ -344,14 +354,14 @@ pub fn resolve() {
         }
         if pick.is_none() {
             pick = match installed(&id) {
-                // the newest list no longer names it: never run again
-                Ok(Some(_)) if newest.as_ref().is_some_and(|l| l.get(&id).is_none()) => {
-                    refused.push((id.clone(), alogs_i18n::t("plugins.error.withdrawn")));
+                // the owner withdrew this version since it was installed: not run (its next release is offered)
+                Ok(Some(r)) if newest.as_ref().is_some_and(|l| l.blocks(&id, r.version())) => {
+                    refused.push((id.clone(), alogs_i18n::t("plugins.error.blocked")));
                     None
                 }
-                // the owner withdrew this version since it was installed: not run (its next release is offered)
-                Ok(Some(r)) if newest.as_ref().and_then(|l| l.get(&id)).is_some_and(|e| e.blocked_versions.iter().any(|v| v == r.version())) => {
-                    refused.push((id.clone(), alogs_i18n::t("plugins.error.blocked")));
+                // the newest list no longer names it, nor approves it by its repository's org: never run again
+                Ok(Some(r)) if newest.as_ref().is_some_and(|l| !still_approved(l, &id, r.version())) => {
+                    refused.push((id.clone(), alogs_i18n::t("plugins.error.withdrawn")));
                     None
                 }
                 Ok(r) => r,
@@ -519,14 +529,27 @@ fn github_wait(status: u16, retry_after: Option<&str>, remaining: Option<&str>, 
 /// doesn't count against the limit); asked at every check (CHECK_EVERY, page opens). When GitHub says to wait
 /// (Retry-After, or the limit used up) nothing is asked until then. Offline, limited or waiting: the copy kept last time.
 fn github_latest(repo: &str) -> Result<Value, String> {
+    github_json(repo, &format!("https://api.github.com/repos/{repo}/releases/latest"))
+}
+
+/// A repository with no release (GitHub's 404) isn't asked about again for this long: an org's other repositories (the
+/// site, aLogs itself) would otherwise cost a request each at every check.
+const GITHUB_NONE_MS: u64 = 60 * 60 * 1000;
+
+/// GitHub's answer at `url` (the unauthenticated API), kept in plugins\github-cache.json under `key` with its ETag;
+/// github_latest says how. ("release" in the cache is the answer, whatever it is: an org's repositories too.)
+fn github_json(key: &str, url: &str) -> Result<Value, String> {
     let cache_file = plugins_dir().join("github-cache.json");
     let mut cache: Map<String, Value> = fs::read_to_string(&cache_file).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
-    let kept = cache.get(repo).cloned();
+    let kept = cache.get(key).cloned();
     if kept.as_ref().and_then(|k| k["wait_until"].as_u64()).is_some_and(|w| now_ms() < w) {
         return kept.map(|k| k["release"].clone()).filter(|r| !r.is_null()).ok_or_else(|| "GitHub asked to wait".into());
     }
-    let url = format!("https://api.github.com/repos/{repo}/releases/latest");
-    let mut request = ureq::get(&url).set("accept", "application/vnd.github+json").set("x-github-api-version", "2022-11-28")
+    if kept.as_ref().and_then(|k| k["none_until"].as_u64()).is_some_and(|w| now_ms() < w) {
+        return Err("none (GitHub said so within the hour)".into());
+    }
+    let repo = key;
+    let mut request = ureq::get(url).set("accept", "application/vnd.github+json").set("x-github-api-version", "2022-11-28")
         .set("user-agent", &format!("aLogs/{}", alogs_version())).timeout(Duration::from_secs(20));
     if let Some(etag) = kept.as_ref().and_then(|k| k["etag"].as_str()) {
         request = request.set("if-none-match", etag);
@@ -551,6 +574,11 @@ fn github_latest(repo: &str) -> Result<Value, String> {
                     cache.insert(repo.to_string(), entry);
                     let _ = write_atomic(&cache_file, Value::Object(cache).to_string().as_bytes());
                     crate::app_log(&format!("plug-ins: GitHub asks aLogs to wait {} s before asking about {repo} again", until.saturating_sub(now_ms()) / 1000));
+                } else if *status == 404 && kept.as_ref().is_none_or(|k| k["release"].is_null()) {
+                    // no release there (yet): not asked again within the hour
+                    cache.insert(repo.to_string(), json!({ "release": null, "none_until": now_ms() + GITHUB_NONE_MS }));
+                    let _ = write_atomic(&cache_file, Value::Object(cache).to_string().as_bytes());
+                    return Err("none".into());
                 }
             }
             match kept.map(|k| k["release"].clone()).filter(|r| !r.is_null()) {
@@ -567,12 +595,12 @@ fn github_latest(repo: &str) -> Result<Value, String> {
 /// The release of a plug-in on the list that aLogs offers (owner, 11 Dec 2026: approval is per plug-in): the latest
 /// release of its approved repository when GitHub's answer passes (crate alogs_plugins::release), else the version the
 /// list pins; never a blocked version. Whichever is newer of the two that pass.
-fn offered(entry: &Approved) -> Option<Release> {
+fn offered(list: &ApprovedList, entry: &Approved) -> Option<Release> {
     let pinned = Release::pinned(entry);
-    let mut best = alogs_plugins::release::allowed(&entry.id, entry, &pinned).ok().map(|()| pinned);
+    let mut best = alogs_plugins::release::approved_by(list, &entry.id, &pinned).ok().map(|()| pinned);
     if let Some(repo) = &entry.repo {
         match github_latest(repo).and_then(|r| Release::from_github(repo, &entry.id, &r)) {
-            Ok(latest) => match alogs_plugins::release::allowed(&entry.id, entry, &latest) {
+            Ok(latest) => match alogs_plugins::release::approved_by(list, &entry.id, &latest) {
                 Ok(()) if best.as_ref().is_none_or(|b| alogs_plugins::newer(&latest.version, &b.version)) => best = Some(latest),
                 Ok(()) => {}
                 Err(why) => crate::app_log(&format!("plug-ins: {} {} isn't offered ({why})", entry.id, latest.version)),
@@ -583,12 +611,111 @@ fn offered(entry: &Approved) -> Option<Release> {
     best
 }
 
-/// Works out each listed plug-in's offered release (the window's "Update available", Install).
+/// The most repositories of one org whose releases are asked about at a check (GitHub allows 60 requests an hour without
+/// signing in; an unchanged answer costs none).
+const ORG_REPOS_MAX: usize = 50;
+
+/// The plug-ins an approved org's repositories publish (owner, 21 Dec 2026: every plug-in under AniiLogs is approved),
+/// from each org's repository list (`repos`: org -> GitHub's /orgs/<org>/repos answer) and each repository's latest
+/// release (`latest`). A repository counts when GitHub says the org owns it (its owner and full name, compared but for
+/// case; never a fork or a moved repository elsewhere), it is public, enabled and no template (the plug-in template's
+/// "example" isn't a plug-in), and no listed plug-in's repository (those come from their entry). Its latest release
+/// counts when it carries one plug-in (`<id>-<version>.zip`, read as a listed plug-in's) the signed list approves by the
+/// org line: never an id the list names, never a withdrawn version. An id two repositories publish is offered by neither.
+fn org_offers(list: &ApprovedList, repos: &[(String, Value)], latest: &mut dyn FnMut(&str) -> Option<Value>) -> Vec<(String, Release)> {
+    let listed_repo = |full: &str| list.plugins.iter().any(|p| p.repo.as_deref().is_some_and(|r| r.eq_ignore_ascii_case(full)));
+    let mut found: Vec<(String, Release)> = Vec::new();
+    for (org, answer) in repos {
+        let mut asked = 0;
+        for r in answer.as_array().into_iter().flatten() {
+            let (Some(full), Some(owner)) = (r["full_name"].as_str(), r["owner"]["login"].as_str()) else { continue };
+            let owned = owner.eq_ignore_ascii_case(org) && list.org_of(full).is_some_and(|o| o.eq_ignore_ascii_case(org))
+                && approved::split_repo(full).is_some_and(|(o, _)| o.eq_ignore_ascii_case(owner));
+            if !owned || r["private"] == true || r["disabled"] == true || r["is_template"] == true || listed_repo(full) {
+                continue;
+            }
+            if asked == ORG_REPOS_MAX {
+                crate::app_log(&format!("plug-ins: {org} has more than {ORG_REPOS_MAX} repositories; the rest aren't looked at"));
+                break;
+            }
+            asked += 1;
+            let Some(release) = latest(full) else { continue };
+            let Some((id, rel)) = Release::plugin_in(full, &release) else { continue };
+            if list.get(&id).is_some() {
+                crate::app_log(&format!("plug-ins: {full} publishes {id}, which the list approves from its own repository only (not taken)"));
+                continue;
+            }
+            match alogs_plugins::release::approved_by(list, &id, &rel) {
+                Ok(()) => found.push((id, rel)),
+                Err(why) => crate::app_log(&format!("plug-ins: {full}'s {id} {} isn't offered ({why})", rel.version)),
+            }
+        }
+    }
+    let twice: BTreeSet<String> = found.iter().filter(|(id, _)| found.iter().filter(|(o, _)| o == id).count() > 1).map(|(id, _)| id.clone()).collect();
+    for id in &twice {
+        let from: Vec<&str> = found.iter().filter(|(o, _)| o == id).map(|(_, r)| r.repo.as_str()).collect();
+        crate::app_log(&format!("plug-ins: {id} is published by {} (none is offered)", from.join(" and ")));
+    }
+    found.retain(|(id, _)| !twice.contains(id));
+    found
+}
+
+/// What an org's plug-in is called and the aLogs it needs: its plugin.json at the release's tag (GitHub's raw files,
+/// kept in github-cache.json per tag), else the repository's name. Shown before it is installed; once downloaded, the
+/// zip's own plugin.json is checked as for every plug-in.
+fn describe(id: &str, release: &Release) -> Approved {
+    let key = format!("plugin.json:{}@{}", release.repo, release.tag);
+    let cache_file = plugins_dir().join("github-cache.json");
+    let mut cache: Map<String, Value> = fs::read_to_string(&cache_file).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    let manifest = match cache.get(&key).map(|k| k["release"].clone()) {
+        Some(m) => m,
+        None => {
+            let url = format!("https://raw.githubusercontent.com/{}/{}/plugin.json", release.repo, release.tag);
+            let got = fetch(&url, 64 * 1024).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()).unwrap_or(Value::Null);
+            cache.insert(key, json!({ "release": got }));
+            let _ = write_atomic(&cache_file, Value::Object(cache).to_string().as_bytes());
+            got
+        }
+    };
+    let repo_name = approved::split_repo(&release.repo).map_or(id, |(_, name)| name);
+    let name = manifest["name"].as_str().map(str::trim).filter(|n| !n.is_empty() && n.chars().count() <= 40).unwrap_or(repo_name);
+    let min_alogs = manifest["min_alogs"].as_str().filter(|v| semver::Version::parse(v).is_ok()).unwrap_or("");
+    Approved {
+        id: id.to_string(), name: name.to_string(), version: release.version.clone(), min_alogs: min_alogs.to_string(),
+        url: release.url.clone(), sha256: release.sha256.clone(), size: release.size, repo: Some(release.repo.clone()), blocked_versions: vec![],
+    }
+}
+
+/// Works out each approved plug-in's offered release (the window's "Update available", Install): the listed ones', then
+/// those of the approved orgs' repositories.
 fn refresh_releases(list: &ApprovedList) {
-    let offered: HashMap<String, Release> = list.plugins.iter().filter_map(|e| offered(e).map(|r| (e.id.clone(), r))).collect();
-    let said: Vec<String> = offered.iter().map(|(id, r)| format!("{id} {}", r.version)).collect();
+    let mut offered: HashMap<String, Release> = list.plugins.iter().filter_map(|e| offered(list, e).map(|r| (e.id.clone(), r))).collect();
+    let repos: Vec<(String, Value)> = list.orgs.iter().filter_map(|org| {
+        match github_json(&format!("org:{org}"), &format!("https://api.github.com/orgs/{org}/repos?per_page=100&type=public")) {
+            Ok(answer) => Some((org.clone(), answer)),
+            Err(why) => {
+                crate::app_log(&format!("plug-ins: {org}'s repositories weren't read ({why})"));
+                None
+            }
+        }
+    }).collect();
+    let mut by_org = HashMap::new();
+    for (id, release) in org_offers(list, &repos, &mut |repo| github_latest(repo).ok()) {
+        by_org.insert(id.clone(), describe(&id, &release));
+        offered.insert(id, release);
+    }
+    let said: Vec<String> = offered.iter().map(|(id, r)| format!("{id} {}{}", r.version,
+        if by_org.contains_key(id) { format!(" ({}, by its org)", r.repo) } else { String::new() })).collect();
     crate::app_log(&format!("plug-ins: offered {}", if said.is_empty() { "nothing".into() } else { said.join(", ") }));
-    HOST.lock().unwrap().releases = offered;
+    let mut host = HOST.lock().unwrap();
+    host.releases = offered;
+    host.by_org = by_org;
+}
+
+/// A plug-in's entry: the list's own, or (shown only, never what approves it) what an approved org's repository says of
+/// it. The approval itself is always alogs_plugins::release::approved_by with the signed list.
+fn entry_of(host: &Host, id: &str) -> Option<Approved> {
+    host.list.as_ref().and_then(|l| l.get(id)).or_else(|| host.by_org.get(id)).cloned()
 }
 
 /// A plug-in's release, downloaded: checked against it and the signed list, unpacked and kept with both.
@@ -730,8 +857,11 @@ fn fetch_checked(id: &str) -> Result<Got, String> {
     if HOST.lock().unwrap().busy.contains_key(id) {
         return Err(alogs_i18n::t("plugins.error.busy"));
     }
-    let list = HOST.lock().unwrap().list.clone().ok_or_else(|| alogs_i18n::t("plugins.error.no_list"))?;
-    let entry = list.get(id).cloned().ok_or_else(|| alogs_i18n::t("plugins.error.not_listed"))?;
+    let entry = {
+        let host = HOST.lock().unwrap();
+        host.list.as_ref().ok_or_else(|| alogs_i18n::t("plugins.error.no_list"))?;
+        entry_of(&host, id).ok_or_else(|| alogs_i18n::t("plugins.error.not_listed"))?
+    };
     let release = HOST.lock().unwrap().releases.get(id).cloned().ok_or_else(|| alogs_i18n::t("plugins.error.not_listed"))?;
     let now = current(id);
     if now.as_ref().is_some_and(|r| r.source == Source::Dev) {
@@ -809,7 +939,7 @@ fn auto_candidate(host: &Host, r: &Resolved, settings: &Value) -> Option<String>
         return None;
     }
     let offered = host.releases.get(id)?.version.clone();
-    let entry = host.list.as_ref()?.get(id)?;
+    let entry = entry_of(host, id)?;
     (alogs_plugins::newer(&offered, r.version())
         && alogs_plugins::alogs_at_least(alogs_version(), &entry.min_alogs)
         && host.auto_failed.get(id) != Some(&offered))
@@ -1085,7 +1215,7 @@ pub fn plugin_hosting() -> Value {
     let list = host.list.as_ref();
     let shown = |r: &Resolved| -> Value {
         let id = &r.manifest.id;
-        let entry = list.and_then(|l| l.get(id));
+        let entry = entry_of(&host, id);
         // the offered release: the repository's latest that passes, or the version the list pins (refresh_releases)
         let latest = host.releases.get(id).map(|rel| rel.version.clone());
         let update = r.source != Source::Dev && latest.as_deref().is_some_and(|v| alogs_plugins::newer(v, r.version()));
@@ -1094,7 +1224,7 @@ pub fn plugin_hosting() -> Value {
         json!({
             "id": id, "name": r.manifest.name, "version": r.version(), "source": r.source.name(),
             "latest": latest, "update": update,
-            "needsAlogs": entry.filter(|e| update && !alogs_plugins::alogs_at_least(alogs_version(), &e.min_alogs)).map(|e| e.min_alogs.clone())
+            "needsAlogs": entry.as_ref().filter(|e| update && !alogs_plugins::alogs_at_least(alogs_version(), &e.min_alogs)).map(|e| e.min_alogs.clone())
                 .or_else(|| pending.map(|p| p.1.clone())),
             "waiting": pending.map(|p| p.0.clone()),
             "busy": host.busy.get(id), "error": host.errors.get(id),
@@ -1108,7 +1238,7 @@ pub fn plugin_hosting() -> Value {
             "on": is_on(&r.manifest, &settings), "running": host.procs.contains_key(id),
             "builtInPage": !r.manifest.own_page(),
             "sidebar": r.manifest.in_sidebar(),
-            "repo": entry.and_then(|e| e.repo.clone()),
+            "repo": entry.as_ref().and_then(|e| e.repo.clone()),
         })
     };
     let running: Vec<Value> = host.resolved.iter().map(shown).collect();
@@ -1116,7 +1246,10 @@ pub fn plugin_hosting() -> Value {
     let unloaded: Vec<Value> = host.unloaded.iter().map(|r| json!({ "id": r.manifest.id, "name": r.manifest.name, "version": r.version(),
         "source": r.source.name(), "latest": host.releases.get(&r.manifest.id).map(|rel| rel.version.clone())
             .filter(|v| r.source != Source::Dev && alogs_plugins::newer(v, r.version())) })).collect();
-    let available: Vec<Value> = list.map(|l| l.plugins.iter()
+    // the listed ones, then those approved by their repository's org
+    let mut by_org: Vec<&Approved> = host.by_org.values().collect();
+    by_org.sort_by(|a, b| a.id.cmp(&b.id));
+    let available: Vec<Value> = list.map(|l| l.plugins.iter().chain(by_org)
         .filter(|p| !host.resolved.iter().chain(&host.unloaded).any(|r| r.manifest.id == p.id))
         .filter_map(|p| host.releases.get(&p.id).map(|rel| (p, rel)))
         .map(|(p, rel)| json!({ "id": p.id, "name": p.name, "repo": p.repo, "version": rel.version, "busy": host.busy.get(&p.id), "error": host.errors.get(&p.id),
@@ -1327,7 +1460,7 @@ mod tests {
         fs::create_dir_all(&carried).unwrap();
         fs::copy(&v100.url, carried.join("sanctum-1.0.0.zip")).unwrap();
         fs::copy(&outings_zip, carried.join("aniimo-outings-0.1.0.zip")).unwrap();
-        publish(&carried, &pair.sk, &ApprovedList { format: 1, issued: 50, plugins: vec![outings, v100.clone()] }, "alogs-plugins-list\tissued:50");
+        publish(&carried, &pair.sk, &ApprovedList { format: 1, issued: 50, plugins: vec![outings, v100.clone()], ..Default::default() }, "alogs-plugins-list\tissued:50");
         RESOURCES.set(res).unwrap();
         let web = dir.join("web");
         fs::create_dir_all(&web).unwrap();
@@ -1354,7 +1487,7 @@ mod tests {
 
         // the list offers 1.0.1: "Update available"
         let (_, v101) = sanctum(&dir, "1.0.1");
-        let list = ApprovedList { format: 1, issued: 100, plugins: vec![v101.clone()] };
+        let list = ApprovedList { format: 1, issued: 100, plugins: vec![v101.clone()], ..Default::default() };
         *LIST.lock().unwrap() = Some(publish(&web, &pair.sk, &list, "alogs-plugins-list\tissued:100"));
         let listed = check_list().unwrap();
         HOST.lock().unwrap().list = Some(listed.clone());
@@ -1389,7 +1522,7 @@ mod tests {
         let (_, mut v102) = sanctum(&dir, "1.0.2");
         let (_, other) = sanctum(&dir, "1.0.3");
         v102.url = other.url.clone();   // another build at the address the list names
-        let list = ApprovedList { format: 1, issued: 200, plugins: vec![v102] };
+        let list = ApprovedList { format: 1, issued: 200, plugins: vec![v102], ..Default::default() };
         *LIST.lock().unwrap() = Some(publish(&web, &pair.sk, &list, "alogs-plugins-list\tissued:200"));
         let listed = check_list().unwrap();
         HOST.lock().unwrap().list = Some(listed.clone());
@@ -1401,12 +1534,12 @@ mod tests {
 
         // a list signed by another key, one not signed as a list, an older one: refused, the one aLogs has stays
         let stranger = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
-        let list = ApprovedList { format: 1, issued: 300, plugins: vec![other.clone()] };
+        let list = ApprovedList { format: 1, issued: 300, plugins: vec![other.clone()], ..Default::default() };
         *LIST.lock().unwrap() = Some(publish(&web, &stranger.sk, &list, "alogs-plugins-list\tissued:300"));
         assert!(check_list().unwrap_err().contains("isn't the owner's"));
         *LIST.lock().unwrap() = Some(publish(&web, &pair.sk, &list, "timestamp:1\tfile:aLogs.exe"));
         assert!(check_list().unwrap_err().contains("isn't an approved list's"));
-        let old = ApprovedList { format: 1, issued: 150, plugins: vec![other.clone()] };
+        let old = ApprovedList { format: 1, issued: 150, plugins: vec![other.clone()], ..Default::default() };
         *LIST.lock().unwrap() = Some(publish(&web, &pair.sk, &old, "alogs-plugins-list\tissued:150"));
         assert_eq!(check_list().unwrap_err(), alogs_i18n::t("plugins.error.older_list"));
         assert_eq!(read_list(&plugins_dir().join("approved.json")).unwrap().issued, 200);
@@ -1414,7 +1547,7 @@ mod tests {
         // the owner blocks the version that runs (1.0.1): it stops, and nothing older is offered in its place
         let mut blocked = v101.clone();
         blocked.blocked_versions = vec!["1.0.1".into()];
-        let list = ApprovedList { format: 1, issued: 300, plugins: vec![blocked] };
+        let list = ApprovedList { format: 1, issued: 300, plugins: vec![blocked], ..Default::default() };
         *LIST.lock().unwrap() = Some(publish(&web, &pair.sk, &list, "alogs-plugins-list\tissued:300"));
         let listed = check_list().unwrap();
         HOST.lock().unwrap().list = Some(listed.clone());
@@ -1425,7 +1558,7 @@ mod tests {
         assert!(HOST.lock().unwrap().releases.get("sanctum").is_none(), "a blocked pinned version is never offered");
 
         // taken off the list: it no longer runs
-        let list = ApprovedList { format: 1, issued: 400, plugins: vec![] };
+        let list = ApprovedList { format: 1, issued: 400, plugins: vec![], ..Default::default() };
         *LIST.lock().unwrap() = Some(publish(&web, &pair.sk, &list, "alogs-plugins-list\tissued:400"));
         let listed = check_list().unwrap();
         HOST.lock().unwrap().list = Some(listed.clone());
@@ -1505,6 +1638,60 @@ mod tests {
         assert_eq!(conf["plugins"]["updater"]["pubkey"].as_str(), Some(installed::OWNER_KEY));
     }
 
+    /// An org's repositories, as GitHub lists them: which ones' plug-ins are offered (owner, 21 Dec 2026).
+    #[test]
+    fn an_orgs_plug_ins_are_found_by_the_rules() {
+        let repo = |full: &str, owner: &str| json!({ "full_name": full, "owner": { "login": owner }, "private": false, "disabled": false, "is_template": false });
+        let mut template = repo("AniiLogs/aLogs-plugin-template", "AniiLogs");
+        template["is_template"] = json!(true);
+        let mut private = repo("AniiLogs/Secret", "AniiLogs");
+        private["private"] = json!(true);
+        let answer = json!([
+            repo("AniiLogs/IdyllHelper", "AniiLogs"),
+            repo("AniiLogs/aLogs", "AniiLogs"),               // its release is aLogs' installer: no plug-in
+            template,                                          // the template's "example" isn't a plug-in
+            private,
+            repo("AniiLogs/SanctumHelper", "AniiLogs"),       // a listed plug-in's repository: from its entry only
+            repo("AniiLogs/Thief", "AniiLogs"),               // publishes "sanctum", a listed id
+            repo("someone/Fork", "someone"),                   // not the org's (GitHub wouldn't list it, but still)
+            repo("AniiLogs/Moved", "someone"),                 // the owner GitHub gives isn't the org
+            repo("AniiLogs/Twin1", "AniiLogs"), repo("AniiLogs/Twin2", "AniiLogs"),   // both publish "twin"
+            repo("AniiLogs/Old", "AniiLogs"),                 // its version is withdrawn
+        ]);
+        let release = |full: &str, id: &str, version: &str| json!({ "tag_name": format!("v{version}"), "draft": false, "prerelease": false,
+            "assets": [{ "name": format!("{id}-{version}.zip"), "size": 10, "digest": format!("sha256:{}", "ab".repeat(32)),
+                "browser_download_url": format!("https://github.com/{full}/releases/download/v{version}/{id}-{version}.zip") }] });
+        let asked = std::cell::RefCell::new(Vec::new());
+        let mut latest = |full: &str| -> Option<Value> {
+            asked.borrow_mut().push(full.to_string());
+            match full {
+                "AniiLogs/IdyllHelper" => Some(release(full, "idyll", "0.5.0")),
+                "AniiLogs/aLogs" => Some(json!({ "tag_name": "v0.1.43", "assets": [{ "name": "aLogs_0.1.43_x64-setup.exe" }] })),
+                "AniiLogs/aLogs-plugin-template" => Some(release(full, "example", "0.1.0")),
+                "AniiLogs/Secret" => Some(release(full, "secret", "1.0.0")),
+                "AniiLogs/SanctumHelper" | "AniiLogs/Thief" => Some(release(full, "sanctum", "9.0.0")),
+                "someone/Fork" => Some(release(full, "fork", "1.0.0")),
+                "AniiLogs/Moved" => Some(release(full, "moved", "1.0.0")),
+                "AniiLogs/Twin1" | "AniiLogs/Twin2" => Some(release(full, "twin", "1.0.0")),
+                "AniiLogs/Old" => Some(release(full, "old", "1.0.0")),
+                _ => None,
+            }
+        };
+        let sanctum = Approved { id: "sanctum".into(), name: "Sanctum Helper".into(), version: "1.0.0".into(), min_alogs: String::new(),
+            url: String::new(), sha256: "cd".repeat(32), size: 1, repo: Some("AniiLogs/SanctumHelper".into()), blocked_versions: vec![] };
+        let mut list = ApprovedList { format: 1, issued: 1, plugins: vec![sanctum], orgs: vec!["AniiLogs".into()], ..Default::default() };
+        list.blocked.insert("old".into(), vec!["1.0.0".into()]);
+        let found = org_offers(&list, &[("AniiLogs".into(), answer.clone())], &mut latest);
+        let ids: Vec<(&str, &str)> = found.iter().map(|(id, r)| (id.as_str(), r.repo.as_str())).collect();
+        assert_eq!(ids, vec![("idyll", "AniiLogs/IdyllHelper")]);
+        for skipped in ["AniiLogs/aLogs-plugin-template", "AniiLogs/Secret", "AniiLogs/SanctumHelper", "someone/Fork", "AniiLogs/Moved"] {
+            assert!(!asked.borrow().iter().any(|a| a == skipped), "{skipped} isn't even asked about");
+        }
+        // without the org line nothing is found; an org line for another org doesn't take AniiLogs' repositories
+        list.orgs = vec!["Someone".into()];
+        assert!(org_offers(&list, &[("AniiLogs".into(), answer)], &mut latest).is_empty());
+    }
+
     #[test]
     fn github_says_when_to_wait() {
         let now = 1_000_000;
@@ -1542,7 +1729,7 @@ mod tests {
         let host_with = |e: Approved| {
             let mut host = Host::default();
             host.releases.insert("sanctum".into(), Release::pinned(&e));
-            host.list = Some(ApprovedList { format: 1, issued: 1, plugins: vec![e] });
+            host.list = Some(ApprovedList { format: 1, issued: 1, plugins: vec![e], ..Default::default() });
             host
         };
         let on = json!({ "plugins": { "sanctum": { "auto_update": true } } });

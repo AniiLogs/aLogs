@@ -7,6 +7,10 @@
 //!       on the approved list (in place of that plug-in's last version) with the asset's address, and signs the list
 //!       with the owner's key (the updater's, %USERPROFILE%\.tauri\alogs-updater.key, or the file ALOGS_UPDATER_KEY
 //!       names). Nothing is uploaded: it says which files go where (the list, to R2).
+//!   cargo xtask plugin-approve --org <GitHub org> [--remove] [--list <approved.json>]
+//!       approves every repository of an org as a whole (owner, 21 Dec 2026: AniiLogs), or no longer, and signs the list
+//!   cargo xtask plugin-block <id> <version | *> [--undo] [--list <approved.json>]
+//!       withdraws a version (or, for a plug-in approved by its org, every version: *), or gives it back
 //!
 //! The standard (owner, 10 Dec 2026): a plug-in lives in its own repository and ships as a GitHub release there, its
 //! zip a release asset; the owner approves a release here. The list is kept on this PC, in builds/plugins/ at the top
@@ -51,9 +55,10 @@ pub fn run_pack(paths: &Paths, args: &[String]) -> Result<()> {
 }
 
 pub fn run_approve(paths: &Paths, args: &[String]) -> Result<()> {
-    let usage = "usage: cargo xtask plugin-approve <id> <version> <file-or-url> [--url <download url>] [--list <approved.json>] [--pinned]";
+    let usage = "usage: cargo xtask plugin-approve <id> <version> <file-or-url> [--url <download url>] [--list <approved.json>] [--pinned]\n   \
+                 or: cargo xtask plugin-approve --org <GitHub org> [--remove] [--list <approved.json>]";
     let mut plain = Vec::new();
-    let (mut url, mut list, mut pinned) = (None, None, false);
+    let (mut url, mut list, mut pinned, mut org, mut remove) = (None, None, false, None, false);
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match a.as_str() {
@@ -61,14 +66,27 @@ pub fn run_approve(paths: &Paths, args: &[String]) -> Result<()> {
             "--list" => list = Some(PathBuf::from(it.next().ok_or(usage)?)),
             // only this version: no repository, so its later releases need approving one by one
             "--pinned" => pinned = true,
+            // every repository of a GitHub org (owner, 21 Dec 2026: AniiLogs), or (--remove) no longer
+            "--org" => org = Some(it.next().ok_or(usage)?.clone()),
+            "--remove" => remove = true,
             other if other.starts_with("--") => return Err(format!("{other}: {usage}")),
             _ => plain.push(a.clone()),
         }
     }
-    let [id, version, source] = plain.as_slice() else { return Err(usage.into()) };
     let list_file = list.unwrap_or_else(|| list_dir(paths).join("approved.json"));
     let key = crate::sign::key_file();
     let pubkey = std::env::var("ALOGS_UPDATER_PUBKEY").ok().filter(|k| !k.is_empty()).map_or_else(|| crate::sign::pubkey(paths), Ok)?;
+    if let Some(org) = org {
+        if !plain.is_empty() || url.is_some() || pinned {
+            return Err(usage.into());
+        }
+        println!("{}", org_line(&org, remove, &list_file, &key, &pubkey, crate::sign::now())?);
+        return Ok(());
+    }
+    if remove {
+        return Err(format!("--remove goes with --org: {usage}"));
+    }
+    let [id, version, source] = plain.as_slice() else { return Err(usage.into()) };
     let done = approve_with(id, version, source, url.as_deref(), &list_file, &key, &pubkey, crate::sign::now(), pinned)?;
     println!("{done}");
     Ok(())
@@ -127,7 +145,7 @@ pub fn approve_with(id: &str, version: &str, source: &str, url: Option<&str>, li
         let sig = crate::read(&sig_file)?;
         approved::verify(&text, &sig, pubkey).map_err(|e| format!("{}: {e}; not signing on top of it", list_file.display()))?
     } else {
-        ApprovedList { format: approved::FORMAT, issued: 0, plugins: Vec::new() }
+        ApprovedList { format: approved::FORMAT, ..Default::default() }
     };
     // approval is per plug-in (owner, 11 Dec 2026): its repository (from the release page, or kept from the list) lets
     // every later release reach players; versions the owner blocked stay blocked
@@ -172,11 +190,55 @@ pub fn approve_with(id: &str, version: &str, source: &str, url: Option<&str>, li
     ))
 }
 
+/// `cargo xtask plugin-approve --org <org> [--remove]`: approves every repository of a GitHub organisation (each plug-in
+/// it publishes as a release asset `<id>-<version>.zip` installs, with no entry of its own; an id on the list still
+/// comes only from its own entry), or takes that approval back, and signs the list again. Uploads nothing.
+pub fn org_line(org: &str, remove: bool, list_file: &Path, key: &Path, pubkey: &str, now: u64) -> Result<String> {
+    if approved::split_repo(&format!("{org}/x")).is_none() {
+        return Err(format!("{org:?} isn't a GitHub account name"));
+    }
+    let sig_file = signature_file(list_file);
+    let mut list = if list_file.exists() {
+        let text = std::fs::read(list_file).map_err(|e| format!("{}: {e}", list_file.display()))?;
+        approved::verify(&text, &crate::read(&sig_file)?, pubkey).map_err(|e| format!("{}: {e}; not signing on top of it", list_file.display()))?
+    } else {
+        ApprovedList { format: approved::FORMAT, ..Default::default() }
+    };
+    let had = list.orgs.iter().any(|o| o.eq_ignore_ascii_case(org));
+    if had != remove {
+        return Ok(format!("{org} is {} on {} already: nothing signed", if remove { "not" } else { "approved" }, list_file.display()));
+    }
+    list.orgs.retain(|o| !o.eq_ignore_ascii_case(org));
+    if !remove {
+        list.orgs.push(org.to_string());
+        list.orgs.sort_by_key(|o| o.to_ascii_lowercase());
+    }
+    list.issued = now.max(list.issued + 1);
+    let text = list.to_text();
+    let signature = sign(text.as_bytes(), &format!("{COMMENT}\tissued:{}", list.issued), key)?;
+    approved::verify(text.as_bytes(), &signature, pubkey).map_err(|e| format!("the new signature doesn't check against the app's public key ({e}): is {} the owner's key?", key.display()))?;
+    crate::write(list_file, &text)?;
+    crate::write(&sig_file, &signature)?;
+    Ok(format!(
+        "{}\n\
+         signed: {} and {}\n\
+         to publish (ask the owner first): upload both list files to R2 (plugins/approved.json and plugins/approved.json.sig), \
+         served at {}. aLogs before the org lines (0.1.43 and older) ignores the line and keeps to the plug-ins listed.",
+        if remove {
+            format!("{org}: no longer approved as a whole; its plug-ins without an entry of their own stop running at the next check")
+        } else {
+            format!("{org}: every repository it owns is approved; a plug-in it publishes as a release asset <id>-<version>.zip \
+                     installs and updates with nothing to approve (ids on the list still come only from their own repository)")
+        },
+        list_file.display(), sig_file.display(), alogs_plugins::LIST_URL,
+    ))
+}
+
 /// `cargo xtask plugin-block <id> <version> [--undo] [--list <approved.json>]`: withdraws a version of an approved
 /// plug-in (aLogs never installs or runs it, whatever its repository publishes; one that runs it stops) or gives it
 /// back, and signs the list again. Uploads nothing.
 pub fn run_block(paths: &Paths, args: &[String]) -> Result<()> {
-    let usage = "usage: cargo xtask plugin-block <id> <version> [--undo] [--list <approved.json>]";
+    let usage = "usage: cargo xtask plugin-block <id> <version | * for a plug-in approved by its org> [--undo] [--list <approved.json>]";
     let mut plain = Vec::new();
     let (mut undo, mut list) = (false, None);
     let mut it = args.iter();
@@ -196,16 +258,26 @@ pub fn run_block(paths: &Paths, args: &[String]) -> Result<()> {
 }
 
 pub fn block(id: &str, version: &str, undo: bool, list_file: &Path, key: &Path, pubkey: &str, now: u64) -> Result<String> {
-    semver::Version::parse(version).map_err(|e| format!("{version}: {e}"))?;
     let sig_file = signature_file(list_file);
     let text = std::fs::read(list_file).map_err(|e| format!("{}: {e}", list_file.display()))?;
     let mut list = approved::verify(&text, &crate::read(&sig_file)?, pubkey).map_err(|e| format!("{}: {e}; not signing on top of it", list_file.display()))?;
-    let entry = list.plugins.iter_mut().find(|p| p.id == id).ok_or_else(|| format!("{id} isn't on the list"))?;
-    entry.blocked_versions.retain(|v| v != version);
-    if !undo {
-        entry.blocked_versions.push(version.to_string());
-        entry.blocked_versions.sort();
+    // a listed plug-in: its entry's blocked_versions; one approved by its org (no entry): the list's `blocked`, where
+    // "*" withdraws every version of it
+    let listed = list.get(id).is_some();
+    if !(version == "*" && !listed) {
+        semver::Version::parse(version).map_err(|e| format!("{version}: {e}"))?;
     }
+    let versions = match list.plugins.iter_mut().find(|p| p.id == id) {
+        Some(entry) => &mut entry.blocked_versions,
+        None if !list.orgs.is_empty() => list.blocked.entry(id.to_string()).or_default(),
+        None => return Err(format!("{id} isn't on the list")),
+    };
+    versions.retain(|v| v != version);
+    if !undo {
+        versions.push(version.to_string());
+        versions.sort();
+    }
+    list.blocked.retain(|_, v| !v.is_empty());
     list.issued = now.max(list.issued + 1);
     let text = list.to_text();
     let signature = sign(text.as_bytes(), &format!("{COMMENT}\tissued:{}", list.issued), key)?;
@@ -375,6 +447,42 @@ mod tests {
         assert!(said.contains("only this version installs"), "{said}");
         let read = approved::verify(&std::fs::read(&list).unwrap(), &std::fs::read_to_string(signature_file(&list)).unwrap(), &pubkey).unwrap();
         assert_eq!(read.get("demo").unwrap().repo, None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// --org: the org line goes on and off the signed list, which stays the owner's; an org's plug-in (no entry) can be
+    /// blocked by version or wholly ("*").
+    #[test]
+    fn an_org_line_on_and_off() {
+        let dir = std::env::temp_dir().join(format!("alogs-xtask-org-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let (key, pubkey) = crate::sign::tests::test_key(&dir);
+        let list = dir.join("list").join("approved.json");
+        let read = || approved::verify(&std::fs::read(&list).unwrap(), &std::fs::read_to_string(signature_file(&list)).unwrap(), &pubkey).unwrap();
+        // on a list with a plug-in already: kept, the line added
+        let v1 = plugin_zip(&dir, "1.0.0");
+        approve("demo", "1.0.0", v1.to_str().unwrap(), None, &list, &key, &pubkey, 100).unwrap();
+        assert!(block("idyll", "0.5.0", false, &list, &key, &pubkey, 105).unwrap_err().contains("isn't on the list"), "no org line yet");
+        let said = org_line("AniiLogs", false, &list, &key, &pubkey, 110).unwrap();
+        assert!(said.contains("every repository it owns is approved") && said.contains("ask the owner first"), "{said}");
+        let l = read();
+        assert_eq!((l.orgs.clone(), l.issued, l.plugins.len()), (vec!["AniiLogs".to_string()], 110, 1));
+        assert!(org_line("aniilogs", false, &list, &key, &pubkey, 120).unwrap().contains("nothing signed"), "already there, whatever the case");
+        assert!(org_line("Anii/Logs", false, &list, &key, &pubkey, 120).is_err());
+        // an org's plug-in blocked, wholly, and given back
+        block("idyll", "0.5.0", false, &list, &key, &pubkey, 130).unwrap();
+        assert!(read().blocks("idyll", "0.5.0"));
+        block("idyll", "*", false, &list, &key, &pubkey, 140).unwrap();
+        assert!(read().blocks("idyll", "9.9.9"));
+        block("idyll", "*", true, &list, &key, &pubkey, 150).unwrap();
+        block("idyll", "0.5.0", true, &list, &key, &pubkey, 160).unwrap();
+        assert!(read().blocked.is_empty());
+        assert!(block("demo", "*", false, &list, &key, &pubkey, 165).is_err(), "a listed plug-in is withdrawn by taking it off, not *");
+        // off again
+        org_line("AniiLogs", true, &list, &key, &pubkey, 170).unwrap();
+        let l = read();
+        assert!(l.orgs.is_empty() && l.issued == 170 && !std::fs::read_to_string(&list).unwrap().contains("orgs"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

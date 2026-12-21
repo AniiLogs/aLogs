@@ -2,7 +2,8 @@
 
 aLogs can run plug-ins made by anyone. A plug-in gets its own entry in aLogs' sidebar with an on/off switch, its own
 page, a General Settings tab if it has settings, and "Update available" under its name when a newer approved version is
-out. aLogs installs only plug-ins on its **approved list**, which the AniiLogs owner signs after looking at each one.
+out. aLogs installs only plug-ins on its **approved list**, which the AniiLogs owner signs after looking at each one
+(a plug-in in the AniiLogs organization on GitHub is approved with it: [Sending one in](#sending-one-in)).
 While you make one, aLogs' **developer mode** runs yours unsigned.
 
 **Start from the template:** [github.com/AniiLogs/aLogs-plugin-template](https://github.com/AniiLogs/aLogs-plugin-template)
@@ -210,6 +211,16 @@ Every plug-in ships the same way: **its own GitHub repository, and a GitHub rele
 Your repository can be anywhere on GitHub, in the AniiLogs organization or not: the approved list takes any
 `owner/name` repository.
 
+**In the AniiLogs organization, there is nothing to send in** (owner, 21 Dec 2026). The signed list approves every
+repository AniiLogs owns as a whole, so a plug-in published there (steps 1 and 2 below) shows up in General Settings ›
+Plug-ins for every player at the next check, usually within 15 minutes, with no entry of its own. Treat your first
+release there as going out to everyone. What still applies:
+- your id must not be one the list already names (`sanctum`, `overworld-map`, `aniimo-outings`): those come only from
+  their own repositories, and an id two AniiLogs repositories publish is offered by neither;
+- the repository must be public and not a template, and the release must carry exactly one `<id>-<version>.zip`;
+- a fork in your own account, or a repository moved out of AniiLogs, isn't approved by this: send it in as below;
+- the owner can still block a version or the whole plug-in (step 6), or take the organization's approval away.
+
 1. Put the source in a public GitHub repository, with a short README: what it does, what it reads, what it writes, and
    what it sends anywhere.
 2. For each version, publish a **GitHub release** whose assets include the plug-in's zip, named `<id>-<version>.zip`
@@ -242,7 +253,8 @@ Your repository can be anywhere on GitHub, in the AniiLogs organization or not: 
    release with no click. aLogs waits until they are between runs (no Sanctum run, Egg Heist match or Interlink fight)
    or the game is closed, then installs it and restarts your plug-in: your program is asked to quit (a `quit` command)
    and started again from the new version. Handle `quit` promptly and keep nothing you need only in memory.
-6. **The owner can still stop a release.** He can block a version (`cargo xtask plugin-block <id> <version>`). aLogs then
+6. **The owner can still stop a release.** He can block a version (`cargo xtask plugin-block <id> <version>`; for a
+   plug-in approved with the AniiLogs organization, `"*"` blocks every version of it). aLogs then
    never installs it, and a copy that runs it stops until your next release, which is offered at once. Taking your
    plug-in off the list stops it everywhere.
 7. Never replace a release's asset: publish a new version instead. aLogs checks every download against GitHub's digest.
