@@ -128,13 +128,17 @@ The shared capture and the game's saved data are there only while the game runs,
   seconds, with `"time"` (milliseconds since 1970): one older than 5 s counts as not running.
 - `hosted\cmd-*.json`: commands from its page, `{"command": "...", "from": "page", ...}`. Pick each up and delete it.
   `{"command": "quit"}` comes from aLogs itself: save and exit within 3 s, or it is ended.
-- **For problem reports** (plug-ins of the AniiLogs org only): when a player sends logs from aLogs, the report carries
+- **Diagnostic mode** (one global switch, General Settings › Performance › Diagnostics, off by default): the player's
+  choice to help fix plug-ins. Read it from `ALOGS_DIAGNOSTICS` (`1` or `0`) at start, and from `hosted\diagnostics.json`
+  (`{"on": true}`), which aLogs rewrites whenever the player changes it. With it off, keep no pictures for reports.
+  With it on, for plug-ins of the AniiLogs org, a report the player sends from aLogs carries
   `log.txt` (and `log.txt.1`, if it rotates one), `settings.json` and `hosted\status.json` from here, plus the newest
   10 files in `report\`: the proof a plug-in keeps of what it saw (small pictures of the minimap when it lost its place,
   say). Write a log line for every decision worth checking later, keep `report\` small and delete old files from it
   yourself. Never write a sign-in, token or anything private there. Text is scrubbed before it's sent; pictures aren't.
   aLogs' report carries no other plug-in's files. A plug-in made by anyone else may build its own way of getting
-  reports back, as long as its page tells the player what it sends, where and why (see What isn't allowed).
+  reports back, following this same switch, as long as its page tells the player what it sends, where and why (see
+  What isn't allowed).
 - **The game picture:** read aLogs' shared capture (`Local\aLogs.Capture.v2`, [shared-capture.md](shared-capture.md));
   never capture the screen on your own while aLogs runs.
   Call `SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)` before anything else in your program:

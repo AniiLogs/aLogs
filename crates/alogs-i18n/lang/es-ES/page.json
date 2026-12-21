@@ -258,6 +258,8 @@
   "perfpage.diagnostics.title": "Diagnóstico",
   "perfpage.load_details.title": "Lo que usa cada parte de aLogs",
   "perfpage.load_details.desc": "Una vez por minuto, meter.log indica cuánto de tu procesador usa cada parte de aLogs (el medidor, la aplicación, sus ventanas, Sanctum Helper), junto al juego y todos tus demás programas juntos. Actívalo si aLogs parece ralentizar tu PC y luego informa del problema. No se nombra ningún otro programa. Funciona tanto si Interruptores de rendimiento está activado como si no.",
+  "perfpage.diagnostic_mode.title": "Modo de diagnóstico para complementos",
+  "perfpage.diagnostic_mode.desc": "Al informar de un problema, se envían con él los registros y ajustes de los complementos de AniiLogs y algunas imágenes de lo que vieron, para ayudar a arreglarlos. Desactivado, los informes no llevan nada de eso y los complementos no guardan imágenes. No se envía nada hasta que pulses Enviar registros.",
   "notify.lead": "Pequeños avisos sobre el juego, de uno en uno, mientras el juego está en primer plano. Los de todos los complementos se muestran aquí de la misma forma. Cada complemento activa o desactiva los suyos en su página: los de las clasificaciones en Clasificaciones › Envío, los de Sanctum Helper en su página.",
   "notify.where.title": "Dónde aparecen",
   "notify.place.label": "Dónde aparece",

@@ -163,8 +163,34 @@ pub fn plugin_data_root() -> PathBuf {
     app_root().join("plugin-data")
 }
 
+/// Diagnostic mode (General Settings › Performance › Diagnostics, `app.diagnostic_mode`, off unless the player turns it
+/// on): only then do AniiLogs plug-ins' logs and proof go with Report a problem, and only then are they asked to keep
+/// proof (their `hosted\diagnostics.json`, `{"on": true}`, written at their start and whenever settings are saved).
+pub fn diagnostic_mode(settings: &Value) -> bool {
+    settings.pointer("/app/diagnostic_mode").and_then(Value::as_bool).unwrap_or(false)
+}
+
+/// Tells every plug-in folder whether diagnostic mode is on (hosted\diagnostics.json, written whole).
+pub fn share_diagnostics(settings: &Value) {
+    let body = json!({ "on": diagnostic_mode(settings) }).to_string();
+    let mut dirs = fs::read_dir(plugin_data_root()).map(|d| d.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect::<Vec<_>>()).unwrap_or_default();
+    dirs.push(crate::sanctum::sh_dir());   // Sanctum Helper keeps its own folder
+    for dir in dirs {
+        let _ = write_diagnostics(&dir, &body);
+    }
+}
+
+fn write_diagnostics(data: &Path, body: &str) -> std::io::Result<()> {
+    let hosted = data.join("hosted");
+    fs::create_dir_all(&hosted)?;
+    let tmp = hosted.join("diagnostics.json.tmp");
+    fs::write(&tmp, body)?;
+    fs::rename(&tmp, hosted.join("diagnostics.json"))
+}
+
 /// Whether plug-in `id` comes from one of the approved list's orgs (AniiLogs): its listed or offered repository is
-/// owned by one. Send logs always carries these plug-ins' files; one made by anyone else may run its own reporting.
+/// owned by one. With diagnostic mode on, Send logs carries these plug-ins' files; one made by anyone else may run its
+/// own reporting.
 pub fn from_our_org(id: &str) -> bool {
     let host = HOST.lock().unwrap();
     let Some(list) = host.list.as_ref() else { return false };
@@ -1186,9 +1212,11 @@ pub fn ensure(settings: &Value) {
         let id = r.manifest.id.clone();
         let data = data_of(&id);
         let _ = fs::create_dir_all(data.join("hosted"));
+        let _ = write_diagnostics(&data, &json!({ "on": diagnostic_mode(settings) }).to_string());
         let mut cmd = Command::new(&exe);
         cmd.args(&r.manifest.args).arg("--parent").arg(std::process::id().to_string()).arg("--data").arg(&data)
-            .env("ALOGS_PLUGIN_DATA", &data).current_dir(&r.dir).creation_flags(NO_WINDOW);
+            .env("ALOGS_PLUGIN_DATA", &data).current_dir(&r.dir).creation_flags(NO_WINDOW)
+            .env("ALOGS_DIAGNOSTICS", if diagnostic_mode(settings) { "1" } else { "0" });   // at start; live: hosted\diagnostics.json
         if dev_mode() {
             cmd.env("ALOGS_DEV_PLUGINS", "1");
         }

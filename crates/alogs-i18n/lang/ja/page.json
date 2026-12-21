@@ -258,6 +258,8 @@
   "perfpage.diagnostics.title": "診断",
   "perfpage.load_details.title": "aLogsの各部分の使用量",
   "perfpage.load_details.desc": "1分に1回、aLogsの各部分（メーター、アプリ、ウィンドウ、Sanctum Helper）がプロセッサーをどれだけ使っているかを、ゲームとほかの全プログラムの合計と並べてmeter.logに記録します。aLogsがPCを遅くしているようならオンにして、問題を報告してください。ほかのプログラムの名前は記録しません。パフォーマンス切り替えのオン/オフに関係なく動作します。",
+  "perfpage.diagnostic_mode.title": "プラグインの診断モード",
+  "perfpage.diagnostic_mode.desc": "問題を報告するとき、AniiLogs プラグインのログと設定、そしてプラグインが見た画面の画像が数枚一緒に送られ、修正に役立ちます。オフのときは報告に何も含まれず、プラグインも画像を保存しません。「ログを送信」を押すまで何も送られません。",
   "notify.lead": "ゲームが前面にある間、ゲーム上に1つずつ表示される小さな通知です。すべてのプラグインの通知がここで同じように表示されます。通知のオン/オフは各プラグインのページで切り替えます：リーダーボードはリーダーボード › 送信、Sanctum Helperはそのページです。",
   "notify.where.title": "表示する場所",
   "notify.place.label": "表示位置",

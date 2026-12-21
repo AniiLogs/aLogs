@@ -669,6 +669,9 @@ fn save_settings(app: AppHandle, meter: State<'_, Meter>, settings: Value) -> Re
     ensure_meter(&app)?;
     languages::apply_settings(Some(&app), &settings, true);   // the tray, Sanctum Helper and the page (the meter reads the setting itself)
     sanctum::share_settings(&settings);
+    if plugin_host::diagnostic_mode(&old) != plugin_host::diagnostic_mode(&settings) {
+        plugin_host::share_diagnostics(&settings);
+    }
     gpu_capture::apply_settings(&settings);
     game_saved::ensure(&settings, game_gate::phase());
     sanctum::ensure(&app, &settings);
@@ -995,14 +998,16 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
     add(&mut files, "sanctum/settings.json", sh.join("settings.json"));
     add(&mut files, "sanctum/status.json", sh.join("hosted").join("status.json"));
     add(&mut files, "sanctum/info.json", sh.join("hosted").join("info.json"));
-    // every other plug-in of our org's own log, settings and state (Idyll Helper and the rest of AniiLogs'); one made
-    // by anyone else may run its own reporting (docs/plugin-makers.md)
+    // with diagnostic mode on (the player's choice, off by default): every other plug-in of our org's own log, settings,
+    // state and proof (Idyll Helper and the rest of AniiLogs'); one made by anyone else may run its own reporting
+    // (docs/plugin-makers.md)
+    let diagnostic_mode = plugin_host::diagnostic_mode(&read_settings());
     let mut ours: Vec<(String, PathBuf)> = fs::read_dir(plugin_host::plugin_data_root())
         .map(|dir| dir.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect::<Vec<_>>())
         .unwrap_or_default()
         .into_iter()
         .filter_map(|dir| Some((dir.file_name()?.to_str()?.to_string(), dir)))
-        .filter(|(id, _)| plugin_host::from_our_org(id))
+        .filter(|(id, _)| diagnostic_mode && plugin_host::from_our_org(id))
         .collect();
     ours.sort();
     for (id, dir) in &ours {
