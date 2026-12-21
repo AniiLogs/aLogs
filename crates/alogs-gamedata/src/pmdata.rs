@@ -247,6 +247,8 @@ impl PmData {
                     1 => 1usize,
                     3 => 2,
                     7 => 4,
+                    // the three biggest tables (a world's scene entities) mark their 4-byte offsets 5
+                    5 => 4,
                     _ => 0,
                 };
                 let total = (n + a) as usize;
