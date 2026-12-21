@@ -1,5 +1,10 @@
 # aLogs — notas de atualização (Português)
 
+## 0.1.44
+
+### Novidades
+- **Os novos plug-ins da AniiLogs aparecem sozinhos:** um plug-in que a AniiLogs publica aparece agora em Definições gerais › Plug-ins › **Plug-ins aprovados** assim que sai, pronto a instalar, e atualiza-se como os outros.
+
 ## 0.1.43
 
 ### Correções

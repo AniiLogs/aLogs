@@ -1,5 +1,10 @@
 # aLogs — Patchnotes (Deutsch)
 
+## 0.1.44
+
+### Neu
+- **Neue AniiLogs-Plug-ins erscheinen von selbst:** Ein Plug-in, das AniiLogs veröffentlicht, steht jetzt sofort unter Allgemeine Einstellungen › Plug-ins › **Freigegebene Plug-ins** zum Installieren bereit und wird wie die anderen aktualisiert.
+
 ## 0.1.43
 
 ### Behoben

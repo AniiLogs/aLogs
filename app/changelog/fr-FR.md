@@ -1,5 +1,10 @@
 # aLogs — notes de version (Français)
 
+## 0.1.44
+
+### Nouveautés
+- **Les nouveaux plug-ins d'AniiLogs apparaissent d'eux-mêmes :** un plug-in publié par AniiLogs apparaît maintenant dans Paramètres généraux › Plug-ins › **Plug-ins approuvés** dès sa sortie, prêt à installer, et se met à jour comme les autres.
+
 ## 0.1.43
 
 ### Corrections

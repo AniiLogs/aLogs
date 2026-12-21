@@ -1,5 +1,10 @@
 # aLogs — patch notes (Bahasa Indonesia)
 
+## 0.1.44
+
+### Baru
+- **Plug-in baru AniiLogs muncul sendiri:** plug-in yang diterbitkan AniiLogs kini langsung muncul di Pengaturan Umum › Plug-in › **Plug-in yang disetujui** begitu dirilis, siap dipasang, dan diperbarui seperti yang lain.
+
 ## 0.1.43
 
 ### Perbaikan
