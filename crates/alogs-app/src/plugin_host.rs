@@ -164,7 +164,7 @@ pub fn plugin_data_root() -> PathBuf {
 }
 
 /// Whether plug-in `id` comes from one of the approved list's orgs (AniiLogs): its listed or offered repository is
-/// owned by one. Send logs carries only these plug-ins' files; one made by anyone else keeps its logs to itself.
+/// owned by one. Send logs always carries these plug-ins' files; one made by anyone else may run its own reporting.
 pub fn from_our_org(id: &str) -> bool {
     let host = HOST.lock().unwrap();
     let Some(list) = host.list.as_ref() else { return false };

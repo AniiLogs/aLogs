@@ -996,7 +996,7 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
     add(&mut files, "sanctum/status.json", sh.join("hosted").join("status.json"));
     add(&mut files, "sanctum/info.json", sh.join("hosted").join("info.json"));
     // every other plug-in of our org's own log, settings and state (Idyll Helper and the rest of AniiLogs'); one made
-    // by anyone else keeps its files to itself
+    // by anyone else may run its own reporting (docs/plugin-makers.md)
     let mut ours: Vec<(String, PathBuf)> = fs::read_dir(plugin_host::plugin_data_root())
         .map(|dir| dir.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect::<Vec<_>>())
         .unwrap_or_default()

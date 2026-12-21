@@ -133,7 +133,8 @@ The shared capture and the game's saved data are there only while the game runs,
   10 files in `report\`: the proof a plug-in keeps of what it saw (small pictures of the minimap when it lost its place,
   say). Write a log line for every decision worth checking later, keep `report\` small and delete old files from it
   yourself. Never write a sign-in, token or anything private there. Text is scrubbed before it's sent; pictures aren't.
-  A plug-in from anyone else keeps its files to itself.
+  aLogs' report carries no other plug-in's files. A plug-in made by anyone else may build its own way of getting
+  reports back, as long as its page tells the player what it sends, where and why (see What isn't allowed).
 - **The game picture:** read aLogs' shared capture (`Local\aLogs.Capture.v2`, [shared-capture.md](shared-capture.md));
   never capture the screen on your own while aLogs runs.
   Call `SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)` before anything else in your program:
