@@ -994,14 +994,17 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
     }
     files.push(("settings.json".into(), serde_json::to_vec_pretty(&settings).unwrap_or_default()));
     let sh = sanctum::sh_dir();
-    add(&mut files, "sanctum/log.txt", sh.join("log.txt"));
-    add(&mut files, "sanctum/settings.json", sh.join("settings.json"));
-    add(&mut files, "sanctum/status.json", sh.join("hosted").join("status.json"));
-    add(&mut files, "sanctum/info.json", sh.join("hosted").join("info.json"));
-    // with diagnostic mode on (the player's choice, off by default): every other plug-in of our org's own log, settings,
-    // state and proof (Idyll Helper and the rest of AniiLogs'); one made by anyone else may run its own reporting
+    // with diagnostic mode on (the player's choice, off by default): our org's plug-ins' own logs, settings, state and
+    // proof, Sanctum Helper's and the rest of AniiLogs'; one made by anyone else may run its own reporting
     // (docs/plugin-makers.md)
-    let diagnostic_mode = plugin_host::diagnostic_mode(&read_settings());
+    let diagnostic_mode = plugin_host::diagnostic_mode(&settings);
+    if diagnostic_mode {
+        add(&mut files, "sanctum/log.txt", sh.join("log.txt"));
+        add(&mut files, "sanctum/log.txt.1", sh.join("log.txt.1"));
+        add(&mut files, "sanctum/settings.json", sh.join("settings.json"));
+        add(&mut files, "sanctum/status.json", sh.join("hosted").join("status.json"));
+        add(&mut files, "sanctum/info.json", sh.join("hosted").join("info.json"));
+    }
     let mut ours: Vec<(String, PathBuf)> = fs::read_dir(plugin_host::plugin_data_root())
         .map(|dir| dir.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect::<Vec<_>>())
         .unwrap_or_default()
@@ -1031,14 +1034,15 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
     }
     // each of our plug-ins' proof: what it put in its report folder (pictures of what it saw, the newest 10), last so
     // the logs come first
-    for (id, dir) in &ours {
+    let folders = ours.iter().map(|(id, dir)| (format!("plugins/{id}"), dir.clone())).chain(diagnostic_mode.then(|| ("sanctum".to_string(), sh.clone())));
+    for (folder, dir) in folders {
         let mut proof: Vec<PathBuf> = fs::read_dir(dir.join("report"))
             .map(|d| d.flatten().map(|e| e.path()).filter(|p| p.is_file()).collect())
             .unwrap_or_default();
         proof.sort();
         for path in proof.into_iter().rev().take(10) {
             let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("proof").to_string();
-            add(&mut files, &format!("plugins/{id}/report/{name}"), path);
+            add(&mut files, &format!("{folder}/report/{name}"), path);
         }
     }
 
