@@ -128,6 +128,12 @@ The shared capture and the game's saved data are there only while the game runs,
   seconds, with `"time"` (milliseconds since 1970): one older than 5 s counts as not running.
 - `hosted\cmd-*.json`: commands from its page, `{"command": "...", "from": "page", ...}`. Pick each up and delete it.
   `{"command": "quit"}` comes from aLogs itself: save and exit within 3 s, or it is ended.
+- **For problem reports** (plug-ins of the AniiLogs org only): when a player sends logs from aLogs, the report carries
+  `log.txt` (and `log.txt.1`, if it rotates one), `settings.json` and `hosted\status.json` from here, plus the newest
+  10 files in `report\`: the proof a plug-in keeps of what it saw (small pictures of the minimap when it lost its place,
+  say). Write a log line for every decision worth checking later, keep `report\` small and delete old files from it
+  yourself. Never write a sign-in, token or anything private there. Text is scrubbed before it's sent; pictures aren't.
+  A plug-in from anyone else keeps its files to itself.
 - **The game picture:** read aLogs' shared capture (`Local\aLogs.Capture.v2`, [shared-capture.md](shared-capture.md));
   never capture the screen on your own while aLogs runs.
   Call `SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)` before anything else in your program:

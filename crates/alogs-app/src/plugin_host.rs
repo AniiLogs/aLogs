@@ -163,6 +163,16 @@ pub fn plugin_data_root() -> PathBuf {
     app_root().join("plugin-data")
 }
 
+/// Whether plug-in `id` comes from one of the approved list's orgs (AniiLogs): its listed or offered repository is
+/// owned by one. Send logs carries only these plug-ins' files; one made by anyone else keeps its logs to itself.
+pub fn from_our_org(id: &str) -> bool {
+    let host = HOST.lock().unwrap();
+    let Some(list) = host.list.as_ref() else { return false };
+    let listed = list.get(id).and_then(|e| e.repo.clone());
+    let offered = host.releases.get(id).map(|r| r.repo.clone());
+    [listed, offered].into_iter().flatten().any(|repo| list.org_of(&repo).is_some())
+}
+
 /// `--dev-plugins` on aLogs' command line (main): for this launch only.
 pub fn set_dev_mode(on: bool) {
     DEV_MODE.store(on, Ordering::SeqCst);

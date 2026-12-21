@@ -995,14 +995,19 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
     add(&mut files, "sanctum/settings.json", sh.join("settings.json"));
     add(&mut files, "sanctum/status.json", sh.join("hosted").join("status.json"));
     add(&mut files, "sanctum/info.json", sh.join("hosted").join("info.json"));
-    // every other plug-in's own log, settings and state (Idyll Helper and plug-ins from the approved list)
-    let mut others: Vec<PathBuf> = fs::read_dir(plugin_host::plugin_data_root())
-        .map(|dir| dir.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect())
-        .unwrap_or_default();
-    others.sort();
-    for dir in others {
-        let Some(id) = dir.file_name().and_then(|n| n.to_str()).map(str::to_string) else { continue };
+    // every other plug-in of our org's own log, settings and state (Idyll Helper and the rest of AniiLogs'); one made
+    // by anyone else keeps its files to itself
+    let mut ours: Vec<(String, PathBuf)> = fs::read_dir(plugin_host::plugin_data_root())
+        .map(|dir| dir.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect::<Vec<_>>())
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|dir| Some((dir.file_name()?.to_str()?.to_string(), dir)))
+        .filter(|(id, _)| plugin_host::from_our_org(id))
+        .collect();
+    ours.sort();
+    for (id, dir) in &ours {
         add(&mut files, &format!("plugins/{id}/log.txt"), dir.join("log.txt"));
+        add(&mut files, &format!("plugins/{id}/log.txt.1"), dir.join("log.txt.1"));
         add(&mut files, &format!("plugins/{id}/settings.json"), dir.join("settings.json"));
         add(&mut files, &format!("plugins/{id}/status.json"), dir.join("hosted").join("status.json"));
     }
@@ -1018,6 +1023,18 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
     // Sanctum Helper's diagnostic pictures, with its switch on (diagnostics.rs): last, so the logs come first
     if let Some(zip) = diagnostics::for_report(&sh) {
         files.push(("sanctum/debug.zip".into(), zip));
+    }
+    // each of our plug-ins' proof: what it put in its report folder (pictures of what it saw, the newest 10), last so
+    // the logs come first
+    for (id, dir) in &ours {
+        let mut proof: Vec<PathBuf> = fs::read_dir(dir.join("report"))
+            .map(|d| d.flatten().map(|e| e.path()).filter(|p| p.is_file()).collect())
+            .unwrap_or_default();
+        proof.sort();
+        for path in proof.into_iter().rev().take(10) {
+            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("proof").to_string();
+            add(&mut files, &format!("plugins/{id}/report/{name}"), path);
+        }
     }
 
     // Each file is compressed on its own first to see what it adds, and only added if the report stays under the
