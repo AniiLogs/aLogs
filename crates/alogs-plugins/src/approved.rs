@@ -13,7 +13,9 @@
 //!   "plugins": [
 //!     {"id": "sanctum", "name": "Sanctum Helper", "version": "1.0.0", "min_alogs": "0.1.40",
 //!      "url": "https://.../sanctum-1.0.0.zip", "sha256": "<64 hex>", "size": 15900000}
-//!   ]
+//!   ],
+//!   "orgs": ["AniiLogs"],                  // optional: every repository of these GitHub orgs is approved (release.rs)
+//!   "blocked": {"some-id": ["1.0.3"]}       // optional: withdrawn versions of plug-ins without an entry ("*": all)
 //! }
 //! ```
 //!
@@ -50,16 +52,46 @@ pub struct Approved {
     pub blocked_versions: Vec<String>,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct ApprovedList {
     pub format: u32,
     pub issued: u64,
     pub plugins: Vec<Approved>,
+    /// GitHub organisations whose repositories are approved as a whole (owner, 21 Dec 2026: "AniiLogs"): a release of
+    /// any repository the org owns that carries `<id>-<version>.zip` installs like a listed plug-in's (crate::release::
+    /// approved_by), with no entry per plug-in. An id in `plugins` never comes from anywhere but its own entry. Builds
+    /// before this field ignore it and keep to `plugins`, so `format` stays 1.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub orgs: Vec<String>,
+    /// Withdrawn versions of plug-ins that have no entry of their own (an org's), per id; `"*"` withdraws every version
+    /// of it. A listed plug-in's are in its entry's `blocked_versions` (both count).
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub blocked: std::collections::BTreeMap<String, Vec<String>>,
+}
+
+/// A repository named "owner/name" as GitHub allows it, split; None for anything else (a path, a URL, a third part).
+pub fn split_repo(repo: &str) -> Option<(&str, &str)> {
+    let (owner, name) = repo.split_once('/')?;
+    let fine = |s: &str| !s.is_empty() && s.len() <= 100 && !s.starts_with('.') && s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'));
+    (fine(owner) && fine(name)).then_some((owner, name))
 }
 
 impl ApprovedList {
     pub fn get(&self, id: &str) -> Option<&Approved> {
         self.plugins.iter().find(|p| p.id == id)
+    }
+
+    /// The approved org that owns `repo` ("AniiLogs/IdyllHelper" -> "AniiLogs"): its owner, compared exactly but for
+    /// case (GitHub's names ignore case). A fork or a repository moved to anyone else has another owner: never.
+    pub fn org_of(&self, repo: &str) -> Option<&str> {
+        let (owner, _) = split_repo(repo)?;
+        self.orgs.iter().find(|o| o.eq_ignore_ascii_case(owner)).map(String::as_str)
+    }
+
+    /// Whether the owner withdrew this version of plug-in `id` (its entry's `blocked_versions`, or `blocked`).
+    pub fn blocks(&self, id: &str, version: &str) -> bool {
+        self.get(id).is_some_and(|e| e.blocked_versions.iter().any(|v| v == version))
+            || self.blocked.get(id).is_some_and(|vs| vs.iter().any(|v| v == version || v == "*"))
     }
 
     /// The list as it is written and signed (pretty, one plug-in after another; the bytes are what's signed).
@@ -91,11 +123,16 @@ pub fn verify(list: &[u8], signature: &str, pubkey: &str) -> Result<ApprovedList
             return Err(format!("{}: its sha256 isn't 64 hex digits", p.id));
         }
     }
+    for org in &parsed.orgs {
+        if split_repo(&format!("{org}/x")).is_none() {
+            return Err(format!("org {org:?} isn't a GitHub account name"));
+        }
+    }
     Ok(parsed)
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// A throwaway key, as Tauri keeps keys (base64 of minisign's files), and a signer like plugin-approve's.
@@ -114,7 +151,42 @@ mod tests {
         ApprovedList { format: 1, issued: 1_765_400_000, plugins: vec![Approved {
             id: "sanctum".into(), name: "Sanctum Helper".into(), version: "1.0.0".into(), min_alogs: "0.1.40".into(),
             url: "https://example.invalid/sanctum-1.0.0.zip".into(), sha256: "ab".repeat(32), size: 10, repo: None, blocked_versions: vec![],
-        }] }
+        }], ..Default::default() }
+    }
+
+    #[test]
+    fn an_org_line() {
+        let mut l = list();
+        assert_eq!(l.org_of("AniiLogs/IdyllHelper"), None, "no org line: nothing by org");
+        l.orgs = vec!["AniiLogs".into()];
+        assert_eq!(l.org_of("AniiLogs/IdyllHelper"), Some("AniiLogs"));
+        assert_eq!(l.org_of("aniilogs/IdyllHelper"), Some("AniiLogs"), "GitHub's names ignore case");
+        for not in ["someone/IdyllHelper", "AniiLogs-fork/IdyllHelper", "xAniiLogs/IdyllHelper", "AniiLogs", "AniiLogs/", "AniiLogs/a/b",
+            "AniiLogs/../evil", "https://github.com/AniiLogs/IdyllHelper", ""] {
+            assert_eq!(l.org_of(not), None, "{not}");
+        }
+        // an older aLogs reads a list with org lines as before (the field is ignored), and this one reads one without
+        let text = l.to_text();
+        assert!(text.contains("\"orgs\""));
+        #[derive(Deserialize)]
+        struct Old { format: u32, plugins: Vec<Approved> }
+        let old: Old = serde_json::from_str(&text).unwrap();
+        assert_eq!((old.format, old.plugins.len()), (1, 1));
+        assert!(!list().to_text().contains("orgs"), "no empty org line written");
+        // withdrawn versions of plug-ins without an entry
+        l.blocked.insert("idyll".into(), vec!["0.5.1".into()]);
+        assert!(l.blocks("idyll", "0.5.1") && !l.blocks("idyll", "0.5.2"));
+        l.blocked.insert("idyll".into(), vec!["*".into()]);
+        assert!(l.blocks("idyll", "0.5.2"), "every version");
+    }
+
+    #[test]
+    fn a_bad_org_line_is_refused() {
+        let (sk, public) = test_key();
+        let mut l = list();
+        l.orgs = vec!["Anii/Logs".into()];
+        let text = l.to_text();
+        assert!(verify(text.as_bytes(), &sign(&sk, text.as_bytes(), COMMENT), &public).unwrap_err().contains("org"));
     }
 
     #[test]
