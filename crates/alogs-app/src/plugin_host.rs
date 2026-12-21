@@ -155,7 +155,12 @@ pub fn dev_dir() -> PathBuf {
 
 /// A plug-in's own data folder (its settings.json, hosted\status.json, hosted\cmd-*.json): Sanctum Helper keeps its own.
 pub fn data_of(id: &str) -> PathBuf {
-    if id == "sanctum" { crate::sanctum::sh_dir() } else { app_root().join("plugin-data").join(id) }
+    if id == "sanctum" { crate::sanctum::sh_dir() } else { plugin_data_root().join(id) }
+}
+
+/// The folder holding every plug-in's data folder but Sanctum Helper's (for Send logs).
+pub fn plugin_data_root() -> PathBuf {
+    app_root().join("plugin-data")
 }
 
 /// `--dev-plugins` on aLogs' command line (main): for this launch only.

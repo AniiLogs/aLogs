@@ -995,6 +995,17 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
     add(&mut files, "sanctum/settings.json", sh.join("settings.json"));
     add(&mut files, "sanctum/status.json", sh.join("hosted").join("status.json"));
     add(&mut files, "sanctum/info.json", sh.join("hosted").join("info.json"));
+    // every other plug-in's own log, settings and state (Idyll Helper and plug-ins from the approved list)
+    let mut others: Vec<PathBuf> = fs::read_dir(plugin_host::plugin_data_root())
+        .map(|dir| dir.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect())
+        .unwrap_or_default();
+    others.sort();
+    for dir in others {
+        let Some(id) = dir.file_name().and_then(|n| n.to_str()).map(str::to_string) else { continue };
+        add(&mut files, &format!("plugins/{id}/log.txt"), dir.join("log.txt"));
+        add(&mut files, &format!("plugins/{id}/settings.json"), dir.join("settings.json"));
+        add(&mut files, &format!("plugins/{id}/status.json"), dir.join("hosted").join("status.json"));
+    }
     // the game's own log: its area and scene lines only (game_log_extract.rs), scrubbed below like the rest
     if let Some(text) = photos::player_log_dirs(&read_settings()).iter().find(|d| d.join("Player.log").is_file()).and_then(|d| game_log_extract::extract(d)) {
         files.push(("game/player-log-areas.txt".into(), text.into_bytes()));
