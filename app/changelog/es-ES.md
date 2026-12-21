@@ -1,5 +1,10 @@
 # aLogs — notas del parche (Español)
 
+## 0.1.44
+
+### Novedades
+- **Los nuevos plug-ins de AniiLogs aparecen solos:** un plug-in que publica AniiLogs aparece ahora en Ajustes generales › Plug-ins › **Plug-ins aprobados** en cuanto sale, listo para instalar, y se actualiza como los demás.
+
 ## 0.1.43
 
 ### Correcciones

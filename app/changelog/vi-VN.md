@@ -1,5 +1,10 @@
 # aLogs — patch notes (Tiếng Việt)
 
+## 0.1.44
+
+### Mới
+- **Plug-in mới của AniiLogs tự hiện ra:** plug-in do AniiLogs phát hành giờ hiện trong Cài đặt chung › Plug-in › **Plug-in đã duyệt** ngay khi ra mắt, sẵn sàng để cài, và được cập nhật như các plug-in khác.
+
 ## 0.1.43
 
 ### Sửa lỗi

@@ -6,7 +6,7 @@ members = ["crates/*"]
 exclude = ["reference", "app/ocr-helper"]
 
 [workspace.package]
-version = "0.1.43"
+version = "0.1.44"
 edition = "2024"
 license = "MIT"
 
