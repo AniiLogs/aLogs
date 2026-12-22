@@ -853,6 +853,29 @@ window.alogsI18n.ready.then(() => {
         button.addEventListener("click", onClick);
         title.append(button);
       }
+      if (id) {
+        const notes = document.createElement("button");
+        notes.type = "button";
+        notes.className = "link";
+        notes.textContent = t("plugins.notes");
+        const open = item.querySelector(".plugin-notes");
+        notes.setAttribute("aria-expanded", String(Boolean(open && !open.hidden)));
+        notes.addEventListener("click", () => {
+          let box = item.querySelector(".plugin-notes");
+          if (!box) {
+            box = document.createElement("div");
+            box.className = "plugin-notes notes";
+            box.hidden = true;
+            item.append(box);
+          }
+          box.hidden = !box.hidden;
+          notes.setAttribute("aria-expanded", String(!box.hidden));
+          if (!box.hidden) void pluginNotes(id, box);
+        });
+        title.append(notes);
+        // left open while it updates (or an update comes out): the notes follow
+        if (open && !open.hidden && open.dataset.shownFor && open.dataset.shownFor !== notesFor(id)) void pluginNotes(id, open);
+      }
       const small = document.createElement("small");
       small.textContent = detail;
       if (attention) small.dataset.state = "attention";
@@ -943,6 +966,32 @@ window.alogsI18n.ready.then(() => {
       ? t("plugins.list.issued", { date: new Date(hosting.listIssued * 1000).toLocaleString() }) + (hosting.listError ? ` · ${hosting.listError}` : "")
       : t("plugins.list.none") + (hosting.listError ? ` (${hosting.listError})` : "");
     pluginFacts();
+  }
+  // A plug-in's patch notes: its repository's CHANGELOG.md (plugin_host.rs plugin_notes), a "## <version>" section each.
+  // Sections above the version on offer are not out yet, so they are left out. An update's notes come marked as new.
+  const notesPlugin = (id) => [...(hosting?.plugins || []), ...(hosting?.unloaded || [])].find((p) => p.id === id);
+  const notesFor = (id) => { const p = notesPlugin(id); return p ? `${p.version} ${p.latest || ""}` : ""; };
+  async function pluginNotes(id, box) {
+    const p = notesPlugin(id);
+    if (!p) return;
+    const shownFor = notesFor(id);
+    box.dataset.shownFor = shownFor;
+    const say = (key) => box.replaceChildren(Object.assign(document.createElement("p"), { className: "hint", textContent: t(key) }));
+    if (!box.childElementCount) say("plugins.notes.loading");
+    let text;
+    try { text = await invoke("plugin_notes", { id }); } catch { text = null; }
+    if (box.dataset.shownFor !== shownFor) return;           // asked again meanwhile
+    if (text === null) { say("plugins.notes.failed"); return; }
+    const top = p.latest && newer(p.latest, p.version) ? p.latest : p.version;
+    const releases = parseChangelog(text).filter((r) => !newer(r.version, top));
+    if (!releases.length) { say("plugins.notes.none"); return; }
+    // the last ten, or every one the player doesn't have yet when that is more
+    const shown = releases.filter((r, i) => i < 10 || newer(r.version, p.version));
+    box.replaceChildren(...shown.map((r, i) => {
+      const item = noteItem(r, p.version);
+      item.open = i === 0;
+      return item;
+    }));
   }
   // Approved plug-ins: every one on the approved list, the ones not installed first, with Install; what it does is on its
   // GitHub page (the list itself only carries names and versions).
@@ -2916,15 +2965,38 @@ window.alogsI18n.ready.then(() => {
 
   // About: the last five updates' notes, from the GitHub Releases (loadReleases); the copy built into the app
   // (ui/patch-notes.js, from CHANGELOG.md) shows until they load, or when GitHub can't be reached. **bold** is the only markup.
+  const rich = (text) => {
+    const node = document.createElement("span");
+    text.split(/\*\*(.+?)\*\*/u).forEach((part, i) => {
+      node.append(i % 2 ? Object.assign(document.createElement("strong"), { textContent: part }) : part);
+    });
+    return node;
+  };
+  // One version's notes, closed; `current`: the version installed (aLogs' own, or a plug-in's: pluginNotes)
+  function noteItem(release, current) {
+    const isNew = Boolean(current) && newer(release.version, current);
+    const item = document.createElement("details");
+    item.className = `note${isNew ? " is-new" : ""}`;
+    const summary = document.createElement("summary");
+    summary.textContent = release.beta ? t("about.notes.beta", { version: release.version })
+      : release.version === current ? t("about.notes.installed", { version: release.version })
+      : isNew ? t("about.notes.new", { version: release.version }) : release.version;
+    item.append(summary);
+    if (release.intro) item.append(Object.assign(document.createElement("p"), { textContent: release.intro }));
+    for (const section of release.sections) {
+      item.append(Object.assign(document.createElement("h3"), { textContent: section.heading }));
+      const list = document.createElement("ul");
+      for (const text of section.items) {
+        const li = document.createElement("li");
+        li.append(rich(text));
+        list.append(li);
+      }
+      item.append(list);
+    }
+    return item;
+  }
   function renderPatchNotes(current, releases = window.PATCH_NOTES || []) {
     const box = $("[data-patch-notes]");
-    const rich = (text) => {
-      const node = document.createElement("span");
-      text.split(/\*\*(.+?)\*\*/u).forEach((part, i) => {
-        node.append(i % 2 ? Object.assign(document.createElement("strong"), { textContent: part }) : part);
-      });
-      return node;
-    };
     // in aLogs' language where translated (app/changelog/<language>.md, built into patch-notes.js as PATCH_NOTES_I18N);
     // GitHub's release notes and any version not translated stay English
     const translated = (window.PATCH_NOTES_I18N || {})[window.alogsI18n.lang] || [];
@@ -2967,26 +3039,7 @@ window.alogsI18n.ready.then(() => {
         }
         return item;
       }
-      const isNew = Boolean(current) && newer(release.version, current);
-      const item = document.createElement("details");
-      item.className = `note${isNew ? " is-new" : ""}`;
-      const summary = document.createElement("summary");
-      summary.textContent = release.beta ? t("about.notes.beta", { version: release.version })
-        : release.version === current ? t("about.notes.installed", { version: release.version })
-        : isNew ? t("about.notes.new", { version: release.version }) : release.version;
-      item.append(summary);
-      if (release.intro) item.append(Object.assign(document.createElement("p"), { textContent: release.intro }));
-      for (const section of release.sections) {
-        item.append(Object.assign(document.createElement("h3"), { textContent: section.heading }));
-        const list = document.createElement("ul");
-        for (const text of section.items) {
-          const li = document.createElement("li");
-          li.append(rich(text));
-          list.append(li);
-        }
-        item.append(list);
-      }
-      return item;
+      return noteItem(release, current);
     }));
   }
 
@@ -3011,6 +3064,16 @@ window.alogsI18n.ready.then(() => {
       else if (line.trim() && !section) notes.intro = `${notes.intro} ${line.trim()}`.trim();
     }
     return notes;
+  }
+  // A whole CHANGELOG.md: its "## <version>" sections, newest first, each as parseNotes gives it. Lines wrapped for
+  // editing are joined, as a release's notes have them.
+  function parseChangelog(text) {
+    const parts = String(text || "").replace(/\r\n/gu, "\n").split(/^## +v?(\d+\.\d+\.\d+)[^\n]*$/mu);
+    const releases = [];
+    for (let i = 1; i < parts.length; i += 2) {
+      releases.push({ version: parts[i], ...parseNotes(parts[i + 1].replace(/\n[ \t]+(?=\S)/gu, " ")) });
+    }
+    return releases.sort((a, b) => (newer(a.version, b.version) ? -1 : newer(b.version, a.version) ? 1 : 0));
   }
   async function loadReleases(current) {
     try {

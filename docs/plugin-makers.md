@@ -229,6 +229,12 @@ release there as going out to everyone. What still applies:
    alogs-plugins --bin plugin-pack`), which checks `plugin.json` first. Your repository's workflow can do all of it on
    its own, with no key: see github.com/AniiLogs/SanctumHelper's `.github/workflows/build.yml`, which publishes a
    release whenever `plugin.json`'s version goes up on main.
+   **Every version needs patch notes:** a `CHANGELOG.md` at the top of your repository, with a `## <version>` section
+   for each release, newest first, and its changes as `- ` lines under `### New`, `### Improved` and `### Fixed`. Write
+   for players: what is different for them, not how you did it. aLogs shows it under General Settings › Plug-ins ›
+   Patch notes, read from your repository's default branch, so a new version's notes show before it is installed. Versions
+   above your latest release aren't shown. The example's workflow puts the version's section on the GitHub release and
+   the file in the zip (for when a player is offline), and fails when the version has no section.
 3. Open an issue at github.com/AniiLogs/aLogs titled "Plug-in: <name>", with the release's link.
 4. AniiLogs looks at the code and the release. **Approval is for your plug-in, not one version** (owner, 11 Dec 2026):
    the owner puts it on the signed approved list with your repository (`cargo xtask plugin-approve <id> <version>
