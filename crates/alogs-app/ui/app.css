@@ -501,11 +501,11 @@ button.capturing { border-color: var(--gold); color: var(--gold-text); }
 .plugin-item { display: grid; gap: 6px; }
 .plugin-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .plugin-title .plugin-action { padding: 2px 10px; font-size: 12px; }
-.plugin-title .link { font-size: 12px; }
 .plugin-row > .plugin-load { flex: 0 0 auto; }
 .plugin-row > .plugin-auto { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer; white-space: nowrap; }
 .plugin-row > .plugin-auto input { margin: 0; }
-.plugin-expand { flex: 0 0 auto; }
+.plugin-expand { flex: 0 0 auto; white-space: nowrap; }
+.plugin-rows .plugin-row > .btn { min-width: 108px; }   /* Settings and Details take the same room, so every row lines up */
 .plugin-expand::after { content: " ▾"; }
 .plugin-expand[aria-expanded="true"]::after { content: " ▴"; }
 .plugin-section-body { display: grid; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); }

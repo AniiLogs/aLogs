@@ -853,10 +853,16 @@ window.alogsI18n.ready.then(() => {
         button.addEventListener("click", onClick);
         title.append(button);
       }
+      const small = document.createElement("small");
+      small.textContent = detail;
+      if (attention) small.dataset.state = "attention";
+      text.append(title, small);
+      add(text);
       if (id) {
+        // Patch notes: a button that opens and closes under the row, the same on every plug-in (as Details is)
         const notes = document.createElement("button");
         notes.type = "button";
-        notes.className = "link";
+        notes.className = "btn plugin-expand";
         notes.textContent = t("plugins.notes");
         const open = item.querySelector(".plugin-notes");
         notes.setAttribute("aria-expanded", String(Boolean(open && !open.hidden)));
@@ -872,15 +878,10 @@ window.alogsI18n.ready.then(() => {
           notes.setAttribute("aria-expanded", String(!box.hidden));
           if (!box.hidden) void pluginNotes(id, box);
         });
-        title.append(notes);
+        add(notes);
         // left open while it updates (or an update comes out): the notes follow
         if (open && !open.hidden && open.dataset.shownFor && open.dataset.shownFor !== notesFor(id)) void pluginNotes(id, open);
       }
-      const small = document.createElement("small");
-      small.textContent = detail;
-      if (attention) small.dataset.state = "attention";
-      text.append(title, small);
-      add(text);
       if (id && !own && !off) {
         // its settings: its General Settings tab when it has one, else its page
         const tab = $(`[data-page-body="general"] [data-tab="plugin-${id}"]`);
