@@ -4,6 +4,7 @@
 
 ### Nouveautés
 - **Les nouveaux plug-ins d'AniiLogs apparaissent d'eux-mêmes :** un plug-in publié par AniiLogs apparaît maintenant dans Paramètres généraux › Plug-ins › **Plug-ins approuvés** dès sa sortie, prêt à installer, et se met à jour comme les autres.
+- **Un PC partagé ? Chaque compte de jeu a maintenant sa propre connexion :** quand quelqu'un d'autre se connecte à Aniimo sur votre PC, aLogs passe tout seul à son nom et à sa connexion Discord, puis revient aux vôtres. Les parties, les rangs et les photos ne vont qu'au compte utilisé pour jouer. Rien n'est envoyé pour un compte de jeu tant que vous n'avez pas choisi sa connexion dans Paramètres généraux › **Compte**, où vous pouvez aussi déconnecter tout le monde ou retirer un compte du PC. Si aLogs a vu plusieurs comptes de jeu sur votre PC, choisissez une connexion pour chacun après cette mise à jour.
 
 ## 0.1.43
 
