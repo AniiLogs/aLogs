@@ -96,5 +96,9 @@
   "meter.why.meter_closed": "meter closed",
   "meter.lb.last.waiting": "waiting: {why}",
   "meter.lb.last.daily_limit": "waiting: today's limit of records is reached; they're sent after 00:00 UTC",
-  "meter.lb.why.status": "the server answered {code}"
+  "meter.lb.why.status": "the server answered {code}",
+  "overlay.notice.account.not_signed_in.head": "Your runs aren't being sent",
+  "overlay.notice.account.not_signed_in.detail": "Pick a sign-in: General Settings › Account",
+  "overlay.notice.account.renamed.head": "Did you change your name?",
+  "overlay.notice.account.renamed.detail": "Answer on the aLogs Dashboard"
 }

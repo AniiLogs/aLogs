@@ -158,7 +158,7 @@
   "lb.account.api_url.label": "API papan peringkat",
   "lb.account.character.title": "Karaktermu",
   "lb.account.character.link": "Tautkan karakter",
-  "lb.account.character.hint": "UID-mu diambil dari log game setiap sesi (jadi selalu karakter yang benar di server yang benar). Namamu dibaca dari menu yang kamu buka dengan Esc atau Start, atau dari Profil-mu, di sebelah UID-mu; itu juga buktimu untuk papan peringkat. Setelah terbukti, namamu hanya berubah jika kamu menautkannya lagi di sini.",
+  "lb.account.character.hint": "UID-mu diambil dari log game setiap sesi (jadi selalu karakter yang benar di server yang benar). Namamu dibaca dari menu yang kamu buka dengan Esc atau Start, atau dari Profil-mu, di sebelah UID-mu; itu juga buktimu untuk papan peringkat. Setelah terbukti, namamu hanya berubah jika kamu menautkannya lagi di sini, atau mengonfirmasi perubahannya saat aLogs bertanya.",
   "lb.account.character.confirm": "Tautkan nama ini",
   "lb.account.character.retry": "Coba lagi",
   "lb.account.dispute.note_label": "Hal yang perlu diketahui developer (opsional)",
@@ -352,5 +352,14 @@
 
   "general.account.this_pc.title": "Di PC ini",
   "general.account.game_saved.title": "Baca data simpanan game di PC ini",
-  "general.account.game_saved.desc": "Selama game berjalan, aLogs membaca apa yang disimpan game di PC ini untuk karakter yang kamu mainkan (misalnya apa yang dibawa pulang dari perjalanan terakhirmu), agar plug-in-mu bisa memeriksa apa yang mereka baca dari layar. Data ini tetap di PC ini: aLogs tidak mengirim apa pun darinya, dan data dihapus saat game ditutup."
+  "general.account.game_saved.desc": "Selama game berjalan, aLogs membaca apa yang disimpan game di PC ini untuk karakter yang kamu mainkan (misalnya apa yang dibawa pulang dari perjalanan terakhirmu), agar plug-in-mu bisa memeriksa apa yang mereka baca dari layar. Data ini tetap di PC ini: aLogs tidak mengirim apa pun darinya, dan data dihapus saat game ditutup.",
+  "accounts.title": "Akun game di PC ini",
+  "accounts.hint": "Setiap akun game punya login Discord sendiri. Tidak ada yang dikirim untuk sebuah akun game sampai kamu memilih login untuknya.",
+  "accounts.shared_hint": "Semua orang yang memakai akun Windows ini bisa memakai login yang disimpan di sini. Agar terpisah, keluar setelah selesai, atau beri setiap orang akun Windows sendiri.",
+  "accounts.sign_ins.title": "Login Discord yang disimpan di PC ini",
+  "accounts.notice": "Akun game yang kamu mainkan tidak punya login di PC ini, jadi tidak ada yang dikirim untuknya. Pilih milik siapa.",
+  "accounts.notice.choose": "Pilih login",
+  "accounts.auto": "Otomatis beralih ke login akun game yang sedang dimainkan",
+  "accounts.auto.hint": "Mati: halaman aplikasi tetap di akun yang kamu pilih di bawah. Aktif atau mati, run dan peringkat sebuah akun game hanya dikirim ke login miliknya sendiri.",
+  "accounts.add": "Tambah akun Discord"
 }

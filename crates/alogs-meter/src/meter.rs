@@ -214,6 +214,8 @@ pub struct Meter {
     pub seat_note: crate::seat_note::SeatNoteState,
     pub ps: crate::party::PartyState,
     pub menu: crate::menu::MenuState,
+    /// Whose account is being played (account.rs).
+    pub account: crate::account::AccountState,
     pub icon: crate::party_icons::IconState,
     pub diag: crate::diag::DiagState,
     pub hit: crate::hits::HitState,
@@ -416,6 +418,7 @@ impl Meter {
             seat_note: Default::default(),
             ps: Default::default(),
             menu: Default::default(),
+            account: Default::default(),
             icon: Default::default(),
             diag: Default::default(),
             hit: Default::default(),
@@ -1141,17 +1144,14 @@ impl Meter {
                     if self.uid.as_ref() != Some(&u) {
                         said("uid", Some(&u), None);
                     }
-                    self.set_uid(&u);
+                    self.play_as(out, &u);
+                }
+                Event::NewSession => {
+                    said("a new game session", None, None);
+                    self.new_session(out);
                 }
                 Event::Enter(space, delay) => {
                     said("enter", Some(&space), delay);
-                    // someone's home is theirs: only before any UID
-                    if self.uid.is_none()
-                        && let Some(c) = regex::Regex::new(r"^\d+-(\d+)-\d+$").unwrap().captures(&space)
-                    {
-                        let u = c[1].to_string();
-                        self.set_uid(&u);
-                    }
                     self.bossrush_space = self.rush_spaces.contains(&space);
                     let was_sim = self.holosim_space;
                     self.holosim_space = self.sim_spaces.contains(&space);

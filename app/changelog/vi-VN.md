@@ -4,6 +4,7 @@
 
 ### Mới
 - **Plug-in mới của AniiLogs tự hiện ra:** plug-in do AniiLogs phát hành giờ hiện trong Cài đặt chung › Plug-in › **Plug-in đã duyệt** ngay khi ra mắt, sẵn sàng để cài, và được cập nhật như các plug-in khác.
+- **Dùng chung PC? Giờ mỗi tài khoản game có đăng nhập riêng:** khi người khác đăng nhập Aniimo trên PC của bạn, aLogs tự chuyển sang tên và đăng nhập Discord của họ, rồi chuyển lại khi bạn quay về. Lượt chơi, hạng và ảnh chỉ được gửi cho tài khoản đã chơi. Không có gì được gửi cho một tài khoản game cho đến khi bạn chọn đăng nhập cho nó trong Cài đặt chung › **Tài khoản**. Ở đó bạn cũng có thể đăng xuất tất cả hoặc gỡ một tài khoản khỏi PC. Nếu aLogs đã thấy nhiều tài khoản game trên PC của bạn, hãy chọn đăng nhập cho từng tài khoản một lần sau bản cập nhật này. Bạn cũng có thể tự xem một tài khoản khác trên PC hoặc tắt chuyển tự động. Và khi game hiển thị tên mới của bạn, aLogs sẽ hỏi bạn có đổi tên không.
 
 ## 0.1.43
 

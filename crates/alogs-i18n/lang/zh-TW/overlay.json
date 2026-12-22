@@ -94,5 +94,9 @@
   "meter.why.meter_closed": "計量器已關閉",
   "meter.lb.last.waiting": "等待中：{why}",
   "meter.lb.last.daily_limit": "等待中：已達今日紀錄上限，將在 UTC 00:00 後傳送",
-  "meter.lb.why.status": "伺服器回應 {code}"
+  "meter.lb.why.status": "伺服器回應 {code}",
+  "overlay.notice.account.not_signed_in.head": "你的紀錄沒有被傳送",
+  "overlay.notice.account.not_signed_in.detail": "在一般設定 › 帳號中選擇登入",
+  "overlay.notice.account.renamed.head": "你改名了嗎？",
+  "overlay.notice.account.renamed.detail": "請在 aLogs 儀表板回答"
 }

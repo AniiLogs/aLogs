@@ -15,6 +15,8 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
 pub const LINK_FILE: &str = "character_link.json";
+/// The player's answer to "did you change your name?": {uid, name, yes}. A no stays, so it isn't asked again.
+pub const RENAME_FILE: &str = "character_rename.json";
 pub const LINK_SECONDS: f64 = 120.0;
 pub const LINK_READS: usize = 3;
 pub const PROOF_BYTES: usize = 1_800_000;
@@ -25,6 +27,17 @@ pub const PROFILE_STATS: [(&str, (f64, f64, f64, f64)); 4] = [
     ("stylePoints", (0.112, 0.560, 0.150, 0.593)),
     ("prismanaAniimo", (0.234, 0.560, 0.259, 0.593)),
 ];
+
+/// The game shows another name next to your UID than your proven one: a name change card, or a misread. Only the player
+/// knows, so aLogs asks; the old name stays until then.
+#[derive(Clone, Debug)]
+pub struct Rename {
+    pub uid: String,
+    pub name: String,
+    pub old: String,
+    pub reads: usize,
+    pub proof: Option<PathBuf>,
+}
 
 /// Link character in progress.
 #[derive(Clone, Debug)]
@@ -46,6 +59,7 @@ pub struct MenuState {
     pub proven: Option<(String, String)>,
     candidate: Option<(String, String)>,
     pub link: Option<Link>,
+    pub rename: Option<Rename>,
     stats_candidate: Option<(String, String)>,
     stats_sent: Option<(String, String)>,
     profile_read: f64,
@@ -241,22 +255,6 @@ pub fn save_proof(pic: &Image, base: &Path) -> Option<PathBuf> {
 }
 
 impl Meter {
-    /// The player's UID, however the game log gave it: also brings back the name saved for it.
-    pub fn set_uid(&mut self, uid: &str) {
-        if uid.is_empty() || (self.uid.as_deref() == Some(uid) && self.character_name.is_some()) {
-            return;
-        }
-        let changed = self.uid.as_deref() != Some(uid);
-        self.uid = Some(uid.to_string());
-        self.character_name = known_characters(&self.env.data).get(uid).cloned().or(if changed { None } else { self.character_name.clone() });
-        if let Some(n) = &self.character_name {
-            log::info!(target: "meter", "character for uid {uid}: {n} (saved)");
-            if let Some(s) = &self.submitter {
-                s.link_character(uid, n, None);
-            }
-        }
-    }
-
     /// The menu's name for game_menu: read by the name models when your UID is under it, else the screen read's.
     pub fn menu_name(&mut self, im: &Image, u: f64, ux: f64, h: f64, heads: &Heads) {
         let uid_text = heads.get("uid").cloned().unwrap_or_default();
@@ -328,14 +326,17 @@ impl Meter {
         if let Some(k) = known
             && k != name
         {
+            self.rename_read(&uid, &name, &k, im, u, ux, h, place);
             let now = self.env.now();
             if now - self.menu.other_logged > 60.0 {
                 self.menu.other_logged = now;
-                log::info!(target: "meter", "game {place}: read {} with UID {uid}, but your proven name is {} - left as it is (to change it: Link character in the app, with your Profile open)",
+                log::info!(target: "meter", "game {place}: read {} with UID {uid}, but your proven name is {} - left as it is until the player says it changed",
                     alogs_pyval::str_repr(&name), alogs_pyval::str_repr(&k));
             }
             return;
         }
+        // the known name again: the other one was a misread
+        self.menu.rename = None;
         let pair = (uid.clone(), name.clone());
         if self.menu.proven.as_ref() == Some(&pair) {
             return;
@@ -491,7 +492,7 @@ impl Meter {
         self.menu.sighted.insert(pair.clone(), now);
         log::info!(target: "meter", "another player's Profile or card read (name and UID sent as a sighting)");
         if let Some(s) = &self.submitter {
-            s.sighting(&pair.0, &pair.1, now);
+            s.sighting(&own, &pair.0, &pair.1, now);
         }
     }
 
@@ -573,6 +574,44 @@ impl Meter {
                 s.forget_linked();
             }
             s.link_character(&uid, name, proof.as_deref());
+        }
+    }
+
+    /// Another name than the proven one, next to your UID. Read alike LINK_READS times it is asked about, unless the
+    /// player said no to it before.
+    #[allow(clippy::too_many_arguments)]
+    fn rename_read(&mut self, uid: &str, name: &str, old: &str, im: Option<&Image>, u: f64, ux: f64, h: f64, place: &str) {
+        let same = self.menu.rename.as_ref().is_some_and(|r| r.uid == uid && r.name == name);
+        if !same {
+            self.menu.rename = Some(Rename { uid: uid.into(), name: name.into(), old: old.into(), reads: 0, proof: None });
+        }
+        let r = self.menu.rename.as_mut().unwrap();
+        r.reads += 1;
+        if r.reads == LINK_READS {
+            let proof = im.and_then(|im| self.proof_crop(im, u, ux, h, place, "-rename"));
+            self.menu.rename.as_mut().unwrap().proof = proof;
+        }
+    }
+
+    /// The name to ask the player about, if any.
+    pub fn rename_asked(&self) -> Option<&Rename> {
+        self.menu.rename.as_ref().filter(|r| r.reads >= LINK_READS && self.uid.as_deref() == Some(r.uid.as_str()))
+    }
+
+    /// The player's answer: yes makes it the game account's one name (its sign-in, runs and history stay), no keeps
+    /// the old one.
+    pub fn rename_poll(&mut self) {
+        let Some(r) = self.rename_asked().cloned() else { return };
+        let path = self.env.data.join(RENAME_FILE);
+        let Some(answer) = std::fs::read_to_string(&path).ok().and_then(|s| Value::json_loads(&s)) else { return };
+        if answer.get("uid").as_str() != Some(r.uid.as_str()) || answer.get("name").as_str() != Some(r.name.as_str()) {
+            return;
+        }
+        self.menu.rename = None;
+        if answer.get("yes").truthy() {
+            let _ = std::fs::remove_file(&path);
+            log::info!(target: "meter", "the player says the character's name changed");
+            self.prove_name(&r.name, "menu", r.proof, true);
         }
     }
 

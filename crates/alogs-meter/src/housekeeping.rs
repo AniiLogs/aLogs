@@ -376,7 +376,7 @@ fn refresh_once(data: &Path, res: &Path, player_log: Option<&Path>, keep: &[(Str
                 log::info!(target: "meter", "boss rush weeks read from the game data: {} (latest {latest})", cycles.as_array().map_or(0, Vec::len));
             }
             let _ = tx.send(GameData::Cycles(path));
-            upload_cycles(data, res, &cycles, changed);
+            upload_cycles(data, res, player_log, &cycles, changed);
         }
         Ok(_) => {}
         Err(e) => log::warn!(target: "meter", "could not read the boss rush weeks from the game data: {e}"),
@@ -384,11 +384,12 @@ fn refresh_once(data: &Path, res: &Path, player_log: Option<&Path>, keep: &[(Str
 }
 
 /// Developer accounts: send the schedule to the site once per game data version (the site refuses others).
-fn upload_cycles(data: &Path, res: &Path, cycles: &J, changed: bool) {
+fn upload_cycles(data: &Path, res: &Path, player_log: Option<&Path>, cycles: &J, changed: bool) {
     if crate::submit::dev_plugins_from_env() {
         return;   // plug-in developer mode: nothing goes to the leaderboards
     }
-    let Some(cfg) = crate::submit::load_config(data) else { return };
+    // (with the sign-in of the account being played, like everything the meter sends)
+    let Some(cfg) = player_log.and_then(alogs_gamelog::last_uid).and_then(|uid| crate::submit::load_config(data, &uid)) else { return };
     let marker = data.join("game_cycles.uploaded");
     let stamp = std::fs::read_to_string(data.join("game_cycles.json")).ok().and_then(|s| serde_json::from_str::<J>(&s).ok()).and_then(|v| v.get("stamp").and_then(J::as_str).map(String::from)).unwrap_or_default();
     let done = std::fs::read_to_string(&marker).map(|s| s.trim().to_string()).unwrap_or_default();

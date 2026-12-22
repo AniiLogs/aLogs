@@ -1,6 +1,19 @@
 // Generated from CHANGELOG.md by `cargo xtask notes` - edit the changelog, not this file.
 window.PATCH_NOTES = [
  {
+  "version": "0.1.44",
+  "intro": "",
+  "sections": [
+   {
+    "heading": "New",
+    "items": [
+     "**New AniiLogs plug-ins show up by themselves:** a plug-in AniiLogs publishes now appears in General Settings › Plug-ins › **Approved plug-ins** as soon as it's out, ready to install, and updates like the others.",
+     "**Sharing a PC? Each game account now has its own sign-in:** when someone else logs in to Aniimo on your PC, aLogs switches to their name and Discord sign-in by itself, and back again for you. Runs, ranks and photos only ever go to the account that was played. Nothing is sent for a game account until you choose a sign-in for it, in General Settings › **Account**, where you can also sign everyone out or remove an account from the PC. If aLogs has seen several game accounts on your PC, choose a sign-in for each one once after this update. You can also look at another account on the PC by hand, or turn the automatic switch off. And when the game shows a new name for you, aLogs asks whether you changed it."
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.1.43",
   "intro": "",
   "sections": [
@@ -107,45 +120,24 @@ window.PATCH_NOTES = [
     ]
    }
   ]
- },
- {
-  "version": "0.1.39",
-  "intro": "",
-  "sections": [
-   {
-    "heading": "New",
-    "items": [
-     "**Your support skill uses are counted:** aLogs counts how often you use your three support Aniimo's Core skills and your Ultimate in an Interlink fight, and sends the counts with the run.",
-     "**Open Player.log folder:** a button on the Dashboard that opens the folder of the game's own log.",
-     "**Your ping, in General Settings › Network:** aLogs measures your ping to the game's server every few seconds while the tab is open, and shows how long the game took to connect to each area's own server (shared world, your own world, dungeons).",
-     "**Your ping on the game (Network › Show my ping on the game, on by default):** bottom left, drawn the way the game draws your UID bottom right. The Network tab also names the server region and the servers being pinged."
-    ]
-   },
-   {
-    "heading": "Improved",
-    "items": [
-     "**Holo-Battle Sim runs say which form each Aniimo was in,** read from its card on the Victory screen.",
-     "**Only runs go to the Interlink leaderboards:** your best from the game's menu stays in your own score log, and is sent only when the site counts menu scores for your account.",
-     "**Lighter on your PC during an Egg Heist match:** while no screen is up, aLogs looks at the top of the game's picture, where a boss bar and the end screen's title show, and reads that title a few times a second. It used to copy the whole window on every look and read every text box each time. The end screen is still held the moment it shows, then read and sent.",
-     "**Sanctum Helper is lighter on your PC in an Egg Heist run:** it looks at the minimap 30 times a second (60 before) and draws its map up to 30 times a second (60 before), and working out where you are takes a quarter to a little over half of the time it did, depending on the map (still about 15 times a second). The arrow, the view cone and the map move in steps of 1/30 s.",
-     "**The Performance option \"Corner map redraws while you move\" is gone:** it changed nothing, both of its choices drew the map the same way.",
-     "**Egg Heist: the Dashboard says a match you got out of was \"extracted\",** the game's own word (it said \"escaped\")."
-    ]
-   },
-   {
-    "heading": "Fixed",
-    "items": [
-     "**The leader's Special Offering is read even while the characters behind the Party screen move,** and read again after the seats change.",
-     "**Egg Heist loot of a million or more is read (up to 999,999,999):** a seven-digit loot was cut off at its last digit, so the match was sent without its loot and didn't show on the loot board.",
-     "**Holo-Battle Sim: the MVP is never left out of the team,** even when another Aniimo looks a lot like it: the MVP card is matched against the party from the Training Details screen."
-    ]
-   }
-  ]
  }
 ];
 // The same notes in aLogs' other languages (app/changelog/<language>.md), where translated.
 window.PATCH_NOTES_I18N = {
  "de-DE": [
+  {
+   "version": "0.1.44",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Neu",
+     "items": [
+      "**Neue AniiLogs-Plug-ins erscheinen von selbst:** Ein Plug-in, das AniiLogs veröffentlicht, steht jetzt sofort unter Allgemeine Einstellungen › Plug-ins › **Freigegebene Plug-ins** zum Installieren bereit und wird wie die anderen aktualisiert.",
+      "**Ein PC für mehrere? Jedes Spielkonto hat jetzt seine eigene Anmeldung:** Meldet sich jemand anderes auf deinem PC in Aniimo an, wechselt aLogs von selbst zu dessen Namen und Discord-Anmeldung und bei dir wieder zurück. Läufe, Ränge und Fotos gehen nur an das Konto, das gespielt wurde. Für ein Spielkonto wird nichts gesendet, bis du unter Allgemeine Einstellungen › **Konto** eine Anmeldung dafür auswählst. Dort kannst du auch alle abmelden oder ein Konto vom PC entfernen. Hat aLogs auf deinem PC mehrere Spielkonten gesehen, wähle nach diesem Update einmal für jedes eine Anmeldung. Du kannst auch von Hand ein anderes Konto auf dem PC ansehen oder den automatischen Wechsel ausschalten. Und wenn das Spiel einen neuen Namen für dich zeigt, fragt aLogs, ob du ihn geändert hast."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.43",
    "intro": "",
@@ -253,43 +245,22 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.39",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Neu",
-     "items": [
-      "**Deine Einsätze von Unterstützer-Fähigkeiten werden gezählt:** aLogs zählt, wie oft du in einem Interlink-Kampf die Kernfähigkeiten deiner drei Unterstützer-Aniimo und deine Ultimate einsetzt, und sendet die Zahlen mit dem Durchlauf.",
-      "**Player.log-Ordner öffnen:** eine Schaltfläche in der Übersicht, die den Ordner mit dem eigenen Log des Spiels öffnet.",
-      "**Dein Ping, unter Allgemeine Einstellungen › Netzwerk:** aLogs misst alle paar Sekunden deinen Ping zum Server des Spiels, solange der Tab offen ist, und zeigt, wie lange das Spiel gebraucht hat, um sich mit dem eigenen Server jedes Bereichs zu verbinden (gemeinsame Welt, deine eigene Welt, Dungeons).",
-      "**Dein Ping im Spiel (Netzwerk › Meinen Ping im Spiel zeigen, standardmäßig an):** unten links, so gezeichnet, wie das Spiel deine UID unten rechts zeichnet. Der Tab Netzwerk nennt außerdem die Serverregion und die Server, die angepingt werden."
-     ]
-    },
-    {
-     "heading": "Verbessert",
-     "items": [
-      "**Durchläufe der Holo-Kampfsimulation zeigen, in welcher Form jedes Aniimo war,** gelesen von seiner Karte auf dem Sieg-Bildschirm.",
-      "**Nur Durchläufe kommen in die Interlink-Bestenlisten:** dein Bestwert aus dem Menü des Spiels bleibt in deinem eigenen Punkteprotokoll und wird nur gesendet, wenn die Website für dein Konto Menüwerte zählt.",
-      "**Schonender für deinen PC während eines Eierraub-Matches:** solange kein Bildschirm offen ist, schaut aLogs auf den oberen Rand des Spielbilds, wo eine Bossleiste und der Titel des Endbildschirms erscheinen, und liest diesen Titel ein paar Mal pro Sekunde. Früher kopierte es bei jedem Blick das ganze Fenster und las jedes Mal jedes Textfeld. Der Endbildschirm wird weiterhin in dem Moment festgehalten, in dem er erscheint, dann gelesen und gesendet.",
-      "**Sanctum Helper schont deinen PC in einem Eierraub-Durchlauf:** es schaut 30-mal pro Sekunde auf die Minikarte (vorher 60) und zeichnet seine Karte bis zu 30-mal pro Sekunde (vorher 60), und herauszufinden, wo du bist, dauert je nach Karte ein Viertel bis etwas mehr als die Hälfte der früheren Zeit (weiterhin etwa 15-mal pro Sekunde). Der Pfeil, der Sichtkegel und die Karte bewegen sich in Schritten von 1/30 s.",
-      "**Die Leistungsoption „Eckkarte beim Bewegen neu zeichnen“ ist weg:** sie änderte nichts, beide Auswahlmöglichkeiten zeichneten die Karte gleich.",
-      "**Eierraub: Die Übersicht nennt ein Match, aus dem du herausgekommen bist, „extrahiert“,** das Wort des Spiels (vorher stand dort „entkommen“)."
-     ]
-    },
-    {
-     "heading": "Behoben",
-     "items": [
-      "**Das Sonderangebot des Anführers wird gelesen, auch während sich die Figuren hinter dem Team-Bildschirm bewegen,** und erneut gelesen, nachdem sich die Plätze geändert haben.",
-      "**Eierraub-Beute ab einer Million wird gelesen (bis 999.999.999):** bei siebenstelliger Beute wurde die letzte Ziffer abgeschnitten, sodass das Match ohne seine Beute gesendet wurde und nicht in der Beute-Bestenliste erschien.",
-      "**Holo-Kampfsimulation: Das MVP fehlt nie mehr im Team,** auch wenn ein anderes Aniimo ihm sehr ähnlich sieht: Die MVP-Karte wird mit dem Team aus dem Bildschirm Trainingsdetails abgeglichen."
-     ]
-    }
-   ]
   }
  ],
  "es-ES": [
+  {
+   "version": "0.1.44",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Novedades",
+     "items": [
+      "**Los nuevos plug-ins de AniiLogs aparecen solos:** un plug-in que publica AniiLogs aparece ahora en Ajustes generales › Plug-ins › **Plug-ins aprobados** en cuanto sale, listo para instalar, y se actualiza como los demás.",
+      "**¿Compartes PC? Cada cuenta del juego tiene ahora su propia sesión:** cuando otra persona entra en Aniimo en tu PC, aLogs cambia solo a su nombre y su sesión de Discord, y vuelve a los tuyos contigo. Las partidas, los rangos y las fotos solo van a la cuenta con la que se jugó. No se envía nada de una cuenta del juego hasta que elijas una sesión para ella en Ajustes generales › **Cuenta**, donde también puedes cerrar la sesión de todos o quitar una cuenta del PC. Si aLogs ha visto varias cuentas del juego en tu PC, elige una sesión para cada una después de esta actualización. También puedes ver a mano otra cuenta del PC o desactivar el cambio automático. Y cuando el juego muestra un nombre nuevo para ti, aLogs pregunta si lo has cambiado."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.43",
    "intro": "",
@@ -397,43 +368,22 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.39",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Novedades",
-     "items": [
-      "**Se cuentan los usos de las habilidades de tus Aniimo de apoyo:** aLogs cuenta cuántas veces usas las habilidades de núcleo de tus tres Aniimo de apoyo y tu Definitiva en un combate de Interconexión, y envía los recuentos con la partida.",
-      "**Abrir carpeta de Player.log:** un botón en el Panel que abre la carpeta del registro propio del juego.",
-      "**Tu ping, en Ajustes generales › Red:** aLogs mide tu ping al servidor del juego cada pocos segundos mientras la pestaña está abierta, y muestra cuánto tardó el juego en conectarse al servidor propio de cada zona (mundo compartido, tu propio mundo, mazmorras).",
-      "**Tu ping en el juego (Red › Mostrar mi ping en el juego, activado por defecto):** abajo a la izquierda, dibujado igual que el juego dibuja tu UID abajo a la derecha. La pestaña Red también indica la región del servidor y los servidores a los que se hace ping."
-     ]
-    },
-    {
-     "heading": "Mejoras",
-     "items": [
-      "**Las partidas del Holosimulador de batalla indican en qué forma estaba cada Aniimo,** leída de su tarjeta en la pantalla de Victoria.",
-      "**Solo las partidas van a las clasificaciones de Interconexión:** tu mejor puntuación del menú del juego se queda en tu propio registro de puntuaciones, y solo se envía cuando la web cuenta las puntuaciones del menú para tu cuenta.",
-      "**Más ligero para tu PC durante una partida de Robo de huevos:** mientras no hay ninguna pantalla abierta, aLogs mira la parte superior de la imagen del juego, donde aparecen la barra de un jefe y el título de la pantalla final, y lee ese título unas cuantas veces por segundo. Antes copiaba la ventana entera en cada vistazo y leía cada cuadro de texto cada vez. La pantalla final se sigue reteniendo en cuanto aparece, y luego se lee y se envía.",
-      "**Sanctum Helper es más ligero para tu PC en una partida de Robo de huevos:** mira el minimapa 30 veces por segundo (antes 60) y dibuja su mapa hasta 30 veces por segundo (antes 60), y averiguar dónde estás lleva entre una cuarta parte y algo más de la mitad del tiempo que antes, según el mapa (sigue siendo unas 15 veces por segundo). La flecha, el cono de visión y el mapa se mueven en pasos de 1/30 s.",
-      "**La opción de Rendimiento \"Redibujar el mapa de esquina mientras te mueves\" ya no existe:** no cambiaba nada, sus dos opciones dibujaban el mapa igual.",
-      "**Robo de huevos: el Panel indica \"extracción\" en una partida de la que saliste,** la palabra del propio juego (antes decía \"huida\")."
-     ]
-    },
-    {
-     "heading": "Correcciones",
-     "items": [
-      "**La Oferta especial del líder se lee aunque se muevan los personajes que hay detrás de la pantalla de Alineación,** y se vuelve a leer después de que cambien los puestos.",
-      "**Se lee el botín de Robo de huevos de un millón o más (hasta 999.999.999):** a un botín de siete cifras se le cortaba la última cifra, así que la partida se enviaba sin su botín y no aparecía en la clasificación de botín.",
-      "**Holosimulador de batalla: el MVP nunca se queda fuera del equipo,** aunque otro Aniimo se le parezca mucho: la tarjeta de MVP se compara con la alineación de la pantalla de Detalles del entrenamiento."
-     ]
-    }
-   ]
   }
  ],
  "fr-FR": [
+  {
+   "version": "0.1.44",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Nouveautés",
+     "items": [
+      "**Les nouveaux plug-ins d'AniiLogs apparaissent d'eux-mêmes :** un plug-in publié par AniiLogs apparaît maintenant dans Paramètres généraux › Plug-ins › **Plug-ins approuvés** dès sa sortie, prêt à installer, et se met à jour comme les autres.",
+      "**Un PC partagé ? Chaque compte de jeu a maintenant sa propre connexion :** quand quelqu'un d'autre se connecte à Aniimo sur votre PC, aLogs passe tout seul à son nom et à sa connexion Discord, puis revient aux vôtres. Les parties, les rangs et les photos ne vont qu'au compte utilisé pour jouer. Rien n'est envoyé pour un compte de jeu tant que vous n'avez pas choisi sa connexion dans Paramètres généraux › **Compte**, où vous pouvez aussi déconnecter tout le monde ou retirer un compte du PC. Si aLogs a vu plusieurs comptes de jeu sur votre PC, choisissez une connexion pour chacun après cette mise à jour. Vous pouvez aussi afficher vous-même un autre compte du PC, ou désactiver le changement automatique. Et quand le jeu affiche un nouveau nom pour vous, aLogs demande si vous en avez changé."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.43",
    "intro": "",
@@ -541,43 +491,22 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.39",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Nouveautés",
-     "items": [
-      "**Vos utilisations de compétences de soutien sont comptées :** aLogs compte combien de fois vous utilisez les compétences de noyau de vos trois Aniimo de soutien et votre Ultime dans un combat du Nexus, et envoie ces décomptes avec la partie.",
-      "**Ouvrir le dossier de Player.log :** un bouton du Tableau de bord qui ouvre le dossier du journal propre au jeu.",
-      "**Votre ping, dans Paramètres généraux › Réseau :** tant que l’onglet est ouvert, aLogs mesure votre ping vers le serveur du jeu toutes les quelques secondes, et montre combien de temps le jeu a mis à se connecter au serveur propre à chaque zone (monde partagé, votre propre monde, donjons).",
-      "**Votre ping sur le jeu (Réseau › Afficher mon ping sur le jeu, activé par défaut) :** en bas à gauche, affiché comme le jeu affiche votre UID en bas à droite. L’onglet Réseau indique aussi la région du serveur et les serveurs pingés."
-     ]
-    },
-    {
-     "heading": "Améliorations",
-     "items": [
-      "**Les parties du Simulateur de holo-combat indiquent la forme de chaque Aniimo,** lue sur sa carte à l’écran Victoire.",
-      "**Seules les parties vont dans les classements du Nexus :** votre meilleur score du menu du jeu reste dans votre propre historique de scores, et n’est envoyé que si le site compte les scores du menu pour votre compte.",
-      "**Plus léger pour votre PC pendant un match de Chasse aux œufs :** tant qu’aucun écran n’est affiché, aLogs regarde le haut de l’image du jeu, où s’affichent une barre de boss et le titre de l’écran de fin, et lit ce titre quelques fois par seconde. Avant, il copiait toute la fenêtre à chaque coup d’œil et lisait chaque zone de texte à chaque fois. L’écran de fin est toujours retenu dès qu’il s’affiche, puis lu et envoyé.",
-      "**Sanctum Helper est plus léger pour votre PC pendant une partie de Chasse aux œufs :** il regarde la mini-carte 30 fois par seconde (60 avant) et dessine sa carte jusqu’à 30 fois par seconde (60 avant), et déterminer où vous êtes prend d’un quart à un peu plus de la moitié du temps d’avant, selon la carte (toujours environ 15 fois par seconde). La flèche, le cône de vue et la carte bougent par pas de 1/30 s.",
-      "**L’option de Performances « Redessiner la carte de coin pendant vos déplacements » a disparu :** elle ne changeait rien, ses deux choix dessinaient la carte de la même façon.",
-      "**Chasse aux œufs : le Tableau de bord indique « extraction » pour un match dont vous êtes sorti,** le mot du jeu lui-même (il disait « évasion »)."
-     ]
-    },
-    {
-     "heading": "Corrections",
-     "items": [
-      "**L’Offre spéciale du chef d’équipe est lue même quand les personnages derrière l’écran Composition bougent,** et relue après un changement de places.",
-      "**Le butin de Chasse aux œufs d’un million ou plus est lu (jusqu’à 999 999 999) :** un butin à sept chiffres perdait son dernier chiffre, donc le match était envoyé sans son butin et n’apparaissait pas au classement du butin.",
-      "**Simulateur de holo-combat : le MVP n’est plus jamais laissé hors de l’équipe,** même quand un autre Aniimo lui ressemble beaucoup : la carte MVP est comparée à la composition de l’écran Détails de l’entraînement."
-     ]
-    }
-   ]
   }
  ],
  "id-ID": [
+  {
+   "version": "0.1.44",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Baru",
+     "items": [
+      "**Plug-in baru AniiLogs muncul sendiri:** plug-in yang diterbitkan AniiLogs kini langsung muncul di Pengaturan Umum › Plug-in › **Plug-in yang disetujui** begitu dirilis, siap dipasang, dan diperbarui seperti yang lain.",
+      "**PC dipakai bersama? Setiap akun game kini punya login sendiri:** saat orang lain masuk ke Aniimo di PC-mu, aLogs otomatis beralih ke nama dan login Discord-nya, lalu kembali lagi untukmu. Run, peringkat, dan foto hanya masuk ke akun yang dimainkan. Tidak ada yang dikirim untuk sebuah akun game sampai kamu memilih login untuknya di Pengaturan Umum › **Akun**. Di sana kamu juga bisa mengeluarkan semua orang atau menghapus akun dari PC. Jika aLogs pernah melihat beberapa akun game di PC-mu, pilih login untuk masing-masing sekali setelah pembaruan ini. Kamu juga bisa melihat akun lain di PC secara manual, atau mematikan peralihan otomatis. Dan saat game menampilkan nama baru untukmu, aLogs bertanya apakah kamu menggantinya."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.43",
    "intro": "",
@@ -685,43 +614,22 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.39",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Baru",
-     "items": [
-      "**Penggunaan skill support-mu dihitung:** aLogs menghitung seberapa sering kamu memakai Skill Inti dari tiga Aniimo support-mu dan Ultimate-mu dalam pertarungan Interlink, lalu mengirim hitungannya bersama run.",
-      "**Buka folder Player.log:** tombol di Dasbor yang membuka folder log milik game.",
-      "**Ping-mu, di Pengaturan Umum › Jaringan:** aLogs mengukur ping-mu ke server game setiap beberapa detik selama tab itu terbuka, dan menunjukkan berapa lama game butuh untuk terhubung ke server masing-masing area (dunia bersama, duniamu sendiri, dungeon).",
-      "**Ping-mu di game (Jaringan › Tampilkan ping-ku di game, menyala secara default):** di kiri bawah, digambar seperti cara game menggambar UID-mu di kanan bawah. Tab Jaringan juga menyebut region server dan server yang di-ping."
-     ]
-    },
-    {
-     "heading": "Peningkatan",
-     "items": [
-      "**Run Sim Tempur Holo mencatat wujud setiap Aniimo,** dibaca dari kartunya di layar Menang.",
-      "**Hanya run yang masuk ke papan peringkat Interlink:** skor terbaikmu dari menu game tetap ada di catatan skormu sendiri, dan hanya dikirim jika situs menghitung skor menu untuk akunmu.",
-      "**Lebih ringan untuk PC-mu selama match Curi Telur:** saat tidak ada layar yang tampil, aLogs melihat bagian atas gambar game, tempat bar bos dan judul layar akhir muncul, dan membaca judul itu beberapa kali per detik. Sebelumnya ia menyalin seluruh jendela setiap kali melihat dan membaca semua kotak teks setiap kali. Layar akhir tetap ditahan begitu muncul, lalu dibaca dan dikirim.",
-      "**Sanctum Helper lebih ringan untuk PC-mu dalam run Curi Telur:** ia melihat minimap 30 kali per detik (sebelumnya 60) dan menggambar petanya hingga 30 kali per detik (sebelumnya 60), dan menentukan posisimu kini butuh seperempat hingga sedikit di atas separuh waktu sebelumnya, tergantung petanya (tetap sekitar 15 kali per detik). Panah, kerucut pandang, dan peta bergerak dalam langkah 1/30 detik.",
-      "**Opsi Performa \"Gambar ulang peta sudut saat kamu bergerak\" dihapus:** opsi ini tidak mengubah apa pun, kedua pilihannya menggambar peta dengan cara yang sama.",
-      "**Curi Telur: Dasbor menyebut match yang berhasil kamu tinggalkan sebagai \"extracted\",** sesuai istilah game (Ekstraksi Berhasil); sebelumnya tertulis \"escaped\"."
-     ]
-    },
-    {
-     "heading": "Perbaikan",
-     "items": [
-      "**Penawaran Spesial milik pemimpin tetap terbaca meski karakter di belakang layar Roster bergerak,** dan dibaca ulang setelah posisi kursi berubah.",
-      "**Rampas Curi Telur sejuta atau lebih kini terbaca (hingga 999,999,999):** Rampas tujuh digit terpotong di digit terakhirnya, sehingga match terkirim tanpa Rampas-nya dan tidak muncul di papan Rampas.",
-      "**Sim Tempur Holo: MVP tidak pernah lagi tertinggal dari tim,** bahkan saat Aniimo lain sangat mirip dengannya: kartu MVP dicocokkan dengan tim dari layar Detail Latihan."
-     ]
-    }
-   ]
   }
  ],
  "ja": [
+  {
+   "version": "0.1.44",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新機能",
+     "items": [
+      "**AniiLogs の新しいプラグインが自動で表示されるように：**AniiLogs が公開したプラグインは、公開されるとすぐに一般設定 › プラグイン › **承認済みプラグイン**に表示され、インストールでき、ほかのプラグインと同じように更新されます。",
+      "**PCを共有していますか？ゲームアカウントごとにログインを持てるように：**ほかの人があなたのPCでAniimoにログインすると、aLogsは自動でその人の名前とDiscordログインに切り替わり、あなたが戻ると元に戻ります。記録、ランク、写真は、プレイしたアカウントにだけ送られます。一般設定 › **アカウント**でログインを選ぶまで、そのゲームアカウントの記録は何も送信されません。全員のログアウトや、PCからのアカウントの削除もそこでできます。このPCで複数のゲームアカウントが見つかっている場合は、この更新のあとに、それぞれのログインを一度選んでください。PCの別のアカウントを手動で表示したり、自動切り替えをオフにしたりもできます。ゲームに新しい名前が表示されたときは、名前を変更したかどうかをaLogsが確認します。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.43",
    "intro": "",
@@ -829,43 +737,22 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.39",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "新機能",
-     "items": [
-      "**サポートスキルの使用回数をカウント：** 協力バトルの戦闘で、サポートの3体のAniimoのコアスキルとあなたの必殺技を使った回数をaLogsが数え、プレイと一緒に送信します。",
-      "**Player.logのフォルダーを開く：** ゲーム自体のログがあるフォルダーを開く、ダッシュボードのボタンです。",
-      "**Ping表示、一般設定 › ネットワークに：** タブを開いている間、aLogsが数秒ごとにゲームサーバーへのPingを測り、ゲームが各エリアのサーバー（共有ワールド、自分のワールド、ダンジョン）への接続にかかった時間を表示します。",
-      "**ゲーム上にPingを表示（ネットワーク › ゲーム上にPingを表示、初期設定でオン）：** 左下に、ゲームが右下にUIDを表示するのと同じ見た目で表示します。ネットワークタブには、サーバーのリージョンとPingを送っているサーバーも表示されます。"
-     ]
-    },
-    {
-     "heading": "改善",
-     "items": [
-      "**ホログラフィ訓練のプレイに、各Aniimoのフォームが記録されるようになりました。** 勝利画面のカードから読み取ります。",
-      "**協力バトルのリーダーボードに載るのはプレイだけに：** ゲームのメニューのベスト記録は自分のスコア記録に残り、Webサイトがあなたのアカウントでメニューのスコアを数える場合にのみ送信されます。",
-      "**タマゴ争奪の試合中のPCへの負荷を軽減：** 画面が開いていない間、aLogsはBOSSバーと終了画面のタイトルが表示されるゲーム画面の上部だけを見て、そのタイトルを1秒に数回読み取ります。以前は確認のたびにウィンドウ全体をコピーし、毎回すべてのテキスト欄を読み取っていました。終了画面は表示された瞬間に保持され、その後読み取って送信されるのは変わりません。",
-      "**タマゴ争奪のプレイ中、Sanctum HelperのPCへの負荷を軽減：** ミニマップを見る回数は1秒に30回（以前は60回）、マップの描画は1秒に最大30回（以前は60回）になり、現在地の計算にかかる時間はマップによって以前の4分の1から半分強に減りました（1秒に約15回なのは変わりません）。矢印、カメラの視野、マップは1/30秒刻みで動きます。",
-      "**パフォーマンスのオプション「移動中の隅のマップの再描画」を削除：** 効果がなく、どちらの選択肢でもマップの描画は同じでした。",
-      "**タマゴ争奪：撤退できた試合は、ダッシュボードにゲーム自体の言葉で「撤退成功」と表示されます。** （以前は「逃走」と表示していました。）"
-     ]
-    },
-    {
-     "heading": "修正",
-     "items": [
-      "**チーム画面の後ろでキャラクターが動いていても、リーダーの今期の特別提供を読み取れるように。** 席が変わった後も読み直します。",
-      "**100万以上のタマゴ争奪の収穫（最大999,999,999）を読み取れるように：** 7桁の収穫は最後の1桁が切れていたため、試合が収穫なしで送信され、収穫のボードに表示されませんでした。",
-      "**ホログラフィ訓練：MVPがチームから漏れることがなくなりました。** 別のAniimoとよく似ていても、MVPのカードを訓練詳細画面のチームと照合します。"
-     ]
-    }
-   ]
   }
  ],
  "ko": [
+  {
+   "version": "0.1.44",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "새 기능",
+     "items": [
+      "**AniiLogs의 새 플러그인이 자동으로 표시됩니다:** AniiLogs가 공개한 플러그인은 나오는 즉시 일반 설정 › 플러그인 › **승인된 플러그인**에 표시되어 설치할 수 있고, 다른 플러그인처럼 업데이트됩니다.",
+      "**PC를 함께 쓰나요? 이제 게임 계정마다 각자의 로그인이 있습니다:** 다른 사람이 내 PC에서 Aniimo에 로그인하면 aLogs가 자동으로 그 사람의 이름과 Discord 로그인으로 바뀌고, 내가 돌아오면 다시 돌아옵니다. 기록, 랭크, 사진은 플레이한 계정으로만 전송됩니다. 일반 설정 › **계정**에서 로그인을 선택하기 전에는 그 게임 계정의 기록이 전송되지 않습니다. 모두 로그아웃하거나 PC에서 계정을 제거하는 것도 여기서 할 수 있습니다. aLogs가 이 PC에서 게임 계정을 여러 개 확인했다면 이 업데이트 후 계정마다 한 번씩 로그인을 선택하세요. PC의 다른 계정을 직접 골라 보거나 자동 전환을 끌 수도 있습니다. 게임에 새 이름이 표시되면 aLogs가 이름을 바꿨는지 물어봅니다."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.43",
    "intro": "",
@@ -973,43 +860,22 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.39",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "새 기능",
-     "items": [
-      "**서포트 스킬 사용 횟수 집계:** aLogs가 협동전 전투에서 서포터 Aniimo 3마리의 핵심 스킬과 내 궁극기를 몇 번 사용했는지 세어 플레이와 함께 전송합니다.",
-      "**Player.log 폴더 열기:** 게임 자체 로그가 있는 폴더를 여는 대시보드의 버튼입니다.",
-      "**내 핑, 일반 설정 › 네트워크에서:** 탭이 열려 있는 동안 aLogs가 몇 초마다 게임 서버까지의 핑을 측정하고, 게임이 각 지역의 서버(공유 월드, 내 월드, 던전)에 연결하는 데 걸린 시간을 보여 줍니다.",
-      "**게임 화면에 내 핑 표시(네트워크 › 게임 화면에 핑 표시, 기본값 켜짐):** 게임이 오른쪽 아래에 UID를 표시하는 것과 같은 모습으로 왼쪽 아래에 표시합니다. 네트워크 탭에는 서버 지역과 핑을 보내는 서버도 표시됩니다."
-     ]
-    },
-    {
-     "heading": "개선",
-     "items": [
-      "**홀로그램 훈련 플레이에 각 Aniimo의 형태가 기록됩니다.** 승리 화면의 카드에서 읽습니다.",
-      "**협동전 리더보드에는 플레이만 올라갑니다:** 게임 메뉴의 최고 기록은 내 점수 기록에 남고, 웹사이트가 내 계정에 대해 메뉴 점수를 집계할 때만 전송됩니다.",
-      "**알 쟁탈 매치 중 PC 부담 감소:** 화면이 떠 있지 않을 때 aLogs는 보스 HP 바와 종료 화면의 제목이 나타나는 게임 화면 위쪽만 보고, 그 제목을 1초에 몇 번 읽습니다. 예전에는 볼 때마다 창 전체를 복사하고 매번 모든 텍스트 칸을 읽었습니다. 종료 화면은 여전히 나타나는 순간 붙잡아 둔 뒤 읽어서 전송합니다.",
-      "**알 쟁탈 플레이 중 Sanctum Helper의 PC 부담 감소:** 미니맵을 1초에 30번(이전 60번) 보고, 지도를 1초에 최대 30번(이전 60번) 그리며, 현재 위치를 계산하는 시간이 지도에 따라 이전의 4분의 1에서 절반 조금 넘는 정도로 줄었습니다(여전히 1초에 약 15번). 화살표, 카메라 시야, 지도는 1/30초 단위로 움직입니다.",
-      "**성능 옵션 \"이동 중 모서리 지도 다시 그리기\" 삭제:** 아무 효과가 없었으며, 두 선택지 모두 지도를 똑같이 그렸습니다.",
-      "**알 쟁탈: 탈출한 매치를 대시보드가 게임 자체의 표기인 \"탈출 성공\"으로 표시합니다.** (이전에는 \"도주\"로 표시했습니다.)"
-     ]
-    },
-    {
-     "heading": "수정",
-     "items": [
-      "**편성 화면 뒤의 캐릭터가 움직여도 리더의 시즌 특별 제공을 읽습니다.** 자리가 바뀐 뒤에도 다시 읽습니다.",
-      "**100만 이상의 알 쟁탈 수확(최대 999,999,999)을 읽습니다:** 7자리 수확은 마지막 자리가 잘려서, 매치가 수확 없이 전송되고 수확 보드에 표시되지 않았습니다.",
-      "**홀로그램 훈련: MVP가 팀에서 빠지지 않습니다.** 다른 Aniimo와 많이 닮았더라도 MVP 카드를 훈련 상세 화면의 편성과 대조합니다."
-     ]
-    }
-   ]
   }
  ],
  "pt-PT": [
+  {
+   "version": "0.1.44",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Novidades",
+     "items": [
+      "**Os novos plug-ins da AniiLogs aparecem sozinhos:** um plug-in que a AniiLogs publica aparece agora em Definições gerais › Plug-ins › **Plug-ins aprovados** assim que sai, pronto a instalar, e atualiza-se como os outros.",
+      "**Partilha o PC? Cada conta do jogo tem agora a sua própria sessão:** quando outra pessoa entra no Aniimo no seu PC, o aLogs muda sozinho para o nome e a sessão do Discord dela, e volta aos seus quando regressa. As partidas, as classificações e as fotos só vão para a conta que jogou. Nada é enviado de uma conta do jogo até escolher uma sessão para ela em Definições gerais › **Conta**, onde também pode terminar a sessão de todos ou remover uma conta do PC. Se o aLogs já viu várias contas do jogo no seu PC, escolha uma sessão para cada uma depois desta atualização. Também pode ver à mão outra conta do PC ou desligar a mudança automática. E quando o jogo mostra um nome novo para si, o aLogs pergunta se o mudou."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.43",
    "intro": "",
@@ -1117,43 +983,22 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.39",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Novidades",
-     "items": [
-      "**Os usos das habilidades dos seus Aniimo de apoio são contados:** o aLogs conta quantas vezes usa as Habilidades de Núcleo dos seus três Aniimo de apoio e o seu Supremo num combate da Interligação, e envia as contagens com a partida.",
-      "**Abrir pasta do Player.log:** um botão no Painel que abre a pasta do registo do próprio jogo.",
-      "**O seu ping, em Definições gerais › Rede:** o aLogs mede o seu ping para o servidor do jogo a cada poucos segundos enquanto o separador está aberto, e mostra quanto tempo o jogo demorou a ligar-se ao servidor próprio de cada zona (mundo partilhado, o seu próprio mundo, masmorras).",
-      "**O seu ping no jogo (Rede › Mostrar o meu ping no jogo, ativado por predefinição):** no canto inferior esquerdo, desenhado como o jogo desenha o seu UID no canto inferior direito. O separador Rede indica também a região do servidor e os servidores que recebem o ping."
-     ]
-    },
-    {
-     "heading": "Melhorias",
-     "items": [
-      "**As partidas do Simulador de Holobatalha indicam em que forma estava cada Aniimo,** lida a partir do seu cartão no ecrã de Vitória.",
-      "**Só as partidas vão para as classificações da Interligação:** o seu melhor resultado do menu do jogo fica no seu próprio registo de pontuações, e só é enviado quando o site conta as pontuações do menu para a sua conta.",
-      "**Mais leve para o seu PC durante uma partida do Roubo dos Ovos:** enquanto nenhum ecrã está aberto, o aLogs olha para o topo da imagem do jogo, onde aparecem a barra de um chefe e o título do ecrã final, e lê esse título algumas vezes por segundo. Antes, copiava a janela inteira a cada olhar e lia todas as caixas de texto de cada vez. O ecrã final continua a ser retido no momento em que aparece, e depois é lido e enviado.",
-      "**O Sanctum Helper é mais leve para o seu PC numa partida do Roubo dos Ovos:** olha para o minimapa 30 vezes por segundo (antes 60) e desenha o seu mapa até 30 vezes por segundo (antes 60), e descobrir onde está demora entre um quarto e pouco mais de metade do tempo que demorava, consoante o mapa (continua a ser cerca de 15 vezes por segundo). A seta, o cone de visão e o mapa movem-se em passos de 1/30 s.",
-      "**A opção de Desempenho \"Redesenhar o mapa de canto enquanto se move\" desapareceu:** não mudava nada, as duas escolhas desenhavam o mapa da mesma forma.",
-      "**Roubo dos Ovos: o Painel indica \"extração\" numa partida de que saiu,** a palavra do próprio jogo (antes dizia \"fuga\")."
-     ]
-    },
-    {
-     "heading": "Correções",
-     "items": [
-      "**A Oferta especial do líder é lida mesmo quando as personagens atrás do ecrã de Formação se movem,** e lida de novo depois de os lugares mudarem.",
-      "**O saque do Roubo dos Ovos de um milhão ou mais é lido (até 999 999 999):** um saque de sete dígitos perdia o último dígito, por isso a partida era enviada sem o saque e não aparecia na classificação de saque.",
-      "**Simulador de Holobatalha: o MVP nunca fica de fora da equipa,** mesmo quando outro Aniimo é muito parecido com ele: o cartão de MVP é comparado com a formação do ecrã de Detalhes do treino."
-     ]
-    }
-   ]
   }
  ],
  "ru-RU": [
+  {
+   "version": "0.1.44",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Новое",
+     "items": [
+      "**Новые плагины AniiLogs появляются сами:** плагин, который выпускает AniiLogs, теперь сразу после выхода появляется в разделе «Общие настройки › Плагины › **Одобренные плагины**», готовый к установке, и обновляется так же, как остальные.",
+      "**Один ПК на нескольких? Теперь у каждого игрового аккаунта свой вход:** когда на вашем ПК в Aniimo входит кто-то другой, aLogs сам переключается на его имя и вход Discord, а потом обратно на ваши. Забеги, ранги и фото уходят только тому аккаунту, на котором играли. Для игрового аккаунта ничего не отправляется, пока вы не выберете для него вход в разделе «Общие настройки › **Аккаунт**». Там же можно выйти из всех аккаунтов или убрать аккаунт с ПК. Если aLogs видел на вашем ПК несколько игровых аккаунтов, после этого обновления один раз выберите вход для каждого. Можно и вручную открыть другой аккаунт на этом ПК или выключить автоматическое переключение. А когда игра показывает для вас новое имя, aLogs спрашивает, сменили ли вы его."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.43",
    "intro": "",
@@ -1261,43 +1106,22 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.39",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Новое",
-     "items": [
-      "**Подсчёт использования навыков поддержки:** aLogs считает, сколько раз вы используете базовые навыки трёх ваших Aniimo поддержки и свой супернавык в командном бою, и отправляет эти данные вместе с забегом.",
-      "**Открыть папку Player.log:** кнопка на Панели, которая открывает папку собственного журнала игры.",
-      "**Ваш пинг (Общие настройки › Сеть):** aLogs измеряет ваш пинг до сервера игры каждые несколько секунд, пока открыта эта вкладка, и показывает, сколько времени игре понадобилось, чтобы подключиться к собственному серверу каждой локации (общий мир, ваш собственный мир, подземелья).",
-      "**Ваш пинг в игре (Сеть › Показывать мой пинг в игре, включено по умолчанию):** внизу слева, в том же стиле, в каком игра показывает ваш UID внизу справа. Вкладка «Сеть» также называет регион сервера и серверы, которые пингуются."
-     ]
-    },
-    {
-     "heading": "Улучшено",
-     "items": [
-      "**Забеги голосимулятора боя указывают, в какой форме был каждый Aniimo:** это читается с его карточки на экране «Победа».",
-      "**В таблицы лидеров командного боя попадают только забеги:** ваш лучший результат из меню игры остаётся в вашем собственном журнале результатов и отправляется, только если сайт засчитывает результаты из меню для вашего аккаунта.",
-      "**Меньше нагрузки на ПК во время матча «Кражи яиц»:** пока на экране ничего не открыто, aLogs смотрит на верхнюю часть картинки игры, где появляются полоса босса и заголовок финального экрана, и читает этот заголовок несколько раз в секунду. Раньше он при каждом взгляде копировал всё окно и каждый раз читал все текстовые поля. Финальный экран по-прежнему фиксируется в момент появления, затем читается и отправляется.",
-      "**Sanctum Helper меньше нагружает ПК в забеге «Кражи яиц»:** он смотрит на мини-карту 30 раз в секунду (раньше 60) и рисует свою карту до 30 раз в секунду (раньше 60), а определение вашего местоположения занимает от четверти до чуть больше половины прежнего времени, в зависимости от карты (по-прежнему около 15 раз в секунду). Стрелка, конус обзора и карта движутся шагами по 1/30 с.",
-      "**Убран параметр раздела «Производительность» «Перерисовка угловой карты во время движения»:** он ничего не менял, оба его варианта рисовали карту одинаково.",
-      "**«Кража яиц»: на Панели матч, из которого вы выбрались, отмечен как \"extracted\",** как в самой игре («Успешная эвакуация»); раньше было \"escaped\"."
-     ]
-    },
-    {
-     "heading": "Исправлено",
-     "items": [
-      "**«Особое предложение» лидера читается, даже когда персонажи за экраном группы двигаются,** и читается заново после смены мест.",
-      "**Добыча «Кражи яиц» от миллиона и выше читается (до 999,999,999):** у семизначной добычи обрезалась последняя цифра, поэтому матч отправлялся без добычи и не появлялся в таблице добычи.",
-      "**Голосимулятор боя: MVP больше никогда не выпадает из команды,** даже когда другой Aniimo очень на него похож: карточка MVP сопоставляется с группой с экрана «Детали тренировки»."
-     ]
-    }
-   ]
   }
  ],
  "th-TH": [
+  {
+   "version": "0.1.44",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "ใหม่",
+     "items": [
+      "**ปลั๊กอินใหม่ของ AniiLogs ขึ้นมาเอง:** ปลั๊กอินที่ AniiLogs เผยแพร่จะแสดงใน การตั้งค่าทั่วไป › ปลั๊กอิน › **ปลั๊กอินที่อนุมัติแล้ว** ทันทีที่ออก พร้อมติดตั้ง และอัปเดตเหมือนปลั๊กอินอื่น",
+      "**ใช้พีซีร่วมกันหรือเปล่า? ตอนนี้บัญชีเกมแต่ละบัญชีมีการเข้าสู่ระบบของตัวเอง:** เมื่อคนอื่นเข้าสู่ Aniimo บนพีซีของคุณ aLogs จะสลับไปใช้ชื่อและการเข้าสู่ระบบ Discord ของเขาเอง และสลับกลับเมื่อคุณกลับมา ผลการเล่น แรงก์ และรูปภาพจะไปยังบัญชีที่เล่นเท่านั้น จะไม่มีการส่งอะไรให้บัญชีเกมใดจนกว่าคุณจะเลือกการเข้าสู่ระบบให้บัญชีนั้นใน การตั้งค่าทั่วไป › **บัญชี** ซึ่งคุณยังออกจากระบบทุกคนหรือลบบัญชีออกจากพีซีได้ด้วย หาก aLogs เคยพบหลายบัญชีเกมบนพีซีของคุณ ให้เลือกการเข้าสู่ระบบให้แต่ละบัญชีหนึ่งครั้งหลังอัปเดตนี้ คุณยังเลือกดูบัญชีอื่นในพีซีเอง หรือปิดการสลับอัตโนมัติได้ และเมื่อเกมแสดงชื่อใหม่ของคุณ aLogs จะถามว่าคุณเปลี่ยนชื่อหรือไม่"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.43",
    "intro": "",
@@ -1405,43 +1229,22 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.39",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "ใหม่",
-     "items": [
-      "**นับการใช้สกิลของซัพพอร์ต:** aLogs นับว่าคุณใช้สกิลหลักของ Aniimo ซัพพอร์ตทั้งสามตัวและอัลติเมทของคุณกี่ครั้งในการต่อสู้อินเตอร์ลิงก์ แล้วส่งจำนวนนั้นไปพร้อมกับรอบนั้น",
-      "**เปิดโฟลเดอร์ Player.log:** ปุ่มบนแดชบอร์ดที่เปิดโฟลเดอร์ล็อกของเกมเอง",
-      "**ปิงของคุณ ใน การตั้งค่าทั่วไป › เครือข่าย:** aLogs วัดปิงของคุณไปยังเซิร์ฟเวอร์ของเกมทุกๆ ไม่กี่วินาทีขณะที่แท็บนี้เปิดอยู่ และแสดงว่าเกมใช้เวลานานเท่าไรในการเชื่อมต่อกับเซิร์ฟเวอร์ของแต่ละพื้นที่ (โลกที่ใช้ร่วมกัน โลกของคุณเอง ดันเจียน)",
-      "**ปิงของคุณบนเกม (เครือข่าย › แสดงปิงของฉันบนเกม เปิดอยู่เป็นค่าเริ่มต้น):** มุมซ้ายล่าง แสดงแบบเดียวกับที่เกมแสดง UID ของคุณที่มุมขวาล่าง แท็บเครือข่ายยังบอกภูมิภาคของเซิร์ฟเวอร์และเซิร์ฟเวอร์ที่กำลังปิงด้วย"
-     ]
-    },
-    {
-     "heading": "ปรับปรุง",
-     "items": [
-      "**รอบจำลองศึกโฮโลบอกว่า Aniimo แต่ละตัวอยู่ในร่างไหน** อ่านจากการ์ดของมันบนหน้าจอชัยชนะ",
-      "**เฉพาะรอบการเล่นเท่านั้นที่เข้าสู่กระดานจัดอันดับอินเตอร์ลิงก์:** คะแนนดีที่สุดของคุณจากเมนูของเกมจะอยู่ในบันทึกคะแนนของคุณเอง และจะถูกส่งเฉพาะเมื่อเว็บไซต์นับคะแนนจากเมนูสำหรับบัญชีของคุณ",
-      "**เบาเครื่องขึ้นระหว่างแมตช์ขโมยไข่:** ขณะที่ไม่มีหน้าจอใดเปิดอยู่ aLogs จะดูเฉพาะส่วนบนของภาพเกม ที่ซึ่งแถบบอสและหัวข้อของหน้าจอจบเกมแสดงขึ้น และอ่านหัวข้อนั้นไม่กี่ครั้งต่อวินาที เดิมทีจะคัดลอกทั้งหน้าต่างทุกครั้งที่ดูและอ่านกล่องข้อความทุกกล่องทุกครั้ง หน้าจอจบเกมยังคงถูกเก็บไว้ทันทีที่แสดงขึ้น แล้วจึงอ่านและส่ง",
-      "**Sanctum Helper เบาเครื่องขึ้นในรอบขโมยไข่:** ดูมินิแมพ 30 ครั้งต่อวินาที (เดิม 60) และวาดแผนที่ของตัวเองสูงสุด 30 ครั้งต่อวินาที (เดิม 60) และการหาตำแหน่งของคุณใช้เวลาเพียงหนึ่งในสี่ถึงเกินครึ่งเล็กน้อยของเวลาเดิม ขึ้นอยู่กับแผนที่ (ยังคงประมาณ 15 ครั้งต่อวินาที) ลูกศร กรวยมุมมอง และแผนที่ขยับเป็นขั้นละ 1/30 วินาที",
-      "**นำตัวเลือกประสิทธิภาพ \"วาดแผนที่มุมจอใหม่ขณะเคลื่อนที่\" ออกแล้ว:** ตัวเลือกนี้ไม่ได้เปลี่ยนอะไรเลย ทั้งสองตัวเลือกวาดแผนที่แบบเดียวกัน",
-      "**ขโมยไข่: แดชบอร์ดบอกว่าแมตช์ที่คุณออกมาได้เป็น \"extracted\"** ตามคำของเกม (ถอนกำลังสำเร็จ!) เดิมเขียนว่า \"escaped\""
-     ]
-    },
-    {
-     "heading": "แก้ไข",
-     "items": [
-      "**ข้อเสนอพิเศษของหัวหน้าทีมถูกอ่านได้แม้ตัวละครด้านหลังหน้าจอปาร์ตี้จะขยับ** และจะอ่านใหม่หลังจากที่นั่งเปลี่ยน",
-      "**อ่านของที่เก็บได้ในขโมยไข่ตั้งแต่หนึ่งล้านขึ้นไปได้แล้ว (สูงสุด 999,999,999):** ของที่เก็บได้แบบเจ็ดหลักเคยถูกตัดหลักสุดท้ายออก แมตช์จึงถูกส่งไปโดยไม่มีของที่เก็บได้และไม่แสดงบนกระดานของที่เก็บได้",
-      "**จำลองศึกโฮโล: MVP จะไม่ถูกตัดออกจากทีมอีก** แม้ Aniimo ตัวอื่นจะดูคล้ายกันมาก: การ์ด MVP จะถูกจับคู่กับปาร์ตี้จากหน้าจอรายละเอียดการฝึกฝน"
-     ]
-    }
-   ]
   }
  ],
  "vi-VN": [
+  {
+   "version": "0.1.44",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Mới",
+     "items": [
+      "**Plug-in mới của AniiLogs tự hiện ra:** plug-in do AniiLogs phát hành giờ hiện trong Cài đặt chung › Plug-in › **Plug-in đã duyệt** ngay khi ra mắt, sẵn sàng để cài, và được cập nhật như các plug-in khác.",
+      "**Dùng chung PC? Giờ mỗi tài khoản game có đăng nhập riêng:** khi người khác đăng nhập Aniimo trên PC của bạn, aLogs tự chuyển sang tên và đăng nhập Discord của họ, rồi chuyển lại khi bạn quay về. Lượt chơi, hạng và ảnh chỉ được gửi cho tài khoản đã chơi. Không có gì được gửi cho một tài khoản game cho đến khi bạn chọn đăng nhập cho nó trong Cài đặt chung › **Tài khoản**. Ở đó bạn cũng có thể đăng xuất tất cả hoặc gỡ một tài khoản khỏi PC. Nếu aLogs đã thấy nhiều tài khoản game trên PC của bạn, hãy chọn đăng nhập cho từng tài khoản một lần sau bản cập nhật này. Bạn cũng có thể tự xem một tài khoản khác trên PC hoặc tắt chuyển tự động. Và khi game hiển thị tên mới của bạn, aLogs sẽ hỏi bạn có đổi tên không."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.43",
    "intro": "",
@@ -1549,43 +1352,22 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.39",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Mới",
-     "items": [
-      "**Số lần dùng kỹ năng hỗ trợ được đếm:** aLogs đếm số lần bạn dùng Kỹ Năng Cốt Lõi của ba Aniimo hỗ trợ và Tuyệt Kỹ của bạn trong một trận Liên Kết, rồi gửi các số đếm cùng với lượt chơi.",
-      "**Mở thư mục Player.log:** một nút trên Bảng điều khiển để mở thư mục chứa nhật ký riêng của trò chơi.",
-      "**Ping của bạn, trong Cài đặt chung › Mạng:** aLogs đo ping của bạn đến máy chủ trò chơi vài giây một lần khi thẻ này đang mở, và cho biết trò chơi mất bao lâu để kết nối đến máy chủ riêng của từng khu vực (thế giới chung, thế giới của riêng bạn, hầm ngục).",
-      "**Ping của bạn trên trò chơi (Mạng › Hiện ping của tôi trên trò chơi, bật theo mặc định):** ở góc dưới bên trái, hiển thị giống cách trò chơi hiển thị UID của bạn ở góc dưới bên phải. Thẻ Mạng cũng cho biết khu vực máy chủ và các máy chủ đang được ping."
-     ]
-    },
-    {
-     "heading": "Cải thiện",
-     "items": [
-      "**Lượt Mô Phỏng Chiến Đấu Holo cho biết mỗi Aniimo ở dạng nào,** đọc từ thẻ của nó trên màn hình Chiến Thắng.",
-      "**Chỉ các lượt chơi mới được đưa lên bảng xếp hạng Liên Kết:** điểm cao nhất của bạn từ menu trò chơi được giữ trong nhật ký điểm của riêng bạn, và chỉ được gửi khi trang web tính điểm từ menu cho tài khoản của bạn.",
-      "**Nhẹ hơn cho PC của bạn trong trận Trộm Trứng:** khi không có màn hình nào đang mở, aLogs chỉ nhìn phần trên của hình ảnh trò chơi, nơi thanh máu trùm và tiêu đề của màn hình kết thúc hiện ra, và đọc tiêu đề đó vài lần mỗi giây. Trước đây nó sao chép cả cửa sổ mỗi lần nhìn và đọc mọi ô chữ mỗi lần. Màn hình kết thúc vẫn được giữ lại ngay khi hiện ra, rồi được đọc và gửi đi.",
-      "**Sanctum Helper nhẹ hơn cho PC của bạn trong lượt Trộm Trứng:** nó nhìn bản đồ nhỏ 30 lần mỗi giây (trước đây 60) và vẽ bản đồ của mình tối đa 30 lần mỗi giây (trước đây 60), và việc xác định vị trí của bạn chỉ mất từ một phần tư đến hơn một nửa một chút so với thời gian trước đây, tùy theo bản đồ (vẫn khoảng 15 lần mỗi giây). Mũi tên, hình nón tầm nhìn và bản đồ di chuyển theo từng bước 1/30 giây.",
-      "**Đã bỏ tùy chọn Hiệu năng \"Vẽ lại bản đồ góc khi bạn di chuyển\":** nó không thay đổi gì cả, cả hai lựa chọn của nó đều vẽ bản đồ theo cùng một cách.",
-      "**Trộm Trứng: Bảng điều khiển ghi trận mà bạn đã thoát ra được là \"extracted\",** đúng như cách gọi của trò chơi (Rút Lui Thành Công); trước đây ghi là \"escaped\"."
-     ]
-    },
-    {
-     "heading": "Sửa lỗi",
-     "items": [
-      "**Ưu Đãi Đặc Biệt của trưởng nhóm được đọc ngay cả khi các nhân vật phía sau màn hình Đội Hình đang cử động,** và được đọc lại sau khi các vị trí thay đổi.",
-      "**Chiến Lợi Phẩm Trộm Trứng từ một triệu trở lên được đọc đúng (tối đa 999,999,999):** Chiến Lợi Phẩm bảy chữ số từng bị cắt mất chữ số cuối, nên trận được gửi đi mà không có Chiến Lợi Phẩm và không hiện trên bảng Chiến Lợi Phẩm.",
-      "**Mô Phỏng Chiến Đấu Holo: MVP không bao giờ bị bỏ sót khỏi đội nữa,** ngay cả khi một Aniimo khác trông rất giống nó: thẻ MVP được so khớp với đội hình từ màn hình Chi Tiết Huấn Luyện."
-     ]
-    }
-   ]
   }
  ],
  "zh-CN": [
+  {
+   "version": "0.1.44",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新增",
+     "items": [
+      "**AniiLogs 的新插件会自动出现：**AniiLogs 发布的插件一推出就会出现在常规设置 › 插件 › **已批准的插件**中，可直接安装，并像其他插件一样更新。",
+      "**多人共用一台电脑？现在每个游戏账号都有自己的登录：**当别人在你的电脑上登录 Aniimo 时，aLogs 会自动切换到对方的名字和 Discord 登录，你回来时再切换回来。记录、段位和照片只会发送到实际游玩的账号。在常规设置 › **账号**中为某个游戏账号选择登录之前，不会为它发送任何内容；你也可以在那里让所有人退出登录，或从电脑移除某个账号。如果 aLogs 在你的电脑上发现过多个游戏账号，请在这次更新后为每个账号选择一次登录。你也可以手动查看电脑上的其他账号，或关闭自动切换。当游戏显示你的新名字时，aLogs 会问你是否改了名。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.43",
    "intro": "",
@@ -1693,43 +1475,22 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
+  }
+ ],
+ "zh-TW": [
   {
-   "version": "0.1.39",
+   "version": "0.1.44",
    "intro": "",
    "sections": [
     {
      "heading": "新增",
      "items": [
-      "**统计你的辅助技能使用次数：** aLogs 会统计你在全息协战战斗中使用三只辅助 Aniimo 的核心技能以及你的终结技的次数，并随对局一起发送。",
-      "**打开 Player.log 文件夹：** 仪表盘上的一个按钮，用于打开游戏自身日志所在的文件夹。",
-      "**你的延迟，在常规设置 › 网络中：** 该页签打开时，aLogs 每隔几秒测量一次你到游戏服务器的延迟，并显示游戏连接到各区域自己的服务器所用的时间（共享世界、你自己的世界、副本）。",
-      "**在游戏上显示你的延迟（网络 › 在游戏上显示我的延迟，默认开启）：** 显示在左下角，样式与游戏在右下角显示你的 UID 相同。网络页签还会列出服务器所在区域和正在测量延迟的服务器。"
-     ]
-    },
-    {
-     "heading": "改进",
-     "items": [
-      "**全息训练对局会注明每只 Aniimo 所处的形态，** 从胜利画面上它的卡片读取。",
-      "**只有对局会进入全息协战排行榜：** 你在游戏菜单中的最佳成绩保留在你自己的成绩记录中，只有当网站为你的账号计入菜单成绩时才会发送。",
-      "**抢蛋对局中更省电脑资源：** 没有界面弹出时，aLogs 只查看游戏画面的顶部，也就是 BOSS 血条和结算画面标题出现的位置，并每秒读取该标题几次。以前它每次查看都会复制整个窗口，并且每次都读取所有文本框。结算画面一出现仍会立即保留，然后读取并发送。",
-      "**Sanctum Helper 在抢蛋对局中更省电脑资源：** 它每秒查看小地图 30 次（之前为 60 次），每秒最多绘制地图 30 次（之前为 60 次），计算你所在位置所需的时间缩短为之前的四分之一到一半多一点，视地图而定（仍约每秒 15 次）。箭头、镜头视野锥和地图以 1/30 秒为步长移动。",
-      "**性能选项“移动时重绘角落地图”已移除：** 它没有任何作用，两个选项绘制地图的方式完全相同。",
-      "**抢蛋：仪表盘会将你撤离的对局显示为“撤离成功”，** 这是游戏自己的用词（之前显示为“逃脱”）。"
-     ]
-    },
-    {
-     "heading": "修复",
-     "items": [
-      "**即使队伍界面后方的角色在移动，也能读取队长的本期特供，** 并在位置变化后重新读取。",
-      "**可读取一百万及以上的抢蛋收获（最高 999,999,999）：** 七位数的收获会被截掉最后一位，导致对局发送时没有收获数据，也不会出现在收获排行榜上。",
-      "**全息训练：MVP 不会再被排除在队伍之外，** 即使另一只 Aniimo 与它非常相似：MVP 卡片会与训练详情画面中的队伍进行比对。"
+      "**AniiLogs 的新外掛會自動出現：**AniiLogs 發布的外掛一推出就會出現在一般設定 › 外掛 › **已核准的外掛**中，可直接安裝，並像其他外掛一樣更新。",
+      "**多人共用一台電腦？現在每個遊戲帳號都有自己的登入：**當別人在你的電腦上登入 Aniimo 時，aLogs 會自動切換到對方的名字和 Discord 登入，你回來時再切換回來。紀錄、牌位和照片只會傳送到實際遊玩的帳號。在一般設定 › **帳號**中為某個遊戲帳號選擇登入之前，不會為它傳送任何內容；你也可以在那裡讓所有人登出，或從電腦移除某個帳號。如果 aLogs 在你的電腦上發現過多個遊戲帳號，請在這次更新後為每個帳號選擇一次登入。你也可以手動查看電腦上的其他帳號，或關閉自動切換。當遊戲顯示你的新名字時，aLogs 會問你是否改了名。"
      ]
     }
    ]
-  }
- ],
- "zh-TW": [
+  },
   {
    "version": "0.1.43",
    "intro": "",
@@ -1834,40 +1595,6 @@ window.PATCH_NOTES_I18N = {
       "**全像訓練：迴路畫面的標題一時讀錯時，紀錄不會再在一個迴路都沒讀到的情況下送出**；操作恢復後，也不會再出現「正在讀取迴路」的提示。",
       "**用手把遊玩時，遊戲上的按鈕會顯示你的手把按鍵：** 它會跟隨你最後使用的裝置（手把，或鍵盤和滑鼠），遊戲隱藏圖示時也一樣；只設定了手把按鍵時，一律顯示手把按鍵。之前這裡是空白的。",
       "**搶蛋大作戰：12月10日以來的對局和賽季排名計入第2賽季：** 先前aLogs仍將其記為第1賽季。"
-     ]
-    }
-   ]
-  },
-  {
-   "version": "0.1.39",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "新增",
-     "items": [
-      "**計算你的輔助技能使用次數：** aLogs 會計算你在全像協戰戰鬥中使用三隻輔助 Aniimo 的核心技能以及你的終結技的次數，並隨對局一起傳送。",
-      "**開啟 Player.log 資料夾：** 儀表板上的一個按鈕，用來開啟遊戲本身日誌所在的資料夾。",
-      "**你的 Ping，在一般設定 › 網路中：** 該分頁開啟時，aLogs 每隔幾秒測量一次你到遊戲伺服器的 Ping，並顯示遊戲連線到各區域自己的伺服器所花的時間（共享世界、你自己的世界、副本）。",
-      "**在遊戲上顯示你的 Ping（網路 › 在遊戲上顯示我的 Ping，預設開啟）：** 顯示在左下方，樣式與遊戲在右下方顯示你的 UID 相同。網路分頁也會列出伺服器所在區域和正在 Ping 的伺服器。"
-     ]
-    },
-    {
-     "heading": "改進",
-     "items": [
-      "**全像訓練對局會註明每隻 Aniimo 所處的型態，** 從勝利畫面上它的卡片讀取。",
-      "**只有對局會進入全像協戰排行榜：** 你在遊戲選單中的最佳成績保留在你自己的成績紀錄中，只有當網站為你的帳號計入選單成績時才會傳送。",
-      "**搶蛋對局中更不吃電腦資源：** 沒有畫面跳出時，aLogs 只查看遊戲畫面的頂部，也就是 BOSS 血條和結算畫面標題出現的位置，並每秒讀取該標題幾次。以前它每次查看都會複製整個視窗，而且每次都讀取所有文字框。結算畫面一出現仍會立即保留，然後讀取並傳送。",
-      "**Sanctum Helper 在搶蛋對局中更不吃電腦資源：** 它每秒查看小地圖 30 次（之前為 60 次），每秒最多繪製地圖 30 次（之前為 60 次），計算你所在位置所需的時間縮短為之前的四分之一到一半多一點，視地圖而定（仍約每秒 15 次）。箭頭、鏡頭視野錐和地圖以 1/30 秒為單位移動。",
-      "**效能選項「移動時重繪角落地圖」已移除：** 它沒有任何作用，兩個選項繪製地圖的方式完全相同。",
-      "**搶蛋：儀表板會將你撤離的對局顯示為「成功撤離」，** 這是遊戲本身的用詞（之前顯示為「逃脫」）。"
-     ]
-    },
-    {
-     "heading": "修正",
-     "items": [
-      "**即使隊伍畫面後方的角色在移動，也能讀取隊長的本期限定，** 並在位置變動後重新讀取。",
-      "**可讀取一百萬以上的搶蛋收獲（最高 999,999,999）：** 七位數的收獲會被截掉最後一位，導致對局傳送時沒有收獲資料，也不會出現在收獲排行榜上。",
-      "**全像訓練：MVP 不會再被排除在隊伍之外，** 即使另一隻 Aniimo 與它非常相似：MVP 卡片會與訓練詳情畫面中的隊伍進行比對。"
      ]
     }
    ]

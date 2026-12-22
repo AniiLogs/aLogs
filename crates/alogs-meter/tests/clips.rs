@@ -30,7 +30,10 @@ fn meter(name: &str) -> (Meter, PathBuf) {
     let mut m = Meter::new(Env::new(data.join("res"), data.clone()), args, Box::new(NoOcr), None);
     m.args.replay = false;
     std::fs::write(data.join("settings.json"), r#"{"leaderboard": {"submit": true, "token": "alb_test", "api_url": "http://127.0.0.1:9", "include_screenshots": false}}"#).unwrap();
+    alogs_protocol::accounts::Accounts::from_one_sign_in("alb_test", &["1".into()]).save(&data).unwrap();
+    m.uid = Some("1".into());
     m.submitter = Some(Submitter::new(data.clone()));
+    m.submitter.as_ref().unwrap().set_player(m.uid.as_deref());
     (m, data)
 }
 
@@ -115,11 +118,9 @@ fn a_clip_is_sent_as_an_mp4_and_its_file_removed() {
     let (_, data) = meter("clips-sender");
     clip(&data, "clip_sim_1_2.mp4");
     let s = Submitter::new(data.clone());
-    let a = || Some(Account { api_url: url.clone(), token: "alb_test".into(), screenshots: false, link_character: true, submit: true, copy_link: false });
     std::fs::write(data.join("settings.json"), format!(r#"{{"leaderboard": {{"submit": true, "token": "alb_test", "api_url": "{url}"}}}}"#)).unwrap();
-    *s.account.lock().unwrap() = a();
-    *s.config.lock().unwrap() = a();
-    s.enqueue_clip("sim_run", "sim-1-5", 1, 1, 1.0, 2.0, "logs/screens/clip_sim_1_2.mp4");
+    alogs_protocol::accounts::Accounts::from_one_sign_in("alb_test", &["1".into()]).save(&data).unwrap();
+    s.enqueue_clip(Some("1"), "sim_run", "sim-1-5", 1, 1, 1.0, 2.0, "logs/screens/clip_sim_1_2.mp4");
     let runner = s.clone();
     std::thread::spawn(move || runner.run());
     let text = String::from_utf8_lossy(&got.join().unwrap()).into_owned();

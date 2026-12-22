@@ -158,7 +158,7 @@
   "lb.account.api_url.label": "API bảng xếp hạng",
   "lb.account.character.title": "Nhân vật của bạn",
   "lb.account.character.link": "Liên kết nhân vật",
-  "lb.account.character.hint": "UID của bạn lấy từ nhật ký trò chơi mỗi phiên (nên luôn đúng nhân vật trên đúng máy chủ). Tên của bạn được đọc từ menu mở bằng Esc hoặc Start, hoặc từ Trang Cá Nhân, cạnh UID; đó cũng là bằng chứng của bạn cho bảng xếp hạng. Sau khi xác minh, tên chỉ đổi khi bạn liên kết lại ở đây.",
+  "lb.account.character.hint": "UID của bạn lấy từ nhật ký trò chơi mỗi phiên (nên luôn đúng nhân vật trên đúng máy chủ). Tên của bạn được đọc từ menu mở bằng Esc hoặc Start, hoặc từ Trang Cá Nhân, cạnh UID; đó cũng là bằng chứng của bạn cho bảng xếp hạng. Sau khi xác minh, tên chỉ đổi khi bạn liên kết lại ở đây hoặc xác nhận đã đổi khi aLogs hỏi.",
   "lb.account.character.confirm": "Liên kết tên này",
   "lb.account.character.retry": "Thử lại",
   "lb.account.dispute.note_label": "Điều nhà phát triển cần biết (tùy chọn)",
@@ -352,5 +352,14 @@
 
   "general.account.this_pc.title": "Trên PC này",
   "general.account.game_saved.title": "Đọc dữ liệu game đã lưu trên PC này",
-  "general.account.game_saved.desc": "Khi game đang chạy, aLogs đọc những gì game lưu trên PC này cho nhân vật bạn đang chơi (ví dụ những gì các chuyến đi gần nhất mang về), để plug-in của bạn có thể kiểm tra những gì chúng đọc từ màn hình. Dữ liệu ở lại trên PC này: aLogs không gửi đi bất cứ thứ gì, và dữ liệu bị xóa khi đóng game."
+  "general.account.game_saved.desc": "Khi game đang chạy, aLogs đọc những gì game lưu trên PC này cho nhân vật bạn đang chơi (ví dụ những gì các chuyến đi gần nhất mang về), để plug-in của bạn có thể kiểm tra những gì chúng đọc từ màn hình. Dữ liệu ở lại trên PC này: aLogs không gửi đi bất cứ thứ gì, và dữ liệu bị xóa khi đóng game.",
+  "accounts.title": "Tài khoản game trên PC này",
+  "accounts.hint": "Mỗi tài khoản game có đăng nhập Discord riêng. Không có gì được gửi cho một tài khoản game cho đến khi bạn chọn đăng nhập cho nó.",
+  "accounts.shared_hint": "Mọi người dùng tài khoản Windows này đều có thể dùng các đăng nhập lưu ở đây. Để tách riêng, hãy đăng xuất khi dùng xong hoặc cho mỗi người một tài khoản Windows riêng.",
+  "accounts.sign_ins.title": "Đăng nhập Discord lưu trên PC này",
+  "accounts.notice": "Tài khoản game bạn đang chơi chưa có đăng nhập trên PC này nên không có gì được gửi cho nó. Hãy chọn đó là của ai.",
+  "accounts.notice.choose": "Chọn đăng nhập",
+  "accounts.auto": "Tự chuyển sang đăng nhập của tài khoản game đang chơi",
+  "accounts.auto.hint": "Tắt: các trang của ứng dụng giữ nguyên tài khoản bạn chuyển sang bên dưới. Dù bật hay tắt, lượt chơi và hạng của một tài khoản game chỉ gửi đến đăng nhập của chính nó.",
+  "accounts.add": "Thêm tài khoản Discord"
 }

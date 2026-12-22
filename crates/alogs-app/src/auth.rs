@@ -65,6 +65,9 @@ pub async fn auth_window_open(app: AppHandle, url: String) -> Result<(), String>
         .inner_size(520.0, 780.0)
         .min_inner_size(400.0, 500.0)
         .center()
+        // someone is signed in on this PC already: a window that remembers nobody, so Discord asks who this is instead
+        // of signing the last person in again
+        .incognito(crate::accounts::has_sign_in())
         // Discord and AniiLogs' API stay here; the way back to aLogs (127.0.0.1) is caught by the listener below
         .on_navigation(|url| {
             let back = url.scheme() == "http" && url.host_str() == Some("127.0.0.1");

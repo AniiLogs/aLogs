@@ -463,9 +463,10 @@ fn a_stray_read_still_needs_its_second_look() {
 
 fn submitting(m: &mut Meter, data: &std::path::Path) {
     std::fs::create_dir_all(data.join("logs")).unwrap();
+    std::fs::write(data.join("settings.json"), r#"{"leaderboard": {"submit": true, "api_url": "http://127.0.0.1:9"}}"#).unwrap();
+    alogs_protocol::accounts::Accounts::from_one_sign_in("alb_x", &["1".into()]).save(data).unwrap();
     let s = alogs_meter::submit::Submitter::new(data.to_path_buf());
-    *s.config.lock().unwrap() = Some(alogs_meter::submit::Account { api_url: "http://127.0.0.1:9".into(), token: "alb_x".into(), screenshots: true,
-                                                                    link_character: true, submit: true, copy_link: false });
+    s.set_player(m.uid.as_deref());
     m.submitter = Some(s);
 }
 

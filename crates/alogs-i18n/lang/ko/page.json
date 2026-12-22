@@ -158,7 +158,7 @@
   "lb.account.api_url.label": "리더보드 API",
   "lb.account.character.title": "캐릭터",
   "lb.account.character.link": "캐릭터 연결",
-  "lb.account.character.hint": "UID는 세션마다 게임 로그에서 가져옵니다(그래서 항상 올바른 서버의 올바른 캐릭터입니다). 이름은 Esc나 Start로 여는 메뉴, 또는 프로필에서 UID 옆에 표시된 것을 읽으며, 이것이 리더보드용 증거도 됩니다. 한 번 인증되면 여기서 다시 연결할 때만 이름이 바뀝니다.",
+  "lb.account.character.hint": "UID는 세션마다 게임 로그에서 가져옵니다(그래서 항상 올바른 서버의 올바른 캐릭터입니다). 이름은 Esc나 Start로 여는 메뉴, 또는 프로필에서 UID 옆에 표시된 것을 읽으며, 이것이 리더보드용 증거도 됩니다. 한 번 인증되면 여기서 다시 연결하거나 aLogs가 물을 때 바꿨다고 답한 경우에만 이름이 바뀝니다.",
   "lb.account.character.confirm": "이 이름 연결",
   "lb.account.character.retry": "다시 시도",
   "lb.account.dispute.note_label": "개발자가 알아야 할 내용 (선택)",
@@ -352,5 +352,14 @@
 
   "general.account.this_pc.title": "이 PC",
   "general.account.game_saved.title": "이 PC에 저장된 게임 데이터 읽기",
-  "general.account.game_saved.desc": "게임이 실행되는 동안 aLogs는 플레이 중인 캐릭터에 대해 게임이 이 PC에 저장한 내용(예: 최근 나들이에서 가져온 것)을 읽어, 플러그인이 화면에서 읽은 내용을 확인할 수 있게 합니다. 이 데이터는 이 PC에만 남습니다. aLogs는 아무것도 보내지 않으며, 게임을 닫으면 삭제됩니다."
+  "general.account.game_saved.desc": "게임이 실행되는 동안 aLogs는 플레이 중인 캐릭터에 대해 게임이 이 PC에 저장한 내용(예: 최근 나들이에서 가져온 것)을 읽어, 플러그인이 화면에서 읽은 내용을 확인할 수 있게 합니다. 이 데이터는 이 PC에만 남습니다. aLogs는 아무것도 보내지 않으며, 게임을 닫으면 삭제됩니다.",
+  "accounts.title": "이 PC의 게임 계정",
+  "accounts.hint": "게임 계정마다 각자의 Discord 로그인이 있습니다. 로그인을 선택하기 전에는 그 게임 계정의 기록이 전송되지 않습니다.",
+  "accounts.shared_hint": "이 Windows 계정을 쓰는 사람은 누구나 여기에 저장된 로그인을 쓸 수 있습니다. 따로 두려면 사용 후 로그아웃하거나 사람마다 Windows 계정을 따로 만드세요.",
+  "accounts.sign_ins.title": "이 PC에 저장된 Discord 로그인",
+  "accounts.notice": "플레이 중인 게임 계정에 이 PC의 로그인이 없어 아무것도 전송되지 않습니다. 누구의 계정인지 선택하세요.",
+  "accounts.notice.choose": "로그인 선택",
+  "accounts.auto": "플레이 중인 게임 계정의 로그인으로 자동 전환",
+  "accounts.auto.hint": "끄면 앱 화면은 아래에서 전환한 계정에 머뭅니다. 켜든 끄든 게임 계정의 기록과 랭크는 항상 그 계정의 로그인으로만 전송됩니다.",
+  "accounts.add": "Discord 계정 추가"
 }

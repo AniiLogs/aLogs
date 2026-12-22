@@ -94,5 +94,9 @@
   "meter.why.meter_closed": "đã đóng bộ đo",
   "meter.lb.last.waiting": "đang chờ: {why}",
   "meter.lb.last.daily_limit": "đang chờ: đã đạt giới hạn thành tích hôm nay; sẽ gửi sau 00:00 UTC",
-  "meter.lb.why.status": "máy chủ trả về {code}"
+  "meter.lb.why.status": "máy chủ trả về {code}",
+  "overlay.notice.account.not_signed_in.head": "Lượt chơi của bạn không được gửi",
+  "overlay.notice.account.not_signed_in.detail": "Chọn ở Cài đặt chung › Tài khoản",
+  "overlay.notice.account.renamed.head": "Bạn đã đổi tên phải không?",
+  "overlay.notice.account.renamed.detail": "Trả lời ở Bảng điều khiển aLogs"
 }

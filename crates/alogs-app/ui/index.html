@@ -73,6 +73,16 @@
           <p data-ocr-state hidden></p>
           <p class="hint" data-ocr-manual></p>
         </div>
+        <!-- the game shows another name next to your UID than your proven one (menu.rs Rename) -->
+        <div class="notice" data-rename hidden>
+          <p data-rename-text></p>
+          <div class="row"><button type="button" class="primary" data-rename-yes></button><button type="button" data-rename-no></button></div>
+        </div>
+        <!-- the game account being played has no sign-in here while others do (accounts.rs) -->
+        <div class="notice" data-account-warn hidden>
+          <p data-i18n="accounts.notice">The game account you're playing has no sign-in on this PC, so nothing is sent for it. Choose whose it is.</p>
+          <div class="row"><button type="button" class="primary" data-account-warn-go data-i18n="accounts.notice.choose">Choose a sign-in</button></div>
+        </div>
         <!-- the game runs as administrator: Windows keeps aLogs' keys and clicks from it (elevated_session.rs) -->
         <div class="notice ocr-warn" data-elev-warn hidden>
           <p class="note-warn" data-i18n="elev.title">The game runs as administrator, so Windows keeps aLogs from reaching it.</p>
@@ -504,16 +514,30 @@
           <details>
             <summary data-i18n="lb.account.advanced">Advanced</summary>
             <label class="field"><span data-i18n="lb.account.token.label">Desktop token (instead of signing in: create one in your AniiLogs settings, Desktop app tab)</span>
-              <span class="inline"><input type="password" placeholder="alb_…" autocomplete="off" spellcheck="false" data-k="leaderboard.token" data-validate="token"><button type="button" data-reveal data-i18n="account.token.show">Show</button></span></label>
+              <span class="inline"><input type="password" placeholder="alb_…" autocomplete="off" spellcheck="false" data-token-field><button type="button" data-reveal data-i18n="account.token.show">Show</button></span></label>
             <p class="hint" data-token-hint></p>
             <label class="field"><span data-i18n="lb.account.api_url.label">Leaderboard API</span><input type="url" data-k="leaderboard.api_url"></label>
           </details>
+        </div>
+        <div class="group" data-accounts>
+          <h2 data-i18n="accounts.title">Game accounts on this PC</h2>
+          <p class="hint" data-i18n="accounts.hint">Each game account has its own Discord sign-in. Nothing is sent for a game account until you choose a sign-in for it.</p>
+          <div class="account-rows" data-account-rows></div>
+          <div data-sign-ins hidden>
+            <h3 data-i18n="accounts.sign_ins.title">Discord sign-ins kept on this PC</h3>
+            <label class="account-row"><input type="checkbox" data-account-auto> <span data-i18n="accounts.auto">Switch by itself to the sign-in of the game account being played</span></label>
+            <p class="hint" data-i18n="accounts.auto.hint">Off: the app's pages stay with the account you switch to below. On or off, a game account's runs and ranks only ever go to its own sign-in.</p>
+            <div class="account-rows" data-sign-in-rows></div>
+            <p class="hint" data-account-other hidden></p>
+            <div class="row"><button type="button" data-account-add data-i18n="accounts.add">Add a Discord account</button><button type="button" data-sign-out-all></button></div>
+          </div>
+          <p class="hint" data-i18n="accounts.shared_hint">Everyone who uses this Windows account can use the sign-ins kept here. To keep them apart, sign out when you're done, or give each person their own Windows account.</p>
         </div>
         <div class="group">
           <div class="card-head"><h2 data-i18n="lb.account.character.title">Your character</h2><button type="button" data-link-start data-i18n="lb.account.character.link">Link character</button></div>
           <p data-s="character">Not detected yet</p>
           <small data-s="character-proof"></small>
-          <p class="hint" data-i18n="lb.account.character.hint">Your UID comes from the game log each session (so it's always the right character on the right server). Your name is read from the menu you open with Esc or Start, or your Profile, next to your UID; that's also your proof for the leaderboards. Once proven, your name only changes when you link it again here.</p>
+          <p class="hint" data-i18n="lb.account.character.hint">Your UID comes from the game log each session (so it's always the right character on the right server). Your name is read from the menu you open with Esc or Start, or your Profile, next to your UID; that's also your proof for the leaderboards. Once proven, your name only changes when you link it again here, or tell aLogs you changed it when it asks.</p>
           <div class="notice" data-link hidden>
             <p data-link-text></p>
             <div class="row">

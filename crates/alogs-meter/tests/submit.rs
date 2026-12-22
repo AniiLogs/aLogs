@@ -47,6 +47,7 @@ fn setup(api: &str, test: &str) -> std::path::PathBuf {
     let d = std::env::temp_dir().join(format!("alogs-submit-{test}-{}", uuid_like()));
     std::fs::create_dir_all(&d).unwrap();
     std::fs::write(d.join("settings.json"), format!(r#"{{"leaderboard": {{"submit": true, "token": "alb_test", "api_url": "{api}"}}}}"#)).unwrap();
+    alogs_protocol::accounts::Accounts::from_one_sign_in("alb_test", &["1".into()]).save(&d).unwrap();
     let shot = Image::new(Mode::Rgb, 64, 36, &[10, 20, 30]);
     let mut png = Vec::new();
     {
@@ -63,7 +64,7 @@ fn uuid_like() -> String {
 }
 
 fn payload() -> Value {
-    dict([("kind", Value::Str("interlink_run".into())), ("clientRunId", Value::Str("run1".into())), ("players", Value::List(vec![])), ("server", Value::Str("x".into()))])
+    dict([("kind", Value::Str("interlink_run".into())), ("clientRunId", Value::Str("run1".into())), ("players", Value::List(vec![])), ("gameUid", Value::Str("1".into())), ("server", Value::Str("x".into()))])
 }
 
 fn wait_for(cond: impl Fn() -> bool) {
@@ -148,7 +149,7 @@ fn sim_fights_go_after_the_run_as_parts_of_their_own() {
         std::fs::write(d.join(f), [b"\x1f\x8bmade-up ".as_slice(), n.to_string().as_bytes()].concat()).unwrap();
     }
     std::fs::copy(d.join("shot.png"), d.join("logs/screens/simfights_shot.png")).unwrap();
-    let run = dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str("sim-1-5".into())), ("server", Value::Str("x".into()))]);
+    let run = dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str("sim-1-5".into())), ("gameUid", Value::Str("1".into())), ("server", Value::Str("x".into()))]);
     let s = Submitter::new(d.clone());
     s.enqueue(&run, Some("shot.png"), None, None, None);
     let mut upd = run.clone();
@@ -204,12 +205,12 @@ fn sends_and_sets_aside() {
         assert!(body.contains("\"proofBoxes\""), "proof boxes go with an interlink run");
     }
     // a 400: set aside
-    let p2 = dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str("bad".into())), ("server", Value::Str("x".into()))]);
+    let p2 = dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str("bad".into())), ("gameUid", Value::Str("1".into())), ("server", Value::Str("x".into()))]);
     s.enqueue(&p2, None, None, None, None);
     wait_for(|| d.join("logs/submit_queue/sim_run__bad.json.rejected").exists());
     assert!(d.join("logs/submit_queue/sim_run__bad.json.rejected").exists());
     // a 500: kept for later
-    let p3 = dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str("later".into())), ("server", Value::Str("x".into()))]);
+    let p3 = dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str("later".into())), ("gameUid", Value::Str("1".into())), ("server", Value::Str("x".into()))]);
     s.enqueue(&p3, None, None, None, None);
     wait_for(|| seen.lock().unwrap().len() >= 3);
     std::thread::sleep(Duration::from_millis(200));
@@ -227,7 +228,7 @@ fn site_down_mark_comes_and_goes() {
     let s = Submitter::new(d.clone());
     let runner = s.clone();
     std::thread::spawn(move || runner.run());
-    let p = |id: &str| dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str(id.into())), ("server", Value::Str("x".into()))]);
+    let p = |id: &str| dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str(id.into())), ("gameUid", Value::Str("1".into())), ("server", Value::Str("x".into()))]);
     s.enqueue(&p("a"), None, None, None, None);
     wait_for(|| seen.lock().unwrap().len() >= 1);
     std::thread::sleep(Duration::from_millis(200));
@@ -252,7 +253,7 @@ fn pictures_made_side_by_side_all_go() {
     let s = Submitter::new(d.clone());
     let runner = s.clone();
     std::thread::spawn(move || runner.run());
-    let p = dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str("pics".into())), ("server", Value::Str("x".into()))]);
+    let p = dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str("pics".into())), ("gameUid", Value::Str("1".into())), ("server", Value::Str("x".into()))]);
     let g: Vec<String> = (1..=5).map(|i| format!("g{i}.png")).collect();
     s.enqueue(&p, Some("shot.png"), None, Some("shot.png"), Some(&g));
     wait_for(|| s.pending() == 0);

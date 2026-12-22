@@ -94,5 +94,9 @@
   "meter.why.meter_closed": "meter ditutup",
   "meter.lb.last.waiting": "menunggu: {why}",
   "meter.lb.last.daily_limit": "menunggu: batas catatan hari ini tercapai; dikirim setelah 00:00 UTC",
-  "meter.lb.why.status": "server menjawab {code}"
+  "meter.lb.why.status": "server menjawab {code}",
+  "overlay.notice.account.not_signed_in.head": "Run kamu tidak dikirim",
+  "overlay.notice.account.not_signed_in.detail": "Pilih login: Pengaturan Umum › Akun",
+  "overlay.notice.account.renamed.head": "Apakah kamu ganti nama?",
+  "overlay.notice.account.renamed.detail": "Jawab di Dasbor aLogs"
 }

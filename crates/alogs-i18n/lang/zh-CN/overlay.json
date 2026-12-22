@@ -94,5 +94,9 @@
   "meter.why.meter_closed": "统计已关闭",
   "meter.lb.last.waiting": "等待中：{why}",
   "meter.lb.last.daily_limit": "等待中：已达到今日记录上限，将在 UTC 00:00 后发送",
-  "meter.lb.why.status": "服务器返回了 {code}"
+  "meter.lb.why.status": "服务器返回了 {code}",
+  "overlay.notice.account.not_signed_in.head": "你的记录没有被发送",
+  "overlay.notice.account.not_signed_in.detail": "在 常规设置 › 账号 中选择登录",
+  "overlay.notice.account.renamed.head": "你改名了吗？",
+  "overlay.notice.account.renamed.detail": "请在 aLogs 仪表盘回答"
 }

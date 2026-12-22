@@ -12,6 +12,8 @@
   `cargo xtask log-reports get <id>`, fix the cause in a branch and open a PR, then **always** leave a note on the
   report with `cargo xtask log-reports note <id> "Found: … Changed: … PR: … Verified: …"`. Don't clear reports;
   the maintainer does.
+- Several people on one PC (whose sign-in goes with which game account): docs/accounts.md. Anything sent for a player
+  goes by its UID (`Submitter::account_of`), never by "the" sign-in.
 - **Players' logs are private.** Never commit them (`/log-reports/` is git-ignored) or copy their contents, UIDs or
   in-game names into code, commits, issues or PRs. Quote numbers and timings only.
 - Never log or send a player's Discord sign-in or other private data from the app or the meter.

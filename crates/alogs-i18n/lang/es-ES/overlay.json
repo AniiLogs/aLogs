@@ -100,5 +100,9 @@
   "meter.why.meter_closed": "medidor cerrado",
   "meter.lb.last.waiting": "en espera: {why}",
   "meter.lb.last.daily_limit": "en espera: se alcanzó el límite diario de récords; se envían después de las 00:00 UTC",
-  "meter.lb.why.status": "el servidor respondió {code}"
+  "meter.lb.why.status": "el servidor respondió {code}",
+  "overlay.notice.account.not_signed_in.head": "Tus partidas no se están enviando",
+  "overlay.notice.account.not_signed_in.detail": "Elige sesión: Ajustes generales › Cuenta",
+  "overlay.notice.account.renamed.head": "¿Has cambiado de nombre?",
+  "overlay.notice.account.renamed.detail": "Responde en el Panel de aLogs"
 }
