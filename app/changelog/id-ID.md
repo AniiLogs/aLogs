@@ -4,6 +4,7 @@
 
 ### Baru
 - **Plug-in baru AniiLogs muncul sendiri:** plug-in yang diterbitkan AniiLogs kini langsung muncul di Pengaturan Umum › Plug-in › **Plug-in yang disetujui** begitu dirilis, siap dipasang, dan diperbarui seperti yang lain.
+- **Catatan patch untuk tiap plug-in:** tekan **Catatan patch** di samping nama plug-in di Pengaturan Umum › Plug-in untuk melihat apa yang berubah di tiap versi. Saat ada pembaruan, catatannya sudah tampil sebelum kamu memasangnya.
 - **PC dipakai bersama? Setiap akun game kini punya login sendiri:** saat orang lain masuk ke Aniimo di PC-mu, aLogs otomatis beralih ke nama dan login Discord-nya, lalu kembali lagi untukmu. Run, peringkat, dan foto hanya masuk ke akun yang dimainkan. Tidak ada yang dikirim untuk sebuah akun game sampai kamu memilih login untuknya di Pengaturan Umum › **Akun**. Di sana kamu juga bisa mengeluarkan semua orang atau menghapus akun dari PC. Jika aLogs pernah melihat beberapa akun game di PC-mu, pilih login untuk masing-masing sekali setelah pembaruan ini. Kamu juga bisa melihat akun lain di PC secara manual, atau mematikan peralihan otomatis. Dan saat game menampilkan nama baru untukmu, aLogs bertanya apakah kamu menggantinya.
 
 ## 0.1.43

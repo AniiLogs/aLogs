@@ -8,6 +8,7 @@ window.PATCH_NOTES = [
     "heading": "New",
     "items": [
      "**New AniiLogs plug-ins show up by themselves:** a plug-in AniiLogs publishes now appears in General Settings › Plug-ins › **Approved plug-ins** as soon as it's out, ready to install, and updates like the others.",
+     "**Patch notes for each plug-in:** press **Patch notes** on a plug-in's row in General Settings › Plug-ins to see what changed in each version. When an update is out, its notes are there before you install it.",
      "**Sharing a PC? Each game account now has its own sign-in:** when someone else logs in to Aniimo on your PC, aLogs switches to their name and Discord sign-in by itself, and back again for you. Runs, ranks and photos only ever go to the account that was played. Nothing is sent for a game account until you choose a sign-in for it, in General Settings › **Account**, where you can also sign everyone out or remove an account from the PC. If aLogs has seen several game accounts on your PC, choose a sign-in for each one once after this update. You can also look at another account on the PC by hand, or turn the automatic switch off. And when the game shows a new name for you, aLogs asks whether you changed it."
     ]
    }
@@ -133,6 +134,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "Neu",
      "items": [
       "**Neue AniiLogs-Plug-ins erscheinen von selbst:** Ein Plug-in, das AniiLogs veröffentlicht, steht jetzt sofort unter Allgemeine Einstellungen › Plug-ins › **Freigegebene Plug-ins** zum Installieren bereit und wird wie die anderen aktualisiert.",
+      "**Patchnotes für jedes Plug-in:** Drücke in Allgemeine Einstellungen › Plug-ins neben dem Namen eines Plug-ins auf **Patchnotes**, um zu sehen, was sich in jeder Version geändert hat. Gibt es ein Update, stehen seine Notizen schon da, bevor du es installierst.",
       "**Ein PC für mehrere? Jedes Spielkonto hat jetzt seine eigene Anmeldung:** Meldet sich jemand anderes auf deinem PC in Aniimo an, wechselt aLogs von selbst zu dessen Namen und Discord-Anmeldung und bei dir wieder zurück. Läufe, Ränge und Fotos gehen nur an das Konto, das gespielt wurde. Für ein Spielkonto wird nichts gesendet, bis du unter Allgemeine Einstellungen › **Konto** eine Anmeldung dafür auswählst. Dort kannst du auch alle abmelden oder ein Konto vom PC entfernen. Hat aLogs auf deinem PC mehrere Spielkonten gesehen, wähle nach diesem Update einmal für jedes eine Anmeldung. Du kannst auch von Hand ein anderes Konto auf dem PC ansehen oder den automatischen Wechsel ausschalten. Und wenn das Spiel einen neuen Namen für dich zeigt, fragt aLogs, ob du ihn geändert hast."
      ]
     }
@@ -256,6 +258,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "Novedades",
      "items": [
       "**Los nuevos plug-ins de AniiLogs aparecen solos:** un plug-in que publica AniiLogs aparece ahora en Ajustes generales › Plug-ins › **Plug-ins aprobados** en cuanto sale, listo para instalar, y se actualiza como los demás.",
+      "**Notas de la versión de cada plug-in:** pulsa **Notas de la versión** junto al nombre de un plug-in en Ajustes generales › Plug-ins para ver qué cambió en cada versión. Cuando hay una actualización, sus notas aparecen antes de instalarla.",
       "**¿Compartes PC? Cada cuenta del juego tiene ahora su propia sesión:** cuando otra persona entra en Aniimo en tu PC, aLogs cambia solo a su nombre y su sesión de Discord, y vuelve a los tuyos contigo. Las partidas, los rangos y las fotos solo van a la cuenta con la que se jugó. No se envía nada de una cuenta del juego hasta que elijas una sesión para ella en Ajustes generales › **Cuenta**, donde también puedes cerrar la sesión de todos o quitar una cuenta del PC. Si aLogs ha visto varias cuentas del juego en tu PC, elige una sesión para cada una después de esta actualización. También puedes ver a mano otra cuenta del PC o desactivar el cambio automático. Y cuando el juego muestra un nombre nuevo para ti, aLogs pregunta si lo has cambiado."
      ]
     }
@@ -379,6 +382,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "Nouveautés",
      "items": [
       "**Les nouveaux plug-ins d'AniiLogs apparaissent d'eux-mêmes :** un plug-in publié par AniiLogs apparaît maintenant dans Paramètres généraux › Plug-ins › **Plug-ins approuvés** dès sa sortie, prêt à installer, et se met à jour comme les autres.",
+      "**Des notes de version pour chaque plug-in :** appuie sur **Notes de version** à côté du nom d'un plug-in dans Paramètres généraux › Plug-ins pour voir ce qui a changé à chaque version. Quand une mise à jour sort, ses notes sont là avant que tu l'installes.",
       "**Un PC partagé ? Chaque compte de jeu a maintenant sa propre connexion :** quand quelqu'un d'autre se connecte à Aniimo sur votre PC, aLogs passe tout seul à son nom et à sa connexion Discord, puis revient aux vôtres. Les parties, les rangs et les photos ne vont qu'au compte utilisé pour jouer. Rien n'est envoyé pour un compte de jeu tant que vous n'avez pas choisi sa connexion dans Paramètres généraux › **Compte**, où vous pouvez aussi déconnecter tout le monde ou retirer un compte du PC. Si aLogs a vu plusieurs comptes de jeu sur votre PC, choisissez une connexion pour chacun après cette mise à jour. Vous pouvez aussi afficher vous-même un autre compte du PC, ou désactiver le changement automatique. Et quand le jeu affiche un nouveau nom pour vous, aLogs demande si vous en avez changé."
      ]
     }
@@ -502,6 +506,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "Baru",
      "items": [
       "**Plug-in baru AniiLogs muncul sendiri:** plug-in yang diterbitkan AniiLogs kini langsung muncul di Pengaturan Umum › Plug-in › **Plug-in yang disetujui** begitu dirilis, siap dipasang, dan diperbarui seperti yang lain.",
+      "**Catatan patch untuk tiap plug-in:** tekan **Catatan patch** di samping nama plug-in di Pengaturan Umum › Plug-in untuk melihat apa yang berubah di tiap versi. Saat ada pembaruan, catatannya sudah tampil sebelum kamu memasangnya.",
       "**PC dipakai bersama? Setiap akun game kini punya login sendiri:** saat orang lain masuk ke Aniimo di PC-mu, aLogs otomatis beralih ke nama dan login Discord-nya, lalu kembali lagi untukmu. Run, peringkat, dan foto hanya masuk ke akun yang dimainkan. Tidak ada yang dikirim untuk sebuah akun game sampai kamu memilih login untuknya di Pengaturan Umum › **Akun**. Di sana kamu juga bisa mengeluarkan semua orang atau menghapus akun dari PC. Jika aLogs pernah melihat beberapa akun game di PC-mu, pilih login untuk masing-masing sekali setelah pembaruan ini. Kamu juga bisa melihat akun lain di PC secara manual, atau mematikan peralihan otomatis. Dan saat game menampilkan nama baru untukmu, aLogs bertanya apakah kamu menggantinya."
      ]
     }
@@ -625,6 +630,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "新機能",
      "items": [
       "**AniiLogs の新しいプラグインが自動で表示されるように：**AniiLogs が公開したプラグインは、公開されるとすぐに一般設定 › プラグイン › **承認済みプラグイン**に表示され、インストールでき、ほかのプラグインと同じように更新されます。",
+      "**プラグインごとのパッチノート：** 一般設定 › プラグインで、プラグイン名の横の**パッチノート**を押すと、各バージョンの変更点が見られます。アップデートがあるときは、インストールする前にその内容を確認できます。",
       "**PCを共有していますか？ゲームアカウントごとにログインを持てるように：**ほかの人があなたのPCでAniimoにログインすると、aLogsは自動でその人の名前とDiscordログインに切り替わり、あなたが戻ると元に戻ります。記録、ランク、写真は、プレイしたアカウントにだけ送られます。一般設定 › **アカウント**でログインを選ぶまで、そのゲームアカウントの記録は何も送信されません。全員のログアウトや、PCからのアカウントの削除もそこでできます。このPCで複数のゲームアカウントが見つかっている場合は、この更新のあとに、それぞれのログインを一度選んでください。PCの別のアカウントを手動で表示したり、自動切り替えをオフにしたりもできます。ゲームに新しい名前が表示されたときは、名前を変更したかどうかをaLogsが確認します。"
      ]
     }
@@ -748,6 +754,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "새 기능",
      "items": [
       "**AniiLogs의 새 플러그인이 자동으로 표시됩니다:** AniiLogs가 공개한 플러그인은 나오는 즉시 일반 설정 › 플러그인 › **승인된 플러그인**에 표시되어 설치할 수 있고, 다른 플러그인처럼 업데이트됩니다.",
+      "**플러그인별 패치 노트:** 일반 설정 › 플러그인에서 플러그인 이름 옆의 **패치 노트**를 누르면 버전마다 무엇이 바뀌었는지 볼 수 있습니다. 업데이트가 나오면 설치하기 전에 내용을 볼 수 있습니다.",
       "**PC를 함께 쓰나요? 이제 게임 계정마다 각자의 로그인이 있습니다:** 다른 사람이 내 PC에서 Aniimo에 로그인하면 aLogs가 자동으로 그 사람의 이름과 Discord 로그인으로 바뀌고, 내가 돌아오면 다시 돌아옵니다. 기록, 랭크, 사진은 플레이한 계정으로만 전송됩니다. 일반 설정 › **계정**에서 로그인을 선택하기 전에는 그 게임 계정의 기록이 전송되지 않습니다. 모두 로그아웃하거나 PC에서 계정을 제거하는 것도 여기서 할 수 있습니다. aLogs가 이 PC에서 게임 계정을 여러 개 확인했다면 이 업데이트 후 계정마다 한 번씩 로그인을 선택하세요. PC의 다른 계정을 직접 골라 보거나 자동 전환을 끌 수도 있습니다. 게임에 새 이름이 표시되면 aLogs가 이름을 바꿨는지 물어봅니다."
      ]
     }
@@ -871,6 +878,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "Novidades",
      "items": [
       "**Os novos plug-ins da AniiLogs aparecem sozinhos:** um plug-in que a AniiLogs publica aparece agora em Definições gerais › Plug-ins › **Plug-ins aprovados** assim que sai, pronto a instalar, e atualiza-se como os outros.",
+      "**Notas de atualização para cada plug-in:** prime **Notas de atualização** ao lado do nome de um plug-in em Definições gerais › Plug-ins para veres o que mudou em cada versão. Quando há uma atualização, as notas aparecem antes de a instalares.",
       "**Partilha o PC? Cada conta do jogo tem agora a sua própria sessão:** quando outra pessoa entra no Aniimo no seu PC, o aLogs muda sozinho para o nome e a sessão do Discord dela, e volta aos seus quando regressa. As partidas, as classificações e as fotos só vão para a conta que jogou. Nada é enviado de uma conta do jogo até escolher uma sessão para ela em Definições gerais › **Conta**, onde também pode terminar a sessão de todos ou remover uma conta do PC. Se o aLogs já viu várias contas do jogo no seu PC, escolha uma sessão para cada uma depois desta atualização. Também pode ver à mão outra conta do PC ou desligar a mudança automática. E quando o jogo mostra um nome novo para si, o aLogs pergunta se o mudou."
      ]
     }
@@ -994,6 +1002,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "Новое",
      "items": [
       "**Новые плагины AniiLogs появляются сами:** плагин, который выпускает AniiLogs, теперь сразу после выхода появляется в разделе «Общие настройки › Плагины › **Одобренные плагины**», готовый к установке, и обновляется так же, как остальные.",
+      "**Список изменений для каждого плагина:** нажми **Список изменений** рядом с названием плагина в разделе «Общие настройки › Плагины», чтобы увидеть, что изменилось в каждой версии. Когда выходит обновление, его изменения видны ещё до установки.",
       "**Один ПК на нескольких? Теперь у каждого игрового аккаунта свой вход:** когда на вашем ПК в Aniimo входит кто-то другой, aLogs сам переключается на его имя и вход Discord, а потом обратно на ваши. Забеги, ранги и фото уходят только тому аккаунту, на котором играли. Для игрового аккаунта ничего не отправляется, пока вы не выберете для него вход в разделе «Общие настройки › **Аккаунт**». Там же можно выйти из всех аккаунтов или убрать аккаунт с ПК. Если aLogs видел на вашем ПК несколько игровых аккаунтов, после этого обновления один раз выберите вход для каждого. Можно и вручную открыть другой аккаунт на этом ПК или выключить автоматическое переключение. А когда игра показывает для вас новое имя, aLogs спрашивает, сменили ли вы его."
      ]
     }
@@ -1117,6 +1126,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "ใหม่",
      "items": [
       "**ปลั๊กอินใหม่ของ AniiLogs ขึ้นมาเอง:** ปลั๊กอินที่ AniiLogs เผยแพร่จะแสดงใน การตั้งค่าทั่วไป › ปลั๊กอิน › **ปลั๊กอินที่อนุมัติแล้ว** ทันทีที่ออก พร้อมติดตั้ง และอัปเดตเหมือนปลั๊กอินอื่น",
+      "**บันทึกแพตช์ของแต่ละปลั๊กอิน:** กด **บันทึกแพตช์** ข้างชื่อปลั๊กอินใน การตั้งค่าทั่วไป › ปลั๊กอิน เพื่อดูว่าแต่ละเวอร์ชันมีอะไรเปลี่ยนไป เมื่อมีอัปเดต คุณจะอ่านบันทึกได้ก่อนติดตั้ง",
       "**ใช้พีซีร่วมกันหรือเปล่า? ตอนนี้บัญชีเกมแต่ละบัญชีมีการเข้าสู่ระบบของตัวเอง:** เมื่อคนอื่นเข้าสู่ Aniimo บนพีซีของคุณ aLogs จะสลับไปใช้ชื่อและการเข้าสู่ระบบ Discord ของเขาเอง และสลับกลับเมื่อคุณกลับมา ผลการเล่น แรงก์ และรูปภาพจะไปยังบัญชีที่เล่นเท่านั้น จะไม่มีการส่งอะไรให้บัญชีเกมใดจนกว่าคุณจะเลือกการเข้าสู่ระบบให้บัญชีนั้นใน การตั้งค่าทั่วไป › **บัญชี** ซึ่งคุณยังออกจากระบบทุกคนหรือลบบัญชีออกจากพีซีได้ด้วย หาก aLogs เคยพบหลายบัญชีเกมบนพีซีของคุณ ให้เลือกการเข้าสู่ระบบให้แต่ละบัญชีหนึ่งครั้งหลังอัปเดตนี้ คุณยังเลือกดูบัญชีอื่นในพีซีเอง หรือปิดการสลับอัตโนมัติได้ และเมื่อเกมแสดงชื่อใหม่ของคุณ aLogs จะถามว่าคุณเปลี่ยนชื่อหรือไม่"
      ]
     }
@@ -1240,6 +1250,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "Mới",
      "items": [
       "**Plug-in mới của AniiLogs tự hiện ra:** plug-in do AniiLogs phát hành giờ hiện trong Cài đặt chung › Plug-in › **Plug-in đã duyệt** ngay khi ra mắt, sẵn sàng để cài, và được cập nhật như các plug-in khác.",
+      "**Ghi chú cập nhật cho từng plug-in:** nhấn **Ghi chú cập nhật** cạnh tên plug-in trong Cài đặt chung › Plug-in để xem mỗi phiên bản thay đổi những gì. Khi có bản cập nhật, ghi chú của nó hiện ra trước khi bạn cài.",
       "**Dùng chung PC? Giờ mỗi tài khoản game có đăng nhập riêng:** khi người khác đăng nhập Aniimo trên PC của bạn, aLogs tự chuyển sang tên và đăng nhập Discord của họ, rồi chuyển lại khi bạn quay về. Lượt chơi, hạng và ảnh chỉ được gửi cho tài khoản đã chơi. Không có gì được gửi cho một tài khoản game cho đến khi bạn chọn đăng nhập cho nó trong Cài đặt chung › **Tài khoản**. Ở đó bạn cũng có thể đăng xuất tất cả hoặc gỡ một tài khoản khỏi PC. Nếu aLogs đã thấy nhiều tài khoản game trên PC của bạn, hãy chọn đăng nhập cho từng tài khoản một lần sau bản cập nhật này. Bạn cũng có thể tự xem một tài khoản khác trên PC hoặc tắt chuyển tự động. Và khi game hiển thị tên mới của bạn, aLogs sẽ hỏi bạn có đổi tên không."
      ]
     }
@@ -1363,6 +1374,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "新增",
      "items": [
       "**AniiLogs 的新插件会自动出现：**AniiLogs 发布的插件一推出就会出现在常规设置 › 插件 › **已批准的插件**中，可直接安装，并像其他插件一样更新。",
+      "**每个插件都有更新说明：** 在常规设置 › 插件中，点击插件名称旁的**更新说明**，即可查看每个版本的变化。有更新时，安装前就能看到它的说明。",
       "**多人共用一台电脑？现在每个游戏账号都有自己的登录：**当别人在你的电脑上登录 Aniimo 时，aLogs 会自动切换到对方的名字和 Discord 登录，你回来时再切换回来。记录、段位和照片只会发送到实际游玩的账号。在常规设置 › **账号**中为某个游戏账号选择登录之前，不会为它发送任何内容；你也可以在那里让所有人退出登录，或从电脑移除某个账号。如果 aLogs 在你的电脑上发现过多个游戏账号，请在这次更新后为每个账号选择一次登录。你也可以手动查看电脑上的其他账号，或关闭自动切换。当游戏显示你的新名字时，aLogs 会问你是否改了名。"
      ]
     }
@@ -1486,6 +1498,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "新增",
      "items": [
       "**AniiLogs 的新外掛會自動出現：**AniiLogs 發布的外掛一推出就會出現在一般設定 › 外掛 › **已核准的外掛**中，可直接安裝，並像其他外掛一樣更新。",
+      "**每個外掛都有更新說明：** 在一般設定 › 外掛中，按下外掛名稱旁的**更新說明**，即可查看每個版本的變化。有更新時，安裝前就能看到它的說明。",
       "**多人共用一台電腦？現在每個遊戲帳號都有自己的登入：**當別人在你的電腦上登入 Aniimo 時，aLogs 會自動切換到對方的名字和 Discord 登入，你回來時再切換回來。紀錄、牌位和照片只會傳送到實際遊玩的帳號。在一般設定 › **帳號**中為某個遊戲帳號選擇登入之前，不會為它傳送任何內容；你也可以在那裡讓所有人登出，或從電腦移除某個帳號。如果 aLogs 在你的電腦上發現過多個遊戲帳號，請在這次更新後為每個帳號選擇一次登入。你也可以手動查看電腦上的其他帳號，或關閉自動切換。當遊戲顯示你的新名字時，aLogs 會問你是否改了名。"
      ]
     }

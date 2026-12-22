@@ -1269,6 +1269,53 @@ pub fn plugin_hosting() -> Value {
     })
 }
 
+/// The largest CHANGELOG.md aLogs reads.
+const NOTES_MAX: u64 = 256 * 1024;
+
+/// Where a plug-in's patch notes are read: CHANGELOG.md on its repository's main branch, so an update's notes show
+/// before it is installed. raw.githubusercontent.com has no part in the API's 60 requests an hour.
+fn notes_url(repo: &str) -> Option<String> {
+    let (owner, name) = approved::split_repo(repo)?;
+    Some(format!("https://raw.githubusercontent.com/{owner}/{name}/HEAD/CHANGELOG.md"))
+}
+
+/// A plug-in's patch notes (General Settings › Plug-ins › Patch notes): its CHANGELOG.md as text, which the window
+/// parses and shows as plain text. A developer copy shows its own file; any other its repository's, or the file that
+/// came with the installed copy when that can't be read. "" when there is none; an error when it couldn't be asked.
+#[tauri::command]
+pub async fn plugin_notes(id: String) -> Result<String, String> {
+    let (repo, dir, dev) = {
+        let host = HOST.lock().unwrap();
+        let copy = host.resolved.iter().chain(&host.unloaded).find(|r| r.manifest.id == id);
+        let repo = host.releases.get(&id).map(|r| r.repo.clone()).or_else(|| entry_of(&host, &id).and_then(|e| e.repo));
+        (repo, copy.map(|r| r.dir.clone()), copy.is_some_and(|r| r.source == Source::Dev))
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        let own = dir.and_then(|d| fetch(&d.join("CHANGELOG.md").to_string_lossy(), NOTES_MAX).ok());
+        let text = |b: Vec<u8>| String::from_utf8_lossy(&b).into_owned();
+        if dev {
+            return Ok(own.map(text).unwrap_or_default());
+        }
+        let Some(url) = repo.as_deref().and_then(notes_url) else { return Ok(own.map(text).unwrap_or_default()) };
+        let answer = ureq::get(&url).set("user-agent", &format!("aLogs/{}", alogs_version())).timeout(Duration::from_secs(15)).call();
+        let theirs = match answer {
+            Ok(response) => {
+                let mut bytes = Vec::new();
+                std::io::Read::read_to_end(&mut std::io::Read::take(response.into_reader(), NOTES_MAX), &mut bytes).map(|_| bytes).map_err(|e| e.to_string())
+            }
+            Err(ureq::Error::Status(404, _)) => return Ok(own.map(text).unwrap_or_default()),   // it has no CHANGELOG.md
+            Err(e) => Err(e.to_string()),
+        };
+        match (theirs, own) {
+            (Ok(bytes), _) | (Err(_), Some(bytes)) => Ok(text(bytes)),
+            (Err(why), None) => {
+                crate::app_log(&format!("plug-ins: {id}'s patch notes weren't read ({why})"));
+                Err(why)
+            }
+        }
+    }).await.map_err(|e| e.to_string())?
+}
+
 /// General Settings › Plug-ins › Open plug-ins folder (developer mode): %LOCALAPPDATA%\aLogs\plugins in Explorer.
 #[tauri::command]
 pub fn plugin_open_folder() -> Result<(), String> {
@@ -1711,6 +1758,8 @@ mod tests {
         assert_eq!(fetch(file.to_str().unwrap(), 10).unwrap(), b"hello");
         assert_eq!(fetch(&format!("file:///{}", file.to_string_lossy().replace('\\', "/")), 10).unwrap(), b"hello");
         assert!(fetch(file.to_str().unwrap(), 3).is_err());
+        assert_eq!(notes_url("AniiLogs/SanctumHelper").unwrap(), "https://raw.githubusercontent.com/AniiLogs/SanctumHelper/HEAD/CHANGELOG.md");
+        assert!(notes_url("no-repository").is_none());
         let _ = fs::remove_dir_all(&dir);
     }
 
