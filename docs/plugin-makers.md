@@ -166,13 +166,28 @@ window.addEventListener("message", (event) => {
   if (!event.data || !event.data.alogs) return;
   // {alogs: 1, request, ok: true, state | settings} or {alogs: 1, request, ok: false, error}
 });
-ask({ type: "state" });                                   // -> state: {id, version, language, running, status, settings}
+ask({ type: "state" });                                   // -> state: {id, version, language, theme, running, status, settings}
 ask({ type: "command", body: { command: "new-run" } });   // -> a hosted\cmd-*.json file for its program
 ask({ type: "save", changes: { opacity: 0.8 } });          // -> merged into its settings.json; settings: the whole file
 ```
 
 `status` is the program's `hosted\status.json` (null while it isn't running), `settings` its `settings.json`. Ask for the
 state every second or two while the page is open.
+
+`theme` is the theme the player chose for aLogs, so your page can look like the rest of the app: `{"scheme": "dark" or
+"light", "colors": {"--bg", "--bg-2", "--panel", "--panel-2", "--line", "--text", "--muted", "--accent", "--accent-2",
+"--gold", "--coral", "--accent-text", "--gold-text", "--coral-text", "--on-accent"}}`, each a CSS colour. Write your
+style with these variables, and set them (and `color-scheme`) on your page's root when they come. When the player
+changes the theme, aLogs also sends `{alogs: 1, request: null, theme}` at once. Older versions of aLogs send no `theme`:
+give each variable a default in your style.
+
+**Two rules for its pages.** They are part of aLogs to the player, so they look and read like it:
+
+- **Follow the player's theme.** Use the colours aLogs sends (`theme`, above) for everything on the page, never fixed
+  ones, and check it in Meadow, the light theme, too. The
+  [template](https://github.com/AniiLogs/aLogs-plugin-template)'s `page/alogs.js` and `page/style.css` already do this.
+- **Write for someone who has never seen your plug-in.** Every setting says what it does and what on and off mean, in
+  short, complete sentences, with the same word for the same thing everywhere.
 
 ## Developer mode
 

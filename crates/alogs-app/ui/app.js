@@ -263,6 +263,7 @@ window.alogsI18n.ready.then(() => {
   function customColors(custom) {
     return Object.fromEntries(Object.entries(THEMES.default.colors).map(([key, fallback]) => [key, hex(custom[key], fallback)]));
   }
+  let pageTheme = null;          // the colours as plug-ins' pages get them
   function applyTheme(theme, custom) {
     const preset = THEMES[theme];
     const c = preset ? preset.colors : customColors(custom);
@@ -282,6 +283,9 @@ window.alogsI18n.ready.then(() => {
       "--coral": coral, "--coral-text": coralText, "--accent-text": accentText, "--gold-text": goldText, "--on-accent": readable(c.primary) };
     Object.entries(vars).forEach(([name, value]) => document.documentElement.style.setProperty(name, value));
     document.documentElement.style.colorScheme = light ? "light" : "dark";
+    // plug-ins' own pages take the same colours (docs/plugin-makers.md): with each state they ask for, and at once on a change
+    pageTheme = { scheme: light ? "light" : "dark", colors: vars };
+    for (const frame of document.querySelectorAll("iframe.plugin-frame")) frame.contentWindow?.postMessage({ alogs: 1, request: null, theme: pageTheme }, "*");
   }
   function saveTheme(theme, custom, share = true) {
     try { localStorage.setItem(THEME_KEY, JSON.stringify({ theme, custom })); } catch { /* the theme still applies now */ }
@@ -693,7 +697,7 @@ window.alogsI18n.ready.then(() => {
     if (!id || !data || typeof data !== "object") return;
     const reply = (body) => event.source.postMessage({ alogs: 1, request: data.request ?? null, ...body }, "*");
     try {
-      if (data.type === "state") reply({ ok: true, state: await invoke("plugin_state", { id }) });
+      if (data.type === "state") reply({ ok: true, state: { ...await invoke("plugin_state", { id }), theme: pageTheme } });
       else if (data.type === "command") { await invoke("plugin_command", { id, body: data.body }); reply({ ok: true }); }
       else if (data.type === "save") reply({ ok: true, settings: await invoke("plugin_save", { id, changes: data.changes }) });
       else reply({ ok: false, error: "unknown type" });
