@@ -94,5 +94,7 @@
   "meter.why.meter_closed": "メーター終了",
   "meter.lb.last.waiting": "待機中：{why}",
   "meter.lb.last.daily_limit": "待機中：本日の記録の上限に達しました。UTC 00:00 以降に送信します",
-  "meter.lb.why.status": "サーバーの応答：{code}"
+  "meter.lb.why.status": "サーバーの応答：{code}",
+  "overlay.notice.account.not_signed_in.head": "記録は送信されていません",
+  "overlay.notice.account.not_signed_in.detail": "一般設定 › アカウントでログインを選択"
 }

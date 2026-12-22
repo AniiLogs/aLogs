@@ -352,5 +352,11 @@
 
   "general.account.this_pc.title": "이 PC",
   "general.account.game_saved.title": "이 PC에 저장된 게임 데이터 읽기",
-  "general.account.game_saved.desc": "게임이 실행되는 동안 aLogs는 플레이 중인 캐릭터에 대해 게임이 이 PC에 저장한 내용(예: 최근 나들이에서 가져온 것)을 읽어, 플러그인이 화면에서 읽은 내용을 확인할 수 있게 합니다. 이 데이터는 이 PC에만 남습니다. aLogs는 아무것도 보내지 않으며, 게임을 닫으면 삭제됩니다."
+  "general.account.game_saved.desc": "게임이 실행되는 동안 aLogs는 플레이 중인 캐릭터에 대해 게임이 이 PC에 저장한 내용(예: 최근 나들이에서 가져온 것)을 읽어, 플러그인이 화면에서 읽은 내용을 확인할 수 있게 합니다. 이 데이터는 이 PC에만 남습니다. aLogs는 아무것도 보내지 않으며, 게임을 닫으면 삭제됩니다.",
+  "accounts.title": "이 PC의 게임 계정",
+  "accounts.hint": "게임 계정마다 각자의 Discord 로그인이 있습니다. 다른 계정이 Aniimo에 로그인하면 aLogs가 자동으로 그 계정의 로그인과 이름으로 바뀝니다. 로그인을 선택하기 전에는 그 게임 계정의 기록이 전송되지 않습니다.",
+  "accounts.shared_hint": "이 Windows 계정을 쓰는 사람은 누구나 여기에 저장된 로그인을 쓸 수 있습니다. 따로 두려면 사용 후 로그아웃하거나 사람마다 Windows 계정을 따로 만드세요.",
+  "accounts.sign_ins.title": "이 PC에 저장된 Discord 로그인",
+  "accounts.notice": "플레이 중인 게임 계정에 이 PC의 로그인이 없어 아무것도 전송되지 않습니다. 누구의 계정인지 선택하세요.",
+  "accounts.notice.choose": "로그인 선택"
 }

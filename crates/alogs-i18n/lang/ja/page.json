@@ -352,5 +352,11 @@
 
   "general.account.this_pc.title": "このPC",
   "general.account.game_saved.title": "このPCに保存されたゲームデータを読む",
-  "general.account.game_saved.desc": "ゲームの実行中、aLogsはプレイ中のキャラクターについてゲームがこのPCに保存した内容（たとえば最近のお出かけで持ち帰ったもの）を読み取り、プラグインが画面から読んだ内容を確かめられるようにします。データはこのPCから出ません。aLogsは何も送信せず、ゲームを閉じると削除されます。"
+  "general.account.game_saved.desc": "ゲームの実行中、aLogsはプレイ中のキャラクターについてゲームがこのPCに保存した内容（たとえば最近のお出かけで持ち帰ったもの）を読み取り、プラグインが画面から読んだ内容を確かめられるようにします。データはこのPCから出ません。aLogsは何も送信せず、ゲームを閉じると削除されます。",
+  "accounts.title": "このPCのゲームアカウント",
+  "accounts.hint": "ゲームアカウントごとに、それぞれのDiscordログインがあります。別のアカウントがAniimoにログインすると、aLogsは自動でそのログインと名前に切り替わります。ログインを選ぶまで、そのゲームアカウントの記録は何も送信されません。",
+  "accounts.shared_hint": "このWindowsアカウントを使う人は全員、ここに保存されたログインを使えます。分けておくには、終わったらログアウトするか、それぞれ別のWindowsアカウントを使ってください。",
+  "accounts.sign_ins.title": "このPCに保存されたDiscordログイン",
+  "accounts.notice": "プレイ中のゲームアカウントには、このPCでのログインがないため、何も送信されません。誰のものか選んでください。",
+  "accounts.notice.choose": "ログインを選ぶ"
 }

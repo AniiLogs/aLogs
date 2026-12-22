@@ -398,7 +398,10 @@ fn plugin_status(m: &Meter, meter_on: bool) -> Value {
             ("resting", alogs_i18n::t("meter.plugin.why.resting"))
         } else if m.hwnd.is_none() {
             ("waiting", alogs_i18n::t("meter.plugin.why.waiting"))
-        } else if pid == "leaderboards" && !cfg.get("leaderboard").get("token").py_str().starts_with("alb_") {
+        } else if pid == "leaderboards" && m.submitter.as_ref().is_some_and(|s| match &m.uid {
+            Some(u) => s.account_of(u).is_none(),
+            None => !s.standing("").1,
+        }) {
             ("attention", alogs_i18n::t("meter.plugin.why.attention"))
         } else {
             ("on", String::new())
@@ -450,7 +453,7 @@ fn write_status(m: &Meter, sub: Option<&Submitter>, live: &Live, t: f64) {
                 ("uid", m.uid.clone().map_or(Value::None, Value::Str)),
                 ("name", m.character_name.clone().map_or(Value::None, Value::Str)),
                 ("verified", Value::Bool(alogs_meter::team::character_verified(&m.env.data, m.uid.as_deref()))),
-                ("dispute", sub.and_then(|s| s.dispute.lock().unwrap().clone()).unwrap_or(Value::None)),
+                ("dispute", sub.and_then(|s| s.dispute.lock().unwrap().clone()).filter(|d| m.uid.as_deref() == Some(d.get("gameUid").py_str().as_str())).unwrap_or(Value::None)),
                 ("link", m.menu.link.as_ref().map_or(Value::None, |l| dict([
                     ("request", Value::Float(l.request)),
                     ("state", Value::Str(l.state.into())),
@@ -716,6 +719,7 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
         if t - last_status >= 1.0 {
             last_status = t;
             m.link_poll(t);
+            m.account_tick(&mut console, t);
             let open = m.hwnd.is_some_and(win::is_window);
             let front = m.hwnd.is_some_and(win::is_foreground);
             m.presence_tick(t, open, front);

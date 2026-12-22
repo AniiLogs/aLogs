@@ -1,0 +1,258 @@
+//! Several people on one PC (account.rs, alogs_protocol::accounts): every record goes with the sign-in of the game
+//! account it is of, whatever is logged in to the game when it goes, and never with anybody else's.
+
+use alogs_meter::env::Env;
+use alogs_meter::meter::{Args, Meter, Out};
+use alogs_meter::submit::{Submitter, queue_name};
+use alogs_protocol::accounts::{Accounts, Standing};
+use alogs_pyval::{Value, dict};
+use alogs_reader::ocr::NoOcr;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+const ANN: &str = "100000001";
+const BEN: &str = "100000002";
+
+#[derive(Default)]
+struct Said(Vec<(String, Value)>);
+impl Out for Said {
+    fn out(&mut self, kind: &str, v: Value) {
+        self.0.push((kind.into(), v));
+    }
+}
+
+/// What the site was sent: (sign-in, body), in order. With `gate`, each request is answered only once let through.
+type Got = Arc<Mutex<Vec<(String, String)>>>;
+fn site(gate: Option<Receiver<()>>) -> (String, Got) {
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    let got = Got::default();
+    let g = got.clone();
+    std::thread::spawn(move || {
+        for c in l.incoming() {
+            let mut c = c.unwrap();
+            let mut r = BufReader::new(c.try_clone().unwrap());
+            let (mut who, mut len) = (String::new(), 0usize);
+            loop {
+                let mut h = String::new();
+                r.read_line(&mut h).unwrap();
+                if h == "\r\n" || h.is_empty() {
+                    break;
+                }
+                let low = h.to_lowercase();
+                if let Some(v) = low.strip_prefix("content-length:") {
+                    len = v.trim().parse().unwrap();
+                }
+                if low.starts_with("authorization:") {
+                    who = h.trim().rsplit(' ').next().unwrap().to_string();
+                }
+            }
+            let mut body = vec![0; len];
+            r.read_exact(&mut body).unwrap();
+            g.lock().unwrap().push((who, String::from_utf8_lossy(&body).into_owned()));
+            if let Some(gate) = &gate {
+                let _ = gate.recv_timeout(Duration::from_secs(10));
+            }
+            let reply = r#"{"submissionId": "s1"}"#;
+            let _ = write!(c, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}", reply.len());
+        }
+    });
+    (url, got)
+}
+
+fn folder(name: &str, url: &str, accounts: &Accounts) -> PathBuf {
+    let data = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
+    let _ = std::fs::remove_dir_all(&data);
+    std::fs::create_dir_all(data.join("logs").join("fights")).unwrap();
+    std::fs::write(data.join("logs").join("past_breaks_sent"), b"").unwrap();
+    std::fs::write(data.join("settings.json"), format!(r#"{{"leaderboard": {{"submit": true, "api_url": "{url}"}}}}"#)).unwrap();
+    std::fs::write(data.join("characters.json"), format!(r#"{{"{ANN}": {{"name": "Ann", "verified": true}}, "{BEN}": {{"name": "Ben", "verified": true}}}}"#)).unwrap();
+    accounts.save(&data).unwrap();
+    data
+}
+
+fn both() -> Accounts {
+    let mut a = Accounts::default();
+    a.signed_in("alb_ann", "Ann", Some(ANN)).unwrap();
+    a.signed_in("alb_ben", "Ben", Some(BEN)).unwrap();
+    a
+}
+
+fn run(uid: &str, id: &str) -> Value {
+    dict([("kind", Value::Str("interlink_run".into())), ("clientRunId", Value::Str(id.into())), ("gameUid", Value::Str(uid.into())),
+          ("players", Value::List(vec![])), ("server", Value::Str("x".into()))])
+}
+
+fn rank(uid: &str, points: i64) -> Value {
+    dict([("kind", Value::Str("eggheist_season".into())), ("clientRunId", Value::Str("eggheist-S2".into())), ("cycle", Value::Str("S2".into())),
+          ("gameUid", Value::Str(uid.into())), ("score", Value::Int(points)), ("server", Value::Str("x".into()))])
+}
+
+fn sender(s: &Arc<Submitter>) {
+    let r = s.clone();
+    std::thread::spawn(move || r.run());
+}
+
+fn until(what: &str, cond: impl Fn() -> bool) {
+    for _ in 0..200 {
+        if cond() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    panic!("never: {what}");
+}
+
+/// Who sent the record with this text in it.
+fn who_sent(got: &Got, text: &str) -> Vec<String> {
+    got.lock().unwrap().iter().filter(|(_, b)| b.contains(text)).map(|(w, _)| w.clone()).collect()
+}
+
+fn meter(data: &Path) -> Meter {
+    let env = Env::new(data.join("res"), data.to_path_buf());
+    env.fixed_now.set(Some(1_800_000_000.0));
+    let args = Args { cfg: alogs_protocol::settings::load(data), duration: 180.0, level: None, boss_id: None, replay: false,
+                      no_submit: false, no_debug_frames: true, no_overlay: true, no_auto_click: true, player_log: PathBuf::new() };
+    let mut m = Meter::new(env, args, Box::new(NoOcr), None);
+    m.hold = alogs_capture::input::InputBlock::dry();
+    m.submitter = Some(Submitter::new(data.to_path_buf()));
+    m
+}
+
+/// The game's log says another account logged in, with neither the game nor aLogs started again: the run waiting to be
+/// sent goes as the first account's, its name and sign-in go, and coming back brings them back with no setup.
+#[test]
+fn a_switch_in_the_middle_of_a_session_and_back() {
+    let (url, got) = site(None);
+    let data = folder("acc-switch", &url, &both());
+    let mut m = meter(&data);
+    let (tx, rx): (Sender<alogs_gamelog::Event>, _) = channel();
+    m.events = Some(rx);
+    let mut out = Said::default();
+    let token = |m: &Meter| m.submitter.as_ref().unwrap().account.lock().unwrap().as_ref().map(|a| a.token.clone());
+
+    tx.send(alogs_gamelog::Event::Uid(ANN.into())).unwrap();
+    m.game_events(&mut out);
+    assert_eq!((m.uid.as_deref(), m.character_name.as_deref(), token(&m).as_deref()), (Some(ANN), Some("Ann"), Some("alb_ann")));
+
+    // a run of Ann's, its result read, waiting for its Battle Data
+    let path = m.run_path("20270115_080000_MadeupBoss");
+    std::fs::write(&path, format!(r#"{{"boss": "Made-up Boss", "puppetId": "2101", "level": 50, "uid": "{ANN}", "cycle": "c1", "started": "2027-01-15 08:00:00",
+        "bossrush": true, "interlink_scene": true, "meter": {{"csv": "20270115_080000_MadeupBoss.csv", "damage": 1000, "seconds": 90.0, "dps": 11}},
+        "result": {{"rating_stars": 3, "score": 1000, "time_s": 90, "cleared": true, "screenshot": null,
+                    "players": [{{"slot": 0, "name": "Ann", "self": true, "stat": "DMG Dealt", "value": 1000}}]}}}}"#)).unwrap();
+    m.rs.pending_run = Some((path, 1_800_000_000.0));
+    m.party = Some(Value::List(vec![]));
+    m.egg.sent_at = 1.0;
+
+    tx.send(alogs_gamelog::Event::Uid(BEN.into())).unwrap();
+    m.game_events(&mut out);
+    assert_eq!((m.uid.as_deref(), m.character_name.as_deref(), token(&m).as_deref()), (Some(BEN), Some("Ben"), Some("alb_ben")));
+    assert!(m.rs.pending_run.is_none() && m.party.is_none() && m.egg.sent_at == 0.0, "nothing read of Ann's is left for Ben");
+
+    let s = m.submitter.clone().unwrap();
+    s.enqueue(&run(BEN, "ben-run"), None, None, None, None).unwrap();
+    sender(&s);
+    until("both sent", || !who_sent(&got, "ben-run").is_empty() && !who_sent(&got, "20270115_080000_MadeupBoss").is_empty());
+    assert_eq!(who_sent(&got, "20270115_080000_MadeupBoss"), ["alb_ann"], "Ann's run, sent while Ben plays, is Ann's");
+    assert_eq!(who_sent(&got, "ben-run"), ["alb_ben"]);
+
+    // the game started again: nobody until its log says who
+    tx.send(alogs_gamelog::Event::NewSession).unwrap();
+    m.game_events(&mut out);
+    assert_eq!((m.uid.as_deref(), m.character_name.as_deref(), token(&m)), (None, None, None), "never the last one's");
+
+    tx.send(alogs_gamelog::Event::Uid(ANN.into())).unwrap();
+    m.game_events(&mut out);
+    assert_eq!((m.character_name.as_deref(), token(&m).as_deref()), (Some("Ann"), Some("alb_ann")), "back without any setup");
+    s.stop.store(true, Ordering::SeqCst);
+}
+
+/// A record on its way when the account changes arrives as its own account's, and so does what queued behind it.
+#[test]
+fn a_switch_with_a_record_on_its_way() {
+    let (go, gate) = channel();
+    let (url, got) = site(Some(gate));
+    let data = folder("acc-flight", &url, &both());
+    let s = Submitter::new(data);
+    s.set_player(Some(ANN));
+    s.enqueue(&run(ANN, "ann-1"), None, None, None, None).unwrap();
+    s.enqueue(&run(ANN, "ann-2"), None, None, None, None).unwrap();
+    sender(&s);
+    until("the first is on its way", || !got.lock().unwrap().is_empty());
+    s.set_player(Some(BEN));
+    s.enqueue(&run(BEN, "ben-1"), None, None, None, None).unwrap();
+    for _ in 0..6 {
+        let _ = go.send(());
+    }
+    until("all sent", || s.pending() == 0);
+    assert_eq!((who_sent(&got, "ann-1"), who_sent(&got, "ann-2"), who_sent(&got, "ben-1")),
+               (vec!["alb_ann".into()], vec!["alb_ann".into()], vec!["alb_ben".into()]));
+    s.stop.store(true, Ordering::SeqCst);
+}
+
+/// A game account nobody has signed in for: nothing is sent or queued for it, the other's sign-in never stands in, it is
+/// said once over the game, and once its sign-in is chosen it works from then on.
+#[test]
+fn a_game_account_without_a_sign_in() {
+    let (url, got) = site(None);
+    let mut a = Accounts::default();
+    a.signed_in("alb_ann", "Ann", Some(ANN)).unwrap();
+    let data = folder("acc-unlinked", &url, &a);
+    // (one of Ben's left in the queue, and Ann's behind it)
+    std::fs::create_dir_all(data.join("logs/submit_queue")).unwrap();
+    std::fs::write(data.join("logs/submit_queue/a_ben.json"), dict([("endpoint", Value::Str("submissions".into())), ("payload", run(BEN, "ben-old"))]).json_dumps()).unwrap();
+    let mut m = meter(&data);
+    m.set_uid(BEN);
+    let s = m.submitter.clone().unwrap();
+    assert_eq!(s.standing(BEN), (Standing::NotChosen, true));
+    assert!(s.enqueue(&run(BEN, "ben-new"), None, None, None, None).is_none());
+    s.link_character(BEN, "Ben", None);
+    s.enqueue(&run(ANN, "ann-1"), None, None, None, None).unwrap();
+    sender(&s);
+    until("Ann's sent", || !who_sent(&got, "ann-1").is_empty());
+    until("only Ben's waits", || s.pending() == 0);
+    assert_eq!(got.lock().unwrap().iter().filter(|(_, b)| b.contains(BEN)).count(), 0, "nothing of Ben's went");
+
+    let mut out = Said::default();
+    let toasts = |o: &Said| o.0.iter().filter(|(k, _)| k == "toast").count();
+    m.account_tick(&mut out, 1_800_000_001.0);
+    assert_eq!(toasts(&out), 0, "not before aLogs has had time to give a first account its sign-in");
+    m.account_tick(&mut out, 1_800_000_011.0);
+    m.account_tick(&mut out, 1_800_000_012.0);
+    assert_eq!(toasts(&out), 1);
+
+    let mut a = Accounts::load(&data);
+    a.signed_in("alb_ben", "Ben", Some(BEN)).unwrap();
+    std::thread::sleep(Duration::from_millis(20));
+    a.save(&data).unwrap();
+    m.account_tick(&mut out, 1_800_000_013.0);
+    assert_eq!(s.account.lock().unwrap().as_ref().map(|a| a.token.clone()).as_deref(), Some("alb_ben"));
+    until("Ben's goes, as Ben's", || !who_sent(&got, "ben-old").is_empty());
+    assert_eq!(who_sent(&got, "ben-old"), ["alb_ben"]);
+    s.stop.store(true, Ordering::SeqCst);
+}
+
+/// One person with two game accounts under one Discord: both go with it, and their season ranks don't replace each
+/// other in the queue.
+#[test]
+fn one_sign_in_for_two_game_accounts() {
+    let (url, got) = site(None);
+    let mut a = Accounts::default();
+    let id = a.signed_in("alb_ann", "Ann", Some(ANN)).unwrap();
+    a.choose(BEN, &id);
+    let s = Submitter::new(folder("acc-two", &url, &a));
+    assert_ne!(queue_name(&rank(ANN, 10)), queue_name(&rank(BEN, 20)));
+    s.set_player(Some(ANN));
+    s.enqueue(&rank(ANN, 10), None, None, None, None).unwrap();
+    s.set_player(Some(BEN));
+    s.enqueue(&rank(BEN, 20), None, None, None, None).unwrap();
+    sender(&s);
+    until("both", || got.lock().unwrap().len() >= 2);
+    assert_eq!((who_sent(&got, ANN), who_sent(&got, BEN)), (vec!["alb_ann".into()], vec!["alb_ann".into()]));
+    s.stop.store(true, Ordering::SeqCst);
+}

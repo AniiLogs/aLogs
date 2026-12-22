@@ -352,5 +352,11 @@
 
   "general.account.this_pc.title": "Trên PC này",
   "general.account.game_saved.title": "Đọc dữ liệu game đã lưu trên PC này",
-  "general.account.game_saved.desc": "Khi game đang chạy, aLogs đọc những gì game lưu trên PC này cho nhân vật bạn đang chơi (ví dụ những gì các chuyến đi gần nhất mang về), để plug-in của bạn có thể kiểm tra những gì chúng đọc từ màn hình. Dữ liệu ở lại trên PC này: aLogs không gửi đi bất cứ thứ gì, và dữ liệu bị xóa khi đóng game."
+  "general.account.game_saved.desc": "Khi game đang chạy, aLogs đọc những gì game lưu trên PC này cho nhân vật bạn đang chơi (ví dụ những gì các chuyến đi gần nhất mang về), để plug-in của bạn có thể kiểm tra những gì chúng đọc từ màn hình. Dữ liệu ở lại trên PC này: aLogs không gửi đi bất cứ thứ gì, và dữ liệu bị xóa khi đóng game.",
+  "accounts.title": "Tài khoản game trên PC này",
+  "accounts.hint": "Mỗi tài khoản game có đăng nhập Discord riêng. Khi một tài khoản khác vào Aniimo, aLogs tự chuyển sang đăng nhập và tên của tài khoản đó. Không có gì được gửi cho một tài khoản game cho đến khi bạn chọn đăng nhập cho nó.",
+  "accounts.shared_hint": "Mọi người dùng tài khoản Windows này đều có thể dùng các đăng nhập lưu ở đây. Để tách riêng, hãy đăng xuất khi dùng xong hoặc cho mỗi người một tài khoản Windows riêng.",
+  "accounts.sign_ins.title": "Đăng nhập Discord lưu trên PC này",
+  "accounts.notice": "Tài khoản game bạn đang chơi chưa có đăng nhập trên PC này nên không có gì được gửi cho nó. Hãy chọn đó là của ai.",
+  "accounts.notice.choose": "Chọn đăng nhập"
 }

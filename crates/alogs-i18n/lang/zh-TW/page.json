@@ -352,5 +352,11 @@
 
   "general.account.this_pc.title": "本機",
   "general.account.game_saved.title": "讀取遊戲儲存在本機的資料",
-  "general.account.game_saved.desc": "遊戲執行時，aLogs 會讀取遊戲在本機為你正在玩的角色儲存的內容（例如最近幾次外出帶回了什麼），讓你的外掛可以核對它們從畫面上讀到的內容。這些資料只留在本機：aLogs 不會傳送其中任何內容，遊戲關閉時會刪除。"
+  "general.account.game_saved.desc": "遊戲執行時，aLogs 會讀取遊戲在本機為你正在玩的角色儲存的內容（例如最近幾次外出帶回了什麼），讓你的外掛可以核對它們從畫面上讀到的內容。這些資料只留在本機：aLogs 不會傳送其中任何內容，遊戲關閉時會刪除。",
+  "accounts.title": "這台電腦上的遊戲帳號",
+  "accounts.hint": "每個遊戲帳號都有自己的 Discord 登入。當另一個帳號登入 Aniimo 時，aLogs 會自動切換到它的登入和名字。在你為某個遊戲帳號選擇登入之前，不會為它傳送任何內容。",
+  "accounts.shared_hint": "使用這個 Windows 帳戶的所有人都能使用儲存在這裡的登入。想要分開，請用完後登出，或讓每個人使用自己的 Windows 帳戶。",
+  "accounts.sign_ins.title": "儲存在這台電腦上的 Discord 登入",
+  "accounts.notice": "你正在玩的遊戲帳號在這台電腦上沒有登入，所以不會為它傳送任何內容。請選擇它是誰的。",
+  "accounts.notice.choose": "選擇登入"
 }

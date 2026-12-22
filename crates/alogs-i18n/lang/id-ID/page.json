@@ -352,5 +352,11 @@
 
   "general.account.this_pc.title": "Di PC ini",
   "general.account.game_saved.title": "Baca data simpanan game di PC ini",
-  "general.account.game_saved.desc": "Selama game berjalan, aLogs membaca apa yang disimpan game di PC ini untuk karakter yang kamu mainkan (misalnya apa yang dibawa pulang dari perjalanan terakhirmu), agar plug-in-mu bisa memeriksa apa yang mereka baca dari layar. Data ini tetap di PC ini: aLogs tidak mengirim apa pun darinya, dan data dihapus saat game ditutup."
+  "general.account.game_saved.desc": "Selama game berjalan, aLogs membaca apa yang disimpan game di PC ini untuk karakter yang kamu mainkan (misalnya apa yang dibawa pulang dari perjalanan terakhirmu), agar plug-in-mu bisa memeriksa apa yang mereka baca dari layar. Data ini tetap di PC ini: aLogs tidak mengirim apa pun darinya, dan data dihapus saat game ditutup.",
+  "accounts.title": "Akun game di PC ini",
+  "accounts.hint": "Setiap akun game punya login Discord sendiri. Saat akun lain masuk ke Aniimo, aLogs otomatis beralih ke login dan namanya. Tidak ada yang dikirim untuk sebuah akun game sampai kamu memilih login untuknya.",
+  "accounts.shared_hint": "Semua orang yang memakai akun Windows ini bisa memakai login yang disimpan di sini. Agar terpisah, keluar setelah selesai, atau beri setiap orang akun Windows sendiri.",
+  "accounts.sign_ins.title": "Login Discord yang disimpan di PC ini",
+  "accounts.notice": "Akun game yang kamu mainkan tidak punya login di PC ini, jadi tidak ada yang dikirim untuknya. Pilih milik siapa.",
+  "accounts.notice.choose": "Pilih login"
 }

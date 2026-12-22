@@ -17,6 +17,22 @@ static LAST_PAGE: std::sync::Mutex<String> = std::sync::Mutex::new(String::new()
 /// creations would race ("a webview with label `site` already exists").
 static BUSY: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+/// Before any of the site's own scripts: another account than the last time (site_view's alogs_account) ends the site's
+/// session kept in this view, so nobody sees the site signed in as the last person. The one being played signs in again
+/// by its handoff. The first time (no mark yet) only a PC that several people play on is cleared.
+const KEEP_SESSION: &str = r#"(() => {
+  try {
+    if (location.origin !== "https://aniilogs.app") return;
+    const asked = new URLSearchParams(location.search);
+    const account = asked.get("alogs_account");
+    if (!account) return;
+    const last = localStorage.getItem("alogs:account");
+    if (last === account) return;
+    if (last !== null || asked.get("alogs_shared") === "1") localStorage.removeItem("aniilogs:auth:session:v1");
+    localStorage.setItem("alogs:account", account);
+  } catch { /* no storage: nothing kept either */ }
+})();"#;
+
 /// Pages the site view may show itself: the site, its API (sign-in round trip, and placement links on its own domain,
 /// aniilogs.app, which forward to the boards) and Discord's sign-in pages.
 pub(crate) fn stays_inside(url: &Url) -> bool {
@@ -39,7 +55,7 @@ pub(crate) fn open_outside(url: &Url) {
 /// Async on purpose: a synchronous command runs on the main thread, and creating a webview there deadlocks on Windows
 /// (the view stayed blank at about:blank, ignored hide/resize, and covered the page so nothing could be clicked).
 #[tauri::command]
-pub async fn site_view(app: AppHandle, path: Option<String>, theme: Option<String>, uid: Option<String>, auth: Option<String>, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
+pub async fn site_view(app: AppHandle, path: Option<String>, theme: Option<String>, uid: Option<String>, auth: Option<String>, account: Option<String>, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
     let _one_at_a_time = BUSY.lock().unwrap_or_else(|e| e.into_inner());
     let existing = app.get_webview(LABEL);
     let Some(path) = path else {
@@ -59,16 +75,20 @@ pub async fn site_view(app: AppHandle, path: Option<String>, theme: Option<Strin
     if let Some(theme) = theme.filter(|t| t.chars().all(|c| c.is_ascii_alphanumeric()) && !t.is_empty()) {
         url.query_pairs_mut().append_pair("theme", &theme);
     }
+    // whose session the view may keep (KEEP_SESSION, below)
+    let (key, shared) = crate::accounts::site_key();
+    url.query_pairs_mut().append_pair("alogs_account", &key).append_pair("alogs_shared", if shared { "1" } else { "0" });
     let uid = uid.filter(|u| !u.is_empty() && u.len() <= 24 && u.chars().all(|c| c.is_ascii_digit()));
     if let Some(uid) = &uid {
         url.query_pairs_mut().append_pair("uid", uid);
     }
     // signed in with Discord in the app: the page signs itself in from this one-time handoff in its #fragment
-    let auth = auth.filter(|a| a.len() >= 32 && a.len() <= 256 && a.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'));
+    // (only for the account it was asked for: another may have logged in to the game since)
+    let auth = auth.filter(|_| account.is_some_and(|a| key == format!("s{a}"))).filter(|a| a.len() >= 32 && a.len() <= 256 && a.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'));
     if let Some(auth) = &auth {
         url.set_fragment(Some(&format!("aniilogs_auth={auth}")));
     }
-    let page = format!("{path}#{lang}#{}{}", uid.as_deref().unwrap_or(""), if auth.is_some() { "#auth" } else { "" });    // another character, language or a sign-in reloads the page
+    let page = format!("{path}#{lang}#{key}#{}{}", uid.as_deref().unwrap_or(""), if auth.is_some() { "#auth" } else { "" });    // another character, language or a sign-in reloads the page
     let (position, size) = (LogicalPosition::new(x, y), LogicalSize::new(w.max(1.0), h.max(1.0)));
     if let Some(view) = existing {
         view.set_position(position).map_err(|e| e.to_string())?;
@@ -84,6 +104,7 @@ pub async fn site_view(app: AppHandle, path: Option<String>, theme: Option<Strin
     }
     let window = app.get_window("main").ok_or_else(|| alogs_i18n::t("site.error.no_window"))?;
     let builder = WebviewBuilder::new(LABEL, WebviewUrl::External(url))
+        .initialization_script(KEEP_SESSION)
         .on_navigation(|url| {
             if stays_inside(url) {
                 true

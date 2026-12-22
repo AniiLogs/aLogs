@@ -336,8 +336,9 @@ impl Meter {
             return;
         }
         log::info!(target: "meter", "clip: {} queued after {kind} {id}", clips.len());
+        let uid = crate::submit::item_uid(&alogs_pyval::dict([("payload", p.clone())]));
         for (i, (at, t, file)) in clips.iter().enumerate() {
-            sub.enqueue_clip(&kind, &id, i as i64 + 1, clips.len() as i64, *at, *t, file);
+            sub.enqueue_clip(uid.as_deref(), &kind, &id, i as i64 + 1, clips.len() as i64, *at, *t, file);
         }
         self.clips.queued.push(id);
         if self.clips.queued.len() > 50 {

@@ -16,6 +16,7 @@ use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, State, WindowEvent};
+mod accounts;
 mod audio;
 mod auth;
 mod capture;
@@ -435,6 +436,7 @@ fn look_for_game(app: &AppHandle) {
     // the elevated session (the game runs as administrator): ended when the game has gone or runs normally again
     elevated_session::tick(phase.helpers());
     let _ = ensure_meter(app);
+    accounts::tick();
     let settings = read_settings();
     sanctum::ensure(app, &settings);
     game_saved::ensure(&settings, phase);   // Account › "Read the game's saved data": only while the game runs
@@ -685,6 +687,7 @@ fn get_status(meter: State<Meter>) -> Value {
         status = json!({});
     }
     status["running"] = json!(running);
+    status["accounts"] = accounts::view();   // (no tokens)
     status["data_dir"] = json!(data_dir().to_string_lossy());
     status["borderless_capture"] = json!(capture::borderless_capture());
     let enabled = read_settings().pointer("/meter/enabled").and_then(Value::as_bool).unwrap_or(true);
@@ -1302,6 +1305,7 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler({
             let handler: Box<dyn Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync> = Box::new(tauri::generate_handler![
+            accounts::accounts_view, accounts::account_signed_in, accounts::account_name, accounts::account_choose, accounts::account_off, accounts::account_sign_out, accounts::account_forget,
             get_settings, save_settings, get_status, open_target, capture_switch, set_capture_switch, capture_pad_held, capture_choose_icon,
             auth::auth_listen_start, auth::auth_listen_wait, auth::auth_listen_cancel, auth::auth_window_open, auth::auth_window_close, controller_driver_state, remove_controller_driver, decline_controller_driver_removal, send_character_dispute, character_link, collect_logs, report_sent, photos::game_photos, photos::photos_stamp, photos::photos_wait, site::site_view,
             install_english_ocr,
@@ -1348,6 +1352,7 @@ fn main() {
                     }
                 })
                 .build(app)?;
+            accounts::at_start();   // before the meter: each game account's own sign-in
             dev::start();       // before anything a Dev switch guards, and before the meter reads them
             set_priority(None, &read_settings());
             overlay_button::start(app.handle().clone());   // the on/off button over the game: made when the game is found

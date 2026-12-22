@@ -295,7 +295,9 @@ fn meter(name: &str, screenshots: bool) -> Meter {
     m.uid = Some("1".into());
     std::fs::write(data.join("settings.json"),
         format!(r#"{{"leaderboard": {{"submit": true, "token": "alb_test", "api_url": "http://127.0.0.1:9", "include_screenshots": {screenshots}}}}}"#)).unwrap();
+    alogs_protocol::accounts::Accounts::from_one_sign_in("alb_test", &["1".into()]).save(&data).unwrap();
     m.submitter = Some(alogs_meter::submit::Submitter::new(data));
+    m.submitter.as_ref().unwrap().set_player(m.uid.as_deref());
     m
 }
 
@@ -815,7 +817,9 @@ fn sim_meter_on(data: &std::path::Path, screenshots: bool) -> Meter {
     m.uid = Some("1".into());
     std::fs::write(data.join("settings.json"),
         format!(r#"{{"leaderboard": {{"submit": true, "token": "alb_test", "api_url": "http://127.0.0.1:9", "include_screenshots": {screenshots}}}}}"#)).unwrap();
+    alogs_protocol::accounts::Accounts::from_one_sign_in("alb_test", &["1".into()]).save(&data).unwrap();
     m.submitter = Some(alogs_meter::submit::Submitter::new(data.to_path_buf()));
+    m.submitter.as_ref().unwrap().set_player(m.uid.as_deref());
     m.sim_spaces.insert(SIM.into());
     m
 }

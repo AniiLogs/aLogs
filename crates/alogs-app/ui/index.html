@@ -73,6 +73,11 @@
           <p data-ocr-state hidden></p>
           <p class="hint" data-ocr-manual></p>
         </div>
+        <!-- the game account being played has no sign-in here while others do (accounts.rs) -->
+        <div class="notice" data-account-warn hidden>
+          <p data-i18n="accounts.notice">The game account you're playing has no sign-in on this PC, so nothing is sent for it. Choose whose it is.</p>
+          <div class="row"><button type="button" class="primary" data-account-warn-go data-i18n="accounts.notice.choose">Choose a sign-in</button></div>
+        </div>
         <!-- the game runs as administrator: Windows keeps aLogs' keys and clicks from it (elevated_session.rs) -->
         <div class="notice ocr-warn" data-elev-warn hidden>
           <p class="note-warn" data-i18n="elev.title">The game runs as administrator, so Windows keeps aLogs from reaching it.</p>
@@ -504,10 +509,21 @@
           <details>
             <summary data-i18n="lb.account.advanced">Advanced</summary>
             <label class="field"><span data-i18n="lb.account.token.label">Desktop token (instead of signing in: create one in your AniiLogs settings, Desktop app tab)</span>
-              <span class="inline"><input type="password" placeholder="alb_…" autocomplete="off" spellcheck="false" data-k="leaderboard.token" data-validate="token"><button type="button" data-reveal data-i18n="account.token.show">Show</button></span></label>
+              <span class="inline"><input type="password" placeholder="alb_…" autocomplete="off" spellcheck="false" data-token-field><button type="button" data-reveal data-i18n="account.token.show">Show</button></span></label>
             <p class="hint" data-token-hint></p>
             <label class="field"><span data-i18n="lb.account.api_url.label">Leaderboard API</span><input type="url" data-k="leaderboard.api_url"></label>
           </details>
+        </div>
+        <div class="group" data-accounts>
+          <h2 data-i18n="accounts.title">Game accounts on this PC</h2>
+          <p class="hint" data-i18n="accounts.hint">Each game account has its own Discord sign-in. When another one logs in to Aniimo, aLogs switches to its sign-in and name by itself. Nothing is sent for a game account until you choose a sign-in for it.</p>
+          <div class="account-rows" data-account-rows></div>
+          <div data-sign-ins hidden>
+            <h3 data-i18n="accounts.sign_ins.title">Discord sign-ins kept on this PC</h3>
+            <div class="account-rows" data-sign-in-rows></div>
+            <div class="row"><button type="button" data-sign-out-all></button></div>
+          </div>
+          <p class="hint" data-i18n="accounts.shared_hint">Everyone who uses this Windows account can use the sign-ins kept here. To keep them apart, sign out when you're done, or give each person their own Windows account.</p>
         </div>
         <div class="group">
           <div class="card-head"><h2 data-i18n="lb.account.character.title">Your character</h2><button type="button" data-link-start data-i18n="lb.account.character.link">Link character</button></div>

@@ -241,22 +241,6 @@ pub fn save_proof(pic: &Image, base: &Path) -> Option<PathBuf> {
 }
 
 impl Meter {
-    /// The player's UID, however the game log gave it: also brings back the name saved for it.
-    pub fn set_uid(&mut self, uid: &str) {
-        if uid.is_empty() || (self.uid.as_deref() == Some(uid) && self.character_name.is_some()) {
-            return;
-        }
-        let changed = self.uid.as_deref() != Some(uid);
-        self.uid = Some(uid.to_string());
-        self.character_name = known_characters(&self.env.data).get(uid).cloned().or(if changed { None } else { self.character_name.clone() });
-        if let Some(n) = &self.character_name {
-            log::info!(target: "meter", "character for uid {uid}: {n} (saved)");
-            if let Some(s) = &self.submitter {
-                s.link_character(uid, n, None);
-            }
-        }
-    }
-
     /// The menu's name for game_menu: read by the name models when your UID is under it, else the screen read's.
     pub fn menu_name(&mut self, im: &Image, u: f64, ux: f64, h: f64, heads: &Heads) {
         let uid_text = heads.get("uid").cloned().unwrap_or_default();
@@ -491,7 +475,7 @@ impl Meter {
         self.menu.sighted.insert(pair.clone(), now);
         log::info!(target: "meter", "another player's Profile or card read (name and UID sent as a sighting)");
         if let Some(s) = &self.submitter {
-            s.sighting(&pair.0, &pair.1, now);
+            s.sighting(&own, &pair.0, &pair.1, now);
         }
     }
 

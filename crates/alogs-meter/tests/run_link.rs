@@ -58,6 +58,7 @@ fn send_all(data: &std::path::Path, on: bool, answers: &[(u16, &str)], copied: &
         asked
     });
     std::fs::write(data.join("settings.json"), format!(r#"{{"leaderboard": {{"submit": true, "token": "alb_test", "api_url": "{url}", "copy_link": {on}}}}}"#)).unwrap();
+    alogs_protocol::accounts::Accounts::from_one_sign_in("alb_test", &["1".into()]).save(&data).unwrap();
     let s = Submitter::new(data.to_path_buf());
     let put = copied.clone();
     s.links.lock().unwrap().clipboard = Box::new(move |t| if busy { Err("the clipboard is busy".into()) } else { put.lock().unwrap().push(t.into()); Ok(()) });
@@ -66,7 +67,7 @@ fn send_all(data: &std::path::Path, on: bool, answers: &[(u16, &str)], copied: &
     let runner = s.clone();
     let sender = std::thread::spawn(move || runner.run());
     // a clip with no file, dropped without a request: it only wakes the sender
-    let wake = || s.enqueue_clip("none", "none", 1, 1, 0.0, 0.0, "logs/screens/none.mp4");
+    let wake = || s.enqueue_clip(None, "none", "none", 1, 1, 0.0, 0.0, "logs/screens/none.mp4");
     wake();
     let asked = site.join().unwrap();
     std::thread::sleep(Duration::from_millis(300));

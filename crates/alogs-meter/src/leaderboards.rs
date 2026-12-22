@@ -709,6 +709,13 @@ impl Meter {
                 }
                 continue;
             }
+            // a record of the account played before: sent as its own, and no news to the one playing now
+            let whose = payload.get("gameUid");
+            if whose.truthy() && self.uid.as_ref().is_some_and(|u| *u != whose.py_str()) {
+                log::info!(target: "meter", "leaderboard: no notice: that record is of another game account on this PC");
+                self.result_sent(&payload);
+                continue;
+            }
             match &mut self.offline_sent {
                 Some(n) => *n += 1,
                 None => self.sent_notice(out, &payload, &reply),
@@ -765,11 +772,11 @@ impl Meter {
         }
     }
 
-    /// The meter closing while a run waits to be sent, or a sent run's window is open: the run is sent now on what it
+    /// The meter closing, or another game account coming, while a run waits to be sent, or a sent run's window is open: the run is sent now on what it
     /// has, an update goes if anything changed, and the window ends.
     pub fn send_waiting_run(&mut self) {
         if let Some((p, _)) = self.rs.pending_run.clone() {
-            log::info!(target: "meter", "leaderboard: the meter is closing - sending the run that was waiting to be sent");
+            log::info!(target: "meter", "leaderboard: nothing more follows - sending the run that was waiting to be sent");
             self.decide_run(&p);
         }
         self.settle_followup();

@@ -319,7 +319,7 @@ impl Meter {
     /// The match's record again, now with the rank screen's picture; without one, only the copies go. Not held for:
     /// the rank record read from the same screen is (it goes first, having no pictures), and this update with three
     /// pictures took 2.5 s more of the player's controls (25 Nov); the queue sends it right after.
-    fn egg_update(&mut self, rank_shot: Option<String>) {
+    pub(crate) fn egg_update(&mut self, rank_shot: Option<String>) {
         let Some(p) = self.egg.pending.take() else { return };
         if let Some(r) = rank_shot
             && self.submitter.is_some()

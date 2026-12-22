@@ -352,5 +352,11 @@
 
   "general.account.this_pc.title": "Neste PC",
   "general.account.game_saved.title": "Ler os dados guardados do jogo neste PC",
-  "general.account.game_saved.desc": "Enquanto o jogo está aberto, o aLogs lê o que o jogo guarda neste PC para a personagem com que joga (por exemplo, o que as suas últimas saídas trouxeram), para que os seus plug-ins possam confirmar o que leem do ecrã. Fica neste PC: o aLogs não envia nada disso, e é apagado quando o jogo fecha."
+  "general.account.game_saved.desc": "Enquanto o jogo está aberto, o aLogs lê o que o jogo guarda neste PC para a personagem com que joga (por exemplo, o que as suas últimas saídas trouxeram), para que os seus plug-ins possam confirmar o que leem do ecrã. Fica neste PC: o aLogs não envia nada disso, e é apagado quando o jogo fecha.",
+  "accounts.title": "Contas do jogo neste PC",
+  "accounts.hint": "Cada conta do jogo tem o seu próprio início de sessão do Discord. Quando outra entra no Aniimo, o aLogs muda sozinho para a sessão e o nome dela. Nada é enviado de uma conta do jogo até escolher uma sessão para ela.",
+  "accounts.shared_hint": "Todas as pessoas que usam esta conta do Windows podem usar as sessões guardadas aqui. Para as separar, termine a sessão quando acabar ou dê a cada pessoa a sua própria conta do Windows.",
+  "accounts.sign_ins.title": "Sessões do Discord guardadas neste PC",
+  "accounts.notice": "A conta do jogo que está a usar não tem sessão neste PC, por isso nada é enviado dela. Escolha de quem é.",
+  "accounts.notice.choose": "Escolher sessão"
 }

@@ -352,5 +352,11 @@
 
   "general.account.this_pc.title": "Sur ce PC",
   "general.account.game_saved.title": "Lire les données enregistrées du jeu sur ce PC",
-  "general.account.game_saved.desc": "Pendant que le jeu tourne, aLogs lit ce que le jeu enregistre sur ce PC pour le personnage que vous jouez (par exemple ce que vos dernières sorties ont rapporté), pour que vos plug-ins puissent vérifier ce qu'ils lisent à l'écran. Cela reste sur ce PC : aLogs n'en envoie rien, et c'est supprimé à la fermeture du jeu."
+  "general.account.game_saved.desc": "Pendant que le jeu tourne, aLogs lit ce que le jeu enregistre sur ce PC pour le personnage que vous jouez (par exemple ce que vos dernières sorties ont rapporté), pour que vos plug-ins puissent vérifier ce qu'ils lisent à l'écran. Cela reste sur ce PC : aLogs n'en envoie rien, et c'est supprimé à la fermeture du jeu.",
+  "accounts.title": "Comptes de jeu sur ce PC",
+  "accounts.hint": "Chaque compte de jeu a sa propre connexion Discord. Quand un autre se connecte à Aniimo, aLogs passe tout seul à sa connexion et à son nom. Rien n'est envoyé pour un compte de jeu tant que vous n'avez pas choisi sa connexion.",
+  "accounts.shared_hint": "Toutes les personnes qui utilisent ce compte Windows peuvent utiliser les connexions gardées ici. Pour les séparer, déconnectez-vous quand vous avez fini, ou donnez à chacun son propre compte Windows.",
+  "accounts.sign_ins.title": "Connexions Discord gardées sur ce PC",
+  "accounts.notice": "Le compte de jeu que vous utilisez n'a pas de connexion sur ce PC : rien n'est envoyé pour lui. Choisissez à qui il est.",
+  "accounts.notice.choose": "Choisir une connexion"
 }

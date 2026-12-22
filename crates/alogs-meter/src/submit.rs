@@ -8,6 +8,7 @@
 use crate::run_link::RunLinks;
 use crate::payloads::{safe, send_check, species_names, standing_key};
 use alogs_pil::{Filter, Image, Mode};
+use alogs_protocol::accounts::{self, Accounts, Standing};
 use alogs_protocol::devflags::DevFlags;
 use alogs_protocol::settings;
 use alogs_pyval::{Dict, Value, dict};
@@ -35,7 +36,7 @@ fn fnv1a(bytes: &[u8]) -> u64 {
     bytes.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3))
 }
 
-/// The leaderboard account while signed in (an alb_ token).
+/// The leaderboard account of one game account while it is signed in (an alb_ token).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Account {
     pub api_url: String,
@@ -47,13 +48,11 @@ pub struct Account {
     pub copy_link: bool,
 }
 
-pub fn load_account(data: &Path) -> Option<Account> {
-    let cfg = settings::load(data);
+/// The sign-in chosen for the game account `uid` (accounts.json), with the leaderboard settings; None when it has none.
+/// Another game account's is never used for it.
+fn account_from(cfg: &Value, accounts: &Accounts, uid: &str) -> Option<Account> {
     let c = cfg.get("leaderboard");
-    let token = c.get("token").py_str();
-    if !token.starts_with("alb_") {
-        return None;
-    }
+    let token = accounts.sign_in_of(uid)?.1.token.clone();
     let api = c.get("api_url").py_str();
     let api = if api.trim().is_empty() { settings::defaults().get("leaderboard").get("api_url").py_str() } else { api.trim().to_string() };
     let flag = |k: &str, d: bool| match c.as_dict().and_then(|x| x.get_str(k)) {
@@ -70,8 +69,36 @@ pub fn load_account(data: &Path) -> Option<Account> {
     })
 }
 
-pub fn load_config(data: &Path) -> Option<Account> {
-    load_account(data).filter(|a| a.submit)
+pub fn load_account(data: &Path, uid: &str) -> Option<Account> {
+    account_from(&settings::load(data), &Accounts::load(data), uid)
+}
+
+pub fn load_config(data: &Path, uid: &str) -> Option<Account> {
+    load_account(data, uid).filter(|a| a.submit)
+}
+
+fn a_uid(v: &Value) -> Option<String> {
+    Some(v.py_str()).filter(|u| v.truthy() && !u.is_empty())
+}
+
+/// Whose record a queued item is: written on it, or (queued before aLogs wrote that) as its payload says. A sighting's
+/// payload names another player, never the one who saw them.
+pub fn item_uid(item: &Value) -> Option<String> {
+    a_uid(item.get("uid")).or_else(|| a_uid(item.get("payload").get("gameUid")))
+}
+
+/// Records the site keeps one of for each player: two game accounts on one PC have the same run id for them, so their
+/// queue files are told apart.
+const ONE_EACH: [&str; 3] = ["eggheist_season", "interlink_week", "interlink_best"];
+
+/// The queue file of a record.
+pub fn queue_name(payload: &Value) -> String {
+    let kind = payload.get("kind").py_str();
+    let whose = match a_uid(payload.get("gameUid")) {
+        Some(uid) if ONE_EACH.contains(&kind.as_str()) => format!("__{:016x}", fnv1a(uid.as_bytes())),
+        _ => String::new(),
+    };
+    safe(&format!("{kind}__{}{whose}", payload.get("clientRunId").py_str())) + ".json"
 }
 
 /// Written whole, then renamed into place.
@@ -439,9 +466,17 @@ pub struct Submitter {
     pub data: PathBuf,
     pub queue: PathBuf,
     pub client_version: String,
+    /// The game account being played (`set_player`): `account` and `config` are its. What is sent goes by the game
+    /// account each record is of (`account_of`), whoever plays when it goes.
+    player: Mutex<Option<String>>,
     pub account: Mutex<Option<Account>>,
     pub config: Mutex<Option<Account>>,
-    config_stamp: Mutex<Option<std::time::SystemTime>>,
+    accounts: Mutex<Accounts>,
+    stamps: Mutex<[Option<std::time::SystemTime>; 2]>,
+    /// The sign-in of the game account being played changed (signed in, out, or another one picked).
+    account_changed: AtomicBool,
+    /// Queue files whose game account has no sign-in here: they wait for one and hold nothing else up.
+    held: Mutex<std::collections::HashSet<String>>,
     linked: Mutex<Option<(String, String, bool)>>,
     pub dispute: Mutex<Option<Value>>,
     pub last_result: Mutex<Option<(f64, String)>>,
@@ -482,9 +517,13 @@ impl Submitter {
         let (tx, rx) = std::sync::mpsc::channel();
         let s = Submitter {
             client_version: std::env::var("ALOGS_VERSION").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| "meter-0.1".into()),
-            account: Mutex::new(load_account(&data)),
-            config: Mutex::new(load_config(&data)),
-            config_stamp: Mutex::new(std::fs::metadata(settings::settings_file(&data)).and_then(|m| m.modified()).ok()),
+            player: Mutex::new(None),
+            account: Mutex::new(None),
+            config: Mutex::new(None),
+            stamps: Mutex::new(Self::stamps_of(&data)),
+            accounts: Mutex::new(Accounts::load(&data)),
+            account_changed: AtomicBool::new(false),
+            held: Mutex::new(Default::default()),
             linked: Mutex::new(None),
             dispute: Mutex::new(read_json(&data.join("character_dispute.json"))),
             last_result: Mutex::new(None),
@@ -505,9 +544,11 @@ impl Submitter {
         if s.dev_plugins {
             log::info!(target: "meter", "leaderboard submissions: held (aLogs runs in plug-in developer mode: no run is queued or sent)");
         }
-        match s.config.lock().unwrap().as_ref() {
-            Some(c) => log::info!(target: "meter", "leaderboard submissions: on ({})", c.api_url),
-            None => log::info!(target: "meter", "leaderboard submissions: off (opt in from the app)"),
+        if settings::load(&s.data).get("leaderboard").get("submit").truthy() {
+            let a = s.accounts.lock().unwrap();
+            log::info!(target: "meter", "leaderboard submissions: on ({} sign-ins on this PC, for {} game accounts)", a.sign_ins.len(), a.characters.len());
+        } else {
+            log::info!(target: "meter", "leaderboard submissions: off (opt in from the app)");
         }
         s.retry_big_proofs();
         s.queue_past_breaks();
@@ -527,7 +568,7 @@ impl Submitter {
         if done.exists() {
             return;
         }
-        let mut runs: Vec<Value> = vec![];
+        let mut by_uid: IndexMap<Option<String>, Vec<Value>> = IndexMap::new();
         let mut files: Vec<PathBuf> = std::fs::read_dir(self.data.join("logs").join("fights"))
             .map(|rd| rd.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "json")).collect())
             .unwrap_or_default();
@@ -562,19 +603,22 @@ impl Submitter {
                     d.insert("bosses".into(), Value::List(bosses));
                 }
             }
-            runs.push(run);
+            by_uid.entry(a_uid(log.get("uid"))).or_default().push(run);
         }
-        for (i, chunk) in runs.chunks(100).enumerate() {
+        let runs: usize = by_uid.values().map(Vec::len).sum();
+        let chunks = by_uid.iter().flat_map(|(uid, l)| l.chunks(100).map(move |c| (uid, c)));
+        for (i, (uid, chunk)) in chunks.enumerate() {
             let item = dict([
                 ("endpoint", Value::Str("submissions/breaks".into())),
+                ("uid", uid.clone().map_or(Value::None, Value::Str)),
                 ("payload", dict([("runs", Value::List(chunk.to_vec()))])),
                 ("queued_at", Value::Float(now())),
             ]);
             let _ = write_json(&self.queue.join(format!("past_breaks__{i}.json")), &item, None);
         }
         let _ = std::fs::write(&done, b"");
-        if !runs.is_empty() {
-            log::info!(target: "meter", "leaderboard: queued the break counts of {} past Interlink runs from their fight logs", runs.len());
+        if runs > 0 {
+            log::info!(target: "meter", "leaderboard: queued the break counts of {runs} past Interlink runs from their fight logs");
         }
     }
 
@@ -600,15 +644,70 @@ impl Submitter {
         }
     }
 
-    /// The leaderboard settings again when settings.json changed.
+    fn stamps_of(data: &Path) -> [Option<std::time::SystemTime>; 2] {
+        [settings::settings_file(data), accounts::file(data)].map(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok())
+    }
+
+    /// The leaderboard settings and the sign-ins again when settings.json or accounts.json changed.
     pub fn refresh(&self) {
-        let stamp = std::fs::metadata(settings::settings_file(&self.data)).and_then(|m| m.modified()).ok();
-        let mut s = self.config_stamp.lock().unwrap();
-        if stamp != *s {
-            *s = stamp;
-            *self.account.lock().unwrap() = load_account(&self.data);
-            *self.config.lock().unwrap() = load_config(&self.data);
+        let stamps = Self::stamps_of(&self.data);
+        {
+            let mut s = self.stamps.lock().unwrap();
+            if stamps == *s {
+                return;
+            }
+            *s = stamps;
         }
+        match Accounts::read(&self.data) {
+            Some(a) => *self.accounts.lock().unwrap() = a,
+            None if !accounts::file(&self.data).exists() => *self.accounts.lock().unwrap() = Accounts::default(),
+            // (caught unreadable: what was read before holds, and it is read again next time)
+            None => self.stamps.lock().unwrap()[1] = None,
+        }
+        self.load_player();
+    }
+
+    /// `account` and `config` for the game account being played.
+    fn load_player(&self) {
+        let player = self.player.lock().unwrap().clone();
+        let account = player.and_then(|uid| self.account_of(&uid));
+        *self.config.lock().unwrap() = account.clone().filter(|a| a.submit);
+        let mut old = self.account.lock().unwrap();
+        if old.as_ref().map(|a| &a.token) != account.as_ref().map(|a| &a.token) {
+            *self.linked.lock().unwrap() = None;
+            self.account_changed.store(true, Ordering::SeqCst);
+            self.wake();
+        }
+        *old = account;
+    }
+
+    /// The game account being played, from the game's log; None while it isn't known (then nothing new is sent).
+    pub fn set_player(&self, uid: Option<&str>) {
+        self.refresh();
+        {
+            let mut p = self.player.lock().unwrap();
+            if p.as_deref() == uid {
+                return;
+            }
+            *p = uid.map(String::from);
+        }
+        self.load_player();
+    }
+
+    /// The sign-in a game account's records go with: its own, or none.
+    pub fn account_of(&self, uid: &str) -> Option<Account> {
+        account_from(&settings::load(&self.data), &self.accounts.lock().unwrap(), uid)
+    }
+
+    /// Whether the sign-in of the game account being played changed since the last call.
+    pub fn take_account_changed(&self) -> bool {
+        self.account_changed.swap(false, Ordering::SeqCst)
+    }
+
+    /// How a game account stands, and whether anyone has signed in on this PC.
+    pub fn standing(&self, uid: &str) -> (Standing, bool) {
+        let a = self.accounts.lock().unwrap();
+        (a.standing(uid), !a.sign_ins.is_empty())
     }
 
     /// Queue one record (the same kind + run id replaces an older queued copy); nothing while off. Gives the payload
@@ -631,7 +730,7 @@ impl Submitter {
     /// file) and its logs as (part number, file). Nothing while off, or without "Attach the screenshots as proof".
     pub fn enqueue_sim_fights(&self, payload: &Value, evidence: &str, fight: &[(i64, String)], fightlogs: &[(i64, String)]) -> Option<Value> {
         self.refresh();
-        if !self.config.lock().unwrap().as_ref().is_some_and(|c| c.screenshots) {
+        if !a_uid(payload.get("gameUid")).and_then(|u| self.account_of(&u)).is_some_and(|c| c.submit && c.screenshots) {
             return None;
         }
         self.enqueue_item(payload, Some(evidence), None, None, None, fight, None, fightlogs, Some(sim_fights_name(payload)))
@@ -639,15 +738,15 @@ impl Submitter {
 
     /// One of a run's clips (clips.rs), in a request of its own after the run's first copy ('_' sorts after '.' in the
     /// sender's order), added to the stored run (submissions/clips): `n` of `of`, recorded at
-    /// `at` (unix seconds), `t` seconds into its fight or match.
+    /// `at` (unix seconds), `t` seconds into its fight or match. `uid`: whose run it is.
     #[allow(clippy::too_many_arguments)]
-    pub fn enqueue_clip(&self, kind: &str, run_id: &str, n: i64, of: i64, at: f64, t: f64, file: &str) {
+    pub fn enqueue_clip(&self, uid: Option<&str>, kind: &str, run_id: &str, n: i64, of: i64, at: f64, t: f64, file: &str) {
         if self.dev_plugins {
             return;
         }
         let p = dict([("kind", Value::Str(kind.into())), ("clientRunId", Value::Str(run_id.into())), ("n", Value::Int(n)), ("of", Value::Int(of)),
                       ("at", Value::Float(at)), ("t", Value::Float(t))]);
-        let item = dict([("endpoint", Value::Str("submissions/clips".into())), ("payload", p), ("clip", Value::Str(file.into())), ("queued_at", Value::Float(now()))]);
+        let item = dict([("endpoint", Value::Str("submissions/clips".into())), ("uid", uid.map_or(Value::None, |u| Value::Str(u.into()))), ("payload", p), ("clip", Value::Str(file.into())), ("queued_at", Value::Float(now()))]);
         let _ = write_json(&self.queue.join(safe(&format!("{kind}__{run_id}__clip{n}")) + ".json"), &item, Some(1));
         self.wake();
     }
@@ -659,7 +758,11 @@ impl Submitter {
         if self.dev_plugins {
             return None;
         }
-        let Some(cfg) = self.config.lock().unwrap().clone() else { return None };
+        let Some(uid) = a_uid(payload.get("gameUid")) else {
+            log::info!(target: "meter", "leaderboard: {} not queued: the game's log hasn't said which account is playing", payload.get("kind").py_str());
+            return None;
+        };
+        let cfg = self.account_of(&uid).filter(|a| a.submit)?;
         let species = species_names(&self.data.join("icons").join("icons.json"));
         let mut p = send_check(payload, species.as_ref());
         if let Value::Dict(d) = &mut p {
@@ -668,7 +771,7 @@ impl Submitter {
                 d.insert("server".into(), game_server().map_or(Value::None, Value::Str));
             }
         }
-        let name = name.unwrap_or_else(|| safe(&format!("{}__{}", p.get("kind").py_str(), p.get("clientRunId").py_str())) + ".json");
+        let name = name.unwrap_or_else(|| queue_name(&p));
         let s = |o: Option<&str>| if cfg.screenshots { o.map_or(Value::None, |x| Value::Str(x.into())) } else { Value::None };
         let g = if cfg.screenshots {
             gizmos.filter(|g| !g.is_empty()).map_or(Value::None, |g| Value::List(g.iter().map(|x| Value::Str(x.clone())).collect()))
@@ -677,6 +780,7 @@ impl Submitter {
         };
         let mut item = dict([
             ("endpoint", Value::Str("submissions".into())),
+            ("uid", Value::Str(uid)),
             ("payload", p.clone()),
             ("evidence", s(evidence)),
             ("battle", s(battle)),
@@ -706,8 +810,7 @@ impl Submitter {
 
     /// The copy of this record (same kind + run id) still in the queue: not sent yet, or being sent.
     pub fn queued_item(&self, payload: &Value) -> Option<Value> {
-        let name = safe(&format!("{}__{}", payload.get("kind").py_str(), payload.get("clientRunId").py_str())) + ".json";
-        read_json(&self.queue.join(name))
+        read_json(&self.queue.join(queue_name(payload)))
     }
 
     /// Link your character (with the game menu as proof the site trusts it).
@@ -718,10 +821,7 @@ impl Submitter {
 
     pub fn link_character(&self, uid: &str, name: &str, proof: Option<&Path>) {
         self.refresh();
-        let acct = self.account.lock().unwrap().clone();
-        let Some(acct) = acct.filter(|a| a.link_character) else { return };
-        let _ = acct;
-        if uid.is_empty() {
+        if uid.is_empty() || !self.account_of(uid).is_some_and(|a| a.link_character) {
             return;
         }
         let mut linked = self.linked.lock().unwrap();
@@ -753,7 +853,7 @@ impl Submitter {
     /// Your character's profile numbers (Collection Progress, or its level and EXP).
     pub fn character_stats(&self, uid: &str, stats: &Value) {
         self.refresh();
-        if !self.account.lock().unwrap().as_ref().is_some_and(|a| a.link_character) || uid.is_empty() {
+        if uid.is_empty() || !self.account_of(uid).is_some_and(|a| a.link_character) {
             return;
         }
         let has_level = stats.as_dict().is_some_and(|d| d.get_str("level").is_some());
@@ -770,19 +870,20 @@ impl Submitter {
 
     /// Another player's name and UID as their Profile showed them (menu.rs profile_sighting), for the site to credit
     /// their seat in your runs (characters/sightings). Queued like a run, so it goes only while sending is on and
-    /// you're signed in. Its file is named by a hash, never by the UID.
-    pub fn sighting(&self, uid: &str, name: &str, seen_at: f64) {
+    /// you're signed in. Its file is named by a hash, never by the UID. `by`: your own UID, whose sighting it is.
+    pub fn sighting(&self, by: &str, uid: &str, name: &str, seen_at: f64) {
         self.refresh();
-        if self.dev_plugins || uid.is_empty() || name.is_empty() || !self.account.lock().unwrap().as_ref().is_some_and(|a| a.link_character) {
+        if self.dev_plugins || by.is_empty() || uid.is_empty() || name.is_empty() || !self.account_of(by).is_some_and(|a| a.link_character) {
             return;
         }
         let one = dict([("gameUid", Value::Str(uid.into())), ("name", Value::Str(name.into())), ("seenAt", Value::Int(seen_at as i64))]);
         let item = dict([
             ("endpoint", Value::Str("characters/sightings".into())),
+            ("uid", Value::Str(by.into())),
             ("payload", dict([("sightings", Value::List(vec![one]))])),
             ("queued_at", Value::Float(now())),
         ]);
-        let key = format!("{:016x}", fnv1a(format!("{uid}\u{1f}{name}").as_bytes()));
+        let key = format!("{:016x}", fnv1a(format!("{by}\u{1f}{uid}\u{1f}{name}").as_bytes()));
         let _ = write_json(&self.queue.join(format!("sighting__{key}.json")), &item, None);
         log::info!(target: "meter", "leaderboard: queued a sighting from another player's Profile");
         self.wake();
@@ -793,7 +894,7 @@ impl Submitter {
     /// Queued like a sighting (sending on, signed in); a newer list replaces one still waiting.
     pub fn sim_teams(&self, uid: &str, teams: Value) {
         self.refresh();
-        if self.dev_plugins || uid.is_empty() || !self.account.lock().unwrap().as_ref().is_some_and(|a| a.link_character) {
+        if self.dev_plugins || uid.is_empty() || !self.account_of(uid).is_some_and(|a| a.link_character) {
             return;
         }
         let item = dict([
@@ -813,7 +914,7 @@ impl Submitter {
         if self.dev_plugins {
             return;
         }
-        let Some(acct) = self.account.lock().unwrap().clone().filter(|a| a.link_character) else { return };
+        let Some(acct) = self.account_of(uid).filter(|a| a.link_character) else { return };
         if uid.is_empty() {
             return;
         }
@@ -856,10 +957,13 @@ impl Submitter {
         }
     }
 
-    /// Records waiting to go.
+    /// Records waiting to go (those of a game account without a sign-in here aren't on their way: not counted).
     pub fn pending(&self) -> usize {
         let _ = std::fs::create_dir_all(&self.queue);
-        std::fs::read_dir(&self.queue).map_or(0, |rd| rd.flatten().filter(|e| e.file_name().to_string_lossy().ends_with(".json")).count())
+        let held = self.held.lock().unwrap();
+        std::fs::read_dir(&self.queue).map_or(0, |rd| {
+            rd.flatten().filter(|e| { let n = e.file_name(); let n = n.to_string_lossy(); n.ends_with(".json") && !held.contains(&*n) }).count()
+        })
     }
 
     fn post(&self, acct: &Account, path: &str, body: Vec<u8>, ctype: &str) -> Sent {
@@ -1084,13 +1188,19 @@ impl Submitter {
         false
     }
 
-    fn standing_sent(&self, payload: &Value) -> bool {
+    /// What a standing was last sent as is kept for each sign-in too: sent with another one, it goes again.
+    fn standing_with(acct: &Account, payload: &Value) -> (String, Value) {
         let (key, value) = standing_key(payload);
+        (format!("{key}|{:016x}", fnv1a(acct.token.as_bytes())), value)
+    }
+
+    fn standing_sent(&self, acct: &Account, payload: &Value) -> bool {
+        let (key, value) = Self::standing_with(acct, payload);
         read_json(&self.data.join("logs").join("sent_standings.json")).is_some_and(|s| s.get(&key).py_eq(&value))
     }
 
-    fn remember_standing(&self, payload: &Value) {
-        let (key, value) = standing_key(payload);
+    fn remember_standing(&self, acct: &Account, payload: &Value) {
+        let (key, value) = Self::standing_with(acct, payload);
         let path = self.data.join("logs").join("sent_standings.json");
         let mut sent = match read_json(&path) {
             Some(Value::Dict(d)) => d,
@@ -1168,15 +1278,15 @@ impl Submitter {
                 delay = 60.0;   // developer mode: the queue waits for a normal start
                 continue;
             }
-            let Some(acct) = self.account.lock().unwrap().clone() else {
-                delay = 60.0;
-                continue;
-            };
             let _ = std::fs::create_dir_all(&self.queue);
             let mut names: Vec<String> =
                 std::fs::read_dir(&self.queue).map(|rd| rd.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect()).unwrap_or_default();
             // an Egg Heist rank goes ahead of the rest: the player's controls wait for it, and the match update read
             // from the same screen carries pictures (seconds to upload)
+            {
+                let mut held = self.held.lock().unwrap();
+                held.retain(|h| names.contains(h));
+            }
             names.sort_by(|a, b| (!a.starts_with("eggheist_season__"), a).cmp(&(!b.starts_with("eggheist_season__"), b)));
             for name in names {
                 if !name.ends_with(".json") {
@@ -1200,13 +1310,30 @@ impl Submitter {
                         continue;
                     }
                 };
+                // each record goes with the sign-in of the game account it is of, whoever plays now; without one it waits
+                // here (nothing of it is ever sent with somebody else's)
                 let ep = item.get("endpoint").py_str();
+                let uid = item_uid(&item).or_else(|| self.accounts.lock().unwrap().only_character().map(String::from));
+                let Some(uid) = uid else {
+                    // queued by an older aLogs, which didn't say whose it was, on a PC several accounts play on
+                    log::info!(target: "meter", "leaderboard: {name} dropped: it doesn't say which game account it is of");
+                    let _ = std::fs::remove_file(&path);
+                    self.drop_proof(&item);
+                    continue;
+                };
+                let Some(acct) = self.account_of(&uid) else {
+                    if self.held.lock().unwrap().insert(name.clone()) {
+                        log::info!(target: "meter", "leaderboard: {name} waits: its game account isn't signed in on this PC");
+                    }
+                    continue;
+                };
+                self.held.lock().unwrap().remove(&name);
                 let own = ["characters", "characters/stats", "disputes"].contains(&ep.as_str());
-                if self.config.lock().unwrap().is_none() && !own {
+                if !acct.submit && !own {
                     continue;
                 }
                 let kind = item.get("payload").get("kind").py_str();
-                if kind == "eggheist_season" && self.standing_sent(item.get("payload")) {
+                if kind == "eggheist_season" && self.standing_sent(&acct, item.get("payload")) {
                     log::info!(target: "meter", "leaderboard: {name} not sent - the site already has this Egg Heist standing");
                     let _ = std::fs::remove_file(&path);
                     self.drop_proof(&item);
@@ -1246,7 +1373,7 @@ impl Submitter {
                         // (shown on the app's Dashboard: in aLogs' language)
                         *self.last_result.lock().unwrap() = Some((now(), alogs_i18n::tf("meter.lb.last.sent", &[("name", &&name[..name.len() - 5])])));
                         if kind == "eggheist_season" {
-                            self.remember_standing(item.get("payload"));
+                            self.remember_standing(&acct, item.get("payload"));
                         }
                         // the run's link on the clipboard, here on the sender's thread: a busy clipboard never holds up
                         // the meter, and whatever comes of it the record is sent
@@ -1393,17 +1520,21 @@ mod finish_tests {
         (dir, s)
     }
 
+    fn signed_in(dir: &Path) {
+        std::fs::write(dir.join("settings.json"), r#"{"leaderboard": {"submit": true, "api_url": "https://example.invalid"}}"#).unwrap();
+        Accounts::from_one_sign_in("alb_x", &["123456789".into()]).save(dir).unwrap();
+    }
+
     /// `--dev-plugins`: no run (or clip) is queued, with sending on and signed in.
     #[test]
     fn developer_mode_queues_nothing() {
         let (dir, mut s) = fresh("devplugins");
         Arc::get_mut(&mut s).unwrap().dev_plugins = true;
         let acct = Account { api_url: "https://example.invalid".into(), token: "alb_x".into(), screenshots: true, link_character: true, submit: true, copy_link: false };
-        *s.config.lock().unwrap() = Some(acct.clone());
-        *s.account.lock().unwrap() = Some(acct.clone());
-        let run = dict([("kind", Value::Str("interlink_run".into())), ("clientRunId", Value::Str("r1".into()))]);
+        signed_in(&dir);
+        let run = dict([("kind", Value::Str("interlink_run".into())), ("gameUid", Value::Str("123456789".into())), ("clientRunId", Value::Str("r1".into()))]);
         assert!(s.enqueue(&run, None, None, None, None).is_none());
-        s.enqueue_clip("interlink_run", "r1", 1, 1, 0.0, 0.0, "clip.mp4");
+        s.enqueue_clip(Some("123456789"), "interlink_run", "r1", 1, 1, 0.0, 0.0, "clip.mp4");
         assert_eq!(std::fs::read_dir(&s.queue).unwrap().count(), 0, "nothing queued");
         assert!(matches!(s.post(&acct, "runs", Vec::new(), "application/json"), Sent::Io(why) if why.contains("developer mode")));
         let _ = std::fs::remove_dir_all(dir);
@@ -1413,17 +1544,16 @@ mod finish_tests {
     #[test]
     fn a_sighting_is_queued_under_a_hash() {
         let (dir, s) = fresh("sighting");
-        s.sighting("987654321098", "Wexley", 1_800_000_000.0);
+        s.sighting("123456789", "987654321098", "Wexley", 1_800_000_000.0);
         assert_eq!(std::fs::read_dir(&s.queue).unwrap().count(), 0, "not signed in: nothing");
-        let acct = Account { api_url: "https://example.invalid".into(), token: "alb_x".into(), screenshots: false, link_character: true, submit: true, copy_link: false };
-        *s.account.lock().unwrap() = Some(acct);
-        *s.config_stamp.lock().unwrap() = std::fs::metadata(settings::settings_file(&dir)).and_then(|m| m.modified()).ok();
-        s.sighting("987654321098", "Wexley", 1_800_000_000.0);
+        signed_in(&dir);
+        s.sighting("123456789", "987654321098", "Wexley", 1_800_000_000.0);
         let files: Vec<String> = std::fs::read_dir(&s.queue).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
         assert_eq!(files.len(), 1);
         assert!(files[0].starts_with("sighting__") && !files[0].contains("987654321098") && !files[0].contains("Wexley"), "{files:?}");
         let item = read_json(&s.queue.join(&files[0])).unwrap();
         assert_eq!(item.get("endpoint").py_str(), "characters/sightings");
+        assert_eq!(item_uid(&item).as_deref(), Some("123456789"), "it goes with the sign-in of the one who saw them");
         let one = item.get("payload").get("sightings").as_list().unwrap()[0].clone();
         assert_eq!((one.get("gameUid").py_str(), one.get("name").py_str(), one.get("seenAt").py_str()), ("987654321098".into(), "Wexley".into(), "1800000000".into()));
         let _ = std::fs::remove_dir_all(dir);

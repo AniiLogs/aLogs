@@ -101,5 +101,7 @@
   "meter.why.meter_closed": "medidor fechado",
   "meter.lb.last.waiting": "em espera: {why}",
   "meter.lb.last.daily_limit": "em espera: o limite diário de recordes foi atingido; são enviados depois das 00:00 UTC",
-  "meter.lb.why.status": "o servidor respondeu {code}"
+  "meter.lb.why.status": "o servidor respondeu {code}",
+  "overlay.notice.account.not_signed_in.head": "As suas partidas não são enviadas",
+  "overlay.notice.account.not_signed_in.detail": "Veja Definições gerais › Conta"
 }

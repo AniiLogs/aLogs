@@ -352,5 +352,11 @@
 
   "general.account.this_pc.title": "On this PC",
   "general.account.game_saved.title": "Read the game's saved data on this PC",
-  "general.account.game_saved.desc": "While the game runs, aLogs reads what the game saves on this PC for the character you're playing (for example what your last outings brought back), so your plug-ins can check what they read from the screen. It stays on this PC: aLogs sends none of it, and it's deleted when the game closes."
+  "general.account.game_saved.desc": "While the game runs, aLogs reads what the game saves on this PC for the character you're playing (for example what your last outings brought back), so your plug-ins can check what they read from the screen. It stays on this PC: aLogs sends none of it, and it's deleted when the game closes.",
+  "accounts.title": "Game accounts on this PC",
+  "accounts.hint": "Each game account has its own Discord sign-in. When another one logs in to Aniimo, aLogs switches to its sign-in and name by itself. Nothing is sent for a game account until you choose a sign-in for it.",
+  "accounts.shared_hint": "Everyone who uses this Windows account can use the sign-ins kept here. To keep them apart, sign out when you're done, or give each person their own Windows account.",
+  "accounts.sign_ins.title": "Discord sign-ins kept on this PC",
+  "accounts.notice": "The game account you're playing has no sign-in on this PC, so nothing is sent for it. Choose whose it is.",
+  "accounts.notice.choose": "Choose a sign-in"
 }
