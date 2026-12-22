@@ -103,5 +103,7 @@
   "meter.lb.last.daily_limit": "en attente : la limite de records du jour est atteinte ; ils seront envoyés après 00:00 UTC",
   "meter.lb.why.status": "le serveur a répondu {code}",
   "overlay.notice.account.not_signed_in.head": "Vos parties ne sont pas envoyées",
-  "overlay.notice.account.not_signed_in.detail": "Voir Paramètres généraux › Compte"
+  "overlay.notice.account.not_signed_in.detail": "Voir Paramètres généraux › Compte",
+  "overlay.notice.account.renamed.head": "Avez-vous changé de nom ?",
+  "overlay.notice.account.renamed.detail": "Répondez dans aLogs"
 }

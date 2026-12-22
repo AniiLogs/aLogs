@@ -297,3 +297,55 @@ fn the_player_cards_uid_strip_and_a_cut_line() {
     let im = alogs_pil::Image::new(alogs_pil::Mode::Rgb, w, h, &[60, 90, 70]);
     assert!(card_band(&im, u, ux, hf).is_none());
 }
+
+/// A name change card: the new name next to your UID is asked about, never taken on its own.
+#[test]
+fn a_new_name_is_asked_about() {
+    let mut m = meter("menu-rename");
+    let read = |m: &mut Meter, name: &str, n: usize| (0..n).for_each(|_| m.game_menu(name, "UID: 123456789", None, 0.0, 0.0, 0.0, "menu", true));
+    let answer = |m: &Meter, name: &str, yes: bool| std::fs::write(m.env.data.join("character_rename.json"),
+        format!(r#"{{"uid": "123456789", "name": "{name}", "yes": {yes}}}"#)).unwrap();
+    read(&mut m, "Kyhra", 2);
+    read(&mut m, "Kyhro", 1);
+    assert!(m.rename_asked().is_none(), "one misread asks nothing");
+    read(&mut m, "Kyhro", 2);
+    assert_eq!(m.rename_asked().unwrap().old, "Kyhra");
+    // no: the old name stays, and it isn't asked again
+    answer(&m, "Kyhro", false);
+    m.rename_poll();
+    read(&mut m, "Kyhro", 3);
+    m.rename_poll();
+    assert!(m.rename_asked().is_none());
+    assert_eq!(m.character_name.as_deref(), Some("Kyhra"));
+    // yes, for another name: it is the one name of this UID now; another account's stays
+    alogs_meter::team::remember_character(&m.env.data, Some("222222222"), Some("Kyhra"), true);
+    read(&mut m, "Mossy", 3);
+    m.rename_poll();
+    assert_eq!(m.character_name.as_deref(), Some("Kyhra"), "the answer to another name says nothing");
+    answer(&m, "Mossy", true);
+    m.rename_poll();
+    assert_eq!(m.character_name.as_deref(), Some("Mossy"));
+    let known = alogs_meter::team::known_characters(&m.env.data);
+    assert_eq!((known["123456789"].as_str(), known["222222222"].as_str()), ("Mossy", "Kyhra"));
+    // asked for one account, it is gone when another plays
+    read(&mut m, "Third", 3);
+    m.set_uid("222222222");
+    assert!(m.rename_asked().is_none());
+}
+
+/// A result screen's name fills an empty one, but takes another's place only once a second run shows it too.
+#[test]
+fn one_misread_never_replaces_a_name() {
+    let mut m = meter("menu-guess");
+    let t = 1_800_000_000.0;
+    assert!(m.guessed_name("Kyhra", t));
+    m.character_name = Some("Kyhra".into());
+    assert!(!m.guessed_name("Kyhro", t) && !m.guessed_name("Kyhro", t + 5.0), "the same screen again says nothing new");
+    assert!(m.guessed_name("Kyhro", t + 300.0));
+    // the look-alike name, read again next to the UID, ends the question about it
+    alogs_meter::team::remember_character(&m.env.data, Some("123456789"), Some("Kyhra"), true);
+    for name in ["Kyhro", "Kyhro", "Kyhro"] { m.game_menu(name, "UID: 123456789", None, 0.0, 0.0, 0.0, "menu", true); }
+    assert!(m.rename_asked().is_some());
+    m.game_menu("Kyhra", "UID: 123456789", None, 0.0, 0.0, 0.0, "menu", true);
+    assert!(m.rename_asked().is_none());
+}

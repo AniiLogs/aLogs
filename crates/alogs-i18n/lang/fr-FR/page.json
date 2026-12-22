@@ -158,7 +158,7 @@
   "lb.account.api_url.label": "API des classements",
   "lb.account.character.title": "Votre personnage",
   "lb.account.character.link": "Lier le personnage",
-  "lb.account.character.hint": "Votre UID provient du journal du jeu à chaque session (c’est donc toujours le bon personnage sur le bon serveur). Votre nom est lu dans le menu ouvert avec Esc ou Start, ou sur votre Profil, à côté de votre UID ; c’est aussi votre preuve pour les classements. Une fois prouvé, votre nom ne change que si vous le liez à nouveau ici.",
+  "lb.account.character.hint": "Votre UID provient du journal du jeu à chaque session (c’est donc toujours le bon personnage sur le bon serveur). Votre nom est lu dans le menu ouvert avec Esc ou Start, ou sur votre Profil, à côté de votre UID ; c’est aussi votre preuve pour les classements. Une fois prouvé, votre nom ne change que si vous le liez à nouveau ici ou si vous confirmez le changement quand aLogs le demande.",
   "lb.account.character.confirm": "Lier ce nom",
   "lb.account.character.retry": "Réessayer",
   "lb.account.dispute.note_label": "Ce qu’un développeur devrait savoir (facultatif)",
@@ -354,9 +354,12 @@
   "general.account.game_saved.title": "Lire les données enregistrées du jeu sur ce PC",
   "general.account.game_saved.desc": "Pendant que le jeu tourne, aLogs lit ce que le jeu enregistre sur ce PC pour le personnage que vous jouez (par exemple ce que vos dernières sorties ont rapporté), pour que vos plug-ins puissent vérifier ce qu'ils lisent à l'écran. Cela reste sur ce PC : aLogs n'en envoie rien, et c'est supprimé à la fermeture du jeu.",
   "accounts.title": "Comptes de jeu sur ce PC",
-  "accounts.hint": "Chaque compte de jeu a sa propre connexion Discord. Quand un autre se connecte à Aniimo, aLogs passe tout seul à sa connexion et à son nom. Rien n'est envoyé pour un compte de jeu tant que vous n'avez pas choisi sa connexion.",
+  "accounts.hint": "Chaque compte de jeu a sa propre connexion Discord. Rien n'est envoyé pour un compte de jeu tant que vous n'avez pas choisi sa connexion.",
   "accounts.shared_hint": "Toutes les personnes qui utilisent ce compte Windows peuvent utiliser les connexions gardées ici. Pour les séparer, déconnectez-vous quand vous avez fini, ou donnez à chacun son propre compte Windows.",
   "accounts.sign_ins.title": "Connexions Discord gardées sur ce PC",
   "accounts.notice": "Le compte de jeu que vous utilisez n'a pas de connexion sur ce PC : rien n'est envoyé pour lui. Choisissez à qui il est.",
-  "accounts.notice.choose": "Choisir une connexion"
+  "accounts.notice.choose": "Choisir une connexion",
+  "accounts.auto": "Passer tout seul à la connexion du compte de jeu utilisé",
+  "accounts.auto.hint": "Désactivé : les pages de l'appli restent sur le compte choisi ci-dessous. Dans les deux cas, les parties et les rangs d'un compte de jeu ne vont qu'à sa propre connexion.",
+  "accounts.add": "Ajouter un compte Discord"
 }

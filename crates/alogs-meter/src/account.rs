@@ -17,6 +17,10 @@ pub struct AccountState {
     since: f64,
     /// The accounts the "not signed in" notice went up for (once each while the meter runs).
     told: Vec<String>,
+    /// The names asked about over the game (once each).
+    asked: Vec<String>,
+    /// A result screen's name for an account whose own isn't proven, unlike the one kept: (UID, name, when).
+    pub(crate) guess: Option<(String, String, f64)>,
 }
 
 struct Quiet;
@@ -116,6 +120,22 @@ impl Meter {
         self.character_name = None;
     }
 
+    /// A name from a result screen, for an account whose own isn't proven: the first one is kept, and another takes its
+    /// place only once a second run shows it too (one misread never does).
+    pub fn guessed_name(&mut self, name: &str, now: f64) -> bool {
+        if self.character_name.is_none() {
+            return true;
+        }
+        let uid = self.uid.clone().unwrap_or_default();
+        match &self.account.guess {
+            Some((u, n, at)) if *u == uid && n == name => now - at > 60.0,
+            _ => {
+                self.account.guess = Some((uid, name.to_string(), now));
+                false
+            }
+        }
+    }
+
     /// Once a second: a sign-in that came (or was picked) while its account plays links the character at once, and an
     /// account nobody has signed in for is said once over the game, on a PC where someone else is signed in.
     pub fn account_tick(&mut self, out: &mut dyn Out, now: f64) {
@@ -130,6 +150,13 @@ impl Meter {
             if let Some(n) = &self.character_name {
                 s.link_character(&uid, n, None);
             }
+        }
+        if let Some(name) = self.rename_asked().map(|r| r.name.clone())
+            && !self.account.asked.contains(&name)
+        {
+            self.account.asked.push(name.clone());
+            out.out("toast", Value::List(vec![Value::Str(alogs_i18n::t("overlay.notice.account.renamed.head")),
+                Value::Str(alogs_i18n::t("overlay.notice.account.renamed.detail")), Value::Str("#e0b050".into())]));
         }
         let (standing, others) = s.standing(&uid);
         if standing != Standing::NotChosen || !others || now - self.account.since < NOTICE_AFTER_S || self.account.told.contains(&uid)

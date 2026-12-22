@@ -799,7 +799,7 @@ impl Meter {
             own_name(self.character_name.as_deref(), &names, party.as_deref())
         });
         match &mine {
-            Some(m) if Some(m) != self.character_name.as_ref() => {
+            Some(m) if Some(m) != self.character_name.as_ref() && self.guessed_name(m, now) => {
                 log::info!(target: "meter", "character for uid {}: {m}", self.uid.clone().unwrap_or_else(|| "None".into()));
                 self.character_name = Some(m.clone());
                 team::remember_character(&self.env.data, self.uid.as_deref(), Some(m), false);

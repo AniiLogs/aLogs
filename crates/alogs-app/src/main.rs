@@ -1073,7 +1073,7 @@ fn send_character_dispute(note: String) -> Result<(), String> {
 
 /// Link character (Leaderboards › Account): asks the meter to read your name and UID from the game's Profile screen
 /// (character_link.json; the meter shows what it read in status.json's character.link), then sends it once you confirm.
-/// A proven name only changes this way: the meter never replaces it on its own.
+/// A proven name changes this way or by a yes to "did you change your name?" (character_renamed), never on its own.
 #[tauri::command]
 fn character_link(action: String, uid: Option<String>, name: Option<String>) -> Result<(), String> {
     let path = data_dir().join("character_link.json");
@@ -1305,7 +1305,7 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler({
             let handler: Box<dyn Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync> = Box::new(tauri::generate_handler![
-            accounts::accounts_view, accounts::account_signed_in, accounts::account_name, accounts::account_choose, accounts::account_off, accounts::account_sign_out, accounts::account_forget,
+            accounts::accounts_view, accounts::account_signed_in, accounts::account_name, accounts::account_choose, accounts::account_off, accounts::account_sign_out, accounts::account_forget, accounts::account_switch, accounts::account_auto, accounts::character_renamed,
             get_settings, save_settings, get_status, open_target, capture_switch, set_capture_switch, capture_pad_held, capture_choose_icon,
             auth::auth_listen_start, auth::auth_listen_wait, auth::auth_listen_cancel, auth::auth_window_open, auth::auth_window_close, controller_driver_state, remove_controller_driver, decline_controller_driver_removal, send_character_dispute, character_link, collect_logs, report_sent, photos::game_photos, photos::photos_stamp, photos::photos_wait, site::site_view,
             install_english_ocr,

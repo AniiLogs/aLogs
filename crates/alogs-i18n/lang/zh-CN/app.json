@@ -286,5 +286,13 @@
   "accounts.forget.playing": "这个游戏账号正在游玩。请先关闭游戏或切换账号。",
   "accounts.failed": "无法更改：{error}",
   "dash.lb.account_off": "已开启，但不用于这个游戏账号（你的选择）。",
-  "dash.lb.account_not_chosen": "已开启，但这个游戏账号没有登录：请在 常规设置 › 账号 中选择。"
+  "dash.lb.account_not_chosen": "已开启，但这个游戏账号没有登录：请在 常规设置 › 账号 中选择。",
+  "accounts.shown": "当前显示",
+  "accounts.switch": "切换",
+  "accounts.switched": "aLogs 现在显示 {name}。",
+  "accounts.other.sent": "aLogs 正在显示 {shown}。正在玩的游戏账号属于 {owner}，所以它的记录会发送到 {owner}。",
+  "accounts.other.not_sent": "aLogs 正在显示 {shown}。在你为正在玩的游戏账号选择登录之前，不会为它发送任何内容。",
+  "character.rename.text": "游戏中 UID {uid} 的名字显示为“{name}”，之前是“{old}”。你改名了吗？",
+  "character.rename.yes": "是的，现在是 {name}",
+  "character.rename.no": "没有，保留 {old}"
 }

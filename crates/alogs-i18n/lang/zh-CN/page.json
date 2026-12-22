@@ -158,7 +158,7 @@
   "lb.account.api_url.label": "排行榜 API",
   "lb.account.character.title": "你的角色",
   "lb.account.character.link": "关联角色",
-  "lb.account.character.hint": "你的 UID 每次都来自游戏日志（因此始终是正确服务器上的正确角色）。你的名称从按 Esc 或 Start 打开的菜单或个人主页中、UID 旁边读取；这也是你在排行榜上的凭证。验证后，只有在此处重新关联时名称才会更改。",
+  "lb.account.character.hint": "你的 UID 每次都来自游戏日志（因此始终是正确服务器上的正确角色）。你的名称从按 Esc 或 Start 打开的菜单或个人主页中、UID 旁边读取；这也是你在排行榜上的凭证。验证后，只有在此处重新关联，或在 aLogs 询问时确认改名，名称才会更改。",
   "lb.account.character.confirm": "关联此名称",
   "lb.account.character.retry": "重试",
   "lb.account.dispute.note_label": "需要让开发者知道的信息（可选）",
@@ -354,9 +354,12 @@
   "general.account.game_saved.title": "读取游戏保存在本机的数据",
   "general.account.game_saved.desc": "游戏运行时，aLogs 会读取游戏在本机为你正在玩的角色保存的内容（例如最近几次外出带回了什么），让你的插件可以核对它们从屏幕上读到的内容。这些数据只留在本机：aLogs 不会发送其中任何内容，游戏关闭时会删除。",
   "accounts.title": "这台电脑上的游戏账号",
-  "accounts.hint": "每个游戏账号都有自己的 Discord 登录。当另一个账号登录 Aniimo 时，aLogs 会自动切换到它的登录和名字。在你为某个游戏账号选择登录之前，不会为它发送任何内容。",
+  "accounts.hint": "每个游戏账号都有自己的 Discord 登录。在你为某个游戏账号选择登录之前，不会为它发送任何内容。",
   "accounts.shared_hint": "使用这个 Windows 账户的所有人都能使用保存在这里的登录。想要分开，请用完后退出登录，或让每个人使用自己的 Windows 账户。",
   "accounts.sign_ins.title": "保存在这台电脑上的 Discord 登录",
   "accounts.notice": "你正在玩的游戏账号在这台电脑上没有登录，所以不会为它发送任何内容。请选择它是谁的。",
-  "accounts.notice.choose": "选择登录"
+  "accounts.notice.choose": "选择登录",
+  "accounts.auto": "自动切换到正在玩的游戏账号的登录",
+  "accounts.auto.hint": "关闭时，应用页面停留在你在下方切换到的账号。无论开关，游戏账号的记录和排名都只会发送到它自己的登录。",
+  "accounts.add": "添加 Discord 账号"
 }

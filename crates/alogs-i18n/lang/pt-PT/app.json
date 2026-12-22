@@ -294,5 +294,13 @@
   "accounts.forget.playing": "Esta conta do jogo está a ser usada. Feche o jogo ou mude de conta primeiro.",
   "accounts.failed": "Não foi possível alterar: {error}",
   "dash.lb.account_off": "Ativado, mas não para esta conta do jogo (escolha sua).",
-  "dash.lb.account_not_chosen": "Ativado, mas esta conta do jogo não tem sessão: escolha uma em Definições gerais › Conta."
+  "dash.lb.account_not_chosen": "Ativado, mas esta conta do jogo não tem sessão: escolha uma em Definições gerais › Conta.",
+  "accounts.shown": "A ser mostrada",
+  "accounts.switch": "Mudar",
+  "accounts.switched": "O aLogs mostra agora {name}.",
+  "accounts.other.sent": "O aLogs mostra {shown}. A conta do jogo em uso é de {owner}, por isso as suas partidas vão para {owner}.",
+  "accounts.other.not_sent": "O aLogs mostra {shown}. Nada é enviado da conta do jogo em uso até escolher uma sessão para ela.",
+  "character.rename.text": "O jogo mostra o nome “{name}” para o UID {uid}; até agora era “{old}”. Mudou de nome?",
+  "character.rename.yes": "Sim, agora é {name}",
+  "character.rename.no": "Não, manter {old}"
 }

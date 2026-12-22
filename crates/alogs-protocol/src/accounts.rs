@@ -56,7 +56,11 @@ impl Standing {
     }
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+fn yes() -> bool {
+    true
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Accounts {
     #[serde(default)]
     pub sign_ins: BTreeMap<String, SignIn>,
@@ -69,6 +73,19 @@ pub struct Accounts {
     /// The game account played last: only what the app's pages show while the game is closed, never who is sent for.
     #[serde(default)]
     pub last: Option<String>,
+    /// Auto switch: the app's pages follow the game account that logs in. Off: they stay with `picked`. Records don't
+    /// follow either: each goes with its own game account's sign-in.
+    #[serde(default = "yes")]
+    pub auto: bool,
+    /// The sign-in picked by hand for the app's pages. With auto switch on, only until a game account logs in.
+    #[serde(default)]
+    pub picked: Option<String>,
+}
+
+impl Default for Accounts {
+    fn default() -> Self {
+        Accounts { sign_ins: BTreeMap::new(), characters: BTreeMap::new(), spare: None, last: None, auto: true, picked: None }
+    }
 }
 
 fn is_token(t: &str) -> bool {
@@ -166,7 +183,9 @@ impl Accounts {
             self.last = None;
         }
         let id = id.filter(|id| self.spare.as_ref() != Some(id) && !self.characters.values().any(|c| c.sign_in.as_ref() == Some(id)))?;
-        self.sign_ins.remove(&id).map(|s| s.token)
+        let token = self.sign_ins.remove(&id).map(|s| s.token);
+        self.tidy();
+        token
     }
 
     /// Nothing names a sign-in that is gone.
@@ -176,6 +195,34 @@ impl Accounts {
         if self.spare.as_ref().is_some_and(|id| !ids.contains_key(id)) {
             self.spare = None;
         }
+        if self.picked.as_ref().is_some_and(|id| !ids.contains_key(id)) {
+            self.picked = None;
+        }
+    }
+
+    /// The switcher: the app's pages show this sign-in. No game account's own choice changes.
+    pub fn switch_to(&mut self, id: &str) {
+        if self.sign_ins.contains_key(id) {
+            self.picked = Some(id.to_string());
+        }
+    }
+
+    /// Auto switch on or off. Off keeps the pages with the sign-in shown now.
+    pub fn set_auto(&mut self, on: bool, playing: Option<&str>) {
+        self.auto = on;
+        self.picked = if on { None } else { self.shown(playing).map(|(id, _)| id.to_string()) };
+    }
+
+    /// A game account logged in (once for each time): a sign-in picked by hand gives way to its own. With auto switch
+    /// off the pages stay where they are. True when something changed.
+    pub fn logged_in(&mut self, uid: &str) -> bool {
+        let before = self.picked.clone();
+        if self.auto {
+            self.picked = None;
+        } else if self.picked.is_none() {
+            self.picked = self.shown(Some(uid)).map(|(id, _)| id.to_string());
+        }
+        self.picked != before
     }
 
     /// The game says this account is being played. `known_uids`: the game accounts aLogs has seen on this PC. A sign-in
@@ -208,9 +255,12 @@ impl Accounts {
         self.sign_ins.get_key_value(id).map(|(k, s)| (k.as_str(), s)).filter(|(_, s)| is_token(&s.token))
     }
 
-    /// Whose account the app's pages show: the one being played, else (the game closed) the one played last, else a
+    /// Whose account the app's pages show: the one picked by hand, else the one being played, else (the game closed) the one played last, else a
     /// sign-in that waits for its first game account.
     pub fn shown(&self, playing: Option<&str>) -> Option<(&str, &SignIn)> {
+        if let Some(picked) = self.picked.as_ref().and_then(|id| self.sign_ins.get_key_value(id)) {
+            return Some((picked.0.as_str(), picked.1));
+        }
         if let Some(uid) = playing.or(self.last.as_deref()) {
             return self.sign_in_of(uid);
         }
@@ -322,6 +372,38 @@ mod tests {
         a.signed_in("alb_b", "Ben", Some("222222"));
         assert_eq!(a.sign_in_of("222222").unwrap().1.token, "alb_b");
         assert_eq!(a.sign_in_of("111111").unwrap().1.token, "alb_a");
+    }
+
+    /// The switcher changes what the pages show, never whose sign-in a game account's records go with.
+    #[test]
+    fn switching_by_hand_and_by_itself() {
+        let mut a = Accounts::default();
+        let ann = a.signed_in("alb_a", "Ann", Some("111111")).unwrap();
+        let ben = a.signed_in("alb_b", "Ben", Some("222222")).unwrap();
+        let shown = |a: &Accounts, uid| a.shown(uid).map(|(id, _)| id.to_string());
+        let own = |a: &Accounts| {
+            assert_eq!(a.sign_in_of("111111").unwrap().1.token, "alb_a");
+            assert_eq!(a.sign_in_of("222222").unwrap().1.token, "alb_b");
+            assert!(a.sign_in_of("333333").is_none());
+        };
+        assert!(a.auto);
+        a.switch_to(&ben);
+        assert_eq!(shown(&a, Some("111111")), Some(ben.clone()));
+        own(&a);
+        assert!(a.logged_in("111111"), "auto: the next log-in ends the pick");
+        assert_eq!(shown(&a, Some("111111")), Some(ann.clone()));
+        a.set_auto(false, Some("111111"));
+        a.logged_in("222222");
+        assert_eq!(shown(&a, Some("222222")), Some(ann.clone()), "off: the pages stay");
+        assert_eq!(shown(&a, Some("333333")), Some(ann.clone()));
+        own(&a);
+        a.sign_out(&ann);
+        assert_eq!(a.picked, None);
+        a.set_auto(true, Some("222222"));
+        assert_eq!(shown(&a, Some("222222")), Some(ben));
+        assert_eq!(shown(&a, Some("333333")), None);
+        // a file from before the switcher: on
+        assert!(serde_json::from_str::<Accounts>("{}").unwrap().auto);
     }
 
     #[test]

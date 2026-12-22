@@ -148,7 +148,7 @@ window.alogsI18n.ready.then(() => {
     const theme = (() => { try { return JSON.parse(localStorage.getItem("alogs:theme:v1") || "{}").theme; } catch { return null; } })();
     const auth = open ? await siteHandoff() : null;
     invoke("site_view", open
-      ? { path: sitePage, theme: theme && theme !== "custom" ? theme : null, uid: status.character?.uid || null, auth, account: account.sign_in,
+      ? { path: sitePage, theme: theme && theme !== "custom" ? theme : null, uid: account.characters.some((c) => c.uid === status.character?.uid && (!account.sign_in || c.sign_in === account.sign_in)) ? status.character.uid : null, auth, account: account.sign_in,
           x: frame.left, y: frame.top, w: frame.width, h: frame.height }
       : { path: null, theme: null, uid: null, auth: null, account: null, x: 0, y: 0, w: 0, h: 0 }).catch((error) => toast(String(error), true));
   }
@@ -1179,8 +1179,9 @@ window.alogsI18n.ready.then(() => {
   // Signing in starts from the sidebar (or the setup guide); the account tab shows the result and signs out.
   let signingIn = null;   // the button of a sign-in waiting for the browser: clicking it again cancels
   // `forUid`: the game account it is for (its row in the list); else the one being played, as it was when this started.
+  // "": for none, only added to the list
   async function signIn(button, forUid = null) {
-    const uid = forUid || account.playing || null;
+    const uid = forUid === "" ? null : forUid || account.playing || null;
     const state = $("[data-account-state]");
     if (signingIn) { void invoke("auth_listen_cancel"); return; }
     signingIn = button;
@@ -1300,13 +1301,32 @@ window.alogsI18n.ready.then(() => {
       const row = Object.assign(document.createElement("div"), { className: "account-row" });
       const out = Object.assign(document.createElement("button"), { type: "button", textContent: t("nav.account.sign_out") });
       out.addEventListener("click", () => void changeAccounts("account_sign_out", { id: s.id }, t("save.signed_out")));
-      row.append(Object.assign(document.createElement("span"), { textContent: signInName(s.id) }), out);
+      const who = Object.assign(document.createElement("span"), { textContent: signInName(s.id) });
+      row.append(who);
+      if (s.id === account.sign_in) who.append(" · ", Object.assign(document.createElement("strong"), { textContent: t("accounts.shown") }));
+      else {
+        const go = Object.assign(document.createElement("button"), { type: "button", textContent: t("accounts.switch") });
+        go.addEventListener("click", () => void changeAccounts("account_switch", { id: s.id }, t("accounts.switched", { name: signInName(s.id) })));
+        row.append(go);
+      }
+      row.append(out);
       return row;
     }));
+    $("[data-account-auto]").checked = account.auto !== false;
+    // the pages show somebody else than who the game account being played belongs to: say where its runs go
+    const played = account.characters.find((c) => c.playing);
+    const other = $("[data-account-other]");
+    other.hidden = !(played && account.sign_in && played.state !== "off" && played.sign_in !== account.sign_in);
+    if (!other.hidden) {
+      const shown = signInName(account.sign_in);
+      other.textContent = played.sign_in ? t("accounts.other.sent", { shown, owner: signInName(played.sign_in) }) : t("accounts.other.not_sent", { shown });
+    }
     askTwice($("[data-sign-out-all]"), t("accounts.sign_out_all"), t("accounts.sign_out_all.confirm"),
       () => void changeAccounts("account_sign_out", { id: null }, t("accounts.signed_out_all")));
     $("[data-account-warn]").hidden = !(account.playing && account.state === "not_chosen" && account.sign_ins.length && get("leaderboard.submit"));
   }
+  $("[data-account-auto]").addEventListener("change", (event) => void changeAccounts("account_auto", { on: event.currentTarget.checked }));
+  $("[data-account-add]").addEventListener("click", (event) => void signIn(event.currentTarget, ""));
   $("[data-account-warn-go]").addEventListener("click", () => { $('[data-page="general"]').click(); showTab("general", "account"); });
 
   let saveTimer = 0;
@@ -1487,8 +1507,8 @@ window.alogsI18n.ready.then(() => {
   const authHeaders = (token = signInToken()) => ({ authorization: `Bearer ${token}` });
 
   // on a PC with several game accounts, only the photos of the ones with this sign-in
-  const ownPhoto = (p) => !p.gameUid || account.characters.length < 2 || !account.uid || p.gameUid === account.uid
-    || Boolean(account.sign_in && account.characters.some((c) => c.uid === p.gameUid && c.sign_in === account.sign_in));
+  const ownPhoto = (p) => !p.gameUid || (account.characters.length < 2 && account.sign_ins.length < 2)
+    || (account.sign_in ? account.characters.some((c) => c.uid === p.gameUid && c.sign_in === account.sign_in) : !account.uid || p.gameUid === account.uid);
   async function loadPhotos() {
     try {
       const found = await invoke("game_photos");
@@ -2642,11 +2662,18 @@ window.alogsI18n.ready.then(() => {
       ? t("character.proof.proven")
       : t("character.proof.not_proven"));
     renderLink(fresh ? character.link : null);
+    const rename = fresh ? character.rename : null;
+    $("[data-rename]").hidden = !rename;
+    if (rename) {
+      $("[data-rename-text]").textContent = t("character.rename.text", rename);
+      $("[data-rename-yes]").textContent = t("character.rename.yes", rename);
+      $("[data-rename-no]").textContent = t("character.rename.no", rename);
+    }
     const dispute = character.dispute;
     $("[data-dispute]").hidden = !dispute;
     if (dispute) $("[data-dispute-text]").textContent = t("character.dispute.text", { uid: dispute.gameUid, name: dispute.name });
     const lb = status.leaderboard || {};
-    text("lb", !get("leaderboard.submit") ? t("dash.lb.off") : !signInToken()
+    text("lb", !get("leaderboard.submit") ? t("dash.lb.off") : (account.uid ? account.state !== "signed_in" : !signInToken())
       ? t(account.state === "off" ? "dash.lb.account_off" : account.uid && account.sign_ins.length ? "dash.lb.account_not_chosen" : "dash.lb.not_signed_in")
       : lb.on ? t("dash.lb.on") : t("dash.lb.starting"));
     text("lb-detail", lb.on ? (lb.last ? t("dash.lb.detail_last", { pending: lb.pending || 0, last: lb.last[1] })
@@ -2822,6 +2849,16 @@ window.alogsI18n.ready.then(() => {
     refresh();
   });
   $("[data-link-cancel]").addEventListener("click", async () => { linkShown = false; await linkAction("cancel"); refresh(); });
+
+  for (const [button, yes] of [["[data-rename-yes]", true], ["[data-rename-no]", false]]) {
+    $(button).addEventListener("click", async () => {
+      const rename = status.character?.rename;
+      if (!rename) return;
+      $("[data-rename]").hidden = true;
+      try { await invoke("character_renamed", { uid: rename.uid, name: rename.name, yes }); toast(t("save.saved")); }
+      catch (error) { toast(t("save.failed", { error }), true); }
+    });
+  }
 
   async function refresh() {
     try {

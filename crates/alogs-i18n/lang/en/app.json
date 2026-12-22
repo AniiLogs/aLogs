@@ -294,5 +294,13 @@
   "accounts.forget.playing": "This game account is being played. Close the game or switch accounts first.",
   "accounts.failed": "Couldn't change it: {error}",
   "dash.lb.account_off": "On, but not for this game account (your choice).",
-  "dash.lb.account_not_chosen": "On, but this game account has no sign-in: choose one in General Settings › Account."
+  "dash.lb.account_not_chosen": "On, but this game account has no sign-in: choose one in General Settings › Account.",
+  "accounts.shown": "Shown now",
+  "accounts.switch": "Switch to",
+  "accounts.switched": "aLogs shows {name} now.",
+  "accounts.other.sent": "aLogs shows {shown}. The game account being played belongs to {owner}, so its runs go to {owner}.",
+  "accounts.other.not_sent": "aLogs shows {shown}. Nothing is sent for the game account being played until you choose a sign-in for it.",
+  "character.rename.text": "The game shows the name “{name}” for UID {uid}; until now it was “{old}”. Did you change your name?",
+  "character.rename.yes": "Yes, it's {name} now",
+  "character.rename.no": "No, keep {old}"
 }

@@ -158,7 +158,7 @@
   "lb.account.api_url.label": "Bestenlisten-API",
   "lb.account.character.title": "Dein Charakter",
   "lb.account.character.link": "Charakter verknüpfen",
-  "lb.account.character.hint": "Deine UID kommt in jeder Sitzung aus dem Spiel-Log (so ist es immer der richtige Charakter auf dem richtigen Server). Dein Name wird aus dem Menü gelesen, das du mit Esc oder Start öffnest, oder aus deinem Profil, neben deiner UID; das ist auch dein Nachweis für die Bestenlisten. Einmal bestätigt, ändert sich dein Name nur, wenn du ihn hier erneut verknüpfst.",
+  "lb.account.character.hint": "Deine UID kommt in jeder Sitzung aus dem Spiel-Log (so ist es immer der richtige Charakter auf dem richtigen Server). Dein Name wird aus dem Menü gelesen, das du mit Esc oder Start öffnest, oder aus deinem Profil, neben deiner UID; das ist auch dein Nachweis für die Bestenlisten. Einmal bestätigt, ändert sich dein Name nur, wenn du ihn hier erneut verknüpfst oder auf Nachfrage von aLogs bestätigst, dass du ihn geändert hast.",
   "lb.account.character.confirm": "Diesen Namen verknüpfen",
   "lb.account.character.retry": "Erneut versuchen",
   "lb.account.dispute.note_label": "Was ein Entwickler wissen sollte (optional)",
@@ -354,9 +354,12 @@
   "general.account.game_saved.title": "Gespeicherte Spieldaten auf diesem PC lesen",
   "general.account.game_saved.desc": "Während das Spiel läuft, liest aLogs, was das Spiel auf diesem PC für den Charakter speichert, den du spielst (zum Beispiel, was deine letzten Ausflüge mitgebracht haben), damit deine Plug-ins prüfen können, was sie vom Bildschirm lesen. Es bleibt auf diesem PC: aLogs sendet nichts davon, und es wird gelöscht, wenn das Spiel geschlossen wird.",
   "accounts.title": "Spielkonten auf diesem PC",
-  "accounts.hint": "Jedes Spielkonto hat seine eigene Discord-Anmeldung. Meldet sich ein anderes in Aniimo an, wechselt aLogs von selbst zu dessen Anmeldung und Namen. Für ein Spielkonto wird nichts gesendet, bis du eine Anmeldung dafür auswählst.",
+  "accounts.hint": "Jedes Spielkonto hat seine eigene Discord-Anmeldung. Für ein Spielkonto wird nichts gesendet, bis du eine Anmeldung dafür auswählst.",
   "accounts.shared_hint": "Alle, die dieses Windows-Konto nutzen, können die hier gespeicherten Anmeldungen verwenden. Um sie zu trennen, melde dich ab, wenn du fertig bist, oder gib jeder Person ein eigenes Windows-Konto.",
   "accounts.sign_ins.title": "Auf diesem PC gespeicherte Discord-Anmeldungen",
   "accounts.notice": "Das Spielkonto, das du gerade spielst, hat auf diesem PC keine Anmeldung, daher wird nichts dafür gesendet. Wähle aus, wem es gehört.",
-  "accounts.notice.choose": "Anmeldung auswählen"
+  "accounts.notice.choose": "Anmeldung auswählen",
+  "accounts.auto": "Von selbst zur Anmeldung des gerade gespielten Spielkontos wechseln",
+  "accounts.auto.hint": "Aus: Die Seiten der App bleiben bei dem Konto, zu dem du unten wechselst. Ob an oder aus: Läufe und Ränge eines Spielkontos gehen immer nur an seine eigene Anmeldung.",
+  "accounts.add": "Discord-Konto hinzufügen"
 }

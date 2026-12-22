@@ -158,7 +158,7 @@
   "lb.account.api_url.label": "API das classificações",
   "lb.account.character.title": "A sua personagem",
   "lb.account.character.link": "Associar personagem",
-  "lb.account.character.hint": "O seu UID vem do registo do jogo em cada sessão (por isso é sempre a personagem certa no servidor certo). O seu nome é lido no menu que abre com Esc ou Start, ou no seu Contato, junto ao seu UID; essa é também a sua prova para as classificações. Depois de comprovado, o seu nome só muda quando o voltar a associar aqui.",
+  "lb.account.character.hint": "O seu UID vem do registo do jogo em cada sessão (por isso é sempre a personagem certa no servidor certo). O seu nome é lido no menu que abre com Esc ou Start, ou no seu Contato, junto ao seu UID; essa é também a sua prova para as classificações. Depois de comprovado, o seu nome só muda quando o voltar a associar aqui ou confirmar a mudança quando o aLogs perguntar.",
   "lb.account.character.confirm": "Associar este nome",
   "lb.account.character.retry": "Tentar novamente",
   "lb.account.dispute.note_label": "Algo que um programador deva saber (opcional)",
@@ -354,9 +354,12 @@
   "general.account.game_saved.title": "Ler os dados guardados do jogo neste PC",
   "general.account.game_saved.desc": "Enquanto o jogo está aberto, o aLogs lê o que o jogo guarda neste PC para a personagem com que joga (por exemplo, o que as suas últimas saídas trouxeram), para que os seus plug-ins possam confirmar o que leem do ecrã. Fica neste PC: o aLogs não envia nada disso, e é apagado quando o jogo fecha.",
   "accounts.title": "Contas do jogo neste PC",
-  "accounts.hint": "Cada conta do jogo tem o seu próprio início de sessão do Discord. Quando outra entra no Aniimo, o aLogs muda sozinho para a sessão e o nome dela. Nada é enviado de uma conta do jogo até escolher uma sessão para ela.",
+  "accounts.hint": "Cada conta do jogo tem o seu próprio início de sessão do Discord. Nada é enviado de uma conta do jogo até escolher uma sessão para ela.",
   "accounts.shared_hint": "Todas as pessoas que usam esta conta do Windows podem usar as sessões guardadas aqui. Para as separar, termine a sessão quando acabar ou dê a cada pessoa a sua própria conta do Windows.",
   "accounts.sign_ins.title": "Sessões do Discord guardadas neste PC",
   "accounts.notice": "A conta do jogo que está a usar não tem sessão neste PC, por isso nada é enviado dela. Escolha de quem é.",
-  "accounts.notice.choose": "Escolher sessão"
+  "accounts.notice.choose": "Escolher sessão",
+  "accounts.auto": "Mudar sozinho para a sessão da conta do jogo em uso",
+  "accounts.auto.hint": "Desligado: as páginas da aplicação ficam na conta para a qual mudar abaixo. Ligado ou desligado, as partidas e as classificações de uma conta do jogo só vão para a sua própria sessão.",
+  "accounts.add": "Adicionar uma conta do Discord"
 }

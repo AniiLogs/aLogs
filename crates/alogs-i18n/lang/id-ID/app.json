@@ -286,5 +286,13 @@
   "accounts.forget.playing": "Akun game ini sedang dimainkan. Tutup game atau ganti akun dulu.",
   "accounts.failed": "Tidak bisa diubah: {error}",
   "dash.lb.account_off": "Nyala, tapi tidak untuk akun game ini (pilihanmu).",
-  "dash.lb.account_not_chosen": "Nyala, tapi akun game ini tidak punya login: pilih di Pengaturan Umum › Akun."
+  "dash.lb.account_not_chosen": "Nyala, tapi akun game ini tidak punya login: pilih di Pengaturan Umum › Akun.",
+  "accounts.shown": "Sedang ditampilkan",
+  "accounts.switch": "Beralih",
+  "accounts.switched": "aLogs sekarang menampilkan {name}.",
+  "accounts.other.sent": "aLogs menampilkan {shown}. Akun game yang dimainkan milik {owner}, jadi run-nya dikirim ke {owner}.",
+  "accounts.other.not_sent": "aLogs menampilkan {shown}. Tidak ada yang dikirim untuk akun game yang dimainkan sampai kamu memilih login untuknya.",
+  "character.rename.text": "Game menampilkan nama “{name}” untuk UID {uid}; sebelumnya “{old}”. Apakah kamu mengganti nama?",
+  "character.rename.yes": "Ya, sekarang {name}",
+  "character.rename.no": "Tidak, tetap {old}"
 }

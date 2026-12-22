@@ -103,5 +103,7 @@
   "meter.lb.last.daily_limit": "wartet: Das Tageslimit an Rekorden ist erreicht; sie werden nach 00:00 UTC gesendet",
   "meter.lb.why.status": "der Server antwortete mit {code}",
   "overlay.notice.account.not_signed_in.head": "Deine Läufe werden nicht gesendet",
-  "overlay.notice.account.not_signed_in.detail": "Allgemeine Einstellungen › Konto"
+  "overlay.notice.account.not_signed_in.detail": "Allgemeine Einstellungen › Konto",
+  "overlay.notice.account.renamed.head": "Hast du deinen Namen geändert?",
+  "overlay.notice.account.renamed.detail": "Antworte in der aLogs-Übersicht"
 }

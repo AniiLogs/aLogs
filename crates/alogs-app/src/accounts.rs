@@ -26,11 +26,15 @@ pub fn playing() -> Option<String> {
     playing_in(&crate::read_json(&crate::data_dir().join("status.json")), crate::plugin_host::now_ms() as f64 / 1000.0)
 }
 
-/// The sign-in the app itself uses now, and the game account being played.
+/// The game account being played with its own sign-in, whatever account the pages show; the game closed: the one shown.
 pub fn current() -> (Option<String>, Option<String>) {
     let uid = playing();
     let accounts = Accounts::load(&crate::data_dir());
-    (accounts.shown(uid.as_deref()).map(|(_, s)| s.token.clone()), uid)
+    let sign_in = match &uid {
+        Some(u) => accounts.sign_in_of(u),
+        None => accounts.shown(None),
+    };
+    (sign_in.map(|(_, s)| s.token.clone()), uid)
 }
 
 /// The first start after 0.1.44: the one sign-in of settings.json moves to accounts.json. Before the meter starts, so
@@ -70,11 +74,15 @@ pub fn at_start() {
 
 /// With every look for the game: who plays is noted (and a first account gets the sign-in that waited for it).
 pub fn tick() {
-    let Some(uid) = playing() else { return };
+    static LAST: Mutex<Option<String>> = Mutex::new(None);
+    let now = playing();
+    let logged_in = std::mem::replace(&mut *LAST.lock().unwrap_or_else(|e| e.into_inner()), now.clone()) != now;
+    let Some(uid) = now else { return };
     let data = crate::data_dir();
     let _one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
     let mut accounts = Accounts::load(&data);
-    if accounts.played(&uid, &known_uids(&data)) {
+    let played = accounts.played(&uid, &known_uids(&data));
+    if (logged_in && accounts.logged_in(&uid)) || played {
         if let Err(e) = accounts.save(&data) {
             crate::app_log(&format!("accounts: not saved: {e}"));
         }
@@ -108,6 +116,7 @@ fn view_of(data: &Path, playing: Option<&str>) -> Value {
         "name": uid.map_or(Value::Null, |u| name_in(&names, u)),
         "state": uid.map(|u| accounts.standing(u).id()),
         "sign_in": shown.map(|(id, _)| id),
+        "auto": accounts.auto,
         "sign_ins": accounts.sign_ins.iter().map(|(id, s)| json!({ "id": id, "name": s.name })).collect::<Vec<_>>(),
         "characters": uids.iter().map(|u| json!({
             "uid": u, "name": name_in(&names, u), "state": accounts.standing(u).id(),
@@ -147,10 +156,16 @@ pub fn account_signed_in(token: String, name: String, uid: Option<String>) -> Re
     change(|a, data| {
         let known = known_uids(data);
         let uid = uid.filter(|u| digits(u)).or_else(|| match known.as_slice() {
-            [one] if a.characters.keys().all(|k| k == one) => Some(one.clone()),
+            // (a second person added to the list never takes over a game account that has a sign-in)
+            [one] if a.characters.is_empty() => Some(one.clone()),
             _ => None,
         });
-        a.signed_in(token.trim(), &name, uid.as_deref()).is_some()
+        let id = a.signed_in(token.trim(), &name, uid.as_deref());
+        // signed in for the game account being played: the pages show it
+        if let (Some(id), true) = (&id, uid.is_some() && uid == playing()) {
+            a.picked = if a.auto { None } else { Some(id.clone()) };
+        }
+        id.is_some()
     })?
     .then_some(())
     .ok_or_else(|| alogs_i18n::t("account.token.invalid"))
@@ -173,6 +188,25 @@ pub fn account_name(id: String, name: String) -> Result<(), String> {
 #[tauri::command(async)]
 pub fn account_choose(uid: String, id: String) -> Result<(), String> {
     change(|a, _| if digits(&uid) { a.choose(&uid, &id) })
+}
+
+/// The switcher: the pages show this sign-in; what each game account's records go with stays.
+#[tauri::command(async)]
+pub fn account_switch(id: String) -> Result<(), String> {
+    change(|a, _| a.switch_to(&id))
+}
+
+#[tauri::command(async)]
+pub fn account_auto(on: bool) -> Result<(), String> {
+    change(|a, _| a.set_auto(on, playing().as_deref()))
+}
+
+/// The player's answer to "did you change your name?" (the meter asks through status.json's character.rename, and reads
+/// this): only for the name and game account it asked about.
+#[tauri::command(async)]
+pub fn character_renamed(uid: String, name: String, yes: bool) -> Result<(), String> {
+    let answer = json!({ "uid": uid, "name": name, "yes": yes }).to_string();
+    alogs_protocol::settings::write_whole(&crate::data_dir().join("character_rename.json"), &answer).map_err(|e| e.to_string())
 }
 
 /// Nothing is sent for this game account.

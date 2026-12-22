@@ -454,6 +454,11 @@ fn write_status(m: &Meter, sub: Option<&Submitter>, live: &Live, t: f64) {
                 ("name", m.character_name.clone().map_or(Value::None, Value::Str)),
                 ("verified", Value::Bool(alogs_meter::team::character_verified(&m.env.data, m.uid.as_deref()))),
                 ("dispute", sub.and_then(|s| s.dispute.lock().unwrap().clone()).filter(|d| m.uid.as_deref() == Some(d.get("gameUid").py_str().as_str())).unwrap_or(Value::None)),
+                ("rename", m.rename_asked().map_or(Value::None, |r| dict([
+                    ("uid", Value::Str(r.uid.clone())),
+                    ("name", Value::Str(r.name.clone())),
+                    ("old", Value::Str(r.old.clone())),
+                ]))),
                 ("link", m.menu.link.as_ref().map_or(Value::None, |l| dict([
                     ("request", Value::Float(l.request)),
                     ("state", Value::Str(l.state.into())),
@@ -719,6 +724,7 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
         if t - last_status >= 1.0 {
             last_status = t;
             m.link_poll(t);
+            m.rename_poll();
             m.account_tick(&mut console, t);
             let open = m.hwnd.is_some_and(win::is_window);
             let front = m.hwnd.is_some_and(win::is_foreground);

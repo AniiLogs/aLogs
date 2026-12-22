@@ -116,5 +116,7 @@
   "meter.lb.last.daily_limit": "ожидание: дневной лимит рекордов исчерпан; они будут отправлены после 00:00 UTC",
   "meter.lb.why.status": "сервер ответил: {code}",
   "overlay.notice.account.not_signed_in.head": "Забеги не отправляются",
-  "overlay.notice.account.not_signed_in.detail": "Общие настройки › Аккаунт"
+  "overlay.notice.account.not_signed_in.detail": "Общие настройки › Аккаунт",
+  "overlay.notice.account.renamed.head": "Вы сменили имя?",
+  "overlay.notice.account.renamed.detail": "Ответьте в aLogs"
 }

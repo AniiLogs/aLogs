@@ -286,5 +286,13 @@
   "accounts.forget.playing": "กำลังเล่นบัญชีเกมนี้อยู่ ปิดเกมหรือสลับบัญชีก่อน",
   "accounts.failed": "เปลี่ยนไม่ได้: {error}",
   "dash.lb.account_off": "เปิดอยู่ แต่ไม่ใช่สำหรับบัญชีเกมนี้ (คุณเลือกไว้)",
-  "dash.lb.account_not_chosen": "เปิดอยู่ แต่บัญชีเกมนี้ไม่มีการเข้าสู่ระบบ: เลือกได้ที่การตั้งค่าทั่วไป › บัญชี"
+  "dash.lb.account_not_chosen": "เปิดอยู่ แต่บัญชีเกมนี้ไม่มีการเข้าสู่ระบบ: เลือกได้ที่การตั้งค่าทั่วไป › บัญชี",
+  "accounts.shown": "กำลังแสดง",
+  "accounts.switch": "สลับ",
+  "accounts.switched": "ตอนนี้ aLogs แสดง {name}",
+  "accounts.other.sent": "aLogs แสดง {shown} อยู่ บัญชีเกมที่กำลังเล่นเป็นของ {owner} ผลการเล่นจึงส่งไปที่ {owner}",
+  "accounts.other.not_sent": "aLogs แสดง {shown} อยู่ จะไม่มีการส่งอะไรให้บัญชีเกมที่กำลังเล่นจนกว่าคุณจะเลือกการเข้าสู่ระบบให้บัญชีนั้น",
+  "character.rename.text": "เกมแสดงชื่อ “{name}” สำหรับ UID {uid} ก่อนหน้านี้คือ “{old}” คุณเปลี่ยนชื่อหรือเปล่า?",
+  "character.rename.yes": "ใช่ ตอนนี้คือ {name}",
+  "character.rename.no": "ไม่ ใช้ {old} ต่อ"
 }

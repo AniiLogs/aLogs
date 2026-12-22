@@ -158,7 +158,7 @@
   "lb.account.api_url.label": "Leaderboard API",
   "lb.account.character.title": "Your character",
   "lb.account.character.link": "Link character",
-  "lb.account.character.hint": "Your UID comes from the game log each session (so it's always the right character on the right server). Your name is read from the menu you open with Esc or Start, or your Profile, next to your UID; that's also your proof for the leaderboards. Once proven, your name only changes when you link it again here.",
+  "lb.account.character.hint": "Your UID comes from the game log each session (so it's always the right character on the right server). Your name is read from the menu you open with Esc or Start, or your Profile, next to your UID; that's also your proof for the leaderboards. Once proven, your name only changes when you link it again here, or tell aLogs you changed it when it asks.",
   "lb.account.character.confirm": "Link this name",
   "lb.account.character.retry": "Try again",
   "lb.account.dispute.note_label": "Anything a developer should know (optional)",
@@ -354,9 +354,12 @@
   "general.account.game_saved.title": "Read the game's saved data on this PC",
   "general.account.game_saved.desc": "While the game runs, aLogs reads what the game saves on this PC for the character you're playing (for example what your last outings brought back), so your plug-ins can check what they read from the screen. It stays on this PC: aLogs sends none of it, and it's deleted when the game closes.",
   "accounts.title": "Game accounts on this PC",
-  "accounts.hint": "Each game account has its own Discord sign-in. When another one logs in to Aniimo, aLogs switches to its sign-in and name by itself. Nothing is sent for a game account until you choose a sign-in for it.",
+  "accounts.hint": "Each game account has its own Discord sign-in. Nothing is sent for a game account until you choose a sign-in for it.",
   "accounts.shared_hint": "Everyone who uses this Windows account can use the sign-ins kept here. To keep them apart, sign out when you're done, or give each person their own Windows account.",
   "accounts.sign_ins.title": "Discord sign-ins kept on this PC",
   "accounts.notice": "The game account you're playing has no sign-in on this PC, so nothing is sent for it. Choose whose it is.",
-  "accounts.notice.choose": "Choose a sign-in"
+  "accounts.notice.choose": "Choose a sign-in",
+  "accounts.auto": "Switch by itself to the sign-in of the game account being played",
+  "accounts.auto.hint": "Off: the app's pages stay with the account you switch to below. On or off, a game account's runs and ranks only ever go to its own sign-in.",
+  "accounts.add": "Add a Discord account"
 }

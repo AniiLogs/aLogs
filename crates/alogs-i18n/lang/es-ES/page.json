@@ -158,7 +158,7 @@
   "lb.account.api_url.label": "API de las clasificaciones",
   "lb.account.character.title": "Tu personaje",
   "lb.account.character.link": "Vincular personaje",
-  "lb.account.character.hint": "Tu UID se obtiene del registro del juego en cada sesión (así siempre es el personaje correcto en el servidor correcto). Tu nombre se lee del menú que abres con Esc o Start, o de tu Perfil, junto a tu UID; esa es también tu prueba para las clasificaciones. Una vez comprobado, tu nombre solo cambia si lo vuelves a vincular aquí.",
+  "lb.account.character.hint": "Tu UID se obtiene del registro del juego en cada sesión (así siempre es el personaje correcto en el servidor correcto). Tu nombre se lee del menú que abres con Esc o Start, o de tu Perfil, junto a tu UID; esa es también tu prueba para las clasificaciones. Una vez comprobado, tu nombre solo cambia si lo vuelves a vincular aquí o si confirmas el cambio cuando aLogs te pregunta.",
   "lb.account.character.confirm": "Vincular este nombre",
   "lb.account.character.retry": "Reintentar",
   "lb.account.dispute.note_label": "Algo que deba saber un desarrollador (opcional)",
@@ -354,9 +354,12 @@
   "general.account.game_saved.title": "Leer los datos guardados del juego en este PC",
   "general.account.game_saved.desc": "Mientras el juego está abierto, aLogs lee lo que el juego guarda en este PC para el personaje con el que juegas (por ejemplo, lo que trajeron tus últimas salidas), para que tus plug-ins puedan comprobar lo que leen de la pantalla. Se queda en este PC: aLogs no envía nada de ello, y se borra al cerrar el juego.",
   "accounts.title": "Cuentas del juego en este PC",
-  "accounts.hint": "Cada cuenta del juego tiene su propio inicio de sesión de Discord. Cuando otra entra en Aniimo, aLogs cambia solo a su sesión y su nombre. No se envía nada de una cuenta del juego hasta que elijas una sesión para ella.",
+  "accounts.hint": "Cada cuenta del juego tiene su propio inicio de sesión de Discord. No se envía nada de una cuenta del juego hasta que elijas una sesión para ella.",
   "accounts.shared_hint": "Todas las personas que usan esta cuenta de Windows pueden usar las sesiones guardadas aquí. Para separarlas, cierra sesión al terminar o dale a cada persona su propia cuenta de Windows.",
   "accounts.sign_ins.title": "Sesiones de Discord guardadas en este PC",
   "accounts.notice": "La cuenta del juego con la que juegas no tiene sesión en este PC, así que no se envía nada de ella. Elige de quién es.",
-  "accounts.notice.choose": "Elegir sesión"
+  "accounts.notice.choose": "Elegir sesión",
+  "accounts.auto": "Cambiar solo a la sesión de la cuenta del juego con la que se juega",
+  "accounts.auto.hint": "Desactivado: las páginas de la app se quedan con la cuenta a la que cambies abajo. En ambos casos, las partidas y los rangos de una cuenta del juego solo van a su propia sesión.",
+  "accounts.add": "Añadir una cuenta de Discord"
 }

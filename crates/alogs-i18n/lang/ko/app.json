@@ -286,5 +286,13 @@
   "accounts.forget.playing": "플레이 중인 게임 계정입니다. 먼저 게임을 닫거나 계정을 바꾸세요.",
   "accounts.failed": "변경하지 못했습니다: {error}",
   "dash.lb.account_off": "켜짐, 하지만 이 게임 계정은 제외(직접 선택함).",
-  "dash.lb.account_not_chosen": "켜짐, 하지만 이 게임 계정에 로그인이 없음: 일반 설정 › 계정에서 선택하세요."
+  "dash.lb.account_not_chosen": "켜짐, 하지만 이 게임 계정에 로그인이 없음: 일반 설정 › 계정에서 선택하세요.",
+  "accounts.shown": "표시 중",
+  "accounts.switch": "전환",
+  "accounts.switched": "이제 aLogs에 {name} 계정이 표시됩니다.",
+  "accounts.other.sent": "aLogs에 {shown} 계정이 표시 중입니다. 플레이 중인 게임 계정은 {owner}의 것이므로 기록은 {owner} 계정으로 전송됩니다.",
+  "accounts.other.not_sent": "aLogs에 {shown} 계정이 표시 중입니다. 플레이 중인 게임 계정의 로그인을 선택하기 전에는 아무것도 전송되지 않습니다.",
+  "character.rename.text": "게임에 UID {uid}의 이름이 “{name}”(으)로 표시됩니다. 지금까지는 “{old}”였습니다. 이름을 바꾸셨나요?",
+  "character.rename.yes": "네, 이제 {name}입니다",
+  "character.rename.no": "아니요, {old} 유지"
 }

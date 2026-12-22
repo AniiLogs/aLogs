@@ -294,5 +294,13 @@
   "accounts.forget.playing": "Dieses Spielkonto wird gerade gespielt. Schließe zuerst das Spiel oder wechsle das Konto.",
   "accounts.failed": "Konnte nicht geändert werden: {error}",
   "dash.lb.account_off": "An, aber nicht für dieses Spielkonto (deine Wahl).",
-  "dash.lb.account_not_chosen": "An, aber dieses Spielkonto hat keine Anmeldung: Wähle eine unter Allgemeine Einstellungen › Konto."
+  "dash.lb.account_not_chosen": "An, aber dieses Spielkonto hat keine Anmeldung: Wähle eine unter Allgemeine Einstellungen › Konto.",
+  "accounts.shown": "Wird angezeigt",
+  "accounts.switch": "Wechseln",
+  "accounts.switched": "aLogs zeigt jetzt {name}.",
+  "accounts.other.sent": "aLogs zeigt {shown}. Das gerade gespielte Spielkonto gehört zu {owner}, daher gehen seine Läufe an {owner}.",
+  "accounts.other.not_sent": "aLogs zeigt {shown}. Für das gerade gespielte Spielkonto wird nichts gesendet, bis du eine Anmeldung dafür auswählst.",
+  "character.rename.text": "Das Spiel zeigt für UID {uid} den Namen „{name}“; bisher war es „{old}“. Hast du deinen Namen geändert?",
+  "character.rename.yes": "Ja, jetzt {name}",
+  "character.rename.no": "Nein, {old} behalten"
 }

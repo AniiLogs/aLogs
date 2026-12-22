@@ -286,5 +286,13 @@
   "accounts.forget.playing": "Tài khoản game này đang được chơi. Hãy đóng game hoặc đổi tài khoản trước.",
   "accounts.failed": "Không thể thay đổi: {error}",
   "dash.lb.account_off": "Bật, nhưng không cho tài khoản game này (bạn đã chọn).",
-  "dash.lb.account_not_chosen": "Bật, nhưng tài khoản game này chưa có đăng nhập: chọn ở Cài đặt chung › Tài khoản."
+  "dash.lb.account_not_chosen": "Bật, nhưng tài khoản game này chưa có đăng nhập: chọn ở Cài đặt chung › Tài khoản.",
+  "accounts.shown": "Đang hiển thị",
+  "accounts.switch": "Chuyển sang",
+  "accounts.switched": "aLogs hiện đang hiển thị {name}.",
+  "accounts.other.sent": "aLogs đang hiển thị {shown}. Tài khoản game đang chơi là của {owner} nên lượt chơi được gửi đến {owner}.",
+  "accounts.other.not_sent": "aLogs đang hiển thị {shown}. Không có gì được gửi cho tài khoản game đang chơi cho đến khi bạn chọn đăng nhập cho nó.",
+  "character.rename.text": "Game hiển thị tên “{name}” cho UID {uid}; trước đây là “{old}”. Bạn đã đổi tên phải không?",
+  "character.rename.yes": "Đúng, giờ là {name}",
+  "character.rename.no": "Không, giữ {old}"
 }

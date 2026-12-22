@@ -286,5 +286,13 @@
   "accounts.forget.playing": "このゲームアカウントはプレイ中です。先にゲームを終了するか、アカウントを切り替えてください。",
   "accounts.failed": "変更できませんでした：{error}",
   "dash.lb.account_off": "オンですが、このゲームアカウントでは送信しません（あなたの選択）。",
-  "dash.lb.account_not_chosen": "オンですが、このゲームアカウントにはログインがありません。一般設定 › アカウントで選んでください。"
+  "dash.lb.account_not_chosen": "オンですが、このゲームアカウントにはログインがありません。一般設定 › アカウントで選んでください。",
+  "accounts.shown": "表示中",
+  "accounts.switch": "切り替える",
+  "accounts.switched": "aLogsの表示を{name}に切り替えました。",
+  "accounts.other.sent": "aLogsは{shown}を表示しています。プレイ中のゲームアカウントは{owner}のものなので、記録は{owner}に送信されます。",
+  "accounts.other.not_sent": "aLogsは{shown}を表示しています。プレイ中のゲームアカウントは、ログインを選ぶまで何も送信されません。",
+  "character.rename.text": "ゲームではUID {uid}の名前が「{name}」と表示されています。これまでは「{old}」でした。名前を変更しましたか？",
+  "character.rename.yes": "はい、今は{name}です",
+  "character.rename.no": "いいえ、{old}のまま"
 }

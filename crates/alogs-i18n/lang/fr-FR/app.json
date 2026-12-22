@@ -294,5 +294,13 @@
   "accounts.forget.playing": "Ce compte de jeu est en cours d'utilisation. Fermez d'abord le jeu ou changez de compte.",
   "accounts.failed": "Modification impossible : {error}",
   "dash.lb.account_off": "Activé, mais pas pour ce compte de jeu (votre choix).",
-  "dash.lb.account_not_chosen": "Activé, mais ce compte de jeu n'a pas de connexion : choisissez-en une dans Paramètres généraux › Compte."
+  "dash.lb.account_not_chosen": "Activé, mais ce compte de jeu n'a pas de connexion : choisissez-en une dans Paramètres généraux › Compte.",
+  "accounts.shown": "Affiché",
+  "accounts.switch": "Changer",
+  "accounts.switched": "aLogs affiche maintenant {name}.",
+  "accounts.other.sent": "aLogs affiche {shown}. Le compte de jeu utilisé est à {owner} : ses parties vont à {owner}.",
+  "accounts.other.not_sent": "aLogs affiche {shown}. Rien n'est envoyé pour le compte de jeu utilisé tant que vous n'avez pas choisi sa connexion.",
+  "character.rename.text": "Le jeu affiche le nom « {name} » pour l'UID {uid} ; jusqu'ici c'était « {old} ». Avez-vous changé de nom ?",
+  "character.rename.yes": "Oui, c'est {name}",
+  "character.rename.no": "Non, garder {old}"
 }

@@ -96,5 +96,7 @@
   "meter.lb.last.daily_limit": "กำลังรอ: ถึงขีดจำกัดสถิติของวันนี้แล้ว จะส่งหลัง 00:00 UTC",
   "meter.lb.why.status": "เซิร์ฟเวอร์ตอบกลับ {code}",
   "overlay.notice.account.not_signed_in.head": "ยังไม่มีการส่งผลการเล่นของคุณ",
-  "overlay.notice.account.not_signed_in.detail": "เลือกได้ที่การตั้งค่าทั่วไป › บัญชี"
+  "overlay.notice.account.not_signed_in.detail": "เลือกได้ที่การตั้งค่าทั่วไป › บัญชี",
+  "overlay.notice.account.renamed.head": "คุณเปลี่ยนชื่อหรือเปล่า?",
+  "overlay.notice.account.renamed.detail": "ตอบได้ที่แดชบอร์ดของ aLogs"
 }
