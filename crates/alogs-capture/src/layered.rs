@@ -29,34 +29,57 @@ pub fn take_events() -> Vec<(usize, Mouse, i32, i32)> {
 
 pub struct Layered {
     pub hwnd: usize,
+    /// The picture in memory that Windows draws the window from, kept from one showing to the next while the window
+    /// keeps its size (`imp::Surface`).
+    surface: std::sync::Mutex<Option<imp::Surface>>,
+}
+
+/// A straight RGBA picture into Windows' own order with the alpha multiplied in (BGRA), as far as either goes; what
+/// is left of `bgra` is cleared.
+fn straight_into(bgra: &mut [u8], rgba: &[u8]) {
+    for (o, p) in bgra.chunks_exact_mut(4).zip(rgba.chunks_exact(4)) {
+        let a = u32::from(p[3]);
+        // ImageChops.multiply(c, a): c * a / 255 rounded down
+        let m = |c: u8| ((u32::from(c) * a) / 255) as u8;
+        o.copy_from_slice(&[m(p[2]), m(p[1]), m(p[0]), p[3]]);
+    }
+    let done = bgra.len().min(rgba.len()) / 4 * 4;
+    bgra[done..].fill(0);
+}
+
+/// A premultiplied RGBA picture into Windows' own order (BGRA), as `straight_into`.
+fn premultiplied_into(bgra: &mut [u8], rgba: &[u8]) {
+    for (o, p) in bgra.chunks_exact_mut(4).zip(rgba.chunks_exact(4)) {
+        o.copy_from_slice(&[p[2], p[1], p[0], p[3]]);
+    }
+    let done = bgra.len().min(rgba.len()) / 4 * 4;
+    bgra[done..].fill(0);
 }
 
 impl Layered {
     /// A new top-most, tool (no taskbar) overlay window, parked off screen.
     pub fn new() -> Option<Layered> {
-        imp::create().map(|hwnd| Layered { hwnd })
+        imp::create().map(|hwnd| Layered { hwnd, surface: std::sync::Mutex::new(None) })
     }
 
     /// Show an RGBA image as the whole window at screen (x, y).
     pub fn show(&self, image: &Image, x: i32, y: i32) -> bool {
         let rgba = image.convert(Mode::Rgba);
-        let mut bgra = Vec::with_capacity(rgba.data.len());
-        for p in rgba.data.chunks_exact(4) {
-            let a = u32::from(p[3]);
-            // ImageChops.multiply(c, a): c * a / 255 rounded down
-            let m = |c: u8| ((u32::from(c) * a) / 255) as u8;
-            bgra.extend_from_slice(&[m(p[2]), m(p[1]), m(p[0]), p[3]]);
-        }
-        imp::show(self.hwnd, &bgra, rgba.width as i32, rgba.height as i32, x, y)
+        self.show_with(rgba.width as i32, rgba.height as i32, x, y, |bgra| straight_into(bgra, &rgba.data))
     }
 
     /// Show a premultiplied RGBA picture (tiny-skia's) as the whole window at screen (x, y).
+    ///
+    /// The picture goes straight into the memory Windows draws the window from, in one pass. (It was copied, its
+    /// colours changed over in the copy, and the copy copied into memory made anew for every showing, which Windows
+    /// hands over zeroed: three passes over a picture of 3 MB for a small map at 4K, up to thirty times a second.)
     pub fn show_premultiplied(&self, rgba: &[u8], w: i32, h: i32, x: i32, y: i32) -> bool {
-        let mut bgra = rgba.to_vec();
-        for p in bgra.chunks_exact_mut(4) {
-            p.swap(0, 2);
-        }
-        imp::show(self.hwnd, &bgra, w, h, x, y)
+        self.show_with(w, h, x, y, |bgra| premultiplied_into(bgra, rgba))
+    }
+
+    fn show_with(&self, w: i32, h: i32, x: i32, y: i32, fill: impl FnOnce(&mut [u8])) -> bool {
+        let mut surface = self.surface.lock().unwrap_or_else(|e| e.into_inner());
+        imp::show(self.hwnd, &mut surface, w, h, x, y, fill)
     }
 
     /// Fade the whole window (0-255) without sending its bitmap again.
@@ -64,8 +87,9 @@ impl Layered {
         imp::set_alpha(self.hwnd, alpha.clamp(0, 255) as u8)
     }
 
-    /// Off screen, through Windows itself.
+    /// Off screen, through Windows itself. (The picture in memory is let go: a window off screen holds none.)
     pub fn park(&self) -> bool {
+        *self.surface.lock().unwrap_or_else(|e| e.into_inner()) = None;
         imp::park(self.hwnd)
     }
 
@@ -82,6 +106,7 @@ impl Layered {
 
 impl Drop for Layered {
     fn drop(&mut self) {
+        *self.surface.lock().unwrap_or_else(|e| e.into_inner()) = None;
         imp::destroy(self.hwnd);
     }
 }
@@ -160,31 +185,81 @@ mod imp {
         }
     }
 
-    pub fn show(hwnd: usize, bgra: &[u8], w: i32, h: i32, x: i32, y: i32) -> bool {
+    /// A picture in memory that Windows draws a window from (a bitmap of 32 bits a pixel, top row first, in a
+    /// device context of its own): BGRA with the alpha multiplied in.
+    pub struct Surface {
+        dc: HDC,
+        bmp: HBITMAP,
+        /// What the device context held before the bitmap (put back before both are let go).
+        before: HGDIOBJ,
+        pub(super) bits: *mut u8,
+        w: i32,
+        h: i32,
+    }
+
+    // SAFETY: Windows' handles to a device context and a bitmap of this process are good on any of its threads, as
+    // long as two don't use them at once; the Mutex in `Layered` sees to that.
+    unsafe impl Send for Surface {}
+
+    impl Surface {
+        fn new(screen: HDC, w: i32, h: i32) -> Option<Surface> {
+            unsafe {
+                let dc = CreateCompatibleDC(screen);
+                if dc.is_null() {
+                    return None;
+                }
+                let mut bmi: BITMAPINFO = std::mem::zeroed();
+                bmi.bmiHeader = BITMAPINFOHEADER { biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32, biWidth: w, biHeight: -h, biPlanes: 1, biBitCount: 32,
+                    biCompression: 0, biSizeImage: 0, biXPelsPerMeter: 0, biYPelsPerMeter: 0, biClrUsed: 0, biClrImportant: 0 };
+                let mut bits: *mut core::ffi::c_void = std::ptr::null_mut();
+                let bmp = CreateDIBSection(screen, &bmi, DIB_RGB_COLORS, &mut bits, std::ptr::null_mut(), 0);
+                if bmp.is_null() || bits.is_null() {
+                    if !bmp.is_null() {
+                        DeleteObject(bmp);
+                    }
+                    DeleteDC(dc);
+                    return None;
+                }
+                let before = SelectObject(dc, bmp);
+                Some(Surface { dc, bmp, before, bits: bits.cast(), w, h })
+            }
+        }
+    }
+
+    impl Drop for Surface {
+        fn drop(&mut self) {
+            unsafe {
+                SelectObject(self.dc, self.before);
+                DeleteObject(self.bmp);
+                DeleteDC(self.dc);
+            }
+        }
+    }
+
+    /// Shows a picture of w x h as the whole window at screen (x, y): `fill` writes it (BGRA, alpha multiplied in)
+    /// into the window's picture in memory, which is kept in `surface` for the next showing of that size.
+    pub fn show(hwnd: usize, surface: &mut Option<Surface>, w: i32, h: i32, x: i32, y: i32, fill: impl FnOnce(&mut [u8])) -> bool {
         if w <= 0 || h <= 0 {
             return false;
         }
         unsafe {
             let screen = GetDC(std::ptr::null_mut());
-            let mem = CreateCompatibleDC(screen);
-            let mut bmi: BITMAPINFO = std::mem::zeroed();
-            bmi.bmiHeader = BITMAPINFOHEADER { biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32, biWidth: w, biHeight: -h, biPlanes: 1, biBitCount: 32,
-                biCompression: 0, biSizeImage: 0, biXPelsPerMeter: 0, biYPelsPerMeter: 0, biClrUsed: 0, biClrImportant: 0 };
-            let mut bits: *mut core::ffi::c_void = std::ptr::null_mut();
-            let bmp = CreateDIBSection(screen, &bmi, DIB_RGB_COLORS, &mut bits, std::ptr::null_mut(), 0);
+            if surface.as_ref().is_none_or(|s| s.w != w || s.h != h) {
+                // (the old one first: two of a see-through map at 4K are 36 MB)
+                *surface = None;
+                *surface = Surface::new(screen, w, h);
+            }
             let mut ok = false;
-            if !bmp.is_null() && !bits.is_null() {
-                std::ptr::copy_nonoverlapping(bgra.as_ptr(), bits as *mut u8, bgra.len().min((w * h * 4) as usize));
-                let old = SelectObject(mem, bmp);
+            if let Some(s) = surface.as_ref() {
+                // SAFETY: the bitmap's own memory, w x h pixels of four bytes, which nothing else reads or writes
+                // while the surface is borrowed
+                fill(std::slice::from_raw_parts_mut(s.bits, w as usize * h as usize * 4));
                 let blend = BLENDFUNCTION { BlendOp: 0, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: 1 };
                 let pt = POINT { x, y };
                 let sz = SIZE { cx: w, cy: h };
                 let src = POINT { x: 0, y: 0 };
-                ok = UpdateLayeredWindow(hwnd as HWND, screen, &pt, &sz, mem, &src, 0, &blend, ULW_ALPHA) != 0;
-                SelectObject(mem, old);
-                DeleteObject(bmp);
+                ok = UpdateLayeredWindow(hwnd as HWND, screen, &pt, &sz, s.dc, &src, 0, &blend, ULW_ALPHA) != 0;
             }
-            DeleteDC(mem);
             ReleaseDC(std::ptr::null_mut(), screen);
             ok
         }
@@ -233,10 +308,11 @@ mod imp {
 
 #[cfg(not(windows))]
 mod imp {
+    pub struct Surface;
     pub fn create() -> Option<usize> {
         None
     }
-    pub fn show(_: usize, _: &[u8], _: i32, _: i32, _: i32, _: i32) -> bool {
+    pub fn show(_: usize, _: &mut Option<Surface>, _: i32, _: i32, _: i32, _: i32, _: impl FnOnce(&mut [u8])) -> bool {
         false
     }
     pub fn set_alpha(_: usize, _: u8) -> bool {
@@ -249,4 +325,101 @@ mod imp {
     pub fn destroy(_: usize) {}
     pub fn pump() {}
     pub fn bring_back(_: usize) {}
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_picture_goes_into_windows_order_and_what_is_left_is_cleared() {
+        // premultiplied: red and blue change places, nothing else
+        let mut bgra = [9u8; 12];
+        premultiplied_into(&mut bgra, &[10, 20, 30, 40, 1, 2, 3, 4]);
+        assert_eq!(bgra, [30, 20, 10, 40, 3, 2, 1, 4, 0, 0, 0, 0], "a picture shorter than the window leaves the rest clear, not what an earlier showing left");
+        // straight: each colour times the alpha, rounded down
+        let mut bgra = [9u8; 8];
+        straight_into(&mut bgra, &[255, 128, 0, 128, 10, 20, 30, 255, 7, 7, 7, 7]);
+        assert_eq!(bgra, [0, 64, 128, 128, 30, 20, 10, 255], "a picture longer than the window is cut off");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_window_keeps_its_picture_in_memory_while_its_size_stays() {
+        // (off screen: nothing shows)
+        let Some(w) = Layered::new() else { return };
+        let picture = |n: usize| vec![0x80u8; n * 4];
+        let at = || w.surface.lock().unwrap().as_ref().map(|s| s.bits as usize);
+        assert!(w.show_premultiplied(&picture(40 * 30), 40, 30, -32000, -32000));
+        let first = at();
+        assert!(first.is_some());
+        assert!(w.show_premultiplied(&picture(40 * 30), 40, 30, -32000, -32000));
+        assert_eq!(at(), first, "the same size: the same memory");
+        assert!(w.show_premultiplied(&picture(64 * 48), 64, 48, -32000, -32000));
+        assert!(at().is_some());
+        assert!(!w.show_premultiplied(&picture(0), 0, 10, -32000, -32000), "no picture, nothing shown");
+        w.park();
+        assert_eq!(at(), None, "parked: the memory is let go");
+        assert!(w.show_premultiplied(&picture(40 * 30), 40, 30, -32000, -32000), "and shown again after");
+    }
+    /// By hand (`cargo test --release -p alogs-capture --lib what_a_showing_costs -- --ignored --nocapture`): the
+    /// processor time of showing a picture as it was done (copied, changed over, copied again into memory made anew)
+    /// and as it is done now, for the corner map and the see-through map of a plug-in at 4K. Off screen.
+    #[cfg(windows)]
+    #[test]
+    #[ignore]
+    fn what_a_showing_costs() {
+        use windows_sys::Win32::Foundation::{HWND, POINT, SIZE};
+        use windows_sys::Win32::Graphics::Gdi::*;
+        use windows_sys::Win32::UI::WindowsAndMessaging::{ULW_ALPHA, UpdateLayeredWindow};
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn GetCurrentThread() -> isize;
+            fn QueryThreadCycleTime(thread: isize, cycles: *mut u64) -> i32;
+        }
+        let cycles = || {
+            let mut c = 0u64;
+            unsafe { QueryThreadCycleTime(GetCurrentThread(), &mut c) };
+            c
+        };
+        let before = |hwnd: usize, rgba: &[u8], w: i32, h: i32| unsafe {
+            let mut bgra = rgba.to_vec();
+            for p in bgra.chunks_exact_mut(4) {
+                p.swap(0, 2);
+            }
+            let screen = GetDC(std::ptr::null_mut());
+            let mem = CreateCompatibleDC(screen);
+            let mut bmi: BITMAPINFO = std::mem::zeroed();
+            bmi.bmiHeader = BITMAPINFOHEADER { biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32, biWidth: w, biHeight: -h, biPlanes: 1, biBitCount: 32,
+                biCompression: 0, biSizeImage: 0, biXPelsPerMeter: 0, biYPelsPerMeter: 0, biClrUsed: 0, biClrImportant: 0 };
+            let mut bits: *mut core::ffi::c_void = std::ptr::null_mut();
+            let bmp = CreateDIBSection(screen, &bmi, DIB_RGB_COLORS, &mut bits, std::ptr::null_mut(), 0);
+            std::ptr::copy_nonoverlapping(bgra.as_ptr(), bits as *mut u8, bgra.len());
+            let old = SelectObject(mem, bmp);
+            let blend = BLENDFUNCTION { BlendOp: 0, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: 1 };
+            UpdateLayeredWindow(hwnd as HWND, screen, &POINT { x: -32000, y: -32000 }, &SIZE { cx: w, cy: h }, mem, &POINT { x: 0, y: 0 }, 0, &blend, ULW_ALPHA);
+            SelectObject(mem, old);
+            DeleteObject(bmp);
+            DeleteDC(mem);
+            ReleaseDC(std::ptr::null_mut(), screen);
+        };
+        let Some(win) = Layered::new() else { return };
+        let (t, c) = (std::time::Instant::now(), cycles());
+        while t.elapsed().as_millis() < 200 {}
+        let rate = (cycles() - c) as f64 / (t.elapsed().as_secs_f64() * 1000.0);
+        for (what, w, h) in [("the corner map at 4K (740 x 740)", 740, 740), ("the see-through map at 4K (2376 x 1880)", 2376, 1880)] {
+            let picture: Vec<u8> = (0..w * h * 4).map(|i| (i % 251) as u8).collect();
+            let time = |f: &dyn Fn()| {
+                f();
+                let begun = cycles();
+                (0..40).for_each(|_| f());
+                (cycles() - begun) as f64 / rate / 40.0
+            };
+            let was = time(&|| before(win.hwnd, &picture, w, h));
+            let is = time(&|| {
+                win.show_premultiplied(&picture, w, h, -32000, -32000);
+            });
+            println!("  {what}: {was:.2} ms a showing as it was, {is:.2} ms now (this thread's processor time; what Windows does with it after is the same)");
+        }
+    }
 }
