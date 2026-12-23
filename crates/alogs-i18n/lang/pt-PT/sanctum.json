@@ -174,6 +174,19 @@
   "sanctum.general.web_network.copy": "Copiar",
   "sanctum.general.web_network.copied": "Endereço copiado",
   "sanctum.general.web_network.waiting": "O endereço aparece aqui quando o Sanctum Helper estiver aberto (começa com o jogo).",
+  "sanctum.general.maps": "Mapas",
+  "sanctum.general.maps.title": "Mapas do seu jogo",
+  "sanctum.general.maps.hint": "O Sanctum Helper lê todos os Santuários Perdidos e a ilha a partir dos ficheiros do seu próprio jogo e guarda-os neste PC: os mapas tal como o seu jogo os tem agora, com todas as cores, e nada é transferido. Fá-lo sozinho, em segundo plano, depois de uma atualização do jogo. O botão fá-lo agora, à velocidade máxima, e para quando termina.",
+  "sanctum.general.maps.build": "Criar mapas",
+  "sanctum.general.maps.rebuild": "Criar mapas de novo",
+  "sanctum.general.maps.starting": "A iniciar…",
+  "sanctum.general.maps.building": "A criar: {done} de {total}",
+  "sanctum.general.maps.built": "Criados a partir do seu jogo (versão {version}): {maps}, {size} MB neste PC.",
+  "sanctum.general.maps.count.one": "{n} mapa",
+  "sanctum.general.maps.count.other": "{n} mapas",
+  "sanctum.general.maps.none": "Ainda não criados: o Sanctum Helper usa os mapas que traz consigo. Cria os seus assim que tiver jogado Roubo dos Ovos, ou agora com o botão.",
+  "sanctum.general.maps.failed": "Não foi possível criar os mapas. O Sanctum Helper continua a usar os que tem; o registo dele diz porquê.",
+  "sanctum.general.maps.failed.no_game": "Os ficheiros do jogo não foram encontrados neste PC. Inicie o jogo uma vez e tente de novo.",
 
   "sanctum.layouts.loading": "A carregar as plantas…",
   "sanctum.layouts.needs_running_with_game": "O explorador de plantas precisa do Sanctum Helper em execução: inicia com o jogo.",
@@ -188,6 +201,7 @@
   "sanctum.card.difficulty.from_party_once": "Abra uma vez o ecrã de Formação para a ler",
   "sanctum.card.difficulty.from_hand": "Definida à mão",
   "sanctum.error.not_running": "O Sanctum Helper não está a correr: inicia com o jogo.",
+  "sanctum.error.cannot_build_maps": "Este Sanctum Helper não consegue criar os seus mapas: atualize-o em Definições gerais › Plug-ins.",
   "sanctum.error.unknown_command": "O Sanctum Helper não conhece esse comando.",
   "sanctum.error.bad_settings": "Não foi possível alterar as definições do Sanctum Helper."
 }

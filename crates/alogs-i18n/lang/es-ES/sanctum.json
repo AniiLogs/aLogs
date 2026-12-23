@@ -174,6 +174,19 @@
   "sanctum.general.web_network.copy": "Copiar",
   "sanctum.general.web_network.copied": "Dirección copiada",
   "sanctum.general.web_network.waiting": "La dirección aparece aquí cuando Sanctum Helper está funcionando (se inicia con el juego).",
+  "sanctum.general.maps": "Mapas",
+  "sanctum.general.maps.title": "Mapas de tu juego",
+  "sanctum.general.maps.hint": "Sanctum Helper lee todos los Santuarios Perdidos y la isla de los archivos de tu propio juego y los guarda en este PC: los mapas tal como los tiene tu juego ahora, con todos sus colores, y no se descarga nada. Lo hace por sí solo, en segundo plano, después de una actualización del juego. El botón lo hace ahora, a toda velocidad, y se detiene al terminar.",
+  "sanctum.general.maps.build": "Crear mapas",
+  "sanctum.general.maps.rebuild": "Volver a crear mapas",
+  "sanctum.general.maps.starting": "Iniciando…",
+  "sanctum.general.maps.building": "Creando: {done} de {total}",
+  "sanctum.general.maps.built": "Creados a partir de tu juego (versión {version}): {maps}, {size} MB en este PC.",
+  "sanctum.general.maps.count.one": "{n} mapa",
+  "sanctum.general.maps.count.other": "{n} mapas",
+  "sanctum.general.maps.none": "Aún sin crear: Sanctum Helper usa los mapas que trae. Crea los tuyos en cuanto hayas jugado a Robo de huevos, o ahora con el botón.",
+  "sanctum.general.maps.failed": "No se han podido crear los mapas. Sanctum Helper sigue usando los que tiene; su registro dice por qué.",
+  "sanctum.general.maps.failed.no_game": "No se han encontrado los archivos del juego en este PC. Inicia el juego una vez y vuelve a intentarlo.",
 
   "sanctum.layouts.loading": "Cargando los planos…",
   "sanctum.layouts.needs_running_with_game": "El explorador de planos necesita que Sanctum Helper esté en marcha: se inicia con el juego.",
@@ -188,6 +201,7 @@
   "sanctum.card.difficulty.from_party_once": "Abre una vez la pantalla de Alineación para leerla",
   "sanctum.card.difficulty.from_hand": "Elegida a mano",
   "sanctum.error.not_running": "Sanctum Helper no está en marcha: se inicia con el juego.",
+  "sanctum.error.cannot_build_maps": "Este Sanctum Helper no puede crear sus mapas: actualízalo en Ajustes generales › Plug-ins.",
   "sanctum.error.unknown_command": "Sanctum Helper no conoce esa orden.",
   "sanctum.error.bad_settings": "No se pudieron cambiar los ajustes de Sanctum Helper."
 }

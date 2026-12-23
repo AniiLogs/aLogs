@@ -174,6 +174,18 @@
   "sanctum.general.web_network.copy": "コピー",
   "sanctum.general.web_network.copied": "アドレスをコピーしました",
   "sanctum.general.web_network.waiting": "Sanctum Helper が動作するとここにアドレスが表示されます（ゲームと一緒に起動します）。",
+  "sanctum.general.maps": "マップ",
+  "sanctum.general.maps.title": "ゲームから作るマップ",
+  "sanctum.general.maps.hint": "Sanctum Helper は、すべてのまぼろし宮殿と島をあなたのゲームのファイルから読み取り、このPCに保存します。いまのゲームにあるとおりの、色もそのままのマップで、何もダウンロードしません。ゲームのアップデート後は、バックグラウンドで自動的に行います。ボタンを押すと、いますぐ全速力で作成し、終わると止まります。",
+  "sanctum.general.maps.build": "マップを作成",
+  "sanctum.general.maps.rebuild": "マップを作り直す",
+  "sanctum.general.maps.starting": "開始中…",
+  "sanctum.general.maps.building": "作成中：{done} / {total}",
+  "sanctum.general.maps.built": "ゲーム（ビルド {version}）から作成済み：{maps}、このPCで {size} MB。",
+  "sanctum.general.maps.count.other": "マップ{n}枚",
+  "sanctum.general.maps.none": "まだ作成されていません。Sanctum Helper は付属のマップを使っています。タマゴ争奪をプレイしたあとに自動で作成されます。ボタンを押せば今すぐ作成できます。",
+  "sanctum.general.maps.failed": "マップを作成できませんでした。Sanctum Helper は今あるマップを使い続けます。理由はログに書かれています。",
+  "sanctum.general.maps.failed.no_game": "このPCでゲームのファイルが見つかりませんでした。一度ゲームを起動してから、もう一度お試しください。",
 
   "sanctum.layouts.loading": "レイアウトを読み込み中…",
   "sanctum.layouts.needs_running_with_game": "レイアウト一覧にはSanctum Helperの実行が必要です。ゲームと一緒に起動します。",
@@ -186,6 +198,7 @@
   "sanctum.card.difficulty.from_party_once": "チーム画面を一度開くと読み取ります",
   "sanctum.card.difficulty.from_hand": "手動で設定",
   "sanctum.error.not_running": "Sanctum Helper は起動していません。ゲームと一緒に起動します。",
+  "sanctum.error.cannot_build_maps": "この Sanctum Helper はマップを作成できません。一般設定 › プラグイン で更新してください。",
   "sanctum.error.unknown_command": "Sanctum Helper はそのコマンドを知りません。",
   "sanctum.error.bad_settings": "Sanctum Helper の設定を変更できませんでした。"
 }
