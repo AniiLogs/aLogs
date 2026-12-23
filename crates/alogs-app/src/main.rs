@@ -25,6 +25,7 @@ mod dev;
 mod diagnostics;
 mod elevate;
 mod elevated_session;
+mod extra_pads;
 mod game_gate;
 mod game_log_extract;
 mod game_saved;

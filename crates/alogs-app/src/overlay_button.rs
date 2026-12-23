@@ -696,9 +696,9 @@ pub fn set_pad(buttons: u32, label: &str) {
     changed();
 }
 
-/// The controller buttons held right now, for General's controller picker.
+/// The controller buttons held right now, the extra ones too, for General's controller picker.
 pub fn pad_held() -> u32 {
-    crate::gamepad::held()
+    crate::gamepad::held() | crate::extra_pads::held()
 }
 
 /// Back into the game's icon row (also for a button lost off screen).
@@ -1454,6 +1454,8 @@ unsafe fn run() {
             let want = STATE.lock().unwrap().as_ref().map_or(0, |s| s.pad_buttons);
             // followed behind other windows too: a hold that began there is not a press once the game is back in front
             let held = if want != 0 { crate::gamepad::held() } else { 0 };
+            // the extra buttons only for a hotkey that has one (extra_pads.rs)
+            let held = if want & crate::extra_pads::ALL != 0 { held | crate::extra_pads::held() } else { held };
             if game_in_front && crate::gamepad::hotkey_pressed(want, pad_was, held) {
                 master_toggle();
             }

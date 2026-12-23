@@ -486,7 +486,8 @@ window.alogsI18n.ready.then(() => {
   // The controller hotkey: the buttons held together until they're let go (gamepad.rs bits; LT/RT past half way)
   const PAD_NAMES = [[0x100, "LB"], [0x200, "RB"], [0x10000, "LT"], [0x20000, "RT"], [0x400, "Xbox"], [0x20, "View"],
     [0x10, "Menu"], [0x40, "LS"], [0x80, "RS"], [0x1, "Up"], [0x2, "Down"], [0x4, "Left"], [0x8, "Right"], [0x1000, "A"],
-    [0x2000, "B"], [0x4000, "X"], [0x8000, "Y"]];
+    [0x2000, "B"], [0x4000, "X"], [0x8000, "Y"],
+    [0x100000, "M1"], [0x200000, "M2"], [0x400000, "M3"], [0x800000, "M4"], [0x1000000, "LM"], [0x2000000, "RM"]];   // extra_pads.rs
   let padIcons = {};   // each button's icon from the player's Steam (pad_icons.rs), a mask; none without Steam: names
   invoke("capture_pad_icons").then(async (icons) => { padIcons = icons || {}; showCaptureSwitch(await invoke("capture_switch")); }).catch(() => {});
   function showPad(button, buttons, label) {
