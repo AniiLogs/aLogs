@@ -13,6 +13,11 @@ the English source, and the GitHub Release notes are English.
 - **Sharing a PC? Each game account now has its own sign-in:** when someone else logs in to Aniimo on your PC, aLogs switches to their name and Discord sign-in by itself, and back again for you. Runs, ranks and photos only ever go to the account that was played. Nothing is sent for a game account until you choose a sign-in for it, in General Settings › **Account**, where you can also sign everyone out or remove an account from the PC. If aLogs has seen several game accounts on your PC, choose a sign-in for each one once after this update. You can also look at another account on the PC by hand, or turn the automatic switch off. And when the game shows a new name for you, aLogs asks whether you changed it.
 
 ### Improved
+- **aLogs uses the whole window:** in a big window or full screen, the cards on every page sit side by side instead of in one narrow column, and text, buttons and pictures grow with the window.
+- **A Dashboard that shows every plug-in:** what each one does and whether it's on. Click one to open it.
+- **A shorter About page:** *Check for updates* and the last three patch notes come first. The long explanation of Windows 10's screen capture opens only when you want it.
+- **A plug-in's own page fills the window** and has one scroll bar instead of two.
+- **Sanctum Helper leaves the sidebar when your aLogs doesn't have it,** instead of saying "Not in this build".
 - **The controller hotkey leaves other combinations alone:** with the aLogs on/off hotkey set to one button, such as Xbox, pressing it while you hold LB, RB, LT or RT no longer switches aLogs, so a plug-in can use LB + Xbox. A hotkey that includes one of them works as before.
 - **Controller hotkeys show the buttons' icons:** the aLogs on/off hotkey now shows as button icons under its button over the game and in General Settings, instead of names like RB+Xbox. The icons come from Steam on your PC; without Steam you see the names as before.
 - **LB + Xbox can't be chosen as the controller hotkey:** it opens Steam's menu. If it's your hotkey now, it stays until you choose another.

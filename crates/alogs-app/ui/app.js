@@ -158,6 +158,8 @@ window.alogsI18n.ready.then(() => {
     placeSite();
   }));
   new ResizeObserver(() => { if ($('[data-page-body="site"]').classList.contains("is-active")) placeSite(); }).observe($("[data-site-frame]"));
+  // the window's zoom changed with its size (scale.rs): the frame may measure the same and still be elsewhere
+  void window.__TAURI__.event.listen("scaled", () => { if ($('[data-page-body="site"]').classList.contains("is-active")) placeSite(); }).catch(() => {});
   // DPS Meter: its sections are tabs across the top of the page
   // Tabs across the top of a page (DPS Meter, Leaderboards, General Settings): each page switches only its own panels.
   function showTab(page, name) {
@@ -775,6 +777,24 @@ window.alogsI18n.ready.then(() => {
     pluginTab();
     pluginPresence();
   }
+  // Dashboard: a tile for each plug-in of the sidebar, on or off as its switch there; a click opens its page
+  function plugTiles() {
+    $("[data-home-plugins]").replaceChildren(...$$(".nav button[data-page]").filter((row) => !row.hidden && $(".nav-switch", row)).map((row) => {
+      const p = pluginList.find((x) => navPage(x) === row.dataset.page) || {};
+      const hosted = (hosting?.plugins || []).find((x) => x.id === p.id);
+      const on = $(".nav-switch", row).getAttribute("aria-checked") === "true";
+      const text = (tag, className, textContent) => Object.assign(document.createElement(tag), { className, textContent });
+      const tile = Object.assign(text("button", on ? "home-plugin is-on" : "home-plugin", ""), { type: "button" });
+      const name = text("strong", "", p.name || row.firstElementChild.firstChild.textContent.trim());
+      if (hosted?.version) name.append(text("small", "", `v${hosted.version}`));
+      tile.append(name);
+      if (p.about) tile.append(text("span", "home-about", p.about));
+      tile.append(text("span", "home-state", !on ? t("plugins.state.off") : hosted && !hosted.running ? t("plugins.state.waiting") : t("plugins.state.running")));
+      tile.addEventListener("click", () => row.click());
+      return tile;
+    }));
+  }
+  new MutationObserver(plugTiles).observe($(".nav"), { subtree: true, attributes: true, attributeFilter: ["aria-checked"] });
   const pluginLine = (p) => p.busy ? t("plugins.update.updating")
     : p.error ? t("plugins.update.failed")
     : p.waiting || p.needsAlogs ? t("plugins.update.needs_alogs_short", { version: p.needsAlogs })
@@ -1068,12 +1088,14 @@ window.alogsI18n.ready.then(() => {
   function pluginPresence() {
     const here = new Set(hosting.plugins.map((p) => p.id));
     const sanctum = $('.nav [data-page="sanctum"]');
-    if (sanctum) sanctum.hidden = !here.has("sanctum");
+    // (nor when this aLogs has none of its files: a row that can't do anything only raises questions)
+    if (sanctum) sanctum.hidden = !here.has("sanctum") || sanctumLook.state?.installed === false;
     for (const button of $$('.nav [data-page^="plugin-"]')) button.hidden = !here.has(button.dataset.page.slice(7));
     for (const tab of $$('[data-page-body="general"] [data-tab^="plugin-"]')) tab.hidden = !here.has(tab.dataset.tab.slice(7));
     // the page open now went away: back to the Dashboard
     const open = $(".nav [data-page].is-active");
     if (open?.hidden) $('.nav [data-page="dashboard"]').click();
+    plugTiles();
   }
   async function installPlugin(p) {
     try {
@@ -1112,7 +1134,9 @@ window.alogsI18n.ready.then(() => {
   async function pluginStatuses() {
     if (Date.now() - sanctumLook.at > 3000) {
       sanctumLook.at = Date.now();
+      const had = sanctumLook.state?.installed;
       try { sanctumLook.state = await invoke("sanctum_state"); } catch { sanctumLook.state = null; }
+      if (hosting && had !== sanctumLook.state?.installed) pluginPresence();
     }
     const meter = (status && status.plugins) || {};
     const sanctumOn = settings.sanctum?.enabled !== false;
@@ -2981,7 +3005,7 @@ window.alogsI18n.ready.then(() => {
   $("[data-guide-sign-in]").addEventListener("click", (event) => signIn(event.currentTarget));
   new MutationObserver(() => { if (!guide.hidden) guideAccount(); }).observe($("[data-account-state]"), { childList: true, characterData: true, subtree: true });
 
-  // About: the last five updates' notes, from the GitHub Releases (loadReleases); the copy built into the app
+  // About: the last three updates' notes, from the GitHub Releases (loadReleases); the copy built into the app
   // (ui/patch-notes.js, from CHANGELOG.md) shows until they load, or when GitHub can't be reached. **bold** is the only markup.
   const rich = (text) => {
     const node = document.createElement("span");
@@ -3024,14 +3048,14 @@ window.alogsI18n.ready.then(() => {
     };
     releases = releases.map(localized);
     const builtIn = (window.PATCH_NOTES || []).map(localized);
-    const shown = releases.slice(0, 5);
+    const shown = releases.slice(0, 3);
     // A beta: its version isn't released yet, so GitHub's list doesn't have it; its notes so far (built into the app)
     // go on top
     if (current && !releases.some((release) => release.version === current) && releases.every((release) => newer(current, release.version))) {
       const own = builtIn.find((release) => release.version === current);
       if (own) shown.unshift({ ...own, beta: true });
     }
-    // A 6th slot when the installed version is older than all five: how far behind it is, with its own notes if known.
+    // A 4th slot when the installed version is older than all three: how far behind it is, with its own notes if known.
     const behind = current ? releases.filter((release) => newer(release.version, current)).length : 0;
     if (current && behind && !shown.some((release) => release.version === current)) {
       const own = releases.find((release) => release.version === current) || builtIn.find((release) => release.version === current);
@@ -3062,7 +3086,7 @@ window.alogsI18n.ready.then(() => {
   }
 
   // ---------------------------------------------------------------- updates
-  // The GitHub Releases (the newest is what the Companion page's Download button gives): the last five fill Patch notes,
+  // The GitHub Releases (the newest is what the Companion page's Download button gives): the last three fill Patch notes,
   // and when the newest is newer than this install there is an update button next to Patch notes and a dot on About.
   const RELEASES_API = "https://api.github.com/repos/AniiLogs/aniilogs.github.io/releases?per_page=20";
   const newer = (a, b) => {

@@ -8,7 +8,7 @@ use std::process::Command;
 use tauri::webview::{NewWindowResponse, WebviewBuilder};
 use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, Url, WebviewUrl};
 
-const LABEL: &str = "site";
+pub(crate) const LABEL: &str = "site";
 const SITE: &str = "https://aniilogs.app";
 const NO_WINDOW: u32 = 0x0800_0000;
 /// The page last asked for: showing the same tab again keeps the page as the user left it (scroll, sign-in, filters).
@@ -89,7 +89,8 @@ pub async fn site_view(app: AppHandle, path: Option<String>, theme: Option<Strin
         url.set_fragment(Some(&format!("aniilogs_auth={auth}")));
     }
     let page = format!("{path}#{lang}#{key}#{}{}", uid.as_deref().unwrap_or(""), if auth.is_some() { "#auth" } else { "" });    // another character, language or a sign-in reloads the page
-    let (position, size) = (LogicalPosition::new(x, y), LogicalSize::new(w.max(1.0), h.max(1.0)));
+    let scale = crate::scale::now();     // the page measures itself before its zoom
+    let (position, size) = (LogicalPosition::new(x * scale, y * scale), LogicalSize::new((w * scale).max(1.0), (h * scale).max(1.0)));
     if let Some(view) = existing {
         view.set_position(position).map_err(|e| e.to_string())?;
         view.set_size(size).map_err(|e| e.to_string())?;
@@ -117,7 +118,8 @@ pub async fn site_view(app: AppHandle, path: Option<String>, theme: Option<Strin
             open_outside(&url);
             NewWindowResponse::Deny
         });
-    window.add_child(builder, position, size).map_err(|e| e.to_string())?;
+    let view = window.add_child(builder, position, size).map_err(|e| e.to_string())?;
+    let _ = view.set_zoom(scale);
     *LAST_PAGE.lock().unwrap_or_else(|e| e.into_inner()) = page;
     Ok(())
 }
