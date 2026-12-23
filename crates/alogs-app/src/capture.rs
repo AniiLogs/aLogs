@@ -1718,6 +1718,13 @@ fn run() {
                 let fastest = (0..SLOTS).filter(|&i| shared.active(i, now) && only.map_or(true, |o| o == i)).map(|i| shared.interval(i)).min();
                 let Some(due) = due else {
                     source = None; // free the GPU textures while idle
+                    // ...and the covered game's window capture (its border with it) and the window copies: they stayed,
+                    // at 4K 250 MB, for as long as nobody asked with a window over the game
+                    if away_copy.is_some() || away_window.is_some() || burst_copy.is_some() {
+                        (away_copy, away_window, away_said) = (None, None, false);
+                        (burst_copy, burst_said, copy_black_since) = (None, false, 0);
+                        forget(&shared, &mut readers);
+                    }
                     std::thread::sleep(Duration::from_millis(50));
                     continue;
                 };
@@ -1777,6 +1784,9 @@ fn run() {
                         continue;
                     }
                     away_last = now;
+                    if let Some(Source::Duplication(d)) = source.as_mut() {
+                        d.gpu.rest(); // it stays open for when the game is back, without its textures for copies
+                    }
                     let Some((width, height, _)) = client(hwnd) else {
                         wait(&shared, &mut readers);
                         continue;

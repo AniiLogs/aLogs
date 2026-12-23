@@ -11,6 +11,7 @@
 - **Das Controller-Tastenkürzel lässt andere Kombinationen in Ruhe:** Liegt aLogs an/aus auf einer einzelnen Taste wie Xbox, schaltet sie aLogs nicht mehr um, während du LB, RB, LT oder RT hältst. So kann ein Plug-in LB + Xbox nutzen. Ein Tastenkürzel, das eine davon enthält, funktioniert wie bisher.
 - **Controller-Tastenkürzel zeigen die Tastensymbole:** Das Kürzel für aLogs an/aus erscheint unter seiner Schaltfläche über dem Spiel und unter „Allgemeine Einstellungen“ jetzt mit Tastensymbolen statt mit Namen wie RB+Xbox. Die Symbole stammen von Steam auf deinem PC; ohne Steam siehst du wie bisher die Namen.
 - **LB + Xbox lässt sich nicht mehr als Controller-Hotkey wählen:** Damit öffnet sich das Steam-Menü. Ist das gerade dein Hotkey, bleibt er, bis du einen anderen wählst.
+- **Weniger Arbeitsspeicher beim Spielen:** Die Bilder, die aLogs vom Spiel macht, konnten in 4K mehrere hundert MB belegen. Jetzt behält es nur die wenigen, die es braucht, und gibt sie frei, sobald nichts den Bildschirm liest.
 
 ## 0.1.43
 
