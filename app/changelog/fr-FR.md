@@ -9,6 +9,7 @@
 
 ### Améliorations
 - **Le raccourci manette laisse les autres combinaisons tranquilles :** si le raccourci marche/arrêt d'aLogs est un seul bouton, comme Xbox, appuyer dessus en maintenant LB, RB, LT ou RT ne bascule plus aLogs : un plug-in peut donc utiliser LB + Xbox. Un raccourci qui comprend l'un d'eux fonctionne comme avant.
+- **Les raccourcis manette affichent les icônes des boutons :** le raccourci marche/arrêt d'aLogs s'affiche maintenant avec des icônes sous son bouton par-dessus le jeu et dans les Paramètres généraux, au lieu de noms comme RB+Xbox. Les icônes viennent de Steam sur ton PC ; sans Steam, tu vois les noms comme avant.
 
 ## 0.1.43
 

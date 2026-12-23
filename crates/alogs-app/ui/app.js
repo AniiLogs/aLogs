@@ -356,7 +356,7 @@ window.alogsI18n.ready.then(() => {
     $("[data-capture-default-icon]").disabled = !info.custom_icon;
     $("[data-capture-reset]").disabled = info.in_row !== false;
     if (!capturingKey) $("[data-capture-hotkey]").textContent = info.hotkey_label || t("button.key.none");
-    if (!pickingPad) $("[data-capture-pad]").textContent = info.pad_label || t("button.key.none");
+    if (!pickingPad) showPad($("[data-capture-pad]"), info.pad_buttons, info.pad_label || t("button.key.none"));
   }
   async function captureSwitch() {
     // listening first, each on its own: a failed first read no longer leaves the page deaf to the button's changes
@@ -487,6 +487,20 @@ window.alogsI18n.ready.then(() => {
   const PAD_NAMES = [[0x100, "LB"], [0x200, "RB"], [0x10000, "LT"], [0x20000, "RT"], [0x400, "Xbox"], [0x20, "View"],
     [0x10, "Menu"], [0x40, "LS"], [0x80, "RS"], [0x1, "Up"], [0x2, "Down"], [0x4, "Left"], [0x8, "Right"], [0x1000, "A"],
     [0x2000, "B"], [0x4000, "X"], [0x8000, "Y"]];
+  let padIcons = {};   // each button's icon from the player's Steam (pad_icons.rs), a mask; none without Steam: names
+  invoke("capture_pad_icons").then(async (icons) => { padIcons = icons || {}; showCaptureSwitch(await invoke("capture_switch")); }).catch(() => {});
+  function showPad(button, buttons, label) {
+    const held = PAD_NAMES.filter(([bit]) => buttons & bit);
+    button.removeAttribute("aria-label");
+    if (!held.length || !held.every(([bit]) => padIcons[bit])) { button.textContent = label; return; }
+    button.setAttribute("aria-label", label);
+    button.replaceChildren(...held.map(([bit]) => {
+      const icon = document.createElement("i");
+      icon.className = "pad-icon";
+      icon.style.maskImage = `url("${padIcons[bit]}")`;
+      return icon;
+    }));
+  }
   const padLabel = (buttons) => PAD_NAMES.filter(([bit]) => buttons & bit).map(([, name]) => name).join("+");
   var pickingPad = false;   // var: showCaptureSwitch above reads it
   $("[data-capture-pad]").addEventListener("click", async (event) => {
@@ -501,7 +515,7 @@ window.alogsI18n.ready.then(() => {
         const held = await invoke("capture_pad_held");
         if (held) most |= held;
         else if (most) break;                                   // let go: that's the combination
-        button.textContent = most ? padLabel(most) : t("button.pad.hold");
+        showPad(button, most, most ? padLabel(most) : t("button.pad.hold"));
         await new Promise((resolve) => setTimeout(resolve, 40));
       }
       pickingPad = false;
