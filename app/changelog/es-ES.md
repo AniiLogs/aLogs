@@ -7,6 +7,9 @@
 - **Notas de la versión de cada plug-in:** pulsa **Notas de la versión** junto al nombre de un plug-in en Ajustes generales › Plug-ins para ver qué cambió en cada versión. Cuando hay una actualización, sus notas aparecen antes de instalarla.
 - **¿Compartes PC? Cada cuenta del juego tiene ahora su propia sesión:** cuando otra persona entra en Aniimo en tu PC, aLogs cambia solo a su nombre y su sesión de Discord, y vuelve a los tuyos contigo. Las partidas, los rangos y las fotos solo van a la cuenta con la que se jugó. No se envía nada de una cuenta del juego hasta que elijas una sesión para ella en Ajustes generales › **Cuenta**, donde también puedes cerrar la sesión de todos o quitar una cuenta del PC. Si aLogs ha visto varias cuentas del juego en tu PC, elige una sesión para cada una después de esta actualización. También puedes ver a mano otra cuenta del PC o desactivar el cambio automático. Y cuando el juego muestra un nombre nuevo para ti, aLogs pregunta si lo has cambiado.
 
+### Mejoras
+- **El atajo del mando ya no interfiere con otras combinaciones:** si enciendes o apagas aLogs con un solo botón, como Xbox, pulsarlo mientras mantienes LB, RB, LT o RT ya no cambia aLogs, así que un plug-in puede usar LB + Xbox. Un atajo que incluya uno de ellos funciona como antes.
+
 ## 0.1.43
 
 ### Correcciones

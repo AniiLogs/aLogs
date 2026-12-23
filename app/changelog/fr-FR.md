@@ -7,6 +7,9 @@
 - **Des notes de version pour chaque plug-in :** appuie sur **Notes de version** à côté du nom d'un plug-in dans Paramètres généraux › Plug-ins pour voir ce qui a changé à chaque version. Quand une mise à jour sort, ses notes sont là avant que tu l'installes.
 - **Un PC partagé ? Chaque compte de jeu a maintenant sa propre connexion :** quand quelqu'un d'autre se connecte à Aniimo sur votre PC, aLogs passe tout seul à son nom et à sa connexion Discord, puis revient aux vôtres. Les parties, les rangs et les photos ne vont qu'au compte utilisé pour jouer. Rien n'est envoyé pour un compte de jeu tant que vous n'avez pas choisi sa connexion dans Paramètres généraux › **Compte**, où vous pouvez aussi déconnecter tout le monde ou retirer un compte du PC. Si aLogs a vu plusieurs comptes de jeu sur votre PC, choisissez une connexion pour chacun après cette mise à jour. Vous pouvez aussi afficher vous-même un autre compte du PC, ou désactiver le changement automatique. Et quand le jeu affiche un nouveau nom pour vous, aLogs demande si vous en avez changé.
 
+### Améliorations
+- **Le raccourci manette laisse les autres combinaisons tranquilles :** si le raccourci marche/arrêt d'aLogs est un seul bouton, comme Xbox, appuyer dessus en maintenant LB, RB, LT ou RT ne bascule plus aLogs : un plug-in peut donc utiliser LB + Xbox. Un raccourci qui comprend l'un d'eux fonctionne comme avant.
+
 ## 0.1.43
 
 ### Corrections

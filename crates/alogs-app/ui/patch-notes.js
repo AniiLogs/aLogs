@@ -11,6 +11,12 @@ window.PATCH_NOTES = [
      "**Patch notes for each plug-in:** press **Patch notes** on a plug-in's row in General Settings › Plug-ins to see what changed in each version. When an update is out, its notes are there before you install it.",
      "**Sharing a PC? Each game account now has its own sign-in:** when someone else logs in to Aniimo on your PC, aLogs switches to their name and Discord sign-in by itself, and back again for you. Runs, ranks and photos only ever go to the account that was played. Nothing is sent for a game account until you choose a sign-in for it, in General Settings › **Account**, where you can also sign everyone out or remove an account from the PC. If aLogs has seen several game accounts on your PC, choose a sign-in for each one once after this update. You can also look at another account on the PC by hand, or turn the automatic switch off. And when the game shows a new name for you, aLogs asks whether you changed it."
     ]
+   },
+   {
+    "heading": "Improved",
+    "items": [
+     "**The controller hotkey leaves other combinations alone:** with the aLogs on/off hotkey set to one button, such as Xbox, pressing it while you hold LB, RB, LT or RT no longer switches aLogs, so a plug-in can use LB + Xbox. A hotkey that includes one of them works as before."
+    ]
    }
   ]
  },
@@ -137,6 +143,12 @@ window.PATCH_NOTES_I18N = {
       "**Patchnotes für jedes Plug-in:** Drücke in Allgemeine Einstellungen › Plug-ins neben dem Namen eines Plug-ins auf **Patchnotes**, um zu sehen, was sich in jeder Version geändert hat. Gibt es ein Update, stehen seine Notizen schon da, bevor du es installierst.",
       "**Ein PC für mehrere? Jedes Spielkonto hat jetzt seine eigene Anmeldung:** Meldet sich jemand anderes auf deinem PC in Aniimo an, wechselt aLogs von selbst zu dessen Namen und Discord-Anmeldung und bei dir wieder zurück. Läufe, Ränge und Fotos gehen nur an das Konto, das gespielt wurde. Für ein Spielkonto wird nichts gesendet, bis du unter Allgemeine Einstellungen › **Konto** eine Anmeldung dafür auswählst. Dort kannst du auch alle abmelden oder ein Konto vom PC entfernen. Hat aLogs auf deinem PC mehrere Spielkonten gesehen, wähle nach diesem Update einmal für jedes eine Anmeldung. Du kannst auch von Hand ein anderes Konto auf dem PC ansehen oder den automatischen Wechsel ausschalten. Und wenn das Spiel einen neuen Namen für dich zeigt, fragt aLogs, ob du ihn geändert hast."
      ]
+    },
+    {
+     "heading": "Verbessert",
+     "items": [
+      "**Das Controller-Tastenkürzel lässt andere Kombinationen in Ruhe:** Liegt aLogs an/aus auf einer einzelnen Taste wie Xbox, schaltet sie aLogs nicht mehr um, während du LB, RB, LT oder RT hältst. So kann ein Plug-in LB + Xbox nutzen. Ein Tastenkürzel, das eine davon enthält, funktioniert wie bisher."
+     ]
     }
    ]
   },
@@ -260,6 +272,12 @@ window.PATCH_NOTES_I18N = {
       "**Los nuevos plug-ins de AniiLogs aparecen solos:** un plug-in que publica AniiLogs aparece ahora en Ajustes generales › Plug-ins › **Plug-ins aprobados** en cuanto sale, listo para instalar, y se actualiza como los demás.",
       "**Notas de la versión de cada plug-in:** pulsa **Notas de la versión** junto al nombre de un plug-in en Ajustes generales › Plug-ins para ver qué cambió en cada versión. Cuando hay una actualización, sus notas aparecen antes de instalarla.",
       "**¿Compartes PC? Cada cuenta del juego tiene ahora su propia sesión:** cuando otra persona entra en Aniimo en tu PC, aLogs cambia solo a su nombre y su sesión de Discord, y vuelve a los tuyos contigo. Las partidas, los rangos y las fotos solo van a la cuenta con la que se jugó. No se envía nada de una cuenta del juego hasta que elijas una sesión para ella en Ajustes generales › **Cuenta**, donde también puedes cerrar la sesión de todos o quitar una cuenta del PC. Si aLogs ha visto varias cuentas del juego en tu PC, elige una sesión para cada una después de esta actualización. También puedes ver a mano otra cuenta del PC o desactivar el cambio automático. Y cuando el juego muestra un nombre nuevo para ti, aLogs pregunta si lo has cambiado."
+     ]
+    },
+    {
+     "heading": "Mejoras",
+     "items": [
+      "**El atajo del mando ya no interfiere con otras combinaciones:** si enciendes o apagas aLogs con un solo botón, como Xbox, pulsarlo mientras mantienes LB, RB, LT o RT ya no cambia aLogs, así que un plug-in puede usar LB + Xbox. Un atajo que incluya uno de ellos funciona como antes."
      ]
     }
    ]
@@ -385,6 +403,12 @@ window.PATCH_NOTES_I18N = {
       "**Des notes de version pour chaque plug-in :** appuie sur **Notes de version** à côté du nom d'un plug-in dans Paramètres généraux › Plug-ins pour voir ce qui a changé à chaque version. Quand une mise à jour sort, ses notes sont là avant que tu l'installes.",
       "**Un PC partagé ? Chaque compte de jeu a maintenant sa propre connexion :** quand quelqu'un d'autre se connecte à Aniimo sur votre PC, aLogs passe tout seul à son nom et à sa connexion Discord, puis revient aux vôtres. Les parties, les rangs et les photos ne vont qu'au compte utilisé pour jouer. Rien n'est envoyé pour un compte de jeu tant que vous n'avez pas choisi sa connexion dans Paramètres généraux › **Compte**, où vous pouvez aussi déconnecter tout le monde ou retirer un compte du PC. Si aLogs a vu plusieurs comptes de jeu sur votre PC, choisissez une connexion pour chacun après cette mise à jour. Vous pouvez aussi afficher vous-même un autre compte du PC, ou désactiver le changement automatique. Et quand le jeu affiche un nouveau nom pour vous, aLogs demande si vous en avez changé."
      ]
+    },
+    {
+     "heading": "Améliorations",
+     "items": [
+      "**Le raccourci manette laisse les autres combinaisons tranquilles :** si le raccourci marche/arrêt d'aLogs est un seul bouton, comme Xbox, appuyer dessus en maintenant LB, RB, LT ou RT ne bascule plus aLogs : un plug-in peut donc utiliser LB + Xbox. Un raccourci qui comprend l'un d'eux fonctionne comme avant."
+     ]
     }
    ]
   },
@@ -508,6 +532,12 @@ window.PATCH_NOTES_I18N = {
       "**Plug-in baru AniiLogs muncul sendiri:** plug-in yang diterbitkan AniiLogs kini langsung muncul di Pengaturan Umum › Plug-in › **Plug-in yang disetujui** begitu dirilis, siap dipasang, dan diperbarui seperti yang lain.",
       "**Catatan patch untuk tiap plug-in:** tekan **Catatan patch** di samping nama plug-in di Pengaturan Umum › Plug-in untuk melihat apa yang berubah di tiap versi. Saat ada pembaruan, catatannya sudah tampil sebelum kamu memasangnya.",
       "**PC dipakai bersama? Setiap akun game kini punya login sendiri:** saat orang lain masuk ke Aniimo di PC-mu, aLogs otomatis beralih ke nama dan login Discord-nya, lalu kembali lagi untukmu. Run, peringkat, dan foto hanya masuk ke akun yang dimainkan. Tidak ada yang dikirim untuk sebuah akun game sampai kamu memilih login untuknya di Pengaturan Umum › **Akun**. Di sana kamu juga bisa mengeluarkan semua orang atau menghapus akun dari PC. Jika aLogs pernah melihat beberapa akun game di PC-mu, pilih login untuk masing-masing sekali setelah pembaruan ini. Kamu juga bisa melihat akun lain di PC secara manual, atau mematikan peralihan otomatis. Dan saat game menampilkan nama baru untukmu, aLogs bertanya apakah kamu menggantinya."
+     ]
+    },
+    {
+     "heading": "Peningkatan",
+     "items": [
+      "**Pintasan controller tidak lagi mengganggu kombinasi lain:** jika pintasan nyala/mati aLogs hanya satu tombol, misalnya Xbox, menekannya sambil menahan LB, RB, LT, atau RT tidak lagi mengubah aLogs, jadi plug-in bisa memakai LB + Xbox. Pintasan yang memuat salah satunya tetap bekerja seperti sebelumnya."
      ]
     }
    ]
@@ -633,6 +663,12 @@ window.PATCH_NOTES_I18N = {
       "**プラグインごとのパッチノート：** 一般設定 › プラグインで、プラグイン名の横の**パッチノート**を押すと、各バージョンの変更点が見られます。アップデートがあるときは、インストールする前にその内容を確認できます。",
       "**PCを共有していますか？ゲームアカウントごとにログインを持てるように：**ほかの人があなたのPCでAniimoにログインすると、aLogsは自動でその人の名前とDiscordログインに切り替わり、あなたが戻ると元に戻ります。記録、ランク、写真は、プレイしたアカウントにだけ送られます。一般設定 › **アカウント**でログインを選ぶまで、そのゲームアカウントの記録は何も送信されません。全員のログアウトや、PCからのアカウントの削除もそこでできます。このPCで複数のゲームアカウントが見つかっている場合は、この更新のあとに、それぞれのログインを一度選んでください。PCの別のアカウントを手動で表示したり、自動切り替えをオフにしたりもできます。ゲームに新しい名前が表示されたときは、名前を変更したかどうかをaLogsが確認します。"
      ]
+    },
+    {
+     "heading": "改善",
+     "items": [
+      "**コントローラーのホットキーがほかの組み合わせに反応しないように：** aLogs のオン／オフを Xbox などのボタン1つに設定している場合、LB、RB、LT、RT を押しながらそのボタンを押しても aLogs は切り替わりません。プラグインで LB + Xbox を使えます。これらのボタンを含むホットキーはこれまでどおり動作します。"
+     ]
     }
    ]
   },
@@ -756,6 +792,12 @@ window.PATCH_NOTES_I18N = {
       "**AniiLogs의 새 플러그인이 자동으로 표시됩니다:** AniiLogs가 공개한 플러그인은 나오는 즉시 일반 설정 › 플러그인 › **승인된 플러그인**에 표시되어 설치할 수 있고, 다른 플러그인처럼 업데이트됩니다.",
       "**플러그인별 패치 노트:** 일반 설정 › 플러그인에서 플러그인 이름 옆의 **패치 노트**를 누르면 버전마다 무엇이 바뀌었는지 볼 수 있습니다. 업데이트가 나오면 설치하기 전에 내용을 볼 수 있습니다.",
       "**PC를 함께 쓰나요? 이제 게임 계정마다 각자의 로그인이 있습니다:** 다른 사람이 내 PC에서 Aniimo에 로그인하면 aLogs가 자동으로 그 사람의 이름과 Discord 로그인으로 바뀌고, 내가 돌아오면 다시 돌아옵니다. 기록, 랭크, 사진은 플레이한 계정으로만 전송됩니다. 일반 설정 › **계정**에서 로그인을 선택하기 전에는 그 게임 계정의 기록이 전송되지 않습니다. 모두 로그아웃하거나 PC에서 계정을 제거하는 것도 여기서 할 수 있습니다. aLogs가 이 PC에서 게임 계정을 여러 개 확인했다면 이 업데이트 후 계정마다 한 번씩 로그인을 선택하세요. PC의 다른 계정을 직접 골라 보거나 자동 전환을 끌 수도 있습니다. 게임에 새 이름이 표시되면 aLogs가 이름을 바꿨는지 물어봅니다."
+     ]
+    },
+    {
+     "heading": "개선",
+     "items": [
+      "**컨트롤러 단축키가 다른 조합에 반응하지 않습니다:** aLogs 켜기/끄기 단축키가 Xbox처럼 버튼 하나일 때, LB, RB, LT, RT를 누른 채로 그 버튼을 눌러도 더 이상 aLogs가 전환되지 않습니다. 그래서 플러그인이 LB + Xbox를 쓸 수 있습니다. 이 버튼이 포함된 단축키는 전과 같이 작동합니다."
      ]
     }
    ]
@@ -881,6 +923,12 @@ window.PATCH_NOTES_I18N = {
       "**Notas de atualização para cada plug-in:** prime **Notas de atualização** ao lado do nome de um plug-in em Definições gerais › Plug-ins para veres o que mudou em cada versão. Quando há uma atualização, as notas aparecem antes de a instalares.",
       "**Partilha o PC? Cada conta do jogo tem agora a sua própria sessão:** quando outra pessoa entra no Aniimo no seu PC, o aLogs muda sozinho para o nome e a sessão do Discord dela, e volta aos seus quando regressa. As partidas, as classificações e as fotos só vão para a conta que jogou. Nada é enviado de uma conta do jogo até escolher uma sessão para ela em Definições gerais › **Conta**, onde também pode terminar a sessão de todos ou remover uma conta do PC. Se o aLogs já viu várias contas do jogo no seu PC, escolha uma sessão para cada uma depois desta atualização. Também pode ver à mão outra conta do PC ou desligar a mudança automática. E quando o jogo mostra um nome novo para si, o aLogs pergunta se o mudou."
      ]
+    },
+    {
+     "heading": "Melhorias",
+     "items": [
+      "**O atalho do comando já não interfere com outras combinações:** se o atalho para ligar/desligar o aLogs for um só botão, como Xbox, premi-lo enquanto manténs LB, RB, LT ou RT já não muda o aLogs, por isso um plug-in pode usar LB + Xbox. Um atalho que inclua um deles funciona como antes."
+     ]
     }
    ]
   },
@@ -1004,6 +1052,12 @@ window.PATCH_NOTES_I18N = {
       "**Новые плагины AniiLogs появляются сами:** плагин, который выпускает AniiLogs, теперь сразу после выхода появляется в разделе «Общие настройки › Плагины › **Одобренные плагины**», готовый к установке, и обновляется так же, как остальные.",
       "**Список изменений для каждого плагина:** нажми **Список изменений** рядом с названием плагина в разделе «Общие настройки › Плагины», чтобы увидеть, что изменилось в каждой версии. Когда выходит обновление, его изменения видны ещё до установки.",
       "**Один ПК на нескольких? Теперь у каждого игрового аккаунта свой вход:** когда на вашем ПК в Aniimo входит кто-то другой, aLogs сам переключается на его имя и вход Discord, а потом обратно на ваши. Забеги, ранги и фото уходят только тому аккаунту, на котором играли. Для игрового аккаунта ничего не отправляется, пока вы не выберете для него вход в разделе «Общие настройки › **Аккаунт**». Там же можно выйти из всех аккаунтов или убрать аккаунт с ПК. Если aLogs видел на вашем ПК несколько игровых аккаунтов, после этого обновления один раз выберите вход для каждого. Можно и вручную открыть другой аккаунт на этом ПК или выключить автоматическое переключение. А когда игра показывает для вас новое имя, aLogs спрашивает, сменили ли вы его."
+     ]
+    },
+    {
+     "heading": "Улучшено",
+     "items": [
+      "**Горячая клавиша геймпада не мешает другим сочетаниям:** если aLogs включается и выключается одной кнопкой, например Xbox, её нажатие при удерживаемой LB, RB, LT или RT больше не переключает aLogs, и плагин может использовать LB + Xbox. Сочетание, в которое входит одна из них, работает как раньше."
      ]
     }
    ]
@@ -1129,6 +1183,12 @@ window.PATCH_NOTES_I18N = {
       "**บันทึกแพตช์ของแต่ละปลั๊กอิน:** กด **บันทึกแพตช์** ข้างชื่อปลั๊กอินใน การตั้งค่าทั่วไป › ปลั๊กอิน เพื่อดูว่าแต่ละเวอร์ชันมีอะไรเปลี่ยนไป เมื่อมีอัปเดต คุณจะอ่านบันทึกได้ก่อนติดตั้ง",
       "**ใช้พีซีร่วมกันหรือเปล่า? ตอนนี้บัญชีเกมแต่ละบัญชีมีการเข้าสู่ระบบของตัวเอง:** เมื่อคนอื่นเข้าสู่ Aniimo บนพีซีของคุณ aLogs จะสลับไปใช้ชื่อและการเข้าสู่ระบบ Discord ของเขาเอง และสลับกลับเมื่อคุณกลับมา ผลการเล่น แรงก์ และรูปภาพจะไปยังบัญชีที่เล่นเท่านั้น จะไม่มีการส่งอะไรให้บัญชีเกมใดจนกว่าคุณจะเลือกการเข้าสู่ระบบให้บัญชีนั้นใน การตั้งค่าทั่วไป › **บัญชี** ซึ่งคุณยังออกจากระบบทุกคนหรือลบบัญชีออกจากพีซีได้ด้วย หาก aLogs เคยพบหลายบัญชีเกมบนพีซีของคุณ ให้เลือกการเข้าสู่ระบบให้แต่ละบัญชีหนึ่งครั้งหลังอัปเดตนี้ คุณยังเลือกดูบัญชีอื่นในพีซีเอง หรือปิดการสลับอัตโนมัติได้ และเมื่อเกมแสดงชื่อใหม่ของคุณ aLogs จะถามว่าคุณเปลี่ยนชื่อหรือไม่"
      ]
+    },
+    {
+     "heading": "ปรับปรุง",
+     "items": [
+      "**ปุ่มลัดบนคอนโทรลเลอร์ไม่รบกวนปุ่มผสมอื่นแล้ว:** หากตั้งปุ่มลัดเปิด/ปิด aLogs เป็นปุ่มเดียว เช่น Xbox การกดปุ่มนั้นขณะกด LB, RB, LT หรือ RT ค้างไว้จะไม่สลับ aLogs อีกต่อไป ปลั๊กอินจึงใช้ LB + Xbox ได้ ปุ่มลัดที่มีปุ่มเหล่านี้รวมอยู่ยังทำงานเหมือนเดิม"
+     ]
     }
    ]
   },
@@ -1252,6 +1312,12 @@ window.PATCH_NOTES_I18N = {
       "**Plug-in mới của AniiLogs tự hiện ra:** plug-in do AniiLogs phát hành giờ hiện trong Cài đặt chung › Plug-in › **Plug-in đã duyệt** ngay khi ra mắt, sẵn sàng để cài, và được cập nhật như các plug-in khác.",
       "**Ghi chú cập nhật cho từng plug-in:** nhấn **Ghi chú cập nhật** cạnh tên plug-in trong Cài đặt chung › Plug-in để xem mỗi phiên bản thay đổi những gì. Khi có bản cập nhật, ghi chú của nó hiện ra trước khi bạn cài.",
       "**Dùng chung PC? Giờ mỗi tài khoản game có đăng nhập riêng:** khi người khác đăng nhập Aniimo trên PC của bạn, aLogs tự chuyển sang tên và đăng nhập Discord của họ, rồi chuyển lại khi bạn quay về. Lượt chơi, hạng và ảnh chỉ được gửi cho tài khoản đã chơi. Không có gì được gửi cho một tài khoản game cho đến khi bạn chọn đăng nhập cho nó trong Cài đặt chung › **Tài khoản**. Ở đó bạn cũng có thể đăng xuất tất cả hoặc gỡ một tài khoản khỏi PC. Nếu aLogs đã thấy nhiều tài khoản game trên PC của bạn, hãy chọn đăng nhập cho từng tài khoản một lần sau bản cập nhật này. Bạn cũng có thể tự xem một tài khoản khác trên PC hoặc tắt chuyển tự động. Và khi game hiển thị tên mới của bạn, aLogs sẽ hỏi bạn có đổi tên không."
+     ]
+    },
+    {
+     "heading": "Cải thiện",
+     "items": [
+      "**Phím tắt trên tay cầm không còn ảnh hưởng tổ hợp khác:** nếu phím tắt bật/tắt aLogs chỉ là một nút, như Xbox, nhấn nút đó khi đang giữ LB, RB, LT hoặc RT sẽ không còn bật/tắt aLogs, nên plug-in có thể dùng LB + Xbox. Phím tắt có chứa một trong các nút này vẫn hoạt động như trước."
      ]
     }
    ]
@@ -1377,6 +1443,12 @@ window.PATCH_NOTES_I18N = {
       "**每个插件都有更新说明：** 在常规设置 › 插件中，点击插件名称旁的**更新说明**，即可查看每个版本的变化。有更新时，安装前就能看到它的说明。",
       "**多人共用一台电脑？现在每个游戏账号都有自己的登录：**当别人在你的电脑上登录 Aniimo 时，aLogs 会自动切换到对方的名字和 Discord 登录，你回来时再切换回来。记录、段位和照片只会发送到实际游玩的账号。在常规设置 › **账号**中为某个游戏账号选择登录之前，不会为它发送任何内容；你也可以在那里让所有人退出登录，或从电脑移除某个账号。如果 aLogs 在你的电脑上发现过多个游戏账号，请在这次更新后为每个账号选择一次登录。你也可以手动查看电脑上的其他账号，或关闭自动切换。当游戏显示你的新名字时，aLogs 会问你是否改了名。"
      ]
+    },
+    {
+     "heading": "改进",
+     "items": [
+      "**手柄快捷键不再干扰其他组合键：** 如果 aLogs 开关快捷键只设为一个按键（例如 Xbox），按住 LB、RB、LT 或 RT 时再按它，不会再切换 aLogs，因此插件可以使用 LB + Xbox。包含这些按键的快捷键照常有效。"
+     ]
     }
    ]
   },
@@ -1500,6 +1572,12 @@ window.PATCH_NOTES_I18N = {
       "**AniiLogs 的新外掛會自動出現：**AniiLogs 發布的外掛一推出就會出現在一般設定 › 外掛 › **已核准的外掛**中，可直接安裝，並像其他外掛一樣更新。",
       "**每個外掛都有更新說明：** 在一般設定 › 外掛中，按下外掛名稱旁的**更新說明**，即可查看每個版本的變化。有更新時，安裝前就能看到它的說明。",
       "**多人共用一台電腦？現在每個遊戲帳號都有自己的登入：**當別人在你的電腦上登入 Aniimo 時，aLogs 會自動切換到對方的名字和 Discord 登入，你回來時再切換回來。紀錄、牌位和照片只會傳送到實際遊玩的帳號。在一般設定 › **帳號**中為某個遊戲帳號選擇登入之前，不會為它傳送任何內容；你也可以在那裡讓所有人登出，或從電腦移除某個帳號。如果 aLogs 在你的電腦上發現過多個遊戲帳號，請在這次更新後為每個帳號選擇一次登入。你也可以手動查看電腦上的其他帳號，或關閉自動切換。當遊戲顯示你的新名字時，aLogs 會問你是否改了名。"
+     ]
+    },
+    {
+     "heading": "改進",
+     "items": [
+      "**手把快速鍵不再干擾其他組合鍵：** 如果 aLogs 開關快速鍵只設為一個按鍵（例如 Xbox），按住 LB、RB、LT 或 RT 時再按它，不會再切換 aLogs，因此外掛可以使用 LB + Xbox。包含這些按鍵的快速鍵照常有效。"
      ]
     }
    ]

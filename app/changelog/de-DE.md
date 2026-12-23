@@ -7,6 +7,9 @@
 - **Patchnotes für jedes Plug-in:** Drücke in Allgemeine Einstellungen › Plug-ins neben dem Namen eines Plug-ins auf **Patchnotes**, um zu sehen, was sich in jeder Version geändert hat. Gibt es ein Update, stehen seine Notizen schon da, bevor du es installierst.
 - **Ein PC für mehrere? Jedes Spielkonto hat jetzt seine eigene Anmeldung:** Meldet sich jemand anderes auf deinem PC in Aniimo an, wechselt aLogs von selbst zu dessen Namen und Discord-Anmeldung und bei dir wieder zurück. Läufe, Ränge und Fotos gehen nur an das Konto, das gespielt wurde. Für ein Spielkonto wird nichts gesendet, bis du unter Allgemeine Einstellungen › **Konto** eine Anmeldung dafür auswählst. Dort kannst du auch alle abmelden oder ein Konto vom PC entfernen. Hat aLogs auf deinem PC mehrere Spielkonten gesehen, wähle nach diesem Update einmal für jedes eine Anmeldung. Du kannst auch von Hand ein anderes Konto auf dem PC ansehen oder den automatischen Wechsel ausschalten. Und wenn das Spiel einen neuen Namen für dich zeigt, fragt aLogs, ob du ihn geändert hast.
 
+### Verbessert
+- **Das Controller-Tastenkürzel lässt andere Kombinationen in Ruhe:** Liegt aLogs an/aus auf einer einzelnen Taste wie Xbox, schaltet sie aLogs nicht mehr um, während du LB, RB, LT oder RT hältst. So kann ein Plug-in LB + Xbox nutzen. Ein Tastenkürzel, das eine davon enthält, funktioniert wie bisher.
+
 ## 0.1.43
 
 ### Behoben
