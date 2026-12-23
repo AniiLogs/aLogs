@@ -514,3 +514,12 @@ button.capturing { border-color: var(--gold); color: var(--gold-text); }
 .plugin-facts small { display: block; color: var(--muted); }
 .plugin-facts small[data-state="attention"] { color: var(--gold-text); }
 .plugin-section-body .plugin-frame { height: 260px; min-height: 0; }   /* its settings page, if it has one, kept short */
+
+/* A card with more than one option: a line between them. An option is a switch, a picker or a setting; the notes, buttons
+   and extra choices under it stay with it. A heading inside a card starts a section, so its line is above the heading. */
+.group > :is(.toggle, .field, .setting, .row.labeled, .mode-head, .net-ping, .button-controls):not([hidden]) ~ :is(.toggle, .field, .setting, .mode-head),
+.group > [data-sign-ins]:not([hidden]),
+.group > :not(.labeled, h2, .hint) + .row.labeled {
+  padding-top: 14px; border-top: 1px solid var(--line);
+}
+.group > .mode-head { margin-top: 4px; }

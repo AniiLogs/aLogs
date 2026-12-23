@@ -12,6 +12,7 @@
 - **Phím tắt tay cầm hiện biểu tượng nút:** phím tắt bật/tắt aLogs giờ hiện bằng biểu tượng nút bên dưới nút của nó trên màn hình game và trong Cài đặt chung, thay cho tên như RB+Xbox. Biểu tượng lấy từ Steam trên PC của bạn; không có Steam thì vẫn hiện tên như trước.
 - **Không thể chọn LB + Xbox làm phím tắt trên tay cầm:** tổ hợp này mở menu của Steam. Nếu bạn đang dùng nó, phím tắt vẫn giữ nguyên cho đến khi bạn chọn tổ hợp khác.
 - **Ít tốn bộ nhớ hơn khi bạn chơi:** các ảnh aLogs chụp từ game có thể chiếm vài trăm MB ở 4K. Giờ aLogs chỉ giữ vài ảnh cần dùng và giải phóng chúng khi không có gì đọc màn hình.
+- **Đường kẻ giữa các tùy chọn:** trong mỗi thẻ có nhiều tùy chọn, giờ có đường kẻ ngăn cách chúng, để dễ thấy chữ và nút nào đi cùng nhau.
 
 ## 0.1.43
 

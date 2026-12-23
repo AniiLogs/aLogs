@@ -12,6 +12,7 @@
 - **Os atalhos do comando mostram os ícones dos botões:** o atalho para ligar ou desligar o aLogs aparece agora com ícones por baixo do seu botão sobre o jogo e nas Definições gerais, em vez de nomes como RB+Xbox. Os ícones vêm do Steam no teu PC; sem o Steam, vês os nomes como antes.
 - **LB + Xbox já não pode ser escolhido como atalho do comando:** abre o menu do Steam. Se for o teu atalho atual, mantém-se até escolheres outro.
 - **Menos memória enquanto jogas:** as imagens que o aLogs tira do jogo podiam ocupar várias centenas de MB em 4K. Agora guarda apenas as poucas de que precisa e liberta-as quando nada está a ler o ecrã.
+- **Linhas entre as opções:** em cada cartão com mais de uma opção, há agora uma linha a separá-las, para se ver melhor que texto e que botões pertencem juntos.
 
 ## 0.1.43
 

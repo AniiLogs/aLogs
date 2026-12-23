@@ -18,7 +18,8 @@ window.PATCH_NOTES = [
      "**The controller hotkey leaves other combinations alone:** with the aLogs on/off hotkey set to one button, such as Xbox, pressing it while you hold LB, RB, LT or RT no longer switches aLogs, so a plug-in can use LB + Xbox. A hotkey that includes one of them works as before.",
      "**Controller hotkeys show the buttons' icons:** the aLogs on/off hotkey now shows as button icons under its button over the game and in General Settings, instead of names like RB+Xbox. The icons come from Steam on your PC; without Steam you see the names as before.",
      "**LB + Xbox can't be chosen as the controller hotkey:** it opens Steam's menu. If it's your hotkey now, it stays until you choose another.",
-     "**Less memory while you play:** the pictures aLogs takes of the game could take up several hundred MB at 4K. It now keeps only the few it needs, and frees them when nothing is reading the screen."
+     "**Less memory while you play:** the pictures aLogs takes of the game could take up several hundred MB at 4K. It now keeps only the few it needs, and frees them when nothing is reading the screen.",
+     "**Lines between options:** in every card with more than one option, a line now separates them, so it's easier to see which text and buttons belong together."
     ]
    }
   ]
@@ -153,7 +154,8 @@ window.PATCH_NOTES_I18N = {
       "**Das Controller-Tastenkürzel lässt andere Kombinationen in Ruhe:** Liegt aLogs an/aus auf einer einzelnen Taste wie Xbox, schaltet sie aLogs nicht mehr um, während du LB, RB, LT oder RT hältst. So kann ein Plug-in LB + Xbox nutzen. Ein Tastenkürzel, das eine davon enthält, funktioniert wie bisher.",
       "**Controller-Tastenkürzel zeigen die Tastensymbole:** Das Kürzel für aLogs an/aus erscheint unter seiner Schaltfläche über dem Spiel und unter „Allgemeine Einstellungen“ jetzt mit Tastensymbolen statt mit Namen wie RB+Xbox. Die Symbole stammen von Steam auf deinem PC; ohne Steam siehst du wie bisher die Namen.",
       "**LB + Xbox lässt sich nicht mehr als Controller-Hotkey wählen:** Damit öffnet sich das Steam-Menü. Ist das gerade dein Hotkey, bleibt er, bis du einen anderen wählst.",
-      "**Weniger Arbeitsspeicher beim Spielen:** Die Bilder, die aLogs vom Spiel macht, konnten in 4K mehrere hundert MB belegen. Jetzt behält es nur die wenigen, die es braucht, und gibt sie frei, sobald nichts den Bildschirm liest."
+      "**Weniger Arbeitsspeicher beim Spielen:** Die Bilder, die aLogs vom Spiel macht, konnten in 4K mehrere hundert MB belegen. Jetzt behält es nur die wenigen, die es braucht, und gibt sie frei, sobald nichts den Bildschirm liest.",
+      "**Linien zwischen den Optionen:** In jeder Karte mit mehreren Optionen trennt sie jetzt eine Linie. So siehst du leichter, welcher Text und welche Tasten zusammengehören."
      ]
     }
    ]
@@ -286,7 +288,8 @@ window.PATCH_NOTES_I18N = {
       "**El atajo del mando ya no interfiere con otras combinaciones:** si enciendes o apagas aLogs con un solo botón, como Xbox, pulsarlo mientras mantienes LB, RB, LT o RT ya no cambia aLogs, así que un plug-in puede usar LB + Xbox. Un atajo que incluya uno de ellos funciona como antes.",
       "**Los atajos del mando muestran los iconos de los botones:** el atajo para activar o desactivar aLogs aparece ahora con iconos bajo su botón sobre el juego y en Ajustes generales, en lugar de nombres como RB+Xbox. Los iconos vienen de Steam en tu PC; sin Steam verás los nombres, como antes.",
       "**LB + Xbox ya no se puede elegir como atajo del mando:** abre el menú de Steam. Si es tu atajo actual, se mantiene hasta que elijas otro.",
-      "**Menos memoria mientras juegas:** las imágenes que aLogs toma del juego podían ocupar varios cientos de MB en 4K. Ahora guarda solo las pocas que necesita y las libera cuando nada está leyendo la pantalla."
+      "**Menos memoria mientras juegas:** las imágenes que aLogs toma del juego podían ocupar varios cientos de MB en 4K. Ahora guarda solo las pocas que necesita y las libera cuando nada está leyendo la pantalla.",
+      "**Líneas entre las opciones:** en cada tarjeta con más de una opción, ahora las separa una línea, para que se vea mejor qué texto y qué botones van juntos."
      ]
     }
    ]
@@ -419,7 +422,8 @@ window.PATCH_NOTES_I18N = {
       "**Le raccourci manette laisse les autres combinaisons tranquilles :** si le raccourci marche/arrêt d'aLogs est un seul bouton, comme Xbox, appuyer dessus en maintenant LB, RB, LT ou RT ne bascule plus aLogs : un plug-in peut donc utiliser LB + Xbox. Un raccourci qui comprend l'un d'eux fonctionne comme avant.",
       "**Les raccourcis manette affichent les icônes des boutons :** le raccourci marche/arrêt d'aLogs s'affiche maintenant avec des icônes sous son bouton par-dessus le jeu et dans les Paramètres généraux, au lieu de noms comme RB+Xbox. Les icônes viennent de Steam sur ton PC ; sans Steam, tu vois les noms comme avant.",
       "**LB + Xbox ne peut plus être choisi comme raccourci de manette :** cela ouvre le menu de Steam. Si c'est ton raccourci actuel, il reste jusqu'à ce que tu en choisisses un autre.",
-      "**Moins de mémoire pendant que vous jouez :** les images du jeu prises par aLogs pouvaient occuper plusieurs centaines de Mo en 4K. Il ne garde plus que les quelques images nécessaires et les libère quand rien ne lit l'écran."
+      "**Moins de mémoire pendant que vous jouez :** les images du jeu prises par aLogs pouvaient occuper plusieurs centaines de Mo en 4K. Il ne garde plus que les quelques images nécessaires et les libère quand rien ne lit l'écran.",
+      "**Des lignes entre les options :** dans chaque carte qui contient plusieurs options, une ligne les sépare maintenant. On voit mieux quels textes et quels boutons vont ensemble."
      ]
     }
    ]
@@ -552,7 +556,8 @@ window.PATCH_NOTES_I18N = {
       "**Pintasan controller tidak lagi mengganggu kombinasi lain:** jika pintasan nyala/mati aLogs hanya satu tombol, misalnya Xbox, menekannya sambil menahan LB, RB, LT, atau RT tidak lagi mengubah aLogs, jadi plug-in bisa memakai LB + Xbox. Pintasan yang memuat salah satunya tetap bekerja seperti sebelumnya.",
       "**Pintasan controller menampilkan ikon tombolnya:** pintasan nyala/mati aLogs kini tampil sebagai ikon tombol di bawah tombolnya di atas game dan di Pengaturan Umum, bukan nama seperti RB+Xbox. Ikonnya berasal dari Steam di PC-mu; tanpa Steam, namanya tampil seperti sebelumnya.",
       "**LB + Xbox tidak bisa dipilih sebagai hotkey controller:** kombinasi itu membuka menu Steam. Jika itu hotkey kamu sekarang, hotkey tetap berlaku sampai kamu memilih yang lain.",
-      "**Lebih hemat memori saat kamu bermain:** gambar game yang diambil aLogs bisa memakan beberapa ratus MB di 4K. Kini aLogs hanya menyimpan sedikit yang dibutuhkan, dan melepasnya saat tidak ada yang membaca layar."
+      "**Lebih hemat memori saat kamu bermain:** gambar game yang diambil aLogs bisa memakan beberapa ratus MB di 4K. Kini aLogs hanya menyimpan sedikit yang dibutuhkan, dan melepasnya saat tidak ada yang membaca layar.",
+      "**Garis di antara opsi:** di setiap kartu yang berisi lebih dari satu opsi, kini ada garis pemisah, jadi lebih mudah melihat teks dan tombol mana yang saling berkaitan."
      ]
     }
    ]
@@ -685,7 +690,8 @@ window.PATCH_NOTES_I18N = {
       "**コントローラーのホットキーがほかの組み合わせに反応しないように：** aLogs のオン／オフを Xbox などのボタン1つに設定している場合、LB、RB、LT、RT を押しながらそのボタンを押しても aLogs は切り替わりません。プラグインで LB + Xbox を使えます。これらのボタンを含むホットキーはこれまでどおり動作します。",
       "**コントローラーのホットキーをボタンのアイコンで表示：**aLogs のオン／オフのホットキーが、ゲーム上のボタンの下と一般設定で、RB+Xbox のような名前ではなくボタンのアイコンで表示されます。アイコンはお使いの PC の Steam のものです。Steam がない場合は、これまでどおり名前で表示されます。",
       "**LB + Xboxはコントローラーのホットキーに選べなくなりました：**Steamのメニューが開くためです。現在のホットキーがこの組み合わせの場合は、別のものを選ぶまでそのまま使えます。",
-      "**プレイ中のメモリ使用量を削減：** aLogsが撮るゲーム画面の画像は、4Kでは数百MBを使うことがありました。今後は必要な数枚だけを保持し、画面を読み取るものがないときは解放します。"
+      "**プレイ中のメモリ使用量を削減：** aLogsが撮るゲーム画面の画像は、4Kでは数百MBを使うことがありました。今後は必要な数枚だけを保持し、画面を読み取るものがないときは解放します。",
+      "**オプションの間に区切り線:** 複数のオプションがあるカードでは、オプションの間に線が入るようになりました。どの説明とボタンがセットなのか、わかりやすくなります。"
      ]
     }
    ]
@@ -818,7 +824,8 @@ window.PATCH_NOTES_I18N = {
       "**컨트롤러 단축키가 다른 조합에 반응하지 않습니다:** aLogs 켜기/끄기 단축키가 Xbox처럼 버튼 하나일 때, LB, RB, LT, RT를 누른 채로 그 버튼을 눌러도 더 이상 aLogs가 전환되지 않습니다. 그래서 플러그인이 LB + Xbox를 쓸 수 있습니다. 이 버튼이 포함된 단축키는 전과 같이 작동합니다.",
       "**컨트롤러 단축키가 버튼 아이콘으로 표시됩니다:** aLogs 켜기/끄기 단축키가 게임 위 버튼 아래와 일반 설정에서 RB+Xbox 같은 이름 대신 버튼 아이콘으로 표시됩니다. 아이콘은 PC에 설치된 Steam의 것을 사용하며, Steam이 없으면 이전처럼 이름이 표시됩니다.",
       "**LB + Xbox는 컨트롤러 단축키로 선택할 수 없습니다:** Steam 메뉴가 열리기 때문입니다. 지금 이 조합을 쓰고 있다면 다른 단축키를 선택할 때까지 그대로 유지됩니다.",
-      "**플레이 중 메모리 사용량 감소:** aLogs가 찍는 게임 화면 이미지가 4K에서 수백 MB를 차지할 수 있었습니다. 이제 필요한 몇 장만 보관하고, 화면을 읽는 기능이 없을 때는 메모리를 비웁니다."
+      "**플레이 중 메모리 사용량 감소:** aLogs가 찍는 게임 화면 이미지가 4K에서 수백 MB를 차지할 수 있었습니다. 이제 필요한 몇 장만 보관하고, 화면을 읽는 기능이 없을 때는 메모리를 비웁니다.",
+      "**옵션 사이의 구분선:** 옵션이 여러 개인 모든 카드에서 이제 옵션 사이에 선이 표시되어, 어떤 설명과 버튼이 함께 묶이는지 알아보기 쉽습니다."
      ]
     }
    ]
@@ -951,7 +958,8 @@ window.PATCH_NOTES_I18N = {
       "**O atalho do comando já não interfere com outras combinações:** se o atalho para ligar/desligar o aLogs for um só botão, como Xbox, premi-lo enquanto manténs LB, RB, LT ou RT já não muda o aLogs, por isso um plug-in pode usar LB + Xbox. Um atalho que inclua um deles funciona como antes.",
       "**Os atalhos do comando mostram os ícones dos botões:** o atalho para ligar ou desligar o aLogs aparece agora com ícones por baixo do seu botão sobre o jogo e nas Definições gerais, em vez de nomes como RB+Xbox. Os ícones vêm do Steam no teu PC; sem o Steam, vês os nomes como antes.",
       "**LB + Xbox já não pode ser escolhido como atalho do comando:** abre o menu do Steam. Se for o teu atalho atual, mantém-se até escolheres outro.",
-      "**Menos memória enquanto jogas:** as imagens que o aLogs tira do jogo podiam ocupar várias centenas de MB em 4K. Agora guarda apenas as poucas de que precisa e liberta-as quando nada está a ler o ecrã."
+      "**Menos memória enquanto jogas:** as imagens que o aLogs tira do jogo podiam ocupar várias centenas de MB em 4K. Agora guarda apenas as poucas de que precisa e liberta-as quando nada está a ler o ecrã.",
+      "**Linhas entre as opções:** em cada cartão com mais de uma opção, há agora uma linha a separá-las, para se ver melhor que texto e que botões pertencem juntos."
      ]
     }
    ]
@@ -1084,7 +1092,8 @@ window.PATCH_NOTES_I18N = {
       "**Горячая клавиша геймпада не мешает другим сочетаниям:** если aLogs включается и выключается одной кнопкой, например Xbox, её нажатие при удерживаемой LB, RB, LT или RT больше не переключает aLogs, и плагин может использовать LB + Xbox. Сочетание, в которое входит одна из них, работает как раньше.",
       "**Горячая клавиша геймпада показана значками кнопок:** горячая клавиша включения и выключения aLogs теперь показана значками под его кнопкой поверх игры и в разделе «Общие настройки», а не названиями вроде RB+Xbox. Значки берутся из Steam на вашем ПК; без Steam, как и раньше, видны названия.",
       "**LB + Xbox больше нельзя выбрать для геймпада:** это сочетание открывает меню Steam. Если оно назначено сейчас, оно останется, пока вы не выберете другое.",
-      "**Меньше памяти во время игры:** снимки игры, которые делает aLogs, могли занимать несколько сотен МБ в 4K. Теперь он хранит только несколько нужных и освобождает их, когда экран никто не читает."
+      "**Меньше памяти во время игры:** снимки игры, которые делает aLogs, могли занимать несколько сотен МБ в 4K. Теперь он хранит только несколько нужных и освобождает их, когда экран никто не читает.",
+      "**Линии между параметрами:** в каждой карточке, где параметров несколько, их теперь разделяет линия. Так проще понять, какой текст и какие кнопки относятся друг к другу."
      ]
     }
    ]
@@ -1217,7 +1226,8 @@ window.PATCH_NOTES_I18N = {
       "**ปุ่มลัดบนคอนโทรลเลอร์ไม่รบกวนปุ่มผสมอื่นแล้ว:** หากตั้งปุ่มลัดเปิด/ปิด aLogs เป็นปุ่มเดียว เช่น Xbox การกดปุ่มนั้นขณะกด LB, RB, LT หรือ RT ค้างไว้จะไม่สลับ aLogs อีกต่อไป ปลั๊กอินจึงใช้ LB + Xbox ได้ ปุ่มลัดที่มีปุ่มเหล่านี้รวมอยู่ยังทำงานเหมือนเดิม",
       "**ปุ่มลัดของคอนโทรลเลอร์แสดงเป็นไอคอนปุ่ม:** ปุ่มลัดเปิด/ปิด aLogs แสดงเป็นไอคอนปุ่มใต้ปุ่มของ aLogs บนหน้าจอเกมและในการตั้งค่าทั่วไป แทนชื่ออย่าง RB+Xbox ไอคอนมาจาก Steam ในพีซีของคุณ หากไม่มี Steam จะเห็นเป็นชื่อเหมือนเดิม",
       "**เลือก LB + Xbox เป็นปุ่มลัดของคอนโทรลเลอร์ไม่ได้แล้ว:** เพราะจะเปิดเมนูของ Steam หากคุณใช้ปุ่มนี้อยู่ ปุ่มจะยังใช้ได้จนกว่าคุณจะเลือกปุ่มอื่น",
-      "**ใช้หน่วยความจำน้อยลงขณะเล่น:** ภาพเกมที่ aLogs ถ่ายอาจใช้หน่วยความจำหลายร้อย MB ที่ความละเอียด 4K ตอนนี้จะเก็บไว้เฉพาะไม่กี่ภาพที่จำเป็น และคืนหน่วยความจำเมื่อไม่มีอะไรอ่านหน้าจออยู่"
+      "**ใช้หน่วยความจำน้อยลงขณะเล่น:** ภาพเกมที่ aLogs ถ่ายอาจใช้หน่วยความจำหลายร้อย MB ที่ความละเอียด 4K ตอนนี้จะเก็บไว้เฉพาะไม่กี่ภาพที่จำเป็น และคืนหน่วยความจำเมื่อไม่มีอะไรอ่านหน้าจออยู่",
+      "**เส้นคั่นระหว่างตัวเลือก:** ทุกการ์ดที่มีมากกว่าหนึ่งตัวเลือกจะมีเส้นคั่นแล้ว จึงดูง่ายขึ้นว่าข้อความและปุ่มไหนอยู่ด้วยกัน"
      ]
     }
    ]
@@ -1350,7 +1360,8 @@ window.PATCH_NOTES_I18N = {
       "**Phím tắt trên tay cầm không còn ảnh hưởng tổ hợp khác:** nếu phím tắt bật/tắt aLogs chỉ là một nút, như Xbox, nhấn nút đó khi đang giữ LB, RB, LT hoặc RT sẽ không còn bật/tắt aLogs, nên plug-in có thể dùng LB + Xbox. Phím tắt có chứa một trong các nút này vẫn hoạt động như trước.",
       "**Phím tắt tay cầm hiện biểu tượng nút:** phím tắt bật/tắt aLogs giờ hiện bằng biểu tượng nút bên dưới nút của nó trên màn hình game và trong Cài đặt chung, thay cho tên như RB+Xbox. Biểu tượng lấy từ Steam trên PC của bạn; không có Steam thì vẫn hiện tên như trước.",
       "**Không thể chọn LB + Xbox làm phím tắt trên tay cầm:** tổ hợp này mở menu của Steam. Nếu bạn đang dùng nó, phím tắt vẫn giữ nguyên cho đến khi bạn chọn tổ hợp khác.",
-      "**Ít tốn bộ nhớ hơn khi bạn chơi:** các ảnh aLogs chụp từ game có thể chiếm vài trăm MB ở 4K. Giờ aLogs chỉ giữ vài ảnh cần dùng và giải phóng chúng khi không có gì đọc màn hình."
+      "**Ít tốn bộ nhớ hơn khi bạn chơi:** các ảnh aLogs chụp từ game có thể chiếm vài trăm MB ở 4K. Giờ aLogs chỉ giữ vài ảnh cần dùng và giải phóng chúng khi không có gì đọc màn hình.",
+      "**Đường kẻ giữa các tùy chọn:** trong mỗi thẻ có nhiều tùy chọn, giờ có đường kẻ ngăn cách chúng, để dễ thấy chữ và nút nào đi cùng nhau."
      ]
     }
    ]
@@ -1483,7 +1494,8 @@ window.PATCH_NOTES_I18N = {
       "**手柄快捷键不再干扰其他组合键：** 如果 aLogs 开关快捷键只设为一个按键（例如 Xbox），按住 LB、RB、LT 或 RT 时再按它，不会再切换 aLogs，因此插件可以使用 LB + Xbox。包含这些按键的快捷键照常有效。",
       "**手柄快捷键显示按键图标：**aLogs 开关快捷键现在会在游戏上的按钮下方和常规设置中显示为按键图标，而不是 RB+Xbox 这样的名称。图标来自你电脑上的 Steam；没有 Steam 时，仍像以前一样显示名称。",
       "**手柄快捷键不能再选择 LB + Xbox：**它会打开 Steam 菜单。如果您现在使用的就是它，在选择其他快捷键之前会保持不变。",
-      "**游戏时占用的内存更少：** aLogs 截取的游戏画面在 4K 下可能占用数百 MB。现在只保留需要的几张，没有功能读取屏幕时就会释放。"
+      "**游戏时占用的内存更少：** aLogs 截取的游戏画面在 4K 下可能占用数百 MB。现在只保留需要的几张，没有功能读取屏幕时就会释放。",
+      "**选项之间有分隔线：**每张包含多个选项的卡片，现在都会用一条线把选项隔开，更容易看出哪些文字和按钮属于同一项。"
      ]
     }
    ]
@@ -1616,7 +1628,8 @@ window.PATCH_NOTES_I18N = {
       "**手把快速鍵不再干擾其他組合鍵：** 如果 aLogs 開關快速鍵只設為一個按鍵（例如 Xbox），按住 LB、RB、LT 或 RT 時再按它，不會再切換 aLogs，因此外掛可以使用 LB + Xbox。包含這些按鍵的快速鍵照常有效。",
       "**手把快速鍵顯示按鍵圖示：**aLogs 開關快速鍵現在會在遊戲上的按鈕下方和一般設定中顯示為按鍵圖示，而不是 RB+Xbox 這樣的名稱。圖示來自你電腦上的 Steam；沒有 Steam 時，仍像以前一樣顯示名稱。",
       "**控制器快速鍵不能再選擇 LB + Xbox：**它會開啟 Steam 選單。如果你現在使用的就是它，在選擇其他快速鍵之前會維持不變。",
-      "**遊戲時佔用的記憶體更少：** aLogs 擷取的遊戲畫面在 4K 下可能佔用數百 MB。現在只保留需要的幾張，沒有功能讀取螢幕時就會釋放。"
+      "**遊戲時佔用的記憶體更少：** aLogs 擷取的遊戲畫面在 4K 下可能佔用數百 MB。現在只保留需要的幾張，沒有功能讀取螢幕時就會釋放。",
+      "**選項之間有分隔線：**每張包含多個選項的卡片，現在都會用一條線把選項隔開，更容易看出哪些文字和按鈕屬於同一項。"
      ]
     }
    ]

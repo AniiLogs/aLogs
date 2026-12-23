@@ -17,6 +17,7 @@ the English source, and the GitHub Release notes are English.
 - **Controller hotkeys show the buttons' icons:** the aLogs on/off hotkey now shows as button icons under its button over the game and in General Settings, instead of names like RB+Xbox. The icons come from Steam on your PC; without Steam you see the names as before.
 - **LB + Xbox can't be chosen as the controller hotkey:** it opens Steam's menu. If it's your hotkey now, it stays until you choose another.
 - **Less memory while you play:** the pictures aLogs takes of the game could take up several hundred MB at 4K. It now keeps only the few it needs, and frees them when nothing is reading the screen.
+- **Lines between options:** in every card with more than one option, a line now separates them, so it's easier to see which text and buttons belong together.
 
 ## 0.1.43
 

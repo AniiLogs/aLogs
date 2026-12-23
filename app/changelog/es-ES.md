@@ -12,6 +12,7 @@
 - **Los atajos del mando muestran los iconos de los botones:** el atajo para activar o desactivar aLogs aparece ahora con iconos bajo su botón sobre el juego y en Ajustes generales, en lugar de nombres como RB+Xbox. Los iconos vienen de Steam en tu PC; sin Steam verás los nombres, como antes.
 - **LB + Xbox ya no se puede elegir como atajo del mando:** abre el menú de Steam. Si es tu atajo actual, se mantiene hasta que elijas otro.
 - **Menos memoria mientras juegas:** las imágenes que aLogs toma del juego podían ocupar varios cientos de MB en 4K. Ahora guarda solo las pocas que necesita y las libera cuando nada está leyendo la pantalla.
+- **Líneas entre las opciones:** en cada tarjeta con más de una opción, ahora las separa una línea, para que se vea mejor qué texto y qué botones van juntos.
 
 ## 0.1.43
 
