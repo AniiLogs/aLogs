@@ -1,5 +1,17 @@
 # aLogs — notas del parche (Español)
 
+## 0.1.45
+
+### Novedades
+- **Los mapas de Sanctum Helper a partir de tu propio juego, con un botón:** en Sanctum Helper › General está **Crear mapas**. Hace que Sanctum Helper lea todos los Santuarios Perdidos y la isla del juego instalado en tu PC, a toda velocidad, y se detiene al terminar. Una línea debajo indica cuánto lleva y, después, qué se ha creado; a partir de entonces el botón es **Volver a crear mapas**. Sanctum Helper también lo hace por sí solo, en segundo plano, después de una actualización del juego. Requiere Sanctum Helper 1.0.24 o posterior.
+
+### Mejoras
+- **aLogs aprovecha toda la ventana:** en una ventana grande o a pantalla completa, las tarjetas de cada página se colocan una al lado de otra en vez de en una sola columna estrecha, y el texto, los botones y las imágenes crecen con la ventana.
+- **Un Panel con todos los plug-ins:** qué hace cada uno y si está activado. Haz clic en uno para abrirlo.
+- **Una página Acerca de más corta:** **Buscar actualizaciones** y las tres últimas notas de la versión aparecen primero. La explicación larga sobre la captura de pantalla de Windows 10 solo se abre cuando quieres.
+- **La página propia de un plug-in sigue tu tema,** si el plug-in lo admite. Ocupa toda la ventana y tiene una sola barra de desplazamiento en vez de dos.
+- **Sanctum Helper desaparece de la barra lateral si tu aLogs no lo incluye,** en vez de mostrar «No incluido en esta versión».
+
 ## 0.1.44
 
 ### Novedades

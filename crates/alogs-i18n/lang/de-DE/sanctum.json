@@ -174,6 +174,19 @@
   "sanctum.general.web_network.copy": "Kopieren",
   "sanctum.general.web_network.copied": "Adresse kopiert",
   "sanctum.general.web_network.waiting": "Die Adresse erscheint hier, sobald Sanctum Helper läuft (er startet mit dem Spiel).",
+  "sanctum.general.maps": "Karten",
+  "sanctum.general.maps.title": "Karten aus deinem Spiel",
+  "sanctum.general.maps.hint": "Sanctum Helper liest jedes Verlorene Heiligtum und die Insel aus deinen eigenen Spieldateien und behält sie auf diesem PC: die Karten, wie dein Spiel sie jetzt hat, in allen Farben, und nichts wird heruntergeladen. Nach einem Spiel-Update macht er das von selbst im Hintergrund. Der Knopf macht es jetzt, mit voller Geschwindigkeit, und hört auf, wenn er fertig ist.",
+  "sanctum.general.maps.build": "Karten erstellen",
+  "sanctum.general.maps.rebuild": "Karten neu erstellen",
+  "sanctum.general.maps.starting": "Startet…",
+  "sanctum.general.maps.building": "Wird erstellt: {done} von {total}",
+  "sanctum.general.maps.built": "Aus deinem Spiel erstellt (Build {version}): {maps}, {size} MB auf diesem PC.",
+  "sanctum.general.maps.count.one": "{n} Karte",
+  "sanctum.general.maps.count.other": "{n} Karten",
+  "sanctum.general.maps.none": "Noch nicht erstellt: Sanctum Helper nutzt die Karten, die er mitbringt. Deine erstellt er, sobald du Eierraub gespielt hast, oder jetzt mit dem Knopf.",
+  "sanctum.general.maps.failed": "Die Karten konnten nicht erstellt werden. Sanctum Helper nutzt weiter die vorhandenen; sein Log sagt, warum.",
+  "sanctum.general.maps.failed.no_game": "Die Spieldateien wurden auf diesem PC nicht gefunden. Starte das Spiel einmal und versuch es dann noch einmal.",
 
   "sanctum.layouts.loading": "Layouts werden geladen…",
   "sanctum.layouts.needs_running_with_game": "Der Layout-Browser braucht einen laufenden Sanctum Helper: Er startet mit dem Spiel.",
@@ -188,6 +201,7 @@
   "sanctum.card.difficulty.from_party_once": "Öffne einmal den Team-Bildschirm, um sie zu lesen",
   "sanctum.card.difficulty.from_hand": "Von Hand eingestellt",
   "sanctum.error.not_running": "Sanctum Helper läuft nicht: Er startet mit dem Spiel.",
+  "sanctum.error.cannot_build_maps": "Dieser Sanctum Helper kann seine Karten nicht erstellen: Aktualisiere ihn unter Allgemeine Einstellungen › Plug-ins.",
   "sanctum.error.unknown_command": "Diesen Befehl kennt Sanctum Helper nicht.",
   "sanctum.error.bad_settings": "Die Einstellungen von Sanctum Helper konnten nicht geändert werden."
 }

@@ -174,6 +174,18 @@
   "sanctum.general.web_network.copy": "複製",
   "sanctum.general.web_network.copied": "已複製位址",
   "sanctum.general.web_network.waiting": "Sanctum Helper 執行後位址會顯示在這裡（它會隨遊戲一起啟動）。",
+  "sanctum.general.maps": "地圖",
+  "sanctum.general.maps.title": "來自你遊戲的地圖",
+  "sanctum.general.maps.hint": "Sanctum Helper 會從你自己的遊戲檔案讀取每一座失落地宮和島嶼，並保存在這台電腦上：就是你遊戲裡現在的地圖，色彩完整，不會下載任何內容。遊戲更新後，它會在背景自動完成。按下按鈕會立即以全速建立，完成後停止。",
+  "sanctum.general.maps.build": "建立地圖",
+  "sanctum.general.maps.rebuild": "重新建立地圖",
+  "sanctum.general.maps.starting": "正在開始…",
+  "sanctum.general.maps.building": "正在建立：{done} / {total}",
+  "sanctum.general.maps.built": "已根據你的遊戲（版本 {version}）建立：{maps}，在這台電腦上佔 {size} MB。",
+  "sanctum.general.maps.count.other": "{n} 張地圖",
+  "sanctum.general.maps.none": "尚未建立：Sanctum Helper 正在使用內附的地圖。你玩過搶蛋之後它會自動建立，也可以現在按下按鈕建立。",
+  "sanctum.general.maps.failed": "無法建立地圖。Sanctum Helper 會繼續使用現有的地圖；原因請見它的記錄檔。",
+  "sanctum.general.maps.failed.no_game": "在這台電腦上找不到遊戲檔案。請先啟動一次遊戲，然後再試一次。",
 
   "sanctum.layouts.loading": "正在載入配置…",
   "sanctum.layouts.needs_running_with_game": "配置瀏覽器需要 Sanctum Helper 正在執行：它會隨遊戲啟動。",
@@ -186,6 +198,7 @@
   "sanctum.card.difficulty.from_party_once": "打開一次隊伍畫面即可讀取",
   "sanctum.card.difficulty.from_hand": "手動設定",
   "sanctum.error.not_running": "Sanctum Helper 未執行：它會隨遊戲一起啟動。",
+  "sanctum.error.cannot_build_maps": "這個 Sanctum Helper 還不能建立地圖：請在 一般設定 › 外掛 更新它。",
   "sanctum.error.unknown_command": "Sanctum Helper 不認得這個指令。",
   "sanctum.error.bad_settings": "無法變更 Sanctum Helper 的設定。"
 }

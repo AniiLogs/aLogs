@@ -1,5 +1,17 @@
 # aLogs — patch notes (Tiếng Việt)
 
+## 0.1.45
+
+### Mới
+- **Bản đồ của Sanctum Helper từ chính trò chơi của bạn, chỉ bằng một nút:** trong Sanctum Helper › Chung có nút **Tạo bản đồ**. Nút này để Sanctum Helper đọc mọi Thánh Điện Thất Lạc và hòn đảo từ trò chơi cài trên PC của bạn, ở tốc độ tối đa, và dừng khi xong. Dòng bên dưới cho biết đã làm đến đâu, rồi cho biết đã tạo những gì; từ đó nút trở thành **Tạo lại bản đồ**. Sau khi trò chơi cập nhật, Sanctum Helper cũng tự làm việc này ở chế độ nền. Cần Sanctum Helper 1.0.24 trở lên.
+
+### Cải thiện
+- **aLogs dùng toàn bộ cửa sổ:** trong cửa sổ lớn hoặc toàn màn hình, các thẻ trên mọi trang nằm cạnh nhau thay vì trong một cột hẹp, và chữ, nút cùng hình ảnh lớn theo cửa sổ.
+- **Bảng điều khiển hiện mọi plug-in:** mỗi plug-in làm gì và có đang bật không. Nhấp vào một plug-in để mở.
+- **Trang Giới thiệu ngắn gọn hơn:** **Kiểm tra cập nhật** và ba ghi chú cập nhật gần nhất hiện lên đầu. Phần giải thích dài về chụp màn hình của Windows 10 chỉ mở khi bạn muốn.
+- **Trang riêng của plug-in theo giao diện của bạn,** nếu plug-in hỗ trợ. Trang lấp đầy cửa sổ và chỉ còn một thanh cuộn thay vì hai.
+- **Sanctum Helper rời khỏi thanh bên khi aLogs của bạn không có nó,** thay vì hiện “Không có trong bản này”.
+
 ## 0.1.44
 
 ### Mới

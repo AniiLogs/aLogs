@@ -6,7 +6,7 @@
 use serde_json::{json, Map, Value};
 use std::fs;
 use std::os::windows::process::CommandExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
@@ -53,6 +53,33 @@ fn hosted_dir() -> PathBuf {
 
 fn read_json(path: &PathBuf) -> Value {
     fs::read_to_string(path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null)
+}
+
+/// The first Sanctum Helper that builds its maps from the player's own installed game (its `--build-maps`). An older
+/// one takes the argument for nothing and starts as a second helper, so it is never started that way.
+const BUILDS_MAPS_FROM: &str = "1.0.24";
+
+fn builds_maps(version: Option<&str>) -> bool {
+    version.is_some_and(|v| !alogs_plugins::newer(BUILDS_MAPS_FROM, v))
+}
+
+/// What the Sanctum Helper page shows of the maps built from the installed game (Sanctum Helper's build.rs keeps
+/// them in `game-maps` in its folder): `can` (this Sanctum Helper builds them), `built` (the build in use: the game's
+/// build it is of, its maps, pictures and bytes, when it was made), `building` (one going on right now: how far it
+/// is), `failed` (why the last one came to nothing, unless a build was made since).
+fn maps_state(dir: &Path, version: Option<&str>, now: u64) -> Value {
+    let current = read_json(&dir.join("current.json"));
+    let folder = current["folder"].as_str().filter(|f| f.strip_prefix("b-").is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit())));
+    let built = folder.filter(|f| dir.join(f).join("layouts.json").exists()).map(|_| {
+        let bytes: u64 = current["files"].as_array().map_or(0, |files| files.iter().filter_map(|f| f[1].as_u64()).sum());
+        json!({ "version": current["version"], "layouts": current["layouts"], "pictures": current["pictures"], "bytes": bytes, "made": current["made"] })
+    });
+    let said = read_json(&dir.join("building.json"));
+    // (a build says how far it is every half second: one silent for 5 s is gone)
+    let alive = said["state"] == "building" && said["time"].as_u64().is_some_and(|t| now.saturating_sub(t) < 5000);
+    let building = alive.then(|| json!({ "done": said["done"], "total": said["total"], "pace": said["pace"] }));
+    let failed = (said["state"] == "failed" && said["time"].as_u64() > current["made"].as_u64()).then(|| json!({ "code": said["code"] }));
+    json!({ "can": builds_maps(version), "built": built, "building": building, "failed": failed })
 }
 
 /// Sanctum Helper's Dev switches that are on right now, each with its revision and title, and the ids of those made
@@ -287,10 +314,13 @@ pub fn sanctum_state(app: AppHandle, state: State<Sanctum>) -> Value {
     if !fresh {
         status = Value::Null;
     }
+    let version = crate::plugin_host::current("sanctum").map(|r| r.version().to_string());
     json!({
         "installed": exe(&app).is_some(),
+        // the maps built from the installed game, and the Build maps button (the General tab)
+        "maps": maps_state(&sh_dir().join("game-maps"), version.as_deref(), now_ms()),
         // which copy runs (plugin_host.rs): its version, and bundled / approved / dev
-        "version": crate::plugin_host::current("sanctum").map(|r| r.version().to_string()),
+        "version": version,
         "source": crate::plugin_host::current("sanctum").map(|r| format!("{:?}", r.source).to_lowercase()),
         "running": running && fresh,
         "starting": running && !fresh,
@@ -434,6 +464,26 @@ pub async fn sanctum_render_layout(app: AppHandle, layout: u32) -> Option<String
     data_url(&out)
 }
 
+/// The Build maps button (Sanctum Helper page, General): Sanctum Helper's own one-shot `--build-maps` reads every Lost
+/// Sanctum and the island from the installed game into its folder, at full pace, and ends. It runs beside a Sanctum
+/// Helper that is running, and with the game closed. The page follows it through `sanctum_state`'s `maps`.
+#[tauri::command]
+pub fn sanctum_build_maps(app: AppHandle) -> Result<(), String> {
+    let version = crate::plugin_host::current("sanctum").map(|r| r.version().to_string());
+    if !builds_maps(version.as_deref()) || crate::plugin_host::swapping("sanctum") {
+        return Err(alogs_i18n::t("sanctum.error.cannot_build_maps"));
+    }
+    let Some((path, _)) = exe(&app) else { return Err(alogs_i18n::t("sanctum.error.cannot_build_maps")) };
+    let mut cmd = Command::new(&path);
+    cmd.arg("--build-maps").creation_flags(NO_WINDOW);
+    if let Some(parent) = path.parent() {
+        cmd.current_dir(parent);
+    }
+    cmd.spawn().map_err(|e| e.to_string())?;
+    crate::app_log("Sanctum Helper: building its maps from the installed game (the Build maps button)");
+    Ok(())
+}
+
 /// One of Sanctum Helper's marker icons (Assets/icons/<name>.png).
 #[tauri::command]
 pub fn sanctum_icon(app: AppHandle, name: String) -> Option<String> {
@@ -443,4 +493,50 @@ pub fn sanctum_icon(app: AppHandle, name: String) -> Option<String> {
     let (path, assets) = exe(&app)?;
     let dir = assets.unwrap_or_else(|| path.with_file_name("Assets")).join("icons");
     data_url(&dir.join(format!("{name}.png")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What the page shows of the maps built from the game, from the two files Sanctum Helper keeps about them.
+    #[test]
+    fn the_maps_state_follows_sanctum_helpers_files() {
+        let dir = std::env::temp_dir().join(format!("alogs-sanctum-maps-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        // nothing built yet; only a Sanctum Helper that knows `--build-maps` is offered the button
+        let none = maps_state(&dir, Some("1.0.24"), 10_000);
+        assert_eq!(none, json!({ "can": true, "built": null, "building": null, "failed": null }));
+        for (version, can) in [(Some("1.0.23"), false), (Some("1.0.24"), true), (Some("1.1.0"), true), (Some("2.0.0"), true), (Some("not a version"), false), (None, false)] {
+            assert_eq!(maps_state(&dir, version, 10_000)["can"], json!(can), "{version:?}");
+        }
+        // a build going on says how far it is; one that has been silent for 5 s is gone
+        fs::write(dir.join("building.json"), json!({ "state": "building", "pace": "full", "time": 9_000, "done": 12, "total": 90 }).to_string()).unwrap();
+        assert_eq!(maps_state(&dir, Some("1.0.24"), 10_000)["building"], json!({ "done": 12, "total": 90, "pace": "full" }));
+        assert_eq!(maps_state(&dir, Some("1.0.24"), 14_001)["building"], Value::Null);
+        // built: the build `current.json` names, when its folder is there
+        let current = json!({ "folder": "b-7000", "version": "4192295", "made": 7_000, "layouts": 45, "pictures": 89, "files": [["layouts.json", 1_000], ["maps/20031.png", 2_000]] });
+        fs::write(dir.join("current.json"), current.to_string()).unwrap();
+        assert_eq!(maps_state(&dir, Some("1.0.24"), 10_000)["built"], Value::Null, "its folder isn't there");
+        fs::create_dir_all(dir.join("b-7000")).unwrap();
+        fs::write(dir.join("b-7000").join("layouts.json"), "{}").unwrap();
+        assert_eq!(maps_state(&dir, Some("1.0.24"), 10_000)["built"], json!({ "version": "4192295", "layouts": 45, "pictures": 89, "bytes": 3_000, "made": 7_000 }));
+        // a folder named to lead elsewhere is no build
+        let mut elsewhere = current.clone();
+        elsewhere["folder"] = json!("..\\b-7000");
+        fs::write(dir.join("current.json"), elsewhere.to_string()).unwrap();
+        assert_eq!(maps_state(&dir, Some("1.0.24"), 10_000)["built"], Value::Null);
+        fs::write(dir.join("current.json"), current.to_string()).unwrap();
+        // a build that failed after the one in use says why; one that failed before it is history
+        fs::write(dir.join("building.json"), json!({ "state": "failed", "time": 8_000, "code": "no_game", "error": "no installed game found" }).to_string()).unwrap();
+        let failed = maps_state(&dir, Some("1.0.24"), 10_000);
+        assert_eq!((&failed["failed"], &failed["building"]), (&json!({ "code": "no_game" }), &Value::Null));
+        fs::write(dir.join("building.json"), json!({ "state": "failed", "time": 6_000, "code": "error" }).to_string()).unwrap();
+        assert_eq!(maps_state(&dir, Some("1.0.24"), 10_000)["failed"], Value::Null);
+        fs::write(dir.join("building.json"), json!({ "state": "done", "time": 9_500 }).to_string()).unwrap();
+        let done = maps_state(&dir, Some("1.0.24"), 10_000);
+        assert!(done["failed"].is_null() && done["building"].is_null() && done["built"]["layouts"] == 45);
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

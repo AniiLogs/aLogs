@@ -1,5 +1,17 @@
 # aLogs — Patchnotes (Deutsch)
 
+## 0.1.45
+
+### Neu
+- **Sanctum Helpers Karten aus deinem eigenen Spiel, per Knopfdruck:** Unter Sanctum Helper › Allgemein gibt es **Karten erstellen**. Damit liest Sanctum Helper jedes Verlorene Heiligtum und die Insel aus dem auf deinem PC installierten Spiel, mit voller Geschwindigkeit, und hört auf, wenn er fertig ist. Eine Zeile darunter zeigt, wie weit er ist, und danach, was erstellt wurde; die Schaltfläche heißt von da an **Karten neu erstellen**. Nach einem Spiel-Update macht Sanctum Helper das auch von selbst im Hintergrund. Benötigt Sanctum Helper 1.0.24 oder neuer.
+
+### Verbessert
+- **aLogs nutzt das ganze Fenster:** In einem großen Fenster oder im Vollbild stehen die Karten auf jeder Seite nebeneinander statt in einer schmalen Spalte, und Text, Schaltflächen und Bilder wachsen mit dem Fenster.
+- **Eine Übersicht mit allen Plug-ins:** was jedes macht und ob es an ist. Klicke eines an, um es zu öffnen.
+- **Eine kürzere Info-Seite:** **Nach Updates suchen** und die letzten drei Patchnotes stehen zuerst. Die lange Erklärung zur Bildschirmaufnahme von Windows 10 öffnet sich nur, wenn du sie lesen willst.
+- **Die eigene Seite eines Plug-ins folgt deinem Design,** wenn das Plug-in es unterstützt. Sie füllt das Fenster und hat nur noch eine Bildlaufleiste statt zwei.
+- **Sanctum Helper verschwindet aus der Seitenleiste, wenn dein aLogs ihn nicht enthält,** statt „Nicht in diesem Build“ anzuzeigen.
+
 ## 0.1.44
 
 ### Neu

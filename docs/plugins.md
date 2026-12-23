@@ -477,6 +477,20 @@ pinned to an aLogs commit: a change to them reaches it when that repository move
 | `hosted\info.json` | Sanctum Helper | The choices its page offers (languages, layers...). |
 | `hosted\status.json` | Sanctum Helper | What it sees. It must carry `time` (ms since 1970); one older than 5 s counts as not running. The meter reads `inRun` (an Egg Heist run is on) to know where you are: while it is on, the meter isn't idle (it looks and reads more often, `diag.rs` `idle`), takes whole pictures (`pacing.rs`) and skips the boxes that can't show in Egg Heist (`screens.rs` `place`). Egg Heist's input hold doesn't use it: that starts when the end screen is spotted (`egg.rs`). |
 | `hosted\cmd-<ms>-<pid>.json` | aLogs | A command: written to `.tmp` then renamed. Sanctum Helper picks it up and deletes it. `{"command": ...}` is one of `new-run`, `position-map`, `capture-key`, `capture-pad`, `clear-pad`, `render-layout` (`layout`, `width`, `height`), `open-logs`, `quit`. |
+| `game-maps\current.json` | Sanctum Helper (1.0.24+) | The maps it built from the player's installed game and uses: `{folder, version, made, layouts, pictures, files: [[name, bytes]], ...}`; the build is in `game-maps\<folder>` (`b-<ms>`). aLogs only reads it, for the line under **Build maps**. |
+| `game-maps\building.json` | Sanctum Helper (1.0.24+) | A build of those maps: `{state, pace, time, done, total}`, `state` `building` (rewritten every 0.4 s; silent for 5 s, it is gone), `done` or `failed` (with `code`: `no_game` or `error`). |
+
+### Maps built from the installed game (Sanctum Helper 1.0.24+)
+- Sanctum Helper reads every Lost Sanctum and the island from the game's own files into `game-maps` (its `build.rs`)
+  and uses them in place of the maps that came with it. It does so by itself, behind everything else on the PC,
+  when the game's files are not the ones its build is of.
+- **Build maps** (Sanctum Helper › General; **Rebuild maps** once a build is there) starts its program as
+  `SanctumHelper.exe --build-maps` (`sanctum_build_maps`): a one-shot at full pace that runs beside a Sanctum Helper
+  that is running, and with the game closed. It ends with 0 (built), 4 (another build at full pace is going on) or
+  5 (not built). aLogs never starts an older Sanctum Helper that way: it would take the argument for nothing.
+- The page reads the two files above each second (`sanctum_state`'s `maps`: `can`, `built`, `building`, `failed`).
+- A running Sanctum Helper that sees a new build ends between runs, and aLogs starts it again within seconds (as
+  after any end): it then has the new maps.
 
 ### The live map page (Sanctum Helper 1.0.13+)
 - Sanctum Helper serves the whole map with the player on it to a browser (its `web_map.rs`), at

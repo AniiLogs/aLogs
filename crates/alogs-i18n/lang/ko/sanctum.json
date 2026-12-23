@@ -174,6 +174,18 @@
   "sanctum.general.web_network.copy": "복사",
   "sanctum.general.web_network.copied": "주소를 복사했습니다",
   "sanctum.general.web_network.waiting": "Sanctum Helper가 실행되면 여기에 주소가 표시됩니다(게임과 함께 시작됩니다).",
+  "sanctum.general.maps": "지도",
+  "sanctum.general.maps.title": "내 게임에서 만든 지도",
+  "sanctum.general.maps.hint": "Sanctum Helper가 모든 소실된 지하 궁전과 섬을 내 게임 파일에서 읽어 이 PC에 보관합니다. 지금 게임에 있는 그대로의, 색도 그대로인 지도이며 아무것도 내려받지 않습니다. 게임 업데이트 후에는 백그라운드에서 알아서 만듭니다. 버튼을 누르면 지금 바로 최대 속도로 만들고, 끝나면 멈춥니다.",
+  "sanctum.general.maps.build": "지도 만들기",
+  "sanctum.general.maps.rebuild": "지도 다시 만들기",
+  "sanctum.general.maps.starting": "시작하는 중…",
+  "sanctum.general.maps.building": "만드는 중: {done}/{total}",
+  "sanctum.general.maps.built": "내 게임(빌드 {version})에서 만듦: {maps}, 이 PC에서 {size} MB.",
+  "sanctum.general.maps.count.other": "지도 {n}개",
+  "sanctum.general.maps.none": "아직 만들지 않았습니다. Sanctum Helper는 함께 제공된 지도를 사용하고 있습니다. 알 쟁탈을 플레이하고 나면 자동으로 만들며, 버튼을 누르면 지금 만듭니다.",
+  "sanctum.general.maps.failed": "지도를 만들지 못했습니다. Sanctum Helper는 가지고 있는 지도를 계속 사용합니다. 이유는 로그에 있습니다.",
+  "sanctum.general.maps.failed.no_game": "이 PC에서 게임 파일을 찾지 못했습니다. 게임을 한 번 실행한 뒤 다시 시도하세요.",
 
   "sanctum.layouts.loading": "구조를 불러오는 중…",
   "sanctum.layouts.needs_running_with_game": "구조 탐색기를 쓰려면 Sanctum Helper가 실행 중이어야 합니다. 게임과 함께 시작됩니다.",
@@ -186,6 +198,7 @@
   "sanctum.card.difficulty.from_party_once": "편성 화면을 한 번 열면 읽습니다",
   "sanctum.card.difficulty.from_hand": "직접 설정함",
   "sanctum.error.not_running": "Sanctum Helper가 실행 중이 아닙니다. 게임과 함께 시작됩니다.",
+  "sanctum.error.cannot_build_maps": "이 Sanctum Helper는 지도를 만들 수 없습니다. 일반 설정 › 플러그인에서 업데이트하세요.",
   "sanctum.error.unknown_command": "Sanctum Helper가 알 수 없는 명령입니다.",
   "sanctum.error.bad_settings": "Sanctum Helper 설정을 바꾸지 못했습니다."
 }
