@@ -1388,7 +1388,7 @@ unsafe fn run() {
         HOOKS.fetch_sub(1, Ordering::SeqCst);
     });
     let hook_tid = hook_rx.recv().ok();
-    let mut pad_was = false; // the controller hotkey's buttons were all held at the last check
+    let mut pad_was = 0; // the controller buttons held at the last check
     let mut game_in_front = false; // from the last 250 ms check (finding the game window is too slow for 30/s)
     let mut shown = false;
     let mut drawn: Option<(Layout, bool, Option<String>, Option<PathBuf>)> = None;
@@ -1424,12 +1424,12 @@ unsafe fn run() {
                 }
             }
             let want = STATE.lock().unwrap().as_ref().map_or(0, |s| s.pad_buttons);
-            // all of the combo's buttons held (a press, not a hold: once until they're let go)
-            let down = want != 0 && game_in_front && crate::gamepad::held() & want == want;
-            if down && !pad_was {
+            // followed behind other windows too: a hold that began there is not a press once the game is back in front
+            let held = if want != 0 { crate::gamepad::held() } else { 0 };
+            if game_in_front && crate::gamepad::hotkey_pressed(want, pad_was, held) {
                 master_toggle();
             }
-            pad_was = down;
+            pad_was = held;
             continue;
         }
         if (msg.message == WM_TIMER && msg.hwnd == hwnd) || (msg.message == WM_REFRESH && msg.hwnd == hwnd) {
