@@ -174,6 +174,18 @@
   "sanctum.general.web_network.copy": "复制",
   "sanctum.general.web_network.copied": "地址已复制",
   "sanctum.general.web_network.waiting": "Sanctum Helper 运行后地址会显示在这里（它会随游戏一起启动）。",
+  "sanctum.general.maps": "地图",
+  "sanctum.general.maps.title": "来自你游戏的地图",
+  "sanctum.general.maps.hint": "Sanctum Helper 会从你自己的游戏文件中读取每一座失落地宫和岛屿，并保存在这台电脑上：就是你游戏里现在的地图，颜色完整，不会下载任何内容。游戏更新后，它会在后台自动完成。点击按钮会立即以全速构建，完成后停止。",
+  "sanctum.general.maps.build": "构建地图",
+  "sanctum.general.maps.rebuild": "重新构建地图",
+  "sanctum.general.maps.starting": "正在开始…",
+  "sanctum.general.maps.building": "正在构建：{done} / {total}",
+  "sanctum.general.maps.built": "已根据你的游戏（版本 {version}）构建：{maps}，在这台电脑上占 {size} MB。",
+  "sanctum.general.maps.count.other": "{n} 张地图",
+  "sanctum.general.maps.none": "尚未构建：Sanctum Helper 正在使用自带的地图。你玩过抢蛋之后它会自动构建，也可以现在点击按钮构建。",
+  "sanctum.general.maps.failed": "无法构建地图。Sanctum Helper 会继续使用现有的地图；原因见它的日志。",
+  "sanctum.general.maps.failed.no_game": "在这台电脑上找不到游戏文件。请先启动一次游戏，然后重试。",
 
   "sanctum.layouts.loading": "正在加载布局…",
   "sanctum.layouts.needs_running_with_game": "布局浏览器需要 Sanctum Helper 运行：它随游戏启动。",
@@ -186,6 +198,7 @@
   "sanctum.card.difficulty.from_party_once": "打开一次队伍界面即可读取",
   "sanctum.card.difficulty.from_hand": "手动设置",
   "sanctum.error.not_running": "Sanctum Helper 未运行：它会随游戏一起启动。",
+  "sanctum.error.cannot_build_maps": "这个 Sanctum Helper 还不能构建地图：请在 常规设置 › 插件 中更新它。",
   "sanctum.error.unknown_command": "Sanctum Helper 不认识这个命令。",
   "sanctum.error.bad_settings": "无法更改 Sanctum Helper 的设置。"
 }

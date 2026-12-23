@@ -1,5 +1,17 @@
 # aLogs — patch notes (Bahasa Indonesia)
 
+## 0.1.45
+
+### Baru
+- **Peta Sanctum Helper dari game-mu sendiri, cukup dengan satu tombol:** di Sanctum Helper › Umum ada **Buat peta**. Tombol ini membuat Sanctum Helper membaca setiap Suaka yang Hilang dan pulaunya dari game yang terpasang di PC-mu, dengan kecepatan penuh, lalu berhenti setelah selesai. Baris di bawahnya menunjukkan sudah sejauh mana, lalu apa saja yang dibuat; setelah itu tombolnya menjadi **Buat ulang peta**. Sanctum Helper juga melakukannya sendiri di latar belakang setelah game diperbarui. Memerlukan Sanctum Helper 1.0.24 atau yang lebih baru.
+
+### Peningkatan
+- **aLogs memakai seluruh jendela:** di jendela besar atau layar penuh, kartu di setiap halaman tersusun berdampingan, bukan lagi dalam satu kolom sempit, dan teks, tombol serta gambar ikut membesar bersama jendela.
+- **Dasbor yang menampilkan semua plug-in:** apa fungsi masing-masing dan apakah sedang aktif. Klik salah satu untuk membukanya.
+- **Halaman Tentang yang lebih singkat:** **Periksa pembaruan** dan tiga catatan patch terakhir tampil lebih dulu. Penjelasan panjang tentang tangkapan layar Windows 10 hanya terbuka kalau kamu mau.
+- **Halaman milik plug-in mengikuti temamu,** jika plug-in itu mendukungnya. Halamannya memenuhi jendela dan hanya punya satu bilah gulir, bukan dua.
+- **Sanctum Helper hilang dari bilah samping kalau aLogs-mu tidak menyertakannya,** bukan lagi menampilkan “Tidak ada di build ini”.
+
 ## 0.1.44
 
 ### Baru

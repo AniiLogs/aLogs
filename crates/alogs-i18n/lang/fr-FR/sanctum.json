@@ -174,6 +174,19 @@
   "sanctum.general.web_network.copy": "Copier",
   "sanctum.general.web_network.copied": "Adresse copiée",
   "sanctum.general.web_network.waiting": "L'adresse s'affiche ici dès que Sanctum Helper tourne (il démarre avec le jeu).",
+  "sanctum.general.maps": "Cartes",
+  "sanctum.general.maps.title": "Cartes de votre jeu",
+  "sanctum.general.maps.hint": "Sanctum Helper lit chaque Sanctuaire perdu et l’île dans les fichiers de votre propre jeu et les garde sur ce PC : les cartes telles que votre jeu les a maintenant, dans toutes leurs couleurs, et rien n’est téléchargé. Il le fait tout seul, en arrière-plan, après une mise à jour du jeu. Le bouton le fait maintenant, à pleine vitesse, et s’arrête quand c’est fini.",
+  "sanctum.general.maps.build": "Créer les cartes",
+  "sanctum.general.maps.rebuild": "Recréer les cartes",
+  "sanctum.general.maps.starting": "Démarrage…",
+  "sanctum.general.maps.building": "Création : {done} sur {total}",
+  "sanctum.general.maps.built": "Créées à partir de votre jeu (version {version}) : {maps}, {size} Mo sur ce PC.",
+  "sanctum.general.maps.count.one": "{n} carte",
+  "sanctum.general.maps.count.other": "{n} cartes",
+  "sanctum.general.maps.none": "Pas encore créées : Sanctum Helper utilise les cartes fournies avec lui. Il crée les vôtres dès que vous avez joué à Chasse aux œufs, ou maintenant avec le bouton.",
+  "sanctum.general.maps.failed": "Les cartes n’ont pas pu être créées. Sanctum Helper continue d’utiliser celles qu’il a ; son journal dit pourquoi.",
+  "sanctum.general.maps.failed.no_game": "Les fichiers du jeu sont introuvables sur ce PC. Lancez le jeu une fois, puis réessayez.",
 
   "sanctum.layouts.loading": "Chargement des plans…",
   "sanctum.layouts.needs_running_with_game": "Le navigateur de plans nécessite que Sanctum Helper soit actif : il démarre avec le jeu.",
@@ -188,6 +201,7 @@
   "sanctum.card.difficulty.from_party_once": "Ouvrez une fois l’écran du groupe pour la lire",
   "sanctum.card.difficulty.from_hand": "Choisie à la main",
   "sanctum.error.not_running": "Sanctum Helper n’est pas lancé : il démarre avec le jeu.",
+  "sanctum.error.cannot_build_maps": "Ce Sanctum Helper ne peut pas créer ses cartes : mettez-le à jour dans Paramètres généraux › Plug-ins.",
   "sanctum.error.unknown_command": "Sanctum Helper ne connaît pas cette commande.",
   "sanctum.error.bad_settings": "Les réglages de Sanctum Helper n’ont pas pu être modifiés."
 }

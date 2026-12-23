@@ -39,6 +39,7 @@ mod pad_icons;
 mod plugin_host;
 mod plugins;
 mod sanctum;
+mod scale;
 mod site;
 mod update;
 mod watchdog;
@@ -1323,7 +1324,7 @@ fn main() {
             elevated_session::elevation_state, elevated_session::elevate_helpers,
             dev::dev_state, dev::dev_set, dev::dev_persistent, dev::dev_feedback_set, dev::dev_feedback_sent,
             sanctum::sanctum_state, sanctum::sanctum_save, sanctum::sanctum_command,
-            sanctum::sanctum_layout_image, sanctum::sanctum_render_layout, sanctum::sanctum_icon,
+            sanctum::sanctum_layout_image, sanctum::sanctum_render_layout, sanctum::sanctum_icon, sanctum::sanctum_build_maps,
             update::update_state, update::check_update, update::install_update, update::install_update_later,
             update::build_number, update::build_label
             ]);
@@ -1385,6 +1386,9 @@ fn main() {
                     std::thread::sleep(std::time::Duration::from_millis(game_gate::CHECK_MS));
                 }
             });
+            if let Some(window) = app.get_window("main") {
+                scale::fit(&window);
+            }
             if minimized {
                 if let Some(window) = app.get_window("main") {
                     let _ = window.hide();
@@ -1394,6 +1398,9 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if matches!(event, WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. }) {
+                scale::fit(window);
+            }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 let to_tray = read_settings().pointer("/app/close_to_tray").and_then(Value::as_bool).unwrap_or(true);
                 if to_tray {

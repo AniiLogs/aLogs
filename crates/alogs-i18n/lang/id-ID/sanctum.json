@@ -174,6 +174,18 @@
   "sanctum.general.web_network.copy": "Salin",
   "sanctum.general.web_network.copied": "Alamat disalin",
   "sanctum.general.web_network.waiting": "Alamat muncul di sini setelah Sanctum Helper berjalan (ia mulai bersama game).",
+  "sanctum.general.maps": "Peta",
+  "sanctum.general.maps.title": "Peta dari game-mu",
+  "sanctum.general.maps.hint": "Sanctum Helper membaca setiap Suaka yang Hilang dan pulaunya dari file game-mu sendiri dan menyimpannya di PC ini: peta seperti yang ada di game-mu sekarang, dengan semua warnanya, tanpa mengunduh apa pun. Ia melakukannya sendiri di latar belakang setelah game diperbarui. Tombol ini melakukannya sekarang, dengan kecepatan penuh, lalu berhenti setelah selesai.",
+  "sanctum.general.maps.build": "Buat peta",
+  "sanctum.general.maps.rebuild": "Buat ulang peta",
+  "sanctum.general.maps.starting": "Memulai…",
+  "sanctum.general.maps.building": "Membuat: {done} dari {total}",
+  "sanctum.general.maps.built": "Dibuat dari game-mu (build {version}): {maps}, {size} MB di PC ini.",
+  "sanctum.general.maps.count.other": "{n} peta",
+  "sanctum.general.maps.none": "Belum dibuat: Sanctum Helper memakai peta bawaannya. Ia membuat petamu setelah kamu memainkan Curi Telur, atau sekarang dengan tombol ini.",
+  "sanctum.general.maps.failed": "Peta tidak bisa dibuat. Sanctum Helper tetap memakai peta yang ada; log-nya menjelaskan alasannya.",
+  "sanctum.general.maps.failed.no_game": "File game tidak ditemukan di PC ini. Jalankan game sekali, lalu coba lagi.",
 
   "sanctum.layouts.loading": "Memuat denah…",
   "sanctum.layouts.needs_running_with_game": "Penjelajah denah memerlukan Sanctum Helper berjalan: ia dimulai bersama game.",
@@ -186,6 +198,7 @@
   "sanctum.card.difficulty.from_party_once": "Buka layar tim sekali untuk membacanya",
   "sanctum.card.difficulty.from_hand": "Diatur manual",
   "sanctum.error.not_running": "Sanctum Helper tidak berjalan: ia mulai bersama game.",
+  "sanctum.error.cannot_build_maps": "Sanctum Helper ini belum bisa membuat petanya: perbarui di Pengaturan Umum › Plug-in.",
   "sanctum.error.unknown_command": "Sanctum Helper tidak mengenal perintah itu.",
   "sanctum.error.bad_settings": "Pengaturan Sanctum Helper tidak bisa diubah."
 }

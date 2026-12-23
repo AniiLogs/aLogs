@@ -174,6 +174,19 @@
   "sanctum.general.web_network.copy": "Copy",
   "sanctum.general.web_network.copied": "Address copied",
   "sanctum.general.web_network.waiting": "The address shows here once Sanctum Helper is running (it starts with the game).",
+  "sanctum.general.maps": "Maps",
+  "sanctum.general.maps.title": "Maps from your game",
+  "sanctum.general.maps.hint": "Sanctum Helper reads every Lost Sanctum and the island from your own game files and keeps them on this PC: the maps as your game has them now, in all their colours, and nothing is downloaded. It does this by itself, in the background, after a game update. The button does it now, at full speed, and stops when it is done.",
+  "sanctum.general.maps.build": "Build maps",
+  "sanctum.general.maps.rebuild": "Rebuild maps",
+  "sanctum.general.maps.starting": "Starting…",
+  "sanctum.general.maps.building": "Building: {done} of {total}",
+  "sanctum.general.maps.built": "Built from your game (build {version}): {maps}, {size} MB on this PC.",
+  "sanctum.general.maps.count.one": "{n} map",
+  "sanctum.general.maps.count.other": "{n} maps",
+  "sanctum.general.maps.none": "Not built yet: Sanctum Helper is using the maps that came with it. It builds yours once you've played Egg Heist, or now with the button.",
+  "sanctum.general.maps.failed": "The maps couldn't be built. Sanctum Helper keeps using the ones it has; its log says why.",
+  "sanctum.general.maps.failed.no_game": "The game's files weren't found on this PC. Start the game once, then try again.",
 
   "sanctum.layouts.loading": "Loading the layouts…",
   "sanctum.layouts.needs_running_with_game": "The layout browser needs Sanctum Helper running: it starts with the game.",
@@ -188,6 +201,7 @@
   "sanctum.card.difficulty.from_party_once": "Open the party screen once to read it",
   "sanctum.card.difficulty.from_hand": "Set by hand",
   "sanctum.error.not_running": "Sanctum Helper isn't running: it starts with the game.",
+  "sanctum.error.cannot_build_maps": "This Sanctum Helper can't build its maps: update it in General Settings › Plug-ins.",
   "sanctum.error.unknown_command": "Sanctum Helper doesn't know that command.",
   "sanctum.error.bad_settings": "Sanctum Helper's settings couldn't be changed."
 }

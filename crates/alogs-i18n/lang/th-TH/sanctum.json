@@ -174,6 +174,18 @@
   "sanctum.general.web_network.copy": "คัดลอก",
   "sanctum.general.web_network.copied": "คัดลอกที่อยู่แล้ว",
   "sanctum.general.web_network.waiting": "ที่อยู่จะแสดงที่นี่เมื่อ Sanctum Helper ทำงาน (เริ่มพร้อมกับเกม)",
+  "sanctum.general.maps": "แผนที่",
+  "sanctum.general.maps.title": "แผนที่จากเกมของคุณ",
+  "sanctum.general.maps.hint": "Sanctum Helper อ่านปูชนียสถานที่สาบสูญทุกแห่งและเกาะจากไฟล์เกมของคุณเอง แล้วเก็บไว้ใน PC เครื่องนี้: เป็นแผนที่ตามที่เกมของคุณมีอยู่ตอนนี้ ครบทุกสี และไม่มีการดาวน์โหลดใดๆ หลังเกมอัปเดต มันจะทำเองในเบื้องหลัง ปุ่มนี้จะทำทันทีด้วยความเร็วเต็มที่ และหยุดเมื่อเสร็จ",
+  "sanctum.general.maps.build": "สร้างแผนที่",
+  "sanctum.general.maps.rebuild": "สร้างแผนที่ใหม่",
+  "sanctum.general.maps.starting": "กำลังเริ่ม…",
+  "sanctum.general.maps.building": "กำลังสร้าง: {done} จาก {total}",
+  "sanctum.general.maps.built": "สร้างจากเกมของคุณแล้ว (บิลด์ {version}): {maps} ขนาด {size} MB ใน PC เครื่องนี้",
+  "sanctum.general.maps.count.other": "แผนที่ {n} แผ่น",
+  "sanctum.general.maps.none": "ยังไม่ได้สร้าง: Sanctum Helper ใช้แผนที่ที่มาพร้อมกับมันอยู่ มันจะสร้างแผนที่ของคุณหลังจากคุณเล่นขโมยไข่แล้ว หรือสร้างตอนนี้ได้ด้วยปุ่มนี้",
+  "sanctum.general.maps.failed": "สร้างแผนที่ไม่สำเร็จ Sanctum Helper จะใช้แผนที่ที่มีอยู่ต่อไป ดูสาเหตุได้ในล็อกของมัน",
+  "sanctum.general.maps.failed.no_game": "ไม่พบไฟล์เกมใน PC เครื่องนี้ เปิดเกมหนึ่งครั้งแล้วลองใหม่",
 
   "sanctum.layouts.loading": "กำลังโหลดเลย์เอาต์…",
   "sanctum.layouts.needs_running_with_game": "เบราว์เซอร์เลย์เอาต์ต้องให้ Sanctum Helper ทำงานอยู่: จะเริ่มพร้อมเกม",
@@ -186,6 +198,7 @@
   "sanctum.card.difficulty.from_party_once": "เปิดหน้าปาร์ตี้หนึ่งครั้งเพื่ออ่าน",
   "sanctum.card.difficulty.from_hand": "ตั้งเอง",
   "sanctum.error.not_running": "Sanctum Helper ไม่ได้ทำงาน: จะเริ่มพร้อมกับเกม",
+  "sanctum.error.cannot_build_maps": "Sanctum Helper รุ่นนี้ยังสร้างแผนที่เองไม่ได้: อัปเดตได้ที่ การตั้งค่าทั่วไป › ปลั๊กอิน",
   "sanctum.error.unknown_command": "Sanctum Helper ไม่รู้จักคำสั่งนี้",
   "sanctum.error.bad_settings": "เปลี่ยนการตั้งค่าของ Sanctum Helper ไม่ได้"
 }

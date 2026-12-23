@@ -5,6 +5,18 @@ changed for them, not how it was done. Group under the headings that apply: **Ne
 The same sections in the app's other languages are in `changelog/<language>.md` (docs/languages.md); this file stays
 the English source, and the GitHub Release notes are English.
 
+## 0.1.45
+
+### New
+- **Sanctum Helper's maps from your own game, at the press of a button:** Sanctum Helper › General has **Build maps**. It has Sanctum Helper read every Lost Sanctum and the island from the game installed on your PC, at full speed, and stops when it's done. A line under it says how far it is, and then what was built; the button is **Rebuild maps** from then on. Sanctum Helper also does this by itself, in the background, after a game update. Needs Sanctum Helper 1.0.24 or newer.
+
+### Improved
+- **aLogs uses the whole window:** in a big window or full screen, the cards on every page sit side by side instead of in one narrow column, and text, buttons and pictures grow with the window.
+- **A Dashboard that shows every plug-in:** what each one does and whether it's on. Click one to open it.
+- **A shorter About page:** **Check for updates** and the last three patch notes come first. The long explanation of Windows 10's screen capture opens only when you want it.
+- **A plug-in's own page follows your theme,** if the plug-in supports it. It fills the window and has one scroll bar instead of two.
+- **Sanctum Helper leaves the sidebar when your aLogs doesn't have it,** instead of saying "Not in this build".
+
 ## 0.1.44
 
 ### New

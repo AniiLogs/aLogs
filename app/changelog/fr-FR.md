@@ -1,5 +1,17 @@
 # aLogs — notes de version (Français)
 
+## 0.1.45
+
+### Nouveautés
+- **Les cartes de Sanctum Helper à partir de votre propre jeu, d'un simple bouton :** Sanctum Helper › Général propose **Créer les cartes**. Sanctum Helper lit alors chaque Sanctuaire perdu et l'île dans le jeu installé sur votre PC, à pleine vitesse, et s'arrête quand c'est fini. Une ligne en dessous indique où il en est, puis ce qui a été créé ; le bouton devient ensuite **Recréer les cartes**. Sanctum Helper le fait aussi tout seul, en arrière-plan, après une mise à jour du jeu. Nécessite Sanctum Helper 1.0.24 ou plus récent.
+
+### Améliorations
+- **aLogs utilise toute la fenêtre :** dans une grande fenêtre ou en plein écran, les cartes de chaque page se placent côte à côte au lieu d'une seule colonne étroite, et le texte, les boutons et les images grandissent avec la fenêtre.
+- **Un Tableau de bord avec tous les plug-ins :** ce que fait chacun et s'il est activé. Cliquez sur l'un d'eux pour l'ouvrir.
+- **Une page À propos plus courte :** **Rechercher des mises à jour** et les trois dernières notes de version viennent en premier. La longue explication sur la capture d'écran de Windows 10 ne s'ouvre que si vous le voulez.
+- **La page propre à un plug-in suit votre thème,** si le plug-in le permet. Elle remplit la fenêtre et n'a plus qu'une barre de défilement au lieu de deux.
+- **Sanctum Helper quitte la barre latérale quand votre aLogs ne l'inclut pas,** au lieu d'afficher « Absent de cette version ».
+
 ## 0.1.44
 
 ### Nouveautés

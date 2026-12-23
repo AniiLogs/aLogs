@@ -8,6 +8,7 @@
     <script src="i18n.js" defer></script>
     <script src="patch-notes.js" defer></script>
     <script src="combobox.js" defer></script>
+    <script src="flow.js" defer></script>
     <script src="perf-options.js" defer></script>
     <script src="perf.js" defer></script>
     <script src="app.js" defer></script>
@@ -97,6 +98,9 @@
           <article class="card"><h2 data-i18n="dash.cards.bar.title">Boss bar</h2><p data-s="bar">—</p><small data-s="status"></small></article>
           <article class="card wide"><h2 data-i18n="dash.cards.fight.title">Current fight</h2><p data-s="fight">No fight in progress.</p><small data-s="fight-detail"></small></article>
         </div>
+        <!-- each plug-in: what it does and whether it is on; a click opens its page (app.js plugTiles) -->
+        <h2 class="home-head" data-i18n="general.tabs.plugins">Plug-ins</h2>
+        <div class="home-plugins" data-home-plugins></div>
         <div class="row">
           <button type="button" class="primary" data-report-open data-i18n="dash.report.button">Report a problem</button>
           <button type="button" data-open="logs" data-i18n="dash.open.logs">Open logs folder</button>
@@ -670,29 +674,35 @@
         <header class="page-head"><h1 data-i18n="about.title">About</h1></header>
         <p class="lead"><strong>aLogs: Aniiloger's Companion App</strong> <span data-app-version></span> <span data-i18n="about.lead">— an unofficial community companion for Aniimo. Not affiliated with Aniimo or its developers.</span></p>
         <div class="about-grid">
+        <div class="group">
+          <h2 data-i18n="about.updates.title">Updates</h2>
+          <div class="row"><button type="button" class="primary" data-check-update data-i18n="about.updates.check">Check for updates</button><span class="hint" data-update-note></span></div>
+          <label class="toggle"><input type="checkbox" data-k="app.auto_download"><span></span>
+            <div><strong data-i18n="about.updates.auto_download.title">Download updates automatically</strong><small data-i18n="about.updates.auto_download.desc">New versions download in the background, so updating is just a restart. When off, aLogs still tells you about updates and downloads one only when you click.</small></div></label>
+          <label class="toggle"><input type="checkbox" data-k="app.beta_updates"><span></span>
+            <div><strong data-i18n="about.updates.beta.title">Get beta updates</strong><small data-i18n="about.updates.beta.desc">Public betas of the next version, before it's released. They may have rough edges. While you're on a beta, betas keep coming either way until the release catches up.</small></div></label>
+          <p class="hint" data-i18n-html="about.updates.hint">aLogs always checks for updates and shows them in the sidebar. Nothing installs until you choose: <strong>Install now</strong> closes aLogs, shows a progress bar while it installs and opens the new version; <strong>Next time aLogs opens</strong> installs it then. No installer to click through either way.</p>
+        </div>
+        <div class="group about-notes">
+          <div class="group-head"><h2 data-i18n="about.patch_notes.title">Patch notes</h2>
+            <button type="button" data-open="https://github.com/AniiLogs/aniilogs.github.io/releases" data-i18n="about.patch_notes.all_releases">All releases</button></div>
+          <div class="notes" data-patch-notes></div>
+        </div>
         <div class="group about-main">
+          <h2 data-i18n="about.title">About</h2>
           <p data-i18n="about.reads">The meter reads the game (its picture, its sound during boss fights, its text log and its data files) and, if you let it, clicks View Battle Data for you. It never changes the game's memory or files.</p>
-          <div class="notice" data-win10-capture hidden>
-            <p data-i18n-html="about.win10.intro"><strong>How aLogs sees the game on Windows 10.</strong> Windows 11 lets aLogs capture just the game window. Windows 10 only allows that with a yellow border drawn round the game, so you choose (General Settings › Capture only the game window):</p>
+          <details class="about-more" data-win10-capture hidden>
+            <summary data-i18n="about.win10.title">How aLogs sees the game on Windows 10</summary>
+            <p data-i18n-html="about.win10.intro">Windows 11 lets aLogs capture just the game window. Windows 10 only allows that with a yellow border drawn round the game, so you choose (General Settings › Capture only the game window):</p>
             <ul>
               <li data-i18n-html="about.win10.off"><strong>Off (the default): the whole screen the game is on, with no border.</strong> aLogs' own overlays are kept out of the picture, but anything another program draws over the game is in it: the Discord, Steam or NVIDIA overlay, Windows notifications, or a window on top. Those can end up in your proof pictures and can get in the way of what the meter reads. Result, Party, menu and Battle Data screens are the exception: while one is up, aLogs copies the game window alone a slower way that has no border. For the few seconds aLogs takes control to record a leaderboard run (the Holo-Battle Sim's Gizmo screen, Battle Data, Egg Heist's end) it uses the quick way, and the border shows. Only on a PC where the slower copy comes out black does the border show for all of those screens.</li>
               <li data-i18n-html="about.win10.on"><strong>On: only the game window, with the yellow border.</strong> Nothing from other programs gets in. The border shows only while aLogs is capturing (while the meter, leaderboards or Sanctum Helper need the game's picture) and goes when they stop.</li>
             </ul>
             <p data-i18n="about.win10.tabbed_out">While you're tabbed out with it off, aLogs copies the game window itself a few times a second instead (not while the game is minimized). Where a Sanctum Helper map sits on what it reads (the game's minimap, or labels on the in-game map), Sanctum Helper reads that part without the map in it.</p>
-          </div>
+          </details>
           <p class="hint"><span data-i18n="about.data_folder">Data folder:</span> <code data-s="data-dir">…</code></p>
           <p class="hint" data-i18n="about.paddleocr">Reads player names with PaddleOCR's text models (Latin and Korean) by the PaddlePaddle Authors (Apache License 2.0).</p>
           <p class="hint" data-sanctum-credit data-i18n="about.sanctum.credit">Includes Sanctum Helper by sargeeva (MIT License): an Egg Heist companion. Like the meter, it only looks at screen pixels. Map art, icons and game terms come from the game's own files and belong to their owners.</p>
-        </div>
-        <div class="about-side">
-        <div class="group">
-          <h2 data-i18n="about.updates.title">Updates</h2>
-          <label class="toggle"><input type="checkbox" data-k="app.auto_download"><span></span>
-            <div><strong data-i18n="about.updates.auto_download.title">Download updates automatically</strong><small data-i18n="about.updates.auto_download.desc">New versions download in the background, so updating is just a restart. When off, aLogs still tells you about updates and downloads one only when you click.</small></div></label>
-          <label class="toggle"><input type="checkbox" data-k="app.beta_updates"><span></span>
-            <div><strong data-i18n="about.updates.beta.title">Get beta updates</strong><small data-i18n="about.updates.beta.desc">Public betas of the next version, before it's released. They may have rough edges. While you're on a beta, betas keep coming either way until the release catches up.</small></div></label>
-          <div class="row"><button type="button" data-check-update data-i18n="about.updates.check">Check for updates</button><span class="hint" data-update-note></span></div>
-          <p class="hint" data-i18n-html="about.updates.hint">aLogs always checks for updates and shows them in the sidebar. Nothing installs until you choose: <strong>Install now</strong> closes aLogs, shows a progress bar while it installs and opens the new version; <strong>Next time aLogs opens</strong> installs it then. No installer to click through either way.</p>
         </div>
         <div class="group">
           <h2 data-i18n="about.source.title">Source code</h2>
@@ -700,14 +710,6 @@
             <button type="button" data-open="https://github.com/AniiLogs/aLogs">aLogs</button>
             <button type="button" data-open="https://github.com/AniiLogs/aniilogs.github.io" data-i18n="about.source.site">AniiLogs site</button>
             <button type="button" data-open="https://github.com/sargeeva/SanctumHelper">Sanctum Helper</button>
-          </div>
-        </div>
-        </div>
-        <div class="group about-notes">
-          <div class="group-head"><h2 data-i18n="about.patch_notes.title">Patch notes</h2></div>
-          <div class="notes" data-patch-notes></div>
-          <div class="row">
-            <button type="button" data-open="https://github.com/AniiLogs/aniilogs.github.io/releases" data-i18n="about.patch_notes.all_releases">All releases</button>
           </div>
         </div>
         </div>
