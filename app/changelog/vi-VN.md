@@ -11,6 +11,7 @@
 - **Phím tắt trên tay cầm không còn ảnh hưởng tổ hợp khác:** nếu phím tắt bật/tắt aLogs chỉ là một nút, như Xbox, nhấn nút đó khi đang giữ LB, RB, LT hoặc RT sẽ không còn bật/tắt aLogs, nên plug-in có thể dùng LB + Xbox. Phím tắt có chứa một trong các nút này vẫn hoạt động như trước.
 - **Phím tắt tay cầm hiện biểu tượng nút:** phím tắt bật/tắt aLogs giờ hiện bằng biểu tượng nút bên dưới nút của nó trên màn hình game và trong Cài đặt chung, thay cho tên như RB+Xbox. Biểu tượng lấy từ Steam trên PC của bạn; không có Steam thì vẫn hiện tên như trước.
 - **Không thể chọn LB + Xbox làm phím tắt trên tay cầm:** tổ hợp này mở menu của Steam. Nếu bạn đang dùng nó, phím tắt vẫn giữ nguyên cho đến khi bạn chọn tổ hợp khác.
+- **Ít tốn bộ nhớ hơn khi bạn chơi:** các ảnh aLogs chụp từ game có thể chiếm vài trăm MB ở 4K. Giờ aLogs chỉ giữ vài ảnh cần dùng và giải phóng chúng khi không có gì đọc màn hình.
 
 ## 0.1.43
 
