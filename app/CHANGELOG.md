@@ -5,6 +5,11 @@ changed for them, not how it was done. Group under the headings that apply: **Ne
 The same sections in the app's other languages are in `changelog/<language>.md` (docs/languages.md); this file stays
 the English source, and the GitHub Release notes are English.
 
+## 0.1.46
+
+### Improved
+- **A plug-in's page has aLogs' own background,** in every theme, so its cards stand out instead of blending in.
+
 ## 0.1.45
 
 ### New

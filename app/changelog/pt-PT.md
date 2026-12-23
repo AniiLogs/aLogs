@@ -1,5 +1,10 @@
 # aLogs — notas de atualização (Português)
 
+## 0.1.46
+
+### Melhorias
+- **A página de um plug-in tem o mesmo fundo do aLogs,** em todos os temas, por isso os seus cartões destacam-se em vez de se confundirem com ele.
+
 ## 0.1.45
 
 ### Novidades

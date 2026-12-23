@@ -1,5 +1,10 @@
 # aLogs — notas del parche (Español)
 
+## 0.1.46
+
+### Mejoras
+- **La página de un plug-in tiene el mismo fondo que aLogs,** en todos los temas, así que sus tarjetas destacan en vez de confundirse con él.
+
 ## 0.1.45
 
 ### Novedades
