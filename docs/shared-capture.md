@@ -24,6 +24,12 @@ game), until the game is uncovered or in front again. PrintWindow is only the fa
 shows nothing: ~50 ms per 4K frame, and each copy makes the game wait (measured 15 Nov: about 220 doubled frames a
 minute at 4 copies a second). BitBlt screen copies (v1) were removed.
 
+### Memory
+At 4K one whole picture is 32 MB, so what is kept matters. Combined copies of any size share a few textures
+(`UnionPool`, as many as are in use together), a texture nothing needed for 10 s goes, and with nobody asking every
+way of taking pictures is closed. After letting textures go the capture calls `IDXGIDevice3::Trim`: the driver keeps
+their memory otherwise. The mapping itself (66 MB, shared by every reader) stays as long as the game's window does.
+
 ## Reading
 1. Open the mapping (map it whole: size 0) and check the magic `ALCP`.
 2. Claim a request slot (64 + 16·i): your pid, or one whose "wanted until" has passed. Keep "wanted until" ~2.5 s
