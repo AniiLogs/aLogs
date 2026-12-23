@@ -2,16 +2,19 @@
 //! They are Steam's own, read from the player's Steam folder (nothing of them is in this repository or downloaded).
 //! Without Steam, or when one of a hotkey's buttons has none, the hotkey is shown by its buttons' names as before.
 
+use crate::extra_pads;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
-/// Each button (gamepad.rs bits) and its picture in Steam's sets (128 x 128 PNG), in the order a combination is read.
-const FILES: [(u32, &str); 17] = [
+/// Each button (gamepad.rs and extra_pads.rs bits) and its picture in Steam's sets (128 x 128 PNG), in the order a combination is read.
+const FILES: [(u32, &str); 23] = [
     (0x100, "xbox_lb"), (0x200, "xbox_rb"), (0x1_0000, "xbox_lt"), (0x2_0000, "xbox_rt"), (0x400, "xbox_button_logo"),
     (0x20, "xbox_button_select"), (0x10, "xbox_button_start"), (0x40, "shared_lstick_click"), (0x80, "shared_rstick_click"),
     (0x1, "shared_dpad_up"), (0x2, "shared_dpad_down"), (0x4, "shared_dpad_left"), (0x8, "shared_dpad_right"),
     (0x1000, "shared_button_a"), (0x2000, "shared_button_b"), (0x4000, "shared_button_x"), (0x8000, "shared_button_y"),
+    (extra_pads::M1, "shared_m1"), (extra_pads::M2, "shared_m2"), (extra_pads::M3, "shared_m3"), (extra_pads::M4, "shared_m4"),
+    (extra_pads::LM, "shared_lm"), (extra_pads::RM, "shared_rm"),
 ];
 
 /// A button's icon stands in a label as one letter, of those Unicode leaves to everybody's own use.

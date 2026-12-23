@@ -128,7 +128,8 @@ After that it updates itself. What changed in each version: [app/CHANGELOG.md](a
 
 On Windows. Everything is built by Cargo: no Node.js, Python or .NET SDK.
 
-1. Install Git and Rust (stable, MSVC: [rustup.rs](https://rustup.rs)).
+1. Install Git, Rust (stable, MSVC: [rustup.rs](https://rustup.rs)) and [CMake](https://cmake.org/download/) (it builds SDL,
+   which reads controllers' extra buttons).
 2. Get the code. Sanctum Helper isn't built here: the build downloads its newest approved release
    (docs/plugins.md).
 

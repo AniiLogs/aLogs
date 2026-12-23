@@ -16,6 +16,7 @@ tauri = { version = "2", features = ["tray-icon", "unstable", "protocol-asset"] 
 tauri-plugin-updater = "2"                                         # self-update from the signed GitHub feeds (update.rs)
 tauri-plugin-single-instance = "2"                                 # opening aLogs again shows the one already running
 semver = "1"
+sdl3-sys = { version = "0.7.4", default-features = false, features = ["build-from-source-static", "no-default-subsystems", "sdl-joystick", "sdl-hidapi"] }   # a controller's extra buttons (extra_pads.rs); built with CMake
 ureq = "2"                                                        # plug-ins of their own: the approved list and their downloads (plugin_host.rs)
 alogs-plugins = { path = "../alogs-plugins" }                      # ...and the checks on them
 minisign-verify = "0.3"                                            # checks a kept update again before it runs
