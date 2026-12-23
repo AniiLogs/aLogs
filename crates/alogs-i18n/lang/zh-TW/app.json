@@ -72,6 +72,7 @@
   "button.key.game_uses": "遊戲也使用 {key}：兩邊都會觸發。Ins、Home 或 Pause 之類的按鍵比較安全。",
   "button.pad.hold": "按住按鈕…",
   "button.pad.none_pressed": "沒有按下控制器按鈕（控制器有連接嗎？）",
+  "button.pad.steam": "{buttons} 不能用作快速鍵：它會開啟 Steam 選單。請選擇其他按鈕。",
 
   "plugins.status.not_in_build": "此版本未包含",
   "plugins.status.another_copy": "另一個副本正在執行",

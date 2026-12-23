@@ -72,6 +72,7 @@
   "button.key.game_uses": "Trò chơi cũng dùng {key}: phím sẽ làm cả hai việc. Các phím như Ins, Home hoặc Pause an toàn hơn.",
   "button.pad.hold": "Giữ các nút…",
   "button.pad.none_pressed": "Chưa nhấn nút nào trên tay cầm (tay cầm đã được kết nối chưa?)",
+  "button.pad.steam": "Không thể dùng {buttons} làm phím tắt: tổ hợp này mở menu của Steam. Hãy chọn nút khác.",
 
   "plugins.status.not_in_build": "Không có trong bản này",
   "plugins.status.another_copy": "Một bản khác đang chạy",

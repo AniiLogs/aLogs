@@ -35,6 +35,7 @@ mod hidhide;
 mod languages;
 mod network;
 mod overlay_button;
+mod pad_icons;
 mod plugin_host;
 mod plugins;
 mod sanctum;
@@ -583,6 +584,12 @@ fn capture_choose_icon() -> Value {
 #[tauri::command]
 fn capture_pad_held() -> u32 {
     overlay_button::pad_held()
+}
+
+/// The controller buttons' icons for the picker, from the player's Steam (empty without it: names).
+#[tauri::command(async)]
+fn capture_pad_icons() -> Value {
+    pad_icons::masks()
 }
 
 /// The screen-capture switch and its overlay button, from the app's settings page.
@@ -1306,7 +1313,7 @@ fn main() {
         .invoke_handler({
             let handler: Box<dyn Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync> = Box::new(tauri::generate_handler![
             accounts::accounts_view, accounts::account_signed_in, accounts::account_name, accounts::account_choose, accounts::account_off, accounts::account_sign_out, accounts::account_forget, accounts::account_switch, accounts::account_auto, accounts::character_renamed,
-            get_settings, save_settings, get_status, open_target, capture_switch, set_capture_switch, capture_pad_held, capture_choose_icon,
+            get_settings, save_settings, get_status, open_target, capture_switch, set_capture_switch, capture_pad_held, capture_pad_icons, capture_choose_icon,
             auth::auth_listen_start, auth::auth_listen_wait, auth::auth_listen_cancel, auth::auth_window_open, auth::auth_window_close, controller_driver_state, remove_controller_driver, decline_controller_driver_removal, send_character_dispute, character_link, collect_logs, report_sent, photos::game_photos, photos::photos_stamp, photos::photos_wait, site::site_view,
             install_english_ocr,
             languages::i18n_catalogue,

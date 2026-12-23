@@ -72,6 +72,7 @@
   "button.key.game_uses": "เกมใช้ {key} ด้วย จะทำงานทั้งสองอย่าง ปุ่มอย่าง Ins, Home หรือ Pause ปลอดภัยกว่า",
   "button.pad.hold": "กดปุ่มค้างไว้…",
   "button.pad.none_pressed": "ไม่มีการกดปุ่มคอนโทรลเลอร์ (เชื่อมต่อคอนโทรลเลอร์แล้วหรือยัง?)",
+  "button.pad.steam": "ใช้ {buttons} เป็นปุ่มลัดไม่ได้ เพราะจะเปิดเมนูของ Steam กรุณาเลือกปุ่มอื่น",
 
   "plugins.status.not_in_build": "ไม่มีในบิลด์นี้",
   "plugins.status.another_copy": "มีอีกชุดหนึ่งกำลังทำงานอยู่",

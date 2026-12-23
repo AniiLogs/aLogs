@@ -9,6 +9,8 @@
 
 ### Melhorias
 - **O atalho do comando já não interfere com outras combinações:** se o atalho para ligar/desligar o aLogs for um só botão, como Xbox, premi-lo enquanto manténs LB, RB, LT ou RT já não muda o aLogs, por isso um plug-in pode usar LB + Xbox. Um atalho que inclua um deles funciona como antes.
+- **Os atalhos do comando mostram os ícones dos botões:** o atalho para ligar ou desligar o aLogs aparece agora com ícones por baixo do seu botão sobre o jogo e nas Definições gerais, em vez de nomes como RB+Xbox. Os ícones vêm do Steam no teu PC; sem o Steam, vês os nomes como antes.
+- **LB + Xbox já não pode ser escolhido como atalho do comando:** abre o menu do Steam. Se for o teu atalho atual, mantém-se até escolheres outro.
 
 ## 0.1.43
 

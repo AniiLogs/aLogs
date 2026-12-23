@@ -61,6 +61,8 @@ code { color: var(--gold-text); font-size: 12px; overflow-wrap: anywhere; }
 .row.labeled { align-items: center; }                 /* a label in front of its buttons, like a field's */
 .row.labeled > span:first-child { color: var(--muted); font-size: 12.5px; }
 .row.labeled .hint { margin: 0; }
+/* a controller button's icon: a mask (pad_icons.rs) in the text's colour */
+.pad-icon { display: inline-block; width: 22px; height: 22px; margin: -3px 3px; vertical-align: middle; background: currentColor; mask: center / contain no-repeat; }
 .row + .group, .row + .notice { margin-top: 16px; }   /* a box after a row of buttons never touches them */
 button { padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); color: var(--text); cursor: pointer; }
 button:hover { border-color: var(--accent); }

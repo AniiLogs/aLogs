@@ -72,6 +72,7 @@
   "button.key.game_uses": "Le jeu utilise aussi {key} : les deux actions se déclencheraient. Une touche comme Ins, Home ou Pause est plus sûre.",
   "button.pad.hold": "Maintenez les boutons…",
   "button.pad.none_pressed": "Aucun bouton de manette pressé (une manette est-elle connectée ?)",
+  "button.pad.steam": "{buttons} ne peut pas servir de raccourci : cela ouvre le menu de Steam. Choisis d'autres boutons.",
 
   "plugins.status.not_in_build": "Absent de cette version",
   "plugins.status.another_copy": "Une autre copie est en cours d’exécution",

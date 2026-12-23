@@ -72,6 +72,7 @@
   "button.key.game_uses": "Game juga memakai {key}: keduanya akan terjadi. Tombol seperti Ins, Home atau Pause lebih aman.",
   "button.pad.hold": "Tahan tombolnya…",
   "button.pad.none_pressed": "Tidak ada tombol controller yang ditekan (apakah controller tersambung?)",
+  "button.pad.steam": "{buttons} tidak bisa menjadi hotkey: kombinasi itu membuka menu Steam. Pilih tombol lain.",
 
   "plugins.status.not_in_build": "Tidak ada di build ini",
   "plugins.status.another_copy": "Salinan lain sedang berjalan",

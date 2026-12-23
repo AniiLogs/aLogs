@@ -936,19 +936,30 @@ fn label() -> Option<String> {
         MODE_KEYBOARD => false,
         _ => ROW.lock().unwrap().is_some_and(|r| r.1),
     };
-    STATE.lock().unwrap().as_ref().and_then(|s| pick_label(controller, s))
+    STATE.lock().unwrap().as_ref().and_then(|s| pick_label(controller, s, crate::pad_icons::label))
 }
 
 /// Which hotkey to show: the controller's in controller mode, the key otherwise; whichever is set when only one is
 /// (a player who only uses a controller has no key, and the controller's label is all there is to show).
-fn pick_label(controller: bool, s: &State) -> Option<String> {
-    let pad = (s.pad_buttons != 0 && !s.pad_label.is_empty()).then(|| s.pad_label.clone());
+/// The controller's is its buttons' icons where there are `icons` for them (pad_icons.rs), else their names.
+fn pick_label(controller: bool, s: &State, icons: impl Fn(u32) -> Option<String>) -> Option<String> {
+    let pad = (s.pad_buttons != 0 && !s.pad_label.is_empty()).then(|| icons(s.pad_buttons).unwrap_or_else(|| s.pad_label.clone()));
     let key = (s.hotkey_vk != 0 && !s.hotkey_label.is_empty()).then(|| s.hotkey_label.clone());
     if controller { pad.or(key) } else { key.or(pad) }
 }
 
+/// A controller button's icon in a pill this high: its side, and the room between two.
+fn pad_icon_size(pill_h: i32) -> (i32, i32) {
+    ((pill_h - (pill_h / 10).max(1) * 2).max(1), (pill_h / 8).max(2))
+}
+
 /// The pill's width for `text` at `font` px (the game's pills fit their text with ~12 px each side at 4K).
 unsafe fn pill_width(text: &str, font: i32, k: f64) -> i32 {
+    if let Some(buttons) = crate::pad_icons::buttons(text) {
+        let (side, gap) = pad_icon_size((ROW_PILL_H * k).round() as i32);
+        let all = buttons.len() as i32 * (side + gap) - gap;
+        return (all + (16.0 * k) as i32).max((ROW_PILL_MIN_W * k).round() as i32);
+    }
     let dc = CreateCompatibleDC(None);
     let f = CreateFontW(-font, 0, 0, 0, 600, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, 0, w!("Segoe UI"));
     let old = SelectObject(dc, f.into());
@@ -1019,6 +1030,23 @@ unsafe fn draw_pill(dc: windows::Win32::Graphics::Gdi::HDC, bits: *mut u8, width
             }
             *bits.add(at + 3) = (255.0 * a) as u8;
         }
+    }
+    if let Some(buttons) = crate::pad_icons::buttons(text) {
+        // the buttons' icons side by side, over the pill (premultiplied, as the pill is)
+        let (side, gap) = pad_icon_size(ph);
+        let mut x0 = px + (pw - (buttons.len() as i32 * (side + gap) - gap)) / 2;
+        for button in buttons {
+            let icon = crate::pad_icons::picture(button).and_then(|png| decode(png, side as u32));
+            for (i, p) in icon.iter().flat_map(|icon| icon.chunks_exact(4)).enumerate() {
+                let (x, y) = (x0 + i as i32 % side, py + (ph - side) / 2 + i as i32 / side);
+                let at = ((y * width + x) * 4) as usize;
+                for (c, v) in p.iter().enumerate() {
+                    *bits.add(at + c) = (*v as u32 + *bits.add(at + c) as u32 * (255 - p[3] as u32) / 255).min(255) as u8;
+                }
+            }
+            x0 += side + gap;
+        }
+        return;
     }
     let _ = GdiFlush();
     let f = CreateFontW(-l.font, 0, 0, 0, 600, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, 0, w!("Segoe UI"));
@@ -1619,14 +1647,18 @@ mod tests {
             hotkey_label: key.into(), pad_buttons: pad, pad_label: pl.into(), hide_ms: 750, resume: None,
         };
         // controller only (no key): its button shows with a keyboard row too
-        assert_eq!(pick_label(false, &s(0, "", 1, "Xbox")).as_deref(), Some("Xbox"));
-        assert_eq!(pick_label(true, &s(0, "", 1, "Xbox")).as_deref(), Some("Xbox"));
+        assert_eq!(pick_label(false, &s(0, "", 1, "Xbox"), |_| None).as_deref(), Some("Xbox"));
+        assert_eq!(pick_label(true, &s(0, "", 1, "Xbox"), |_| None).as_deref(), Some("Xbox"));
         // both: the controller's in controller mode, the key otherwise
-        assert_eq!(pick_label(true, &s(45, "Ins", 1, "Xbox")).as_deref(), Some("Xbox"));
-        assert_eq!(pick_label(false, &s(45, "Ins", 1, "Xbox")).as_deref(), Some("Ins"));
+        assert_eq!(pick_label(true, &s(45, "Ins", 1, "Xbox"), |_| None).as_deref(), Some("Xbox"));
+        assert_eq!(pick_label(false, &s(45, "Ins", 1, "Xbox"), |_| None).as_deref(), Some("Ins"));
         // key only: the key, even in controller mode
-        assert_eq!(pick_label(true, &s(45, "Ins", 0, "")).as_deref(), Some("Ins"));
-        assert_eq!(pick_label(true, &s(0, "", 0, "")), None);
+        assert_eq!(pick_label(true, &s(45, "Ins", 0, ""), |_| None).as_deref(), Some("Ins"));
+        assert_eq!(pick_label(true, &s(0, "", 0, ""), |_| None), None);
+        // with icons: the controller's hotkey is those, the key stays a word
+        let icons = |b: u32| Some(format!("icon {b}"));
+        assert_eq!(pick_label(true, &s(45, "Ins", 1, "Xbox"), icons).as_deref(), Some("icon 1"));
+        assert_eq!(pick_label(false, &s(45, "Ins", 1, "Xbox"), icons).as_deref(), Some("Ins"));
     }
 
     #[test]
@@ -1759,11 +1791,14 @@ mod look {
         unsafe {
             let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
             *STATE.lock().unwrap() = Some(State { show: true, x: None, y: None, locked: false, always: false, icon: None, hotkey_vk: VK_INSERT, hotkey_mods: 0, hotkey_label: "Ins".into(), pad_buttons: 0, pad_label: String::new(), hide_ms: ROW_GONE_MS, resume: None });
-            let k = 1.0;
+            let k = std::env::var("ALOGS_K").ok().and_then(|k| k.parse().ok()).unwrap_or(1.0);
+            // a controller hotkey's icons instead of the key: its buttons (gamepad.rs bits)
+            let pad: Option<u32> = std::env::var("ALOGS_PAD").ok().and_then(|b| b.parse().ok());
+            let text = pad.map_or("Ins".to_string(), |b| crate::pad_icons::label(b).expect("Steam's icons"));
             let icon = (ROW_ICON * k).round() as i32;
             let font = (ROW_FONT * k).round() as i32;
             let pill_h = (ROW_PILL_H * k).round() as i32;
-            let pw = pill_width("Ins", font, k);
+            let pw = pill_width(&text, font, k);
             let w = icon.max(pw);
             let gap = ((ROW_ICON_UP - ROW_PILL_UP) * k - (ROW_ICON + ROW_PILL_H) * k / 2.0).round() as i32;
             let l = Layout { x: 0, y: 0, w, h: icon + gap + pill_h, icon, pill: Some(((w - pw) / 2, icon + gap, pw, pill_h)), font };
@@ -1784,7 +1819,7 @@ mod look {
                     std::ptr::copy_nonoverlapping(pixels.as_ptr().add((row * l.icon * 4) as usize), out.add(((row * l.w + ox) * 4) as usize), (l.icon * 4) as usize);
                 }
                 let old = SelectObject(dc, bitmap.into());
-                draw_pill(dc, out, l.w, &l, "Ins");
+                draw_pill(dc, out, l.w, &l, &text);
                 let mut file = (l.w as u32).to_le_bytes().to_vec();
                 file.extend((l.h as u32).to_le_bytes());
                 file.extend(std::slice::from_raw_parts(out, (l.w * l.h * 4) as usize));
