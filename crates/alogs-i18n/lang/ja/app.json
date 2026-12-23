@@ -72,6 +72,7 @@
   "button.key.game_uses": "{key}はゲームでも使われているため、両方が動作します。Ins、Home、Pauseなどのキーの方が安全です。",
   "button.pad.hold": "ボタンを押し続けてください…",
   "button.pad.none_pressed": "コントローラーのボタンが押されていません（コントローラーは接続されていますか？）",
+  "button.pad.steam": "{buttons}はSteamのメニューを開くため、ホットキーにできません。別のボタンを選んでください。",
 
   "plugins.status.not_in_build": "このビルドには含まれていません",
   "plugins.status.another_copy": "別のコピーが実行中です",

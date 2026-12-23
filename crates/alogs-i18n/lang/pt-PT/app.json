@@ -72,6 +72,7 @@
   "button.key.game_uses": "O jogo também usa {key}: faria as duas coisas. Uma tecla como Ins, Home ou Pause é mais segura.",
   "button.pad.hold": "Mantenha os botões premidos…",
   "button.pad.none_pressed": "Nenhum botão do comando premido (há um comando ligado?)",
+  "button.pad.steam": "{buttons} não pode ser o atalho: abre o menu do Steam. Escolhe outros botões.",
 
   "plugins.status.not_in_build": "Não incluído nesta versão",
   "plugins.status.another_copy": "Outra cópia está em execução",

@@ -72,6 +72,7 @@
   "button.key.game_uses": "Das Spiel nutzt {key} auch: Es würde beides passieren. Eine Taste wie Ins, Home oder Pause ist sicherer.",
   "button.pad.hold": "Halte die Tasten…",
   "button.pad.none_pressed": "Keine Controllertaste gedrückt (ist ein Controller verbunden?)",
+  "button.pad.steam": "{buttons} geht nicht als Hotkey: Damit öffnet sich das Steam-Menü. Wähle andere Tasten.",
 
   "plugins.status.not_in_build": "Nicht in diesem Build",
   "plugins.status.another_copy": "Eine andere Kopie läuft",

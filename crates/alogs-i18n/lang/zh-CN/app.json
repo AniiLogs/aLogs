@@ -72,6 +72,7 @@
   "button.key.game_uses": "游戏也使用 {key}：两边都会响应。Ins、Home 或 Pause 之类的键更安全。",
   "button.pad.hold": "请按住按钮…",
   "button.pad.none_pressed": "未按下手柄按钮（手柄已连接吗？）",
+  "button.pad.steam": "{buttons} 不能用作快捷键：它会打开 Steam 菜单。请选择其他按钮。",
 
   "plugins.status.not_in_build": "此版本未包含",
   "plugins.status.another_copy": "另一个副本正在运行",

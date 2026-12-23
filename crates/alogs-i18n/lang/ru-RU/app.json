@@ -72,6 +72,7 @@
   "button.key.game_uses": "Игра тоже использует {key}: сработает и то и другое. Надежнее клавиша вроде Ins, Home или Pause.",
   "button.pad.hold": "Удерживайте кнопки…",
   "button.pad.none_pressed": "Не нажата ни одна кнопка геймпада (геймпад подключен?)",
+  "button.pad.steam": "{buttons} нельзя назначить: это сочетание открывает меню Steam. Выберите другие кнопки.",
 
   "plugins.status.not_in_build": "Нет в этой сборке",
   "plugins.status.another_copy": "Запущена другая копия",

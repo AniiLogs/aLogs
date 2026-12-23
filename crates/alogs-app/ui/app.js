@@ -502,6 +502,7 @@ window.alogsI18n.ready.then(() => {
     }));
   }
   const padLabel = (buttons) => PAD_NAMES.filter(([bit]) => buttons & bit).map(([, name]) => name).join("+");
+  const STEAMS_PAIR = 0x100 | 0x400;
   var pickingPad = false;   // var: showCaptureSwitch above reads it
   $("[data-capture-pad]").addEventListener("click", async (event) => {
     if (pickingPad) return;
@@ -519,7 +520,9 @@ window.alogsI18n.ready.then(() => {
         await new Promise((resolve) => setTimeout(resolve, 40));
       }
       pickingPad = false;
-      if (most) await setSwitch({ pad: { buttons: most, label: padLabel(most) } });
+      // LB and Xbox held together open Steam's menu (Steam's own shortcut on a controller): not a hotkey, nor with more
+      if ((most & STEAMS_PAIR) === STEAMS_PAIR) { note.textContent = t("button.pad.steam", { buttons: "LB + Xbox" }); showCaptureSwitch(await invoke("capture_switch")); }
+      else if (most) await setSwitch({ pad: { buttons: most, label: padLabel(most) } });
       else { note.textContent = t("button.pad.none_pressed"); showCaptureSwitch(await invoke("capture_switch")); }
     } catch {
       pickingPad = false;
