@@ -1,5 +1,10 @@
 # aLogs — Patchnotes (Deutsch)
 
+## 0.1.46
+
+### Verbessert
+- **Die Seite eines Plug-ins hat den Hintergrund von aLogs,** in jedem Design. So heben sich ihre Karten ab, statt darin zu verschwinden.
+
 ## 0.1.45
 
 ### Neu

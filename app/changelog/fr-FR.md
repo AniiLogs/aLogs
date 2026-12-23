@@ -1,5 +1,10 @@
 # aLogs — notes de version (Français)
 
+## 0.1.46
+
+### Améliorations
+- **La page d'un plug-in a le même fond qu'aLogs,** dans tous les thèmes : ses cartes ressortent au lieu de s'y fondre.
+
 ## 0.1.45
 
 ### Nouveautés

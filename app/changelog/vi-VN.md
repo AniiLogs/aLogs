@@ -1,5 +1,10 @@
 # aLogs — patch notes (Tiếng Việt)
 
+## 0.1.46
+
+### Cải thiện
+- **Trang của plug-in dùng chính nền của aLogs** ở mọi giao diện, nên các thẻ nổi bật thay vì lẫn vào nền.
+
 ## 0.1.45
 
 ### Mới

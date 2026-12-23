@@ -1,6 +1,18 @@
 // Generated from CHANGELOG.md by `cargo xtask notes` - edit the changelog, not this file.
 window.PATCH_NOTES = [
  {
+  "version": "0.1.46",
+  "intro": "",
+  "sections": [
+   {
+    "heading": "Improved",
+    "items": [
+     "**A plug-in's page has aLogs' own background,** in every theme, so its cards stand out instead of blending in."
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.1.45",
   "intro": "",
   "sections": [
@@ -80,24 +92,23 @@ window.PATCH_NOTES = [
     ]
    }
   ]
- },
- {
-  "version": "0.1.41",
-  "intro": "",
-  "sections": [
-   {
-    "heading": "Fixed",
-    "items": [
-     "**Interlink: a run your team leader ends early is never taken for a boss kill:** when another message was on screen at the same moment, aLogs missed the game's notice and the run went out as a kill.",
-     "**Interlink: your numbers stay with your name:** when a name on the result screen couldn't be read yet, aLogs filled it in from the Party screen, which can list the players in another order. It now looks again, and leaves a name empty rather than guess when the order differs."
-    ]
-   }
-  ]
  }
 ];
 // The same notes in aLogs' other languages (app/changelog/<language>.md), where translated.
 window.PATCH_NOTES_I18N = {
  "de-DE": [
+  {
+   "version": "0.1.46",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Verbessert",
+     "items": [
+      "**Die Seite eines Plug-ins hat den Hintergrund von aLogs,** in jedem Design. So heben sich ihre Karten ab, statt darin zu verschwinden."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.45",
    "intro": "",
@@ -178,22 +189,21 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.41",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Behoben",
-     "items": [
-      "**Interlink: Beendet der Teamleiter einen Durchlauf vorzeitig, zählt er nie als besiegter Boss:** Stand im selben Moment eine andere Meldung auf dem Bildschirm, übersah aLogs den Hinweis des Spiels, und der Durchlauf wurde als Sieg gesendet.",
-      "**Interlink: Deine Werte bleiben bei deinem Namen:** Konnte ein Name auf dem Ergebnisbildschirm noch nicht gelesen werden, übernahm aLogs ihn vom Teambildschirm, der die Spieler in anderer Reihenfolge zeigen kann. Jetzt schaut aLogs noch einmal nach und lässt einen Namen lieber leer, statt zu raten, wenn die Reihenfolge abweicht."
-     ]
-    }
-   ]
   }
  ],
  "es-ES": [
+  {
+   "version": "0.1.46",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Mejoras",
+     "items": [
+      "**La página de un plug-in tiene el mismo fondo que aLogs,** en todos los temas, así que sus tarjetas destacan en vez de confundirse con él."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.45",
    "intro": "",
@@ -274,22 +284,21 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.41",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Correcciones",
-     "items": [
-      "**Interlink: una partida que el líder termina antes de tiempo ya no cuenta como jefe derrotado:** si había otro mensaje en pantalla en ese momento, aLogs no veía el aviso del juego y la partida se enviaba como victoria.",
-      "**Interlink: tus cifras se quedan con tu nombre:** si un nombre de la pantalla de resultados aún no se podía leer, aLogs lo tomaba de la pantalla de equipo, que puede mostrar a los jugadores en otro orden. Ahora vuelve a mirar y, si el orden es distinto, deja el nombre vacío en vez de adivinarlo."
-     ]
-    }
-   ]
   }
  ],
  "fr-FR": [
+  {
+   "version": "0.1.46",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Améliorations",
+     "items": [
+      "**La page d'un plug-in a le même fond qu'aLogs,** dans tous les thèmes : ses cartes ressortent au lieu de s'y fondre."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.45",
    "intro": "",
@@ -370,22 +379,21 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.41",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Corrections",
-     "items": [
-      "**Interlink : une partie arrêtée par le chef d'équipe ne passe plus pour un boss vaincu :** si un autre message était à l'écran au même moment, aLogs manquait l'avis du jeu et la partie était envoyée comme une victoire.",
-      "**Interlink : vos chiffres restent avec votre nom :** quand un nom de l'écran de résultats n'était pas encore lisible, aLogs le prenait sur l'écran d'équipe, qui peut afficher les joueurs dans un autre ordre. Il regarde maintenant une nouvelle fois et laisse un nom vide plutôt que de deviner quand l'ordre diffère."
-     ]
-    }
-   ]
   }
  ],
  "id-ID": [
+  {
+   "version": "0.1.46",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Peningkatan",
+     "items": [
+      "**Halaman plug-in memakai latar belakang aLogs sendiri,** di setiap tema, sehingga kartunya terlihat jelas dan tidak menyatu dengan latar."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.45",
    "intro": "",
@@ -466,22 +474,21 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.41",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Perbaikan",
-     "items": [
-      "**Interlink: run yang diakhiri lebih awal oleh ketua tim tidak lagi dianggap bos kalah:** jika ada pesan lain di layar pada saat yang sama, aLogs melewatkan pemberitahuan game dan run terkirim sebagai kemenangan.",
-      "**Interlink: angkamu tetap bersama namamu:** jika sebuah nama di layar hasil belum terbaca, aLogs mengisinya dari layar tim, yang urutan pemainnya bisa berbeda. Sekarang aLogs melihat lagi, dan membiarkan nama kosong daripada menebak jika urutannya berbeda."
-     ]
-    }
-   ]
   }
  ],
  "ja": [
+  {
+   "version": "0.1.46",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "改善",
+     "items": [
+      "**プラグインのページの背景が aLogs と同じになりました。**どのテーマでも、カードが背景に溶け込まず見やすくなります。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.45",
    "intro": "",
@@ -562,22 +569,21 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.41",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "修正",
-     "items": [
-      "**Interlink：リーダーが途中で終了した挑戦をボス撃破と扱わなくなりました：**同時に別のメッセージが表示されていると、aLogs がゲームの通知を見落とし、撃破として送信していました。",
-      "**Interlink：あなたの数値はあなたの名前のまま：**結果画面の名前がまだ読み取れないとき、aLogs はチーム画面の名前で補っていましたが、並び順が違うことがありました。今はもう一度読み取り、順番が違うときは推測せずに空欄にします。"
-     ]
-    }
-   ]
   }
  ],
  "ko": [
+  {
+   "version": "0.1.46",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "개선",
+     "items": [
+      "**플러그인 페이지의 배경이 aLogs와 같아졌습니다.** 어떤 테마에서든 카드가 배경에 묻히지 않고 잘 보입니다."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.45",
    "intro": "",
@@ -658,22 +664,21 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.41",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "수정",
-     "items": [
-      "**Interlink: 팀장이 일찍 끝낸 도전을 더 이상 보스 처치로 처리하지 않습니다:** 같은 순간 다른 메시지가 떠 있으면 aLogs가 게임의 알림을 놓쳐 처치로 전송되었습니다.",
-      "**Interlink: 내 수치는 내 이름 그대로:** 결과 화면의 이름을 아직 읽지 못하면 aLogs가 편성 화면의 이름으로 채웠는데, 두 화면의 플레이어 순서가 다를 수 있습니다. 이제 다시 확인하고, 순서가 다르면 추측하지 않고 이름을 비워 둡니다."
-     ]
-    }
-   ]
   }
  ],
  "pt-PT": [
+  {
+   "version": "0.1.46",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Melhorias",
+     "items": [
+      "**A página de um plug-in tem o mesmo fundo do aLogs,** em todos os temas, por isso os seus cartões destacam-se em vez de se confundirem com ele."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.45",
    "intro": "",
@@ -754,22 +759,21 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.41",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Correções",
-     "items": [
-      "**Interlink: uma partida terminada mais cedo pelo líder já não conta como boss derrotado:** se houvesse outra mensagem no ecrã nesse momento, o aLogs não via o aviso do jogo e a partida era enviada como vitória.",
-      "**Interlink: os teus números ficam com o teu nome:** quando um nome no ecrã de resultados ainda não se conseguia ler, o aLogs usava o do ecrã da equipa, que pode mostrar os jogadores por outra ordem. Agora volta a ver e, se a ordem for diferente, deixa o nome vazio em vez de adivinhar."
-     ]
-    }
-   ]
   }
  ],
  "ru-RU": [
+  {
+   "version": "0.1.46",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Улучшено",
+     "items": [
+      "**У страницы плагина теперь фон самого aLogs** в любой теме: её карточки выделяются, а не сливаются с ним."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.45",
    "intro": "",
@@ -850,22 +854,21 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.41",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Исправлено",
-     "items": [
-      "**Interlink: забег, который лидер завершил досрочно, больше не считается победой над боссом:** если в этот момент на экране было другое сообщение, aLogs пропускал уведомление игры, и забег отправлялся как победа.",
-      "**Interlink: ваши цифры остаются с вашим именем:** если имя на экране результатов ещё не читалось, aLogs брал его с экрана команды, где порядок игроков может быть другим. Теперь он смотрит ещё раз, а если порядок отличается, оставляет имя пустым, а не угадывает."
-     ]
-    }
-   ]
   }
  ],
  "th-TH": [
+  {
+   "version": "0.1.46",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "ปรับปรุง",
+     "items": [
+      "**หน้าของปลั๊กอินใช้พื้นหลังเดียวกับ aLogs** ในทุกธีม การ์ดจึงเห็นได้ชัดและไม่กลืนไปกับพื้นหลัง"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.45",
    "intro": "",
@@ -946,22 +949,21 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.41",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "แก้ไข",
-     "items": [
-      "**Interlink: รอบที่หัวหน้าทีมจบก่อนเวลาไม่ถูกนับเป็นการล้มบอสอีกต่อไป:** ถ้ามีข้อความอื่นขึ้นบนหน้าจอในเวลาเดียวกัน aLogs จะพลาดข้อความแจ้งของเกม และส่งรอบนั้นเป็นการล้มบอส",
-      "**Interlink: ตัวเลขของคุณอยู่กับชื่อของคุณ:** เมื่อยังอ่านชื่อบนหน้าผลลัพธ์ไม่ได้ aLogs เคยใช้ชื่อจากหน้าทีมแทน ซึ่งอาจเรียงผู้เล่นต่างกัน ตอนนี้ aLogs จะอ่านอีกครั้ง และถ้าลําดับต่างกันจะเว้นชื่อว่างไว้แทนการเดา"
-     ]
-    }
-   ]
   }
  ],
  "vi-VN": [
+  {
+   "version": "0.1.46",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Cải thiện",
+     "items": [
+      "**Trang của plug-in dùng chính nền của aLogs** ở mọi giao diện, nên các thẻ nổi bật thay vì lẫn vào nền."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.45",
    "intro": "",
@@ -1042,22 +1044,21 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.41",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Sửa lỗi",
-     "items": [
-      "**Interlink: lượt chơi bị đội trưởng kết thúc sớm không còn bị tính là hạ boss:** nếu lúc đó có thông báo khác trên màn hình, aLogs bỏ lỡ thông báo của game và lượt chơi được gửi như đã hạ boss.",
-      "**Interlink: số liệu của bạn luôn đi với tên của bạn:** khi chưa đọc được một tên trên màn hình kết quả, aLogs lấy tên từ màn hình đội, nơi thứ tự người chơi có thể khác. Giờ aLogs đọc lại, và để trống tên thay vì đoán khi thứ tự khác nhau."
-     ]
-    }
-   ]
   }
  ],
  "zh-CN": [
+  {
+   "version": "0.1.46",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "改进",
+     "items": [
+      "**插件页面现在使用 aLogs 自己的背景，**在每个主题中卡片都更清晰，不再与背景混在一起。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.45",
    "intro": "",
@@ -1138,22 +1139,21 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.41",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "修复",
-     "items": [
-      "**Interlink：队长提前结束的挑战不再被当作击败首领：**如果当时屏幕上还有别的提示，aLogs 会漏看游戏的通知，把这次挑战当作击败发送。",
-      "**Interlink：你的数据始终对应你的名字：**结算画面的名字还没读出来时，aLogs 会用队伍画面的名字补上，但两个画面的玩家顺序可能不同。现在它会再读一次；顺序不同时宁可留空，也不猜测。"
-     ]
-    }
-   ]
   }
  ],
  "zh-TW": [
+  {
+   "version": "0.1.46",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "改進",
+     "items": [
+      "**外掛頁面現在使用 aLogs 自己的背景，**在每個主題中卡片都更清晰，不再與背景混在一起。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.45",
    "intro": "",
@@ -1231,19 +1231,6 @@ window.PATCH_NOTES_I18N = {
       "**aLogs 開關快速鍵會恢復所有外掛：**先前多按幾次後，被它關閉的外掛可能一直關著（Aniimo Outings 就是如此）。",
       "**Interlink：有人提早離開時，數據仍歸對應的玩家：**這時戰鬥數據的卡片會少於隊伍人數，aLogs 曾把它們分給錯誤的玩家。現在它會依每張卡片上的名字來判斷。",
       "**你的個人檔案：**頁面開啟過程中名字還沒顯示時，aLogs 會丟掉當時正在讀取的所有內容。現在它只會再讀一次。"
-     ]
-    }
-   ]
-  },
-  {
-   "version": "0.1.41",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "修正",
-     "items": [
-      "**Interlink：隊長提前結束的挑戰不再被當成擊敗首領：**如果當時畫面上還有別的提示，aLogs 會漏看遊戲的通知，把這次挑戰當成擊敗送出。",
-      "**Interlink：你的數據始終對應你的名字：**結算畫面的名字還沒讀出來時，aLogs 會用隊伍畫面的名字補上，但兩個畫面的玩家順序可能不同。現在它會再讀一次；順序不同時寧可留空，也不猜測。"
      ]
     }
    ]
