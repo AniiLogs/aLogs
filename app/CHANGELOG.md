@@ -16,6 +16,7 @@ the English source, and the GitHub Release notes are English.
 - **The controller hotkey leaves other combinations alone:** with the aLogs on/off hotkey set to one button, such as Xbox, pressing it while you hold LB, RB, LT or RT no longer switches aLogs, so a plug-in can use LB + Xbox. A hotkey that includes one of them works as before.
 - **Controller hotkeys show the buttons' icons:** the aLogs on/off hotkey now shows as button icons under its button over the game and in General Settings, instead of names like RB+Xbox. The icons come from Steam on your PC; without Steam you see the names as before.
 - **LB + Xbox can't be chosen as the controller hotkey:** it opens Steam's menu. If it's your hotkey now, it stays until you choose another.
+- **Lines between options:** in every card with more than one option, a line now separates them, so it's easier to see which text and buttons belong together.
 
 ## 0.1.43
 
