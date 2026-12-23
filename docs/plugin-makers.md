@@ -64,12 +64,16 @@ my-plugin\
   "runs": "game",
   "default": true,
   "opt_in": false,
-  "about": "One line on what it does, shown in aLogs."
+  "about": "One line on what it does, shown in aLogs.",
+  "features": ["Shows X on the map", "Counts Y during a run"]
 }
 ```
 
 - `id`: a-z, 0-9 and `-`, at most 32 characters. It can't be one of aLogs' own (`dps`, `leaderboards`).
 - `version`: semver (`1.2.3`). Raise it for every build you send in.
+- `about` and `features` (aLogs 0.1.46 or newer lists the features): what the plug-in's **Details** in General Settings ›
+  Plug-ins shows. A feature is one short line of plain text, at most 200 characters, 12 at most. Its row also links to
+  its repository (**Git Source**).
 - `page`, `settings`, `icon`, `exe`: files inside the folder (no `..`, no drive letters). `settings` and `icon` may be
   `null`.
 - `needs`: `capture` (the game picture from aLogs' shared capture) and `input` (it may press keys or buttons for the
