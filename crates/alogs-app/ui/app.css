@@ -517,13 +517,18 @@ main:has(> .page-plugin.is-active) { display: flex; flex-direction: column; over
 .plugin-check { margin-top: 12px; }
 .plugin-done { flex: 0 0 auto; color: var(--muted); font-size: 12.5px; }
 .plugin-row > .plugin-get { flex: 0 0 auto; }
-.plugin-rows { display: grid; gap: 8px; }
+.plugin-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .plugin-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); }
 .plugin-row small { display: block; color: var(--muted); }
 .plugin-row small[data-state="attention"] { color: var(--gold-text); }
+.plugin-row small.plugin-line { display: flex; flex-wrap: wrap; }   /* Git Source | Version | an update */
+.plugin-line > * + *::before { content: "|"; margin: 0 8px; color: var(--muted); }
+.plugin-line .link { font-size: inherit; cursor: pointer; }
 .plugin-rows:empty { display: none; }
 .plugin-row .plugin-load { flex: 0 0 auto; margin: 0; }
 .plugin-row > div { flex: 1 1 auto; }
+.plugin-rows .plugin-row { flex-wrap: wrap; }   /* a narrow window: the buttons go under the name */
+.plugin-rows .plugin-row > div { flex: 1 1 240px; min-width: 0; }
 /* one row per plug-in: Update or Install beside its name, its line under it; a settings-only one (Aniimo Outings) has
    its switch in front and Details at the end, which opens under the row in the same look */
 .plugin-item { display: grid; gap: 6px; }
@@ -537,6 +542,10 @@ main:has(> .page-plugin.is-active) { display: flex; flex-direction: column; over
 .plugin-expand::after { content: " ▾"; }
 .plugin-expand[aria-expanded="true"]::after { content: " ▴"; }
 .plugin-section-body { display: grid; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); }
+.plugin-facts { display: grid; gap: 10px; }
+.plugin-facts p, .plugin-facts ul { margin: 4px 0 0; }
+.plugin-facts ul { padding-left: 20px; }
+.plugin-facts li + li { margin-top: 3px; }
 .plugin-facts small { display: block; color: var(--muted); }
 .plugin-facts small[data-state="attention"] { color: var(--gold-text); }
 .plugin-section-body .plugin-frame { height: 260px; min-height: 0; }   /* its settings page, if it has one, kept short */

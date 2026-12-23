@@ -695,16 +695,30 @@ window.alogsI18n.ready.then(() => {
   // aren't the theme's (owner, 13 Dec 2026: "way too big", it broke the theme).
   function pluginFacts() {
     for (const box of $$("[data-plugin-facts]")) {
-      const h = (hosting?.plugins || []).find((x) => x.id === box.dataset.pluginFacts);
+      const loaded = (hosting?.plugins || []).find((x) => x.id === box.dataset.pluginFacts);
+      const h = loaded || (hosting?.unloaded || []).find((x) => x.id === box.dataset.pluginFacts);
       if (!h) { box.replaceChildren(); continue; }
-      const about = (pluginList.find((x) => x.id === h.id) || {}).about || "";
-      const state = !pluginOn(h.id) ? t("plugins.state.off") : h.running ? t("plugins.state.running") : t("plugins.state.waiting");
+      // Sanctum Helper's switch is aLogs' own (/sanctum/enabled); every other one's is plugins.<id>.enabled
+      const on = loaded && (h.id === "sanctum" ? get("sanctum.enabled") !== false : pluginOn(h.id));
+      const state = !on ? t("plugins.state.off") : h.running ? t("plugins.state.running") : t("plugins.state.waiting");
       const line = (text) => {
         const small = document.createElement("small");
         small.textContent = text;
         return small;
       };
-      box.replaceChildren(...[about && line(about), line(state)].filter(Boolean));
+      const part = (title, body) => {
+        const strong = document.createElement("strong");
+        strong.textContent = title;
+        const div = document.createElement("div");
+        div.append(strong, body);
+        return div;
+      };
+      // its own words, from its plugin.json: always plain text
+      const about = document.createElement("p");
+      about.textContent = h.about || "";
+      const features = document.createElement("ul");
+      features.append(...(h.features || []).map((text) => Object.assign(document.createElement("li"), { textContent: text })));
+      box.replaceChildren(...[h.about && part(t("plugins.what"), about), features.childElementCount && part(t("plugins.features"), features), line(state)].filter(Boolean));
     }
   }
   // a plug-in of its own on: its switch as saved, else on when it is on by default
@@ -837,15 +851,16 @@ window.alogsI18n.ready.then(() => {
     const rows = $("[data-plugin-rows]");
     if (!rows) return;
     // Two tabs (owner, 19 Dec 2026): Your plug-ins, a row per plug-in this aLogs has (its switch, its name with Update
-    // beside it, its version line under it, Auto update, and Settings or Details), and Approved plug-ins, every one on
+    // beside it, its line under it (Git Source | Version | an update), Auto update, and Details), and Approved plug-ins, every one on
     // the approved list with Install or "Installed". Rows are kept between redraws, so an open Details (and its
     // settings page) stays open.
     const order = [];
     // key: which row; id: its switch (plugins.<id>.loaded, on unless turned off). Owner, 19 Dec 2026: off, the plug-in
     // is off completely and leaves the sidebar; it is not the sidebar's switch, nor what the button over the game
-    // switches. own: a settings-only plug-in, with Details (any other has its own page: Settings opens it); off: not
-    // loaded, so neither
-    const row = (key, name, detail, action, onClick, attention, id, own, off) => {
+    // switches. detail: the parts of its line; repo: its GitHub repository, the line's first part. own: a settings-only
+    // plug-in, whose settings page is in its Details (any other's settings are on its own page, in the sidebar: owner,
+    // 23 Dec 2026, a Settings button here was redundant); off: not loaded
+    const row = (key, name, detail, action, onClick, attention, id, own, off, repo) => {
       let item = pluginItems.get(key);
       if (!item) {
         item = document.createElement("div");
@@ -878,8 +893,8 @@ window.alogsI18n.ready.then(() => {
           if (on && id !== "sanctum" && (own || off)) set(`plugins.${id}.enabled`, true);
         }));
       }
-      const body = item.querySelector(".plugin-section-body");
-      if (off && body) body.remove();
+      // (its settings page can't work while it isn't loaded; what it does is still there to read)
+      if (off) item.querySelector(".plugin-section-body iframe")?.remove();
       const text = document.createElement("div");
       const title = document.createElement("div");
       title.className = "plugin-title";
@@ -895,8 +910,19 @@ window.alogsI18n.ready.then(() => {
         title.append(button);
       }
       const small = document.createElement("small");
-      small.textContent = detail;
+      small.className = "plugin-line";
       if (attention) small.dataset.state = "attention";
+      const parts = [detail].flat().filter(Boolean).map((words) => Object.assign(document.createElement("span"), { textContent: words }));
+      if (/^[\w.-]+\/[\w.-]+$/.test(repo || "")) {
+        const source = document.createElement("button");
+        source.type = "button";
+        source.className = "link";
+        source.textContent = t("plugins.source");
+        source.title = `https://github.com/${repo}`;
+        source.addEventListener("click", () => void invoke("open_target", { target: `https://github.com/${repo}` }).catch((e) => toast(String(e), true)));
+        parts.unshift(source);
+      }
+      small.append(...parts);
       text.append(title, small);
       add(text);
       if (id) {
@@ -923,21 +949,8 @@ window.alogsI18n.ready.then(() => {
         // left open while it updates (or an update comes out): the notes follow
         if (open && !open.hidden && open.dataset.shownFor && open.dataset.shownFor !== notesFor(id)) void pluginNotes(id, open);
       }
-      if (id && !own && !off) {
-        // its settings: its General Settings tab when it has one, else its page
-        const tab = $(`[data-page-body="general"] [data-tab="plugin-${id}"]`);
-        const page = $(`.nav [data-page="${id === "sanctum" ? "sanctum" : `plugin-${id}`}"]`);
-        if (tab || page) {
-          const go = document.createElement("button");
-          go.type = "button";
-          go.className = "btn plugin-get";
-          go.textContent = t("plugins.settings");
-          go.addEventListener("click", () => (tab || page).click());
-          add(go);
-        }
-      }
-      if (own && !off) {
-        // Details: what it does, whether it runs, and its settings page if it has one, in aLogs' own look
+      if (id) {
+        // Details: what it does, its features, whether it runs, and a settings-only one's settings page, in aLogs' own look
         const more = document.createElement("button");
         more.type = "button";
         more.className = "btn plugin-expand";
@@ -956,7 +969,7 @@ window.alogsI18n.ready.then(() => {
             body.append(facts);
             item.append(body);
           }
-          const settingsFile = (hosting?.plugins || []).find((x) => x.id === id)?.settingsFile;
+          const settingsFile = own && !off ? (hosting?.plugins || []).find((x) => x.id === id)?.settingsFile : null;
           if (settingsFile && !body.querySelector("iframe")) body.append(frameFor(id, settingsFile, "settingsFile"));
           body.hidden = !body.hidden;
           more.setAttribute("aria-expanded", String(!body.hidden));
@@ -970,8 +983,8 @@ window.alogsI18n.ready.then(() => {
     for (const p of all) {
       if (p.off) {
         // no badge anywhere else; here, whether a newer approved one is out
-        const detail = [t("plugins.version", { version: p.version }), t("plugins.unloaded"), p.latest ? t("plugins.unloaded.update", { version: p.latest }) : ""].filter(Boolean).join(" · ");
-        row(`on:${p.id}`, p.name, detail, null, null, false, p.id, false, true);
+        const detail = [t("plugins.version", { version: p.version }), t("plugins.unloaded"), p.latest ? t("plugins.unloaded.update", { version: p.latest }) : ""];
+        row(`on:${p.id}`, p.name, detail, null, null, false, p.id, false, true, p.repo);
         continue;
       }
       // only a developer copy says where it's from: outside developer mode every plug-in that runs is an approved one,
@@ -979,8 +992,8 @@ window.alogsI18n.ready.then(() => {
       const from = p.source === "dev" ? t("plugins.source.dev") : "";
       const line = pluginLine(p);
       const waits = p.autoWaiting && !p.busy && !p.error ? t("plugins.auto.waiting", { version: p.autoWaiting }) : "";
-      const detail = [t("plugins.version", { version: p.version }), from, p.error || waits || line].filter(Boolean).join(" · ");
-      row(`on:${p.id}`, p.name, detail, p.update && !p.busy ? (p.waiting ? t("plugins.update.alogs_first") : t("plugins.update.button")) : null, () => void updatePlugin(p.id), Boolean(p.error), p.id, p.sidebar === false);
+      const detail = [t("plugins.version", { version: p.version }), from, p.error || waits || line];
+      row(`on:${p.id}`, p.name, detail, p.update && !p.busy ? (p.waiting ? t("plugins.update.alogs_first") : t("plugins.update.button")) : null, () => void updatePlugin(p.id), Boolean(p.error), p.id, p.sidebar === false, false, p.repo);
       // Auto update (owner, 14 Dec 2026): ticked, aLogs installs an approved update by itself between runs and restarts
       // the plug-in (plugin_host.rs auto_tick). Saved per plug-in (plugins.<id>.auto_update), off unless ticked; never on
       // a developer copy (p.auto is null then).

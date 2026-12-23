@@ -718,6 +718,11 @@ fn entry_of(host: &Host, id: &str) -> Option<Approved> {
     host.list.as_ref().and_then(|l| l.get(id)).or_else(|| host.by_org.get(id)).cloned()
 }
 
+/// A plug-in's GitHub repository (its Git Source link, its patch notes): its offered release's, else its approved entry's.
+fn repo_of(host: &Host, id: &str) -> Option<String> {
+    host.releases.get(id).map(|r| r.repo.clone()).or_else(|| entry_of(host, id).and_then(|e| e.repo))
+}
+
 /// A plug-in's release, downloaded: checked against it and the signed list, unpacked and kept with both.
 fn download(id: &str, release: &Release) -> Result<(), String> {
     let set = |step: &'static str| { HOST.lock().unwrap().busy.insert(id.to_string(), step); };
@@ -1234,16 +1239,17 @@ pub fn plugin_hosting() -> Value {
             "autoWaiting": host.auto_waiting.get(id), "autoDone": host.auto_done.get(id),
             "page": r.manifest.page, "pageFile": if r.manifest.own_page() { file(&Some(r.manifest.page.clone())) } else { None },
             "settingsFile": file(&r.manifest.settings),
-            "icon": icon_url(r), "about": r.manifest.about, "switch": r.manifest.switch(),
+            "icon": icon_url(r), "about": r.manifest.about, "features": r.manifest.shown_features(), "switch": r.manifest.switch(),
             "on": is_on(&r.manifest, &settings), "running": host.procs.contains_key(id),
             "builtInPage": !r.manifest.own_page(),
             "sidebar": r.manifest.in_sidebar(),
-            "repo": entry.as_ref().and_then(|e| e.repo.clone()),
+            "repo": repo_of(&host, id),
         })
     };
     let running: Vec<Value> = host.resolved.iter().map(shown).collect();
     // found but not loaded: no badge anywhere but the Plug-ins tab, which says when a newer approved one exists
     let unloaded: Vec<Value> = host.unloaded.iter().map(|r| json!({ "id": r.manifest.id, "name": r.manifest.name, "version": r.version(),
+        "repo": repo_of(&host, &r.manifest.id), "about": r.manifest.about, "features": r.manifest.shown_features(),
         "source": r.source.name(), "latest": host.releases.get(&r.manifest.id).map(|rel| rel.version.clone())
             .filter(|v| r.source != Source::Dev && alogs_plugins::newer(v, r.version())) })).collect();
     // the listed ones, then those approved by their repository's org
@@ -1287,7 +1293,7 @@ pub async fn plugin_notes(id: String) -> Result<String, String> {
     let (repo, dir, dev) = {
         let host = HOST.lock().unwrap();
         let copy = host.resolved.iter().chain(&host.unloaded).find(|r| r.manifest.id == id);
-        let repo = host.releases.get(&id).map(|r| r.repo.clone()).or_else(|| entry_of(&host, &id).and_then(|e| e.repo));
+        let repo = repo_of(&host, &id);
         (repo, copy.map(|r| r.dir.clone()), copy.is_some_and(|r| r.source == Source::Dev))
     };
     tauri::async_runtime::spawn_blocking(move || {
