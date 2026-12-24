@@ -7,8 +7,15 @@ the English source, and the GitHub Release notes are English.
 
 ## 0.1.46
 
+### New
+- **A Git Source link for each plug-in** in General Settings › Plug-ins, next to its version. **Details** (it was Settings) now says what the plug-in does and what it can do, above its options.
+
 ### Improved
 - **A plug-in's page has aLogs' own background,** in every theme, so its cards stand out instead of blending in.
+
+### Fixed
+- **CP on the Party screen in Russian, Spanish and Portuguese:** the game's December 24 update put invisible marks into its texts, and aLogs could no longer find those languages' word for "CP:".
+- **BREAK of Interlink and Sanctum bosses:** aLogs still used the gauge sizes from before Season 2.
 
 ## 0.1.45
 

@@ -2,8 +2,15 @@
 
 ## 0.1.46
 
+### Mới
+- **Liên kết “Mã nguồn Git” cho từng plug-in** trong Cài đặt chung › Plug-in, cạnh số phiên bản. **Chi tiết** (trước là Cài đặt) giờ cho biết plug-in làm gì và có những gì, phía trên các tùy chọn.
+
 ### Cải thiện
 - **Trang của plug-in dùng chính nền của aLogs** ở mọi giao diện, nên các thẻ nổi bật thay vì lẫn vào nền.
+
+### Sửa lỗi
+- **CP trên màn hình Đội Hình tiếng Nga, Tây Ban Nha và Bồ Đào Nha:** bản cập nhật game ngày 24 tháng 12 thêm các dấu vô hình vào văn bản, khiến aLogs không còn tìm thấy từ của các ngôn ngữ đó cho “CP:”.
+- **BREAK của trùm Interlink và Sanctum:** aLogs vẫn dùng kích thước thanh từ trước Mùa 2.
 
 ## 0.1.45
 

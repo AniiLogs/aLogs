@@ -5,9 +5,22 @@ window.PATCH_NOTES = [
   "intro": "",
   "sections": [
    {
+    "heading": "New",
+    "items": [
+     "**A Git Source link for each plug-in** in General Settings › Plug-ins, next to its version. **Details** (it was Settings) now says what the plug-in does and what it can do, above its options."
+    ]
+   },
+   {
     "heading": "Improved",
     "items": [
      "**A plug-in's page has aLogs' own background,** in every theme, so its cards stand out instead of blending in."
+    ]
+   },
+   {
+    "heading": "Fixed",
+    "items": [
+     "**CP on the Party screen in Russian, Spanish and Portuguese:** the game's December 24 update put invisible marks into its texts, and aLogs could no longer find those languages' word for \"CP:\".",
+     "**BREAK of Interlink and Sanctum bosses:** aLogs still used the gauge sizes from before Season 2."
     ]
    }
   ]
@@ -102,9 +115,22 @@ window.PATCH_NOTES_I18N = {
    "intro": "",
    "sections": [
     {
+     "heading": "Neu",
+     "items": [
+      "**Ein Link „Git-Quellcode“ für jedes Plug-in** unter Allgemeine Einstellungen › Plug-ins, neben der Version. **Details** (früher Einstellungen) sagt jetzt über den Optionen, was das Plug-in macht und kann."
+     ]
+    },
+    {
      "heading": "Verbessert",
      "items": [
       "**Die Seite eines Plug-ins hat den Hintergrund von aLogs,** in jedem Design. So heben sich ihre Karten ab, statt darin zu verschwinden."
+     ]
+    },
+    {
+     "heading": "Behoben",
+     "items": [
+      "**CP auf dem Team-Bildschirm auf Russisch, Spanisch und Portugiesisch:** Das Spiel-Update vom 24. Dezember hat unsichtbare Zeichen in die Texte gesetzt. aLogs fand dadurch das Wort dieser Sprachen für „CP:“ nicht mehr.",
+      "**BREAK der Bosse in Interlink und Sanctum:** aLogs rechnete noch mit den Balkengrößen von vor Saison 2."
      ]
     }
    ]
@@ -197,9 +223,22 @@ window.PATCH_NOTES_I18N = {
    "intro": "",
    "sections": [
     {
+     "heading": "Novedades",
+     "items": [
+      "**Un enlace «Código fuente (Git)» para cada plug-in** en Ajustes generales › Plug-ins, junto a su versión. **Detalles** (antes Ajustes) explica ahora qué hace el plug-in y qué ofrece, encima de sus opciones."
+     ]
+    },
+    {
      "heading": "Mejoras",
      "items": [
       "**La página de un plug-in tiene el mismo fondo que aLogs,** en todos los temas, así que sus tarjetas destacan en vez de confundirse con él."
+     ]
+    },
+    {
+     "heading": "Correcciones",
+     "items": [
+      "**PC en la pantalla de Alineación en ruso, español y portugués:** la actualización del juego del 24 de diciembre añadió marcas invisibles a sus textos, y aLogs ya no encontraba la palabra de esos idiomas para «CP:».",
+      "**BREAK de los jefes de Interlink y del Sanctum:** aLogs aún usaba los tamaños de barra anteriores a la temporada 2."
      ]
     }
    ]
@@ -292,9 +331,22 @@ window.PATCH_NOTES_I18N = {
    "intro": "",
    "sections": [
     {
+     "heading": "Nouveautés",
+     "items": [
+      "**Un lien « Code source (Git) » pour chaque plug-in** dans Paramètres généraux › Plug-ins, à côté de sa version. **Détails** (auparavant Paramètres) explique maintenant ce que fait le plug-in et ce qu’il propose, au-dessus de ses options."
+     ]
+    },
+    {
      "heading": "Améliorations",
      "items": [
       "**La page d'un plug-in a le même fond qu'aLogs,** dans tous les thèmes : ses cartes ressortent au lieu de s'y fondre."
+     ]
+    },
+    {
+     "heading": "Corrections",
+     "items": [
+      "**CP sur l’écran de Composition en russe, en espagnol et en portugais :** la mise à jour du jeu du 24 décembre a ajouté des marques invisibles à ses textes, et aLogs ne trouvait plus le mot de ces langues pour « CP: ».",
+      "**BREAK des boss d’Interlink et du Sanctum :** aLogs utilisait encore les tailles de jauge d’avant la saison 2."
      ]
     }
    ]
@@ -387,9 +439,22 @@ window.PATCH_NOTES_I18N = {
    "intro": "",
    "sections": [
     {
+     "heading": "Baru",
+     "items": [
+      "**Tautan “Kode sumber Git” untuk setiap plug-in** di Pengaturan Umum › Plug-in, di samping versinya. **Detail** (dulu Pengaturan) kini menjelaskan apa yang dilakukan plug-in dan apa saja fiturnya, di atas opsinya."
+     ]
+    },
+    {
      "heading": "Peningkatan",
      "items": [
       "**Halaman plug-in memakai latar belakang aLogs sendiri,** di setiap tema, sehingga kartunya terlihat jelas dan tidak menyatu dengan latar."
+     ]
+    },
+    {
+     "heading": "Perbaikan",
+     "items": [
+      "**CP di layar Roster dalam bahasa Rusia, Spanyol, dan Portugis:** pembaruan game 24 Desember menambahkan tanda tak terlihat ke teksnya, sehingga aLogs tidak lagi menemukan kata bahasa-bahasa itu untuk “CP:”.",
+      "**BREAK bos Interlink dan Sanctum:** aLogs masih memakai ukuran bar dari sebelum Musim 2."
      ]
     }
    ]
@@ -482,9 +547,22 @@ window.PATCH_NOTES_I18N = {
    "intro": "",
    "sections": [
     {
+     "heading": "新機能",
+     "items": [
+      "**各プラグインに「Git ソース」リンク：** 一般設定 › プラグインのバージョンの横にあります。**詳細**（以前は設定）では、オプションの上に、プラグインの働きと機能が表示されます。"
+     ]
+    },
+    {
      "heading": "改善",
      "items": [
       "**プラグインのページの背景が aLogs と同じになりました。**どのテーマでも、カードが背景に溶け込まず見やすくなります。"
+     ]
+    },
+    {
+     "heading": "修正",
+     "items": [
+      "**ロシア語・スペイン語・ポルトガル語でのチーム画面の CP：** 12月24日のゲーム更新でテキストに見えない文字が入り、aLogs がこれらの言語の「CP:」にあたる言葉を見つけられなくなっていました。",
+      "**Interlink と Sanctum のボスの BREAK：** シーズン2より前のゲージの大きさを使い続けていました。"
      ]
     }
    ]
@@ -577,9 +655,22 @@ window.PATCH_NOTES_I18N = {
    "intro": "",
    "sections": [
     {
+     "heading": "새 기능",
+     "items": [
+      "**플러그인마다 ‘Git 소스’ 링크:** 일반 설정 › 플러그인에서 버전 옆에 있습니다. **자세히**(이전의 설정)에서는 이제 옵션 위에 플러그인이 하는 일과 기능이 나옵니다."
+     ]
+    },
+    {
      "heading": "개선",
      "items": [
       "**플러그인 페이지의 배경이 aLogs와 같아졌습니다.** 어떤 테마에서든 카드가 배경에 묻히지 않고 잘 보입니다."
+     ]
+    },
+    {
+     "heading": "수정",
+     "items": [
+      "**러시아어·스페인어·포르투갈어의 편성 화면 CP:** 12월 24일 게임 업데이트로 텍스트에 보이지 않는 문자가 들어가, aLogs가 이 언어들의 ‘CP:’에 해당하는 말을 찾지 못했습니다.",
+      "**Interlink와 Sanctum 보스의 BREAK:** 시즌 2 이전의 게이지 크기를 계속 쓰고 있었습니다."
      ]
     }
    ]
@@ -672,9 +763,22 @@ window.PATCH_NOTES_I18N = {
    "intro": "",
    "sections": [
     {
+     "heading": "Novidades",
+     "items": [
+      "**Uma ligação “Código-fonte (Git)” para cada plug-in** em Definições gerais › Plug-ins, ao lado da versão. **Detalhes** (antes Definições) explica agora o que o plug-in faz e o que oferece, por cima das opções."
+     ]
+    },
+    {
      "heading": "Melhorias",
      "items": [
       "**A página de um plug-in tem o mesmo fundo do aLogs,** em todos os temas, por isso os seus cartões destacam-se em vez de se confundirem com ele."
+     ]
+    },
+    {
+     "heading": "Correções",
+     "items": [
+      "**PC no ecrã de Formação em russo, espanhol e português:** a atualização do jogo de 24 de dezembro pôs marcas invisíveis nos textos, e o aLogs deixou de encontrar a palavra desses idiomas para “CP:”.",
+      "**BREAK dos chefes do Interlink e do Sanctum:** o aLogs ainda usava os tamanhos de barra de antes da temporada 2."
      ]
     }
    ]
@@ -767,9 +871,22 @@ window.PATCH_NOTES_I18N = {
    "intro": "",
    "sections": [
     {
+     "heading": "Новое",
+     "items": [
+      "**Ссылка «Исходный код (Git)» у каждого плагина** в разделе «Общие настройки › Плагины», рядом с версией. **Подробнее** (раньше «Настройки») теперь рассказывает над параметрами, что плагин делает и умеет."
+     ]
+    },
+    {
      "heading": "Улучшено",
      "items": [
       "**У страницы плагина теперь фон самого aLogs** в любой теме: её карточки выделяются, а не сливаются с ним."
+     ]
+    },
+    {
+     "heading": "Исправлено",
+     "items": [
+      "**БС на экране группы на русском, испанском и португальском:** обновление игры от 24 декабря добавило в тексты невидимые знаки, и aLogs не находил, как в этих языках пишется «CP:».",
+      "**BREAK боссов Interlink и Sanctum:** aLogs всё ещё использовал размеры шкалы до 2-го сезона."
      ]
     }
    ]
@@ -862,9 +979,22 @@ window.PATCH_NOTES_I18N = {
    "intro": "",
    "sections": [
     {
+     "heading": "ใหม่",
+     "items": [
+      "**ลิงก์ “ซอร์สโค้ด Git” ของปลั๊กอินแต่ละตัว** ใน การตั้งค่าทั่วไป › ปลั๊กอิน ข้างหมายเลขเวอร์ชัน และ **รายละเอียด** (เดิมคือการตั้งค่า) บอกเหนือตัวเลือกว่าปลั๊กอินทำอะไรและมีอะไรบ้าง"
+     ]
+    },
+    {
      "heading": "ปรับปรุง",
      "items": [
       "**หน้าของปลั๊กอินใช้พื้นหลังเดียวกับ aLogs** ในทุกธีม การ์ดจึงเห็นได้ชัดและไม่กลืนไปกับพื้นหลัง"
+     ]
+    },
+    {
+     "heading": "แก้ไข",
+     "items": [
+      "**CP บนหน้าปาร์ตี้ในภาษารัสเซีย สเปน และโปรตุเกส:** อัปเดตเกมวันที่ 24 ธันวาคมใส่เครื่องหมายที่มองไม่เห็นลงในข้อความ ทำให้ aLogs หาคำของภาษาเหล่านั้นสำหรับ “CP:” ไม่พบ",
+      "**BREAK ของบอสใน Interlink และ Sanctum:** aLogs ยังใช้ขนาดเกจจากก่อนซีซัน 2"
      ]
     }
    ]
@@ -957,9 +1087,22 @@ window.PATCH_NOTES_I18N = {
    "intro": "",
    "sections": [
     {
+     "heading": "Mới",
+     "items": [
+      "**Liên kết “Mã nguồn Git” cho từng plug-in** trong Cài đặt chung › Plug-in, cạnh số phiên bản. **Chi tiết** (trước là Cài đặt) giờ cho biết plug-in làm gì và có những gì, phía trên các tùy chọn."
+     ]
+    },
+    {
      "heading": "Cải thiện",
      "items": [
       "**Trang của plug-in dùng chính nền của aLogs** ở mọi giao diện, nên các thẻ nổi bật thay vì lẫn vào nền."
+     ]
+    },
+    {
+     "heading": "Sửa lỗi",
+     "items": [
+      "**CP trên màn hình Đội Hình tiếng Nga, Tây Ban Nha và Bồ Đào Nha:** bản cập nhật game ngày 24 tháng 12 thêm các dấu vô hình vào văn bản, khiến aLogs không còn tìm thấy từ của các ngôn ngữ đó cho “CP:”.",
+      "**BREAK của trùm Interlink và Sanctum:** aLogs vẫn dùng kích thước thanh từ trước Mùa 2."
      ]
     }
    ]
@@ -1052,9 +1195,22 @@ window.PATCH_NOTES_I18N = {
    "intro": "",
    "sections": [
     {
+     "heading": "新增",
+     "items": [
+      "**每个插件都有“Git 源代码”链接，** 位于常规设置 › 插件中的版本号旁。**详情**（原为设置）现在会在选项上方说明插件的作用和功能。"
+     ]
+    },
+    {
      "heading": "改进",
      "items": [
       "**插件页面现在使用 aLogs 自己的背景，**在每个主题中卡片都更清晰，不再与背景混在一起。"
+     ]
+    },
+    {
+     "heading": "修复",
+     "items": [
+      "**俄语、西班牙语和葡萄牙语的队伍界面 CP：** 12 月 24 日的游戏更新在文本中加入了不可见字符，aLogs 找不到这些语言中“CP:”对应的词。",
+      "**Interlink 和 Sanctum 首领的 BREAK：** aLogs 之前仍在使用第 2 赛季之前的条长。"
      ]
     }
    ]
@@ -1147,9 +1303,22 @@ window.PATCH_NOTES_I18N = {
    "intro": "",
    "sections": [
     {
+     "heading": "新增",
+     "items": [
+      "**每個外掛都有「Git 原始碼」連結，** 位於一般設定 › 外掛中的版本號旁。**詳情**（原為設定）現在會在選項上方說明外掛的作用和功能。"
+     ]
+    },
+    {
      "heading": "改進",
      "items": [
       "**外掛頁面現在使用 aLogs 自己的背景，**在每個主題中卡片都更清晰，不再與背景混在一起。"
+     ]
+    },
+    {
+     "heading": "修正",
+     "items": [
+      "**俄文、西班牙文和葡萄牙文的隊伍畫面 CP：** 12 月 24 日的遊戲更新在文字中加入了看不見的字元，aLogs 找不到這些語言中「CP:」對應的詞。",
+      "**Interlink 和 Sanctum 首領的 BREAK：** aLogs 先前仍在使用第 2 賽季之前的條長。"
      ]
     }
    ]

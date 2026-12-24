@@ -2,8 +2,15 @@
 
 ## 0.1.46
 
+### Novidades
+- **Uma ligação “Código-fonte (Git)” para cada plug-in** em Definições gerais › Plug-ins, ao lado da versão. **Detalhes** (antes Definições) explica agora o que o plug-in faz e o que oferece, por cima das opções.
+
 ### Melhorias
 - **A página de um plug-in tem o mesmo fundo do aLogs,** em todos os temas, por isso os seus cartões destacam-se em vez de se confundirem com ele.
+
+### Correções
+- **PC no ecrã de Formação em russo, espanhol e português:** a atualização do jogo de 24 de dezembro pôs marcas invisíveis nos textos, e o aLogs deixou de encontrar a palavra desses idiomas para “CP:”.
+- **BREAK dos chefes do Interlink e do Sanctum:** o aLogs ainda usava os tamanhos de barra de antes da temporada 2.
 
 ## 0.1.45
 
