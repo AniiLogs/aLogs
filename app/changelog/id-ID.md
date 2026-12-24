@@ -2,8 +2,15 @@
 
 ## 0.1.46
 
+### Baru
+- **Tautan “Kode sumber Git” untuk setiap plug-in** di Pengaturan Umum › Plug-in, di samping versinya. **Detail** (dulu Pengaturan) kini menjelaskan apa yang dilakukan plug-in dan apa saja fiturnya, di atas opsinya.
+
 ### Peningkatan
 - **Halaman plug-in memakai latar belakang aLogs sendiri,** di setiap tema, sehingga kartunya terlihat jelas dan tidak menyatu dengan latar.
+
+### Perbaikan
+- **CP di layar Roster dalam bahasa Rusia, Spanyol, dan Portugis:** pembaruan game 24 Desember menambahkan tanda tak terlihat ke teksnya, sehingga aLogs tidak lagi menemukan kata bahasa-bahasa itu untuk “CP:”.
+- **BREAK bos Interlink dan Sanctum:** aLogs masih memakai ukuran bar dari sebelum Musim 2.
 
 ## 0.1.45
 

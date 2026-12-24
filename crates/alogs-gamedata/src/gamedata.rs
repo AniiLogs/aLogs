@@ -4,6 +4,7 @@
 //! Rows are [`Value`]s shaped exactly like the Python's dicts, so `repr()` of a result can be compared with the
 //! reference's and the JSON caches stay readable by both meters.
 
+use crate::gamewords::unmarked;
 use crate::hpcalc;
 use crate::pmdata::{PmData, PmError, Result};
 use alogs_pyval::{Dict, Value, dict, py_float, py_int};
@@ -282,7 +283,7 @@ impl GameText {
         let n = self.text.len() as i64;
         let clip = |x: i64| if x < 0 { (x + n).max(0) } else { x.min(n) } as usize;
         let (a, b) = (clip(start), clip(start + len));
-        Ok(if a < b { String::from_utf8_lossy(&self.text[a..b]).into_owned() } else { String::new() })
+        Ok(if a < b { unmarked(&String::from_utf8_lossy(&self.text[a..b])).into_owned() } else { String::new() })
     }
 }
 
@@ -667,6 +668,79 @@ pub fn grades_drift(pm: Option<&mut PmData>, csv_path: &Path) -> Result<Vec<Stri
             .collect();
         if !diff.is_empty() {
             out.push(format!("grade {}: {}", a.get("grade").repr(), diff.join("; ")));
+        }
+    }
+    Ok(out)
+}
+
+/// boss_break.json's rows from the game's property_data (`props`): propId -> the BREAK gauge's formula and args
+/// (`bp_max_v`) and its two times, for the propIds in `ids` that have a gauge.
+fn break_rows(props: &Value, ids: &[String]) -> Value {
+    let rows: std::collections::HashMap<String, &Value> =
+        props.as_dict().map(|d| d.iter().map(|(k, v)| (k.py_str(), v)).collect()).unwrap_or_default();
+    let mut out = Dict::new();
+    for id in ids {
+        let Some(row) = rows.get(id) else { continue };
+        let at = |i: i64| match row.get("bp_max_v") {
+            Value::Dict(d) => d.get(&Value::Int(i)).or_else(|| d.get(&Value::Str(i.to_string()))).cloned(),
+            Value::List(l) => l.get(i as usize - 1).cloned(),
+            _ => None,
+        };
+        let Some(formula) = at(1) else { continue };
+        let args = (2..=4).map(|i| at(i).unwrap_or(Value::Int(0))).collect();
+        out.insert(
+            Value::Str(id.clone()),
+            dict([
+                ("formula", formula),
+                ("args", Value::List(args)),
+                ("break_time", row.get("break_time").clone()),
+                ("recover_time", row.get("break_recover_time").clone()),
+            ]),
+        );
+    }
+    Value::Dict(out)
+}
+
+/// The propIds boss_break.json needs: the ones it has, then the boss list's.
+fn break_ids(json_path: &Path, csv_path: &Path) -> Result<Vec<String>> {
+    let mut ids: Vec<String> = Vec::new();
+    if let Ok(t) = std::fs::read_to_string(json_path) {
+        let shipped = Value::json_loads(&t).ok_or_else(|| PmError("boss_break.json is not JSON".into()))?;
+        ids.extend(shipped.as_dict().into_iter().flat_map(|d| d.keys().map(Value::py_str)));
+    }
+    let rows = shipped_catalog(csv_path)?;
+    for r in &rows {
+        let id = r.get("propId").py_str();
+        if !id.is_empty() && !ids.contains(&id) {
+            ids.push(id);
+        }
+    }
+    Ok(ids)
+}
+
+/// boss_break.json written from the game's property_data. Returns the number of gauges.
+pub fn write_break(props: &Value, json_path: &Path, csv_path: &Path) -> Result<usize> {
+    let rows = break_rows(props, &break_ids(json_path, csv_path)?);
+    write_json(json_path, &rows).map_err(|e| PmError(e.to_string()))?;
+    Ok(rows.as_dict().map_or(0, |d| d.len()))
+}
+
+/// What differs between the shipped boss_break.json and the game's property_data, as lines.
+pub fn break_drift(props: &Value, json_path: &Path, csv_path: &Path) -> Result<Vec<String>> {
+    let shipped = std::fs::read_to_string(json_path).ok().and_then(|t| Value::json_loads(&t));
+    let Some(shipped) = shipped else { return Ok(vec!["boss_break.json unreadable".into()]) };
+    let ids = break_ids(json_path, csv_path)?;
+    let game = break_rows(props, &ids);
+    let numbers = |v: &Value| -> Vec<Option<f64>> {
+        let mut n = vec![v.get("formula").as_f64(), v.get("break_time").as_f64(), v.get("recover_time").as_f64()];
+        n.extend(v.get("args").as_list().into_iter().flatten().map(Value::as_f64));
+        n
+    };
+    let mut out = Vec::new();
+    for id in &ids {
+        let (a, b) = (shipped.get(id), game.get(id));
+        if numbers(a) != numbers(b) {
+            out.push(format!("propId {id}: {} -> {}", a.repr(), b.repr()));
         }
     }
     Ok(out)

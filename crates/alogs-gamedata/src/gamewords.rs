@@ -12,6 +12,7 @@
 //! player's language. So a game update's new wording follows by itself. A table built the same way from the game
 //! files ships with aLogs (`res/game_words.json`, `cargo xtask game-words`) for when the install can't be read.
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, RwLock};
@@ -247,10 +248,19 @@ impl GameText {
 /// translated on its own), in the order the phrases were asked for.
 pub type Words = Vec<(String, Vec<String>)>;
 
-/// A game text as it shows: rich-text tags (`<style=...>`, `<color=...>`) out, zero-width spaces out, trimmed.
+/// The marks in the game's texts that show nothing: they only say where a line may or may not break. Build 4238634
+/// put a word joiner (2060) into some 2,600 English texts, `CP:` among them.
+const INVISIBLE: [char; 6] = ['\u{200b}', '\u{200c}', '\u{200d}', '\u{2060}', '\u{feff}', '\u{00ad}'];
+
+/// A game text without its invisible marks.
+pub fn unmarked(s: &str) -> Cow<'_, str> {
+    if s.contains(INVISIBLE) { Cow::Owned(s.replace(INVISIBLE, "")) } else { Cow::Borrowed(s) }
+}
+
+/// A game text as it shows: rich-text tags (`<style=...>`, `<color=...>`) out, invisible marks out, trimmed.
 pub fn plain(s: &str) -> String {
     static TAG: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"</?[a-zA-Z][^>]{0,60}>").unwrap());
-    TAG.replace_all(s, "").replace(['\u{200b}', '\u{feff}'], "").trim().to_string()
+    unmarked(&TAG.replace_all(s, "")).trim().to_string()
 }
 
 /// The wordings in `target` of `phrases` and of every English text matching one of `families`, found by text id
@@ -262,7 +272,8 @@ pub fn build_words(en: &GameText, target: &GameText, phrases: &[String], familie
     let mut ids: HashMap<String, Vec<u32>> = HashMap::new();
     let mut family: std::collections::BTreeSet<String> = Default::default();
     for (id, s) in en.iter() {
-        let t = s.trim();
+        let shown = unmarked(s);
+        let t = shown.trim();
         if wanted.contains(t) {
             ids.entry(t.to_string()).or_default().push(id);
         } else if !t.is_empty() && t.len() <= 80 && fams.iter().any(|f| f.is_match(t)) {
@@ -323,7 +334,7 @@ fn fnv(parts: &[String]) -> u64 {
 pub fn cached_words(cache: &Path, xdf: &Path, lang: &str, phrases: &[String]) -> Result<(Words, bool), String> {
     let m = std::fs::metadata(xdf).map_err(io)?;
     let mtime = m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
-    let stamp = format!("v1:{lang}:{}:{mtime}:{:016x}", m.len(), fnv(phrases));
+    let stamp = format!("v2:{lang}:{}:{mtime}:{:016x}", m.len(), fnv(phrases));
     if let Ok(t) = std::fs::read_to_string(cache)
         && let Ok(j) = serde_json::from_str::<serde_json::Value>(&t)
         && j["stamp"].as_str() == Some(stamp.as_str())
@@ -859,6 +870,25 @@ mod tests {
         assert_eq!(find(&fold_str("Kampfdaten"), &f, 0).len(), 1);
         let f = fold_text("Kampfdatem");
         assert_eq!(find(&fold_str("Kampfdaten"), &f, 2).first().map(|m| m.2), Some(1));
+    }
+
+    #[test]
+    fn invisible_marks_do_not_hide_a_phrase() {
+        let dir = std::env::temp_dir().join(format!("alogs-gamewords-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let dump = |name: &str, json: &str| {
+            let p = dir.join(name);
+            std::fs::write(&p, json).unwrap();
+            GameText::from_dump(&p).unwrap()
+        };
+        // as build 4238634 has them (word joiners), and with build 4192295's zero-width space
+        let en = dump("en.json", r#"{"1":"CP\u2060:","2":"\u200bReset","3":"Alpha Thunder\u2060storm Turbo"}"#);
+        let es = dump("es.json", r#"{"1":"PC\u2060:","2":"Resta\u200bblecer","3":"Turbo\u2060 Alfa"}"#);
+        std::fs::remove_dir_all(&dir).unwrap();
+        let phrases = ["CP:", "Reset"].map(String::from);
+        let got = build_words(&en, &es, &phrases, &["^Alpha "]);
+        assert_eq!(got, w(&[("CP:", &["PC:"]), ("Reset", &["Restablecer"]), ("Alpha Thunderstorm Turbo", &["Turbo Alfa"])]));
+        assert_eq!(plain("<color=#fff>CP\u{2060}:</color> "), "CP:");
     }
 
     #[test]

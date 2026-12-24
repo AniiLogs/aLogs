@@ -2,8 +2,15 @@
 
 ## 0.1.46
 
+### Nouveautés
+- **Un lien « Code source (Git) » pour chaque plug-in** dans Paramètres généraux › Plug-ins, à côté de sa version. **Détails** (auparavant Paramètres) explique maintenant ce que fait le plug-in et ce qu’il propose, au-dessus de ses options.
+
 ### Améliorations
 - **La page d'un plug-in a le même fond qu'aLogs,** dans tous les thèmes : ses cartes ressortent au lieu de s'y fondre.
+
+### Corrections
+- **CP sur l’écran de Composition en russe, en espagnol et en portugais :** la mise à jour du jeu du 24 décembre a ajouté des marques invisibles à ses textes, et aLogs ne trouvait plus le mot de ces langues pour « CP: ».
+- **BREAK des boss d’Interlink et du Sanctum :** aLogs utilisait encore les tailles de jauge d’avant la saison 2.
 
 ## 0.1.45
 

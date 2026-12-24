@@ -2,8 +2,15 @@
 
 ## 0.1.46
 
+### Neu
+- **Ein Link „Git-Quellcode“ für jedes Plug-in** unter Allgemeine Einstellungen › Plug-ins, neben der Version. **Details** (früher Einstellungen) sagt jetzt über den Optionen, was das Plug-in macht und kann.
+
 ### Verbessert
 - **Die Seite eines Plug-ins hat den Hintergrund von aLogs,** in jedem Design. So heben sich ihre Karten ab, statt darin zu verschwinden.
+
+### Behoben
+- **CP auf dem Team-Bildschirm auf Russisch, Spanisch und Portugiesisch:** Das Spiel-Update vom 24. Dezember hat unsichtbare Zeichen in die Texte gesetzt. aLogs fand dadurch das Wort dieser Sprachen für „CP:“ nicht mehr.
+- **BREAK der Bosse in Interlink und Sanctum:** aLogs rechnete noch mit den Balkengrößen von vor Saison 2.
 
 ## 0.1.45
 

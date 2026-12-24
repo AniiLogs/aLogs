@@ -60,7 +60,7 @@ pub fn run(paths: &Paths, args: &[String]) -> Result<()> {
     let en = source("en")?;
     let build = build_of(paths);
     let mut langs = serde_json::Map::new();
-    let english: std::collections::HashSet<&str> = en.iter().map(|(_, t)| t.trim()).collect();
+    let english: std::collections::HashSet<String> = en.iter().map(|(_, t)| gw::unmarked(t).trim().to_string()).collect();
     let missing: Vec<&String> = phrases.iter().take(gw::PHRASES.len()).filter(|p| !english.contains(p.as_str())).collect();
     for l in LANGS.iter().filter(|l| l.code != "en") {
         let target = source(l.code)?;
