@@ -175,6 +175,8 @@ button.capturing { border-color: var(--gold); color: var(--gold-text); }
 .layer { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); cursor: pointer; }
 .layer input { accent-color: var(--accent); }
 .layer-icon { width: 24px; height: 24px; object-fit: contain; }
+/* no icon (this Sanctum Helper has none for the layer yet), or not read yet: its place stays, without the browser's outlined box */
+.layer-icon:not([src]) { visibility: hidden; }
 .layout-frame { display: grid; min-height: 300px; place-items: center; border: 1px solid var(--line); border-radius: 14px; background: #071014; overflow: hidden; }
 .layout-image { max-width: 100%; }
 .notice { margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--gold); border-radius: 12px; color: var(--gold-text); }
