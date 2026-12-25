@@ -212,7 +212,6 @@
 
   "update.label.plain": "aLogs {version}",
   "update.label.beta": "aLogs {version} B{beta}",
-  "update.label.rc": "aLogs {version} (빌드 {rc})",
   "update.pill.next_start": "{label} · 다음 실행 시 설치",
   "update.pill.available": "업데이트 있음 · {label}",
   "update.pill.downloading": "업데이트 다운로드 중 · {percent}%",

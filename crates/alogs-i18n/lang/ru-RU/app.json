@@ -234,7 +234,6 @@
 
   "update.label.plain": "aLogs {version}",
   "update.label.beta": "aLogs {version} B{beta}",
-  "update.label.rc": "aLogs {version} (сборка {rc})",
   "update.pill.next_start": "{label} · установится при следующем запуске",
   "update.pill.available": "Доступно обновление · {label}",
   "update.pill.downloading": "Загрузка обновления · {percent}%",
