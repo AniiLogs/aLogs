@@ -343,3 +343,24 @@ fn the_level_of_season_2_reads_and_comes_from_the_page_before_too() {
     m.sim_training_details(&screen(), now + 120.0, 1600.0, 0.0, 900.0);
     assert!(m.sim.details.as_ref().unwrap().at("level").is_none());
 }
+
+/// Season 2's line in each of the game's languages, turned into English as every read is: still the level.
+#[test]
+fn the_level_of_season_2_reads_in_every_language() {
+    use alogs_gamedata::gamewords::{Canon, shipped_words};
+    let recommended = [("zh_CN", "推荐: "), ("zh_TW", "推薦： "), ("ko_KR", "추천: "), ("ja_JP", "推奨： "), ("vi_VN", "Khuyên Dùng: "), ("ru_RU", "Рекомендуется: "),
+                       ("de_DE", "Empfohlen: "), ("fr_FR", "Recommandé : "), ("es_ES", "Recomendado: "), ("pt_PT", "Recomendado: "), ("id_ID", "Rekomendasi: "), ("th_TH", "แนะนํา: ")];
+    let mut bad = vec![];
+    for (code, rec) in recommended {
+        let w = shipped_words(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("res").join("game_words.json"), code).unwrap();
+        let c = Canon::new(code, &w).unwrap();
+        for lv in &w.iter().find(|p| p.0 == "Lv. {0}").unwrap().1 {
+            let line = format!("{rec}{} CP 3600", lv.replace("{0}", "73"));
+            let english = c.apply(&line);
+            if parse_level(&english) != Some(73) {
+                bad.push(format!("{code}: {line:?} -> {english:?}"));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{} misses:\n{}", bad.len(), bad.join("\n"));
+}
