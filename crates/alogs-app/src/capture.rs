@@ -112,7 +112,8 @@ const SIZE: usize = HEADER + POOL;
 const BLACK_MS: u64 = 5_000;
 /// A way that keeps failing to start or breaking is given up after this many tries.
 const GPU_TRIES: u32 = 3;
-/// A picture the graphics card hasn't finished copying off is looked at again this many ms later (Gpu::ready).
+/// A picture the graphics card hasn't finished copying off (Gpu::ready), or a source's first one that isn't there yet, is
+/// looked at again this many ms later; so is one whose read failed.
 const NOT_READY_MS: u64 = 4;
 
 /// While on Desktop Duplication, how often window capture is tried again.
@@ -1104,7 +1105,8 @@ fn painted(pixels: *const u8, w: u32, h: u32, stride: usize) -> bool {
 /// What the capture thread remembers per reader.
 #[derive(Clone, Copy, Default)]
 struct Reader {
-    /// When its picture was last written or confirmed current.
+    /// When it last had its turn: its picture written or confirmed current, or nothing there to give it. The loop (run)
+    /// sleeps until the next reader is due, so a turn that leaves this as it was has it go round without a pause.
     last: u64,
     /// The request, image generation and shrink in its picture now: the image its copy came from, which with the card
     /// busy can be older than the newest (Picture::served).
@@ -1125,6 +1127,18 @@ fn forget(shared: &Shared, readers: &mut [Reader; SLOTS]) {
     for (i, r) in readers.iter_mut().enumerate() {
         (r.request, r.generation, r.last, r.captured) = (0, 0, 0, None);
         shared.write(PICTURE_BASE + i * PICTURE_SIZE + 16, || shared.put_u32(PICTURE_BASE + i * PICTURE_SIZE + 12, 0));
+    }
+}
+
+/// A round with nothing for anybody: each reader that is due has had its turn all the same, and is looked at again at its
+/// next one, or in NOT_READY_MS where the picture is only not there yet (`soon`).
+fn nothing_for_all(shared: &Shared, readers: &mut [Reader; SLOTS], only: Option<usize>, soon: bool) {
+    let now = now_ms();
+    for slot in (0..SLOTS).filter(|&i| shared.active(i, now) && only.map_or(true, |o| o == i)) {
+        let interval = shared.interval(slot);
+        if now >= readers[slot].last + interval {
+            readers[slot].last = if soon { now.saturating_sub(interval).saturating_add(NOT_READY_MS) } else { now };
+        }
     }
 }
 
@@ -1265,7 +1279,8 @@ mod room_log_tests {
 
 /// Writes the readers that are due: each gets the area it asked for, in its own picture. A reader whose area
 /// and image are unchanged only gets its picture time moved on (nothing leaves the graphics card).
-/// Returns whether any picture written had something on it (None: nothing was written).
+/// Returns whether any picture written had something on it (None: the game window has no area now, there is no picture
+/// yet, or reading one failed).
 ///
 /// `trust_black`: the source shows the game as it is (the GPU ways), so a black picture is a real one (a fade, a
 /// loading screen) and is handed to readers as valid; the window copy's black pictures mean it failed.
@@ -1273,7 +1288,10 @@ fn serve(
     shared: &Shared, gpu: &mut dyn Picture, flags: u32, trust_black: bool, hwnd: HWND, image_origin: (i32, i32),
     readers: &mut [Reader; SLOTS], only: Option<usize>,
 ) -> Option<bool> {
-    let client = client(hwnd)?;
+    let Some(client) = client(hwnd) else {
+        nothing_for_all(shared, readers, only, false);
+        return None;
+    };
     serve_client(shared, gpu, flags, trust_black, hwnd, client, image_origin, readers, only)
 }
 
@@ -1285,6 +1303,7 @@ fn serve_client(
 ) -> Option<bool> {
     let (width, height, origin) = client;
     if !gpu.has_image() {
+        nothing_for_all(shared, readers, only, true);
         return None;
     }
     let now = now_ms();
@@ -1373,6 +1392,7 @@ fn serve_client(
         let (x0, y0) = ((cx + area.x as i32).max(0), (cy + area.y as i32).max(0));
         let (x1, y1) = ((cx + (area.x + area.w) as i32).min(iw as i32), (cy + (area.y + area.h) as i32).min(ih as i32));
         if x1 <= x0 || y1 <= y0 {
+            readers[slot].last = now; // nothing of it to give: looked at again at its next turn
             continue;
         }
         let (w, h) = ((x1 - x0) as u32, (y1 - y0) as u32);
@@ -1391,7 +1411,10 @@ fn serve_client(
         if readers[slot].room < bytes || r.request != request {
             match place_or_make_room(shared, readers, &active, slot, bytes) {
                 Some(offset) => (readers[slot].offset, readers[slot].room) = (offset, bytes),
-                None => continue, // bigger than the whole pool
+                None => {
+                    readers[slot].last = now; // bigger than the whole pool: likewise
+                    continue;
+                }
             }
         }
         let (started, cpu) = (Instant::now(), thread_cpu_us());
@@ -1448,8 +1471,8 @@ fn on_image(area: Area, cx: i32, cy: i32, iw: u32, ih: u32) -> Option<Area> {
 
 /// Writes a reader's picture made of several parts (see the layout: rectangles), one after another in its part
 /// of the pool. Some(Some((shown, image, captured))): written, as old as its oldest part (the image that one came from
-/// and when that was captured); Some(None): skipped this time (nothing on the image, not ready, no room);
-/// None: the graphics card failed.
+/// and when that was captured); Some(None): skipped until its next turn (nothing on the image, no room) or for a few ms
+/// (not ready); None: the graphics card failed.
 #[allow(clippy::too_many_arguments)]
 fn serve_parts(
     shared: &Shared, gpu: &mut dyn Picture, slot: usize, parts: &[Area], image: (i32, i32, u32, u32), size: (u32, u32),
@@ -1459,6 +1482,7 @@ fn serve_parts(
     let on: Vec<Option<Area>> = parts.iter().map(|p| on_image(*p, cx, cy, iw, ih)).collect();
     let bytes: usize = on.iter().flatten().map(|p| p.w as usize * p.h as usize * 4).sum();
     if bytes == 0 {
+        readers[slot].last = now;
         return Some(None);
     }
     let at = PICTURE_BASE + slot * PICTURE_SIZE;
@@ -1480,7 +1504,10 @@ fn serve_parts(
     if readers[slot].room < bytes || readers[slot].request != request {
         match place_or_make_room(shared, readers, active, slot, bytes) {
             Some(offset) => (readers[slot].offset, readers[slot].room) = (offset, bytes),
-            None => return Some(None),
+            None => {
+                readers[slot].last = now;
+                return Some(None);
+            }
         }
     }
     let rects = RECT_BASE + slot * RECT_SIZE;
@@ -1943,7 +1970,14 @@ fn run() {
                             forget(&shared, &mut readers); // capture has started, or the copy was black)
                         }
                         let image_origin = s.origin(hwnd);
-                        serve(&shared, s.gpu(), kind.flags(), true, hwnd, image_origin, &mut readers, only).or(Some(false))
+                        let served = serve(&shared, s.gpu(), kind.flags(), true, hwnd, image_origin, &mut readers, only);
+                        if served.is_none() {
+                            // a read that failed leaves its reader due on purpose: every round tries it again until
+                            // BLACK_MS of that takes the next way (another reader's good round between two tries would
+                            // start that over). A few ms apart, not one round straight after another
+                            std::thread::sleep(Duration::from_millis(NOT_READY_MS));
+                        }
+                        served.or(Some(false))
                     }
                 };
                 match result {
@@ -2226,6 +2260,104 @@ mod tests {
         for slot in [0, 1] {
             assert!(near(shown(slot), first[slot]), "...and its age with it, so it still says when image 4 was captured");
         }
+    }
+
+    /// A made-up picture for who gets a turn in a round, not for what is in it: of any size, with an image or none yet, and
+    /// reading it works or fails.
+    struct Blank {
+        size: (u32, u32),
+        image: bool,
+        reads: bool,
+    }
+
+    impl Picture for Blank {
+        fn has_image(&self) -> bool {
+            self.image
+        }
+        fn size(&self) -> (u32, u32) {
+            self.size
+        }
+        fn generation(&self) -> u64 {
+            1
+        }
+        fn read(&mut self, _x: u32, _y: u32, _w: u32, _h: u32, _out: *mut u8, _stride: usize, _shrink: u32) -> bool {
+            self.reads
+        }
+    }
+
+    /// The loop (run) sleeps until the next reader is due, so one still due after its turn has it go round without a
+    /// pause, for as long as that lasts. Until 25 Dec a reader was left so whenever a round had nothing for it: all it asks
+    /// for off the image or bigger than the pool, no picture yet, no client area.
+    #[test]
+    fn a_reader_given_nothing_waits_for_its_next_turn() {
+        const WHOLE: [u16; 4] = [0, 0, 65535, 65535];
+        const STRIP: [u16; 4] = [0, 60_200, 24_000, 64_300]; // the bottom left: aLogs' own look at the game's icon row
+        // a mapping where reader 0 asks for `area`, or for `parts`, every 2 s (far longer than this test takes)
+        let asking = |area: [u16; 4], parts: &[[u16; 4]]| {
+            let shared = Shared::private();
+            shared.put_u64(SLOT_BASE, now_ms() + 60_000);
+            shared.put_u32(SLOT_BASE + 8, 2000);
+            for (k, v) in area.into_iter().enumerate() {
+                shared.put_u16(PICTURE_BASE + 2 * k, v);
+            }
+            for (k, v) in parts.iter().flatten().enumerate() {
+                shared.put_u16(RECT_BASE + 8 + 16 * (k / 4) + 2 * (k % 4), *v);
+            }
+            shared.put_u32(RECT_BASE, parts.len() as u32);
+            shared.put_u32(PICTURE_BASE + 8, 1); // request 1
+            shared
+        };
+        let served = |shared: &Shared| shared.get_u32(PICTURE_BASE + 12) == 1;
+
+        // nothing of what it asks for can be given: its turn is over all the same (`y`: how far the window has been moved
+        // down a screen as big as itself)
+        for (what, size, y, area, parts) in [
+            ("its part is below the screen", (640, 480), 100, STRIP, &[][..]),
+            ("all its parts are below the screen", (640, 480), 100, WHOLE, &[STRIP, [30_000, 58_000, 40_000, 65_535]][..]),
+            ("an area bigger than the pool", (5000, 4000), 0, WHOLE, &[][..]),
+            ("parts bigger than the pool together", (2560, 1440), 0, WHOLE, &[WHOLE; 5][..]),
+        ] {
+            let shared = asking(area, parts);
+            let mut readers = [Reader::default(); SLOTS];
+            let before = now_ms();
+            let mut picture = Blank { size, image: true, reads: true };
+            let client = (size.0, size.1, POINT { x: 0, y });
+            assert_eq!(serve_client(&shared, &mut picture, 0, true, null_mut(), client, (0, 0), &mut readers, None), Some(true), "{what}");
+            assert!(!served(&shared), "{what}: there was nothing to give it");
+            assert!(readers[0].last >= before, "{what}: still due right after its turn");
+        }
+
+        // the window back on the screen: at its next turn it has its picture
+        let shared = asking(STRIP, &[]);
+        let mut readers = [Reader::default(); SLOTS];
+        let mut picture = Blank { size: (640, 480), image: true, reads: true };
+        for y in [100, 0] {
+            readers[0].last = 0; // due
+            serve_client(&shared, &mut picture, 0, true, null_mut(), (640, 480, POINT { x: 0, y }), (0, 0), &mut readers, None);
+            assert_eq!(served(&shared), y == 0, "{y} pixels down");
+        }
+
+        // no picture yet (window capture just started): looked for again in a few ms
+        let shared = asking(WHOLE, &[]);
+        let mut readers = [Reader::default(); SLOTS];
+        let mut picture = Blank { size: (0, 0), image: false, reads: true };
+        let before = now_ms();
+        assert_eq!(serve_client(&shared, &mut picture, 0, true, null_mut(), (640, 480, POINT { x: 0, y: 0 }), (0, 0), &mut readers, None), None);
+        let due = readers[0].last + shared.interval(0);
+        assert!((before + NOT_READY_MS..=now_ms() + NOT_READY_MS).contains(&due), "no picture yet: due {} ms after its turn", due as i64 - before as i64);
+
+        // no client area (here: no window at all)
+        let mut readers = [Reader::default(); SLOTS];
+        let before = now_ms();
+        assert_eq!(serve(&shared, &mut picture, 0, true, null_mut(), (0, 0), &mut readers, None), None);
+        assert!(readers[0].last >= before, "no client area: still due right after its turn");
+
+        // the one that does stay due, on purpose: a read that failed. Every round tries it again until BLACK_MS of it takes
+        // the next way (another reader's good round between two tries would start that count over); the loop waits instead
+        let mut readers = [Reader::default(); SLOTS];
+        let mut picture = Blank { size: (640, 480), image: true, reads: false };
+        assert_eq!(serve_client(&shared, &mut picture, 0, true, null_mut(), (640, 480, POINT { x: 0, y: 0 }), (0, 0), &mut readers, None), None);
+        assert_eq!(readers[0].last, 0, "a failed read is tried again next round");
     }
 
     #[test]

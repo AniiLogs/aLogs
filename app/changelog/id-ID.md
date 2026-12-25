@@ -8,6 +8,9 @@
 ### Peningkatan
 - **Pembaruan resmi hanya menampilkan versinya,** misalnya "aLogs 0.1.47", tanpa nomor build internal di belakangnya. Versi beta tetap menyebutkan beta ke berapa.
 
+### Perbaikan
+- **Pemakaian prosesor yang tidak perlu dengan jendela game tertentu:** jika jendelanya lebih lebar dari 3840 atau lebih tinggi dari 2160 piksel, atau di Windows 10 melewati tepi layar, aLogs sebelumnya bisa menyibukkan sebagian besar satu inti prosesor tanpa guna.
+
 ## 0.1.46
 
 ### Baru

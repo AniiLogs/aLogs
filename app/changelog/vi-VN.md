@@ -8,6 +8,9 @@
 ### Cải thiện
 - **Bản cập nhật chính thức chỉ hiện số phiên bản,** ví dụ "aLogs 0.1.47", không kèm số bản dựng nội bộ. Bản beta vẫn cho biết đó là bản beta thứ mấy.
 
+### Sửa lỗi
+- **Dùng bộ xử lý không cần thiết với một số cửa sổ game:** khi cửa sổ rộng hơn 3840 hoặc cao hơn 2160 pixel, hoặc trên Windows 10 khi cửa sổ tràn ra ngoài mép màn hình, aLogs từng có thể chiếm phần lớn một nhân của bộ xử lý một cách vô ích.
+
 ## 0.1.46
 
 ### Mới

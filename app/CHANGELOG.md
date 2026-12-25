@@ -13,6 +13,9 @@ the English source, and the GitHub Release notes are English.
 ### Improved
 - **An official update shows just its version,** such as "aLogs 0.1.47", without an internal build number after it. A beta still says which beta it is.
 
+### Fixed
+- **Needless processor use with some game windows:** with one wider than 3840 or taller than 2160 pixels, or on Windows 10 one hanging over the edge of the screen, aLogs could keep most of a processor core busy for nothing.
+
 ## 0.1.46
 
 ### New
