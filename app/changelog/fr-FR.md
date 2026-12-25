@@ -10,7 +10,8 @@
 
 ### Corrections
 - **Utilisation inutile du processeur avec certaines fenêtres du jeu :** si la fenêtre faisait plus de 3840 pixels de large ou 2160 de haut, ou si elle débordait de l’écran sous Windows 10, aLogs pouvait occuper pour rien la majeure partie d’un cœur du processeur.
-- **Fenêtres du jeu plus grandes que la 4K :** si la fenêtre faisait plus de 3840 pixels de large ou 2160 de haut, par exemple 5120 x 1440, aLogs et ses plug-ins ne voyaient rien du jeu. Désormais, ils le voient. Sur les écrans ultra-larges (21:9 et plus), une partie de ce que le jeu affiche près des bords gauche et droit leur échappe encore.
+- **Fenêtres du jeu plus grandes que la 4K :** si la fenêtre faisait plus de 3840 pixels de large ou 2160 de haut, par exemple 5120 x 1440, aLogs et ses plug-ins ne voyaient rien du jeu. Désormais, ils le voient.
+- **Écrans ultra-larges (21:9) :** en 2560 x 1080 et en 3440 x 1440, aLogs manquait ce que le jeu affiche aux bords gauche et droit de l’écran : les Profils et les cartes de joueur, votre Composition avant un combat, l’écran de fin et les Infos sur le rang de Chasse aux œufs, les Détails de l’entraînement du Simulateur de holo-combat, ainsi que les portraits et les compétences de votre équipe en combat. Il les lit désormais là aussi, et le bouton aLogs s’affiche à côté de l’icône Chat du jeu. Sur des écrans encore plus larges, comme en 32:9, une partie peut encore lui échapper.
 
 ## 0.1.46
 

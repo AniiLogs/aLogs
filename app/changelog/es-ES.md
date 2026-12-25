@@ -10,7 +10,8 @@
 
 ### Correcciones
 - **Uso innecesario del procesador con algunas ventanas del juego:** con una de más de 3840 píxeles de ancho o 2160 de alto, o en Windows 10 con una que sobresalía del borde de la pantalla, aLogs podía ocupar sin motivo la mayor parte de un núcleo del procesador.
-- **Ventanas del juego más grandes que 4K:** con una de más de 3840 píxeles de ancho o 2160 de alto, como 5120 x 1440, aLogs y sus plug-ins no veían nada del juego. Ahora sí lo ven. En pantallas ultraanchas (21:9 o más) todavía se les escapa parte de lo que el juego muestra cerca de los bordes izquierdo y derecho.
+- **Ventanas del juego más grandes que 4K:** con una de más de 3840 píxeles de ancho o 2160 de alto, como 5120 x 1440, aLogs y sus plug-ins no veían nada del juego. Ahora sí lo ven.
+- **Pantallas ultraanchas (21:9):** a 2560 x 1080 y 3440 x 1440, a aLogs se le escapaba lo que el juego muestra en los bordes izquierdo y derecho de la pantalla: los Perfiles y las tarjetas de jugador, tu Alineación antes de un combate, la pantalla final y la Información de rango de Robo de huevos, los Detalles del entrenamiento del Holosimulador de batalla, y los retratos y las habilidades de tu equipo en combate. Ahora también los lee ahí, y el botón de aLogs aparece junto al icono Conversar del juego. En pantallas aún más anchas, como las de 32:9, todavía puede escapársele algo de esto.
 
 ## 0.1.46
 

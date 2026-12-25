@@ -3,6 +3,7 @@
 //! parts of aLogs B16 `bossbar/live.py` and `fights.py` (cycle_boss). Each card's team and lead from their portraits,
 //! the Special Offering and the Season Buffs are in party_icons.rs.
 
+use crate::edges::Edge::{Left, Right};
 use crate::meter::{Frames, Meter, Out};
 use crate::results::star_caps;
 use crate::results_parse::{bot_sign, is_bot_name, names_alike};
@@ -156,7 +157,8 @@ impl Meter {
         self.catalog.iter().find(|r| r["table"] == "puppet_data" && r["bossTitle_en"] == boss && r["puppetId"].parse::<i64>().is_ok_and(|i| ids.contains(&i))).cloned()
     }
 
-    /// Battle prep screen of one boss: its name top-left, 'Best score: 24459 | (star) 15' top-right.
+    /// Battle prep screen of one boss: its name at the window's left edge, 'Best score: 24459 | (star) 15' and the Party
+    /// row at its right one. `ux`: the window's middle, for the slanted label on the boss.
     #[allow(clippy::too_many_arguments)]
     pub fn prep_screen(&mut self, frames: &mut dyn Frames, out: &mut dyn Out, im: &Image, now: f64, u: f64, ux: f64, h: f64, pill: &str) {
         if now - self.egg.stats_seen < 2.0 {
@@ -164,8 +166,9 @@ impl Meter {
         }
         self.egg.stats_seen = now;
         self.keep_sample(im, "prep", None, None);
+        let (left, right) = (Left.x(im.width as f64, u), Right.x(im.width as f64, u));
         let mut crops = IndexMap::new();
-        crops.insert("n".to_string(), prep::prep_text(im, (ux + u * 0.065, h * 0.025, ux + u * 0.3, h * 0.085), u / 2000.0, 190, 3.0, 24));
+        crops.insert("n".to_string(), prep::prep_text(im, (left + u * 0.065, h * 0.025, left + u * 0.3, h * 0.085), u / 2000.0, 190, 3.0, 24));
         crops.insert("label".to_string(), prep::prep_label(im, u, ux, h));
         let t = self.ocr.read(&crops, &IndexMap::new(), &IndexMap::new());
         let name = t.get("n").cloned().unwrap_or_default();
@@ -187,7 +190,7 @@ impl Meter {
                 if a.is_empty() { self.cycle_boss(label.rsplit('/').next().unwrap_or("").trim()) } else { a }
             }
         };
-        self.read_party(im, now, u, ux, h);
+        self.read_party(im, now, u, right, h);
         let row = self.stage_first(slot_row.or_else(|| self.cycle_row(&boss)));
         if let Some(r) = &row {
             self.prep_boss = Some((now, r.clone()));

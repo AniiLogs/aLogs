@@ -207,14 +207,14 @@ impl Meter {
             return None;
         }
         let u = w.min(h * 16.0 / 9.0);
-        let ux = (w - u) / 2.0;
         let pad = 0.004;
         let skip: &[&str] = if now - self.ss.full_read_at < crate::screens::FULL_READ_S { crate::screens::place_skip(self.place(now)) } else { &[] };
         let mut out = vec![(0.0, 0.0, 1.0, TOP_PART)];
-        for (name, _, (x0, y0, x1, y1)) in SCREEN_BOXES {
+        for (name, _, edge, (x0, y0, x1, y1)) in SCREEN_BOXES {
             if skip.contains(&name) || y1 <= TOP_PART {
                 continue;
             }
+            let ux = edge.x(w, u);
             out.push((((ux + u * x0) / w - pad).max(0.0), (y0 - pad).max(0.0), ((ux + u * x1) / w + pad).min(1.0), (y1 + pad).min(1.0)));
         }
         Some(out)

@@ -5,11 +5,14 @@
 //! replays and tests read in place. New player names are read in place too (the Python's `names_first` only reads
 //! them first on its helper, to shorten the wait).
 
+use crate::edges::Edge::{self, Left, Middle, Right};
 use crate::meter::{Frames, Meter, Out};
 use alogs_gamelog::difflib::ratio;
 use alogs_pil::{Image, Mode};
 use alogs_reader::prep;
 use indexmap::IndexMap;
+
+type BoxF = (f64, f64, f64, f64);
 
 pub const INK_MIN: u64 = 40;
 pub const FULL_READ_S: f64 = 5.0;
@@ -21,29 +24,29 @@ pub const RUN_FAST_BOXES: [&str; 1] = ["eh"];
 /// ...and the place's other boxes this often, as anywhere the meter is idle (pacing.rs screen_read_due).
 pub const RUN_BOXES_S: f64 = 1.0;
 
-/// (name, preparation: true = text, false = bright, box as shares of the 16:9 UI area).
-pub const SCREEN_BOXES: [(&str, bool, (f64, f64, f64, f64)); 19] = [
-    ("h", true, (0.065, 0.035, 0.17, 0.08)),
-    ("cs", true, (0.35, 0.075, 0.65, 0.155)),
-    ("ph", true, (0.39, 0.005, 0.60, 0.045)),
-    ("bs", true, (0.785, 0.03, 0.97, 0.09)),
-    ("lbl", true, (0.2, 0.425, 0.83, 0.47)),
-    ("cc", true, (0.38, 0.07, 0.62, 0.125)),
-    ("me", true, (0.657, 0.068, 0.86, 0.104)),
-    ("uid", true, (0.657, 0.104, 0.745, 0.134)),
-    ("eh", false, (0.03, 0.08, 0.52, 0.17)),
-    ("pl", false, (0.455, 0.118, 0.545, 0.195)),
-    ("pe", false, (0.44, 0.222, 0.56, 0.278)),
-    ("pc", false, (0.055, 0.485, 0.16, 0.555)),
-    ("pb", false, (0.05, 0.555, 0.17, 0.595)),
-    ("ep", true, (0.72, 0.555, 0.83, 0.605)),
-    ("et", true, (0.36, 0.885, 0.64, 0.955)),
-    ("es", true, (0.465, 0.73, 0.55, 0.80)),
-    ("sv", false, (0.36, 0.198, 0.65, 0.233)),
+/// (name, preparation: true = text, false = bright, the edge it hangs at (edges.rs), box as shares of a 16:9 picture).
+pub const SCREEN_BOXES: [(&str, bool, Edge, BoxF); 19] = [
+    ("h", true, Left, (0.065, 0.035, 0.17, 0.08)),
+    ("cs", true, Middle, (0.35, 0.075, 0.65, 0.155)),
+    ("ph", true, Middle, (0.39, 0.005, 0.60, 0.045)),
+    ("bs", true, Right, (0.785, 0.03, 0.97, 0.09)),
+    ("lbl", true, Middle, (0.2, 0.425, 0.83, 0.47)),
+    ("cc", true, Middle, (0.38, 0.07, 0.62, 0.125)),
+    ("me", true, Right, (0.657, 0.068, 0.86, 0.104)),
+    ("uid", true, Right, (0.657, 0.104, 0.745, 0.134)),
+    ("eh", false, Left, (0.03, 0.08, 0.52, 0.17)),
+    ("pl", false, Middle, (0.455, 0.118, 0.545, 0.195)),
+    ("pe", false, Middle, (0.44, 0.222, 0.56, 0.278)),
+    ("pc", false, Left, (0.055, 0.485, 0.16, 0.555)),
+    ("pb", false, Left, (0.05, 0.555, 0.17, 0.595)),
+    ("ep", true, Middle, (0.72, 0.555, 0.83, 0.605)),
+    ("et", true, Middle, (0.36, 0.885, 0.64, 0.955)),
+    ("es", true, Middle, (0.465, 0.73, 0.55, 0.80)),
+    ("sv", false, Middle, (0.36, 0.198, 0.65, 0.233)),
     // Holo-Battle Sim's Training Details: its "Start Training" button (white on dark)
-    ("td", true, (0.80, 0.893, 0.93, 0.94)),
+    ("td", true, Right, (0.80, 0.893, 0.93, 0.94)),
     // another player's card (Say hello, or a click on a player): its bottom line "Class n | UID: …" (menu.rs CARD_UID)
-    ("card", true, crate::menu::CARD_UID),
+    ("card", true, Right, crate::menu::CARD_UID),
 ];
 pub const QUICK_BOXES: [&str; 4] = ["h", "cs", "lbl", "cc"];
 
@@ -176,7 +179,6 @@ impl Meter {
     pub fn screen_crops(&mut self, im: &Image, quick: bool) -> IndexMap<String, Image> {
         let (w, h) = (im.width as f64, im.height as f64);
         let u = w.min(h * 16.0 / 9.0);
-        let ux = (w - u) / 2.0;
         let now = self.env.now();
         let mut skip: &[&str] = &[];
         // The read that looks at every box, every FULL_READ_S. (A quiet Sanctum run's look that copied only the top
@@ -202,10 +204,11 @@ impl Meter {
             quick_boxes.push("sv");
         }
         let mut out = IndexMap::new();
-        for (name, text, (x0, y0, x1, y1)) in SCREEN_BOXES {
+        for (name, text, edge, (x0, y0, x1, y1)) in SCREEN_BOXES {
             if (quick && !quick_boxes.contains(&name)) || skip.contains(&name) || only.is_some_and(|o| !o.contains(&name)) {
                 continue;
             }
+            let ux = edge.x(w, u);
             let mut b = (ux + u * x0, h * y0, ux + u * x1, h * y1);
             // the player card: only out in the world, and only its light UID strip (the scenery around it unread)
             if name == "card" {
@@ -365,13 +368,15 @@ impl Meter {
         }
         let (w, h) = (im.width as f64, im.height as f64);
         let u = w.min(h * 16.0 / 9.0);
-        let ux = (w - u) / 2.0;
-        self.menu_name(im, u, ux, h, heads);
+        // each reader gets the edge its screen hangs at (edges.rs); the ones with parts at another edge too find that
+        // edge themselves
+        let (left, ux, right) = (Left.x(w, u), Middle.x(w, u), Right.x(w, u));
+        self.menu_name(im, u, right, h, heads);
         self.profile_notes(heads, im, now, u, ux, h);
         if let Some(card) = heads.get("card").filter(|c| crate::menu::uid_after_label(c).is_some()) {
             let card = card.clone();
             self.test_frame(im, "player_card", now);
-            self.player_card(im, now, u, ux, h, &card);
+            self.player_card(im, now, u, right, h, &card);
         }
         let cc = g(heads, "cc");
         if cc.contains("catch") {
@@ -416,7 +421,7 @@ impl Meter {
         }
         if crate::sim_details::training_details(heads) && self.fight.is_none() {
             self.test_frame(im, "sim_details", now);
-            self.sim_training_details(im, now, u, ux, h);
+            self.sim_training_details(im, now, u, h);
             return;
         }
         if g(heads, "cs").contains("challenge") {
@@ -432,12 +437,12 @@ impl Meter {
         }
         if head.to_lowercase().contains("rank info") {
             self.test_frame(im, "egg_rank", now);
-            self.egg_rank_info(frames, out, im, now, u, ux, h);
+            self.egg_rank_info(frames, out, im, now, u, h);
             return;
         }
         if title_is(&head, "profile") {
             self.test_frame(im, "profile", now);
-            self.profile_screen(im, now, u, ux, h);
+            self.profile_screen(im, now, u, left, h);
             return;
         }
         if party {

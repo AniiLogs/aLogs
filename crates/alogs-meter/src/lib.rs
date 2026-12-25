@@ -5,6 +5,7 @@ pub mod account;
 pub mod aniimo_ids;
 pub mod clips;
 pub mod diag;
+pub mod edges;
 pub mod egg;
 pub mod eggheist;
 pub mod elevated;

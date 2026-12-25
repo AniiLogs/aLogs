@@ -3,6 +3,7 @@
 //! list captured as it scrolls, read after control is given back. Port of those parts of aLogs B16
 //! `bossbar/leaderboards.py` and `live.py` (the GIZMO_* spots).
 
+use crate::edges::Edge::{Left, Middle, Right};
 use crate::meter::{Meter, Out};
 use crate::results::local;
 use crate::results_parse::{SIM_GIZMO_X, SIM_LOW};
@@ -680,11 +681,12 @@ impl Meter {
         self.sim.gate.look = now;
         let (w, h) = (im.width as f64, im.height as f64);
         let u = w.min(h * 16.0 / 9.0);
-        let ux = (w - u) / 2.0;
+        // the level counter hangs at the window's left edge, the gate's button at its right one
+        let (left, right) = (Left.x(w, u), Right.x(w, u));
         let k = u / 2000.0;
         if !self.sim.gate.last {
             let mut c = IndexMap::new();
-            c.insert("l".to_string(), prep::prep_bright(im, (ux + u * 0.02, h * 0.015, ux + u * 0.20, h * 0.08), k, 2.0));
+            c.insert("l".to_string(), prep::prep_bright(im, (left + u * 0.02, h * 0.015, left + u * 0.20, h * 0.08), k, 2.0));
             let t = self.ocr.read(&c, &IndexMap::new(), &IndexMap::new()).get("l").cloned().unwrap_or_default();
             if self.stages.due(now) {
                 self.stages_feed(Some(&t), now); // the run's level record takes this read in place of its own
@@ -702,7 +704,7 @@ impl Meter {
         if self.sim.ctl.is_some() && !alert && !self.sim.gate.alert.taken {
             return;
         }
-        let b = (ux + u * 0.50, h * 0.40, ux + u * 0.90, h * 0.66);
+        let b = (right + u * 0.50, h * 0.40, right + u * 0.90, h * 0.66);
         let up = sim_gate_pill(im, b, u) && {
             let mut c = IndexMap::new();
             c.insert("b".to_string(), prep::prep_bright(im, b, k, 2.0));
@@ -899,10 +901,12 @@ impl Meter {
         }
         let (w, h) = (im.width as f64, im.height as f64);
         let u = w.min(h * 16.0 / 9.0);
-        let ux = (w - u) / 2.0;
+        // the Victory screen and the list are in the window's middle, the title, Back and All hang at its left edge
+        let (left, ux) = (Left.x(w, u), Middle.x(w, u));
         let k = u / 2000.0;
         let (ox, oy) = (f64::from(self.origin.0), f64::from(self.origin.1));
         let at = |x: f64, y: f64| ((ox + ux + u * x) as i32, (oy + h * y) as i32);
+        let at_left = |(x, y): (f64, f64)| ((ox + left + u * x) as i32, (oy + h * y) as i32);
         let read1 = |m: &Self, key: &str, img: Image| -> String {
             let mut c = IndexMap::new();
             c.insert(key.to_string(), img);
@@ -943,11 +947,11 @@ impl Meter {
         let g = GIZMO_TITLE;
         // white text on the see-through backdrop, read as the list's names are (18 Dec 2026: read as dark grey text, it
         // was empty or "Gi" wherever the backdrop was light, and the tour ended with most of the gizmos unread)
-        let title = read1(self, "t", prep_gizmo_text(&im.crop_i((ux + u * g.0) as i64, (h * g.1) as i64, (ux + u * g.2) as i64, (h * g.3) as i64), k, GIZMO_PREP_SIZE));
+        let title = read1(self, "t", prep_gizmo_text(&im.crop_i((left + u * g.0) as i64, (h * g.1) as i64, (left + u * g.2) as i64, (h * g.3) as i64), k, GIZMO_PREP_SIZE));
         // a title that doesn't read never ends the scroll by itself: "All" and its count, beside the list, say it is up too
         let on_page = norm(&title).contains("gizmo") || {
             let c = GIZMO_ALL_COUNT;
-            let crop = im.crop_i((ux + u * c.0) as i64, (h * c.1) as i64, (ux + u * c.2) as i64, (h * c.3) as i64);
+            let crop = im.crop_i((left + u * c.0) as i64, (h * c.1) as i64, (left + u * c.2) as i64, (h * c.3) as i64);
             let sizes: IndexMap<String, Image> = GIZMO_ALL_SIZES.iter().map(|s| (format!("a{s}"), prep_gizmo_text(&crop, k, *s))).collect();
             self.ocr.read(&sizes, &IndexMap::new(), &IndexMap::new()).values().any(|t| all_shown(t))
         };
@@ -980,7 +984,7 @@ impl Meter {
                 win::press_key(win::VK_ESCAPE);
                 self.told_inactive.back();
             } else {
-                click_fresh(at(GIZMO_BACK.0, GIZMO_BACK.1), &self.told_inactive);
+                click_fresh(at_left(GIZMO_BACK), &self.told_inactive);
             }
             tour.next = now + 0.4;
             return true;
@@ -1011,7 +1015,7 @@ impl Meter {
                 // All clicked, and the pointer taken off it onto the list at once: the wheel turns what the pointer is
                 // over, and left on All it turned the filter column (the owner, 17 Nov). It rests on the list while
                 // All's count is read, so the game has long seen it there when the first scroll comes.
-                let a = at(GIZMO_ALL.0, GIZMO_ALL.1);
+                let a = at_left(GIZMO_ALL);
                 let l = list_spot(&at);
                 click_fresh(a, &self.told_inactive);
                 win::wiggle_at(l.0, l.1);
@@ -1025,7 +1029,7 @@ impl Meter {
             // at a text size of its own each look (11 Dec: one size read "All 25" on every view of a run and nothing
             // on another's, the next size the other way round)
             let size = GIZMO_ALL_SIZES[self.sim.tour.as_ref().map_or(0, |t| t.all_looks as usize) % GIZMO_ALL_SIZES.len()];
-            let t = read1(self, "a", prep_gizmo_text(&im.crop_i((ux + u * c.0) as i64, (h * c.1) as i64, (ux + u * c.2) as i64, (h * c.3) as i64), k, size));
+            let t = read1(self, "a", prep_gizmo_text(&im.crop_i((left + u * c.0) as i64, (h * c.1) as i64, (left + u * c.2) as i64, (h * c.3) as i64), k, size));
             let tour = self.sim.tour.as_mut().unwrap();
             if t.to_lowercase().contains("all")
                 && let Some(m) = regex::Regex::new(r"(\d{1,3})").unwrap().captures(&t)
@@ -1097,7 +1101,7 @@ impl Meter {
         }
         log::info!(target: "meter", "Holo-Battle Sim: the Gizmo list {} after scroll {}: {} views kept{}", if tour.stuck != 0 { "didn't move" } else { "is at its scroll limit" },
             tour.scrolls, tour.views.len(), if short { ", fewer than its gizmos need" } else { "" });
-        click_fresh(at(GIZMO_BACK.0, GIZMO_BACK.1), &self.told_inactive);
+        click_fresh(at_left(GIZMO_BACK), &self.told_inactive);
         tour.stage = "back";
         tour.backs = 0;
         tour.next = now + 0.4;

@@ -1682,7 +1682,7 @@ impl Meter {
             if self.fight.as_ref().is_some_and(|f| f.bossrush) && partial.is_none() {
                 let (w, h) = (im.width as f64, im.height as f64);
                 let u = w.min(h * 16.0 / 9.0);
-                self.fight_team(&im, now, u, (w - u) / 2.0, h);
+                self.fight_team(&im, now, u, h);
             }
             self.emit_fight(out, &b);
         } else {
