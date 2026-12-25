@@ -171,6 +171,19 @@ impl Schedule {
         out
     }
 
+    /// The running week's two-boss fights: (first boss, second boss), in the order they come.
+    pub fn active_pairs(&self, now: f64) -> Vec<(String, String)> {
+        let mut out = Vec::new();
+        for c in self.cycles().unwrap_or_default().iter().filter(|c| Self::running(c, now)) {
+            for first in c["bossIds"].as_array().into_iter().flatten().map(jstr) {
+                if let (_, Some(1), Some(second)) = self.stage_of(Some(&first), None, now) {
+                    out.push((first, second));
+                }
+            }
+        }
+        out
+    }
+
     /// The running week's bosses by their spot on the map: left, middle, right.
     pub fn active_slots(&self, now: f64) -> IndexMap<&'static str, String> {
         for c in self.cycles().unwrap_or_default() {

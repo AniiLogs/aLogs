@@ -120,7 +120,8 @@ fn who(m: &Dict) -> (String, String) {
 }
 
 impl Meter {
-    /// The boss name on the battle prep screen matched to one of this week's three bosses; '' when it clearly matches none.
+    /// The boss name on the battle prep screen matched to one of this week's bosses (a two-boss fight named by both: its
+    /// first); '' when it clearly matches none.
     pub fn cycle_boss(&self, text: &str) -> String {
         let now = self.env.now();
         let ids: BTreeSet<String> = self.env.schedule.active_bosses(now).iter().map(i64::to_string).collect();
@@ -142,6 +143,16 @@ impl Meter {
         let runner_up = scored.get(1).map_or(0.0, |s| s.0);
         if best >= 0.6 && best - runner_up >= 0.1 {
             return name;
+        }
+        // a two-boss fight's Party screen names both ("Alpha Luminelle Omega Jeburst"), about as like the one as the other:
+        // read as the pair, it is the fight's first boss
+        let title = |id: &str| self.catalog.iter().filter(titled).find(|r| r["puppetId"] == id).map(|r| r["bossTitle_en"].clone());
+        for (first, second) in self.env.schedule.active_pairs(now) {
+            if let (Some(a), Some(b)) = (title(&first), title(&second))
+                && ratio(&t, &norm(&format!("{a}{b}"))) >= (best + 0.1).max(0.8)
+            {
+                return a;
+            }
         }
         let fits: Vec<&String> = names.iter().filter(|n| t.chars().count() >= 3 && norm(n).contains(&t)).collect();
         if fits.len() == 1 {
