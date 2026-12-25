@@ -16,6 +16,7 @@ the English source, and the GitHub Release notes are English.
 ### Fixed
 - **Needless processor use with some game windows:** with one wider than 3840 or taller than 2160 pixels, or on Windows 10 one hanging over the edge of the screen, aLogs could keep most of a processor core busy for nothing.
 - **Game windows bigger than 4K:** with one wider than 3840 or taller than 2160 pixels, such as 5120 x 1440, aLogs and its plug-ins saw nothing of the game. Now they do. On ultrawide screens (21:9 and wider) they still miss some of what the game shows near the left and right edges.
+- **The "You're being attacked" alert:** after it had shown once, an invisible window as big as the game stayed over it until aLogs closed. Now it goes away with the alert.
 
 ## 0.1.46
 

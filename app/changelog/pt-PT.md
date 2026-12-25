@@ -11,6 +11,7 @@
 ### Correções
 - **Uso desnecessário do processador com algumas janelas do jogo:** com uma de mais de 3840 píxeis de largura ou 2160 de altura, ou no Windows 10 com uma que saía para fora do ecrã, o aLogs podia ocupar sem motivo a maior parte de um núcleo do processador.
 - **Janelas do jogo maiores do que 4K:** com uma de mais de 3840 píxeis de largura ou 2160 de altura, como 5120 x 1440, o aLogs e os seus plug-ins não viam nada do jogo. Agora já o veem. Em ecrãs ultralargos (21:9 ou mais), ainda lhes escapa parte do que o jogo mostra junto às margens esquerda e direita.
+- **O alerta "Está a ser atacado no Aniimo":** depois de aparecer uma vez, uma janela invisível do tamanho do jogo ficava por cima dele até fechar o aLogs. Agora desaparece com o alerta.
 
 ## 0.1.46
 
