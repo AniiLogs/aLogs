@@ -18,6 +18,7 @@ the English source, and the GitHub Release notes are English.
 - **Needless processor use with some game windows:** with one wider than 3840 or taller than 2160 pixels, or on Windows 10 one hanging over the edge of the screen, aLogs could keep most of a processor core busy for nothing.
 - **Game windows bigger than 4K:** with one wider than 3840 or taller than 2160 pixels, such as 5120 x 1440, aLogs and its plug-ins saw nothing of the game. Now they do. On ultrawide screens (21:9 and wider) they still miss some of what the game shows near the left and right edges.
 - **Interlink: fights with two bosses start on time even after a long wait:** if the team stayed more than three minutes on the screen before the fight, which names both bosses, aLogs didn't recognize it and started the fight a little late.
+- **Interlink: Alpha Jartillary's DPS and HP:** from 9 stars on this boss splits in two, and aLogs didn't count its twin's part of the damage, then took the boss for one with more HP. Now the DPS comes close to the game's own, and the HP on the boss bar is right.
 
 ## 0.1.46
 

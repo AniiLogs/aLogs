@@ -350,7 +350,25 @@ pub fn boss_break_points(res: &Path, row: &Row, level: f64) -> Option<f64> {
     hpcalc::break_points(b["formula"].as_i64()?, &args, level)
 }
 
-/// The boss's max HP at a level (the calibration's measured value when it has one).
+/// Interlink's Alpha Jartillary. Once it is at 9 stars (the grade table's buff 4000003) it splits (skill 16641901): a
+/// twin (80000128) is born with its HP, and buffs 91664011 and 91664012 pass the HP one of them loses on to the other
+/// as extra damage. The game's Battle Data counts that damage too, the bar loses it once.
+const TWIN_BOSS: &str = "80000127";
+/// The grade from which it splits.
+pub const TWIN_GRADE: usize = 9;
+/// The extra damage per HP lost after that: measured, not in the game's files (13 runs of 18-19 Dec 2026 against
+/// Battle Data: 0.65 to 0.91; with 0.8 every one within 8%, half of them within 4.5%). Below 1, as the split takes a
+/// moment and not every hit is passed on.
+pub const TWIN_EXTRA: f64 = 0.8;
+
+/// An Interlink boss whose fight has a twin: the damage dealt is more than the HP its bar loses, so its max HP can't be
+/// measured from the damage either.
+pub fn has_twin(row: &Row) -> bool {
+    get(row, "puppetId") == TWIN_BOSS
+}
+
+/// The boss's max HP at a level (the calibration's measured value when it has one; never for a boss with a twin, whose
+/// measured values were its twin's damage too).
 pub fn boss_max_hp(row: &Row, level: i64, calibration: Option<&J>) -> Option<i64> {
     let f = |k: &str| {
         let v = get(row, k);
@@ -359,7 +377,7 @@ pub fn boss_max_hp(row: &Row, level: i64, calibration: Option<&J>) -> Option<i64
     let sp = f("species_hp")? + f("prop_species_adj")?;
     let rate: J = serde_json::from_str(get(row, "fixed_hp_rate")).ok()?;
     let predicted = hpcalc::max_hp(sp, &rate, level, 0.0);
-    if let Some(cal) = calibration
+    if let Some(cal) = calibration.filter(|_| !has_twin(row))
         && let Some(m) = cal.get(format!("{}@{}", get(row, "puppetId"), level)).and_then(|c| c.get("measured"))
         && m.as_f64().is_some_and(|v| v != 0.0)
     {

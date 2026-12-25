@@ -246,7 +246,7 @@ impl Meter {
     }
 
     pub fn run_of(&self, f: &Fight) -> Run {
-        let mut run = Run { id: get(&f.row, "puppetId").into(), title: f.title.clone(), damage: f.damage, max_hp: f.max_hp, bosses: None };
+        let mut run = Run { id: get(&f.row, "puppetId").into(), title: f.title.clone(), damage: f.team_damage(), max_hp: f.max_hp, bosses: None };
         if !f.bossrush || f.order.is_none() {
             return run;
         }
@@ -260,12 +260,12 @@ impl Meter {
                 ("id", Value::Str(get(&p.row, "puppetId").into())),
                 ("name", Value::Str(p.title.clone())),
                 ("max_hp", Value::Int(p.max_hp)),
-                ("damage", Value::Int(p.damage)),
+                ("damage", Value::Int(p.team_damage())),
                 ("defeated", Value::Bool(p.defeated)),
                 ("from_s", Value::Float(p.start_s)),
                 ("to_s", fo(to)),
                 ("seconds", fo(secs)),
-                ("dps", secs.filter(|s| *s > 1.0).map_or(Value::None, |s| Value::Int((p.damage as f64 / s).round_ties_even() as i64))),
+                ("dps", secs.filter(|s| *s > 1.0).map_or(Value::None, |s| Value::Int((p.team_damage() as f64 / s).round_ties_even() as i64))),
                 ("breaks", Value::Int(p.breaks)),
             ]));
         }
@@ -300,7 +300,7 @@ impl Meter {
             run.id = other.unwrap_or_default();
             let t = get(row, "bossTitle_en");
             run.title = if t.is_empty() { first.title.clone() } else { t.into() };
-            run.damage = f.damage + hp;
+            run.damage = f.team_damage() + hp;
             run.max_hp = f.max_hp + hp;
         }
         run.bosses = Some(bosses);
@@ -1102,6 +1102,10 @@ impl Meter {
         let to_end = f.ended.unwrap_or(now) - f.t0;
         time_check(&self.env.data, f.bossrush, f.elapsed, to_end, &run.title, run.damage, game_dps, now);
         let mut calibrate = f.bossrush && f.started_at_top && loss > 0.02 && t > 60.0;
+        if calibrate && alogs_reader::boss::has_twin(&f.row) {
+            calibrate = false;
+            log::info!(target: "meter", "Battle Data: no max HP measured from {}: its twin's damage is in the team DPS", f.title);
+        }
         if calibrate && run.bosses.is_some() {
             calibrate = false;
             log::info!(target: "meter", "Battle Data: no max HP measured from a two-boss fight: its team DPS is the run's, not one boss's");

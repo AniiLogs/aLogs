@@ -405,7 +405,10 @@ pub struct Phase {
     pub row: Row,
     pub title: String,
     pub max_hp: i64,
+    /// The HP it lost (its bar's); `team_damage` is what the team dealt.
     pub damage: i64,
+    /// A boss with a twin (`boss::has_twin`): the HP it had lost when the twin came.
+    pub twin_at: Option<i64>,
     pub defeated: bool,
     pub t0: f64,
     pub t1: Option<f64>,
@@ -413,6 +416,18 @@ pub struct Phase {
     pub end_s: Option<f64>,
     pub breaks: i64,
     pub hit_s: Option<f64>,
+}
+
+impl Phase {
+    /// The damage dealt when `lost` HP is gone: the twin's part comes on top from `from` on.
+    fn dealt(lost: i64, from: Option<i64>) -> i64 {
+        lost + from.map_or(0, |at| ((lost - at).max(0) as f64 * boss::TWIN_EXTRA).round() as i64)
+    }
+
+    /// The team's damage on this boss, its twin's part included.
+    pub fn team_damage(&self) -> i64 {
+        Self::dealt(self.damage, self.twin_at)
+    }
 }
 
 /// A CSV cell.
@@ -471,6 +486,7 @@ pub struct Fight {
     pub bossrush: bool,
     pub t0: f64,
     pub created: f64,
+    /// The HP the run's bosses lost, as their bars show it; `team_damage` is what the team dealt.
     pub damage: i64,
     pub samples: VecDeque<(f64, i64)>,
     pub partner: Option<Row>,
@@ -514,6 +530,8 @@ pub struct Fight {
     pub seg_info: Option<GradeInfo>,
     pub defeated: bool,
     pub column: String,
+    /// The share of its HP a boss with a twin has lost when the twin can come (from the grade table).
+    twin_share: f64,
     pub brk: BreakTracker,
     pub row_at: f64,
     csv: Option<csv::Writer<std::fs::File>>,
@@ -576,6 +594,7 @@ impl Fight {
                 title: title.to_string(),
                 max_hp,
                 damage: 0,
+                twin_at: None,
                 defeated: false,
                 t0: now,
                 t1: None,
@@ -625,6 +644,7 @@ impl Fight {
             seg_info: None,
             defeated: false,
             column,
+            twin_share: 0.0,
             brk,
             row_at: 0.0,
             csv,
@@ -640,6 +660,24 @@ impl Fight {
         }
     }
 
+    /// The team's damage so far: the HP lost, plus what a boss's twin was dealt (else the same as `damage`).
+    pub fn team_damage(&self) -> i64 {
+        self.damage + self.phases.iter().map(|p| p.team_damage() - p.damage).sum::<i64>()
+    }
+
+    /// The damage the run's bosses so far take until they are down (their max HP, plus a twin's part).
+    pub fn team_max(&self) -> i64 {
+        self.max_hp + self.phases.iter().map(|p| {
+            let from = p.twin_at.or_else(|| self.twin_from(p));
+            Phase::dealt(p.max_hp, from) - p.max_hp
+        }).sum::<i64>()
+    }
+
+    /// The HP lost at which a boss's twin can come, for a boss that has one.
+    fn twin_from(&self, p: &Phase) -> Option<i64> {
+        (self.bossrush && self.twin_share > 0.0 && boss::has_twin(&p.row)).then(|| (p.max_hp as f64 * self.twin_share).round() as i64)
+    }
+
     /// The fight's level was read wrong: each boss's HP is the right level's (`hps`, one per boss so far, in order), and
     /// the damage so far follows.
     ///
@@ -650,12 +688,13 @@ impl Fight {
     /// current boss's damage; its HP the beaten bosses' plus the current boss's. The 5 s DPS samples, the first-hit mark
     /// and the averages scale with the total. Exact at any point, as the fraction doesn't depend on the HP.
     pub fn correct_level(&mut self, level: i64, hps: &[i64], break_size: Option<f64>) {
-        let old_total = self.damage.max(1) as f64;
+        let old_total = self.team_damage().max(1) as f64;
         let old_boss = self.boss_hp.max(1) as f64;
         let current = (self.damage - self.done_hp) as f64;
         let n = self.phases.len();
         let mut done = 0;
         for (i, p) in self.phases.iter_mut().enumerate() {
+            p.twin_at = p.twin_at.map(|at| (at as f64 * hps[i] as f64 / p.max_hp.max(1) as f64).round() as i64);
             p.max_hp = hps[i];
             if i + 1 < n {
                 p.damage = hps[i];
@@ -670,7 +709,7 @@ impl Fight {
         self.boss_hp = hp;
         self.max_hp = done + hp;
         self.damage = done + now_damage;
-        let k = self.damage as f64 / old_total;
+        let k = self.team_damage() as f64 / old_total;
         let scale = |v: i64| (v as f64 * k).round() as i64;
         for s in self.samples.iter_mut() {
             s.1 = scale(s.1);
@@ -866,12 +905,30 @@ impl Fight {
         let (dmg, seg) =
             boss::damage_dealt(self.boss_hp as f64, self.seg_fill, if self.bossrush { self.seg } else { None }, &cum, self.bossrush);
         let mut rose = false;
+        self.twin_share = cum.get(boss::TWIN_GRADE).copied().unwrap_or(0.0);
         if let Some(d) = dmg
             && !(self.bossrush && self.seg.is_none() && self.phases.len() > 1)
         {
-            rose = d > self.phases.last().unwrap().damage;
+            let twin_from = self.twin_from(self.phases.last().unwrap());
+            let broken = self.brk.phase == "broken";
+            let p = self.phases.last_mut().unwrap();
+            rose = d > p.damage;
+            if let Some(from) = twin_from
+                && p.twin_at.is_none()
+                && d >= from
+            {
+                // (it can't split while it is broken; a fight first read later than that has had its twin)
+                if p.damage == 0 {
+                    p.twin_at = Some(from);
+                } else if !broken {
+                    p.twin_at = Some(d);
+                }
+                if p.twin_at.is_some() {
+                    note = format!("{note} its twin's damage counts from here").trim().to_string();
+                }
+            }
+            p.damage = d;
             self.damage = self.done_hp + d;
-            self.phases.last_mut().unwrap().damage = d;
         }
         if !self.hit {
             match self.first_damage {
@@ -892,9 +949,10 @@ impl Fight {
         self.last_at = now;
         self.seg_info = seg;
         if !note.is_empty() {
-            log::info!(target: "meter", "fight: {note} (fill {:.1}%, damage {})", self.seg_fill * 100.0, thousands(self.damage));
+            log::info!(target: "meter", "fight: {note} (fill {:.1}%, damage {})", self.seg_fill * 100.0, thousands(self.team_damage()));
         }
-        self.samples.push_back((now, self.damage));
+        let team = self.team_damage();
+        self.samples.push_back((now, team));
         while self.samples.len() > 1 && now - self.samples[1].0 >= 5.0 {
             self.samples.pop_front();
         }
@@ -920,7 +978,7 @@ impl Fight {
             self.joined = true;
             self.phases[0].start_s = round1(self.elapsed - (now - self.created)).max(0.0);
         }
-        let avg = if self.elapsed > 1.0 { self.damage as f64 / self.elapsed } else { 0.0 };
+        let avg = if self.elapsed > 1.0 { team as f64 / self.elapsed } else { 0.0 };
         let ((t_a, d_a), (t_b, d_b)) = (self.samples[0], self.samples[self.samples.len() - 1]);
         self.recent = if t_b - t_a > 0.5 { (d_b - d_a) as f64 / (t_b - t_a) } else { avg };
         self.avg = avg;
@@ -938,7 +996,7 @@ impl Fight {
             opt_f(fill.map(|f| round2(f * 100.0))),
             Cell::S(hex(fill_rgb)),
             Cell::S(hex(edge_rgb)),
-            Cell::I(self.damage),
+            Cell::I(team),
             Cell::I(pyround(avg)),
             Cell::I(pyround(self.recent)),
             Cell::S(note),
@@ -978,7 +1036,7 @@ impl Fight {
         let p = self.phases.last_mut().unwrap();
         p.damage = bh;
         p.defeated = true;
-        self.avg = if self.elapsed > 1.0 { self.damage as f64 / self.elapsed } else { 0.0 };
+        self.avg = if self.elapsed > 1.0 { self.team_damage() as f64 / self.elapsed } else { 0.0 };
         let cells = vec![
             Cell::F(round2(env.now() - self.created)),
             Cell::N,
@@ -988,7 +1046,7 @@ impl Fight {
             Cell::F(0.0),
             Cell::S(String::new()),
             Cell::S(String::new()),
-            Cell::I(self.damage),
+            Cell::I(self.team_damage()),
             Cell::I(pyround(self.avg)),
             Cell::I(pyround(self.recent)),
             Cell::S(format!("defeated ({why}): final {} HP counted", thousands(left))),
@@ -1040,6 +1098,7 @@ impl Fight {
             title: self.title.clone(),
             max_hp: hp,
             damage: 0,
+            twin_at: None,
             defeated: false,
             t0: now,
             t1: None,
@@ -1069,7 +1128,7 @@ impl Fight {
             thousands(hp),
             thousands(left)
         );
-        log::info!(target: "meter", "fight: {msg} (run damage {}, {:.0}s)", thousands(self.damage), self.elapsed);
+        log::info!(target: "meter", "fight: {msg} (run damage {}, {:.0}s)", thousands(self.team_damage()), self.elapsed);
         let cells = vec![
             Cell::F(round2(now - self.created)),
             Cell::N,
@@ -1079,7 +1138,7 @@ impl Fight {
             Cell::N,
             Cell::S(String::new()),
             Cell::S(String::new()),
-            Cell::I(self.damage),
+            Cell::I(self.team_damage()),
             Cell::I(pyround(self.avg)),
             Cell::I(pyround(self.recent)),
             Cell::S(msg),

@@ -1652,10 +1652,11 @@ fn dps(value: &str) -> String {
     alogs_i18n::tf("overlay.dps.dps", &[("dps", &value)])
 }
 
-/// "1.23M / 2.50M HP": the team's damage of the boss's HP.
+/// "1.23M / 2.50M HP": the team's damage of the boss's HP (of a boss with a twin: of all the damage both take).
 fn team_value(d: &Value) -> String {
     let f = |k: &str| d.get(k).as_f64().unwrap_or(0.0);
-    alogs_i18n::tf("overlay.dps.team_value", &[("damage", &fmt(f("damage"))), ("max", &fmt(f("max_hp")))])
+    let of = |team: &str, hp: &str| if d.get(team).is_none() { f(hp) } else { f(team) };
+    alogs_i18n::tf("overlay.dps.team_value", &[("damage", &fmt(of("team_damage", "damage"))), ("max", &fmt(of("team_max", "max_hp")))])
 }
 
 /// DPS, then rows for the last 5 s, team damage and the fight's time (dashes until the first hit).
