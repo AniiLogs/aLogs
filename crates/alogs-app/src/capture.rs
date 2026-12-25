@@ -64,7 +64,8 @@
 //!      another in its pool part, each w * 4 bytes a row (stride 0 at 36); 40-46 is the box around them; shrink 1.
 //!   2048 u64 heartbeat (unix ms): the capture thread is alive; readers let go of the mapping once it's a few
 //!      seconds old (the app was closed)
-//!   4096 pixels: the readers' pictures, BGRA, top row first, in a pool of two full frames.
+//!   4096 pixels: the readers' pictures, BGRA, top row first, in a pool of two whole 4K frames, or a bigger one on a PC
+//!      with a bigger screen (pool_for).
 //!
 //! A reader claims a request slot (its own pid, or an expired one), keeps "wanted until" a couple of seconds
 //! ahead while it needs frames, writes its area and request id, and once the served id matches, copies its
@@ -76,12 +77,15 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use windows_sys::Win32::Foundation::{CloseHandle, HWND, INVALID_HANDLE_VALUE, LPARAM, POINT, RECT};
 use windows_sys::Win32::Graphics::Gdi::{
-    ClientToScreen, CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GdiFlush, GetDC, ReleaseDC, SelectObject,
-    BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HBITMAP, HDC,
+    ClientToScreen, CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, EnumDisplayMonitors, GdiFlush, GetDC, ReleaseDC,
+    SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HBITMAP, HDC, HMONITOR,
 };
 use windows_sys::Win32::Storage::Xps::PrintWindow;
 use windows_sys::Win32::UI::HiDpi::{SetThreadDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2};
-use windows_sys::Win32::System::Memory::{CreateFileMappingW, MapViewOfFile, UnmapViewOfFile, FILE_MAP_ALL_ACCESS, MEMORY_MAPPED_VIEW_ADDRESS, PAGE_READWRITE};
+use windows_sys::Win32::System::Memory::{
+    CreateFileMappingW, MapViewOfFile, UnmapViewOfFile, VirtualQuery, FILE_MAP_ALL_ACCESS, MEMORY_BASIC_INFORMATION,
+    MEMORY_MAPPED_VIEW_ADDRESS, PAGE_READWRITE,
+};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GetClassNameW, GetClientRect, GetForegroundWindow, GetTopWindow, GetWindow, GetWindowDisplayAffinity,
     GetWindowLongW, GetWindowRect, GetWindowTextW, IsIconic, IsWindow, IsWindowVisible, GWL_EXSTYLE, GW_HWNDNEXT,
@@ -102,11 +106,8 @@ const HEARTBEAT: usize = 2048;
 const RECT_BASE: usize = 2056;
 const RECT_SIZE: usize = 120;
 const RECTS: usize = 7;
-const MAX_W: usize = 3840;
-const MAX_H: usize = 2160;
-/// Room for the readers' pictures: two whole frames (say a full frame for the meter plus everyone's small areas).
-const POOL: usize = 2 * MAX_W * MAX_H * 4;
-const SIZE: usize = HEADER + POOL;
+/// Room for the readers' pictures: two whole 4K frames (say a full frame for the meter plus everyone's small areas).
+const POOL: usize = 2 * 3840 * 2160 * 4;
 /// Only black pictures for this long before trying the next way (fades and loading screens are shorter; it was
 /// 8 pictures, which with a 60-a-second reader was ~130 ms and dropped window capture over a fade).
 const BLACK_MS: u64 = 5_000;
@@ -161,9 +162,37 @@ fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
+/// The room on a PC whose biggest screen has `pixels` pixels: POOL up to 4K; for a bigger one two whole frames of that
+/// screen and a quarter of one for the small areas beside them. Measured on 25 Dec: with POOL alone a whole frame of
+/// 7680x2160 fills it, and its reader never had a picture next to one of a small corner. With two frames and no more, two
+/// readers of whole frames and one of a corner moved each other 11 to 16 times a second (place_or_make_room); with the
+/// quarter all three have every picture and nobody is moved.
+fn pool_for(pixels: usize) -> usize {
+    let frame = pixels * 4;
+    if 2 * frame > POOL { 2 * frame + frame / 4 } else { POOL }
+}
+
+/// How many pixels the PC's biggest screen has (real ones on scaled displays too); 0 when Windows names no screen.
+fn biggest_screen() -> usize {
+    unsafe extern "system" fn each(_: HMONITOR, _: HDC, screen: *mut RECT, most: LPARAM) -> i32 {
+        let (r, most) = unsafe { (&*screen, &mut *(most as *mut usize)) };
+        *most = (*most).max((r.right - r.left) as usize * (r.bottom - r.top) as usize);
+        1
+    }
+    let mut most = 0usize;
+    unsafe {
+        let before = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        EnumDisplayMonitors(null_mut(), null(), Some(each), &mut most as *mut usize as LPARAM);
+        SetThreadDpiAwarenessContext(before);
+    }
+    most
+}
+
 struct Shared {
     base: *mut u8,
     handle: windows_sys::Win32::Foundation::HANDLE,
+    /// How many bytes of pictures it has room for.
+    room: usize,
 }
 
 /// The view and the handle go with it (1 Dec: they lived as long as the app; now the capture thread ends a minute
@@ -181,28 +210,39 @@ impl Drop for Shared {
 
 impl Shared {
     fn create() -> Option<Shared> {
-        let name: Vec<u16> = NAME.encode_utf16().chain(Some(0)).collect();
+        let shared = Shared::map(Some(NAME), pool_for(biggest_screen()))?;
+        shared.put_u32(0, MAGIC);
+        shared.put_u32(4, VERSION);
+        Some(shared)
+    }
+
+    /// The mapping called `name`, made with room for `room` bytes of pictures. If there is one of that name already, it is
+    /// that one, with the room it was made with: the app's button opens the capture's, and the readers of an aLogs that
+    /// has just closed hold on to its for a few seconds.
+    fn map(name: Option<&str>, room: usize) -> Option<Shared> {
+        let name: Option<Vec<u16>> = name.map(|n| n.encode_utf16().chain(Some(0)).collect());
+        let size = HEADER + room;
         unsafe {
             let handle = CreateFileMappingW(
                 INVALID_HANDLE_VALUE,
                 null(),
                 PAGE_READWRITE,
-                (SIZE >> 32) as u32,
-                SIZE as u32,
-                name.as_ptr(),
+                (size >> 32) as u32,
+                size as u32,
+                name.as_ref().map_or(null(), |n| n.as_ptr()),
             );
             if handle.is_null() {
                 return None;
             }
-            let view = MapViewOfFile(handle, FILE_MAP_ALL_ACCESS, 0, 0, SIZE);
+            let view = MapViewOfFile(handle, FILE_MAP_ALL_ACCESS, 0, 0, 0); // (0: the whole of it)
             if view.Value.is_null() {
                 CloseHandle(handle);
                 return None;
             }
-            let shared = Shared { base: view.Value as *mut u8, handle };
-            shared.put_u32(0, MAGIC);
-            shared.put_u32(4, VERSION);
-            Some(shared)
+            let mut all: MEMORY_BASIC_INFORMATION = std::mem::zeroed();
+            VirtualQuery(view.Value, &mut all, std::mem::size_of::<MEMORY_BASIC_INFORMATION>());
+            let shared = Shared { base: view.Value as *mut u8, handle, room: all.RegionSize.saturating_sub(HEADER) };
+            (shared.room >= POOL).then_some(shared)
         }
     }
 
@@ -1018,6 +1058,8 @@ impl Picture for WindowCopy {
     }
 }
 
+/// The game window's client area: its size and its place on the screen; None for a window that is gone or too small to be
+/// the game's. However big it is: what is asked for of it only has to fit the room there is.
 fn client(hwnd: HWND) -> Option<(u32, u32, POINT)> {
     unsafe {
         let mut rect: RECT = std::mem::zeroed();
@@ -1025,7 +1067,7 @@ fn client(hwnd: HWND) -> Option<(u32, u32, POINT)> {
             return None;
         }
         let (width, height) = (rect.right - rect.left, rect.bottom - rect.top);
-        if width < 100 || height < 100 || width as usize > MAX_W || height as usize > MAX_H {
+        if width < 100 || height < 100 {
             return None;
         }
         let mut origin = POINT { x: 0, y: 0 };
@@ -1142,8 +1184,8 @@ fn nothing_for_all(shared: &Shared, readers: &mut [Reader; SLOTS], only: Option<
     }
 }
 
-/// Finds room for `bytes` in the pool next to the other active readers' pictures (first fit).
-fn place(readers: &[Reader; SLOTS], active: &[bool; SLOTS], slot: usize, bytes: usize) -> Option<usize> {
+/// Finds room for `bytes` in a pool of `pool` bytes next to the other active readers' pictures (first fit).
+fn place(pool: usize, readers: &[Reader; SLOTS], active: &[bool; SLOTS], slot: usize, bytes: usize) -> Option<usize> {
     let mut taken: Vec<(usize, usize)> =
         (0..SLOTS).filter(|&i| i != slot && active[i] && readers[i].room > 0).map(|i| (readers[i].offset, readers[i].room)).collect();
     taken.sort();
@@ -1154,7 +1196,7 @@ fn place(readers: &[Reader; SLOTS], active: &[bool; SLOTS], slot: usize, bytes: 
         }
         at = at.max(offset + room);
     }
-    (at + bytes <= POOL).then_some(at)
+    (at + bytes <= pool).then_some(at)
 }
 
 /// `place`, and when no gap is big enough (the other readers' pictures sit spread over the pool, so a whole 4K frame
@@ -1164,10 +1206,10 @@ fn place(readers: &[Reader; SLOTS], active: &[bool; SLOTS], slot: usize, bytes: 
 /// reader was skipped every round ("no room this time") until another reader stopped asking, and the meter had no
 /// picture for up to 27 s right after an Interlink result (meter.log 2026-11-06).
 fn place_or_make_room(shared: &Shared, readers: &mut [Reader; SLOTS], active: &[bool; SLOTS], slot: usize, bytes: usize) -> Option<usize> {
-    if let Some(offset) = place(readers, active, slot, bytes) {
+    if let Some(offset) = place(shared.room, readers, active, slot, bytes) {
         return Some(offset);
     }
-    if bytes > POOL {
+    if bytes > shared.room {
         return None;
     }
     for i in 0..SLOTS {
@@ -1669,6 +1711,9 @@ fn run() {
                 crate::app_log(&format!("shared capture: could not create {NAME}"));
                 return;
             };
+            if shared.room > POOL {
+                crate::app_log(&format!("shared capture: {} MB for pictures (a screen bigger than 4K)", shared.room / 1_000_000));
+            }
             GAME_ONLY.store(crate::read_settings().pointer("/capture/game_window_only").and_then(serde_json::Value::as_bool).unwrap_or(false), Ordering::Relaxed);
             let mut best = best_kind();
             let mut kind = best;
@@ -2116,30 +2161,195 @@ mod tests {
     #[test]
     fn full_frame_finds_room() {
         const MB: usize = 1 << 20;
-        let full = MAX_W * MAX_H * 4;
+        let full = POOL / 2;
         let mut readers = [Reader::default(); SLOTS];
         let mut active = [false; SLOTS];
         for (slot, offset) in [(1, 20 * MB), (2, 45 * MB)] {
             (readers[slot].offset, readers[slot].room, active[slot]) = (offset, MB, true);
         }
         active[0] = true;
-        assert_eq!(place(&readers, &active, 0, full), None);
+        assert_eq!(place(POOL, &readers, &active, 0, full), None);
         for i in 1..SLOTS {
             readers[i].room = 0;
         }
-        assert_eq!(place(&readers, &active, 0, full), Some(0));
+        assert_eq!(place(POOL, &readers, &active, 0, full), Some(0));
+    }
+
+    /// Up to a 4K screen, and at 5120x1440, whose frame is smaller than a 4K one, everyone has the room there always was;
+    /// a bigger screen has two whole frames of its own and a quarter.
+    #[test]
+    fn room_for_two_whole_frames_of_the_biggest_screen() {
+        for (w, h) in [(0, 0), (1920, 1080), (2560, 1440), (3440, 1440), (3840, 1600), (3840, 2160), (5120, 1440)] {
+            assert_eq!(pool_for(w * h), 66_355_200, "{w}x{h}");
+        }
+        for (w, h) in [(3840, 2400), (5120, 2160), (5120, 2880), (7680, 2160), (7680, 4320)] {
+            assert_eq!(pool_for(w * h), 9 * w * h, "{w}x{h}"); // (two and a quarter, 4 bytes a pixel)
+        }
+    }
+
+    /// The screen's real pixels, whatever the thread that asks is told of a scaled display, and its own setting left as it
+    /// was: the button's thread may be the one that makes the mapping.
+    #[test]
+    fn the_biggest_screen_in_real_pixels() {
+        use windows_sys::Win32::UI::HiDpi::{AreDpiAwarenessContextsEqual, GetThreadDpiAwarenessContext, DPI_AWARENESS_CONTEXT_UNAWARE};
+        let asked_as = |context| {
+            std::thread::spawn({
+                let context = context as usize;
+                move || unsafe {
+                    SetThreadDpiAwarenessContext(context as _);
+                    let pixels = biggest_screen();
+                    assert_ne!(AreDpiAwarenessContextsEqual(GetThreadDpiAwarenessContext(), context as _), 0, "the thread's own setting is back");
+                    pixels
+                }
+            }).join().unwrap()
+        };
+        assert_eq!(asked_as(DPI_AWARENESS_CONTEXT_UNAWARE), asked_as(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2));
+    }
+
+    /// A mapping of that name that is there already is taken with the room it has, and once the last who had it lets go,
+    /// the next one has the room asked for. A reader maps the whole of either, as every reader ever built does (size 0).
+    #[test]
+    fn a_mapping_that_is_there_already_keeps_its_room() {
+        let name = format!("Local\\aLogs.Test.{}", std::process::id());
+        let bigger = pool_for(7680 * 2160);
+        let last = |room: usize| HEADER + room - 4;
+        for room in [POOL, bigger] {
+            let first = Shared::map(Some(&name), room).expect("made");
+            let second = Shared::map(Some(&name), POOL + bigger - room).expect("opened");
+            assert_eq!((first.room, second.room), (room, room));
+            first.put_u32(last(room), 0x1234_5678);
+            let reader = alogs_capture::shared::View::open(&name, 0).expect("a reader's view");
+            assert_eq!((second.get_u32(last(room)), reader.u32(last(room))), (0x1234_5678, 0x1234_5678), "the same memory, to its last byte");
+        }
+    }
+
+    /// However big the game's window is, it has a client area; only one too small to be the game's has none. (Until 25 Dec
+    /// one wider than 3840 or taller than 2160 had none either, and no reader got a picture of it.)
+    #[test]
+    fn a_window_of_any_size_has_a_client_area() {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{CreateWindowExW, DestroyWindow, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP};
+        let class: Vec<u16> = "STATIC\0".encode_utf16().collect();
+        for (w, h, counts) in [(3840, 2160, true), (5120, 1440, true), (3840, 2400, true), (5120, 2160, true), (7680, 4320, true), (99, 1000, false), (1000, 99, false)] {
+            // (never shown)
+            let hwnd = unsafe {
+                CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, class.as_ptr(), class.as_ptr(), WS_POPUP, -32000, -32000, w, h,
+                                null_mut(), null_mut(), null_mut(), null_mut())
+            };
+            assert!(!hwnd.is_null(), "the test's window");
+            let size = client(hwnd).map(|(w, h, _)| (w as i32, h as i32));
+            unsafe { DestroyWindow(hwnd) };
+            assert_eq!(size, counts.then_some((w, h)));
+        }
     }
 
     impl Shared {
-        /// A mapping of the same size with no name, for tests: never the app's own (Local\aLogs.Capture.v2), which a
-        /// running aLogs and its readers are using. (Left open: the test process ends soon.)
+        /// A mapping with no name, for tests: never the app's own (Local\aLogs.Capture.v2), which a running aLogs and its
+        /// readers are using.
         fn private() -> Shared {
-            unsafe {
-                let handle = CreateFileMappingW(INVALID_HANDLE_VALUE, null(), PAGE_READWRITE, (SIZE >> 32) as u32, SIZE as u32, null());
-                assert!(!handle.is_null(), "a private mapping");
-                let view = MapViewOfFile(handle, FILE_MAP_ALL_ACCESS, 0, 0, SIZE);
-                assert!(!view.Value.is_null(), "its view");
-                Shared { base: view.Value as *mut u8, handle }
+            Shared::map(None, POOL).expect("a private mapping")
+        }
+
+        /// Slot `slot` asks for `area` (shares of the client size), or for `parts`, every `interval` ms for the next minute.
+        fn ask(&self, slot: usize, area: [u16; 4], parts: &[[u16; 4]], interval: u32) {
+            self.put_u64(SLOT_BASE + slot * 16, now_ms() + 60_000);
+            self.put_u32(SLOT_BASE + slot * 16 + 8, interval);
+            for (k, v) in area.into_iter().enumerate() {
+                self.put_u16(PICTURE_BASE + slot * PICTURE_SIZE + 2 * k, v);
+            }
+            for (k, v) in parts.iter().flatten().enumerate() {
+                self.put_u16(RECT_BASE + slot * RECT_SIZE + 8 + 16 * (k / 4) + 2 * (k % 4), *v);
+            }
+            self.put_u32(RECT_BASE + slot * RECT_SIZE, parts.len() as u32);
+            self.put_u32(PICTURE_BASE + slot * PICTURE_SIZE + 8, 1); // request 1
+        }
+    }
+
+    /// A made-up picture of any size, of which only each row's first and last pixel is written, saying where it is (its x,
+    /// and its y above that): enough to tell a picture that is whole and in its place, without painting 60 MB of it.
+    struct Marked {
+        size: (u32, u32),
+    }
+
+    impl Marked {
+        fn mark(x: u32, y: u32) -> u32 {
+            x | y << 16
+        }
+
+        /// Are these the marks of `w` x `h` pixels of it from (x, y) on, `at` bytes into the pool, w * 4 bytes a row?
+        fn is_at(shared: &Shared, at: usize, [x, y, w, h]: [u32; 4]) -> bool {
+            (0..h).all(|row| [0, w - 1].into_iter().all(|col| {
+                shared.get_u32(HEADER + at + (row as usize * w as usize + col as usize) * 4) == Self::mark(x + col, y + row)
+            }))
+        }
+    }
+
+    impl Picture for Marked {
+        fn has_image(&self) -> bool {
+            true
+        }
+        fn size(&self) -> (u32, u32) {
+            self.size
+        }
+        fn generation(&self) -> u64 {
+            1
+        }
+        fn read(&mut self, x: u32, y: u32, w: u32, h: u32, out: *mut u8, stride: usize, _shrink: u32) -> bool {
+            for row in 0..h {
+                for col in [0, w - 1] {
+                    let at = row as usize * stride + col as usize * 4;
+                    unsafe { (out.add(at) as *mut u32).write_unaligned(Self::mark(x + col, y + row)) };
+                }
+            }
+            true
+        }
+    }
+
+    /// Game windows bigger than a 4K screen: what is asked of them comes whole and in its place, all of it at the same time.
+    #[test]
+    fn a_window_bigger_than_4k_gets_its_pictures() {
+        const WHOLE: [u16; 4] = [0, 0, 65535, 65535];
+        const CORNER: [u16; 4] = [60_000, 0, 65535, 12_000]; // the top right, to the last pixel of the row
+        const PARTS: [[u16; 4]; 2] = [[0, 0, 65535, 20_000], [30_000, 50_000, 65535, 65535]];
+        // readers 0 to `n` have their turn: all their pictures are there, whole, in their place on the window, and apart
+        let all = |shared: &Shared, n: usize, (w, h): (u32, u32)| {
+            let mut readers = [Reader::default(); SLOTS];
+            serve_client(shared, &mut Marked { size: (w, h) }, 0, true, null_mut(), (w, h, POINT { x: 0, y: 0 }), (0, 0), &mut readers, None);
+            assert_eq!((shared.get_u32(16), shared.get_u32(20)), (w, h), "the window's size, for everyone");
+            let mut taken = Vec::new();
+            for slot in 0..n {
+                let at = PICTURE_BASE + slot * PICTURE_SIZE;
+                assert_eq!(shared.get_u32(at + 12), 1, "{w}x{h}: reader {slot} has a picture");
+                let mut from = shared.get_u32(at + 32) as usize;
+                let parts = shared.get_u32(RECT_BASE + slot * RECT_SIZE) as usize;
+                let (places, first) = if parts == 0 { (1, at + 40) } else { (parts, RECT_BASE + slot * RECT_SIZE + 16) };
+                for k in 0..places {
+                    let place = [0, 2, 4, 6].map(|j| shared.get_u16(first + 16 * k + j) as u32);
+                    let bytes = place[2] as usize * place[3] as usize * 4;
+                    assert_eq!(place[0] + place[2], w, "{w}x{h}, reader {slot}: to the last pixel of the row");
+                    assert!(Marked::is_at(shared, from, place), "{w}x{h}: reader {slot}'s picture at {place:?}");
+                    taken.push((from, from + bytes));
+                    from += bytes;
+                }
+            }
+            taken.sort();
+            assert!(taken.windows(2).all(|t| t[0].1 <= t[1].0) && taken[taken.len() - 1].1 <= shared.room, "{w}x{h}: each in a room of its own: {taken:?}");
+        };
+        for size in [(5120, 1440), (3840, 2400), (5120, 2160), (7680, 2160), (7680, 4320)] {
+            // two whole frames and a small area, on a PC with such a screen
+            let shared = Shared::map(None, pool_for(size.0 as usize * size.1 as usize)).expect("a mapping for that screen");
+            for (slot, area) in [WHOLE, WHOLE, CORNER].into_iter().enumerate() {
+                shared.ask(slot, area, &[], 100);
+            }
+            all(&shared, 3, size);
+        }
+        for size in [(5120, 1440), (3840, 2400), (5120, 2160)] {
+            // the room of a 4K screen (the bigger one was plugged in while the game ran): a whole frame has room there next to
+            // a small area, and so have several parts
+            let shared = Shared::private();
+            shared.ask(1, CORNER, &[], 100);
+            for parts in [&[][..], &PARTS[..]] {
+                shared.ask(0, WHOLE, parts, 100);
+                all(&shared, 2, size);
             }
         }
     }
@@ -2295,16 +2505,7 @@ mod tests {
         // a mapping where reader 0 asks for `area`, or for `parts`, every 2 s (far longer than this test takes)
         let asking = |area: [u16; 4], parts: &[[u16; 4]]| {
             let shared = Shared::private();
-            shared.put_u64(SLOT_BASE, now_ms() + 60_000);
-            shared.put_u32(SLOT_BASE + 8, 2000);
-            for (k, v) in area.into_iter().enumerate() {
-                shared.put_u16(PICTURE_BASE + 2 * k, v);
-            }
-            for (k, v) in parts.iter().flatten().enumerate() {
-                shared.put_u16(RECT_BASE + 8 + 16 * (k / 4) + 2 * (k % 4), *v);
-            }
-            shared.put_u32(RECT_BASE, parts.len() as u32);
-            shared.put_u32(PICTURE_BASE + 8, 1); // request 1
+            shared.ask(0, area, parts, 2000);
             shared
         };
         let served = |shared: &Shared| shared.get_u32(PICTURE_BASE + 12) == 1;
@@ -2468,12 +2669,23 @@ mod tests {
         });
     }
 
-    /// A made-up 640x480 picture whose every pixel says where it is, so what a reader gets can be checked pixel by
+    /// A made-up picture whose every pixel says where it is, so what a reader gets can be checked pixel by
     /// pixel without a game or a graphics card.
-    struct Pattern;
+    struct Pattern {
+        size: (u32, u32),
+        pixels: Vec<u8>,
+    }
 
     impl Pattern {
-        const SIZE: (u32, u32) = (640, 480);
+        fn new(w: u32, h: u32) -> Pattern {
+            let mut pixels = Vec::with_capacity((w * h * 4) as usize);
+            for (y, x) in (0..h).flat_map(|y| (0..w).map(move |x| (y, x))) {
+                let [r, g, b] = Self::rgb(x, y);
+                pixels.extend_from_slice(&[b, g, r, 255]); // the shared picture's pixels are blue, green, red, unused
+            }
+            Pattern { size: (w, h), pixels }
+        }
+
         /// The pixel at (x, y), as the reader's picture has it (red, green, blue): never black.
         fn rgb(x: u32, y: u32) -> [u8; 3] {
             [(x % 251) as u8, (y % 241) as u8, ((x + y) % 239) as u8 | 1]
@@ -2485,18 +2697,16 @@ mod tests {
             true
         }
         fn size(&self) -> (u32, u32) {
-            Self::SIZE
+            self.size
         }
         fn generation(&self) -> u64 {
             1
         }
         fn read(&mut self, x: u32, y: u32, w: u32, h: u32, out: *mut u8, stride: usize, _shrink: u32) -> bool {
-            for row in 0..h {
-                for col in 0..w {
-                    let [r, g, b] = Self::rgb(x + col, y + row);
-                    // the shared picture's pixels are blue, green, red, unused
-                    unsafe { out.add(row as usize * stride + col as usize * 4).copy_from_nonoverlapping([b, g, r, 255].as_ptr(), 4) };
-                }
+            for row in 0..h as usize {
+                let at = ((y as usize + row) * self.size.0 as usize + x as usize) * 4;
+                let of = &self.pixels[at..at + w as usize * 4];
+                unsafe { out.add(row * stride).copy_from_nonoverlapping(of.as_ptr(), of.len()) };
             }
             true
         }
@@ -2507,13 +2717,19 @@ mod tests {
     /// window, and several parts at once with black between them. Skips itself while aLogs runs on this PC.
     #[test]
     fn the_meters_reader_gets_what_the_app_serves() {
-        let (w, h) = Pattern::SIZE;
+        // (one after the other: both make the mapping that name)
+        the_meters_reader_gets_all_of(640, 480);
+        the_meters_reader_gets_all_of(5120, 1440); // wider than a 4K screen
+    }
+
+    fn the_meters_reader_gets_all_of(w: u32, h: u32) {
+        let mut picture = Pattern::new(w, h);
         let served = meter_reader_beside_corner(null_mut(), Duration::from_millis(500), |shared, readers| {
-            serve_client(shared, &mut Pattern, 0, true, null_mut(), (w, h, POINT { x: 0, y: 0 }), (0, 0), readers, None);
+            serve_client(shared, &mut picture, 0, true, null_mut(), (w, h, POINT { x: 0, y: 0 }), (0, 0), readers, None);
         });
         let Some(seen) = served else { return };
         let (w, h) = (w as usize, h as usize);
-        // the top 42% (201 of 480 rows), the whole window, the top again: pictures came, of the size asked for
+        // the top 42%, the whole window, the top again: pictures came, of the size asked for
         let top = (w, (h as f64 * 0.42) as usize);
         for (k, want) in [top, (w, h), top].into_iter().enumerate() {
             let (frames, size) = seen.tops[k];
@@ -2523,7 +2739,7 @@ mod tests {
         // the whole window, pixel for pixel
         let whole = seen.whole.as_ref().unwrap_or_else(|| panic!("no whole frame\n{}", seen.report));
         assert_eq!(whole.size(), (w, h));
-        for (x, y) in [(0, 0), (639, 0), (0, 479), (639, 479), (320, 240), (251, 241), (17, 400)] {
+        for (x, y) in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1), (w / 2, h / 2), (251, 241), (17, 400)] {
             assert_eq!(whole.getpixel(x, y), Pattern::rgb(x as u32, y as u32), "pixel ({x}, {y})");
         }
         // several parts at once: each the same as the whole frame there, and black where nothing was asked for

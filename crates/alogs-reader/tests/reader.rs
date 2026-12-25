@@ -1,7 +1,7 @@
 //! Parity with aLogs B16 `reader.py` and `xn_digits.py` on synthetic boss-bar frames (tools/gen_reader_goldens.py) and
 //! made-up OCR text. The xN templates are read from reference/ (skipped when it isn't cloned).
 
-use alogs_pil::{Image, Mode};
+use alogs_pil::{Image, Mode, Transpose};
 use alogs_reader::bar::{self, Bar, Spot};
 use alogs_reader::{boss, parse, prep, xn};
 use serde_json::{Value as J, json};
@@ -132,6 +132,49 @@ fn frames_match_reference() {
         }
     }
     assert!(fails.is_empty(), "{} differences:\n{}", fails.len(), fails[..fails.len().min(15)].join("\n"));
+}
+
+/// On a wider window the boss bar is the same picture with more of the game at both sides of it: the frames drawn at
+/// 2560x1440 and 3840x2160, in the middle of windows up to 32:9, have their bar where it was, found and read the same.
+#[test]
+fn a_wider_window_has_the_same_bar_in_its_middle() {
+    let mut fails = Vec::new();
+    let mut found = 0;
+    for c in goldens()["frames"].as_array().unwrap() {
+        let name = c["file"].as_str().unwrap();
+        let im = load(name);
+        let widths: &[usize] = match im.size() {
+            (2560, 1440) => &[3440, 5120],
+            (3840, 2160) => &[5120, 7680],
+            _ => continue,
+        };
+        let Some(b) = bar::find_bar(&im, false, 8) else { continue };
+        for &width in widths {
+            // the sides: the frame's own outer fifths, folded out over and over (the bar starts further in)
+            let side = (width - im.width) / 2;
+            let (w, h, fifth) = (im.width as i64, im.height as i64, im.width as i64 / 5);
+            let mut wide = Image::new(Mode::Rgb, width, im.height, &[0, 0, 0]);
+            wide.paste(&im, side as i64, 0);
+            for (at, step, strip) in [(side as i64, -fifth, im.crop_i(0, 0, fifth, h)), (side as i64 + w - fifth, fifth, im.crop_i(w - fifth, 0, w, h))] {
+                let folded = strip.transpose(Transpose::FlipLeftRight);
+                for k in 1..=side as i64 / fifth + 1 {
+                    wide.paste(if k % 2 == 1 { &folded } else { &strip }, at + k * step, 0);
+                }
+            }
+            let Some(w) = bar::find_bar(&wide, false, 8) else {
+                fails.push(format!("{name} at {width}: no bar: {}", bar::LAST_FAIL.lock().unwrap()));
+                continue;
+            };
+            let place = |b: &Bar, off: f64| (b.yc, b.left_bracket - off, b.span, b.track_left - off as i64, b.track_right - off as i64, b.thickness, b.world);
+            let read = |im: &Image, b: &Bar| (bar::measure_fill(im, b), bar::measure_break(im, b).gauge, bar::verify_bar(im, b));
+            if place(&w, side as f64) != place(&b, 0.0) || read(&wide, &w) != read(&im, &b) {
+                fails.push(format!("{name} at {width}: {:?} {:?}, on its own {:?} {:?}", place(&w, side as f64), read(&wide, &w), place(&b, 0.0), read(&im, &b)));
+            }
+            found += 1;
+        }
+    }
+    assert!(fails.is_empty(), "{} differences:\n{}", fails.len(), fails.join("\n"));
+    assert!(found >= 10, "{found}");
 }
 
 #[test]

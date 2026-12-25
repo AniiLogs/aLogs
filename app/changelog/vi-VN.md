@@ -10,6 +10,7 @@
 
 ### Sửa lỗi
 - **Dùng bộ xử lý không cần thiết với một số cửa sổ game:** khi cửa sổ rộng hơn 3840 hoặc cao hơn 2160 pixel, hoặc trên Windows 10 khi cửa sổ tràn ra ngoài mép màn hình, aLogs từng có thể chiếm phần lớn một nhân của bộ xử lý một cách vô ích.
+- **Cửa sổ game lớn hơn 4K:** khi cửa sổ rộng hơn 3840 hoặc cao hơn 2160 pixel, ví dụ 5120 x 1440, aLogs và các plug-in trước đây không thấy gì của game. Giờ thì đã thấy. Trên màn hình siêu rộng (21:9 trở lên), chúng vẫn bỏ sót một số thứ game hiển thị gần mép trái và mép phải.
 
 ## 0.1.46
 

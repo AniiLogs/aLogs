@@ -10,6 +10,7 @@
 
 ### Perbaikan
 - **Pemakaian prosesor yang tidak perlu dengan jendela game tertentu:** jika jendelanya lebih lebar dari 3840 atau lebih tinggi dari 2160 piksel, atau di Windows 10 melewati tepi layar, aLogs sebelumnya bisa menyibukkan sebagian besar satu inti prosesor tanpa guna.
+- **Jendela game yang lebih besar dari 4K:** jika jendelanya lebih lebar dari 3840 atau lebih tinggi dari 2160 piksel, misalnya 5120 x 1440, aLogs dan plug-in-nya sebelumnya tidak melihat apa pun dari game. Sekarang sudah bisa. Di layar ultrawide (21:9 dan lebih lebar), sebagian yang ditampilkan game di dekat tepi kiri dan kanan masih terlewat.
 
 ## 0.1.46
 
