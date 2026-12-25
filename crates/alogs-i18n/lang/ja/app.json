@@ -212,7 +212,6 @@
 
   "update.label.plain": "aLogs {version}",
   "update.label.beta": "aLogs {version} B{beta}",
-  "update.label.rc": "aLogs {version}（ビルド{rc}）",
   "update.pill.next_start": "{label} · 次回起動時にインストール",
   "update.pill.available": "アップデートあり · {label}",
   "update.pill.downloading": "アップデートをダウンロード中 · {percent}%",

@@ -1,5 +1,13 @@
 # aLogs — notas del parche (Español)
 
+## 0.1.47
+
+### Novedades
+- **Un interruptor para las posibles ubicaciones del Pouchwisp de la suerte** en los mapas de Sanctum Helper, en Sanctum Helper › Marcadores › Objetivos.
+
+### Mejoras
+- **Una actualización oficial muestra solo su versión,** como «aLogs 0.1.47», sin un número de compilación interno detrás. Una beta sigue indicando cuál es.
+
 ## 0.1.46
 
 ### Novedades

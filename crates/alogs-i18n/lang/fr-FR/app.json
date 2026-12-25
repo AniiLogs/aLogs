@@ -220,7 +220,6 @@
 
   "update.label.plain": "aLogs {version}",
   "update.label.beta": "aLogs {version} B{beta}",
-  "update.label.rc": "aLogs {version} (compilation {rc})",
   "update.pill.next_start": "{label} · s’installe au prochain démarrage",
   "update.pill.available": "Mise à jour disponible · {label}",
   "update.pill.downloading": "Téléchargement d’une mise à jour · {percent} %",

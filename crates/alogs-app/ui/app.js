@@ -3153,8 +3153,8 @@ window.alogsI18n.ready.then(() => {
   // update button restart aLogs into it. Before that, About's button still links to the download page.
   function showUpdate(info) {
     if (!info) return;
-    const label = info.beta ? t("update.label.beta", { version: info.version, beta: info.beta })
-      : info.rc ? t("update.label.rc", { version: info.version, rc: info.rc }) : t("update.label.plain", { version: info.version });
+    // a beta says which one it is; a release is its version alone (its RC only tells the updater its builds apart)
+    const label = info.beta ? t("update.label.beta", { version: info.version, beta: info.beta }) : t("update.label.plain", { version: info.version });
     const opened = !$("[data-update-box]").hidden;
     $("[data-update-pill]").hidden = opened;
     $("[data-update-pill]").textContent = info.next_start ? t("update.pill.next_start", { label }) : t("update.pill.available", { label });

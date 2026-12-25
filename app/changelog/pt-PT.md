@@ -1,5 +1,13 @@
 # aLogs — notas de atualização (Português)
 
+## 0.1.47
+
+### Novidades
+- **Um interruptor para os locais possíveis do Bolsifada Sortudo** nos mapas do Sanctum Helper, em Sanctum Helper › Marcadores › Objetivos.
+
+### Melhorias
+- **Uma atualização oficial mostra apenas a sua versão,** como «aLogs 0.1.47», sem um número de compilação interno a seguir. Uma beta continua a indicar qual é.
+
 ## 0.1.46
 
 ### Novidades

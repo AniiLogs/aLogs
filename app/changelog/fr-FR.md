@@ -1,5 +1,13 @@
 # aLogs — notes de version (Français)
 
+## 0.1.47
+
+### Nouveautés
+- **Une option pour les emplacements possibles du Farfabourse veinard** sur les cartes de Sanctum Helper, dans Sanctum Helper › Marqueurs › Objectifs.
+
+### Améliorations
+- **Une mise à jour officielle n’affiche que sa version,** par exemple « aLogs 0.1.47 », sans numéro de compilation interne à la suite. Une bêta indique toujours laquelle c’est.
+
 ## 0.1.46
 
 ### Nouveautés

@@ -5,6 +5,14 @@ changed for them, not how it was done. Group under the headings that apply: **Ne
 The same sections in the app's other languages are in `changelog/<language>.md` (docs/languages.md); this file stays
 the English source, and the GitHub Release notes are English.
 
+## 0.1.47
+
+### New
+- **A switch for the Lucky Pouchwisp's possible spots** on Sanctum Helper's maps, in Sanctum Helper › Markers › Objectives.
+
+### Improved
+- **An official update shows just its version,** such as "aLogs 0.1.47", without an internal build number after it. A beta still says which beta it is.
+
 ## 0.1.46
 
 ### New

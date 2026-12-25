@@ -212,7 +212,6 @@
 
   "update.label.plain": "aLogs {version}",
   "update.label.beta": "aLogs {version} B{beta}",
-  "update.label.rc": "aLogs {version} (build {rc})",
   "update.pill.next_start": "{label} · terpasang saat mulai berikutnya",
   "update.pill.available": "Pembaruan tersedia · {label}",
   "update.pill.downloading": "Mengunduh pembaruan · {percent}%",

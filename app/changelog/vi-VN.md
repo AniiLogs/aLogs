@@ -1,5 +1,13 @@
 # aLogs — patch notes (Tiếng Việt)
 
+## 0.1.47
+
+### Mới
+- **Công tắc cho các vị trí Pouchwisp May Mắn có thể xuất hiện** trên bản đồ của Sanctum Helper, trong Sanctum Helper › Điểm đánh dấu › Mục tiêu.
+
+### Cải thiện
+- **Bản cập nhật chính thức chỉ hiện số phiên bản,** ví dụ "aLogs 0.1.47", không kèm số bản dựng nội bộ. Bản beta vẫn cho biết đó là bản beta thứ mấy.
+
 ## 0.1.46
 
 ### Mới

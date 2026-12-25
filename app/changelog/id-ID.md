@@ -1,5 +1,13 @@
 # aLogs — patch notes (Bahasa Indonesia)
 
+## 0.1.47
+
+### Baru
+- **Sakelar untuk kemungkinan lokasi Pouchwisp Beruntung** di peta Sanctum Helper, di Sanctum Helper › Penanda › Tujuan.
+
+### Peningkatan
+- **Pembaruan resmi hanya menampilkan versinya,** misalnya "aLogs 0.1.47", tanpa nomor build internal di belakangnya. Versi beta tetap menyebutkan beta ke berapa.
+
 ## 0.1.46
 
 ### Baru

@@ -212,7 +212,6 @@
 
   "update.label.plain": "aLogs {version}",
   "update.label.beta": "aLogs {version} B{beta}",
-  "update.label.rc": "aLogs {version} (บิลด์ {rc})",
   "update.pill.next_start": "{label} · ติดตั้งเมื่อเปิดครั้งถัดไป",
   "update.pill.available": "มีอัปเดต · {label}",
   "update.pill.downloading": "กำลังดาวน์โหลดอัปเดต · {percent}%",

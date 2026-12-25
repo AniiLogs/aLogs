@@ -1,5 +1,13 @@
 # aLogs — Patchnotes (Deutsch)
 
+## 0.1.47
+
+### Neu
+- **Ein Schalter für die möglichen Plätze des Glücks-Beutelirrwischs** auf den Karten von Sanctum Helper, unter Sanctum Helper › Markierungen › Ziele.
+
+### Verbessert
+- **Ein offizielles Update zeigt nur noch seine Version,** zum Beispiel „aLogs 0.1.47“, ohne interne Build-Nummer dahinter. Bei einer Beta steht weiterhin dabei, welche es ist.
+
 ## 0.1.46
 
 ### Neu

@@ -212,7 +212,6 @@
 
   "update.label.plain": "aLogs {version}",
   "update.label.beta": "aLogs {version} B{beta}",
-  "update.label.rc": "aLogs {version} (bản dựng {rc})",
   "update.pill.next_start": "{label} · cài ở lần mở sau",
   "update.pill.available": "Có bản cập nhật · {label}",
   "update.pill.downloading": "Đang tải bản cập nhật · {percent}%",
