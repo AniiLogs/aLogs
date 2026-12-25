@@ -9,9 +9,11 @@
 - **Bản cập nhật chính thức chỉ hiện số phiên bản,** ví dụ "aLogs 0.1.47", không kèm số bản dựng nội bộ. Bản beta vẫn cho biết đó là bản beta thứ mấy.
 
 ### Sửa lỗi
+- **Holo-Battle Sim: cấp độ trên màn hình chi tiết huấn luyện lại được đọc:** từ Mùa 2 game ghi cấp độ theo cách khác, nên tính năng nhập từ game của Team Builder không nhận được đội nào và lượt chơi được gửi mà không có cấp độ đã chọn.
 - **Dùng bộ xử lý không cần thiết với một số cửa sổ game:** khi cửa sổ rộng hơn 3840 hoặc cao hơn 2160 pixel, hoặc trên Windows 10 khi cửa sổ tràn ra ngoài mép màn hình, aLogs từng có thể chiếm phần lớn một nhân của bộ xử lý một cách vô ích.
 - **Cửa sổ game lớn hơn 4K:** khi cửa sổ rộng hơn 3840 hoặc cao hơn 2160 pixel, ví dụ 5120 x 1440, aLogs và các plug-in trước đây không thấy gì của game. Giờ thì đã thấy. Trên màn hình siêu rộng (21:9 trở lên), chúng vẫn bỏ sót một số thứ game hiển thị gần mép trái và mép phải.
 - **Cảnh báo "Bạn đang bị tấn công trong Aniimo":** sau khi hiện một lần, một cửa sổ vô hình to bằng game vẫn nằm trên game cho đến khi đóng aLogs. Giờ thì nó biến mất cùng với cảnh báo.
+- **Interlink: trận đấu hai boss bắt đầu đúng lúc dù chờ lâu:** nếu đội ở hơn ba phút tại màn hình trước trận, nơi ghi tên cả hai boss, aLogs không nhận ra màn hình đó và bắt đầu trận đấu hơi muộn.
 
 ## 0.1.46
 

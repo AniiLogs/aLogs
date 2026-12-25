@@ -34,10 +34,10 @@ pub const TD_SQUARE: f64 = 0.077;
 pub const TD_WINDOW: BoxF = (-0.016, -0.021, 0.019, 0.0095);
 /// The CP under a portrait, right of its element marks (offsets from the centre, shares of the width).
 pub const TD_CP: BoxF = (-0.004, 0.0165, 0.0185, 0.029);
-/// The trial's name, "Lv. 73" (and its digits alone) and the style's name (shares of the 16:9 area).
+/// The trial's name, its level's line ("Recommended: Lv. 73", then "CP 3600"; until Season 2 only "Lv. 73") and the
+/// style's name (shares of the 16:9 area).
 pub const TD_TRIAL: BoxF = (0.03, 0.77, 0.30, 0.84);
-pub const TD_LEVEL: BoxF = (0.03, 0.85, 0.083, 0.89);
-pub const TD_LEVEL_DIGITS: BoxF = (0.056, 0.85, 0.083, 0.89);
+pub const TD_LEVEL: BoxF = (0.03, 0.85, 0.30, 0.89);
 pub const TD_STYLE: BoxF = (0.70, 0.375, 0.97, 0.44);
 /// At most a read this often while the screen is up.
 pub const TD_EVERY_S: f64 = 1.0;
@@ -98,12 +98,13 @@ pub fn trial_from_names<'a>(text: &str, names: impl IntoIterator<Item = &'a str>
         .map(str::to_string)
 }
 
-/// "Lv. 73" -> 73.
+/// "Lv. 73" or "Recommended: Lv. 73 CP 3600" -> 73. A number without "Lv" counts only when it's all there is, so a CP
+/// or a stray number beside the words is never the level.
 pub fn parse_level(text: &str) -> Option<i64> {
-    static LV: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)l\W?v\W*(\d{2,3})\b").unwrap());
-    static BARE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\D*(\d{2,3})\D*$").unwrap());
+    static LV: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)l\W?v\W*(\d{2,3})(?:\D|$)").unwrap());
+    static BARE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[^\da-zA-Z]*(\d{2,3})[^\da-zA-Z]*$").unwrap());
     let t = text.replace(['O', 'o'], "0");
-    let n: i64 = LV.captures(text).or_else(|| BARE.captures(&t)).and_then(|m| m[1].parse().ok())?;
+    let n: i64 = LV.captures(text).or_else(|| LV.captures(&t)).or_else(|| BARE.captures(&t)).and_then(|m| m[1].parse().ok())?;
     (1..=100).contains(&n).then_some(n)
 }
 
@@ -249,17 +250,17 @@ impl Meter {
         let get = |k: &str| t.get(k).map_or("", String::as_str);
         let slots = slot_boxes(u, ux, h);
         // the numbers by the game's own digits where its font is read; OCR's where not, or where they don't read
-        let (lv_box, cps): (BoxF, Vec<BoxF>) = ((ux + u * TD_LEVEL_DIGITS.0, h * TD_LEVEL_DIGITS.1, ux + u * TD_LEVEL_DIGITS.2, h * TD_LEVEL_DIGITS.3), slots.iter().map(|s| s.2).collect());
-        let (lv_font, cp_font): (Option<i64>, Vec<Option<i64>>) = match self.name_reader() {
-            Some(r) => (r.number(im, lv_box, 0.05, true, false, false), cps.iter().map(|b| r.number(im, *b, 0.05, false, true, false)).collect()),
-            None => (None, vec![None; TD_SLOTS]),
+        let cp_font: Vec<Option<i64>> = match self.name_reader() {
+            Some(r) => slots.iter().map(|s| r.number(im, s.2, 0.05, false, true, false)).collect(),
+            None => vec![None; TD_SLOTS],
         };
-        let lv_ocr = parse_level(get("tdlv"));
-        let level = match (lv_font.filter(|v| (1..=100).contains(v)), lv_ocr) {
-            (Some(f), Some(o)) if difficulty_of(f).is_none() && difficulty_of(o).is_some() => Some(o),
-            (Some(f), _) => Some(f),
-            (None, o) => o,
-        };
+        // the level: only one the game's Sim has. The page before the team shows the same line where this one has the
+        // trial's name: a level seen there moments ago stands in when the line isn't read here
+        let is_level = |l: &i64| difficulty_of(*l).is_some() || self.icons.as_ref().and_then(|ic| ic.sim_levels.as_object()).is_some_and(|m| m.values().any(|v| v.get(1).and_then(|n| n.as_i64()) == Some(*l)));
+        let level = parse_level(get("tdlv")).filter(is_level);
+        if let Some(l) = level.or_else(|| parse_level(get("tdtrial")).filter(is_level)) {
+            self.sim.level_seen = Some((now, l));
+        }
         let cp: Vec<Option<i64>> = (0..TD_SLOTS).map(|i| cp_font[i].filter(|v| (10..100_000).contains(v)).or_else(|| parse_cp(get(&format!("tdcp{i}"))))).collect();
         // the game's own trial names first (every trial, "Water Challenge" too); the known shapes when the list isn't there
         let trial = self
@@ -294,7 +295,8 @@ impl Meter {
                 dict([("slot", Value::Int(i as i64 + 1)), ("name", name), ("cp", cp)])
             })
             .collect();
-        let level = keep("level", opt_i(level));
+        let seen_before = self.sim.level_seen.filter(|s| trial.is_some() && now - s.0 <= TD_SAME_VISIT_S).map(|s| s.1);
+        let level = keep("level", opt_i(level.or(seen_before)));
         let difficulty = level.as_i64().and_then(difficulty_of).map_or(Value::None, |d| Value::Str(d.into()));
         let read = dict([
             ("trial", keep("trial", opt_s(&trial))),
@@ -317,8 +319,9 @@ impl Meter {
         let mut d = read.as_dict().cloned().unwrap_or_default();
         d.insert("seen".into(), Value::Float(now));
         if changed {
-            log::info!(target: "meter", "Holo-Battle Sim Training Details: {} - level {} ({}), style {}, party {}{}",
-                d.at("trial").py_str(), d.at("level").py_str(), d.at("difficulty").py_str(), d.at("style").py_str(), d.at("party").repr(),
+            log::info!(target: "meter", "Holo-Battle Sim Training Details: {} - level {} ({}){}, style {}, party {}{}",
+                d.at("trial").py_str(), d.at("level").py_str(), d.at("difficulty").py_str(),
+                if d.at("level").is_none() { format!(" (its line read as {:?})", get("tdlv")) } else { String::new() }, d.at("style").py_str(), d.at("party").repr(),
                 if got.is_empty() { format!(" (portraits not read: the game's icons {})", self.icons_state.as_deref().unwrap_or("not loaded")) } else { format!(", portraits [{}]", got.join(", ")) });
             self.screen_settled("sim_details", now);
         }

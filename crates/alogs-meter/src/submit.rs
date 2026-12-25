@@ -1365,7 +1365,9 @@ impl Submitter {
                     Sent::Ok(status, mut reply) => {
                         self.unreachable.store(false, Ordering::SeqCst);
                         let id = [reply.get("submissionId"), reply.get("gameUid"), reply.get("disputeId")].into_iter().find(|v| v.truthy()).map_or("None".into(), Value::py_str);
-                        log::info!(target: "meter", "leaderboard: sent {name} -> {status} {id}{}", if reply.get("updated").truthy() { " (updated)" } else { "" });
+                        let other = self.player.lock().unwrap().as_deref().is_some_and(|p| p != uid);
+                        log::info!(target: "meter", "leaderboard: sent {name} -> {status} {id}{}{}", if reply.get("updated").truthy() { " (updated)" } else { "" },
+                            if other { " (of another game account than the one being played, with its own sign-in)" } else { "" });
                         if ep == "disputes" || (ep == "characters" && item.get("proof").truthy()) {
                             *self.dispute.lock().unwrap() = None;
                             let _ = std::fs::remove_file(self.data.join("character_dispute.json"));
@@ -1381,6 +1383,9 @@ impl Submitter {
                             let p = item.get("payload");
                             let when = p.get(if clip { "at" } else { "playedAt" }).as_f64().or_else(|| item.get("queued_at").as_f64()).unwrap_or(0.0);
                             let copied = self.links.lock().unwrap().answered(p, when, reply.get("link"), alogs_i18n::language(), now());
+                            if !reply.get("link").truthy() && crate::run_link::KINDS.contains(&kind.as_str()) {
+                                log::info!(target: "meter", "leaderboard: no link to copy for {name}: {}", if reply.get("linkAfterClip").truthy() { "it comes with the run's first clip" } else { "the site gave none (the run isn't open to others)" });
+                            }
                             if let Value::Dict(d) = &mut reply {
                                 d.insert("linkCopied".into(), Value::Bool(copied));
                                 if clip {
