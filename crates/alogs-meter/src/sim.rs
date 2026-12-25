@@ -43,6 +43,8 @@ pub struct SimState {
     pub details: Option<Dict>,
     pub details_tried: f64,
     pub details_said: f64,
+    /// The level last seen on the Sim's screens before a run, and when (sim_details.rs).
+    pub level_seen: Option<(f64, i64)>,
     /// The last Training Details read tried for Aniimo ID learning (aniimo_ids.rs): its Sim level and slots.
     pub ids_tried: Option<(u32, Vec<crate::aniimo_ids::Slot>)>,
     /// The Sim teams last queued for the site (account and teams), so an unchanged list isn't queued again.

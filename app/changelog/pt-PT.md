@@ -9,6 +9,7 @@
 - **Uma atualização oficial mostra apenas a sua versão,** como «aLogs 0.1.47», sem um número de compilação interno a seguir. Uma beta continua a indicar qual é.
 
 ### Correções
+- **Holo-Battle Sim: o nível no ecrã de detalhes do treino volta a ser lido:** o jogo escreve-o de outra forma desde a temporada 2, por isso a importação do jogo no Team Builder não recebia equipas e as partidas eram enviadas sem o nível escolhido.
 - **Uso desnecessário do processador com algumas janelas do jogo:** com uma de mais de 3840 píxeis de largura ou 2160 de altura, ou no Windows 10 com uma que saía para fora do ecrã, o aLogs podia ocupar sem motivo a maior parte de um núcleo do processador.
 - **Janelas do jogo maiores do que 4K:** com uma de mais de 3840 píxeis de largura ou 2160 de altura, como 5120 x 1440, o aLogs e os seus plug-ins não viam nada do jogo. Agora já o veem. Em ecrãs ultralargos (21:9 ou mais), ainda lhes escapa parte do que o jogo mostra junto às margens esquerda e direita.
 

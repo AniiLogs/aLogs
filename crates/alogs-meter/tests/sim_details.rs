@@ -157,6 +157,14 @@ fn the_screen_s_text_reads() {
     assert_eq!(parse_level("Lv.6O"), Some(60));
     assert_eq!(parse_level("73"), Some(73));
     assert_eq!(parse_level("Lv."), None);
+    // since Season 2 the line says more, and only what follows "Lv" is the level
+    assert_eq!(parse_level("Recommended: Lv. 73 CP 3600"), Some(73));
+    assert_eq!(parse_level("Recommended: Lv. 65 CP 3300 'O"), Some(65));
+    assert_eq!(parse_level("Recommended: Lv. 6O CP 2900"), Some(60));
+    assert_eq!(parse_level("Recommended: Lv."), None);
+    assert_eq!(parse_level("Recommended: Lv. CP 3600"), None);
+    assert_eq!(parse_level("CP 360"), None);
+    assert_eq!(parse_level("Recommended Aniimo 10"), None);
     assert_eq!(parse_cp("4234"), Some(4234));
     assert_eq!(parse_cp(" 3 072"), Some(3072));
     assert_eq!(parse_cp(""), None);
@@ -307,4 +315,31 @@ fn the_party_screen_titled_team_is_spotted_with_environment_info() {
     assert_eq!(screen_spotted(&heads(&[("h", "Team"), ("bs", "Envronment info")])), Some("party"));
     assert_eq!(screen_spotted(&heads(&[("h", "Team")])), None);
     assert_eq!(screen_spotted(&heads(&[("h", "Party")])), Some("party"));
+}
+
+/// Season 2's line, and the page before the team, which shows it where this screen has the trial's name: a level seen
+/// there moments ago is this visit's, a number the Sim has no level for never is.
+#[test]
+fn the_level_of_season_2_reads_and_comes_from_the_page_before_too() {
+    let now = 1_800_000_000.0;
+    let blank = Image::new(Mode::Rgb, 1600, 900, &[205, 200, 196]);
+    let mut m = meter("sim-details-level", ocr(&[("tdtrial", "Earth Training"), ("tdlv", "Recommended: Lv. 65 CP 3300")]));
+    m.sim_training_details(&screen(), now, 1600.0, 0.0, 900.0);
+    let d = m.sim.details.clone().unwrap();
+    assert_eq!((d.at("level").as_i64(), d.at("difficulty").py_str().as_str()), (Some(65), "Challenge"));
+
+    let team = |lv: &str| ocr(&[("tdtrial", "Earth Training"), ("tdlv", lv)]);
+    let mut m = meter("sim-details-level-before", ocr(&[("tdtrial", "Recommended: Lv. 73 CP 3600")]));
+    m.sim_training_details(&blank, now, 1600.0, 0.0, 900.0);
+    assert!(m.sim.details.is_none(), "the page before is no read of its own");
+    m.ocr = Box::new(FakeOcr(team("")));
+    m.sim_training_details(&screen(), now + 2.0, 1600.0, 0.0, 900.0);
+    assert_eq!(m.sim.details.as_ref().unwrap().at("level").as_i64(), Some(73));
+    // long after it, the level isn't known
+    m.sim_training_details(&screen(), now + 60.0, 1600.0, 0.0, 900.0);
+    assert!(m.sim.details.as_ref().unwrap().at("level").is_none());
+    // a misread number that is no Sim level
+    m.ocr = Box::new(FakeOcr(team("Recommended: Lv. 78 CP 3600")));
+    m.sim_training_details(&screen(), now + 120.0, 1600.0, 0.0, 900.0);
+    assert!(m.sim.details.as_ref().unwrap().at("level").is_none());
 }
