@@ -8,6 +8,9 @@
 ### Améliorations
 - **Une mise à jour officielle n’affiche que sa version,** par exemple « aLogs 0.1.47 », sans numéro de compilation interne à la suite. Une bêta indique toujours laquelle c’est.
 
+### Corrections
+- **Utilisation inutile du processeur avec certaines fenêtres du jeu :** si la fenêtre faisait plus de 3840 pixels de large ou 2160 de haut, ou si elle débordait de l’écran sous Windows 10, aLogs pouvait occuper pour rien la majeure partie d’un cœur du processeur.
+
 ## 0.1.46
 
 ### Nouveautés

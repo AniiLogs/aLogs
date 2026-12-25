@@ -46,6 +46,10 @@ w·4 bytes a row), with each part's x, y, w, h in client pixels next to its shar
 parts and sends the box around them, so the reader handles both (alogs-capture's `read_rects`). The meter uses
 this for screen reads between fights: the top band plus the screens' text boxes, about half of a 4K frame.
 
+Where there is nothing to give a reader, its picture only gets old, and it is looked at again at its next turn: an
+area wholly off the picture (the game's window hangs over its screen's edge, or has just changed size), parts that
+add up to more than the pool, or a game window smaller than 100 pixels, wider than 3840 or taller than 2160.
+
 ## Overlays in captures (B9)
 aLogs' overlays stay in screenshots and recordings. Where the picture is a copy of the screen (Desktop Duplication),
 each program lists where its overlay windows are (1352 + 144·owner: updated time, pid, count, up to 8 screen rects;

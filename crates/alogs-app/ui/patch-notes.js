@@ -15,6 +15,12 @@ window.PATCH_NOTES = [
     "items": [
      "**An official update shows just its version,** such as \"aLogs 0.1.47\", without an internal build number after it. A beta still says which beta it is."
     ]
+   },
+   {
+    "heading": "Fixed",
+    "items": [
+     "**Needless processor use with some game windows:** with one wider than 3840 or taller than 2160 pixels, or on Windows 10 one hanging over the edge of the screen, aLogs could keep most of a processor core busy for nothing."
+    ]
    }
   ]
  },
@@ -120,6 +126,12 @@ window.PATCH_NOTES_I18N = {
      "items": [
       "**Ein offizielles Update zeigt nur noch seine Version,** zum Beispiel „aLogs 0.1.47“, ohne interne Build-Nummer dahinter. Bei einer Beta steht weiterhin dabei, welche es ist."
      ]
+    },
+    {
+     "heading": "Behoben",
+     "items": [
+      "**Unnötige Prozessorlast bei manchen Spielfenstern:** War das Fenster breiter als 3840 oder höher als 2160 Pixel oder ragte es unter Windows 10 über den Bildschirmrand hinaus, konnte aLogs grundlos den Großteil eines Prozessorkerns belegen."
+     ]
     }
    ]
   },
@@ -222,6 +234,12 @@ window.PATCH_NOTES_I18N = {
      "heading": "Mejoras",
      "items": [
       "**Una actualización oficial muestra solo su versión,** como «aLogs 0.1.47», sin un número de compilación interno detrás. Una beta sigue indicando cuál es."
+     ]
+    },
+    {
+     "heading": "Correcciones",
+     "items": [
+      "**Uso innecesario del procesador con algunas ventanas del juego:** con una de más de 3840 píxeles de ancho o 2160 de alto, o en Windows 10 con una que sobresalía del borde de la pantalla, aLogs podía ocupar sin motivo la mayor parte de un núcleo del procesador."
      ]
     }
    ]
@@ -326,6 +344,12 @@ window.PATCH_NOTES_I18N = {
      "items": [
       "**Une mise à jour officielle n’affiche que sa version,** par exemple « aLogs 0.1.47 », sans numéro de compilation interne à la suite. Une bêta indique toujours laquelle c’est."
      ]
+    },
+    {
+     "heading": "Corrections",
+     "items": [
+      "**Utilisation inutile du processeur avec certaines fenêtres du jeu :** si la fenêtre faisait plus de 3840 pixels de large ou 2160 de haut, ou si elle débordait de l’écran sous Windows 10, aLogs pouvait occuper pour rien la majeure partie d’un cœur du processeur."
+     ]
     }
    ]
   },
@@ -428,6 +452,12 @@ window.PATCH_NOTES_I18N = {
      "heading": "Peningkatan",
      "items": [
       "**Pembaruan resmi hanya menampilkan versinya,** misalnya \"aLogs 0.1.47\", tanpa nomor build internal di belakangnya. Versi beta tetap menyebutkan beta ke berapa."
+     ]
+    },
+    {
+     "heading": "Perbaikan",
+     "items": [
+      "**Pemakaian prosesor yang tidak perlu dengan jendela game tertentu:** jika jendelanya lebih lebar dari 3840 atau lebih tinggi dari 2160 piksel, atau di Windows 10 melewati tepi layar, aLogs sebelumnya bisa menyibukkan sebagian besar satu inti prosesor tanpa guna."
      ]
     }
    ]
@@ -532,6 +562,12 @@ window.PATCH_NOTES_I18N = {
      "items": [
       "**正式版のアップデートはバージョンだけを表示：**「aLogs 0.1.47」のように表示され、内部のビルド番号は付きません。ベータ版では、これまでどおり何番目のベータかが表示されます。"
      ]
+    },
+    {
+     "heading": "修正",
+     "items": [
+      "**一部のゲームウィンドウでの無駄なプロセッサー使用：** ウィンドウの幅が3840ピクセルか高さが2160ピクセルを超えるとき、または Windows 10 でウィンドウが画面の端からはみ出しているときに、aLogs がプロセッサーの1コアの大半を無駄に使い続けることがありました。"
+     ]
     }
    ]
   },
@@ -634,6 +670,12 @@ window.PATCH_NOTES_I18N = {
      "heading": "개선",
      "items": [
       "**정식 업데이트는 버전만 표시됩니다.** \"aLogs 0.1.47\"처럼 표시되며 내부 빌드 번호는 붙지 않습니다. 베타는 지금처럼 몇 번째 베타인지 표시됩니다."
+     ]
+    },
+    {
+     "heading": "수정",
+     "items": [
+      "**일부 게임 창에서의 불필요한 프로세서 사용:** 창의 너비가 3840픽셀을 넘거나 높이가 2160픽셀을 넘을 때, 또는 Windows 10에서 창이 화면 가장자리 밖으로 나가 있을 때 aLogs가 프로세서 코어 하나의 대부분을 쓸데없이 차지할 수 있었습니다."
      ]
     }
    ]
@@ -738,6 +780,12 @@ window.PATCH_NOTES_I18N = {
      "items": [
       "**Uma atualização oficial mostra apenas a sua versão,** como «aLogs 0.1.47», sem um número de compilação interno a seguir. Uma beta continua a indicar qual é."
      ]
+    },
+    {
+     "heading": "Correções",
+     "items": [
+      "**Uso desnecessário do processador com algumas janelas do jogo:** com uma de mais de 3840 píxeis de largura ou 2160 de altura, ou no Windows 10 com uma que saía para fora do ecrã, o aLogs podia ocupar sem motivo a maior parte de um núcleo do processador."
+     ]
     }
    ]
   },
@@ -840,6 +888,12 @@ window.PATCH_NOTES_I18N = {
      "heading": "Улучшено",
      "items": [
       "**У официального обновления указана только версия,** например «aLogs 0.1.47», без внутреннего номера сборки. У бета-версии по-прежнему указан её номер."
+     ]
+    },
+    {
+     "heading": "Исправлено",
+     "items": [
+      "**Лишняя нагрузка на процессор при некоторых окнах игры:** если окно было шире 3840 или выше 2160 пикселей (а в Windows 10 — и когда оно выходило за край экрана), aLogs мог впустую занимать большую часть ядра процессора."
      ]
     }
    ]
@@ -944,6 +998,12 @@ window.PATCH_NOTES_I18N = {
      "items": [
       "**อัปเดตอย่างเป็นทางการแสดงเฉพาะเวอร์ชัน** เช่น \"aLogs 0.1.47\" โดยไม่มีหมายเลขบิลด์ภายในต่อท้าย ส่วนเบต้ายังคงบอกว่าเป็นเบต้าลำดับใด"
      ]
+    },
+    {
+     "heading": "แก้ไข",
+     "items": [
+      "**การใช้โปรเซสเซอร์โดยไม่จำเป็นกับหน้าต่างเกมบางแบบ:** เมื่อหน้าต่างกว้างกว่า 3840 หรือสูงกว่า 2160 พิกเซล หรือใน Windows 10 เมื่อหน้าต่างเลยขอบหน้าจอออกไป aLogs อาจใช้กำลังส่วนใหญ่ของโปรเซสเซอร์หนึ่งคอร์ไปโดยเปล่าประโยชน์"
+     ]
     }
    ]
   },
@@ -1046,6 +1106,12 @@ window.PATCH_NOTES_I18N = {
      "heading": "Cải thiện",
      "items": [
       "**Bản cập nhật chính thức chỉ hiện số phiên bản,** ví dụ \"aLogs 0.1.47\", không kèm số bản dựng nội bộ. Bản beta vẫn cho biết đó là bản beta thứ mấy."
+     ]
+    },
+    {
+     "heading": "Sửa lỗi",
+     "items": [
+      "**Dùng bộ xử lý không cần thiết với một số cửa sổ game:** khi cửa sổ rộng hơn 3840 hoặc cao hơn 2160 pixel, hoặc trên Windows 10 khi cửa sổ tràn ra ngoài mép màn hình, aLogs từng có thể chiếm phần lớn một nhân của bộ xử lý một cách vô ích."
      ]
     }
    ]
@@ -1150,6 +1216,12 @@ window.PATCH_NOTES_I18N = {
      "items": [
       "**正式更新只显示版本号，**例如“aLogs 0.1.47”，后面不再带内部编号。测试版仍会显示是第几个测试版。"
      ]
+    },
+    {
+     "heading": "修复",
+     "items": [
+      "**某些游戏窗口下不必要的处理器占用：** 窗口宽度超过 3840 像素或高度超过 2160 像素时，或在 Windows 10 上窗口超出屏幕边缘时，aLogs 之前可能会白白占用一个处理器核心的大部分性能。"
+     ]
     }
    ]
   },
@@ -1252,6 +1324,12 @@ window.PATCH_NOTES_I18N = {
      "heading": "改進",
      "items": [
       "**正式更新只顯示版本號，**例如「aLogs 0.1.47」，後面不再帶內部編號。測試版仍會顯示是第幾個測試版。"
+     ]
+    },
+    {
+     "heading": "修正",
+     "items": [
+      "**某些遊戲視窗下不必要的處理器用量：** 視窗寬度超過 3840 像素或高度超過 2160 像素時，或在 Windows 10 上視窗超出螢幕邊緣時，aLogs 先前可能會白白占用一個處理器核心的大部分效能。"
      ]
     }
    ]
