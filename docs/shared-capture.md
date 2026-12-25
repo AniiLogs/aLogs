@@ -28,10 +28,12 @@ minute at 4 copies a second). BitBlt screen copies (v1) were removed.
 At 4K one whole picture is 32 MB, so what is kept matters. Combined copies of any size share a few textures
 (`UnionPool`, as many as are in use together), a texture nothing needed for 10 s goes, and with nobody asking every
 way of taking pictures is closed. After letting textures go the capture calls `IDXGIDevice3::Trim`: the driver keeps
-their memory otherwise. The mapping itself (66 MB, shared by every reader) stays as long as the game's window does.
+their memory otherwise. The mapping itself, shared by every reader, stays as long as the game's window does. Up to a 4K
+screen it has room for two whole 4K frames (66 MB); on a PC with a bigger one, for two frames of that screen and a
+quarter (5120x2160: 100 MB). Before aLogs 0.1.47 a game window wider than 3840 or taller than 2160 got no picture.
 
 ## Reading
-1. Open the mapping (map it whole: size 0) and check the magic `ALCP`.
+1. Open the mapping (map it whole, size 0: how big it is depends on the PC's screens) and check the magic `ALCP`.
 2. Claim a request slot (64 + 16·i): your pid, or one whose "wanted until" has passed. Keep "wanted until" ~2.5 s
    ahead and the interval (ms) at the pace you read.
 3. In your picture slot (320 + 64·i) write the area you need as shares of the client size (0–65535; the box around
@@ -47,8 +49,9 @@ parts and sends the box around them, so the reader handles both (alogs-capture's
 this for screen reads between fights: the top band plus the screens' text boxes, about half of a 4K frame.
 
 Where there is nothing to give a reader, its picture only gets old, and it is looked at again at its next turn: an
-area wholly off the picture (the game's window hangs over its screen's edge, or has just changed size), parts that
-add up to more than the pool, or a game window smaller than 100 pixels, wider than 3840 or taller than 2160.
+area wholly off the picture (the game's window hangs over its screen's edge, or has just changed size), an area or
+parts bigger than the whole pool (a much bigger screen was plugged in while the game ran), or a game window smaller
+than 100 pixels.
 
 ## Overlays in captures (B9)
 aLogs' overlays stay in screenshots and recordings. Where the picture is a copy of the screen (Desktop Duplication),
