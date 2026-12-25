@@ -9,6 +9,7 @@
 - **Une mise à jour officielle n’affiche que sa version,** par exemple « aLogs 0.1.47 », sans numéro de compilation interne à la suite. Une bêta indique toujours laquelle c’est.
 
 ### Corrections
+- **Holo-Battle Sim : le niveau de l’écran des détails de l’entraînement est de nouveau lu :** le jeu l’écrit autrement depuis la saison 2, si bien que l’importation depuis le jeu du Team Builder ne recevait aucune équipe et que les parties étaient envoyées sans le niveau choisi.
 - **Utilisation inutile du processeur avec certaines fenêtres du jeu :** si la fenêtre faisait plus de 3840 pixels de large ou 2160 de haut, ou si elle débordait de l’écran sous Windows 10, aLogs pouvait occuper pour rien la majeure partie d’un cœur du processeur.
 - **Fenêtres du jeu plus grandes que la 4K :** si la fenêtre faisait plus de 3840 pixels de large ou 2160 de haut, par exemple 5120 x 1440, aLogs et ses plug-ins ne voyaient rien du jeu. Désormais, ils le voient. Sur les écrans ultra-larges (21:9 et plus), une partie de ce que le jeu affiche près des bords gauche et droit leur échappe encore.
 - **Interlink : les combats à deux boss démarrent à temps même après une longue attente :** si l’équipe restait plus de trois minutes sur l’écran d’avant combat, qui nomme les deux boss, aLogs ne le reconnaissait pas et démarrait le combat un peu tard.
