@@ -2,8 +2,14 @@
 
 ## 0.1.48
 
+### Peningkatan
+- **Otomatisasi menyala di instalasi baru:** begitu kamu mengirim catatanmu ke papan peringkat, aLogs mengumpulkan buktinya sendiri, misalnya Data Pertempuran dari run Interlink. Kamu bisa mematikannya di Papan Peringkat › Otomatisasi. Jika kamu sudah punya aLogs, pengaturanmu tetap seperti semula.
+
 ### Perbaikan
 - **Windows 10: overlay tidak lagi tampil di rekaman dan tangkapan layar jika kamu mematikannya di sana:** pengaturan ini tidak berpengaruh di Windows 10. Label HP kini juga mengikutinya.
+- **Level dan EXP di profil AniiLogs-mu:** aLogs tidak mengenali kartu EXP jika game berbahasa Jerman, Spanyol, Prancis, Portugis, Rusia, Jepang, Korea, atau Mandarin, sehingga keduanya tidak pernah diperbarui di sana. Sekarang sudah.
+- **Foto: satu foto yang ditolak situs tidak lagi menghentikan yang lain:** jika kamu mengunggah beberapa foto dan satu tidak bisa, misalnya karena karakternya tertaut ke akun lain, sisanya tetap terunggah.
+- **Klip run saat game ada di layar kedua:** aLogs menghitung posisi layar di desktop sebagai bagian dari ukuran game, sehingga klip 4K bisa punya piksel empat kali lebih banyak dari yang diperlukan dan klip yang lebih kecil hanya setengah ketajamannya. Sekarang ukurannya benar di setiap layar.
 
 ## 0.1.47
 

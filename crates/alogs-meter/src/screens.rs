@@ -97,9 +97,13 @@ pub fn rank_line(h: &Heads) -> bool {
 /// The EXP card's level line ("Level 64"). The game's "Level %d" is "Lv.%d" in Chinese, Japanese and Korean: with the
 /// game in another language than English (a `gamewords::Canon` active) "Lv.64" counts too.
 pub fn exp_level_line(pl: &str) -> bool {
-    static LV: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"^W*lvW{0,2}d{1,3}").unwrap());
-    let l = pl.to_lowercase();
-    l.contains("level") || (alogs_gamedata::gamewords::active().is_some() && LV.is_match(l.trim()))
+    pl.to_lowercase().contains("level") || (alogs_gamedata::gamewords::active().is_some() && short_level(pl))
+}
+
+/// "Lv.64" at the start of a line, perhaps behind a stray mark.
+pub fn short_level(line: &str) -> bool {
+    static LV: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"^\W*lv\W{0,2}\d{1,3}\b").unwrap());
+    LV.is_match(line.to_lowercase().trim())
 }
 
 pub fn rank_screen(h: &Heads) -> bool {

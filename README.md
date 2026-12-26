@@ -7,7 +7,7 @@ the [AniiLogs](https://aniilogs.app) leaderboards. A community project, not affi
 **What it reads from the game:** its picture, its sound during boss fights (Aniimo's only, and nothing is recorded),
 its own text log, and some of its files: boss data, fonts, icons, and the photos you take in the game. It never
 reads or writes the game's memory, never looks at its network traffic and changes none of its files. It presses the
-game's buttons for you only if you turn Automation on (see Leaderboards below).
+game's buttons for you only while you send your records and Automation is on (see Leaderboards below).
 
 ![The DPS window next to the boss bar, with made-up numbers](crates/alogs-app/ui/img/world-map.jpg)
 
@@ -44,7 +44,7 @@ Each part has its own switch, and none needs another.
   pictures of the screens the run was read from, which are the result, Battle Data and the Sim's Victory and Gizmo
   screens. Anyone can open them from your entry on the leaderboards.
 - **A small notice over the game** when a record is sent, and when it moved your ranking.
-- **Automation** (its own switch, off by default): when a run ends, aLogs presses the game's buttons for you, such
+- **Automation** (its own switch, on in a new install): when a run ends, aLogs presses the game's buttons for you, such
   as View Battle Data, the Sim's Gizmo screen and Next after an Egg Heist match, and holds your own presses for
   those seconds so no screen is skipped. Ctrl+Shift+F12 gives them back at once.
 - **Online status** on your profile (a switch): Online, AFK or Offline.

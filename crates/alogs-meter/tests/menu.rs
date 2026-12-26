@@ -167,6 +167,49 @@ fn the_exp_card_is_noted_once_it_goes() {
     assert_eq!(std::fs::read_to_string(&path).unwrap().lines().count(), 2);
 }
 
+/// The game writes the card's "Level 64" as it writes a boss's "Lv.64" in Chinese, Japanese and Korean, and that is the
+/// English the readers get there.
+#[test]
+fn the_exp_card_is_known_when_the_game_writes_lv() {
+    use alogs_meter::screens::short_level;
+    for line in ["Lv.64", "Lv. 64", "lv 64", "LV64", "· Lv.64", "Lv. 7"] {
+        assert!(short_level(line), "{line:?}");
+    }
+    for line in ["", "Lv", "Lv.", "Level", "64", "Wlvw64", "Solve 64", "wvwd"] {
+        assert!(!short_level(line), "{line:?}");
+    }
+    // the whole way in every language: its own wording, turned into English as each read is, gives the level and the EXP
+    let mut m = meter("menu-exp-lv");
+    let im = Image::new(Mode::Rgb, 1920, 1080, &[40, 40, 40]);
+    let words = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("res").join("game_words.json");
+    let (mut t, mut exp, mut bad) = (1_800_000_000.0, 5000, vec![]);
+    for l in alogs_gamedata::gamewords::LANGS.iter().filter(|l| l.code != "en" && l.ocr.is_some()) {
+        let w = alogs_gamedata::gamewords::shipped_words(&words, l.code).unwrap();
+        let c = alogs_gamedata::gamewords::Canon::new(l.code, &w).unwrap();
+        for wording in &w.iter().find(|p| p.0 == "Level %d").unwrap().1 {
+            let shown = wording.replace("%d", "64");
+            let line = c.apply(&shown);
+            if !(line.to_lowercase().contains("level") || short_level(&line)) {
+                bad.push(format!("{}: {shown:?} -> {line:?}", l.code));
+                continue;
+            }
+            m.ocr = Box::new(FakeOcr([("n".to_string(), c.apply(&format!("Level: {shown}")))].into_iter().collect()));
+            (t, exp) = (t + 100.0, exp + 10);
+            // (no language is active in this test, where "Lv." alone doesn't count: the line as the English game writes it)
+            let heads: IndexMap<String, String> = [("pl", "Level 64".to_string()), ("pe", format!("{exp}/80000"))].into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+            for i in 0..3 {
+                m.profile_notes(&heads, &im, t + f64::from(i) * 0.5, 1920.0, 0.0, 1080.0);
+            }
+            m.profile_notes(&IndexMap::new(), &im, t + 4.0, 1920.0, 0.0, 1080.0);
+            let csv = std::fs::read_to_string(m.env.data.join("logs/profile_events.csv")).unwrap_or_default();
+            if !csv.contains(&format!(",exp,64,{exp},80000,")) {
+                bad.push(format!("{}: {shown:?}: the level isn't read from {:?}", l.code, c.apply(&format!("Level: {shown}"))));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{} misses:\n{}", bad.len(), bad.join("\n"));
+}
+
 #[test]
 fn another_players_profile_is_a_sighting_after_two_reads() {
     use alogs_meter::menu::uid_after_label;

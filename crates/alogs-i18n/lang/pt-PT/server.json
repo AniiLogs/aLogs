@@ -60,6 +60,7 @@
   "server.sign_in_to_upload_photos": "Inicie sessão para enviar fotos.",
   "server.sign_in_with_discord_to_create_a_short": "Inicie sessão com o Discord para criar uma ligação curta.",
   "server.staff_have_stopped_this_account_from_commenting": "A moderação impediu esta conta de comentar.",
+  "server.staff_removed_this_photo": "A moderação removeu esta foto do seu perfil.",
   "server.storage_is_unavailable": "O armazenamento não está disponível.",
   "server.stored_progress_is_invalid": "O progresso guardado é inválido.",
   "server.submission_is_too_large": "O envio é demasiado grande.",

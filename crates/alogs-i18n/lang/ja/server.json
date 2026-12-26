@@ -60,6 +60,7 @@
   "server.sign_in_to_upload_photos": "写真をアップロードするにはログインしてください。",
   "server.sign_in_with_discord_to_create_a_short": "短縮リンクを作成するにはDiscordでログインしてください。",
   "server.staff_have_stopped_this_account_from_commenting": "スタッフによりこのアカウントのコメントは停止されています。",
+  "server.staff_removed_this_photo": "スタッフがこの写真をあなたのプロフィールから削除しました。",
   "server.storage_is_unavailable": "ストレージを利用できません。",
   "server.stored_progress_is_invalid": "保存されている進行状況が無効です。",
   "server.submission_is_too_large": "送信データが大きすぎます。",
