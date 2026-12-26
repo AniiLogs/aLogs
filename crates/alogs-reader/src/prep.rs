@@ -178,10 +178,10 @@ pub fn name_signature(img: &Image) -> ((usize, usize), Vec<u8>) {
     (g.size(), g.resize(64, 16, Some(Filter::Bilinear)).point(|v| f64::from(v / 64)).tobytes())
 }
 
-/// The battle prep screen's big slanted label at the bottom left, levelled for OCR.
+/// The battle prep screen's slanted label under the boss (its place, name and element; Season 2), levelled for OCR.
 pub fn prep_label(img: &Image, u: f64, ux: f64, h: f64) -> Image {
-    let c = img.crop_i((ux + u * 0.17) as i64, (h * 0.75) as i64, (ux + u * 0.46) as i64, (h * 0.97) as i64).convert(Mode::L);
-    let c = c.rotate(-11.0, Filter::Bicubic, true, &[0]);
+    let c = img.crop_i((ux + u * 0.21) as i64, (h * 0.64) as i64, (ux + u * 0.45) as i64, (h * 0.80) as i64).convert(Mode::L);
+    let c = c.rotate(-16.0, Filter::Bicubic, true, &[0]);
     let c = scaled(&c, 2000.0 / u, Filter::Bicubic);
     expand(&invert(&c.point(thr(200))), 20, &[255])
 }

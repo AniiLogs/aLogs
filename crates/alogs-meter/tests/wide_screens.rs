@@ -230,8 +230,6 @@ fn presses_next(m: &mut Meter) {
     live_with(m, "egg_auto_next");
 }
 
-const YELLOW: Look = Plain([235, 200, 60]);
-
 /// Each edge from the game's own layouts, the Team screen, the Profile and Egg Heist's end screen checked on pictures of
 /// 3440x1440 windows.
 const SCREENS: [Shown; 14] = [
@@ -242,8 +240,8 @@ const SCREENS: [Shown; 14] = [
     Shown { name: "profile", heads: &[("h", "Profile")], answers: &[("n", "Someone"), ("u", "Class 7 | UID: 302000123456")],
             parts: &[(Left, (0.0, 0.10, 0.30, 1.0), Text)], ready: as_it_is, reads: 1, given: &["u", "n"] },
     Shown { name: "battle prep", heads: &[("bs", "Best score: 24459 | 15")], answers: &[],
-            parts: &[(Left, (0.0, 0.0, 0.32, 0.10), Text), (Right, (0.49, 0.50, 1.0, 0.74), Text), (Right, (0.5125, 0.62, 0.5285, 0.64), YELLOW)],
-            ready: as_it_is, reads: 1, given: &["n", "label", "n0", "n1", "n2", "n3"] },
+            parts: &[(Left, (0.0, 0.0, 0.32, 0.10), Text), (Middle, (0.20, 0.62, 0.46, 0.82), Text)],
+            ready: as_it_is, reads: 1, given: &["n", "label"] },
     Shown { name: "Egg Heist rank info", heads: &[("h", "Rank Info")], answers: &[],
             parts: &[(Left, (0.05, 0.15, 0.40, 0.90), Text), (Right, (0.64, 0.0, 1.0, 0.16), Text)],
             ready: as_it_is, reads: 1, given: &["title", "points", "stars", "badge", "season"] },

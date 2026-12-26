@@ -1,9 +1,9 @@
-//! The screens before a run: the boss rush battle prep screen (best score, the Party row), Interlink's Party screen
+//! The screens before a run: the boss rush battle prep screen (which boss, best score), Interlink's Party screen
 //! (who is in each slot, AI or not, their lead's level and CP), and the Interlink screen's star caps. Port of those
 //! parts of aLogs B16 `bossbar/live.py` and `fights.py` (cycle_boss). Each card's team and lead from their portraits,
 //! the Special Offering and the Season Buffs are in party_icons.rs.
 
-use crate::edges::Edge::{Left, Right};
+use crate::edges::Edge::Left;
 use crate::meter::{Frames, Meter, Out};
 use crate::results::star_caps;
 use crate::results_parse::{bot_sign, is_bot_name, names_alike};
@@ -27,7 +27,8 @@ pub const PARTY_SLOTS: [BoxF; 4] = [(0.30, 0.17, 0.44, 0.21), (0.58, 0.185, 0.70
 /// ...and each slot's lead Aniimo card ('Irisalis / Lv.60 CP:3578'; CP only on a player's).
 pub const PARTY_CARDS: [BoxF; 4] = [(0.33, 0.548, 0.44, 0.605), (0.598, 0.563, 0.71, 0.62), (0.116, 0.6, 0.228, 0.657), (0.842, 0.587, 0.952, 0.643)];
 /// Egg Heist's Party screen: up to three players.
-pub const EGG_PARTY_SLOTS: [BoxF; 3] = [(0.44, 0.197, 0.545, 0.226), (0.143, 0.2515, 0.2525, 0.278), (0.73, 0.2267, 0.8275, 0.256)];
+/// (each reaches as far right of its pill's middle, 0.498, 0.2105 and 0.7915, as the first: a long name is whole in all three)
+pub const EGG_PARTY_SLOTS: [BoxF; 3] = [(0.44, 0.197, 0.545, 0.226), (0.143, 0.2515, 0.2573, 0.278), (0.73, 0.2267, 0.8383, 0.256)];
 pub const EGG_PARTY_CARDS: [BoxF; 3] = [(0.4505, 0.569, 0.5605, 0.626), (0.162, 0.6236, 0.272, 0.6806), (0.743, 0.5996, 0.853, 0.6566)];
 /// The Interlink screen: each boss's stars as 'earned/cap', left, center, right.
 pub const INTERLINK_STARS: [BoxF; 3] = [(0.18, 0.50, 0.28, 0.565), (0.44, 0.375, 0.53, 0.43), (0.71, 0.44, 0.78, 0.485)];
@@ -120,6 +121,14 @@ fn who(m: &Dict) -> (String, String) {
     (f("name"), f("aniimo"))
 }
 
+/// The Interlink place a battle prep screen's slanted label names ("Center", "Alpha Stashix", "Earth"). Only the
+/// place's own word counts: "Light" is an element.
+pub fn prep_slot(label: &str) -> Option<&'static str> {
+    let label = label.to_lowercase();
+    [("left", &["left"][..]), ("middle", &["cente", "enter"][..]), ("right", &["right"][..])]
+        .into_iter().find(|(_, words)| words.iter().any(|w| label.contains(w))).map(|(slot, _)| slot)
+}
+
 impl Meter {
     /// The boss name on the battle prep screen matched to one of this week's bosses (a two-boss fight named by both: its
     /// first); '' when it clearly matches none.
@@ -168,8 +177,9 @@ impl Meter {
         self.catalog.iter().find(|r| r["table"] == "puppet_data" && r["bossTitle_en"] == boss && r["puppetId"].parse::<i64>().is_ok_and(|i| ids.contains(&i))).cloned()
     }
 
-    /// Battle prep screen of one boss: its name at the window's left edge, 'Best score: 24459 | (star) 15' and the Party
-    /// row at its right one. `ux`: the window's middle, for the slanted label on the boss.
+    /// Battle prep screen of one boss: its name at the window's left edge and 'Best score: 24459 | (star) 15' at its right
+    /// one. `ux`: the window's middle, for the slanted label in the scene ("Center", the boss, its element). Season 2
+    /// shows the team as portraits only: no names to read.
     #[allow(clippy::too_many_arguments)]
     pub fn prep_screen(&mut self, frames: &mut dyn Frames, out: &mut dyn Out, im: &Image, now: f64, u: f64, ux: f64, h: f64, pill: &str) {
         if now - self.egg.stats_seen < 2.0 {
@@ -177,15 +187,15 @@ impl Meter {
         }
         self.egg.stats_seen = now;
         self.keep_sample(im, "prep", None, None);
-        let (left, right) = (Left.x(im.width as f64, u), Right.x(im.width as f64, u));
+        let left = Left.x(im.width as f64, u);
         let mut crops = IndexMap::new();
-        crops.insert("n".to_string(), prep::prep_text(im, (left + u * 0.065, h * 0.025, left + u * 0.3, h * 0.085), u / 2000.0, 190, 3.0, 24));
+        // (the name is pure white on a pale sky with signs in it: a lower limit takes those for letters)
+        crops.insert("n".to_string(), prep::prep_text(im, (left + u * 0.065, h * 0.025, left + u * 0.3, h * 0.085), u / 2000.0, 230, 3.0, 24));
         crops.insert("label".to_string(), prep::prep_label(im, u, ux, h));
         let t = self.ocr.read(&crops, &IndexMap::new(), &IndexMap::new());
         let name = t.get("n").cloned().unwrap_or_default();
         let label = t.get("label").map_or(String::new(), |l| l.to_lowercase());
-        let slot = [("left", &["left"][..]), ("middle", &["middle", "midd", "iddle"][..]), ("right", &["right", "ight"][..])]
-            .iter().find(|(_, words)| words.iter().any(|w| label.contains(w))).map(|(s, _)| *s);
+        let slot = prep_slot(&label);
         let slots = self.env.schedule.active_slots(now);
         let slot_id = slot.and_then(|s| slots.get(s).cloned());
         let slot_row = slot_id.and_then(|id| self.catalog.iter().find(|r| r["puppetId"] == id && r["table"] == "puppet_data" && !r["bossTitle_en"].is_empty()).cloned());
@@ -198,10 +208,10 @@ impl Meter {
             Some(r) => r["bossTitle_en"].clone(),
             None => {
                 let a = self.cycle_boss(name.trim_matches(|c| c == ' ' || c == '/' || c == '|'));
-                if a.is_empty() { self.cycle_boss(label.rsplit('/').next().unwrap_or("").trim()) } else { a }
+                // (the label's lines: place, boss, element)
+                if a.is_empty() { label.split('/').map(|l| self.cycle_boss(l.trim())).find(|b| !b.is_empty()).unwrap_or_default() } else { a }
             }
         };
-        self.read_party(im, now, u, right, h);
         let row = self.stage_first(slot_row.or_else(|| self.cycle_row(&boss)));
         if let Some(r) = &row {
             self.prep_boss = Some((now, r.clone()));
@@ -220,65 +230,6 @@ impl Meter {
         if score.is_some() && stars.is_some() && !boss.is_empty() && agreed {
             self.record_score(frames, out, im, "battle_prep", &boss, score, stars);
         }
-    }
-
-    /// The Party row of the battle prep screen: four slots, each a name under a badge ('1P'..'4P' in colour for a
-    /// player, a white 'Ai' for an AI teammate), your own name in green. Found by slot 1's yellow '1P' badge.
-    pub fn read_party(&mut self, im: &Image, now: f64, u: f64, ux: f64, h: f64) {
-        let x0 = (ux + u * 0.5125) as i64;
-        let x1 = (x0 as f64 + u * 0.016) as i64;
-        let mut top = (0, 0i64);
-        for y in ((h * 0.58) as i64..(h * 0.72) as i64).step_by(2) {
-            let yellow = (x0..x1).step_by(2).filter(|&x| { let p = px(im, x, y); p[0] >= 0xd0 && p[1] >= 0xb8 && p[2] <= 0x90 }).count();
-            if yellow > top.0 {
-                top = (yellow, y);
-            }
-        }
-        if top.0 < 8 {
-            return;
-        }
-        let yc = top.1 as f64 / h;
-        let k = u / 2000.0;
-        let mut crops = IndexMap::new();
-        let mut kinds = vec![];
-        let mut mine = vec![];
-        let mut name_boxes = vec![];
-        for i in 0..4 {
-            let x0 = (ux + u * (0.5125 + i as f64 * 0.0655)) as i64;
-            let x1 = (x0 as f64 + u * 0.016) as i64;
-            let (y0, y1) = ((h * (yc - 0.013)) as i64, (h * (yc + 0.013)) as i64);
-            let pxs: Vec<[u8; 3]> = (x0..x1).step_by(2).flat_map(|x| (y0..y1).step_by(2).map(move |y| (x, y))).map(|(x, y)| px(im, x, y)).collect();
-            let rng = |p: &[u8; 3]| (*p.iter().max().unwrap(), *p.iter().min().unwrap());
-            let white = pxs.iter().filter(|p| { let (mx, mn) = rng(p); mn >= 0xd8 && mx - mn <= 0x22 }).count();
-            let colour = pxs.iter().filter(|p| { let (mx, mn) = rng(p); mx >= 0xb0 && mx - mn >= 0x38 }).count();
-            let n = pxs.len() as f64;
-            kinds.push(if white > 3 * colour && white as f64 > 0.05 * n { Some("ai") } else if colour > 3 * white && colour as f64 > 0.05 * n { Some("player") } else { None });
-            let c = ux + u * (0.5375 + i as f64 * 0.0655);
-            let b = (c - u * 0.03, h * (yc + 0.051), c + u * 0.03, h * (yc + 0.077));
-            crops.insert(format!("n{i}"), prep::prep_text(im, b, k, 190, 3.0, 24));
-            name_boxes.push(b);
-            let name_px: Vec<[u8; 3]> = ((b.0 as i64)..(b.2 as i64)).step_by(2).flat_map(|x| ((b.1 as i64)..(b.3 as i64)).step_by(2).map(move |y| (x, y))).map(|(x, y)| px(im, x, y)).collect();
-            let green = name_px.iter().filter(|p| p[1] >= 0xb0 && i32::from(p[1]) - i32::from(p[0]) >= 0x30 && i32::from(p[1]) - i32::from(p[2]) >= 0x30).count();
-            let bright = name_px.iter().filter(|p| *p.iter().min().unwrap() >= 0xd0).count();
-            mine.push(green > 40 && green > 3 * bright);
-        }
-        let sizes: IndexMap<String, usize> = (0..4).map(|i| (format!("n{i}"), 24)).collect();
-        let mut names = self.ocr.read(&crops, &sizes, &IndexMap::new());
-        // each name's look-alikes (0 / O / o, 1 / l / I) settled by their own ink (white names only: your own, in green,
-        // is left as read)
-        for (i, b) in name_boxes.iter().enumerate() {
-            crate::results::settle_name(self.name_reader(), im, *b, &format!("n{i}"), &mut names, false, false);
-        }
-        let members: Vec<Dict> = kinds.iter().enumerate().filter_map(|(i, kind)| {
-            let kind = (*kind)?;
-            let name = names.get(&format!("n{i}")).map_or("", String::as_str).trim_matches(|c| c == ' ' || c == '/' || c == '|').to_string();
-            // no CP here: a name that isn't a bot's is a player's, whatever the mark; a bot's name leaves the mark as
-            // this look's guess (the Party screen's cards decide)
-            let bot = is_bot_name(&self.bot_names, &name);
-            let sign = if bot && !mine[i] { Value::None } else { Value::Bool(false) };
-            Some(dict([("slot", Value::Int(i as i64)), ("name", Value::Str(name)), ("ai", Value::Bool(kind == "ai" && bot && !mine[i])), ("ai_sign", sign), ("self", Value::Bool(mine[i]))]).as_dict().cloned().unwrap())
-        }).filter(|m| m.at("name").truthy()).collect();
-        self.set_party(members, now);
     }
 
     /// The week's star caps from the Interlink screen ('14/20', '36/40', '20/20'), saved when they make sense.
