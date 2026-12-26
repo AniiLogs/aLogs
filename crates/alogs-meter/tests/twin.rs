@@ -148,3 +148,38 @@ fn the_run_that_is_sent_has_the_damage_dealt_and_the_real_hp() {
     assert_eq!((run.damage, run.max_hp), (f.team_damage(), HP));
     assert!(run.damage > f.damage);
 }
+
+/// One look with the counter read as `xn` (None: not read) and the bar on screen at `fill`.
+fn counted(f: &mut Fight, env: &Env, at: f64, xn: Option<i64>, fill: f64) {
+    let grades = boss::load_grades(&env.res, None).unwrap();
+    f.update(env, Some(fill), RED, EDGE, xn, None, &grades, 180.0, Some(T + at), true);
+}
+
+#[test]
+fn followed_from_the_middle_the_twin_counts_from_nine_stars() {
+    // the bar on screen is a little down before its counter has been read three times
+    for fill in [0.99, 0.97, 0.9] {
+        let env = env("twin-middle");
+        let mut f = fight(&env, "80000127", true);
+        counted(&mut f, &env, 0.5, None, fill);
+        assert_eq!(f.phases[0].twin_at, None, "{fill}: which bar it is isn't known yet");
+        for i in 0..4 {
+            counted(&mut f, &env, 1.0 + i as f64, Some(5), fill);
+        }
+        assert_eq!(f.seg, Some(5));
+        assert_eq!(f.phases[0].twin_at, Some(lost(&env, 12)), "{fill}");
+        assert_eq!(f.team_damage(), f.damage + extra(f.damage - lost(&env, 12)));
+    }
+}
+
+#[test]
+fn a_first_bar_partly_down_is_no_twin() {
+    let env = env("twin-first-bar");
+    let mut f = fight(&env, "80000127", true);
+    counted(&mut f, &env, 0.5, None, 0.8);
+    for i in 0..4 {
+        counted(&mut f, &env, 1.0 + i as f64, Some(21), 0.8);
+    }
+    assert_eq!((f.seg, f.phases[0].twin_at), (Some(21), None));
+    assert_eq!(f.team_damage(), f.damage);
+}

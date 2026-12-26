@@ -387,12 +387,17 @@ fn hp_rate(row: &Row) -> Option<J> {
     Some(rate)
 }
 
-/// How far a measured max HP may be from the predicted one (measured / predicted). Wider upward for a boss that still
-/// has its old HP in the files and was never measured: its real HP can be up to 2.7 times that.
-pub fn measured_range(row: &Row) -> std::ops::RangeInclusive<f64> {
+/// May a max HP measured from Battle Data be this boss's? `by` is measured / predicted: 0.5 to 2, and wider for the
+/// bosses with old HP in the files. One never measured can have up to 2.7 times that. One of `OLD_RATES` can turn out
+/// to have the files' HP after all (Blazen was the middle boss when it was measured, and comes back as a side boss):
+/// then the measured value is as close to that as other bosses' are to theirs (0.92 to 1.0). Anything else that low is
+/// a misread.
+pub fn measured_fits(row: &Row, by: f64) -> bool {
+    if let Some((_, old, real)) = OLD_RATES.iter().find(|(id, ..)| *id == get(row, "puppetId")) {
+        return (0.5..=2.0).contains(&by) || (0.88..=1.06).contains(&(by * real / old));
+    }
     let old = get(row, "propId").parse::<i64>().is_ok_and(|p| OLD_PROPS.contains(&p));
-    let known = OLD_RATES.iter().any(|(id, ..)| *id == get(row, "puppetId"));
-    if old && !known { 0.5..=3.0 } else { 0.5..=2.0 }
+    (0.5..=if old { 3.0 } else { 2.0 }).contains(&by)
 }
 
 /// The boss's max HP at a level (the calibration's measured value when it has one; never for a boss with a twin, whose
@@ -405,8 +410,11 @@ pub fn boss_max_hp(row: &Row, level: i64, calibration: Option<&J>) -> Option<i64
     let sp = f("species_hp")? + f("prop_species_adj")?;
     let predicted = hpcalc::max_hp(sp, &hp_rate(row)?, level, 0.0);
     if let Some(cal) = calibration.filter(|_| !has_twin(row))
-        && let Some(m) = cal.get(format!("{}@{}", get(row, "puppetId"), level)).and_then(|c| c.get("measured"))
+        && let Some(c) = cal.get(format!("{}@{}", get(row, "puppetId"), level))
+        && let Some(m) = c.get("measured")
         && m.as_f64().is_some_and(|v| v != 0.0)
+        // (measured against the files' old HP, before OLD_RATES: only wrong values fitted that)
+        && !c.get("predicted").and_then(J::as_f64).zip(predicted).is_some_and(|(was, now)| was < now as f64 * 0.6)
     {
         return m.as_i64().or_else(|| m.as_f64().map(|v| v as i64));
     }

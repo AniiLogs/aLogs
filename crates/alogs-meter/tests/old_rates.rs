@@ -40,10 +40,31 @@ fn other_bosses_keep_the_files_hp() {
 
 #[test]
 fn a_boss_with_old_hp_never_measured_may_turn_out_to_have_much_more() {
-    let takes = |id: &str, by: f64| boss::measured_range(&row(id)).contains(&by);
+    let takes = |id: &str, by: f64| boss::measured_fits(&row(id), by);
     assert!(takes("80000099", 2.3), "Irisal: still its old HP in the files");
     assert!(!takes("80000099", 3.5));
     for id in ["80000104", "80000108", "80000102", "80000120"] {
         assert!(takes(id, 0.97) && !takes(id, 2.3), "{id}");
     }
+}
+
+#[test]
+fn should_they_have_the_files_hp_after_all_battle_data_corrects_it() {
+    // (measured / predicted when the fight has the old HP: 2381 / 6500 and 2381 / 5000, a little less as for every boss)
+    for (id, by) in [("80000104", 0.366), ("80000108", 0.476)] {
+        for off in [0.92, 0.97, 1.0] {
+            assert!(boss::measured_fits(&row(id), by * off), "{id} {off}");
+        }
+        assert!(!boss::measured_fits(&row(id), by * 0.8), "{id}: a misread");
+    }
+    assert!(!boss::measured_fits(&row("80000104"), 0.45), "a misread");
+    assert!(!boss::measured_fits(&row("80000102"), 0.37), "another boss");
+}
+
+#[test]
+fn a_value_measured_against_the_old_hp_is_not_used() {
+    let cal = serde_json::json!({"80000108@60": {"predicted": 18_809_900, "measured": 21_000_000},
+                                 "80000104@60": {"predicted": 52_201_500, "measured": 18_700_000}});
+    assert_eq!(boss::boss_max_hp(&row("80000108"), 60, Some(&cal)), Some(39_500_000), "from before the correction");
+    assert_eq!(boss::boss_max_hp(&row("80000104"), 60, Some(&cal)), Some(18_700_000), "from after it");
 }
