@@ -8,7 +8,7 @@ the English source, and the GitHub Release notes are English.
 ## 0.1.47
 
 ### New
-- **A switch for the Lucky Pouchwisp's possible spots** on Sanctum Helper's maps, in Sanctum Helper › Markers › Objectives.
+- **A switch for the Lucky Pouchwisp's possible spots** on Sanctum Helper's maps, in Sanctum Helper › Markers › Objectives. Needs Sanctum Helper 1.0.27 or newer.
 
 ### Improved
 - **An official update shows just its version,** such as "aLogs 0.1.47", without an internal build number after it. A beta still says which beta it is.
