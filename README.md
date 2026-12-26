@@ -70,8 +70,8 @@ Each part has its own switch, and none needs another.
   Aniimo in (or the one you pick, the same as on the AniiLogs website when signed in;
   [docs/languages.md](docs/languages.md)).
 - **Overlays in recordings and screenshots, or not:** you choose.
-- **Also:** a tray icon, start with Windows, where notices show, a Performance tab that makes aLogs lighter or
-  finer, and a setup guide on the first start.
+- **Also:** a tray icon, start with Windows, where notices show and how they move, a Performance tab that makes aLogs
+  lighter or finer, and a setup guide on the first start.
 
 ### Updates and betas
 

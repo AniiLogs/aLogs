@@ -54,7 +54,7 @@ const DEFAULTS_JSON: &str = r#"{
  "leaderboard": {"submit": false, "automation": false, "api_url": "https://aniilogs-api.pages.dev/api", "token": "",
                  "link_character": true, "include_screenshots": true, "notify_sent": true,
                  "copy_link": false},
- "notifications": {"place": "top-right", "motion": "fade", "locked": true, "button": true},
+ "notifications": {"place": "top-right", "comes": "fade", "goes": "fade", "moves": 0.3, "stays": 3.5, "locked": true, "button": true},
  "network": {"overlay_ping": true},
  "user_set": []
 }"#;
@@ -99,9 +99,29 @@ pub fn automation(cfg: &Value, what: Option<&str>) -> bool {
 
 pub const NOTICE_KEYS: &[&str] = &["place", "motion", "locked"];
 
-/// Where notices show was the leaderboards' (`leaderboard.notify_place`, ...) until notices became every plug-in's:
-/// now `notifications.place`, ... A choice made there is carried over.
+/// Notice settings under their older names, carried over (the page does the same: app.js, migrateStored).
+/// - Where notices show was the leaderboards' (`leaderboard.notify_place`, ...) until notices became every plug-in's:
+///   now `notifications.place`, ...
+/// - Until 0.1.48 one choice, `motion`, said how a notice came in, and it went the same way: now `comes` and `goes`.
 pub fn migrate_notices(stored: &mut Dict) {
+    migrate_leaderboard_notices(stored);
+    let Some(Value::Dict(notes)) = stored.get_str("notifications") else { return };
+    let mut notes = notes.clone();
+    let Some(motion) = notes.pop("motion") else { return };
+    let way = match motion.as_str() {
+        Some("slide") => "edge",
+        Some("drop") => "top",
+        _ => "fade",
+    };
+    for k in ["comes", "goes"] {
+        if notes.get_str(k).is_none() {
+            notes.insert(k.into(), way.into());
+        }
+    }
+    stored.insert("notifications".into(), Value::Dict(notes));
+}
+
+fn migrate_leaderboard_notices(stored: &mut Dict) {
     let Some(Value::Dict(lb)) = stored.get_str("leaderboard").cloned() else { return };
     if !NOTICE_KEYS.iter().any(|k| lb.get_str(&format!("notify_{k}")).is_some()) {
         return;

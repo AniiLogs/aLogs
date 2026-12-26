@@ -347,6 +347,22 @@ button.capturing { border-color: var(--gold); color: var(--gold-text); }
 .backdrop-card { position: absolute; left: 5.77%; top: 13.33%; width: 46.92%; border-radius: 9px; line-height: 0; }
 .backdrop-card img { width: 100%; }
 .field textarea { font: inherit; resize: vertical; min-height: 64px; }
+/* General Settings > Notifications, how they move: two dropdowns, two sliders, and a small screen that plays the choice
+   (app.js, noticePlay) */
+.notice-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(290px, 50% - 8px)), 1fr)); gap: 12px 16px; align-items: end; }
+.notice-ways .field { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.notice-ways select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.notice-slider input[type="range"] { width: 100%; margin: 0; padding: 0; border: 0; background: none; accent-color: var(--accent); }
+.notice-slider input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+.notice-slider output { margin-left: 4px; color: var(--text); font-weight: 600; white-space: nowrap; }
+.notice-show { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; margin-top: 16px; }
+.notice-preview { position: relative; width: 320px; max-width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: linear-gradient(160deg, var(--bg-2), var(--bg)); }
+/* the notice at twice its size, 720 x 128 on a 1920 x 1080 screen; the dashed box marks its place while none is up */
+.notice-place, .notice-card { position: absolute; width: 37.5%; height: 11.852%; border: 1px dashed color-mix(in srgb, var(--muted) 60%, transparent); border-radius: 4px; }
+.notice-card { opacity: 0; border: 1px solid color-mix(in srgb, var(--text) 35%, transparent); background: var(--panel-2); }
+.notice-card i { position: absolute; left: 4%; top: 16%; width: 3px; height: 68%; border-radius: 2px; background: var(--accent); }
+.notice-card b { position: absolute; left: 11%; top: 27%; width: 60%; height: 3px; border-radius: 2px; background: var(--text); }
+.notice-card b + b { top: 60%; width: 42%; background: var(--muted); }
 /* Photos page: the game's pictures, picked for the profile */
 .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .photo-card { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); cursor: pointer; }

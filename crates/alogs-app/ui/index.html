@@ -428,7 +428,7 @@
         </div>
       </div>
       <div class="dps-panel" data-panel="notifications">
-        <p class="lead" data-i18n="notify.lead">Small notices over the game, one at a time, while the game is in front. Every plug-in's show here the same way. Each plug-in turns its own on or off on its page: the leaderboards' on Leaderboards › Sending, Sanctum Helper's on its page.</p>
+        <p class="lead" data-i18n="notify.lead">Small notices over the game while the game is in front, up to four at once, one under the other. Every plug-in's show here the same way. Each plug-in turns its own on or off on its page: the leaderboards' on Leaderboards › Sending, Sanctum Helper's on its page.</p>
         <div class="group">
           <h2 data-i18n="notify.where.title">Where they show</h2>
           <div class="row notify-options">
@@ -436,13 +436,34 @@
               <select data-k="notifications.place">
                 <option value="top-right" data-i18n="notify.place.top_right">Top right, under the game's buttons (default)</option><option value="top-center" data-i18n="notify.place.top_center">Top middle</option><option value="right" data-i18n="notify.place.right">Middle right</option><option value="left" data-i18n="notify.place.left">Middle left</option><option value="custom" data-i18n="notify.place.custom">Custom: drag it where you want</option>
               </select></label>
-            <label class="field"><span data-i18n="notify.motion.label">How it comes in</span>
-              <select data-k="notifications.motion">
-                <option value="fade" data-i18n="notify.motion.fade">Fades in (default)</option><option value="slide" data-i18n="notify.motion.slide">Slides in from the edge</option><option value="drop" data-i18n="notify.motion.drop">Drops down from the top</option>
-              </select></label>
           </div>
           <label class="toggle notify-lock"><input type="checkbox" data-k="notifications.locked"><span></span>
             <div><strong data-i18n="notify.locked.title">Lock the notice's spot</strong><small data-i18n="notify.locked.desc">Unlocked, a sample notice stays on the game while it's in front. Drag it where you want the notices, then lock it again. Double-click the sample to put it back top right.</small></div></label>
+        </div>
+        <div class="group">
+          <h2 data-i18n="notify.moves.title">How they move</h2>
+          <div class="notice-ways">
+            <label class="field"><span data-i18n="notify.comes.label">How it comes in</span>
+              <select data-k="notifications.comes">
+                <option value="fade" data-i18n="notify.comes.fade">Fades in (default)</option><option value="pop" data-i18n="notify.comes.pop">Pops up at once</option><option value="edge" data-i18n="notify.comes.edge">Slides in from the nearest edge</option><option value="left" data-i18n="notify.comes.left">Slides in from the left</option><option value="right" data-i18n="notify.comes.right">Slides in from the right</option><option value="top" data-i18n="notify.comes.top">Slides in from the top</option><option value="bottom" data-i18n="notify.comes.bottom">Slides in from the bottom</option>
+              </select></label>
+            <label class="field"><span data-i18n="notify.goes.label">How it goes</span>
+              <select data-k="notifications.goes">
+                <option value="fade" data-i18n="notify.goes.fade">Fades out (default)</option><option value="pop" data-i18n="notify.goes.pop">Disappears at once</option><option value="edge" data-i18n="notify.goes.edge">Slides out to the nearest edge</option><option value="left" data-i18n="notify.goes.left">Slides out to the left</option><option value="right" data-i18n="notify.goes.right">Slides out to the right</option><option value="top" data-i18n="notify.goes.top">Slides out to the top</option><option value="bottom" data-i18n="notify.goes.bottom">Slides out to the bottom</option>
+              </select></label>
+            <div class="field notice-slider">
+              <label for="noticeMoves"><span data-i18n="notify.moves.label">How long the animation takes</span> <output data-notice-seconds="moves">0.3 s</output></label>
+              <input id="noticeMoves" type="range" min="0.1" max="1.5" step="0.1" data-k="notifications.moves" data-type="number">
+            </div>
+            <div class="field notice-slider">
+              <label for="noticeStays"><span data-i18n="notify.stays.label">How long it stays</span> <output data-notice-seconds="stays">3.5 s</output></label>
+              <input id="noticeStays" type="range" min="1" max="15" step="0.5" data-k="notifications.stays" data-type="number">
+            </div>
+          </div>
+          <div class="notice-show">
+            <div class="notice-preview" aria-hidden="true"><span class="notice-place" data-notice-place></span><span class="notice-card" data-notice-card><i></i><b></b><b></b></span></div>
+            <button type="button" data-notice-show data-i18n="notify.preview.show">Show me</button>
+          </div>
         </div>
         <div class="group">
           <h2 data-i18n="notify.button.title">The button over the game</h2>
