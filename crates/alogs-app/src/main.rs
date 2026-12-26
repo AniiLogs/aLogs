@@ -687,6 +687,9 @@ fn save_settings(app: AppHandle, meter: State<'_, Meter>, settings: Value) -> Re
     ensure_meter(&app)?;
     languages::apply_settings(Some(&app), &settings, true);   // the tray, Sanctum Helper and the page (the meter reads the setting itself)
     sanctum::share_settings(&settings);
+    if plugin_host::diagnostic_mode(&old) != plugin_host::diagnostic_mode(&settings) {
+        plugin_host::share_diagnostics(&settings);
+    }
     gpu_capture::apply_settings(&settings);
     game_saved::ensure(&settings, game_gate::phase());
     sanctum::ensure(&app, &settings);
@@ -1010,10 +1013,31 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
     }
     files.push(("settings.json".into(), serde_json::to_vec_pretty(&settings).unwrap_or_default()));
     let sh = sanctum::sh_dir();
-    add(&mut files, "sanctum/log.txt", sh.join("log.txt"));
-    add(&mut files, "sanctum/settings.json", sh.join("settings.json"));
-    add(&mut files, "sanctum/status.json", sh.join("hosted").join("status.json"));
-    add(&mut files, "sanctum/info.json", sh.join("hosted").join("info.json"));
+    // with diagnostic mode on (the player's choice, off by default): our org's plug-ins' own logs, settings, state and
+    // proof, Sanctum Helper's and the rest of AniiLogs'; one made by anyone else may run its own reporting
+    // (docs/plugin-makers.md)
+    let diagnostic_mode = plugin_host::diagnostic_mode(&settings);
+    if diagnostic_mode {
+        add(&mut files, "sanctum/log.txt", sh.join("log.txt"));
+        add(&mut files, "sanctum/log.txt.1", sh.join("log.txt.1"));
+        add(&mut files, "sanctum/settings.json", sh.join("settings.json"));
+        add(&mut files, "sanctum/status.json", sh.join("hosted").join("status.json"));
+        add(&mut files, "sanctum/info.json", sh.join("hosted").join("info.json"));
+    }
+    let mut ours: Vec<(String, PathBuf)> = fs::read_dir(plugin_host::plugin_data_root())
+        .map(|dir| dir.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect::<Vec<_>>())
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|dir| Some((dir.file_name()?.to_str()?.to_string(), dir)))
+        .filter(|(id, _)| diagnostic_mode && plugin_host::from_our_org(id))
+        .collect();
+    ours.sort();
+    for (id, dir) in &ours {
+        add(&mut files, &format!("plugins/{id}/log.txt"), dir.join("log.txt"));
+        add(&mut files, &format!("plugins/{id}/log.txt.1"), dir.join("log.txt.1"));
+        add(&mut files, &format!("plugins/{id}/settings.json"), dir.join("settings.json"));
+        add(&mut files, &format!("plugins/{id}/status.json"), dir.join("hosted").join("status.json"));
+    }
     // the game's own log: its area and scene lines only (game_log_extract.rs), scrubbed below like the rest
     if let Some(text) = photos::player_log_dirs(&read_settings()).iter().find(|d| d.join("Player.log").is_file()).and_then(|d| game_log_extract::extract(d)) {
         files.push(("game/player-log-areas.txt".into(), text.into_bytes()));
@@ -1026,6 +1050,19 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
     // Sanctum Helper's diagnostic pictures, with its switch on (diagnostics.rs): last, so the logs come first
     if let Some(zip) = diagnostics::for_report(&sh) {
         files.push(("sanctum/debug.zip".into(), zip));
+    }
+    // each of our plug-ins' proof: what it put in its report folder (pictures of what it saw, the newest 10), last so
+    // the logs come first
+    let folders = ours.iter().map(|(id, dir)| (format!("plugins/{id}"), dir.clone())).chain(diagnostic_mode.then(|| ("sanctum".to_string(), sh.clone())));
+    for (folder, dir) in folders {
+        let mut proof: Vec<PathBuf> = fs::read_dir(dir.join("report"))
+            .map(|d| d.flatten().map(|e| e.path()).filter(|p| p.is_file()).collect())
+            .unwrap_or_default();
+        proof.sort();
+        for path in proof.into_iter().rev().take(10) {
+            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("proof").to_string();
+            add(&mut files, &format!("{folder}/report/{name}"), path);
+        }
     }
 
     // Each file is compressed on its own first to see what it adds, and only added if the report stays under the

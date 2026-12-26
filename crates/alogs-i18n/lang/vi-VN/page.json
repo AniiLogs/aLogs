@@ -260,6 +260,8 @@
   "perfpage.diagnostics.title": "Chẩn đoán",
   "perfpage.load_details.title": "Mỗi phần của aLogs dùng bao nhiêu",
   "perfpage.load_details.desc": "Mỗi phút, meter.log ghi lại mỗi phần của aLogs dùng bao nhiêu bộ xử lý (bộ đo, ứng dụng, các cửa sổ, Sanctum Helper), bên cạnh trò chơi và tổng tất cả chương trình khác. Bật nếu aLogs có vẻ làm chậm PC, rồi báo cáo sự cố. Không chương trình nào khác bị nêu tên. Hoạt động dù Tùy chỉnh hiệu năng bật hay tắt.",
+  "perfpage.diagnostic_mode.title": "Chế độ chẩn đoán cho plug-in",
+  "perfpage.diagnostic_mode.desc": "Khi bạn báo lỗi, nhật ký và cài đặt của các plug-in AniiLogs cùng vài hình ảnh những gì chúng thấy sẽ được gửi kèm để giúp sửa lỗi. Khi tắt, báo cáo không kèm những thứ đó và plug-in không lưu hình ảnh. Không có gì được gửi cho đến khi bạn nhấn Gửi nhật ký.",
   "notify.lead": "Các thông báo nhỏ trên trò chơi, lần lượt từng cái, khi trò chơi đang ở phía trước. Thông báo của mọi tiện ích đều hiện ở đây như nhau. Mỗi tiện ích tự bật hoặc tắt thông báo của mình trên trang riêng: của bảng xếp hạng ở Bảng xếp hạng › Gửi, của Sanctum Helper ở trang của nó.",
   "notify.where.title": "Nơi hiện",
   "notify.place.label": "Hiện ở đâu",

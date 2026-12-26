@@ -260,6 +260,8 @@
   "perfpage.diagnostics.title": "Diagnose",
   "perfpage.load_details.title": "Was jeder Teil von aLogs verbraucht",
   "perfpage.load_details.desc": "Einmal pro Minute schreibt meter.log, wie viel von deinem Prozessor jeder Teil von aLogs braucht (das Meter, die App, ihre Fenster, Sanctum Helper), neben dem Spiel und all deinen anderen Programmen zusammen. Schalte es ein, wenn aLogs deinen PC zu verlangsamen scheint, und melde dann das Problem. Kein anderes Programm wird genannt. Funktioniert, egal ob Leistungsoptionen an oder aus ist.",
+  "perfpage.diagnostic_mode.title": "Diagnosemodus für Plug-ins",
+  "perfpage.diagnostic_mode.desc": "Wenn du ein Problem meldest, gehen die Logs und Einstellungen der AniiLogs-Plug-ins und ein paar Bilder davon, was sie gesehen haben, mit, damit sie repariert werden können. Ausgeschaltet enthält eine Meldung nichts davon und die Plug-ins behalten keine Bilder. Nichts wird gesendet, bevor du auf Logs senden drückst.",
   "notify.lead": "Kleine Hinweise über dem Spiel, einer nach dem anderen, solange das Spiel im Vordergrund ist. Die Hinweise aller Plug-ins erscheinen hier auf dieselbe Weise. Jedes Plug-in schaltet seine eigenen auf seiner Seite an oder aus: die der Bestenlisten unter Bestenlisten › Senden, die von Sanctum Helper auf seiner Seite.",
   "notify.where.title": "Wo sie erscheinen",
   "notify.place.label": "Wo er erscheint",

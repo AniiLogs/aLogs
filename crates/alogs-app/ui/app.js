@@ -7,7 +7,7 @@ window.alogsI18n.ready.then(() => {
     // language_follow_game: aLogs in the game's language; language: "auto" or a website language code (when not following
     // the game); language_account: the language last agreed with the account (docs/languages.md)
     app: { welcome_done: false, show_guide: true, start_with_windows: false, close_to_tray: true, priority: "low", auto_download: true, beta_updates: false,
-      photos_auto: false, photos_auto_since: 0, load_details: false, language_follow_game: true, language: "auto", language_account: "" },
+      photos_auto: false, photos_auto_since: 0, load_details: false, diagnostic_mode: false, language_follow_game: true, language: "auto", language_account: "" },
     meter: { enabled: true },
     sanctum: { enabled: true },
     audio_cues: { boss_kill: true },

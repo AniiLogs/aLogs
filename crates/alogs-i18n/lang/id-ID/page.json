@@ -260,6 +260,8 @@
   "perfpage.diagnostics.title": "Diagnostik",
   "perfpage.load_details.title": "Pemakaian tiap bagian aLogs",
   "perfpage.load_details.desc": "Sekali semenit, meter.log mencatat berapa banyak prosesormu yang dipakai tiap bagian aLogs (meter, aplikasi, jendelanya, Sanctum Helper), di samping game dan semua program lainmu sekaligus. Nyalakan jika aLogs tampaknya memperlambat PC-mu, lalu laporkan masalahnya. Tidak ada program lain yang disebut namanya. Bekerja baik Opsi performa nyala maupun mati.",
+  "perfpage.diagnostic_mode.title": "Mode diagnostik untuk plug-in",
+  "perfpage.diagnostic_mode.desc": "Saat kamu melaporkan masalah, log dan pengaturan plug-in AniiLogs serta beberapa gambar dari apa yang mereka lihat ikut dikirim, untuk membantu memperbaikinya. Jika mati, laporan tidak membawa apa pun dari itu dan plug-in tidak menyimpan gambar. Tidak ada yang dikirim sampai kamu menekan Kirim log.",
   "notify.lead": "Notifikasi kecil di atas game, satu per satu, saat game ada di depan. Notifikasi setiap plugin tampil di sini dengan cara yang sama. Tiap plugin menyalakan atau mematikan notifikasinya sendiri di halamannya: papan peringkat di Papan Peringkat › Pengiriman, Sanctum Helper di halamannya.",
   "notify.where.title": "Tempat tampilnya",
   "notify.place.label": "Tampil di",

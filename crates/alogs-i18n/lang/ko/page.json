@@ -260,6 +260,8 @@
   "perfpage.diagnostics.title": "진단",
   "perfpage.load_details.title": "aLogs 각 부분의 사용량",
   "perfpage.load_details.desc": "1분마다 meter.log에 aLogs 각 부분(미터, 앱, 창, Sanctum Helper)이 프로세서를 얼마나 쓰는지, 게임과 다른 모든 프로그램의 합계와 함께 기록합니다. aLogs 때문에 PC가 느려지는 것 같으면 켠 다음 문제를 신고하세요. 다른 프로그램의 이름은 기록하지 않습니다. 성능 옵션이 켜져 있든 꺼져 있든 작동합니다.",
+  "perfpage.diagnostic_mode.title": "플러그인 진단 모드",
+  "perfpage.diagnostic_mode.desc": "문제를 신고할 때 AniiLogs 플러그인의 로그와 설정, 그리고 플러그인이 본 화면의 이미지 몇 장이 함께 전송되어 수정에 도움이 됩니다. 꺼져 있으면 신고에 아무것도 포함되지 않으며 플러그인도 이미지를 저장하지 않습니다. 로그 보내기를 누르기 전에는 아무것도 전송되지 않습니다.",
   "notify.lead": "게임이 앞에 있을 때 게임 위에 하나씩 뜨는 작은 알림입니다. 모든 플러그인의 알림이 여기서 같은 방식으로 표시됩니다. 각 플러그인의 알림은 해당 페이지에서 켜고 끕니다: 리더보드는 리더보드 › 전송에서, Sanctum Helper는 자체 페이지에서.",
   "notify.where.title": "표시 위치",
   "notify.place.label": "표시 위치",

@@ -260,6 +260,8 @@
   "perfpage.diagnostics.title": "Diagnostic",
   "perfpage.load_details.title": "Ce qu’utilise chaque partie d’aLogs",
   "perfpage.load_details.desc": "Une fois par minute, meter.log indique quelle part de votre processeur prend chaque partie d’aLogs (le compteur, l’application, ses fenêtres, Sanctum Helper), à côté du jeu et de tous vos autres programmes réunis. Activez-le si aLogs semble ralentir votre PC, puis signalez le problème. Aucun autre programme n’est nommé. Fonctionne que Réglages de performances soit activé ou non.",
+  "perfpage.diagnostic_mode.title": "Mode diagnostic des plug-ins",
+  "perfpage.diagnostic_mode.desc": "Quand vous signalez un problème, les journaux et réglages des plug-ins AniiLogs et quelques images de ce qu’ils ont vu partent avec, pour aider à les corriger. Désactivé, les signalements n’en contiennent rien et les plug-ins ne gardent aucune image. Rien n’est envoyé avant que vous appuyiez sur Envoyer les journaux.",
   "notify.lead": "De petites notifications sur le jeu, une à la fois, quand le jeu est au premier plan. Celles de chaque module s’affichent ici de la même façon. Chaque module active ou désactive les siennes sur sa page : celles des classements dans Classements › Envoi, celles de Sanctum Helper sur sa page.",
   "notify.where.title": "Où elles s’affichent",
   "notify.place.label": "Emplacement",

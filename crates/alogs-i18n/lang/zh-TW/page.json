@@ -260,6 +260,8 @@
   "perfpage.diagnostics.title": "診斷",
   "perfpage.load_details.title": "aLogs 各部分的資源使用量",
   "perfpage.load_details.desc": "每分鐘一次，meter.log 會記錄 aLogs 各部分（計量器、應用程式、其視窗、Sanctum Helper）佔用多少處理器資源，並與遊戲及其他所有程式的總和並列。如果 aLogs 似乎拖慢了你的電腦，請開啟此功能，然後回報問題。不會記錄其他程式的名稱。無論效能選項開啟或關閉都會運作。",
+  "perfpage.diagnostic_mode.title": "外掛診斷模式",
+  "perfpage.diagnostic_mode.desc": "回報問題時，AniiLogs 外掛的記錄、設定以及幾張它們所見畫面的圖片會一併送出，以協助修正。關閉時，回報中不含這些內容，外掛也不保存圖片。在你按下「傳送記錄檔」之前，不會送出任何內容。",
   "notify.lead": "遊戲位於前景時，在遊戲上一次顯示一則小通知。所有擴充功能的通知都以相同方式顯示在這裡。每個擴充功能在自己的頁面開關其通知：排行榜在排行榜 › 傳送，Sanctum Helper 在其頁面。",
   "notify.where.title": "顯示位置",
   "notify.place.label": "顯示位置",

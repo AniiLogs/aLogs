@@ -260,6 +260,8 @@
   "perfpage.diagnostics.title": "诊断",
   "perfpage.load_details.title": "aLogs 各部分的资源占用",
   "perfpage.load_details.desc": "每分钟一次，meter.log 会记录 aLogs 各部分（统计、应用、其窗口、Sanctum Helper）占用多少处理器，并与游戏及所有其他程序的总和对比。如果 aLogs 似乎拖慢了你的电脑，请开启此项后报告问题。不会列出其他程序的名称。无论性能开关开启与否都有效。",
+  "perfpage.diagnostic_mode.title": "插件诊断模式",
+  "perfpage.diagnostic_mode.desc": "报告问题时，AniiLogs 插件的日志、设置以及几张它们所见画面的图片会一并发送，以帮助修复。关闭时，报告中不包含这些内容，插件也不保存图片。在你按下“发送日志”之前，不会发送任何内容。",
   "notify.lead": "在游戏处于前台时，在游戏上方逐条显示的小通知。所有插件的通知都以相同方式显示在这里。各插件在自己的页面上开关其通知：排行榜在 排行榜 › 发送，Sanctum Helper 在其页面。",
   "notify.where.title": "显示位置",
   "notify.place.label": "显示位置",

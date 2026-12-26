@@ -76,7 +76,8 @@ pub fn zip_frames(dir: &Path, budget: u64) -> Option<(Vec<u8>, Vec<PathBuf>)> {
 /// For a report being made: the zip to add (None with the switch off or no pictures), remembered until it's sent.
 pub fn for_report(sh: &Path) -> Option<Vec<u8>> {
     *PENDING.lock().unwrap() = None;
-    if !frames_on(sh) {
+    // its own switch, or aLogs' global diagnostic mode (plugin_host::diagnostic_mode)
+    if !frames_on(sh) && !crate::plugin_host::diagnostic_mode(&crate::read_settings()) {
         return None;
     }
     let (bytes, taken) = zip_frames(&sh.join("debug"), DEBUG_BUDGET)?;
