@@ -287,36 +287,41 @@ pub const BAR_WIDTH: (f64, f64) = (0.28, 0.42);
 
 /// How the game's picture can lie in this window: the row it begins at, its 16:9 part's width, and how much further
 /// down a bar may be. It fills the window, or, in full screen at a resolution of another shape than the monitor's, is
-/// in its middle with black bars around it. The game offers 16:9 and 4:3 sizes besides the monitor's own.
+/// in its middle with black bars around it. The game offers 16:9 and 4:3 sizes besides the monitor's own, and can
+/// start at the last size Windows lists for the monitor: 4096x2160 on many 16:9 ones.
 fn pictures(im: &Image) -> impl Iterator<Item = (f64, f64, f64)> {
     let (w, h) = (im.width as f64, im.height as f64);
     let own = w.min(h * 16.0 / 9.0);
     // (a window taller than 16:9 with the picture filling it: the lower end is a share of its whole height)
     let window = (0.0, own, h / (own * 9.0 / 16.0));
-    let boxed = [16.0 / 9.0, 4.0 / 3.0].into_iter().filter_map(move |a| {
-        let u = w.min(h * a);
-        let (left, top) = ((w - u) / 2.0, (h - u / a) / 2.0);
+    let boxed = [16.0 / 9.0, 4.0 / 3.0, 4096.0 / 2160.0].into_iter().filter_map(move |a| {
+        let (pw, ph) = (w.min(h * a), h.min(w / a));
+        let u = pw.min(ph * 16.0 / 9.0);
+        let (left, top) = ((w - pw) / 2.0, (h - ph) / 2.0);
         // (bars at the sides of a window wider than 16:9 change nothing for a bar in the middle. The others have to be
         // black: a second place accepted in every window let half as many false bars in again)
         let same = (w / h - a).abs() <= 0.01 || (top < 1.0 && u >= own - 1.0);
-        (!same && black_bars(im, left, top)).then_some((top, u, 1.0))
+        (!same && black_share(im, left, top) >= 2.0 / 3.0).then_some((top, u, 1.0))
     });
     std::iter::once(window).chain(boxed)
 }
 
-/// Is the window black beside a picture that begins at `left`, or above one that begins at `top`? Looked at in the top
-/// part (a look may hold no more), at 96 places; a third of them may have something else, like a program's overlay.
-fn black_bars(im: &Image, left: f64, top: f64) -> bool {
+/// How much of the window is black beside a picture that begins at `left`, or above one that begins at `top` (0 to 1):
+/// looked at in the top part (a look may hold no more), at 96 places. The ones aLogs has covered (its own windows, in a
+/// picture of the screen) don't count; another program's overlay does.
+pub fn black_share(im: &Image, left: f64, top: f64) -> f64 {
     let (w, h) = (im.width as f64, im.height as f64);
-    let black = |x: f64, y: f64| px(im, x as i64, y as i64).iter().all(|&c| c <= 12);
     let deep = |k: i32| 0.1 + 0.25 * f64::from(k);
-    let n = if left >= 1.0 {
-        let at = (0..12).flat_map(|r| (0..4).map(move |k| (left * deep(k), h * (0.01 + 0.03 * f64::from(r)))));
-        at.map(|(x, y)| i32::from(black(x, y)) + i32::from(black(w - 1.0 - x, y))).sum::<i32>()
+    let at: Vec<(f64, f64)> = if left >= 1.0 {
+        (0..12).flat_map(|r| (0..4).map(move |k| (left * deep(k), h * (0.01 + 0.03 * f64::from(r))))).flat_map(|(x, y)| [(x, y), (w - 1.0 - x, y)]).collect()
     } else {
-        (0..24).flat_map(|c| (0..4).map(move |k| (w * (0.02 + 0.04 * f64::from(c)), top * deep(k)))).filter(|&(x, y)| black(x, y)).count() as i32
+        (0..24).flat_map(|c| (0..4).map(move |k| (w * (0.02 + 0.04 * f64::from(c)), top * deep(k)))).collect()
     };
-    n >= 64
+    let seen: Vec<Px> = at.into_iter().map(|(x, y)| px(im, x as i64, y as i64)).filter(|p| !covered(*p)).collect();
+    if seen.len() < 24 {
+        return 0.0;
+    }
+    seen.iter().filter(|p| p.iter().all(|&c| c <= 12)).count() as f64 / seen.len() as f64
 }
 
 /// `rows` (shares, as BAR_ROWS) in px for one of `pictures`.
