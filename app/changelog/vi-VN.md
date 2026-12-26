@@ -15,6 +15,7 @@
 - **Cảnh báo "Bạn đang bị tấn công trong Aniimo":** sau khi hiện một lần, một cửa sổ vô hình to bằng game vẫn nằm trên game cho đến khi đóng aLogs. Giờ thì nó biến mất cùng với cảnh báo.
 - **Interlink: trận đấu hai boss bắt đầu đúng lúc dù chờ lâu:** nếu đội ở hơn ba phút tại màn hình trước trận, nơi ghi tên cả hai boss, aLogs không nhận ra màn hình đó và bắt đầu trận đấu hơi muộn.
 - **Interlink: DPS và HP của Jartillary Ưu Tú:** từ 9 sao trở đi, boss này tách làm hai, nhưng aLogs không tính phần sát thương lên bản sao, rồi còn cho rằng boss có nhiều HP hơn thực tế. Giờ DPS đã gần với số của game và HP trên thanh boss đã đúng.
+- **Interlink: DPS và HP của Blazen Ưu Tú và Rookey Ưu Tú:** file game vẫn ghi mức HP cũ, thấp hơn nhiều của hai boss này, nên aLogs hiển thị chưa tới một nửa DPS thực của đội. Giờ cả hai số đều gần với số của game.
 
 ## 0.1.46
 

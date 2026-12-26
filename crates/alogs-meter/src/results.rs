@@ -1114,7 +1114,7 @@ impl Meter {
             let measured = game_dps as f64 * t / loss;
             if let Some(predicted) = alogs_reader::boss::boss_max_hp(&f.row, f.level, None)
                 && predicted != 0
-                && (0.5..=2.0).contains(&(measured / predicted as f64))
+                && alogs_reader::boss::measured_range(&f.row).contains(&(measured / predicted as f64))
             {
                 let kept = save_calibration(&self.env.data, get(&f.row, "puppetId"), f.level, measured, predicted, &format!("{} game {game_dps} T {t:.0}", local(now, "%Y-%m-%d %H:%M")));
                 msg += &format!(" | max HP measured {} (predicted {}); using {} from now on", thousands(measured.round_ties_even() as i64), thousands(predicted), thousands(kept));
