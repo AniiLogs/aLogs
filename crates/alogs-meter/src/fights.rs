@@ -747,6 +747,7 @@ impl Fight {
         let now = at.filter(|a| *a != 0.0).unwrap_or_else(|| env.now());
         let mut note = String::new();
         let ends_moved = std::mem::take(&mut self.ends_moved);
+        let uncounted = self.seg.is_none(); // the xN counter, up to this look
         if self.timer.is_none() {
             self.timer = Some(Timer::new(duration));
         }
@@ -915,10 +916,12 @@ impl Fight {
             rose = d > p.damage;
             if let Some(from) = twin_from
                 && p.twin_at.is_none()
+                && self.seg.is_some()
                 && d >= from
             {
-                // (it can't split while it is broken; a fight first read later than that has had its twin)
-                if p.damage == 0 {
+                // (it can't split while it is broken; a fight first read later than that has had its twin. Until its
+                // counter is read, the damage is only what is gone of the bar on screen, whichever that is)
+                if uncounted || p.damage == 0 {
                     p.twin_at = Some(from);
                 } else if !broken {
                     p.twin_at = Some(d);
