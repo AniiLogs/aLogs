@@ -834,11 +834,15 @@ struct Layout {
 }
 
 /// The size the game draws its icons at in a client `w` x `h`, against 4K. A window wider than 16:9 doesn't change it, nor
-/// where the icon row is: it hangs at the window's own left edge.
+/// where the icon row is: it hangs at the window's own left edge (or its picture's: `PICTURE_LEFT`).
 fn ui_scale(w: i32, h: i32) -> f64 {
     let u = (w as f64).min(h as f64 * 16.0 / 9.0);
     u * 9.0 / 16.0 / 2160.0
 }
+
+/// Where the game's picture begins in a window wider than 16:9 (px): 0, or, in full screen at a 16:9 resolution, after
+/// the black at its left. Set by the look that finds the icon row.
+static PICTURE_LEFT: AtomicU32 = AtomicU32::new(0);
 
 /// Keyboard or controller, from the last device the player used (the game switches the same way): 0 not known yet,
 /// 1 keyboard and mouse, 2 controller. Set by `InputWatch` 30 times a second, and by the game's icon row whenever it
@@ -991,7 +995,7 @@ unsafe fn layout(hwnd: HWND, game: HWND) -> Option<Layout> {
             let _ = ClientToScreen(game, &mut p);
             let icon = (ROW_ICON * k).round() as i32;
             let chat = ROW.lock().unwrap().map_or(ROW_CHAT, |r| r.0);
-            let cx = p.x as f64 + (chat - ROW_STEP) * k;
+            let cx = (p.x + PICTURE_LEFT.load(Ordering::SeqCst) as i32) as f64 + (chat - ROW_STEP) * k;
             let cy = p.y as f64 + rect.bottom as f64 - ROW_ICON_UP * k;
             (k, icon, cx, cy)
         }
@@ -1137,7 +1141,9 @@ fn row_visible(reader: &mut crate::capture::AppReader, game: HWND, every: u32) -
     let (cw, ch) = (rect.right as f64, rect.bottom as f64);
     let k = ui_scale(rect.right, rect.bottom);
     // the bottom left at 4K: x 0-1400, y 1985-2120 (the icons, then their key labels)
-    let (x0, x1) = (0.0, ROW_SCAN_W * k);
+    // (further in a window wider than 16:9: its picture can begin after black at the left)
+    let side = ((cw - ch * 16.0 / 9.0) / 2.0).max(0.0).round();
+    let (x0, x1) = (0.0, side + ROW_SCAN_W * k);
     let (y0, y1) = (ch - (2160.0 - ROW_SCAN_TOP) * k, ch - (2160.0 - ROW_SCAN_BOTTOM) * k);
     let share = |v: f64, size: f64| ((v / size).clamp(0.0, 1.0) * 65535.0) as u16;
     let area = [share(x0, cw), share(y0, ch), share(x1, cw), share(y1, ch)];
@@ -1149,8 +1155,11 @@ fn row_visible(reader: &mut crate::capture::AppReader, game: HWND, every: u32) -
     let _ = unsafe { ClientToScreen(game, &mut p) };
     let (sy0, sy1) = (p.y as f64 + y0, p.y as f64 + y1);
     let skip = LAST_LAYOUT.lock().unwrap().filter(|l| (l.y as f64) < sy1 && ((l.y + l.h) as f64) > sy0)
-        .map(|l| ((l.x - p.x) as f64 / k, (l.x + l.w - p.x) as f64 / k));
-    let row = icon_row(w, h, &px, skip);
+        .map(|l| ((l.x - p.x) as f64, (l.x + l.w - p.x) as f64));
+    let (row, left) = row_in_strip(w, h, &px, (side, x1), k, skip);
+    if row.is_some() {
+        PICTURE_LEFT.store(left as u32, Ordering::SeqCst);
+    }
     if let Some(r) = row {
         let close = |a: (f64, bool), b: (f64, bool)| (a.0 - b.0).abs() < 6.0 && a.1 == b.1;
         let mut seen = ROW.lock().unwrap();
@@ -1165,6 +1174,24 @@ fn row_visible(reader: &mut crate::capture::AppReader, game: HWND, every: u32) -
         }
     }
     Some(row.is_some())
+}
+
+/// The icon row in a strip that also holds the `side` px (of `width`) a wide window's picture may begin after, and where
+/// that picture begins: at the window's edge, or, when no row is there and the side is black, after it. `skip` in the
+/// window's px.
+fn row_in_strip(w: u32, h: u32, px: &[u8], (side, width): (f64, f64), k: f64, skip: Option<(f64, f64)>) -> (Option<(f64, bool)>, f64) {
+    let from = (side * w as f64 / width).round() as u32;
+    if from == 0 || from >= w {
+        return (icon_row(w, h, px, skip.map(|(a, b)| (a / k, b / k))), 0.0);
+    }
+    let wide = w - from;
+    let cut = |x0: u32| -> Vec<u8> { (0..h).flat_map(|y| px[((y * w + x0) * 4) as usize..][..(wide * 4) as usize].iter().copied()).collect() };
+    let row_at = |x0: u32, left: f64| icon_row(wide, h, &cut(x0), skip.map(|(a, b)| ((a - left) / k, (b - left) / k)));
+    if let Some(r) = row_at(0, 0.0) {
+        return (Some(r), 0.0);
+    }
+    let dark = (0..h).flat_map(|y| (0..from).map(move |x| ((y * w + x) * 4) as usize)).filter(|&at| px[at..at + 3].iter().all(|&c| c <= 12)).count();
+    if dark as f64 >= 0.875 * (from * h) as f64 { (row_at(from, side), side) } else { (None, 0.0) }
 }
 
 const ROW_SCAN_W: f64 = 1400.0;
@@ -1651,6 +1678,42 @@ mod tests {
         for (w, h, k) in [(3840, 2160, 1.0), (1920, 1080, 0.5), (2560, 1080, 0.5), (1920, 1200, 0.5), (1280, 720, 1.0 / 3.0)] {
             assert!((ui_scale(w, h) - k).abs() < 1e-9, "{w} x {h}");
         }
+    }
+
+    /// The row at the window's own left edge, or at the picture's in full screen at 2560x1440 on a 3440x1440 monitor.
+    #[test]
+    fn the_icon_row_between_black_sides() {
+        use super::{row_in_strip, ui_scale, ROW_SCAN_BOTTOM, ROW_SCAN_TOP, ROW_SCAN_W};
+        let k = ui_scale(3440, 1440);
+        let (side, width) = (440.0, 440.0 + ROW_SCAN_W * k);
+        let (w, h) = (width as u32, ((ROW_SCAN_BOTTOM - ROW_SCAN_TOP) * k) as u32);
+        let strip = |left: f64, beside: [u8; 3]| {
+            let mut px: Vec<u8> = (0..w * h).flat_map(|i| {
+                let c = if ((i % w) as f64) < left { beside } else { [70, 90, 60] };
+                [c[0], c[1], c[2], 255]
+            }).collect();
+            let mut rect = |x0: f64, y0: f64, x1: f64, y1: f64, c: u8| {
+                for y in (y0 * k) as u32..((y1 * k) as u32).min(h) {
+                    for x in (left + x0 * k) as u32..(left + x1 * k) as u32 {
+                        px[((y * w + x) * 4) as usize..][..3].fill(c);
+                    }
+                }
+            };
+            for x in [125.0, 252.0, 379.0] {
+                for bar in [-36.0, -10.0, 16.0] {
+                    rect(x + bar, 8.0, x + bar + 20.0, 76.0, 250); // (an icon: three white strokes)
+                }
+                rect(x - 36.0, 76.0, x + 36.0, 80.0, 250);
+                rect(x - 45.0, 97.0, x + 45.0, 135.0, 210); // its key label
+            }
+            px
+        };
+        for (left, beside) in [(0.0, [0; 3]), (440.0, [0; 3])] {
+            let (row, at) = row_in_strip(w, h, &strip(left, beside), (side, width), k, None);
+            let (chat, pad) = row.unwrap_or_else(|| panic!("no row at {left}"));
+            assert!((chat - 125.0).abs() < 6.0 && !pad && at == left, "{left}: Chat at {chat}, picture at {at}");
+        }
+        assert_eq!(row_in_strip(w, h, &strip(440.0, [70, 90, 60]), (side, width), k, None), (None, 0.0), "the game fills the window");
     }
 
     #[test]

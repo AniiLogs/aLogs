@@ -516,7 +516,7 @@ impl Meter {
     /// A boss bar is at its own height and as wide as one (`bar::in_place`); during a fight only the fight's own bar counts.
     pub fn plausible_bar(&mut self, found: &Bar, im: &Image) -> bool {
         let h = im.height as f64;
-        if !bar::in_place(found) {
+        if !bar::in_place(im, found) {
             return false;
         }
         if let Some(f) = &mut self.fight
@@ -1354,6 +1354,7 @@ impl Meter {
         if !self.args.replay && frames.screen_copy() {
             self.mask_own(frames, &mut im); // our overlays can be in a picture of the screen
         }
+        crate::edges::look(&im, self.frame_size.1 as f64); // (black sides on a wide monitor)
         // the whole window kept for the fight evidence picture; the rest of this look reads its top part only
         let mut shot_whole = None;
         let all = im.height == self.frame_size.1; // (a parts look is frame-sized too)

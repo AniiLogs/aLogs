@@ -3,7 +3,7 @@
 //! one's mirror; a bracket under our own cover is neither seen nor missing; the lock icon doesn't halve the bar; and a
 //! fight's ends are held once seen the same, replaced at most once.
 
-use alogs_pil::{Image, Mode};
+use alogs_pil::{Filter, Image, Mode};
 use alogs_reader::bar::{self, Bar, COVER, EndsHold, HOLD_LOOKS, HoldNews, Side, TRACK, WORLD_TRACK_RIGHT};
 
 const W: usize = 1920;
@@ -292,12 +292,62 @@ fn a_bar_counts_only_at_the_boss_bar_s_place() {
               track_left: 0, track_right: 0, thickness: 14, frame }
     };
     for frame in [(1280, 720), (1920, 1080), (3840, 2160), (3440, 1440), (5120, 1440), (1920, 1200)] {
+        let im = Image::new(Mode::Rgb, frame.0, frame.1, &DARK_BG);
         for (y, span) in [(0.09, 0.36), (0.09, 0.39), (0.087, 0.32), (0.092, 0.394)] {
-            assert!(bar::in_place(&bar(y, span, frame)), "a boss bar: {y} {span} {frame:?}");
+            assert!(bar::in_place(&im, &bar(y, span, frame)), "a boss bar: {y} {span} {frame:?}");
         }
         // what the logs were full of: lines in menus, on the map and in the scenery
         for (y, span) in [(0.219, 0.21), (0.017, 0.56), (0.158, 0.28), (0.191, 0.65), (0.14, 0.4), (0.09, 0.71), (0.09, 0.21)] {
-            assert!(!bar::in_place(&bar(y, span, frame)), "not a boss bar: {y} {span} {frame:?}");
+            assert!(!bar::in_place(&im, &bar(y, span, frame)), "not a boss bar: {y} {span} {frame:?}");
         }
     }
+}
+
+/// The game's picture in the middle of a bigger window, black around it (full screen at a resolution of another shape).
+fn boxed(picture: &Image, w: usize, h: usize) -> Image {
+    let mut im = Image::new(Mode::Rgb, w, h, &[0, 0, 0]);
+    im.paste(picture, ((w - picture.width) / 2) as i64, ((h - picture.height) / 2) as i64);
+    im
+}
+
+#[test]
+fn the_bar_is_found_in_a_picture_with_black_bars() {
+    // drawn as `frame` does, at the game's own height (0.090 of the 16:9 part), for a picture `pw` x `ph`
+    let drawn = |pw: usize, ph: usize, ends: (i64, i64)| {
+        let full = frame(ends, 0.7, DARK_BG);
+        let mut im = Image::new(Mode::Rgb, W, W * ph / pw, &DARK_BG);
+        let u = (W as f64).min(im.height as f64 * 16.0 / 9.0); // (the bar is sized by the 16:9 part)
+        let k = u / W as f64;
+        let strip = full.crop_i(0, YC - 30, W as i64, YC + 30).resize((W as f64 * k) as usize, (60.0 * k) as usize, Some(Filter::Lanczos));
+        im.paste(&strip, ((W as f64 - u) / 2.0) as i64, ((u * 9.0 / 16.0 * 0.09) - 30.0 * k) as i64);
+        im
+    };
+    // (the picture's shape, the monitor's shape)
+    for (pw, ph, mw, mh) in [(16, 9, 16, 10), (16, 9, 3, 2), (16, 9, 4, 3), (16, 9, 5, 4), (4, 3, 16, 9), (4, 3, 16, 10), (4, 3, 5, 4),
+                             (16, 9, 64, 27), (16, 9, 32, 9), (4, 3, 64, 27), (16, 10, 16, 10), (4, 3, 4, 3), (16, 9, 16, 9),
+                             (256, 135, 16, 9), (256, 135, 16, 10), (256, 135, 64, 27)] {
+        let wider = mw * ph > pw * mh;
+        let (w, h) = if wider { (W * ph / pw * mw / mh / 2 * 2, W * ph / pw) } else { (W, W * mh / mw) };
+        for ends in [WORLD, RUSH] {
+            let at = format!("{pw}:{ph} on {mw}:{mh}, {ends:?}");
+            let im = boxed(&drawn(pw, ph, ends), w, h);
+            let b = bar::find_bar(&im, false, 8).unwrap_or_else(|| panic!("no bar: {at}: {}", bar::LAST_FAIL.lock().unwrap()));
+            assert!(bar::in_place(&im, &b), "{at}: y {} span {} in {w}x{h}", b.yc, b.span);
+            let off = ((w - W) / 2) as f64;
+            let k = (ph as f64 * 16.0 / 9.0 / pw as f64).min(1.0); // (a picture wider than 16:9: drawn smaller)
+            let left = off + (W as f64 * (1.0 - k)) / 2.0 + ends.0 as f64 * k;
+            assert!((b.left_bracket - left).abs() <= 3.0 && (b.span - (ends.1 - ends.0) as f64 * k).abs() <= 5.0, "{at}: its length {} for {left}, {}", b.left_bracket, b.span);
+            assert_eq!(b.world, ends == WORLD, "{at}");
+        }
+    }
+}
+
+#[test]
+fn a_smaller_bar_counts_only_between_black_sides() {
+    // an open-world bar of a 1440x1080 picture on a 1920x1080 monitor
+    let b = Bar { yc: 73, left_bracket: 701.0, span: 518.0, brackets_found: true, world: true, right_red: 0.0,
+                  track_left: 0, track_right: 0, thickness: 10, frame: (1920, 1080) };
+    let picture = Image::new(Mode::Rgb, 1440, 1080, &[90, 120, 80]);
+    assert!(bar::in_place(&boxed(&picture, 1920, 1080), &b));
+    assert!(!bar::in_place(&Image::new(Mode::Rgb, 1920, 1080, &[90, 120, 80]), &b), "the game fills the window");
 }
