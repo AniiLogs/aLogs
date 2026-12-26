@@ -153,3 +153,74 @@ fn a_two_boss_lobby_is_its_fight_s() {
         assert_eq!(m.cycle_boss(text), "", "{text:?}");
     }
 }
+
+type Pictures = std::sync::Arc<std::sync::Mutex<indexmap::IndexMap<String, alogs_pil::Image>>>;
+
+/// An OCR that answers what it is told and keeps the pictures it was given.
+struct Told(Vec<(&'static str, String)>, Pictures);
+impl alogs_reader::ocr::Reader for Told {
+    fn read(&self, images: &indexmap::IndexMap<String, alogs_pil::Image>, _: &indexmap::IndexMap<String, usize>, _: &indexmap::IndexMap<String, alogs_pil::Image>) -> indexmap::IndexMap<String, String> {
+        self.1.lock().unwrap().extend(images.clone());
+        self.0.iter().filter(|a| images.contains_key(a.0)).map(|a| (a.0.to_string(), a.1.clone())).collect()
+    }
+    fn cached(&self, _: &indexmap::IndexMap<String, alogs_pil::Image>, _: &indexmap::IndexMap<String, usize>) -> bool { true }
+    fn language(&self) -> Option<String> { Some("en-US".into()) }
+    fn started(&self) -> bool { true }
+}
+
+struct NoFrames;
+impl alogs_meter::meter::Frames for NoFrames {
+    fn grab(&mut self, _: usize, _: Option<f64>) -> Option<alogs_pil::Image> { None }
+    fn window(&mut self) -> Option<usize> { None }
+}
+
+/// The battle prep screen of Season 2: the label under the boss names its place ("Center", not "Middle") before the
+/// boss and its element. With no readable name at the top left the place, or the label's own name, still says which
+/// fight it is.
+#[test]
+fn the_battle_prep_s_label_names_the_fight() {
+    let mut m = meter("interlink-weeks-prep");
+    let blank = alogs_pil::Image::new(alogs_pil::Mode::Rgb, 1920, 1080, &[20, 20, 60]);
+    for f in fights() {
+        m.env.fixed_now.set(Some(f.at));
+        let name = title(&m, f.first);
+        let place = match f.slot { "left" => "Left", "right" => "Right", _ => "Centev" };
+        for label in [format!("{place} / x"), format!("/ {name} / Light"), format!("{place} / {name} / Earth")] {
+            m.prep_boss = None;
+            m.egg.stats_seen = 0.0;
+            m.ocr = Box::new(Told(vec![("n", "01'\"nr".into()), ("label", label.clone())], Pictures::default()));
+            m.prep_screen(&mut NoFrames, &mut Quiet, &blank, f.at, 1920.0, 0.0, 1080.0, "Best score: 0 | 0");
+            let got = m.prep_boss.as_ref().map(|p| p.1["puppetId"].as_str());
+            assert_eq!(got, Some(f.first), "week {} {}: {label:?}", f.week, f.slot);
+        }
+    }
+    assert_eq!(alogs_meter::party::prep_slot("alpha somebody / light"), None, "an element, not the right place");
+}
+
+/// Where that screen's two names are: white on a pale sky at the top left, whose own signs are no letters, and the slanted
+/// label in the scene, higher up than before Season 2.
+#[test]
+fn the_battle_prep_s_names_are_where_season_2_has_them() {
+    use alogs_pil::{Image, Mode};
+    let kept = |sky: [u8; 3], white: Option<(i64, i64)>| -> Pictures {
+        let mut m = meter(&format!("interlink-weeks-prep-place-{}-{white:?}", sky[0]).replace([' ', '(', ')', ','], ""));
+        let mut im = Image::new(Mode::Rgb, 1920, 1080, &[20, 20, 60]);
+        im.paste(&Image::new(Mode::Rgb, 1920, 160, &sky), 0, 0);
+        im.paste(&Image::new(Mode::Rgb, 60, 60, &[150, 170, 220]), 200, 30); // (a sign in the sky)
+        if let Some((x, y)) = white {
+            im.paste(&Image::new(Mode::Rgb, 40, 12, &[255; 3]), x, y);
+        }
+        let kept = Pictures::default();
+        m.ocr = Box::new(Told(vec![], kept.clone()));
+        m.prep_screen(&mut NoFrames, &mut Quiet, &im, 1_798_059_600.0, 1920.0, 0.0, 1080.0, "Best score: 0 | 0");
+        kept
+    };
+    let ink = |p: &Pictures, key: &str| p.lock().unwrap()[key].histogram(None)[..128].iter().sum::<u64>() as f64;
+    let sky = kept([214, 218, 224], None);
+    assert_eq!((ink(&sky, "n"), ink(&sky, "label")), (0.0, 0.0), "the sky is no text");
+    assert!(ink(&kept([214, 218, 224], Some((160, 50))), "n") > 100.0, "the name is");
+    // the label's place line and name, as shares of a 3840x2160 picture (24 Dec)
+    for at in [(500, 745), (700, 730), (540, 790)] {
+        assert!(ink(&kept([214, 218, 224], Some(at)), "label") > 100.0, "{at:?}");
+    }
+}
