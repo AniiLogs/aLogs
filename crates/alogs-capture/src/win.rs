@@ -10,7 +10,7 @@ use alogs_pil::Image;
 #[cfg(windows)]
 mod imp {
     use super::*;
-    use windows_sys::Win32::Foundation::{HWND, LPARAM, POINT, RECT};
+    use windows_sys::Win32::Foundation::{GetLastError, HWND, LPARAM, POINT, RECT, SetLastError};
     use windows_sys::Win32::Graphics::Gdi::*;
     use windows_sys::Win32::Storage::Xps::PrintWindow;
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
@@ -135,8 +135,36 @@ mod imp {
         }
     }
 
+    /// Keeps a window out of every screen capture (on), or lets it be in them again. True once Windows has it so.
+    ///
+    /// Windows 10 refuses both for a window drawn with UpdateLayeredWindow, as all our overlays are (error 8), but
+    /// takes them while the window isn't a layered one: so it stops being one for that moment. That loses its picture:
+    /// call this while the window is hidden or off screen, and show the picture again after.
     pub fn hide_from_capture(hwnd: usize, on: bool) -> bool {
-        unsafe { SetWindowDisplayAffinity(hwnd as HWND, if on { 0x11 } else { 0 }) != 0 }
+        let h = hwnd as HWND;
+        let want = if on { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE };
+        unsafe {
+            let mut is = 0;
+            if GetWindowDisplayAffinity(h, &mut is) != 0 && is == want {
+                return true;
+            }
+            if SetWindowDisplayAffinity(h, want) != 0 {
+                return true;
+            }
+            let style = GetWindowLongW(h, GWL_EXSTYLE);
+            let mut ok = false;
+            if style as u32 & WS_EX_LAYERED != 0 {
+                SetWindowLongW(h, GWL_EXSTYLE, (style as u32 & !WS_EX_LAYERED) as i32);
+                ok = SetWindowDisplayAffinity(h, want) != 0;
+                let error = GetLastError();
+                SetWindowLongW(h, GWL_EXSTYLE, style);
+                SetLastError(error);
+            }
+            if !ok {
+                log::warn!(target: "meter", "Windows refused to {} an overlay window (error {})", if on { "keep captures free of" } else { "let captures have" }, GetLastError());
+            }
+            ok
+        }
     }
 
     pub fn foreground() -> usize {

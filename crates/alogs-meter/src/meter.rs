@@ -1843,10 +1843,7 @@ impl Meter {
     /// ago) in the reader's COVER colour, so the meter never reads its own numbers; the other aLogs programs' too.
     pub fn mask_own(&mut self, frames: &mut dyn Frames, im: &mut Image) {
         let mut rects: Vec<(i32, i32, i32, i32, f64)> = match &self.own {
-            Some(o) => {
-                let o = o.lock().unwrap();
-                if o.in_capture { o.rects.clone() } else { vec![] }
-            }
+            Some(o) => o.lock().unwrap().rects.clone(), // (only the windows Windows didn't keep out of captures)
             None => vec![],
         };
         rects.extend(frames.other_overlays().into_iter().map(|r| (r.0, r.1, r.2, r.3, 0.0)));

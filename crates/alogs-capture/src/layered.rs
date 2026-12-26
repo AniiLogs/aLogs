@@ -98,7 +98,8 @@ impl Layered {
         imp::click_through(self.hwnd, on);
     }
 
-    /// Out of (or back in) screen captures.
+    /// Out of (or back in) screen captures; true once Windows has it so. While parked: on Windows 10 the window loses
+    /// its picture by it, until the next showing.
     pub fn hide_from_capture(&self, on: bool) -> bool {
         crate::win::hide_from_capture(self.hwnd, on)
     }
@@ -362,6 +363,78 @@ mod tests {
         assert_eq!(at(), None, "parked: the memory is let go");
         assert!(w.show_premultiplied(&picture(40 * 30), 40, 30, -32000, -32000), "and shown again after");
     }
+
+    #[cfg(windows)]
+    fn affinity(w: &Layered) -> u32 {
+        let mut a = 99;
+        unsafe { windows_sys::Win32::UI::WindowsAndMessaging::GetWindowDisplayAffinity(w.hwnd as _, &mut a) };
+        a
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_window_is_kept_out_of_captures_and_let_back_in() {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{GWL_EXSTYLE, GetWindowLongW};
+        // (off screen: nothing shows)
+        let Some(w) = Layered::new() else { return };
+        w.click_through(true);
+        let style = || unsafe { GetWindowLongW(w.hwnd as _, GWL_EXSTYLE) };
+        let (before, picture) = (style(), vec![0x80u8; 40 * 30 * 4]);
+        assert!(w.show_premultiplied(&picture, 40, 30, -32000, -32000));
+        for (out, want) in [(true, 0x11), (true, 0x11), (false, 0), (true, 0x11)] {
+            assert!(w.hide_from_capture(out), "out of captures: {out}");
+            assert_eq!(affinity(&w), want);
+            assert_eq!(style(), before, "still see-through, on top and clicked through");
+            assert!(w.show_premultiplied(&picture, 40, 30, -32000, -32000), "and it can be drawn again");
+            assert!(w.set_alpha(120));
+        }
+    }
+
+    /// By hand (`cargo test -p alogs-capture --lib a_hidden_window_is_in_no -- --ignored --nocapture`): a small window
+    /// at the screen's top left for about two seconds, in copies of the screen with the setting on and off.
+    #[cfg(windows)]
+    #[test]
+    #[ignore]
+    fn a_hidden_window_is_in_no_picture_of_the_screen() {
+        use windows_sys::Win32::Graphics::Gdi::*;
+        let Some(w) = Layered::new() else { return };
+        w.click_through(true);
+        // how many of its 60 x 60 px are in a copy of the screen, in its own colour
+        let seen = || unsafe {
+            std::thread::sleep(std::time::Duration::from_millis(250));
+            pump();
+            let screen = GetDC(std::ptr::null_mut());
+            let mem = CreateCompatibleDC(screen);
+            let bmp = CreateCompatibleBitmap(screen, 60, 60);
+            let old = SelectObject(mem, bmp);
+            BitBlt(mem, 0, 0, 60, 60, screen, 40, 40, SRCCOPY | CAPTUREBLT);
+            let n = (0..3600).filter(|i| GetPixel(mem, i % 60, i / 60) == 0x00c8_14fa).count();
+            SelectObject(mem, old);
+            DeleteObject(bmp);
+            DeleteDC(mem);
+            ReleaseDC(std::ptr::null_mut(), screen);
+            n
+        };
+        let picture: Vec<u8> = [0xfa, 0x14, 0xc8, 0xff].repeat(3600);
+        let show = || assert!(w.show_premultiplied(&picture, 60, 60, 40, 40));
+        show();
+        let all = seen(); // (fewer than 3600 on a screen with display scaling)
+        assert!(all >= 400, "in captures as made: {all}");
+        w.park();
+        assert!(w.hide_from_capture(true));
+        show();
+        assert_eq!(seen(), 0, "kept out");
+        w.park();
+        show();
+        w.set_alpha(200);
+        show();
+        assert_eq!(seen(), 0, "still, after it was off screen and faded");
+        w.park();
+        assert!(w.hide_from_capture(false));
+        show();
+        assert_eq!(seen(), all, "and back in");
+    }
+
     /// By hand (`cargo test --release -p alogs-capture --lib what_a_showing_costs -- --ignored --nocapture`): the
     /// processor time of showing a picture as it was done (copied, changed over, copied again into memory made anew)
     /// and as it is done now, for the corner map and the see-through map of a plug-in at 4K. Off screen.

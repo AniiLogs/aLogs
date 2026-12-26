@@ -63,12 +63,11 @@ const TOAST_MARGIN: f64 = 18.0;
 const HP_GRADIENT: [(f64, [u8; 3]); 7] = [(0.0, [248, 108, 108]), (0.25, [250, 120, 104]), (0.4, [249, 131, 98]), (0.55, [251, 144, 94]),
     (0.7, [254, 157, 91]), (0.85, [255, 167, 88]), (1.0, [255, 176, 85])];
 
-/// Where the overlay's windows are (screen px: x0, y0, x1, y1, until; until 0: there now), and whether they show in
-/// captures, for the meter to cover them in its own pictures of the screen (Meter::mask_own).
+/// Where the overlay's windows that show in captures are (screen px: x0, y0, x1, y1, until; until 0: there now), for the
+/// meter to cover them in its own pictures of the screen (Meter::mask_own).
 #[derive(Default)]
 pub struct Own {
     pub rects: Vec<(i32, i32, i32, i32, f64)>,
-    pub in_capture: bool,
     /// The DPS window's picture and screen spot while it's shown (Meter::proof_with_overlay).
     pub dps_now: Option<(Image, i32, i32)>,
 }
@@ -460,13 +459,14 @@ pub struct Overlay {
     alert_since: Option<f64>,
     alert_alpha: i32,
     toast: Toast,
+    /// Whether the windows show in captures, once Windows has been asked.
     in_capture: Option<bool>,
     own: Arc<Mutex<Own>>,
     cur: HashMap<usize, (i32, i32, i32, i32)>,
     /// Spots just left: (x0, y0, x1, y1, until, window).
     old: Vec<(i32, i32, i32, i32, f64, usize)>,
-    /// Windows Windows keeps out of every capture (the HP labels, once that took): never in a picture of the screen,
-    /// so the meter doesn't cover them in its own.
+    /// Windows Windows keeps out of every capture (all, with the setting off, once that took): never in a picture of
+    /// the screen, so the meter doesn't cover them in its own.
     uncaptured: std::collections::HashSet<usize>,
     published: f64,
     shared: alogs_capture::shared::SharedCapture,
@@ -624,10 +624,9 @@ impl Overlay {
         let stack = cards.iter().map(|r| (r.0, r.1, r.2, r.3)).reduce(|a, b| (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)));
         let live: Vec<(i32, i32, i32, i32)> = stack.into_iter().chain(others.iter().map(|r| (r.0, r.1, r.2, r.3))).collect();
         self.shared.publish_overlays(alogs_capture::shared::OWNER_METER, &live);
-        // The meter covers only the windows that can be in its pictures. The HP labels are kept out of captures (in
-        // tick): covered all the same, the HP numbers' window (anchored at the right bracket, with its shadow margin)
-        // blanked the bracket's lowest rows in 25 of 26 fight frames (22 Nov), and the bracket check failed on the
-        // true bar in 4 of them for that alone.
+        // The meter covers only the windows that can be in its pictures. (Covering costs something: the HP numbers'
+        // window, anchored at the right bracket with its shadow margin, blanked the bracket's lowest rows in 25 of 26
+        // fight frames on 22 Nov, and the bracket check failed on the true bar in 4 of them for that alone.)
         self.own.lock().unwrap().rects = rects.into_iter().filter(|r| !self.uncaptured.contains(&r.5)).map(|r| (r.0, r.1, r.2, r.3, r.4)).collect();
     }
 
@@ -1170,23 +1169,15 @@ impl Overlay {
         if now() - self.published > 1.0 {
             self.publish_own(now());
         }
-        // in captures unless the player chose otherwise
+        // In captures unless the player chose otherwise: every window, the HP labels too (they were asked out of
+        // captures with either setting). Asked before the first picture, while all are off screen. One that Windows
+        // refuses to keep out stays covered in the meter's pictures.
         let want_in = !self.hide;
         if self.in_capture != Some(want_in) {
             self.in_capture = Some(want_in);
-            self.own.lock().unwrap().in_capture = want_in;
-            for w in self.wins() {
-                w.hide_from_capture(!want_in);
-            }
-            for e in self.hp.values() {
-                // the HP labels sit on the bar the meter reads: kept out of captures (and so not covered, where that
-                // took: Windows 10 2004 and later)
-                let h = e.0.w.hwnd;
-                if e.0.w.hide_from_capture(true) {
-                    self.uncaptured.insert(h);
-                } else {
-                    self.uncaptured.remove(&h);
-                }
+            self.uncaptured = self.wins().into_iter().filter(|w| w.hide_from_capture(!want_in) && !want_in).map(|w| w.hwnd).collect();
+            if !want_in {
+                log::info!(target: "meter", "overlay: {} of {} windows are kept out of captures", self.uncaptured.len(), self.wins().len());
             }
             self.publish_own(now());
         }
