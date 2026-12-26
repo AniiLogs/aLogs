@@ -67,6 +67,11 @@ pub fn tile_sure(r: &Option<Match>) -> bool {
     r.as_ref().is_some_and(|r| (r.1 >= 0.55 && r.2 >= 0.15) || (r.1 >= 0.68 && r.2 >= 0.10))
 }
 
+/// How far a portrait's form has to be ahead of the Aniimo's next form to count. Every form's own portrait drawn into
+/// the Sim's slot at three screen sizes, moved, dimmed and noised (25 Dec 2026): 1,043 of 1,043 right, the closest call
+/// 0.078 ahead.
+pub const FORM_AHEAD: f64 = 0.05;
+
 fn ibox(b: BoxF) -> (i64, i64, i64, i64) {
     (b.0 as i64, b.1 as i64, b.2 as i64, b.3 as i64)
 }

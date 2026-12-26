@@ -372,3 +372,27 @@ fn the_level_of_season_2_reads_in_every_language() {
     }
     assert!(bad.is_empty(), "{} misses:\n{}", bad.len(), bad.join("\n"));
 }
+
+/// Two forms of one Aniimo are told apart by their own portraits; a portrait whose form the game doesn't name gives none.
+#[test]
+fn a_portrait_s_form_is_read() {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("sim-head-forms");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("heads")).unwrap();
+    for (i, key) in ["101", "102", "103"].iter().enumerate() {
+        head_art(i as u32 + 1).save_png(&dir.join("heads").join(format!("{key}.png"))).unwrap();
+    }
+    let meta = serde_json::json!({ "version": CACHE_VERSION, "buffs": {}, "heads": { "101": "Turbo", "102": "Turbo", "103": "Turbo" },
+        "head_forms": { "101": "Basic Form", "102": "Prismana Form" } });
+    std::fs::write(dir.join("icons.json"), meta.to_string()).unwrap();
+    let ic = Icons::open(&dir).unwrap();
+    let im = screen();   // slots 01-03 show the three pictures
+    let slots = alogs_meter::sim_details::slot_boxes(1600.0, 0.0, 900.0);
+    let form = |i: usize| ic.head_form(&im, slots[i].0, slots[i].1, 40, "", "Turbo");
+    for (i, want) in ["Basic Form", "Prismana Form"].iter().enumerate() {
+        let (got, ahead) = form(i).unwrap();
+        assert_eq!(got, *want);
+        assert!(ahead >= alogs_meter::party_icons::FORM_AHEAD, "{ahead}");
+    }
+    assert_eq!(form(2), None);
+}

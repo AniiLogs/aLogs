@@ -43,8 +43,9 @@ pub struct SimState {
     pub details: Option<Dict>,
     pub details_tried: f64,
     pub details_said: f64,
-    /// The last Training Details read tried for Aniimo ID learning (aniimo_ids.rs): its Sim level and slots.
-    pub ids_tried: Option<(u32, Vec<crate::aniimo_ids::Slot>)>,
+    /// The last Training Details read tried for Aniimo ID learning (aniimo_ids.rs): its Sim level, slots and
+    /// the portraits' own keys (another form of the same Aniimo is another read).
+    pub ids_tried: Option<(u32, Vec<crate::aniimo_ids::Slot>, Vec<String>)>,
     /// The Sim teams last queued for the site (account and teams), so an unchanged list isn't queued again.
     pub teams_sent: Option<String>,
 }
