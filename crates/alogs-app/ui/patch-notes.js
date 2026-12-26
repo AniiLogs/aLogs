@@ -14,7 +14,7 @@ window.PATCH_NOTES = [
     "heading": "Improved",
     "items": [
      "**Automation is on in a new install:** once you send your records to the leaderboards, aLogs collects their proof by itself, such as an Interlink run's Battle Data. You can turn it off in Leaderboards › Automation. If you already have aLogs, your setting stays as it is.",
-     "**Your title, avatar frame and badges on your AniiLogs profile:** open your Profile in the game for a few seconds, and aLogs reads the title you wear, your avatar frame and the four badges you show. Anything it isn't sure of is left out. If your title has a friend's name in it, the name is never sent.",
+     "**Your avatar frame and badges on your AniiLogs profile:** open your Profile in the game for a few seconds, and aLogs reads your avatar frame and the four badges you show. Anything it isn't sure of is left out.",
      "**Holo-Battle Sim teams keep each Aniimo's form:** **Import from game** in the Team Builder now brings in a Regional Form or Prismana Form as what it is, not as the Basic Form."
     ]
    },
@@ -154,7 +154,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "Verbessert",
      "items": [
       "**Die Automatik ist in einer neuen Installation an:** Sobald du deine Rekorde an die Bestenlisten sendest, sammelt aLogs die Nachweise dafür selbst, zum Beispiel die Kampfdaten eines Interlink-Durchlaufs. Ausschalten kannst du sie unter Bestenlisten › Automatik. Wenn du aLogs schon hast, bleibt deine Einstellung, wie sie ist.",
-      "**Dein Titel, Avatar-Rahmen und deine Abzeichen in deinem AniiLogs-Profil:** Öffne im Spiel ein paar Sekunden lang dein Profil, und aLogs liest deinen Titel, deinen Avatar-Rahmen und die vier Abzeichen, die du zeigst. Was nicht sicher erkannt wird, bleibt weg. Steht der Name eines Freundes in deinem Titel, wird er nie gesendet.",
+      "**Dein Avatar-Rahmen und deine Abzeichen in deinem AniiLogs-Profil:** Öffne im Spiel ein paar Sekunden lang dein Profil, und aLogs liest deinen Avatar-Rahmen und die vier Abzeichen, die du zeigst. Was nicht sicher erkannt wird, bleibt weg.",
       "**Teams der Holo-Kampfsimulation behalten die Form jedes Aniimo:** **Aus dem Spiel importieren** im Teamplaner übernimmt eine Regionale Form oder eine Prismana-Form jetzt als solche und nicht als Basisform."
      ]
     },
@@ -292,7 +292,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "Mejoras",
      "items": [
       "**La automatización viene activada en una instalación nueva:** en cuanto envías tus resultados a las clasificaciones, aLogs reúne las pruebas por sí solo, como los Datos de batalla de una partida de Interconexión. Puedes desactivarla en Clasificaciones › Automatización. Si ya tienes aLogs, tu ajuste se queda como está.",
-      "**Tu título, tu marco de avatar y tus medallas en tu perfil de AniiLogs:** abre tu Perfil en el juego unos segundos y aLogs lee el título que llevas, tu marco de avatar y las cuatro medallas que muestras. Lo que no reconoce con seguridad se omite. Si tu título incluye el nombre de un amigo, ese nombre nunca se envía.",
+      "**Tu marco de avatar y tus medallas en tu perfil de AniiLogs:** abre tu Perfil en el juego unos segundos y aLogs lee tu marco de avatar y las cuatro medallas que muestras. Lo que no reconoce con seguridad se omite.",
       "**Los equipos del Holosimulador de batalla conservan la forma de cada Aniimo:** **Importar del juego** en el Creador de equipos trae ahora una forma de la región o una forma de prismana como lo que es, no como la forma básica."
      ]
     },
@@ -430,7 +430,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "Améliorations",
      "items": [
       "**L’automatisation est activée dans une nouvelle installation :** dès que vous envoyez vos résultats aux classements, aLogs réunit lui-même les preuves, comme les Données de combat d’une partie du Nexus. Vous pouvez la désactiver dans Classements › Automatisation. Si vous avez déjà aLogs, votre réglage reste tel quel.",
-      "**Votre titre, votre cadre d’avatar et vos badges sur votre profil AniiLogs :** ouvrez votre Profil dans le jeu quelques secondes, et aLogs lit le titre que vous portez, votre cadre d’avatar et les quatre badges que vous affichez. Ce qui n’est pas reconnu avec certitude est laissé de côté. Si votre titre contient le nom d’un ami, ce nom n’est jamais envoyé.",
+      "**Votre cadre d’avatar et vos badges sur votre profil AniiLogs :** ouvrez votre Profil dans le jeu quelques secondes, et aLogs lit votre cadre d’avatar et les quatre badges que vous affichez. Ce qui n’est pas reconnu avec certitude est laissé de côté.",
       "**Les équipes du Simulateur de holo-combat gardent la forme de chaque Aniimo :** **Importer depuis le jeu** dans le Créateur d’équipe reprend désormais une Forme régionale ou une Forme prismana telle quelle, et non comme la Forme de base."
      ]
     },
@@ -568,7 +568,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "Peningkatan",
      "items": [
       "**Otomatisasi menyala di instalasi baru:** begitu kamu mengirim catatanmu ke papan peringkat, aLogs mengumpulkan buktinya sendiri, misalnya Data Pertempuran dari run Interlink. Kamu bisa mematikannya di Papan Peringkat › Otomatisasi. Jika kamu sudah punya aLogs, pengaturanmu tetap seperti semula.",
-      "**Gelar, bingkai avatar, dan lencanamu di profil AniiLogs:** buka Profilmu di game selama beberapa detik, lalu aLogs membaca gelar yang kamu pakai, bingkai avatarmu, dan empat lencana yang kamu tampilkan. Yang tidak dikenali dengan pasti dilewati. Jika gelarmu memuat nama teman, nama itu tidak pernah dikirim.",
+      "**Bingkai avatar dan lencanamu di profil AniiLogs:** buka Profilmu di game selama beberapa detik, lalu aLogs membaca bingkai avatarmu dan empat lencana yang kamu tampilkan. Yang tidak dikenali dengan pasti dilewati.",
       "**Tim Sim Tempur Holo menyimpan bentuk setiap Aniimo:** **Impor dari game** di Penyusun tim kini membawa Bentuk Regional atau Bentuk Prismana apa adanya, bukan sebagai Bentuk Dasar."
      ]
     },
@@ -706,7 +706,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "改善",
      "items": [
       "**新規インストールでは「自動操作」が最初からオンです：** 記録をリーダーボードに送信すると、協力バトルの戦闘データなどの証拠を aLogs が自動で集めます。リーダーボード › 自動操作でオフにできます。すでに aLogs をお使いの場合、設定はそのままです。",
-      "**肩書き、アイコンフレーム、バッジを AniiLogs のプロフィールに：** ゲームで自分のプロフィールを数秒開くと、付けている肩書き、アイコンフレーム、表示中の4つのバッジを aLogs が読み取ります。確実に読み取れないものは送信しません。肩書きにフレンドの名前が入っていても、その名前が送信されることはありません。",
+      "**アイコンフレームとバッジを AniiLogs のプロフィールに：** ゲームで自分のプロフィールを数秒開くと、アイコンフレームと表示中の4つのバッジを aLogs が読み取ります。確実に読み取れないものは送信しません。",
       "**ホログラフィ訓練のチームで、各Aniimoのフォームがそのまま残ります：** チームビルダーの**ゲームからインポート**で、地域フォームや虹色フォームが基本フォームとしてではなく、そのフォームのまま取り込まれます。"
      ]
     },
@@ -844,7 +844,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "개선",
      "items": [
       "**새로 설치하면 자동화가 켜져 있습니다:** 기록을 리더보드로 보내면 협동전의 전투 데이터 같은 증거를 aLogs가 알아서 모읍니다. 리더보드 › 자동화에서 끌 수 있습니다. 이미 aLogs를 쓰고 있다면 설정은 그대로입니다.",
-      "**타이틀, 프로필 프레임, 배지를 AniiLogs 프로필에:** 게임에서 내 프로필을 몇 초 동안 열어 두면 aLogs가 착용한 타이틀, 프로필 프레임, 표시한 배지 4개를 읽습니다. 확실하지 않은 것은 보내지 않습니다. 타이틀에 친구 이름이 들어 있어도 그 이름은 절대 전송되지 않습니다.",
+      "**프로필 프레임과 배지를 AniiLogs 프로필에:** 게임에서 내 프로필을 몇 초 동안 열어 두면 aLogs가 프로필 프레임과 표시한 배지 4개를 읽습니다. 확실하지 않은 것은 보내지 않습니다.",
       "**홀로그램 훈련 팀이 각 Aniimo의 형태를 그대로 유지합니다:** 팀 빌더의 **게임에서 가져오기**가 이제 지역 형태나 천휘 형태를 기본 형태가 아니라 그 형태 그대로 가져옵니다."
      ]
     },
@@ -982,7 +982,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "Melhorias",
      "items": [
       "**A automatização vem ativada numa instalação nova:** assim que envia os seus resultados para as classificações, o aLogs reúne as provas sozinho, como os Dados de batalha de uma partida de Interligação. Pode desativá-la em Classificações › Automatização. Se já tem o aLogs, a sua definição fica como está.",
-      "**O seu título, a moldura de avatar e as insígnias no seu perfil do AniiLogs:** abra o seu perfil no jogo durante alguns segundos e o aLogs lê o título que usa, a sua moldura de avatar e as quatro insígnias que mostra. O que não for reconhecido com certeza fica de fora. Se o seu título tiver o nome de um amigo, esse nome nunca é enviado.",
+      "**A sua moldura de avatar e as insígnias no seu perfil do AniiLogs:** abra o seu perfil no jogo durante alguns segundos e o aLogs lê a sua moldura de avatar e as quatro insígnias que mostra. O que não for reconhecido com certeza fica de fora.",
       "**As equipas do Simulador de Holobatalha mantêm a forma de cada Aniimo:** **Importar do jogo** no Criador de equipa traz agora uma Forma Regional ou uma Forma Prismana tal como é, e não como a Forma Básica."
      ]
     },
@@ -1120,7 +1120,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "Улучшено",
      "items": [
       "**В новой установке автоматизация включена:** как только вы отправляете свои результаты в таблицы лидеров, aLogs сам собирает доказательства, например экран «О бое» после командного боя. Выключить её можно в разделе «Таблицы лидеров › Автоматизация». Если aLogs у вас уже установлен, ваша настройка не изменится.",
-      "**Ваше звание, рамка аватара и значки в профиле AniiLogs:** откройте в игре свой профиль на несколько секунд, и aLogs прочитает ваше звание, рамку аватара и четыре выставленных значка. Всё, что распознано неуверенно, пропускается. Если в звании есть имя друга, оно никогда не отправляется.",
+      "**Ваша рамка аватара и значки в профиле AniiLogs:** откройте в игре свой профиль на несколько секунд, и aLogs прочитает рамку аватара и четыре выставленных значка. Всё, что распознано неуверенно, пропускается.",
       "**Команды из Голосимулятора боя сохраняют форму каждого Aniimo:** **Импорт из игры** в Сборщике команды теперь переносит эндемичную форму или форму призманы как есть, а не как базовую форму."
      ]
     },
@@ -1258,7 +1258,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "ปรับปรุง",
      "items": [
       "**ระบบอัตโนมัติเปิดอยู่เมื่อติดตั้งใหม่:** เมื่อคุณส่งผลการเล่นไปยังกระดานจัดอันดับ aLogs จะเก็บหลักฐานให้เอง เช่น ข้อมูลการต่อสู้ของอินเตอร์ลิงก์ ปิดได้ที่กระดานจัดอันดับ › อัตโนมัติ หากคุณมี aLogs อยู่แล้ว การตั้งค่าของคุณจะไม่เปลี่ยน",
-      "**ตำแหน่ง กรอบอวาตาร์ และเหรียญตราของคุณในโปรไฟล์ AniiLogs:** เปิดโปรไฟล์ของคุณในเกมสักครู่ แล้ว aLogs จะอ่านตำแหน่งที่ใช้อยู่ กรอบอวาตาร์ และเหรียญตราทั้งสี่ที่คุณแสดง สิ่งที่อ่านได้ไม่แน่ชัดจะถูกข้ามไป หากตำแหน่งของคุณมีชื่อเพื่อนอยู่ ชื่อนั้นจะไม่ถูกส่งเด็ดขาด",
+      "**กรอบอวาตาร์และเหรียญตราของคุณในโปรไฟล์ AniiLogs:** เปิดโปรไฟล์ของคุณในเกมสักครู่ แล้ว aLogs จะอ่านกรอบอวาตาร์และเหรียญตราทั้งสี่ที่คุณแสดง สิ่งที่อ่านได้ไม่แน่ชัดจะถูกข้ามไป",
       "**ทีมจำลองศึกโฮโลคงรูปแบบของ Aniimo แต่ละตัวไว้:** **นำเข้าจากเกม** ในหน้าจัดทีมจะนำรูปแบบภูมิภาคหรือรูปแบบพริสมานาเข้ามาตามจริง ไม่ใช่เป็นรูปแบบพื้นฐานอีกต่อไป"
      ]
     },
@@ -1396,7 +1396,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "Cải thiện",
      "items": [
       "**Tự động hóa được bật sẵn khi cài đặt mới:** khi bạn gửi thành tích lên bảng xếp hạng, aLogs tự thu thập bằng chứng, chẳng hạn Dữ Liệu Chiến Đấu của một lượt Liên Kết. Bạn có thể tắt trong Bảng xếp hạng › Tự động hóa. Nếu bạn đã có aLogs, cài đặt của bạn vẫn giữ nguyên.",
-      "**Danh hiệu, khung hình đại diện và huy hiệu trên hồ sơ AniiLogs của bạn:** mở Trang Cá Nhân của bạn trong game vài giây, aLogs sẽ đọc danh hiệu bạn đang dùng, khung hình đại diện và bốn huy hiệu bạn trưng bày. Những gì không nhận ra chắc chắn sẽ được bỏ qua. Nếu danh hiệu có tên một người bạn, tên đó không bao giờ được gửi đi.",
+      "**Khung hình đại diện và huy hiệu trên hồ sơ AniiLogs của bạn:** mở Trang Cá Nhân của bạn trong game vài giây, aLogs sẽ đọc khung hình đại diện và bốn huy hiệu bạn trưng bày. Những gì không nhận ra chắc chắn sẽ được bỏ qua.",
       "**Đội Mô Phỏng Chiến Đấu Holo giữ đúng hình thái của từng Aniimo:** **Nhập từ game** trong Xây dựng đội giờ đưa Hình Thái Vùng Miền hoặc Hình Thái Prismana vào đúng như vậy, không còn thành Hình Thái Cơ Bản."
      ]
     },
@@ -1534,7 +1534,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "改进",
      "items": [
       "**新安装时自动化默认开启：** 将记录发送到排行榜后，aLogs 会自行收集凭证，例如全息协战的战斗数据。可在“排行榜 › 自动化”中关闭。如果你已经安装了 aLogs，你的设置保持不变。",
-      "**头衔、头像框和徽章显示在你的 AniiLogs 个人主页：** 在游戏中打开自己的个人主页几秒钟，aLogs 就会读取你佩戴的头衔、头像框和展示的四枚徽章。无法确定的内容会略过。如果头衔中带有好友的名字，该名字绝不会被发送。",
+      "**头像框和徽章显示在你的 AniiLogs 个人主页：** 在游戏中打开自己的个人主页几秒钟，aLogs 就会读取你的头像框和展示的四枚徽章。无法确定的内容会略过。",
       "**全息训练队伍会保留每只 Aniimo 的形态：** 队伍构建器的**从游戏导入**现在会按原样带入地区形态或虹光形态，而不再当作基础形态。"
      ]
     },
@@ -1672,7 +1672,7 @@ window.PATCH_NOTES_I18N = {
      "heading": "改進",
      "items": [
       "**新安裝時自動化預設為開啟：** 將紀錄傳送至排行榜後，aLogs 會自行收集證明，例如全像協戰的戰鬥資訊。可在「排行榜 › 自動化」中關閉。如果你已經安裝 aLogs，你的設定維持不變。",
-      "**頭銜、頭像框和徽章顯示在你的 AniiLogs 個人檔案：** 在遊戲中開啟自己的個人資訊幾秒鐘，aLogs 就會讀取你配戴的頭銜、頭像框和展示的四枚徽章。無法確定的內容會略過。如果頭銜中帶有好友的名字，該名字絕不會被傳送。",
+      "**頭像框和徽章顯示在你的 AniiLogs 個人檔案：** 在遊戲中開啟自己的個人資訊幾秒鐘，aLogs 就會讀取你的頭像框和展示的四枚徽章。無法確定的內容會略過。",
       "**全像訓練隊伍會保留每隻 Aniimo 的型態：** 隊伍建立器的**從遊戲匯入**現在會按原樣帶入地區型態或虹彩型態，而不再當作基礎型態。"
      ]
     },
