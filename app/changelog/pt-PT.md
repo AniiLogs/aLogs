@@ -15,6 +15,7 @@
 - **O alerta "Está a ser atacado no Aniimo":** depois de aparecer uma vez, uma janela invisível do tamanho do jogo ficava por cima dele até fechar o aLogs. Agora desaparece com o alerta.
 - **Interlink: os combates com dois chefes começam a tempo mesmo após uma longa espera:** se a equipa ficasse mais de três minutos no ecrã antes do combate, que mostra o nome dos dois chefes, o aLogs não o reconhecia e iniciava o combate um pouco tarde.
 - **Interlink: DPS e HP de Guerrivás Alfa:** a partir de 9 estrelas este chefe divide-se em dois, e o aLogs não contava a parte do dano do gémeo e depois atribuía-lhe HP a mais. Agora o DPS fica próximo do do jogo e o HP na barra do chefe está certo.
+- **Interlink: DPS e HP de Pelirraio Alfa e Guerrônio Alfa:** os ficheiros do jogo ainda lhes dão os HP antigos, muito mais baixos, por isso o aLogs mostrava menos de metade dos DPS reais da equipa. Agora os dois valores ficam perto dos do jogo.
 
 ## 0.1.46
 

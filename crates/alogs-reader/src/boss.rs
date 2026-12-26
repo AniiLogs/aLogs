@@ -367,6 +367,34 @@ pub fn has_twin(row: &Row) -> bool {
     get(row, "puppetId") == TWIN_BOSS
 }
 
+/// Interlink bosses the game's files still give their HP of Seasons 1 to 3 while their fights have Season 2's: boss,
+/// the HP rate in the files, the real one. Measured, not in the files: 9 runs of 10-14 Dec 2026 against Battle Data
+/// come within 5% with the rates the newer bosses have (6500 and 5000), and were 52% to 63% too low with the files'.
+const OLD_RATES: [(&str, f64, f64); 2] = [("80000104", 2381.0, 6500.0), ("80000108", 2381.0, 5000.0)];
+/// The props those old values are in; the newer Interlink bosses use 10700040 and up.
+const OLD_PROPS: std::ops::RangeInclusive<i64> = 10_700_005..=10_700_014;
+
+/// The boss's HP rate as its fights have it: the files' own, but for a boss of `OLD_RATES` the measured one, as long as
+/// the files still have the old value.
+fn hp_rate(row: &Row) -> Option<J> {
+    let mut rate: J = serde_json::from_str(get(row, "fixed_hp_rate")).ok()?;
+    if let Some((_, old, real)) = OLD_RATES.iter().find(|(id, ..)| *id == get(row, "puppetId") && get(row, "table") == "puppet_data")
+        && rate["1"].as_f64() == Some(3.0)
+        && rate["2"].as_f64() == Some(*old)
+    {
+        rate["2"] = J::from(*real);
+    }
+    Some(rate)
+}
+
+/// How far a measured max HP may be from the predicted one (measured / predicted). Wider upward for a boss that still
+/// has its old HP in the files and was never measured: its real HP can be up to 2.7 times that.
+pub fn measured_range(row: &Row) -> std::ops::RangeInclusive<f64> {
+    let old = get(row, "propId").parse::<i64>().is_ok_and(|p| OLD_PROPS.contains(&p));
+    let known = OLD_RATES.iter().any(|(id, ..)| *id == get(row, "puppetId"));
+    if old && !known { 0.5..=3.0 } else { 0.5..=2.0 }
+}
+
 /// The boss's max HP at a level (the calibration's measured value when it has one; never for a boss with a twin, whose
 /// measured values were its twin's damage too).
 pub fn boss_max_hp(row: &Row, level: i64, calibration: Option<&J>) -> Option<i64> {
@@ -375,8 +403,7 @@ pub fn boss_max_hp(row: &Row, level: i64, calibration: Option<&J>) -> Option<i64
         if v.is_empty() { Some(0.0) } else { alogs_pyval::parse_float(v) }
     };
     let sp = f("species_hp")? + f("prop_species_adj")?;
-    let rate: J = serde_json::from_str(get(row, "fixed_hp_rate")).ok()?;
-    let predicted = hpcalc::max_hp(sp, &rate, level, 0.0);
+    let predicted = hpcalc::max_hp(sp, &hp_rate(row)?, level, 0.0);
     if let Some(cal) = calibration.filter(|_| !has_twin(row))
         && let Some(m) = cal.get(format!("{}@{}", get(row, "puppetId"), level)).and_then(|c| c.get("measured"))
         && m.as_f64().is_some_and(|v| v != 0.0)
