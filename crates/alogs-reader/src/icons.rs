@@ -13,7 +13,8 @@ use std::path::Path;
 
 /// 13: `sim_gizmo_layers`, the names of a Core taken again (11 Dec 2026). 14: `sim_levels`, the Sim's level ids
 /// by trial name and recommended level (17 Dec 2026). 15: `head_forms`, the form each portrait shows (25 Dec 2026).
-pub const CACHE_VERSION: i64 = 15;
+/// 16: `profile`, the badges, avatar frames and titles of the Profile screen (26 Dec 2026).
+pub const CACHE_VERSION: i64 = 16;
 pub const HEAD_SIZE: usize = 96;
 pub const BUFF_SIZE: usize = 64;
 pub const SIM_SIZE: usize = 96;

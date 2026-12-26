@@ -20,12 +20,13 @@ pub const RENAME_FILE: &str = "character_rename.json";
 pub const LINK_SECONDS: f64 = 120.0;
 pub const LINK_READS: usize = 3;
 pub const PROOF_BYTES: usize = 1_800_000;
-/// Collection Progress on the Profile screen: the value right of each label.
+/// Collection Progress on the Profile screen: the value right of each label. (Build 4238634 of 24 Dec 2026 moved it up by
+/// 0.007 of the height and put a third row under these two.)
 pub const PROFILE_STATS: [(&str, (f64, f64, f64, f64)); 4] = [
-    ("aniimoPoint", (0.112, 0.512, 0.150, 0.545)),
-    ("sparklingAniimo", (0.234, 0.512, 0.259, 0.545)),
-    ("stylePoints", (0.112, 0.560, 0.150, 0.593)),
-    ("prismanaAniimo", (0.234, 0.560, 0.259, 0.593)),
+    ("aniimoPoint", (0.112, 0.505, 0.150, 0.538)),
+    ("sparklingAniimo", (0.234, 0.505, 0.259, 0.538)),
+    ("stylePoints", (0.112, 0.553, 0.150, 0.586)),
+    ("prismanaAniimo", (0.234, 0.553, 0.259, 0.586)),
 ];
 
 /// The game shows another name next to your UID than your proven one: a name change card, or a misread. Only the player
@@ -62,6 +63,8 @@ pub struct MenuState {
     pub rename: Option<Rename>,
     stats_candidate: Option<(String, String)>,
     stats_sent: Option<(String, String)>,
+    /// Your title, avatar frame and shown badges.
+    pub marks: crate::profile_marks::State,
     profile_read: f64,
     miss_logged: f64,
     other_logged: f64,
@@ -496,8 +499,11 @@ impl Meter {
         }
     }
 
-    /// Your own Profile's Collection Progress, kept when two reads in a row agree and sent when it changed.
+    /// Your own Profile's Collection Progress, and with it your title, avatar frame and shown badges: each kept when two
+    /// reads in a row agree, all sent when one of them changed.
     pub fn profile_stats(&mut self, im: &Image, u: f64, ux: f64, h: f64) {
+        let marks = self.profile_marks(im, u, ux);
+        let marks = self.menu.marks.agreed(&self.uid.clone().unwrap_or_default(), marks);
         let mut stats: IndexMap<&str, i64> = IndexMap::new();
         let mut unsure = IndexMap::new();
         let have_reader = self.name_reader().is_some();
@@ -541,10 +547,14 @@ impl Meter {
         let uid = self.uid.clone().unwrap_or_default();
         let key = (uid.clone(), Value::Dict(d.clone()).repr());
         let seen = self.menu.stats_candidate.replace(key.clone());
-        if seen.as_ref() != Some(&key) || self.menu.stats_sent.as_ref() == Some(&key) {
+        if seen.as_ref() != Some(&key) || self.menu.stats_sent.as_ref() == Some(&key) && !self.menu.marks.news(&marks) {
             return;
         }
         self.menu.stats_sent = Some(key);
+        self.menu.marks.sent(&marks);
+        for (k, v) in marks {
+            d.insert(k.into(), v);
+        }
         log::info!(target: "meter", "profile: collection {} (UID {uid})", Value::Dict(d.clone()).repr());
         if let Some(s) = &self.submitter {
             s.character_stats(&uid, &Value::Dict(d));

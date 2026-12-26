@@ -439,7 +439,7 @@ fn fold_text(s: &str) -> Vec<Ch> {
     out
 }
 
-fn fold_str(s: &str) -> Vec<char> {
+pub(crate) fn fold_str(s: &str) -> Vec<char> {
     s.chars().filter_map(fold_char).collect()
 }
 
