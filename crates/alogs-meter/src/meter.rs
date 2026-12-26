@@ -513,11 +513,10 @@ impl Meter {
         Some(im)
     }
 
-    /// A boss bar spans at least ~28% of the 16:9 width; during a fight only the fight's own bar counts.
+    /// A boss bar is at its own height and as wide as one (`bar::in_place`); during a fight only the fight's own bar counts.
     pub fn plausible_bar(&mut self, found: &Bar, im: &Image) -> bool {
-        let (w, h) = (im.width as f64, im.height as f64);
-        let u = w.min(h * 16.0 / 9.0);
-        if found.span < 0.2 * u {
+        let h = im.height as f64;
+        if !bar::in_place(found) {
             return false;
         }
         if let Some(f) = &mut self.fight

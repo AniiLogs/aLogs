@@ -282,3 +282,22 @@ fn the_interlink_track_whatever_the_right_end_showed() {
     assert!(!r.world);
     assert_eq!(r.track_right, bar_at(RUSH).track_right);
 }
+
+#[test]
+fn a_bar_counts_only_at_the_boss_bar_s_place() {
+    let bar = |y: f64, span: f64, frame: (usize, usize)| {
+        let u = (frame.0 as f64).min(frame.1 as f64 * 16.0 / 9.0);
+        let (yc, span) = ((u * 9.0 / 16.0 * y) as i64, u * span);
+        Bar { yc, left_bracket: (frame.0 as f64 - span) / 2.0, span, brackets_found: true, world: true, right_red: 0.0,
+              track_left: 0, track_right: 0, thickness: 14, frame }
+    };
+    for frame in [(1280, 720), (1920, 1080), (3840, 2160), (3440, 1440), (5120, 1440), (1920, 1200)] {
+        for (y, span) in [(0.09, 0.36), (0.09, 0.39), (0.087, 0.32), (0.092, 0.394)] {
+            assert!(bar::in_place(&bar(y, span, frame)), "a boss bar: {y} {span} {frame:?}");
+        }
+        // what the logs were full of: lines in menus, on the map and in the scenery
+        for (y, span) in [(0.219, 0.21), (0.017, 0.56), (0.158, 0.28), (0.191, 0.65), (0.14, 0.4), (0.09, 0.71), (0.09, 0.21)] {
+            assert!(!bar::in_place(&bar(y, span, frame)), "not a boss bar: {y} {span} {frame:?}");
+        }
+    }
+}
