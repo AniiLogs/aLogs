@@ -2,9 +2,13 @@
 
 ## 0.1.48
 
+### Novidades
+- **Um interruptor para os Altares da Pérola da Maré** nos mapas do Sanctum Helper, em Sanctum Helper › Marcadores › Objetivos. Requer o Sanctum Helper 1.0.32 ou mais recente.
+
 ### Melhorias
 - **A automatização vem ativada numa instalação nova:** assim que envia os seus resultados para as classificações, o aLogs reúne as provas sozinho, como os Dados de batalha de uma partida de Interligação. Pode desativá-la em Classificações › Automatização. Se já tem o aLogs, a sua definição fica como está.
 - **O seu título, a moldura de avatar e as insígnias no seu perfil do AniiLogs:** abra o seu perfil no jogo durante alguns segundos e o aLogs lê o título que usa, a sua moldura de avatar e as quatro insígnias que mostra. O que não for reconhecido com certeza fica de fora. Se o seu título tiver o nome de um amigo, esse nome nunca é enviado.
+- **As equipas do Simulador de Holobatalha mantêm a forma de cada Aniimo:** **Importar do jogo** no Criador de equipa traz agora uma Forma Regional ou uma Forma Prismana tal como é, e não como a Forma Básica.
 
 ### Correções
 - **Windows 10: as sobreposições já não aparecem em gravações e capturas de ecrã quando as desativa aí:** a definição não tinha efeito no Windows 10. As etiquetas de HP também a seguem agora.
@@ -12,6 +16,8 @@
 - **Fotos: uma que o site recusa já não impede as outras:** se carregar várias e uma não puder ser carregada, por exemplo porque a sua personagem está associada a outra conta, as restantes são carregadas na mesma.
 - **Clipes das partidas com o jogo num segundo ecrã:** o aLogs contava a posição do ecrã no ambiente de trabalho como parte do tamanho do jogo, por isso um clipe em 4K podia ter quatro vezes os píxeis necessários e um mais pequeno metade da nitidez. Agora o tamanho está certo em todos os ecrãs.
 - **«Está a ser atacado» em janelas mais altas do que 16:9,** como 1920 x 1200 e 2560 x 1600: o aLogs procurava a sua barra de HP um pouco acima do sítio certo, pelo que o alerta muito provavelmente nunca aparecia.
+- **Interligação: o chefe volta a ser reconhecido no ecrã antes do combate:** a temporada 2 mudou esse ecrã e o aLogs não o conseguia ler, por isso um combate podia começar um pouco tarde.
+- **Interligação: já não falta o Aniimo principal de nenhum jogador:** depois de um nome mal lido ou de um último olhar em branco para a sua equipa, uma partida podia ser enviada sem o Aniimo principal de um jogador.
 
 ## 0.1.47
 

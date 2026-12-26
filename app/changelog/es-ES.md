@@ -2,9 +2,13 @@
 
 ## 0.1.48
 
+### Novedades
+- **Un interruptor para los altares de la perla de marea** en los mapas de Sanctum Helper, en Sanctum Helper › Marcadores › Objetivos. Requiere Sanctum Helper 1.0.32 o posterior.
+
 ### Mejoras
 - **La automatización viene activada en una instalación nueva:** en cuanto envías tus resultados a las clasificaciones, aLogs reúne las pruebas por sí solo, como los Datos de batalla de una partida de Interconexión. Puedes desactivarla en Clasificaciones › Automatización. Si ya tienes aLogs, tu ajuste se queda como está.
 - **Tu título, tu marco de avatar y tus medallas en tu perfil de AniiLogs:** abre tu Perfil en el juego unos segundos y aLogs lee el título que llevas, tu marco de avatar y las cuatro medallas que muestras. Lo que no reconoce con seguridad se omite. Si tu título incluye el nombre de un amigo, ese nombre nunca se envía.
+- **Los equipos del Holosimulador de batalla conservan la forma de cada Aniimo:** **Importar del juego** en el Creador de equipos trae ahora una forma de la región o una forma de prismana como lo que es, no como la forma básica.
 
 ### Correcciones
 - **Windows 10: las superposiciones ya no salen en grabaciones ni capturas si las desactivas ahí:** el ajuste no tenía efecto en Windows 10. Ahora las etiquetas de HP también lo siguen.
@@ -12,6 +16,8 @@
 - **Fotos: una que el sitio rechaza ya no detiene a las demás:** si subes varias y una no se puede subir, por ejemplo porque su personaje está vinculado a otra cuenta, las demás se suben igualmente.
 - **Clips de tus partidas con el juego en una segunda pantalla:** aLogs contaba la posición de la pantalla en el escritorio como parte del tamaño del juego, así que un clip en 4K podía tener cuatro veces los píxeles necesarios y uno más pequeño, la mitad de nitidez. Ahora el tamaño es el correcto en todas las pantallas.
 - **«Te están atacando» en ventanas más altas que 16:9,** como 1920 x 1200 y 2560 x 1600: aLogs buscaba tu barra de HP un poco más arriba de donde está, así que lo más probable es que el aviso nunca saliera.
+- **Interconexión: se vuelve a reconocer al jefe en la pantalla previa al combate:** la temporada 2 cambió esa pantalla y aLogs no podía leerla, así que un combate podía empezar un poco tarde.
+- **Interconexión: ya no falta el Aniimo principal de ningún jugador:** tras un nombre mal leído o un último vistazo en blanco a tu equipo, una partida podía enviarse sin el Aniimo principal de un jugador.
 
 ## 0.1.47
 
