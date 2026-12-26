@@ -516,7 +516,7 @@ impl Meter {
     /// A boss bar is at its own height and as wide as one (`bar::in_place`); during a fight only the fight's own bar counts.
     pub fn plausible_bar(&mut self, found: &Bar, im: &Image) -> bool {
         let h = im.height as f64;
-        if !bar::in_place(found) {
+        if !bar::in_place(im, found) {
             return false;
         }
         if let Some(f) = &mut self.fight
