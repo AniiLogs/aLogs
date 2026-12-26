@@ -1229,7 +1229,7 @@ impl Overlay {
             return true;
         }
         self.dps_quiet = false;
-        if self.away && now() - v.hit_at < 5.0 {
+        if self.away && now() - v.hit_at < 5.0 && !matches!(self.cfg_overlay(&v, "attack_alert"), Value::Bool(false)) {
             self.show_alert(&v);
         } else {
             self.hide_alert();

@@ -53,6 +53,8 @@
   "dps.overlay.backdrop.hint": "0% ist nur Text, wie das HUD des Spiels. Die Karte blendet nach rechts aus wie das Sterne- und Timer-Feld von Interlink; um 70% sieht es ähnlich aus.",
   "dps.overlay.hp_labels.title": "HP-Angaben an der Bossleiste",
   "dps.overlay.hp_labels.desc": "Verbleibende HP in % und als Zahl sowie die BRUCH-Leiste, rechts unter der Leiste; die HP der aktuellen Leiste neben dem xN-Feld (Interlink). Zieh eine Angabe, um sie zu verschieben, Doppelklick setzt sie zurück.",
+  "dps.overlay.attack_alert.title": "Warnung „Du wirst angegriffen“",
+  "dps.overlay.attack_alert.desc": "Wenn du gerade in einem anderen Fenster bist und deine HP in Aniimo sinken, erscheint ein paar Sekunden lang ein Hinweis mit rotem Rand auf dem Bildschirm.",
   "dps.overlay.placement.title": "Platzierung",
   "dps.overlay.placement.hint": "Wo das DPS-Fenster in jedem Modus sitzt. Jeder Platz hält Abstand zu den Stellen, an denen das Spiel eigene Hinweise und Tipps zeigt (Vorzeitig beilegen, die Tipps neben der Minikarte, Meldungen oben). Entsperre es, um es irgendwohin zu ziehen; das merkt es sich pro Modus.",
   "dps.overlay.example.title": "Beispiel des DPS-Fensters zeigen",

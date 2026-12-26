@@ -53,6 +53,8 @@
   "dps.overlay.backdrop.hint": "0%는 게임 HUD처럼 텍스트만 표시합니다. 카드는 협동전의 별·타이머 패널처럼 오른쪽으로 갈수록 흐려지며, 70% 정도면 비슷해 보입니다.",
   "dps.overlay.hp_labels.title": "보스 HP 바의 HP 표시",
   "dps.overlay.hp_labels.desc": "바 아래 오른쪽에 남은 HP(%와 수치)와 BREAK 게이지, xN 칸 옆에 현재 바의 HP(협동전). 표시를 드래그해 옮기고, 더블클릭하면 원래 위치로 돌아갑니다.",
+  "dps.overlay.attack_alert.title": "\"공격받고 있습니다\" 알림",
+  "dps.overlay.attack_alert.desc": "다른 창을 보고 있는 동안 Aniimo에서 내 HP가 줄면 화면에 몇 초간 빨간 테두리와 함께 알림을 표시합니다.",
   "dps.overlay.placement.title": "배치",
   "dps.overlay.placement.hint": "모드별 DPS 창 위치입니다. 각 위치는 게임이 자체 안내와 팁을 띄우는 곳(조기 정산, 미니맵 옆 팁, 위쪽 메시지)을 피합니다. 잠금을 풀면 원하는 곳으로 드래그할 수 있으며, 모드별로 기억합니다.",
   "dps.overlay.example.title": "DPS 창 예시 표시",

@@ -53,6 +53,8 @@
   "dps.overlay.backdrop.hint": "0% 為只有文字，就像遊戲的 HUD。卡片會向右漸淡，就像全像協戰的星數與計時器面板；約 70% 時看起來最接近。",
   "dps.overlay.hp_labels.title": "BOSS 血條上的 HP 標籤",
   "dps.overlay.hp_labels.desc": "剩餘 HP 的百分比與數值，以及 BREAK 量表，顯示在血條右下方；目前血條的 HP 顯示在 xN 方框旁（全像協戰）。拖曳標籤可移動，雙擊可放回原位。",
+  "dps.overlay.attack_alert.title": "「正遭受攻擊」提醒",
+  "dps.overlay.attack_alert.desc": "當你在使用其他視窗而 Aniimo 中你的 HP 下降時，螢幕上會顯示幾秒帶紅色邊框的提醒。",
   "dps.overlay.placement.title": "位置",
   "dps.overlay.placement.hint": "DPS 視窗在各模式中的位置。每個位置都會避開遊戲顯示其提示和訊息的地方（提前結算、小地圖旁的提示、上方的訊息）。解除鎖定即可拖曳到任何位置；每個模式會分別記住。",
   "dps.overlay.example.title": "顯示 DPS 視窗範例",

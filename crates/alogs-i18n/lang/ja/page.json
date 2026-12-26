@@ -53,6 +53,8 @@
   "dps.overlay.backdrop.hint": "0%はゲームのHUDのように文字だけです。カードは協力バトルの星とタイマーのパネルのように右へ向かって薄くなります。70%前後でそれに近い見た目になります。",
   "dps.overlay.hp_labels.title": "BOSSバーのHP表示",
   "dps.overlay.hp_labels.desc": "残りHPの%と数値、BREAKゲージをバーの右下に、現在のバーのHPをxNの枠の横に表示します（協力バトル）。ラベルはドラッグで移動、ダブルクリックで元に戻ります。",
+  "dps.overlay.attack_alert.title": "「攻撃を受けています」の警告",
+  "dps.overlay.attack_alert.desc": "別のウィンドウを使っている間に Aniimo で自分の HP が減ると、画面に数秒間、赤いふちの付いた警告を表示します。",
   "dps.overlay.placement.title": "配置",
   "dps.overlay.placement.hint": "モードごとのDPSウィンドウの位置です。どの位置も、ゲームが独自の表示やヒントを出す場所（事前集計、ミニマップ横のヒント、上部のメッセージ）を避けています。ロックを解除すると好きな場所へドラッグでき、モードごとに記憶されます。",
   "dps.overlay.example.title": "DPSウィンドウの見本を表示",

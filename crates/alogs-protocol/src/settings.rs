@@ -43,7 +43,7 @@ const DEFAULTS_JSON: &str = r#"{
  "perf": {"on": false, "priority": "low", "look_interval": 0.05, "fight_rate": 30, "gpu_priority": "normal"},
  "sanctum": {"enabled": true},
  "game": {"window_title": "Aniimo", "player_log": ""},
- "overlay": {"show": true, "dps_window": true, "hp_labels": true, "in_recordings": true, "backdrop": 0,
+ "overlay": {"show": true, "dps_window": true, "hp_labels": true, "attack_alert": true, "in_recordings": true, "backdrop": 0,
              "world_position": "map", "dps_locked": true, "dps_example": false, "dps_reset": 0,
              "rush_position": "corner", "result_seconds": 10},
  "capture": {"game_window_only": false, "look_interval": 0.05, "damage_numbers": false, "test_frames": false,

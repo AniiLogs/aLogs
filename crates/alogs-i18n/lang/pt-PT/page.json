@@ -53,6 +53,8 @@
   "dps.overlay.backdrop.hint": "0% é só texto, como a interface do jogo. O cartão desvanece para a direita como o painel de estrelas e cronómetro da Interligação; cerca de 70% fica parecido.",
   "dps.overlay.hp_labels.title": "Etiquetas de HP na barra do chefe",
   "dps.overlay.hp_labels.desc": "HP restante em % e em números, e o medidor de RUPTURA, por baixo da barra, à direita; o HP da barra atual junto à caixa xN (Interligação). Arraste uma etiqueta para a mover, faça duplo clique para a repor.",
+  "dps.overlay.attack_alert.title": "Alerta «Está a ser atacado»",
+  "dps.overlay.attack_alert.desc": "Se estiver noutra janela e os seus HP descerem no Aniimo, aparece um aviso no ecrã durante alguns segundos, com a margem a vermelho.",
   "dps.overlay.placement.title": "Posição",
   "dps.overlay.placement.hint": "Onde fica a janela de DPS em cada modo. Cada posição evita os sítios onde o jogo mostra as suas próprias notas e dicas (Concluir antecipadamente, as dicas junto ao minimapa, mensagens no topo). Desbloqueie-a para a arrastar para qualquer sítio; é memorizado por modo.",
   "dps.overlay.example.title": "Mostrar um exemplo da janela de DPS",
