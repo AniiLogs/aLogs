@@ -188,7 +188,8 @@ Every plug-in description has these fields: the built-in entries here and each p
   - The next press turns those back on.
   - Its own notice ("aLogs off" / "aLogs on") is `notifications.button`.
 - **Its notices are its own.** A notice of a plug-in that's off, or of a kind its setting turns off, is dropped
-  (`plugins.notice_owners`). Where notices show is the core's (`notifications.place`, `motion`, `locked`).
+  (`plugins.notice_owners`). Where notices show and how they move is the core's
+  (`notifications.place`, `locked`; `comes`, `goes`, `moves`, `stays`: `crates/alogs-meter/src/notice_motion.rs`).
 - **Its errors are its own.** The core calls a plug-in's code through `plugins.guarded`:
   - An error there is logged under the plug-in's tag and counted, and the reading loop carries on.
   - Three errors within a minute stop the plug-in until its switch is turned off and on again, or aLogs restarts.

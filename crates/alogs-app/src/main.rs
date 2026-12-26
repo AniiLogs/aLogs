@@ -695,6 +695,14 @@ fn save_settings(app: AppHandle, meter: State<'_, Meter>, settings: Value) -> Re
     Ok(true)
 }
 
+/// Where the player dragged the notices to (their place "Custom"), in heights of the game's screen from its top left, for
+/// the preview on General Settings › Notifications. The meter keeps it in overlay_positions.json. None: never dragged.
+#[tauri::command(async)]
+fn notice_spot() -> Option<(f64, f64)> {
+    let spots = read_json(&data_dir().join("overlay_positions.json"));
+    Some((spots.pointer("/notice/0")?.as_f64()?, spots.pointer("/notice/1")?.as_f64()?))
+}
+
 #[tauri::command]
 fn get_status(meter: State<Meter>) -> Value {
     let running = meter_running(&meter);
@@ -1322,7 +1330,7 @@ fn main() {
         .invoke_handler({
             let handler: Box<dyn Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync> = Box::new(tauri::generate_handler![
             accounts::accounts_view, accounts::account_signed_in, accounts::account_name, accounts::account_choose, accounts::account_off, accounts::account_sign_out, accounts::account_forget, accounts::account_switch, accounts::account_auto, accounts::character_renamed,
-            get_settings, save_settings, get_status, open_target, capture_switch, set_capture_switch, capture_pad_held, capture_pad_icons, capture_choose_icon,
+            get_settings, save_settings, notice_spot, get_status, open_target, capture_switch, set_capture_switch, capture_pad_held, capture_pad_icons, capture_choose_icon,
             auth::auth_listen_start, auth::auth_listen_wait, auth::auth_listen_cancel, auth::auth_window_open, auth::auth_window_close, controller_driver_state, remove_controller_driver, decline_controller_driver_removal, send_character_dispute, character_link, collect_logs, report_sent, photos::game_photos, photos::photos_stamp, photos::photos_wait, site::site_view,
             install_english_ocr,
             languages::i18n_catalogue,

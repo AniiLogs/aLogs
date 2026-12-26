@@ -18,7 +18,7 @@ window.alogsI18n.ready.then(() => {
     results: { auto_open_battle_data: true, sim_gizmos: true, sim_gate: false, hold_inputs: true, hold_seconds: 60, egg_auto_next: true },
     leaderboard: { submit: false, automation: false, api_url: "https://aniilogs-api.pages.dev/api", link_character: true, include_screenshots: true, notify_sent: true, copy_link: false },
     // every plug-in's notices over the game: where and how (each plug-in's own on/off is on its page), and the button's
-    notifications: { place: "top-right", motion: "fade", locked: true, button: true },
+    notifications: { place: "top-right", comes: "fade", goes: "fade", moves: 0.3, stays: 3.5, locked: true, button: true },
     // General Settings › Network: the ping bottom left of the game (the meter draws it, overlay.rs)
     network: { overlay_ping: true },
     // General Settings › Performance (perf.js): the main switch (off) and each option's choice
@@ -59,16 +59,23 @@ window.alogsI18n.ready.then(() => {
   }
   // Settings kept under an older name, moved to where they are now - on load and on every save (a save starts from the
   // file, so a choice only moved in memory would be lost). Where notices show was the leaderboards'
-  // (leaderboard.notify_place, notify_motion, notify_locked) until they became every plug-in's (notifications.*).
+  // (leaderboard.notify_place, notify_motion, notify_locked) until they became every plug-in's (notifications.*), and how
+  // they move was one choice (motion) until 0.1.48: now how they come in and how they go. The meter does the same
+  // (settings.rs, migrate_notices).
   function migrateStored(stored) {
     window.alogsPerf?.migrate(stored);           // options that moved to General › Performance come with what was picked
     const old = stored?.leaderboard;
-    if (!old) return stored;
-    for (const key of ["place", "motion", "locked"]) {
+    for (const key of old ? ["place", "motion", "locked"] : []) {
       if (old[`notify_${key}`] === undefined) continue;
-      stored.notifications = stored.notifications || {};
+      if (!stored.notifications || typeof stored.notifications !== "object") stored.notifications = {};
       if (stored.notifications[key] === undefined) stored.notifications[key] = old[`notify_${key}`];
       delete old[`notify_${key}`];
+    }
+    const notes = stored?.notifications;
+    if (notes && typeof notes === "object" && notes.motion !== undefined) {
+      const way = notes.motion === "slide" ? "edge" : notes.motion === "drop" ? "top" : "fade";
+      for (const key of ["comes", "goes"]) if (notes[key] === undefined) notes[key] = way;
+      delete notes.motion;
     }
     return stored;
   }
@@ -1183,6 +1190,7 @@ window.alogsI18n.ready.then(() => {
       else input.value = value ?? "";
     }
     backdropPreview();
+    noticeFill();
     tokenHint();
     dependents();
     fillLanguages();
@@ -1210,6 +1218,79 @@ window.alogsI18n.ready.then(() => {
     $("[data-backdrop-card]").style.background = `linear-gradient(to right, rgba(22, 24, 34, ${a}), rgba(22, 24, 34, ${a * 0.4}))`;
   }
   $("#backdropRange").addEventListener("input", (event) => backdropPreview(Number(event.target.value)));
+  // General Settings › Notifications, "How they move": the small screen plays a notice as the meter does (notice_motion.rs:
+  // the same places, ways and times), on 1920 x 1080 with the notice at twice its size, or it would be too small to see.
+  const NOTICE = { w: 720, h: 128, margin: 36 };
+  const noticeInput = Object.fromEntries(["place", "comes", "goes", "moves", "stays"].map((key) => [key, $(`[data-k="notifications.${key}"]`)]));
+  const noticeNumber = new Intl.NumberFormat(window.alogsI18n.lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  let noticeDragged = null;     // where the player dragged the notices to, in heights of the screen (the meter's file)
+  let noticePlaying = null;
+  // The settings as the meter takes them: a word it doesn't know is its default, and so is what is no number
+  function noticeFill() {
+    for (const [key, input] of Object.entries(noticeInput)) {
+      const usual = DEFAULTS.notifications[key];
+      if (input.type === "range" ? typeof get(`notifications.${key}`) !== "number" : input.selectedIndex < 0) input.value = usual;
+    }
+    noticeTimes();
+    void noticePlace();
+  }
+  // The seconds beside the sliders, while they move too. With both ways "at once" there is no animation to time
+  function noticeTimes() {
+    for (const key of ["moves", "stays"]) {
+      const text = t("notify.seconds", { n: noticeNumber.format(Number(noticeInput[key].value)) });
+      $(`[data-notice-seconds="${key}"]`).textContent = text;
+      noticeInput[key].setAttribute("aria-valuetext", text);
+    }
+    noticeInput.moves.disabled = noticeInput.comes.value === "pop" && noticeInput.goes.value === "pop";
+  }
+  // Puts the sample at its place on the small screen; gives back that place and the edge nearest to it
+  async function noticePlace() {
+    const place = noticeInput.place.value;
+    if (place === "custom") noticeDragged = await invoke("notice_spot").catch(() => null);
+    const within = (value, most) => Math.max(0, Math.min(value, most));
+    let spot = { x: 1920 - NOTICE.w - NOTICE.margin, y: 92, edge: "right" };
+    if (place === "top-center") spot = { x: (1920 - NOTICE.w) / 2, y: 150, edge: "top" };
+    else if (place === "right") spot.y = 1080 * 0.42;
+    else if (place === "left") spot = { x: NOTICE.margin, y: 1080 * 0.42, edge: "left" };
+    else if (place === "custom" && noticeDragged) {
+      // the middle of the notice at its own size (360 x 64) is the sample's middle
+      const x = within(noticeDragged[0] * 1080, 1920 - 360), y = within(noticeDragged[1] * 1080, 1080 - 64);
+      const edges = [[x, "left"], [1920 - 360 - x, "right"], [y, "top"], [1080 - 64 - y, "bottom"]];
+      const edge = edges.reduce((a, b) => (b[0] < a[0] ? b : a))[1];
+      spot = { x: within(x + 180 - NOTICE.w / 2, 1920 - NOTICE.w), y: within(y + 32 - NOTICE.h / 2, 1080 - NOTICE.h), edge };
+    }
+    for (const node of [$("[data-notice-place]"), $("[data-notice-card]")]) {
+      node.style.left = `${spot.x / 19.2}%`;
+      node.style.top = `${spot.y / 10.8}%`;
+    }
+    return spot;
+  }
+  async function noticePlay() {
+    const spot = await noticePlace();
+    const comes = noticeInput.comes.value, goes = noticeInput.goes.value;
+    const moves = Number(noticeInput.moves.value), stays = Number(noticeInput.stays.value);
+    // until just outside the screen on that side, at most its own width and the margin
+    const far = (outside) => Math.max(0, Math.min(outside, NOTICE.w + NOTICE.margin));
+    const from = (way) => {
+      const side = way === "edge" ? spot.edge : way;
+      const x = side === "left" ? -far(spot.x + NOTICE.w) : side === "right" ? far(1920 - spot.x) : 0;
+      const y = side === "top" ? -far(spot.y + NOTICE.h) : side === "bottom" ? far(1080 - spot.y) : 0;
+      return { opacity: 0, transform: `translate(${x / NOTICE.w * 100}%, ${y / NOTICE.h * 100}%)` };
+    };
+    const there = { opacity: 1, transform: "translate(0%, 0%)" };
+    const goesAt = (comes === "pop" ? 0 : moves) + stays, up = goesAt + (goes === "pop" ? 0 : moves);
+    // (the two curves are the meter's 1 - (1 - t)^3 on the way in, and the same backwards on the way out)
+    const frames = [{ ...there, offset: (goesAt - stays) / up }, { ...there, offset: goesAt / up, easing: "cubic-bezier(0.3333, 0, 0.6667, 0)" }];
+    if (comes !== "pop") frames.unshift({ ...from(comes), offset: 0, easing: "cubic-bezier(0.3333, 1, 0.6667, 1)" });
+    if (goes !== "pop") frames.push({ ...from(goes), offset: 1 });
+    noticePlaying?.cancel();
+    noticePlaying = $("[data-notice-card]").animate(frames, up * 1000);
+  }
+  for (const input of Object.values(noticeInput)) {
+    input.addEventListener("input", noticeTimes);
+    input.addEventListener("change", () => { noticeTimes(); void noticePlay(); });
+  }
+  $("[data-notice-show]").addEventListener("click", () => void noticePlay());
   function tokenHint() {
     const token = signInToken();
     const hint = $("[data-token-hint]");
