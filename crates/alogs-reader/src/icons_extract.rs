@@ -7,6 +7,7 @@
 
 use crate::bundles;
 use crate::icons::{BUFF_SIZE, CACHE_VERSION, HEAD_SIZE, SIM_SIZE, SKILL_SIZE};
+use crate::profile_marks::{BADGE_SIZE, FRAME_SIZE, MOVING};
 use alogs_gamedata::gamedata::EnglishText;
 use alogs_gamedata::pmdata::PmData;
 use alogs_pil::{Filter, Image, Mode};
@@ -22,6 +23,8 @@ pub const BUFF_PREFIXES: &[&str] =
     &["mres_xgui_texture_expng_", "mres_xgui_panel_expng_", "mres_xgui_common_expng_", "ar_xgui_icon_skilli_", "ar_xgui_icon_item_i_"];
 pub const HEAD_PREFIXES: &[&str] = &["ar_xgui_image_pet_he_", "ar_xgui_image_petman_"];
 pub const FADE_PREFIXES: &[&str] = &["mres_xgui_rpanel_expng_"];
+/// The Profile's badges (its avatar frames are in bundles of BUFF_PREFIXES).
+pub const BADGE_PREFIXES: &[&str] = &["ar_xgui_icon_person"];
 pub const TEAM_FADE: &str = "ui_img_grabeggs_centeritem_mask2";
 pub const LEAD_FADE: &str = "ui_img_grabeggs_centeritem_mask1";
 const FADES: [(&str, &str); 2] = [("team", TEAM_FADE), ("lead", LEAD_FADE)];
@@ -46,6 +49,11 @@ fn icon_of(v: &Value) -> String {
     let s = if v.truthy() { v.as_str().map(str::to_string).unwrap_or_else(|| v.py_str()) } else { String::new() };
     let s = s.trim_start_matches('$');
     s.rsplit_once('.').map_or(s, |(a, _)| a).to_string()
+}
+
+/// A table's row id, a number or one written as text.
+fn id_of(v: &Value) -> Option<i64> {
+    v.as_i64().or_else(|| v.py_str().parse().ok())
 }
 
 fn table(pm: &mut PmData, name: &str) -> Result<Vec<(Value, Value)>, String> {
@@ -223,11 +231,36 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
         }
     }
 
+    // the Profile screen's badges and avatar frames: id -> its picture's name (a moving frame's: its ring's), and its titles
+    let mut profile_art: Vec<(i64, &str, String)> = Vec::new();
+    for (id, r) in table(&mut pm, "player_badge_data").unwrap_or_default() {
+        if let Some(id) = id_of(&id) {
+            profile_art.push((id, "badges", icon_of(r.get("icon")).to_lowercase()));
+        }
+    }
+    for (id, r) in table(&mut pm, "player_head_frame_data").unwrap_or_default() {
+        let (Some(id), res) = (id_of(&id), icon_of(r.get("res")).to_lowercase()) else { continue };
+        if id == crate::profile_marks::NO_FRAME && res.is_empty() {
+            continue;
+        }
+        match MOVING.iter().find(|m| m.0 == res) {
+            Some(m) => profile_art.push((-id, "frames", m.1.to_string())),
+            None => profile_art.push((id, "frames", res)),
+        }
+    }
+    let profile_wanted: IndexSet<String> = profile_art.iter().map(|p| p.2.clone()).filter(|p| !p.is_empty()).collect();
+    wanted.extend(profile_wanted.iter().cloned());
+    let titles: Vec<J> = table(&mut pm, "show_title_data")
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|(id, r)| Some(json!([id_of(id)?, r.get("titleType").as_i64()?, r.get("titleText").as_i64()? & 0xffff_ffff])))
+        .collect();
+
     let shipped: Vec<PathBuf> = bundles::shipped(&game)
         .into_iter()
         .filter(|p| {
             let n = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-            BUFF_PREFIXES.iter().chain(HEAD_PREFIXES).chain(FADE_PREFIXES).any(|pre| n.starts_with(pre)) || patch_png(&n)
+            BUFF_PREFIXES.iter().chain(HEAD_PREFIXES).chain(FADE_PREFIXES).chain(BADGE_PREFIXES).any(|pre| n.starts_with(pre)) || patch_png(&n)
         })
         .collect();
     let patches = bundles::cached(&game);
@@ -247,7 +280,7 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
             }
             let Ok(s) = env.read(o) else { continue };
             let Ok(img) = env.sprite_from(o, &s) else { continue };
-            let img = if head || fade || card || buff_icons.contains(&low) || skill_icons.contains(&low) { whole(&s, img) } else { img.convert(Mode::Rgba) };
+            let img = if head || fade || card || buff_icons.contains(&low) || skill_icons.contains(&low) || profile_wanted.contains(&low) { whole(&s, img) } else { img.convert(Mode::Rgba) };
             art.insert(low, (img, stamp));
         }
     }
@@ -364,13 +397,37 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
         }
         sim_out.insert(sid.clone(), J::Object(entry));
     }
+    let mut profile = serde_json::Map::new();
+    for (sub, size) in [("badges", BADGE_SIZE), ("frames", FRAME_SIZE)] {
+        std::fs::create_dir_all(cache_dir.join(sub)).map_err(|e| e.to_string())?;
+        let (mut there, mut missing) = (Vec::new(), Vec::new());
+        for (id, _, low) in profile_art.iter().filter(|p| p.1 == sub) {
+            let Some((img, _)) = art.get(low) else {
+                missing.push(*id);
+                continue;
+            };
+            let img = match MOVING.iter().find(|m| m.1 == low && *id < 0) {
+                Some((_, _, [x, y, w, h])) => {
+                    let mut all = Image::new(Mode::Rgba, 512, 512, &[0, 0, 0, 0]);
+                    all.paste(&img.resize(*w as usize, *h as usize, Some(Filter::Bicubic)), (x - w / 2.0) as i64, (y - h / 2.0) as i64);
+                    all
+                }
+                None => img.clone(),
+            };
+            save(&img.resize(size, size, Some(Filter::Box)), cache_dir.join(sub).join(format!("{id}.png")))?;
+            there.push(*id);
+        }
+        profile.insert(sub.into(), json!(there));
+        profile.insert(format!("{sub}_missing"), json!(missing));
+    }
+    profile.insert("titles".into(), J::from(titles));
     // the Special Offerings on offer in each Interlink week: tells apart offerings that share an icon
     let offer_pools: J = alogs_gamedata::gamedata::read_offer_pools(&mut pm).ok().and_then(|v| serde_json::from_str(&v.json_dumps()).ok()).unwrap_or_else(|| json!({}));
     let ok = !heads.is_empty() && !buffs.is_empty();
     let meta = json!({
         "version": CACHE_VERSION, "build": bundles::build(&game), "heads": heads, "head_forms": head_forms, "cards": cards, "buffs": buffs, "sim": sim_out,
         "team_fade": art.contains_key(TEAM_FADE), "lead_fade": art.contains_key(LEAD_FADE), "sim_gizmos": sim_gizmos, "sim_gizmo_layers": sim_gizmo_layers,
-        "sim_levels": sim_levels, "offer_pools": offer_pools, "skills": skills,
+        "sim_levels": sim_levels, "offer_pools": offer_pools, "skills": skills, "profile": profile,
     });
     std::fs::write(cache_dir.join("icons.json"), meta.to_string()).map_err(|e| e.to_string())?;
     Ok(ok)

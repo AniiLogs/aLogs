@@ -14,5 +14,6 @@ pub mod names;
 pub mod ocr;
 pub mod parse;
 pub mod prep;
+pub mod profile_marks;
 pub mod text;
 pub mod xn;

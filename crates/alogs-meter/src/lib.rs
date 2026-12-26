@@ -27,6 +27,7 @@ pub mod pacing;
 pub mod party;
 pub mod party_icons;
 pub mod payloads;
+pub mod profile_marks;
 pub mod results;
 pub mod skill_uses;
 pub mod submit;

@@ -2,14 +2,22 @@
 
 ## 0.1.48
 
+### Baru
+- **Sakelar untuk Altar Mutiara Ombak** di peta Sanctum Helper, di Sanctum Helper › Penanda › Tujuan. Memerlukan Sanctum Helper 1.0.32 atau yang lebih baru.
+
 ### Peningkatan
 - **Otomatisasi menyala di instalasi baru:** begitu kamu mengirim catatanmu ke papan peringkat, aLogs mengumpulkan buktinya sendiri, misalnya Data Pertempuran dari run Interlink. Kamu bisa mematikannya di Papan Peringkat › Otomatisasi. Jika kamu sudah punya aLogs, pengaturanmu tetap seperti semula.
+- **Bingkai avatar dan lencanamu di profil AniiLogs:** buka Profilmu di game selama beberapa detik, lalu aLogs membaca bingkai avatarmu dan empat lencana yang kamu tampilkan. Yang tidak dikenali dengan pasti dilewati.
+- **Tim Sim Tempur Holo menyimpan bentuk setiap Aniimo:** **Impor dari game** di Penyusun tim kini membawa Bentuk Regional atau Bentuk Prismana apa adanya, bukan sebagai Bentuk Dasar.
 
 ### Perbaikan
 - **Windows 10: overlay tidak lagi tampil di rekaman dan tangkapan layar jika kamu mematikannya di sana:** pengaturan ini tidak berpengaruh di Windows 10. Label HP kini juga mengikutinya.
 - **Level dan EXP di profil AniiLogs-mu:** aLogs tidak mengenali kartu EXP jika game berbahasa Jerman, Spanyol, Prancis, Portugis, Rusia, Jepang, Korea, atau Mandarin, sehingga keduanya tidak pernah diperbarui di sana. Sekarang sudah.
 - **Foto: satu foto yang ditolak situs tidak lagi menghentikan yang lain:** jika kamu mengunggah beberapa foto dan satu tidak bisa, misalnya karena karakternya tertaut ke akun lain, sisanya tetap terunggah.
 - **Klip run saat game ada di layar kedua:** aLogs menghitung posisi layar di desktop sebagai bagian dari ukuran game, sehingga klip 4K bisa punya piksel empat kali lebih banyak dari yang diperlukan dan klip yang lebih kecil hanya setengah ketajamannya. Sekarang ukurannya benar di setiap layar.
+- **"Kamu sedang diserang" di jendela yang lebih tinggi dari 16:9,** seperti 1920 x 1200 dan 2560 x 1600: aLogs mencari bar HP-mu sedikit terlalu ke atas, sehingga peringatannya kemungkinan besar tidak pernah muncul.
+- **Interlink: bos dikenali lagi di layar sebelum pertarungan:** Musim 2 mengubah layar itu dan aLogs tidak bisa membacanya, sehingga pertarungan bisa dimulai sedikit terlambat.
+- **Interlink: Aniimo utama pemain tidak lagi hilang:** setelah nama yang salah terbaca atau pandangan terakhir ke timmu kosong, run bisa terkirim tanpa Aniimo utama salah satu pemain.
 
 ## 0.1.47
 

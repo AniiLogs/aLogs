@@ -23,6 +23,17 @@ pub const BAR_AGREES: f64 = 0.012;
 /// From this length on the bar is full, whatever the number says (a full one measures 0.997 or 1).
 pub const BAR_FULL: f64 = 0.996;
 
+/// Where HP_BAR is in a window of `w` x `h`, as shares of it. The bar hangs at the bottom edge, in the middle, and is
+/// sized by the width in a window taller than 16:9 (16:10, 4:3): it is lower there than the same share of the height.
+pub fn hp_area(w: f64, h: f64) -> (f64, f64, f64, f64) {
+    let u = w.min(h * 16.0 / 9.0);
+    let ux = (w - u) / 2.0;
+    // how much of the window's height is above the bottom 16:9 picture
+    let over = if w * 9.0 < h * 16.0 { 1.0 - w * 9.0 / 16.0 / h } else { 0.0 };
+    let y = |y: f64| y + (1.0 - y) * over;
+    ((ux + u * HP_BAR.0) / w, y(HP_BAR.1), (ux + u * HP_BAR.2) / w, y(HP_BAR.3))
+}
+
 #[derive(Default)]
 pub struct HitState {
     seen: Option<(i64, i64)>,
@@ -125,8 +136,7 @@ impl Meter {
         let Some(ocr) = self.hp_ocr.as_deref() else { return };
         let (w, h) = (self.frame_size.0 as f64, self.frame_size.1 as f64);
         let u = w.min(h * 16.0 / 9.0);
-        let ux = (w - u) / 2.0;
-        let area = ((ux + u * HP_BAR.0) / w, HP_BAR.1, (ux + u * HP_BAR.2) / w, HP_BAR.3);
+        let area = hp_area(w, h);
         let Some(strip) = frames.hp_strip(self.hwnd.unwrap(), area) else { return };
         let key = (strip.width, strip.height, u.to_bits(), strip.data.clone());
         let (hp, bar) = if self.hit.strip_key.as_ref() == Some(&key) {
