@@ -54,6 +54,10 @@ fn no_picture_no_clip_and_stop_ends_it() {
 #[test]
 fn every_screen_comes_out_at_least_1080p_class_and_at_most_2560_wide() {
     assert_eq!([(1920, 1080), (2560, 1440), (3840, 2160), (1280, 720), (3440, 1440)].map(|(w, h)| w / clip::shrink_for(w, h) as usize), [1920, 2560, 1920, 1280, 1720]);
+    // the window's place on the desktop doesn't count: the same game on the screen to the right or left of the first
+    let sizes = |x: i32| [(1920, 1080), (2560, 1440), (3840, 2160)].map(|(w, h)| clip::shrink_of_window((x, 0, w, h)));
+    assert_eq!(sizes(0), [1, 1, 2]);
+    assert_eq!((sizes(3840), sizes(-2560)), (sizes(0), sizes(0)));
     // 10 s fit the site's 10 MB a clip, with room for what the encoder goes over (cost_of_ten_seconds measures it)
     assert_eq!(clip::bitrate(1920, 1080), 6_220_800);
     assert_eq!([clip::bitrate(2560, 1440), clip::bitrate(1280, 720)], [7_000_000, 3_000_000]);

@@ -22,6 +22,19 @@ thread_local! {
     static EVENTS: RefCell<Vec<(usize, Mouse, i32, i32)>> = const { RefCell::new(Vec::new()) };
 }
 
+/// The whole notches of the wheel in one message of `delta` (120 = one notch), with what earlier messages left in
+/// `rest`: a finely stepped wheel or a touchpad sends many small parts of a notch, a quick turn several in one message.
+/// A turn the other way starts afresh.
+pub fn wheel_notches(rest: &mut i32, delta: i32) -> i32 {
+    if rest.signum() * delta.signum() < 0 {
+        *rest = 0;
+    }
+    *rest += delta;
+    let notches = *rest / 120;
+    *rest -= notches * 120;
+    notches
+}
+
 /// The mouse events since the last call (the overlay's thread pumps messages in `pump`).
 pub fn take_events() -> Vec<(usize, Mouse, i32, i32)> {
     EVENTS.with(|e| std::mem::take(&mut *e.borrow_mut()))
@@ -137,6 +150,11 @@ mod imp {
 
     const CLASS: &str = "aLogsOverlay";
 
+    thread_local! {
+        /// The window the wheel turned over last, and the part of a notch it has turned there so far.
+        static WHEEL: std::cell::RefCell<(usize, i32)> = const { std::cell::RefCell::new((0, 0)) };
+    }
+
     unsafe extern "system" fn proc_(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         let kind = match m {
             WM_LBUTTONDOWN => Some(Mouse::Down),
@@ -144,9 +162,22 @@ mod imp {
             WM_LBUTTONUP => Some(Mouse::Up),
             WM_LBUTTONDBLCLK => Some(Mouse::Double),
             WM_RBUTTONUP => Some(Mouse::Right),
-            WM_MOUSEWHEEL => Some(if ((w >> 16) as u16 as i16) > 0 { Mouse::WheelUp } else { Mouse::WheelDown }),
             _ => None,
         };
+        if m == WM_MOUSEWHEEL {
+            let notches = WHEEL.with(|r| {
+                let mut r = r.borrow_mut();
+                if r.0 != h as usize {
+                    *r = (h as usize, 0); // another window
+                }
+                super::wheel_notches(&mut r.1, i32::from((w >> 16) as u16 as i16))
+            });
+            let mut p = POINT { x: 0, y: 0 };
+            unsafe { GetCursorPos(&mut p) };
+            let k = if notches > 0 { Mouse::WheelUp } else { Mouse::WheelDown };
+            EVENTS.with(|e| e.borrow_mut().extend((0..notches.abs()).map(|_| (h as usize, k, p.x, p.y))));
+            return 0;
+        }
         if let Some(k) = kind {
             let mut p = POINT { x: 0, y: 0 };
             unsafe { GetCursorPos(&mut p) };

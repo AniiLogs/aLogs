@@ -1712,7 +1712,12 @@ window.alogsI18n.ready.then(() => {
       pos: photo.pos, aniimo: photo.aniimo, width, height }));
     const response = await fetch(`${api()}/profile/photos`, { method: "POST", headers: authHeaders(token), body: form });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(serverText(result, t("error.server_answered", { status: response.status })));
+    if (!response.ok) {
+      const error = new Error(serverText(result, t("error.server_answered", { status: response.status })));
+      // the site turned down this one (another account's character, taken off by staff, too large): others can still go
+      error.thisPhoto = [400, 403, 409, 413].includes(response.status) && result.code !== "a_profile_holds_up_to_max_photos_delete";
+      throw error;
+    }
     if (signInToken() === token) photos.uploaded.set(photo.id, result.id);
   }
 
@@ -1722,14 +1727,20 @@ window.alogsI18n.ready.then(() => {
     photos.busy = true;
     const token = signInToken();
     const button = $("[data-photos-upload]");
-    let done = 0;
+    let done = 0, turnedDown = null;
     try {
-      for (const photo of picked) {
-        button.textContent = t("photos.uploading", { done: done + 1, total: picked.length }); button.disabled = true;
-        await uploadPhoto(photo, token);
-        photos.selected.delete(photo.id); done += 1;
+      for (const [i, photo] of picked.entries()) {
+        button.textContent = t("photos.uploading", { done: i + 1, total: picked.length }); button.disabled = true;
+        try {
+          await uploadPhoto(photo, token);
+          photos.selected.delete(photo.id); done += 1;
+        } catch (error) {
+          if (!error.thisPhoto) throw error;   // no connection, signed out, the profile is full: the rest would fail too
+          turnedDown = error;                  // (it stays selected)
+        }
         renderPhotos();
       }
+      if (turnedDown) throw turnedDown;
       toast(tn("photos.toast.added", done));
     } catch (error) {
       const why = { error: error.message || error };

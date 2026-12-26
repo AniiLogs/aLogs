@@ -60,6 +60,7 @@
   "server.sign_in_to_upload_photos": "Đăng nhập để tải ảnh lên.",
   "server.sign_in_with_discord_to_create_a_short": "Đăng nhập bằng Discord để tạo liên kết rút gọn.",
   "server.staff_have_stopped_this_account_from_commenting": "Ban quản trị đã chặn tài khoản này bình luận.",
+  "server.staff_removed_this_photo": "Ban quản trị đã xóa ảnh này khỏi hồ sơ của bạn.",
   "server.storage_is_unavailable": "Kho lưu trữ hiện không khả dụng.",
   "server.stored_progress_is_invalid": "Tiến độ đã lưu không hợp lệ.",
   "server.submission_is_too_large": "Dữ liệu gửi quá lớn.",

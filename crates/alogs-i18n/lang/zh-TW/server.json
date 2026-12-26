@@ -60,6 +60,7 @@
   "server.sign_in_to_upload_photos": "登入後即可上傳照片。",
   "server.sign_in_with_discord_to_create_a_short": "使用 Discord 登入即可建立短連結。",
   "server.staff_have_stopped_this_account_from_commenting": "工作人員已禁止此帳號留言。",
+  "server.staff_removed_this_photo": "工作人員已從你的個人檔案移除這張照片。",
   "server.storage_is_unavailable": "儲存空間目前無法使用。",
   "server.stored_progress_is_invalid": "已儲存的進度無效。",
   "server.submission_is_too_large": "提交的內容太大。",

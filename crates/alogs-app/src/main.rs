@@ -124,6 +124,14 @@ fn settings_path() -> PathBuf {
     data_dir().join("settings.json")
 }
 
+/// A new install starts with the leaderboards' Automation on (the owner's call, 25 Dec 2026: opt-out, like the
+/// screenshots). It is written down as a choice, and the default for a file without the key stays off, so an aLogs that
+/// has run here before keeps what it had, also when nothing was ever changed in it: the meter's status.json tells.
+/// Automation does nothing before the player turns on sending.
+fn is_new_install(data: &Path) -> bool {
+    !data.join("settings.json").exists() && !data.join("status.json").exists()
+}
+
 pub(crate) fn read_json(path: &Path) -> Value {
     fs::read_to_string(path)
         .ok()
@@ -1337,6 +1345,9 @@ fn main() {
         .setup(move |app| {
             app_log(&format!("window: aLogs started{}", if minimized { " (in the tray)" } else { "" }));
             watchdog::start(app.handle().clone());
+            if is_new_install(&data_dir()) {
+                write_setting("/leaderboard/automation", json!(true));
+            }
             // sent diagnostic zips past the days chosen (diagnostics.rs)
             diagnostics::prune(&data_dir().join("diagnostics"), diagnostics::keep_days(&read_settings()), now_secs());
             languages::apply_settings(None, &read_settings(), false);   // the tray's text in the app's language
@@ -1428,6 +1439,33 @@ mod open_target_tests {
             "http://example.com:47615/", "http://192.168.1.2:47615/", "http://localhost:123456/", "file:///C:/x"] {
             assert!(!super::is_local_page(url), "{url}");
         }
+    }
+}
+
+#[cfg(test)]
+mod new_install_tests {
+    use alogs_protocol::settings;
+
+    #[test]
+    fn automation_starts_on_in_a_new_install_only() {
+        let dir = std::env::temp_dir().join(format!("alogs-new-install-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(super::is_new_install(&dir), "no folder yet");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("app.log"), "window: aLogs started").unwrap();
+        assert!(super::is_new_install(&dir), "the app's own first line is no sign of an older one");
+        for old in ["status.json", "settings.json"] {
+            std::fs::write(dir.join(old), "{}").unwrap();
+            assert!(!super::is_new_install(&dir), "{old}");
+            std::fs::remove_file(dir.join(old)).unwrap();
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+        // what the meter makes of it: nothing before the player sends records, then everything Automation does by default
+        let read = |text: &str| settings::load_from(Some(text));
+        assert!(!settings::automation(&read(r#"{"leaderboard": {"automation": true}}"#), None));
+        assert!(settings::automation(&read(r#"{"leaderboard": {"automation": true, "submit": true}}"#), Some("egg_auto_next")));
+        // an install from before without the key: off, as it was
+        assert!(!settings::automation(&read(r#"{"leaderboard": {"submit": true}}"#), None));
     }
 }
 
