@@ -1,5 +1,10 @@
 # aLogs — notas del parche (Español)
 
+## 0.1.48
+
+### Correcciones
+- **Windows 10: las superposiciones ya no salen en grabaciones ni capturas si las desactivas ahí:** el ajuste no tenía efecto en Windows 10. Ahora las etiquetas de HP también lo siguen.
+
 ## 0.1.47
 
 ### Novedades

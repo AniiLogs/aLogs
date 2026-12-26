@@ -1566,6 +1566,23 @@ unsafe fn run() {
                     || press().is_some()
             };
             let wanted = s.show && in_front && row;
+            // out of captures when the player hid overlays from them, or for the moment a proof is taken. (Windows 10
+            // drops the window's picture for it: hidden meanwhile, and drawn again below. Not while it is dragged.)
+            if now.saturating_sub(in_recordings.0) >= 2000 {
+                let v = crate::read_settings().pointer("/overlay/in_recordings").and_then(serde_json::Value::as_bool).unwrap_or(true);
+                in_recordings = (now, v);
+            }
+            let exclude = !in_recordings.1 || reader.as_ref().is_some_and(|r| r.clean_now());
+            if excluded.unwrap_or(false) != exclude && press().is_none() {
+                if shown {
+                    let _ = ShowWindow(hwnd, SW_HIDE);
+                    shown = false;
+                }
+                if !alogs_capture::win::hide_from_capture(hwnd.0 as usize, exclude) && excluded.is_none() {
+                    crate::app_log("button: Windows doesn't keep it out of captures");
+                }
+                (excluded, drawn) = (Some(exclude), None);
+            }
             if wanted {
                 if let Some(l) = layout(hwnd, game) {
                     let look = (l, ANY_ON.load(Ordering::SeqCst), label(), s.icon.clone());
@@ -1574,16 +1591,6 @@ unsafe fn run() {
                         drawn = Some(look);
                     }
                 }
-            }
-            // out of captures when the player hid overlays from them, or for the moment a proof is taken
-            if now.saturating_sub(in_recordings.0) >= 2000 {
-                let v = crate::read_settings().pointer("/overlay/in_recordings").and_then(serde_json::Value::as_bool).unwrap_or(true);
-                in_recordings = (now, v);
-            }
-            let exclude = !in_recordings.1 || reader.as_ref().is_some_and(|r| r.clean_now());
-            if excluded != Some(exclude) {
-                let _ = SetWindowDisplayAffinity(hwnd, if exclude { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE });
-                excluded = Some(exclude);
             }
             if let Some(r) = reader.as_ref() {
                 let spot = LAST_LAYOUT.lock().unwrap().filter(|_| wanted).map(|l| (l.x, l.y, l.x + l.w, l.y + l.h));

@@ -11,6 +11,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 alogs-gamelog = { path = "../alogs-gamelog" }                      # the game's servers from Player.log (network.rs)
 alogs-protocol = { path = "../alogs-protocol" }                    # whose sign-in goes with which game account (accounts.rs)
+alogs-capture = { path = "../alogs-capture" }                      # keeping a window out of captures (overlay_button.rs)
 alogs-i18n = { path = "../alogs-i18n" }                            # the text in the player's language (languages.rs, the pages)
 tauri = { version = "2", features = ["tray-icon", "unstable", "protocol-asset"] }   # protocol-asset: the game's photos in the UI (photos.rs)   # unstable: the website view inside the window (site.rs)
 tauri-plugin-updater = "2"                                         # self-update from the signed GitHub feeds (update.rs)
@@ -47,6 +48,5 @@ backtrace = "0.3"   # names for the addresses in a stuck window's stack (watchdo
 
 [dev-dependencies]
 # the meter's own reader of the shared picture, for the hand-run capture tests (capture.rs: meter_reads_*)
-alogs-capture = { path = "../alogs-capture" }
 alogs-pil = { path = "../alogs-pil" }
 minisign = "0.10"                                                  # signs the approved lists of plugin_host's test

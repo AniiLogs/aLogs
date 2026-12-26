@@ -1,5 +1,10 @@
 # aLogs — notas de atualização (Português)
 
+## 0.1.48
+
+### Correções
+- **Windows 10: as sobreposições já não aparecem em gravações e capturas de ecrã quando as desativas aí:** a definição não tinha efeito no Windows 10. As etiquetas de HP também a seguem agora.
+
 ## 0.1.47
 
 ### Novidades
