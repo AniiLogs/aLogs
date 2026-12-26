@@ -4,6 +4,7 @@
 
 ### Corrections
 - **Windows 10 : les superpositions restent hors des enregistrements et captures d’écran quand vous les y désactivez :** le réglage n’avait aucun effet sous Windows 10. Les étiquettes HP le suivent désormais aussi.
+- **« Vous êtes attaqué » dans les fenêtres plus hautes que le 16:9,** comme 1920 x 1200 et 2560 x 1600 : aLogs y cherchait votre barre de HP un peu trop haut, et l’alerte n’apparaissait donc très probablement jamais.
 
 ## 0.1.47
 

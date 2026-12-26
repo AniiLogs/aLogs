@@ -9,6 +9,7 @@ the English source, and the GitHub Release notes are English.
 
 ### Fixed
 - **Windows 10: overlays stay out of recordings and screenshots when you switch them off there:** the setting had no effect on Windows 10. The HP labels follow it now too.
+- **"You're being attacked" in windows taller than 16:9,** such as 1920 x 1200 and 2560 x 1600: aLogs looked for your HP bar a little too high there, so the alert most likely never came.
 
 ## 0.1.47
 

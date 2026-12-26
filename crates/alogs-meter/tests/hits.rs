@@ -2,7 +2,7 @@
 //! between two readings (a misread), a small drop on its own and a number the bar's length doesn't agree with don't.
 
 use alogs_meter::env::Env;
-use alogs_meter::hits::bar_share;
+use alogs_meter::hits::{bar_share, hp_area, HP_BAR};
 use alogs_meter::meter::{Args, Frames, Meter};
 use alogs_pil::{Image, Mode};
 use alogs_reader::ocr::{NoOcr, Reader};
@@ -112,6 +112,29 @@ fn the_bar_s_length_is_read() {
         let (least, most) = bar_share(&strip(0.5, w, GREEN)).unwrap();
         assert!(least < 0.36 && most > 0.64, "its end is behind the number: {least} to {most}");
         assert_eq!(bar_share(&strip(0.8, w, [140, 235, 215])), None, "a shield's pale blue");
+    }
+}
+
+/// The bar hangs at the window's bottom edge: a window taller than 16:9 has it as far from there, in shares of its width, as a 16:9 one.
+#[test]
+fn the_bar_is_looked_for_at_the_bottom_edge() {
+    for (w, h) in [(1280, 720), (1920, 1080), (2560, 1440), (3840, 2160), (2560, 1080), (3440, 1440), (5120, 1440)] {
+        let a = hp_area(w as f64, h as f64);
+        assert_eq!((a.1, a.3), (HP_BAR.1, HP_BAR.3), "{w}x{h}");
+        assert!(w * 9 != h * 16 || (a.0, a.2) == (HP_BAR.0, HP_BAR.2), "{w}x{h}");
+    }
+    for (w, h) in [(1920, 1200), (2560, 1600), (1280, 800), (1680, 1050), (1920, 1440), (1280, 1024)] {
+        // a 16:9 picture of the bar at the bottom of the window
+        let at = w * 9 / 16;
+        let bar = strip(0.72, (w as f64 * (HP_BAR.2 - HP_BAR.0)).round() as usize, GREEN);
+        let mut im = Image::new(Mode::Rgb, w, h, &[60, 55, 70]);
+        im.paste(&bar, (w as f64 * HP_BAR.0).round() as i64, (h - at) as i64 + (at as f64 * HP_BAR.1).round() as i64);
+        let share = |(x0, y0, x1, y1): (f64, f64, f64, f64)| {
+            let (x, y) = ((x0 * w as f64).round() as i64, (y0 * h as f64).round() as i64);
+            bar_share(&im.crop_i(x, y, (x1 * w as f64).round() as i64, (y1 * h as f64).round() as i64))
+        };
+        let (least, most) = share(hp_area(w as f64, h as f64)).unwrap_or_else(|| panic!("{w}x{h}: no bar"));
+        assert!((least - 0.72).abs() < 0.012 && least == most, "{w}x{h}: {least} to {most}");
     }
 }
 
