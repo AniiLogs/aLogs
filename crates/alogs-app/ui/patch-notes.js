@@ -7,7 +7,8 @@ window.PATCH_NOTES = [
    {
     "heading": "Improved",
     "items": [
-     "**Automation is on in a new install:** once you send your records to the leaderboards, aLogs collects their proof by itself, such as an Interlink run's Battle Data. You can turn it off in Leaderboards › Automation. If you already have aLogs, your setting stays as it is."
+     "**Automation is on in a new install:** once you send your records to the leaderboards, aLogs collects their proof by itself, such as an Interlink run's Battle Data. You can turn it off in Leaderboards › Automation. If you already have aLogs, your setting stays as it is.",
+     "**Your title, avatar frame and badges on your AniiLogs profile:** open your Profile in the game for a few seconds, and aLogs reads the title you wear, your avatar frame and the four badges you show. Anything it isn't sure of is left out. If your title has a friend's name in it, the name is never sent."
     ]
    },
    {
@@ -16,7 +17,8 @@ window.PATCH_NOTES = [
      "**Windows 10: overlays stay out of recordings and screenshots when you switch them off there:** the setting had no effect on Windows 10. The HP labels follow it now too.",
      "**Level and EXP on your AniiLogs profile:** aLogs didn't recognize the game's EXP card with the game in German, Spanish, French, Portuguese, Russian, Japanese, Korean or Chinese, so the two were never updated there. Now they are.",
      "**Photos: one the site turns down no longer stops the others:** if you upload several and one can't go up, for example because its character is linked to another account, the rest still do.",
-     "**Run clips with the game on a second screen:** aLogs took the screen's place on the desktop for part of the game's size, so a 4K clip could have four times the pixels it needs and a smaller one half its sharpness. Now the size is right on every screen."
+     "**Run clips with the game on a second screen:** aLogs took the screen's place on the desktop for part of the game's size, so a 4K clip could have four times the pixels it needs and a smaller one half its sharpness. Now the size is right on every screen.",
+     "**\"You're being attacked\" in windows taller than 16:9,** such as 1920 x 1200 and 2560 x 1600: aLogs looked for your HP bar a little too high there, so the alert most likely never came."
     ]
    }
   ]
@@ -136,7 +138,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Verbessert",
      "items": [
-      "**Die Automatik ist in einer neuen Installation an:** Sobald du deine Rekorde an die Bestenlisten sendest, sammelt aLogs die Nachweise dafür selbst, zum Beispiel die Kampfdaten eines Interlink-Durchlaufs. Ausschalten kannst du sie unter Bestenlisten › Automatik. Wenn du aLogs schon hast, bleibt deine Einstellung, wie sie ist."
+      "**Die Automatik ist in einer neuen Installation an:** Sobald du deine Rekorde an die Bestenlisten sendest, sammelt aLogs die Nachweise dafür selbst, zum Beispiel die Kampfdaten eines Interlink-Durchlaufs. Ausschalten kannst du sie unter Bestenlisten › Automatik. Wenn du aLogs schon hast, bleibt deine Einstellung, wie sie ist.",
+      "**Dein Titel, Avatar-Rahmen und deine Abzeichen in deinem AniiLogs-Profil:** Öffne im Spiel ein paar Sekunden lang dein Profil, und aLogs liest deinen Titel, deinen Avatar-Rahmen und die vier Abzeichen, die du zeigst. Was nicht sicher erkannt wird, bleibt weg. Steht der Name eines Freundes in deinem Titel, wird er nie gesendet."
      ]
     },
     {
@@ -145,7 +148,8 @@ window.PATCH_NOTES_I18N = {
       "**Windows 10: Overlays bleiben aus Aufnahmen und Screenshots heraus, wenn du sie dort ausschaltest:** Die Einstellung hatte unter Windows 10 keine Wirkung. Auch die HP-Angaben richten sich jetzt danach.",
       "**Level und EXP in deinem AniiLogs-Profil:** War das Spiel auf Deutsch, Spanisch, Französisch, Portugiesisch, Russisch, Japanisch, Koreanisch oder Chinesisch, erkannte aLogs die EXP-Karte des Spiels nicht, und beides wurde dort nie aktualisiert. Jetzt schon.",
       "**Fotos: Eines, das die Website ablehnt, hält die anderen nicht mehr auf:** Lädst du mehrere hoch und eines geht nicht, zum Beispiel weil sein Charakter mit einem anderen Konto verknüpft ist, werden die übrigen trotzdem hochgeladen.",
-      "**Clips deiner Durchläufe, wenn das Spiel auf einem zweiten Bildschirm läuft:** aLogs rechnete die Lage des Bildschirms auf dem Desktop in die Größe des Spiels ein. So konnte ein 4K-Clip viermal so viele Pixel haben wie nötig und ein kleinerer nur halb so scharf sein. Jetzt stimmt die Größe auf jedem Bildschirm."
+      "**Clips deiner Durchläufe, wenn das Spiel auf einem zweiten Bildschirm läuft:** aLogs rechnete die Lage des Bildschirms auf dem Desktop in die Größe des Spiels ein. So konnte ein 4K-Clip viermal so viele Pixel haben wie nötig und ein kleinerer nur halb so scharf sein. Jetzt stimmt die Größe auf jedem Bildschirm.",
+      "**„Du wirst angegriffen“ in Fenstern, die höher als 16:9 sind,** etwa 1920 x 1200 und 2560 x 1600: aLogs suchte deine HP-Leiste dort etwas zu weit oben, sodass die Warnung höchstwahrscheinlich nie kam."
      ]
     }
    ]
@@ -263,7 +267,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Mejoras",
      "items": [
-      "**La automatización viene activada en una instalación nueva:** en cuanto envías tus resultados a las clasificaciones, aLogs reúne las pruebas por sí solo, como los Datos de batalla de una partida de Interconexión. Puedes desactivarla en Clasificaciones › Automatización. Si ya tienes aLogs, tu ajuste se queda como está."
+      "**La automatización viene activada en una instalación nueva:** en cuanto envías tus resultados a las clasificaciones, aLogs reúne las pruebas por sí solo, como los Datos de batalla de una partida de Interconexión. Puedes desactivarla en Clasificaciones › Automatización. Si ya tienes aLogs, tu ajuste se queda como está.",
+      "**Tu título, tu marco de avatar y tus medallas en tu perfil de AniiLogs:** abre tu Perfil en el juego unos segundos y aLogs lee el título que llevas, tu marco de avatar y las cuatro medallas que muestras. Lo que no reconoce con seguridad se omite. Si tu título incluye el nombre de un amigo, ese nombre nunca se envía."
      ]
     },
     {
@@ -272,7 +277,8 @@ window.PATCH_NOTES_I18N = {
       "**Windows 10: las superposiciones ya no salen en grabaciones ni capturas si las desactivas ahí:** el ajuste no tenía efecto en Windows 10. Ahora las etiquetas de HP también lo siguen.",
       "**Nivel y EXP en tu perfil de AniiLogs:** con el juego en alemán, español, francés, portugués, ruso, japonés, coreano o chino, aLogs no reconocía la tarjeta de EXP del juego y ninguno de los dos se actualizaba. Ahora sí.",
       "**Fotos: una que el sitio rechaza ya no detiene a las demás:** si subes varias y una no se puede subir, por ejemplo porque su personaje está vinculado a otra cuenta, las demás se suben igualmente.",
-      "**Clips de tus partidas con el juego en una segunda pantalla:** aLogs contaba la posición de la pantalla en el escritorio como parte del tamaño del juego, así que un clip en 4K podía tener cuatro veces los píxeles necesarios y uno más pequeño, la mitad de nitidez. Ahora el tamaño es el correcto en todas las pantallas."
+      "**Clips de tus partidas con el juego en una segunda pantalla:** aLogs contaba la posición de la pantalla en el escritorio como parte del tamaño del juego, así que un clip en 4K podía tener cuatro veces los píxeles necesarios y uno más pequeño, la mitad de nitidez. Ahora el tamaño es el correcto en todas las pantallas.",
+      "**«Te están atacando» en ventanas más altas que 16:9,** como 1920 x 1200 y 2560 x 1600: aLogs buscaba tu barra de HP un poco más arriba de donde está, así que lo más probable es que el aviso nunca saliera."
      ]
     }
    ]
@@ -390,7 +396,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Améliorations",
      "items": [
-      "**L’automatisation est activée dans une nouvelle installation :** dès que vous envoyez vos résultats aux classements, aLogs réunit lui-même les preuves, comme les Données de combat d’une partie du Nexus. Vous pouvez la désactiver dans Classements › Automatisation. Si vous avez déjà aLogs, votre réglage reste tel quel."
+      "**L’automatisation est activée dans une nouvelle installation :** dès que vous envoyez vos résultats aux classements, aLogs réunit lui-même les preuves, comme les Données de combat d’une partie du Nexus. Vous pouvez la désactiver dans Classements › Automatisation. Si vous avez déjà aLogs, votre réglage reste tel quel.",
+      "**Votre titre, votre cadre d’avatar et vos badges sur votre profil AniiLogs :** ouvrez votre Profil dans le jeu quelques secondes, et aLogs lit le titre que vous portez, votre cadre d’avatar et les quatre badges que vous affichez. Ce qui n’est pas reconnu avec certitude est laissé de côté. Si votre titre contient le nom d’un ami, ce nom n’est jamais envoyé."
      ]
     },
     {
@@ -399,7 +406,8 @@ window.PATCH_NOTES_I18N = {
       "**Windows 10 : les superpositions restent hors des enregistrements et captures d’écran quand vous les y désactivez :** le réglage n’avait aucun effet sous Windows 10. Les étiquettes HP le suivent désormais aussi.",
       "**Niveau et EXP sur votre profil AniiLogs :** avec le jeu en allemand, espagnol, français, portugais, russe, japonais, coréen ou chinois, aLogs ne reconnaissait pas la carte d’EXP du jeu, et les deux n’y étaient jamais mis à jour. C’est désormais le cas.",
       "**Photos : une photo refusée par le site n’arrête plus les autres :** si vous en envoyez plusieurs et que l’une ne passe pas, par exemple parce que son personnage est lié à un autre compte, les autres sont envoyées quand même.",
-      "**Clips de vos parties avec le jeu sur un second écran :** aLogs comptait la position de l’écran sur le bureau dans la taille du jeu. Un clip en 4K pouvait donc avoir quatre fois plus de pixels que nécessaire, et un clip plus petit être deux fois moins net. La taille est désormais la bonne sur tous les écrans."
+      "**Clips de vos parties avec le jeu sur un second écran :** aLogs comptait la position de l’écran sur le bureau dans la taille du jeu. Un clip en 4K pouvait donc avoir quatre fois plus de pixels que nécessaire, et un clip plus petit être deux fois moins net. La taille est désormais la bonne sur tous les écrans.",
+      "**« Vous êtes attaqué » dans les fenêtres plus hautes que le 16:9,** comme 1920 x 1200 et 2560 x 1600 : aLogs y cherchait votre barre de HP un peu trop haut, et l’alerte n’apparaissait donc très probablement jamais."
      ]
     }
    ]
@@ -517,7 +525,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Peningkatan",
      "items": [
-      "**Otomatisasi menyala di instalasi baru:** begitu kamu mengirim catatanmu ke papan peringkat, aLogs mengumpulkan buktinya sendiri, misalnya Data Pertempuran dari run Interlink. Kamu bisa mematikannya di Papan Peringkat › Otomatisasi. Jika kamu sudah punya aLogs, pengaturanmu tetap seperti semula."
+      "**Otomatisasi menyala di instalasi baru:** begitu kamu mengirim catatanmu ke papan peringkat, aLogs mengumpulkan buktinya sendiri, misalnya Data Pertempuran dari run Interlink. Kamu bisa mematikannya di Papan Peringkat › Otomatisasi. Jika kamu sudah punya aLogs, pengaturanmu tetap seperti semula.",
+      "**Gelar, bingkai avatar, dan lencanamu di profil AniiLogs:** buka Profilmu di game selama beberapa detik, lalu aLogs membaca gelar yang kamu pakai, bingkai avatarmu, dan empat lencana yang kamu tampilkan. Yang tidak dikenali dengan pasti dilewati. Jika gelarmu memuat nama teman, nama itu tidak pernah dikirim."
      ]
     },
     {
@@ -526,7 +535,8 @@ window.PATCH_NOTES_I18N = {
       "**Windows 10: overlay tidak lagi tampil di rekaman dan tangkapan layar jika kamu mematikannya di sana:** pengaturan ini tidak berpengaruh di Windows 10. Label HP kini juga mengikutinya.",
       "**Level dan EXP di profil AniiLogs-mu:** aLogs tidak mengenali kartu EXP jika game berbahasa Jerman, Spanyol, Prancis, Portugis, Rusia, Jepang, Korea, atau Mandarin, sehingga keduanya tidak pernah diperbarui di sana. Sekarang sudah.",
       "**Foto: satu foto yang ditolak situs tidak lagi menghentikan yang lain:** jika kamu mengunggah beberapa foto dan satu tidak bisa, misalnya karena karakternya tertaut ke akun lain, sisanya tetap terunggah.",
-      "**Klip run saat game ada di layar kedua:** aLogs menghitung posisi layar di desktop sebagai bagian dari ukuran game, sehingga klip 4K bisa punya piksel empat kali lebih banyak dari yang diperlukan dan klip yang lebih kecil hanya setengah ketajamannya. Sekarang ukurannya benar di setiap layar."
+      "**Klip run saat game ada di layar kedua:** aLogs menghitung posisi layar di desktop sebagai bagian dari ukuran game, sehingga klip 4K bisa punya piksel empat kali lebih banyak dari yang diperlukan dan klip yang lebih kecil hanya setengah ketajamannya. Sekarang ukurannya benar di setiap layar.",
+      "**\"Kamu sedang diserang\" di jendela yang lebih tinggi dari 16:9,** seperti 1920 x 1200 dan 2560 x 1600: aLogs mencari bar HP-mu sedikit terlalu ke atas, sehingga peringatannya kemungkinan besar tidak pernah muncul."
      ]
     }
    ]
@@ -644,7 +654,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "改善",
      "items": [
-      "**新規インストールでは「自動操作」が最初からオンです：** 記録をリーダーボードに送信すると、協力バトルの戦闘データなどの証拠を aLogs が自動で集めます。リーダーボード › 自動操作でオフにできます。すでに aLogs をお使いの場合、設定はそのままです。"
+      "**新規インストールでは「自動操作」が最初からオンです：** 記録をリーダーボードに送信すると、協力バトルの戦闘データなどの証拠を aLogs が自動で集めます。リーダーボード › 自動操作でオフにできます。すでに aLogs をお使いの場合、設定はそのままです。",
+      "**肩書き、アイコンフレーム、バッジを AniiLogs のプロフィールに：** ゲームで自分のプロフィールを数秒開くと、付けている肩書き、アイコンフレーム、表示中の4つのバッジを aLogs が読み取ります。確実に読み取れないものは送信しません。肩書きにフレンドの名前が入っていても、その名前が送信されることはありません。"
      ]
     },
     {
@@ -653,7 +664,8 @@ window.PATCH_NOTES_I18N = {
       "**Windows 10：録画とスクリーンショットでオフにしたオーバーレイが、映らなくなりました：** この設定は Windows 10 では効いていませんでした。HP表示もこの設定に従うようになりました。",
       "**AniiLogs プロフィールのレベルと EXP：** ゲームがドイツ語、スペイン語、フランス語、ポルトガル語、ロシア語、日本語、韓国語、中国語のとき、aLogs がゲームの EXP カードを認識できず、どちらも更新されていませんでした。更新されるようになりました。",
       "**写真：サイトに断られた1枚で、残りが止まらなくなりました：** まとめてアップロードするとき、キャラクターが別のアカウントに紐付けられているなどの理由で1枚が送れなくても、残りはアップロードされます。",
-      "**ゲームを2台目の画面で遊んでいるときのクリップ：** aLogs がデスクトップ上の画面の位置をゲームの大きさに含めていたため、4K のクリップが必要な4倍の画素数になったり、それより小さいクリップの鮮明さが半分になったりすることがありました。どの画面でも正しい大きさになりました。"
+      "**ゲームを2台目の画面で遊んでいるときのクリップ：** aLogs がデスクトップ上の画面の位置をゲームの大きさに含めていたため、4K のクリップが必要な4倍の画素数になったり、それより小さいクリップの鮮明さが半分になったりすることがありました。どの画面でも正しい大きさになりました。",
+      "**16:9より縦に長いウィンドウでの「攻撃を受けています」**（1920 x 1200 や 2560 x 1600 など）**：** HP バーを少し上で探していたため、警告はおそらく一度も表示されていませんでした。"
      ]
     }
    ]
@@ -771,7 +783,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "개선",
      "items": [
-      "**새로 설치하면 자동화가 켜져 있습니다:** 기록을 리더보드로 보내면 협동전의 전투 데이터 같은 증거를 aLogs가 알아서 모읍니다. 리더보드 › 자동화에서 끌 수 있습니다. 이미 aLogs를 쓰고 있다면 설정은 그대로입니다."
+      "**새로 설치하면 자동화가 켜져 있습니다:** 기록을 리더보드로 보내면 협동전의 전투 데이터 같은 증거를 aLogs가 알아서 모읍니다. 리더보드 › 자동화에서 끌 수 있습니다. 이미 aLogs를 쓰고 있다면 설정은 그대로입니다.",
+      "**타이틀, 프로필 프레임, 배지를 AniiLogs 프로필에:** 게임에서 내 프로필을 몇 초 동안 열어 두면 aLogs가 착용한 타이틀, 프로필 프레임, 표시한 배지 4개를 읽습니다. 확실하지 않은 것은 보내지 않습니다. 타이틀에 친구 이름이 들어 있어도 그 이름은 절대 전송되지 않습니다."
      ]
     },
     {
@@ -780,7 +793,8 @@ window.PATCH_NOTES_I18N = {
       "**Windows 10: 녹화와 스크린샷에서 끈 오버레이가 이제 나오지 않습니다:** 이 설정이 Windows 10에서는 효과가 없었습니다. HP 표시도 이제 이 설정을 따릅니다.",
       "**AniiLogs 프로필의 레벨과 EXP:** 게임이 독일어, 스페인어, 프랑스어, 포르투갈어, 러시아어, 일본어, 한국어, 중국어일 때 aLogs가 게임의 EXP 카드를 알아보지 못해 둘 다 갱신되지 않았습니다. 이제 갱신됩니다.",
       "**사진: 사이트가 거절한 한 장 때문에 나머지가 멈추지 않습니다:** 여러 장을 올릴 때 캐릭터가 다른 계정에 연결되어 있는 등의 이유로 한 장이 올라가지 않아도 나머지는 그대로 올라갑니다.",
-      "**게임이 두 번째 화면에 있을 때의 클립:** aLogs가 바탕 화면에서의 화면 위치를 게임 크기에 포함해, 4K 클립은 필요한 것보다 픽셀이 네 배 많고 더 작은 클립은 선명도가 절반일 수 있었습니다. 이제 어느 화면에서나 크기가 맞습니다."
+      "**게임이 두 번째 화면에 있을 때의 클립:** aLogs가 바탕 화면에서의 화면 위치를 게임 크기에 포함해, 4K 클립은 필요한 것보다 픽셀이 네 배 많고 더 작은 클립은 선명도가 절반일 수 있었습니다. 이제 어느 화면에서나 크기가 맞습니다.",
+      "**16:9보다 세로로 긴 창에서의 \"공격받고 있습니다\"**(1920 x 1200, 2560 x 1600 등)**:** aLogs가 HP 바를 조금 위쪽에서 찾아서 알림이 거의 나오지 않았을 것입니다."
      ]
     }
    ]
@@ -898,16 +912,18 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Melhorias",
      "items": [
-      "**A automatização vem ativada numa instalação nova:** assim que envia os seus resultados para as classificações, o aLogs reúne as provas sozinho, como os Dados de batalha de uma partida de Interligação. Pode desativá-la em Classificações › Automatização. Se já tem o aLogs, a sua definição fica como está."
+      "**A automatização vem ativada numa instalação nova:** assim que envia os seus resultados para as classificações, o aLogs reúne as provas sozinho, como os Dados de batalha de uma partida de Interligação. Pode desativá-la em Classificações › Automatização. Se já tem o aLogs, a sua definição fica como está.",
+      "**O seu título, a moldura de avatar e as insígnias no seu perfil do AniiLogs:** abra o seu perfil no jogo durante alguns segundos e o aLogs lê o título que usa, a sua moldura de avatar e as quatro insígnias que mostra. O que não for reconhecido com certeza fica de fora. Se o seu título tiver o nome de um amigo, esse nome nunca é enviado."
      ]
     },
     {
      "heading": "Correções",
      "items": [
-      "**Windows 10: as sobreposições já não aparecem em gravações e capturas de ecrã quando as desativas aí:** a definição não tinha efeito no Windows 10. As etiquetas de HP também a seguem agora.",
+      "**Windows 10: as sobreposições já não aparecem em gravações e capturas de ecrã quando as desativa aí:** a definição não tinha efeito no Windows 10. As etiquetas de HP também a seguem agora.",
       "**Nível e EXP no seu perfil AniiLogs:** com o jogo em alemão, espanhol, francês, português, russo, japonês, coreano ou chinês, o aLogs não reconhecia o cartão de EXP do jogo, e nenhum dos dois era atualizado. Agora são.",
       "**Fotos: uma que o site recusa já não impede as outras:** se carregar várias e uma não puder ser carregada, por exemplo porque a sua personagem está associada a outra conta, as restantes são carregadas na mesma.",
-      "**Clipes das partidas com o jogo num segundo ecrã:** o aLogs contava a posição do ecrã no ambiente de trabalho como parte do tamanho do jogo, por isso um clipe em 4K podia ter quatro vezes os píxeis necessários e um mais pequeno metade da nitidez. Agora o tamanho está certo em todos os ecrãs."
+      "**Clipes das partidas com o jogo num segundo ecrã:** o aLogs contava a posição do ecrã no ambiente de trabalho como parte do tamanho do jogo, por isso um clipe em 4K podia ter quatro vezes os píxeis necessários e um mais pequeno metade da nitidez. Agora o tamanho está certo em todos os ecrãs.",
+      "**«Está a ser atacado» em janelas mais altas do que 16:9,** como 1920 x 1200 e 2560 x 1600: o aLogs procurava a sua barra de HP um pouco acima do sítio certo, pelo que o alerta muito provavelmente nunca aparecia."
      ]
     }
    ]
@@ -1025,7 +1041,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Улучшено",
      "items": [
-      "**В новой установке автоматизация включена:** как только вы отправляете свои результаты в таблицы лидеров, aLogs сам собирает доказательства, например экран «О бое» после командного боя. Выключить её можно в разделе «Таблицы лидеров › Автоматизация». Если aLogs у вас уже установлен, ваша настройка не изменится."
+      "**В новой установке автоматизация включена:** как только вы отправляете свои результаты в таблицы лидеров, aLogs сам собирает доказательства, например экран «О бое» после командного боя. Выключить её можно в разделе «Таблицы лидеров › Автоматизация». Если aLogs у вас уже установлен, ваша настройка не изменится.",
+      "**Ваше звание, рамка аватара и значки в профиле AniiLogs:** откройте в игре свой профиль на несколько секунд, и aLogs прочитает ваше звание, рамку аватара и четыре выставленных значка. Всё, что распознано неуверенно, пропускается. Если в звании есть имя друга, оно никогда не отправляется."
      ]
     },
     {
@@ -1034,7 +1051,8 @@ window.PATCH_NOTES_I18N = {
       "**Windows 10: оверлеи, отключённые для записей и скриншотов, больше в них не попадают:** в Windows 10 эта настройка не действовала. Подписи HP теперь тоже ей следуют.",
       "**Уровень и EXP в вашем профиле AniiLogs:** если игра была на немецком, испанском, французском, португальском, русском, японском, корейском или китайском, aLogs не распознавал карточку EXP, и оба значения не обновлялись. Теперь обновляются.",
       "**Фото: одно отклонённое сайтом больше не останавливает остальные:** если вы загружаете несколько и одно не проходит, например потому что его персонаж привязан к другому аккаунту, остальные всё равно загрузятся.",
-      "**Клипы забегов, когда игра на втором экране:** aLogs учитывал положение экрана на рабочем столе как часть размера игры, поэтому у клипа в 4K могло быть вчетверо больше пикселей, чем нужно, а у клипа поменьше — вдвое меньше чёткости. Теперь размер верный на любом экране."
+      "**Клипы забегов, когда игра на втором экране:** aLogs учитывал положение экрана на рабочем столе как часть размера игры, поэтому у клипа в 4K могло быть вчетверо больше пикселей, чем нужно, а у клипа поменьше — вдвое меньше чёткости. Теперь размер верный на любом экране.",
+      "**«На вас напали» в окнах выше, чем 16:9,** например 1920 x 1200 и 2560 x 1600: aLogs искал вашу полосу HP чуть выше, чем она есть, поэтому предупреждение, скорее всего, никогда не появлялось."
      ]
     }
    ]
@@ -1152,7 +1170,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "ปรับปรุง",
      "items": [
-      "**ระบบอัตโนมัติเปิดอยู่เมื่อติดตั้งใหม่:** เมื่อคุณส่งผลการเล่นไปยังกระดานจัดอันดับ aLogs จะเก็บหลักฐานให้เอง เช่น ข้อมูลการต่อสู้ของอินเตอร์ลิงก์ ปิดได้ที่กระดานจัดอันดับ › อัตโนมัติ หากคุณมี aLogs อยู่แล้ว การตั้งค่าของคุณจะไม่เปลี่ยน"
+      "**ระบบอัตโนมัติเปิดอยู่เมื่อติดตั้งใหม่:** เมื่อคุณส่งผลการเล่นไปยังกระดานจัดอันดับ aLogs จะเก็บหลักฐานให้เอง เช่น ข้อมูลการต่อสู้ของอินเตอร์ลิงก์ ปิดได้ที่กระดานจัดอันดับ › อัตโนมัติ หากคุณมี aLogs อยู่แล้ว การตั้งค่าของคุณจะไม่เปลี่ยน",
+      "**ตำแหน่ง กรอบอวาตาร์ และเหรียญตราของคุณในโปรไฟล์ AniiLogs:** เปิดโปรไฟล์ของคุณในเกมสักครู่ แล้ว aLogs จะอ่านตำแหน่งที่ใช้อยู่ กรอบอวาตาร์ และเหรียญตราทั้งสี่ที่คุณแสดง สิ่งที่อ่านได้ไม่แน่ชัดจะถูกข้ามไป หากตำแหน่งของคุณมีชื่อเพื่อนอยู่ ชื่อนั้นจะไม่ถูกส่งเด็ดขาด"
      ]
     },
     {
@@ -1161,7 +1180,8 @@ window.PATCH_NOTES_I18N = {
       "**Windows 10: โอเวอร์เลย์ที่ปิดไว้สำหรับการบันทึกวิดีโอและภาพหน้าจอจะไม่ปรากฏในนั้นแล้ว:** ก่อนหน้านี้การตั้งค่านี้ไม่มีผลบน Windows 10 ตอนนี้ป้าย HP ก็ทำตามการตั้งค่านี้ด้วย",
       "**เลเวลและ EXP ในโปรไฟล์ AniiLogs ของคุณ:** เมื่อเกมเป็นภาษาเยอรมัน สเปน ฝรั่งเศส โปรตุเกส รัสเซีย ญี่ปุ่น เกาหลี หรือจีน aLogs จำการ์ด EXP ของเกมไม่ได้ ทั้งสองค่าจึงไม่เคยอัปเดต ตอนนี้อัปเดตแล้ว",
       "**รูปภาพ: รูปที่เว็บไซต์ไม่รับจะไม่หยุดรูปอื่นอีกต่อไป:** หากอัปโหลดหลายรูปแล้วมีรูปหนึ่งอัปโหลดไม่ได้ เช่น เพราะตัวละครลิงก์กับบัญชีอื่นอยู่ รูปที่เหลือยังอัปโหลดตามปกติ",
-      "**คลิปของรอบเมื่อเกมอยู่บนจอที่สอง:** aLogs นับตำแหน่งของจอบนเดสก์ท็อปรวมเข้าไปในขนาดของเกม คลิป 4K จึงอาจมีพิกเซลมากกว่าที่จำเป็นสี่เท่า และคลิปที่เล็กกว่าอาจคมชัดเพียงครึ่งเดียว ตอนนี้ขนาดถูกต้องบนทุกจอ"
+      "**คลิปของรอบเมื่อเกมอยู่บนจอที่สอง:** aLogs นับตำแหน่งของจอบนเดสก์ท็อปรวมเข้าไปในขนาดของเกม คลิป 4K จึงอาจมีพิกเซลมากกว่าที่จำเป็นสี่เท่า และคลิปที่เล็กกว่าอาจคมชัดเพียงครึ่งเดียว ตอนนี้ขนาดถูกต้องบนทุกจอ",
+      "**\"คุณกำลังถูกโจมตี\" ในหน้าต่างที่สูงกว่า 16:9** เช่น 1920 x 1200 และ 2560 x 1600: aLogs มองหาแถบ HP ของคุณสูงเกินไปเล็กน้อย การแจ้งเตือนจึงน่าจะไม่เคยขึ้นเลย"
      ]
     }
    ]
@@ -1279,7 +1299,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Cải thiện",
      "items": [
-      "**Tự động hóa được bật sẵn khi cài đặt mới:** khi bạn gửi thành tích lên bảng xếp hạng, aLogs tự thu thập bằng chứng, chẳng hạn Dữ Liệu Chiến Đấu của một lượt Liên Kết. Bạn có thể tắt trong Bảng xếp hạng › Tự động hóa. Nếu bạn đã có aLogs, cài đặt của bạn vẫn giữ nguyên."
+      "**Tự động hóa được bật sẵn khi cài đặt mới:** khi bạn gửi thành tích lên bảng xếp hạng, aLogs tự thu thập bằng chứng, chẳng hạn Dữ Liệu Chiến Đấu của một lượt Liên Kết. Bạn có thể tắt trong Bảng xếp hạng › Tự động hóa. Nếu bạn đã có aLogs, cài đặt của bạn vẫn giữ nguyên.",
+      "**Danh hiệu, khung hình đại diện và huy hiệu trên hồ sơ AniiLogs của bạn:** mở Trang Cá Nhân của bạn trong game vài giây, aLogs sẽ đọc danh hiệu bạn đang dùng, khung hình đại diện và bốn huy hiệu bạn trưng bày. Những gì không nhận ra chắc chắn sẽ được bỏ qua. Nếu danh hiệu có tên một người bạn, tên đó không bao giờ được gửi đi."
      ]
     },
     {
@@ -1288,7 +1309,8 @@ window.PATCH_NOTES_I18N = {
       "**Windows 10: lớp phủ không còn hiện trong bản ghi hình và ảnh chụp màn hình khi bạn tắt chúng ở đó:** trước đây cài đặt này không có tác dụng trên Windows 10. Nhãn HP giờ cũng tuân theo cài đặt này.",
       "**Cấp và EXP trên hồ sơ AniiLogs của bạn:** khi trò chơi dùng tiếng Đức, Tây Ban Nha, Pháp, Bồ Đào Nha, Nga, Nhật, Hàn hoặc Trung, aLogs không nhận ra thẻ EXP của trò chơi nên cả hai không bao giờ được cập nhật. Giờ thì có.",
       "**Ảnh: một ảnh bị trang web từ chối không còn làm dừng các ảnh khác:** nếu bạn tải lên nhiều ảnh và một ảnh không tải được, chẳng hạn vì nhân vật của nó đã liên kết với tài khoản khác, các ảnh còn lại vẫn được tải lên.",
-      "**Clip của lượt chơi khi trò chơi ở màn hình thứ hai:** aLogs tính cả vị trí của màn hình trên desktop vào kích thước trò chơi, nên một clip 4K có thể có số điểm ảnh gấp bốn lần mức cần thiết, còn clip nhỏ hơn chỉ nét bằng một nửa. Giờ kích thước đúng trên mọi màn hình."
+      "**Clip của lượt chơi khi trò chơi ở màn hình thứ hai:** aLogs tính cả vị trí của màn hình trên desktop vào kích thước trò chơi, nên một clip 4K có thể có số điểm ảnh gấp bốn lần mức cần thiết, còn clip nhỏ hơn chỉ nét bằng một nửa. Giờ kích thước đúng trên mọi màn hình.",
+      "**\"Bạn đang bị tấn công\" trong cửa sổ cao hơn tỉ lệ 16:9,** như 1920 x 1200 và 2560 x 1600: aLogs tìm thanh HP của bạn hơi cao quá, nên rất có thể cảnh báo chưa bao giờ hiện."
      ]
     }
    ]
@@ -1406,7 +1428,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "改进",
      "items": [
-      "**新安装时自动化默认开启：** 将记录发送到排行榜后，aLogs 会自行收集凭证，例如全息协战的战斗数据。可在“排行榜 › 自动化”中关闭。如果你已经安装了 aLogs，你的设置保持不变。"
+      "**新安装时自动化默认开启：** 将记录发送到排行榜后，aLogs 会自行收集凭证，例如全息协战的战斗数据。可在“排行榜 › 自动化”中关闭。如果你已经安装了 aLogs，你的设置保持不变。",
+      "**头衔、头像框和徽章显示在你的 AniiLogs 个人主页：** 在游戏中打开自己的个人主页几秒钟，aLogs 就会读取你佩戴的头衔、头像框和展示的四枚徽章。无法确定的内容会略过。如果头衔中带有好友的名字，该名字绝不会被发送。"
      ]
     },
     {
@@ -1415,7 +1438,8 @@ window.PATCH_NOTES_I18N = {
       "**Windows 10：在录制和截图中关闭的叠加层现在不会再出现：** 此设置以前在 Windows 10 上不起作用。HP 标签现在也遵循此设置。",
       "**AniiLogs 个人主页上的等级和经验：** 游戏语言为德语、西班牙语、法语、葡萄牙语、俄语、日语、韩语或中文时，aLogs 无法识别游戏的经验卡片，因此这两项从未更新。现在会更新了。",
       "**照片：被网站拒绝的一张不再中断其余照片：** 一次上传多张时，如果有一张无法上传（例如其角色已关联到另一个账号），其余照片仍会上传。",
-      "**游戏在第二块屏幕上时的对局片段：** aLogs 把屏幕在桌面上的位置算进了游戏尺寸，因此 4K 片段的像素可能是所需的四倍，而较小的片段清晰度可能只有一半。现在在任何屏幕上尺寸都正确。"
+      "**游戏在第二块屏幕上时的对局片段：** aLogs 把屏幕在桌面上的位置算进了游戏尺寸，因此 4K 片段的像素可能是所需的四倍，而较小的片段清晰度可能只有一半。现在在任何屏幕上尺寸都正确。",
+      "**比 16:9 更高的窗口中的“正遭受攻击”提醒**（如 1920 x 1200 和 2560 x 1600）**：** aLogs 查找 HP 条的位置偏高，因此提醒很可能从未出现过。"
      ]
     }
    ]
@@ -1533,7 +1557,8 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "改進",
      "items": [
-      "**新安裝時自動化預設為開啟：** 將紀錄傳送至排行榜後，aLogs 會自行收集證明，例如全像協戰的戰鬥資訊。可在「排行榜 › 自動化」中關閉。如果你已經安裝 aLogs，你的設定維持不變。"
+      "**新安裝時自動化預設為開啟：** 將紀錄傳送至排行榜後，aLogs 會自行收集證明，例如全像協戰的戰鬥資訊。可在「排行榜 › 自動化」中關閉。如果你已經安裝 aLogs，你的設定維持不變。",
+      "**頭銜、頭像框和徽章顯示在你的 AniiLogs 個人檔案：** 在遊戲中開啟自己的個人資訊幾秒鐘，aLogs 就會讀取你配戴的頭銜、頭像框和展示的四枚徽章。無法確定的內容會略過。如果頭銜中帶有好友的名字，該名字絕不會被傳送。"
      ]
     },
     {
@@ -1542,7 +1567,8 @@ window.PATCH_NOTES_I18N = {
       "**Windows 10：在錄影和螢幕截圖中關閉的覆蓋層現在不會再出現：** 此設定以前在 Windows 10 上沒有作用。HP 標籤現在也會遵循此設定。",
       "**AniiLogs 個人檔案上的等級與經驗值：** 遊戲語言為德文、西班牙文、法文、葡萄牙文、俄文、日文、韓文或中文時，aLogs 無法辨識遊戲的經驗值卡片，因此這兩項從未更新。現在會更新了。",
       "**照片：被網站拒絕的一張不再中斷其他照片：** 一次上傳多張時，如果有一張無法上傳（例如其角色已連結到另一個帳號），其餘照片仍會上傳。",
-      "**遊戲在第二個螢幕上時的對局片段：** aLogs 把螢幕在桌面上的位置算進了遊戲尺寸，因此 4K 片段的像素可能是所需的四倍，而較小的片段清晰度可能只有一半。現在在任何螢幕上尺寸都正確。"
+      "**遊戲在第二個螢幕上時的對局片段：** aLogs 把螢幕在桌面上的位置算進了遊戲尺寸，因此 4K 片段的像素可能是所需的四倍，而較小的片段清晰度可能只有一半。現在在任何螢幕上尺寸都正確。",
+      "**比 16:9 更高的視窗中的「正遭受攻擊」提醒**（如 1920 x 1200 和 2560 x 1600）**：** aLogs 尋找 HP 條的位置偏高，因此提醒很可能從未出現過。"
      ]
     }
    ]
