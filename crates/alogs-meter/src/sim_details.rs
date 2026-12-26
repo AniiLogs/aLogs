@@ -257,12 +257,16 @@ impl Meter {
             Some(r) => slots.iter().map(|s| r.number(im, s.2, 0.05, false, true, false)).collect(),
             None => vec![None; TD_SLOTS],
         };
-        // the level: only one the game's Sim has. The page before the team shows the same line where this one has the
-        // trial's name: a level seen there moments ago stands in when the line isn't read here
+        // the level: only one the game's Sim has, and only from this page's own line. The page before the team shows
+        // the same line where this one has the trial's name; its level is never taken (another difficulty may be picked
+        // after the look), and being back there ends what was read of the level: a wrong level is worse than none
         let is_level = |l: &i64| difficulty_of(*l).is_some() || self.icons.as_ref().and_then(|ic| ic.sim_levels.as_object()).is_some_and(|m| m.values().any(|v| v.get(1).and_then(|n| n.as_i64()) == Some(*l)));
         let level = parse_level(get("tdlv")).filter(is_level);
-        if let Some(l) = level.or_else(|| parse_level(get("tdtrial")).filter(is_level)) {
-            self.sim.level_seen = Some((now, l));
+        if parse_level(get("tdtrial")).is_some()
+            && let Some(d) = &mut self.sim.details
+        {
+            d.insert("level".into(), Value::None);
+            d.insert("difficulty".into(), Value::None);
         }
         let cp: Vec<Option<i64>> = (0..TD_SLOTS).map(|i| cp_font[i].filter(|v| (10..100_000).contains(v)).or_else(|| parse_cp(get(&format!("tdcp{i}"))))).collect();
         // the game's own trial names first (every trial, "Water Challenge" too); the known shapes when the list isn't there
@@ -298,12 +302,11 @@ impl Meter {
                 dict([("slot", Value::Int(i as i64 + 1)), ("name", name), ("cp", cp)])
             })
             .collect();
-        let seen_before = self.sim.level_seen.filter(|s| trial.is_some() && now - s.0 <= TD_SAME_VISIT_S).map(|s| s.1);
-        let level = keep("level", opt_i(level.or(seen_before)));
-        let difficulty = level.as_i64().and_then(difficulty_of).map_or(Value::None, |d| Value::Str(d.into()));
+        let shown_level = keep("level", opt_i(level));
+        let difficulty = shown_level.as_i64().and_then(difficulty_of).map_or(Value::None, |d| Value::Str(d.into()));
         let read = dict([
             ("trial", keep("trial", opt_s(&trial))),
-            ("level", level),
+            ("level", shown_level),
             ("difficulty", difficulty),
             ("style", keep("style", opt_s(&style))),
             ("party", Value::List(party)),
@@ -328,11 +331,11 @@ impl Meter {
                 if got.is_empty() { format!(" (portraits not read: the game's icons {})", self.icons_state.as_deref().unwrap_or("not loaded")) } else { format!(", portraits [{}]", got.join(", ")) });
             self.screen_settled("sim_details", now);
         }
-        // Aniimo ID learning: this read's own portraits against the game's cache (once per different read)
+        // Aniimo ID learning: this read's own portraits, trial and level (nothing kept from an earlier read) against
+        // the game's cache (once per different read)
         if seen_slots.len() == TD_SLOTS
-            && let (Value::Str(trial), Some(level)) = (d.at("trial"), d.at("level").as_i64())
+            && let (Some(trial), Some(level)) = (trial, level)
         {
-            let trial = trial.clone();
             self.learn_aniimo_ids(&trial, level, seen_slots);
         }
         self.sim.details = Some(d);
