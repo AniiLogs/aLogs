@@ -7,7 +7,7 @@
 
 ### Melhorias
 - **A automatização vem ativada numa instalação nova:** assim que envia os seus resultados para as classificações, o aLogs reúne as provas sozinho, como os Dados de batalha de uma partida de Interligação. Pode desativá-la em Classificações › Automatização. Se já tem o aLogs, a sua definição fica como está.
-- **O seu título, a moldura de avatar e as insígnias no seu perfil do AniiLogs:** abra o seu perfil no jogo durante alguns segundos e o aLogs lê o título que usa, a sua moldura de avatar e as quatro insígnias que mostra. O que não for reconhecido com certeza fica de fora. Se o seu título tiver o nome de um amigo, esse nome nunca é enviado.
+- **A sua moldura de avatar e as insígnias no seu perfil do AniiLogs:** abra o seu perfil no jogo durante alguns segundos e o aLogs lê a sua moldura de avatar e as quatro insígnias que mostra. O que não for reconhecido com certeza fica de fora.
 - **As equipas do Simulador de Holobatalha mantêm a forma de cada Aniimo:** **Importar do jogo** no Criador de equipa traz agora uma Forma Regional ou uma Forma Prismana tal como é, e não como a Forma Básica.
 
 ### Correções

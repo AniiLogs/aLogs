@@ -7,7 +7,7 @@
 
 ### Verbessert
 - **Die Automatik ist in einer neuen Installation an:** Sobald du deine Rekorde an die Bestenlisten sendest, sammelt aLogs die Nachweise dafür selbst, zum Beispiel die Kampfdaten eines Interlink-Durchlaufs. Ausschalten kannst du sie unter Bestenlisten › Automatik. Wenn du aLogs schon hast, bleibt deine Einstellung, wie sie ist.
-- **Dein Titel, Avatar-Rahmen und deine Abzeichen in deinem AniiLogs-Profil:** Öffne im Spiel ein paar Sekunden lang dein Profil, und aLogs liest deinen Titel, deinen Avatar-Rahmen und die vier Abzeichen, die du zeigst. Was nicht sicher erkannt wird, bleibt weg. Steht der Name eines Freundes in deinem Titel, wird er nie gesendet.
+- **Dein Avatar-Rahmen und deine Abzeichen in deinem AniiLogs-Profil:** Öffne im Spiel ein paar Sekunden lang dein Profil, und aLogs liest deinen Avatar-Rahmen und die vier Abzeichen, die du zeigst. Was nicht sicher erkannt wird, bleibt weg.
 - **Teams der Holo-Kampfsimulation behalten die Form jedes Aniimo:** **Aus dem Spiel importieren** im Teamplaner übernimmt eine Regionale Form oder eine Prismana-Form jetzt als solche und nicht als Basisform.
 
 ### Behoben

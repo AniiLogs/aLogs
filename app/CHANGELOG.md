@@ -12,7 +12,7 @@ the English source, and the GitHub Release notes are English.
 
 ### Improved
 - **Automation is on in a new install:** once you send your records to the leaderboards, aLogs collects their proof by itself, such as an Interlink run's Battle Data. You can turn it off in Leaderboards › Automation. If you already have aLogs, your setting stays as it is.
-- **Your title, avatar frame and badges on your AniiLogs profile:** open your Profile in the game for a few seconds, and aLogs reads the title you wear, your avatar frame and the four badges you show. Anything it isn't sure of is left out. If your title has a friend's name in it, the name is never sent.
+- **Your avatar frame and badges on your AniiLogs profile:** open your Profile in the game for a few seconds, and aLogs reads your avatar frame and the four badges you show. Anything it isn't sure of is left out.
 - **Holo-Battle Sim teams keep each Aniimo's form:** **Import from game** in the Team Builder now brings in a Regional Form or Prismana Form as what it is, not as the Basic Form.
 
 ### Fixed

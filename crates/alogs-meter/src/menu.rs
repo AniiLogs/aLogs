@@ -63,7 +63,7 @@ pub struct MenuState {
     pub rename: Option<Rename>,
     stats_candidate: Option<(String, String)>,
     stats_sent: Option<(String, String)>,
-    /// Your title, avatar frame and shown badges.
+    /// Your avatar frame and shown badges.
     pub marks: crate::profile_marks::State,
     profile_read: f64,
     miss_logged: f64,
@@ -499,7 +499,7 @@ impl Meter {
         }
     }
 
-    /// Your own Profile's Collection Progress, and with it your title, avatar frame and shown badges: each kept when two
+    /// Your own Profile's Collection Progress, and with it your avatar frame and shown badges: each kept when two
     /// reads in a row agree, all sent when one of them changed.
     pub fn profile_stats(&mut self, im: &Image, u: f64, ux: f64, h: f64) {
         let marks = self.profile_marks(im, u, ux);

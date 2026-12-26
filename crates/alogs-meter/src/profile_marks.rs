@@ -1,5 +1,5 @@
-//! What your own Profile screen shows besides its numbers: your title, your avatar's frame and the four badges you
-//! picked, as the game's ids, for your AniiLogs profile. Read only while that screen is open, from the picture alone.
+//! What your own Profile screen shows besides its numbers: your avatar's frame and the four badges you picked (your
+//! title is not read yet), as the game's ids, for your AniiLogs profile. Read only while that screen is open, from the picture alone.
 //! Each is left out unless it is sure, and only ids are logged and sent: a title can carry a friend's name.
 
 use crate::meter::Meter;
@@ -163,23 +163,14 @@ impl Meter {
         self.menu.marks.job = Some(rx);
     }
 
-    /// One look at your own Profile: `titles`, `headFrame` and `shownBadges`, each only when it is sure.
+    /// One look at your own Profile: `headFrame` and `shownBadges`, each only when it is sure. Not `titles`: the card's
+    /// title line (`title_line`) is switched off in the game's layout and its code never shows it, so it is always
+    /// blank; the game draws the title over your character's head (InfoPlayerShowTitlesUIComponent), not read yet.
     pub fn profile_marks(&mut self, im: &Image, u: f64, ux: f64) -> IndexMap<&'static str, Value> {
         self.profile_tools();
         let mut out = IndexMap::new();
         let Some(t) = &self.menu.marks.tools else { return out };
         let ids = |v: &[i64]| Value::List(v.iter().map(|&i| Value::Int(i)).collect());
-        match title_line(im, u, ux) {
-            Some(None) => {
-                out.insert("titles", ids(&[]));
-            }
-            Some(Some(line)) => {
-                if let Some(v) = title(self.ocr.as_ref(), &t.titles, &line) {
-                    out.insert("titles", ids(&v));
-                }
-            }
-            None => {}
-        }
         if let Some(f) = t.marks.frame(im, u, ux) {
             out.insert("headFrame", Value::Int(f));
         }
