@@ -14,6 +14,7 @@
 - **Spielfenster größer als 4K:** War das Fenster breiter als 3840 oder höher als 2160 Pixel, zum Beispiel 5120 x 1440, sahen aLogs und seine Plug-ins nichts vom Spiel. Jetzt sehen sie es. Auf Ultrawide-Bildschirmen (21:9 und breiter) entgeht ihnen weiterhin einiges, was das Spiel nahe am linken und rechten Rand zeigt.
 - **Die Warnung „Du wirst in Aniimo angegriffen“:** Nachdem sie einmal erschienen war, blieb ein unsichtbares Fenster in der Größe des Spiels darüber liegen, bis aLogs geschlossen wurde. Jetzt verschwindet es mit der Warnung.
 - **Interlink: Kämpfe mit zwei Bossen starten auch nach langem Warten pünktlich:** Blieb das Team vor dem Kampf länger als drei Minuten auf dem Bildschirm, der beide Bosse nennt, erkannte aLogs ihn nicht und startete den Kampf etwas zu spät.
+- **Interlink: DPS und HP von Alpha-Krugtillerie:** Ab 9 Sternen teilt sich dieser Boss in zwei. aLogs zählte den Schadensanteil des Zwillings nicht mit und schrieb dem Boss danach zu viel HP zu. Jetzt liegt die DPS nah an der des Spiels, und die HP an der Bossleiste stimmen.
 
 ## 0.1.46
 
