@@ -119,7 +119,8 @@ pub fn prep_labelled_dark(img: &Image, b: BoxF, scale: f64, label: &str, size: f
     with_label(&c, label)
 }
 
-fn with_label(c: &Image, label: &str) -> Image {
+/// A word drawn in front of a line, for text OCR passes over when it stands alone.
+pub fn with_label(c: &Image, label: &str) -> Image {
     let px = ((c.height as f64 * 0.6) as usize).max(12) as f32;
     let font = crate::text::Font::arial_bold();
     let w = font.as_ref().map_or(label.len() as f32 * px * 0.55, |f| f.length(label, px)) as usize + 60;
