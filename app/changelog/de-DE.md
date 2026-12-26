@@ -17,6 +17,7 @@
 - **Interlink: DPS und HP von Alpha-Krugtillerie:** Ab 9 Sternen teilt sich dieser Boss in zwei. aLogs zählte den Schadensanteil des Zwillings nicht mit und schrieb dem Boss danach zu viel HP zu. Jetzt liegt die DPS nah an der des Spiels, und die HP an der Bossleiste stimmen.
 - **Interlink: DPS und HP von Alpha Wolschock und Alpha-Turmon:** In den Spieldateien stehen diese beiden noch mit ihren alten, viel niedrigeren HP, daher zeigte aLogs weniger als die Hälfte der echten Team-DPS. Jetzt liegen beide Werte nah an denen des Spiels.
 - **„Du wirst angegriffen“ nur, wenn es stimmt:** Die meisten dieser Warnungen kamen von einer falsch gelesenen HP-Zahl, etwa 1.595 statt 15.395. Jetzt muss die Länge deiner HP-Leiste zur Zahl passen. Du kannst die Warnung auf der Seite des DPS-Meters unter „Overlay“ auch ausschalten.
+- **DPS-Meter: Menüs und Landschaft werden nicht mehr für eine Bossleiste gehalten:** Das Meter sucht die Leiste jetzt nur noch auf der Höhe, auf der das Spiel sie zeigt. Dadurch ist jede Suche auch etwa dreimal so schnell.
 
 ## 0.1.46
 

@@ -276,10 +276,32 @@ fn band_runs(bandim: &Image, gap: i64) -> Vec<(i64, i64, i64)> {
     out
 }
 
-/// Locate the boss bar: the best few red/orange rows, each checked for the bar's two white brackets.
+/// The rows the boss bar is looked for in, as shares of the screen's height (of its 16:9 part from the top; the lower
+/// end of the whole window's, for a window taller than 16:9). The bar itself sits at 0.087 to 0.092: 5,150 of 5,163
+/// logged fights, at three window sizes, and the others started on something else.
+pub const BAR_ROWS: (f64, f64) = (0.055, 0.125);
+/// Where a bar found there has to be, and how wide (its brackets' distance as a share of the 16:9 part's width: 0.36
+/// in the open world, 0.39 in Interlink, down to 0.30 while its frame fades in).
+pub const BAR_PLACE: (f64, f64) = (0.075, 0.105);
+pub const BAR_WIDTH: (f64, f64) = (0.28, 0.42);
+
+/// `rows` (shares, as BAR_ROWS) in px for a window of this size.
+fn rows_px(rows: (f64, f64), w: usize, h: usize) -> (f64, f64) {
+    ((h as f64).min(w as f64 * 9.0 / 16.0) * rows.0, h as f64 * rows.1)
+}
+
+/// Is this bar where the boss bar is, and as wide? Menus, maps and scenery have red and orange lines anywhere else.
+pub fn in_place(b: &Bar) -> bool {
+    let (w, h) = b.frame;
+    let (top, low) = rows_px(BAR_PLACE, w, h);
+    let share = b.span / (w as f64).min(h as f64 * 16.0 / 9.0);
+    (top..=low).contains(&(b.yc as f64)) && (BAR_WIDTH.0..=BAR_WIDTH.1).contains(&share)
+}
+
+/// Locate the boss bar: the best few red/orange rows of BAR_ROWS, each checked for the bar's two white brackets.
 pub fn find_bar(im: &Image, cropped: bool, tries: usize) -> Option<Bar> {
     let (w, h) = (im.width as i64, im.height as i64);
-    let (y0, y1) = if cropped { (0, h) } else { (0, (h as f64 * 0.22) as i64) };
+    let (y0, y1) = if cropped { (0, h) } else { let (a, b) = rows_px(BAR_ROWS, im.width, im.height); (a as i64, b as i64) };
     let (x0, x1) = if cropped { (0, w) } else { ((w as f64 * 0.08) as i64, (w as f64 * 0.92) as i64) };
     let f = (w as f64 / 960.0).max(1.0);
     let d = pyround(f).max(1);
@@ -335,8 +357,9 @@ pub fn bar_at(im: &Image, spots: &[Spot]) -> Option<Bar> {
     let (w, h) = (im.width as i64, im.height as i64);
     let d = pyround(w as f64 / 960.0).max(1);
     for spot in spots {
-        if spot.frame != im.size() || !spot_centred(spot) {
-            // (a place that isn't centred is a wrong find: the bar always is)
+        let (top, low) = rows_px(BAR_ROWS, im.width, im.height);
+        if spot.frame != im.size() || !spot_centred(spot) || !(top..=low).contains(&spot.yc) {
+            // (a place that isn't centred, or not at the bar's height, is a wrong find)
             continue;
         }
         let (yc, t) = (spot.yc as i64, spot.thickness as i64);
