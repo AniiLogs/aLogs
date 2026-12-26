@@ -1,5 +1,10 @@
 # aLogs — notes de version (Français)
 
+## 0.1.48
+
+### Corrections
+- **Windows 10 : les superpositions restent hors des enregistrements et captures d’écran quand vous les y désactivez :** le réglage n’avait aucun effet sous Windows 10. Les étiquettes HP le suivent désormais aussi.
+
 ## 0.1.47
 
 ### Nouveautés
