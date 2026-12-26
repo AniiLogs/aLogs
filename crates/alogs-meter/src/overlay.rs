@@ -1005,12 +1005,13 @@ impl Overlay {
             return;
         }
         self.aw.w.park();
+        // the red sheet too: made see-through it stayed over the whole game, its picture in memory (33 MB at 4K). The
+        // next alert draws it again
+        self.ew.w.park();
         self.alert_shown = false;
         self.alert_since = None;
-        if self.alert_screen.is_some() {
-            self.ew.w.set_alpha(0);
-            self.alert_alpha = 0;
-        }
+        self.alert_screen = None;
+        self.alert_alpha = -1;
     }
 
     /// The ping, bottom left of the game, like the game's UID bottom right: shown while its switch is on
@@ -1652,10 +1653,11 @@ fn dps(value: &str) -> String {
     alogs_i18n::tf("overlay.dps.dps", &[("dps", &value)])
 }
 
-/// "1.23M / 2.50M HP": the team's damage of the boss's HP.
+/// "1.23M / 2.50M HP": the team's damage of the boss's HP (of a boss with a twin: of all the damage both take).
 fn team_value(d: &Value) -> String {
     let f = |k: &str| d.get(k).as_f64().unwrap_or(0.0);
-    alogs_i18n::tf("overlay.dps.team_value", &[("damage", &fmt(f("damage"))), ("max", &fmt(f("max_hp")))])
+    let of = |team: &str, hp: &str| if d.get(team).is_none() { f(hp) } else { f(team) };
+    alogs_i18n::tf("overlay.dps.team_value", &[("damage", &fmt(of("team_damage", "damage"))), ("max", &fmt(of("team_max", "max_hp")))])
 }
 
 /// DPS, then rows for the last 5 s, team damage and the fight's time (dashes until the first hit).
@@ -1895,6 +1897,34 @@ mod toast_stack_tests {
         run(&mut o, 9.0);
         assert!(o.toast.cards.is_empty() && o.toast.queue.is_empty());
         let _ = std::fs::remove_dir_all(&data);
+    }
+}
+
+#[cfg(test)]
+mod alert_tests {
+    use super::*;
+
+    /// The real windows, far off the screen: "You're being attacked" takes both its windows (the words and the red
+    /// sheet) off again, and the next hit puts both back.
+    #[test]
+    fn the_alert_leaves_nothing_over_the_game() {
+        let data = std::env::temp_dir().join(format!("alogs-alert-{}", std::process::id()));
+        let (_tx, rx) = std::sync::mpsc::channel();
+        let screen = (-9000, -5000, 640, 360);
+        let view = View { fight: false, bar_seen: 0.0, hit_at: 0.0, last_screen: Some(screen), frame_size: (640, 360), origin: (-9000, -5000),
+            cfg: Value::Dict(Dict::new()), quiet: false, capture_off: false, bossrush_space: false, holosim_space: false, hwnd: None, notice_owners: Dict::new(), running: true };
+        // (no windows here: nothing to test)
+        let Some(mut o) = Overlay::new(data, None, Arc::new(Mutex::new(view.clone())), rx, false, Default::default()) else { return };
+        let at = |w: &Win| alogs_capture::win::client_rect(w.w.hwnd);
+        let parked = (at(&o.ew).0, at(&o.ew).1);
+        for hit in ["first", "second"] {
+            o.show_alert(&view);
+            assert_eq!(at(&o.ew), screen, "{hit} hit: the red sheet over the game");
+            assert_ne!((at(&o.aw).0, at(&o.aw).1), parked, "{hit} hit: the words");
+            o.hide_alert();
+            assert_eq!((at(&o.ew).0, at(&o.ew).1), parked, "{hit} hit over: the red sheet is off the screen");
+            assert_eq!((at(&o.aw).0, at(&o.aw).1), parked, "{hit} hit over: the words are too");
+        }
     }
 }
 

@@ -9,9 +9,14 @@
 - **Ein offizielles Update zeigt nur noch seine Version,** zum Beispiel „aLogs 0.1.47“, ohne interne Build-Nummer dahinter. Bei einer Beta steht weiterhin dabei, welche es ist.
 
 ### Behoben
+- **Holo-Battle Sim: Die Stufe auf dem Trainingsdetails-Bildschirm wird wieder gelesen:** Das Spiel schreibt sie seit Saison 2 anders. Deshalb bekam der Import aus dem Spiel im Team Builder keine Teams, und Durchläufe wurden ohne die gewählte Stufe gesendet.
 - **Unnötige Prozessorlast bei manchen Spielfenstern:** War das Fenster breiter als 3840 oder höher als 2160 Pixel oder ragte es unter Windows 10 über den Bildschirmrand hinaus, konnte aLogs grundlos den Großteil eines Prozessorkerns belegen.
 - **Spielfenster größer als 4K:** War das Fenster breiter als 3840 oder höher als 2160 Pixel, zum Beispiel 5120 x 1440, sahen aLogs und seine Plug-ins nichts vom Spiel. Jetzt sehen sie es.
 - **Ultrawide-Bildschirme (21:9):** Bei 2560 x 1080 und 3440 x 1440 entging aLogs, was das Spiel am linken und rechten Bildschirmrand zeigt: Profile und Spielerkarten, dein Team vor einem Kampf, den Endbildschirm und die Ranginfo von Eierraub, die Trainingsdetails der Holo-Kampfsimulation sowie die Porträts und Fähigkeiten deines Teams im Kampf. Jetzt liest aLogs all das auch dort, und der aLogs-Knopf erscheint neben dem Plaudern-Symbol des Spiels. Auf noch breiteren Bildschirmen, etwa 32:9, kann aLogs davon weiterhin etwas entgehen.
+- **Die Warnung „Du wirst in Aniimo angegriffen“:** Nachdem sie einmal erschienen war, blieb ein unsichtbares Fenster in der Größe des Spiels darüber liegen, bis aLogs geschlossen wurde. Jetzt verschwindet es mit der Warnung.
+- **Interlink: Kämpfe mit zwei Bossen starten auch nach langem Warten pünktlich:** Blieb das Team vor dem Kampf länger als drei Minuten auf dem Bildschirm, der beide Bosse nennt, erkannte aLogs ihn nicht und startete den Kampf etwas zu spät.
+- **Interlink: DPS und HP von Alpha-Krugtillerie:** Ab 9 Sternen teilt sich dieser Boss in zwei. aLogs zählte den Schadensanteil des Zwillings nicht mit und schrieb dem Boss danach zu viel HP zu. Jetzt liegt die DPS nah an der des Spiels, und die HP an der Bossleiste stimmen.
+- **Interlink: DPS und HP von Alpha Wolschock und Alpha-Turmon:** In den Spieldateien stehen diese beiden noch mit ihren alten, viel niedrigeren HP, daher zeigte aLogs weniger als die Hälfte der echten Team-DPS. Jetzt liegen beide Werte nah an denen des Spiels.
 
 ## 0.1.46
 

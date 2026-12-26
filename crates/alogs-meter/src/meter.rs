@@ -600,6 +600,8 @@ impl Meter {
             ("xn", opt(f.seg)),
             ("fill", Value::Float(f.seg_fill)),
             ("damage", Value::Int(f.damage)),
+            ("team_damage", Value::Int(f.team_damage())),
+            ("team_max", Value::Int(f.team_max())),
             ("elapsed", Value::Float(f.elapsed)),
             ("avg", Value::Float(f.avg)),
             ("recent", Value::Float(f.recent)),
@@ -1076,26 +1078,28 @@ impl Meter {
                     dict([
                         ("damage", Value::Int(f.damage)),
                         ("max_hp", Value::Int(f.max_hp)),
+                        ("team_damage", Value::Int(f.team_damage())),
+                        ("team_max", Value::Int(f.team_max())),
                         ("elapsed", Value::Float(f.elapsed)),
                         ("defeated", Value::Bool(f.defeated)),
                         ("title", Value::Str(f.title.clone())),
                         ("boss", f.boss_of().map_or(Value::None, |(a, b)| Value::List(vec![Value::Int(a), Value::Int(b)]))),
-                        ("avg", Value::Float(if f.elapsed > 1.0 { f.damage as f64 / f.elapsed } else { 0.0 })),
+                        ("avg", Value::Float(if f.elapsed > 1.0 { f.team_damage() as f64 / f.elapsed } else { 0.0 })),
                         ("bossrush", Value::Bool(f.bossrush)),
                         ("holosim", Value::Bool(self.holosim_space)),
                         ("screen", screen_value(self.last_screen)),
                     ]),
                 );
             }
-            let mut msg = format!("fight over ({why}): {} Lv {} - {} team damage in {:.0}s", f.title, f.level, thousands(f.damage), f.elapsed);
+            let mut msg = format!("fight over ({why}): {} Lv {} - {} team damage in {:.0}s", f.title, f.level, thousands(f.team_damage()), f.elapsed);
             if f.defeated {
                 msg += " - defeated";
             }
-            let dps = (f.elapsed > 1.0).then(|| thousands((f.damage as f64 / f.elapsed).round_ties_even() as i64));
+            let dps = (f.elapsed > 1.0).then(|| thousands((f.team_damage() as f64 / f.elapsed).round_ties_even() as i64));
             if let Some(d) = &dps {
                 msg += &format!(" = {d} DPS");
             }
-            let (boss, damage, secs, rate) = (crate::language::game_name(&f.title), thousands(f.damage), format!("{:.0}", f.elapsed), dps.clone().unwrap_or_default());
+            let (boss, damage, secs, rate) = (crate::language::game_name(&f.title), thousands(f.team_damage()), format!("{:.0}", f.elapsed), dps.clone().unwrap_or_default());
             let why_shown = why_shown(why);
             let args: [(&str, &dyn std::fmt::Display); 6] = [("why", &why_shown), ("boss", &boss), ("level", &f.level), ("damage", &damage), ("secs", &secs), ("dps", &rate)];
             let shown = match (f.defeated, dps.is_some()) {

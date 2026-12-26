@@ -171,6 +171,19 @@ impl Schedule {
         out
     }
 
+    /// The running week's two-boss fights: (first boss, second boss), in the order they come.
+    pub fn active_pairs(&self, now: f64) -> Vec<(String, String)> {
+        let mut out = Vec::new();
+        for c in self.cycles().unwrap_or_default().iter().filter(|c| Self::running(c, now)) {
+            for first in c["bossIds"].as_array().into_iter().flatten().map(jstr) {
+                if let (_, Some(1), Some(second)) = self.stage_of(Some(&first), None, now) {
+                    out.push((first, second));
+                }
+            }
+        }
+        out
+    }
+
     /// The running week's bosses by their spot on the map: left, middle, right.
     pub fn active_slots(&self, now: f64) -> IndexMap<&'static str, String> {
         for c in self.cycles().unwrap_or_default() {
@@ -337,16 +350,61 @@ pub fn boss_break_points(res: &Path, row: &Row, level: f64) -> Option<f64> {
     hpcalc::break_points(b["formula"].as_i64()?, &args, level)
 }
 
-/// The boss's max HP at a level (the calibration's measured value when it has one).
+/// Interlink's Alpha Jartillary. Once it is at 9 stars (the grade table's buff 4000003) it splits (skill 16641901): a
+/// twin (80000128) is born with its HP, and buffs 91664011 and 91664012 pass the HP one of them loses on to the other
+/// as extra damage. The game's Battle Data counts that damage too, the bar loses it once.
+const TWIN_BOSS: &str = "80000127";
+/// The grade from which it splits.
+pub const TWIN_GRADE: usize = 9;
+/// The extra damage per HP lost after that: measured, not in the game's files (13 runs of 18-19 Dec 2026 against
+/// Battle Data: 0.65 to 0.91; with 0.8 every one within 8%, half of them within 4.5%). Below 1, as the split takes a
+/// moment and not every hit is passed on.
+pub const TWIN_EXTRA: f64 = 0.8;
+
+/// An Interlink boss whose fight has a twin: the damage dealt is more than the HP its bar loses, so its max HP can't be
+/// measured from the damage either.
+pub fn has_twin(row: &Row) -> bool {
+    get(row, "puppetId") == TWIN_BOSS
+}
+
+/// Interlink bosses the game's files still give their HP of Seasons 1 to 3 while their fights have Season 2's: boss,
+/// the HP rate in the files, the real one. Measured, not in the files: 9 runs of 10-14 Dec 2026 against Battle Data
+/// come within 5% with the rates the newer bosses have (6500 and 5000), and were 52% to 63% too low with the files'.
+const OLD_RATES: [(&str, f64, f64); 2] = [("80000104", 2381.0, 6500.0), ("80000108", 2381.0, 5000.0)];
+/// The props those old values are in; the newer Interlink bosses use 10700040 and up.
+const OLD_PROPS: std::ops::RangeInclusive<i64> = 10_700_005..=10_700_014;
+
+/// The boss's HP rate as its fights have it: the files' own, but for a boss of `OLD_RATES` the measured one, as long as
+/// the files still have the old value.
+fn hp_rate(row: &Row) -> Option<J> {
+    let mut rate: J = serde_json::from_str(get(row, "fixed_hp_rate")).ok()?;
+    if let Some((_, old, real)) = OLD_RATES.iter().find(|(id, ..)| *id == get(row, "puppetId") && get(row, "table") == "puppet_data")
+        && rate["1"].as_f64() == Some(3.0)
+        && rate["2"].as_f64() == Some(*old)
+    {
+        rate["2"] = J::from(*real);
+    }
+    Some(rate)
+}
+
+/// How far a measured max HP may be from the predicted one (measured / predicted). Wider upward for a boss that still
+/// has its old HP in the files and was never measured: its real HP can be up to 2.7 times that.
+pub fn measured_range(row: &Row) -> std::ops::RangeInclusive<f64> {
+    let old = get(row, "propId").parse::<i64>().is_ok_and(|p| OLD_PROPS.contains(&p));
+    let known = OLD_RATES.iter().any(|(id, ..)| *id == get(row, "puppetId"));
+    if old && !known { 0.5..=3.0 } else { 0.5..=2.0 }
+}
+
+/// The boss's max HP at a level (the calibration's measured value when it has one; never for a boss with a twin, whose
+/// measured values were its twin's damage too).
 pub fn boss_max_hp(row: &Row, level: i64, calibration: Option<&J>) -> Option<i64> {
     let f = |k: &str| {
         let v = get(row, k);
         if v.is_empty() { Some(0.0) } else { alogs_pyval::parse_float(v) }
     };
     let sp = f("species_hp")? + f("prop_species_adj")?;
-    let rate: J = serde_json::from_str(get(row, "fixed_hp_rate")).ok()?;
-    let predicted = hpcalc::max_hp(sp, &rate, level, 0.0);
-    if let Some(cal) = calibration
+    let predicted = hpcalc::max_hp(sp, &hp_rate(row)?, level, 0.0);
+    if let Some(cal) = calibration.filter(|_| !has_twin(row))
         && let Some(m) = cal.get(format!("{}@{}", get(row, "puppetId"), level)).and_then(|c| c.get("measured"))
         && m.as_f64().is_some_and(|v| v != 0.0)
     {

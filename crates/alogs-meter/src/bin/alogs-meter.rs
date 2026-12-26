@@ -118,7 +118,7 @@ impl Out for Console {
                     data.get("title").py_str(),
                     data.get("level").py_str(),
                     data.get("fill").as_f64().unwrap_or(0.0) * 100.0,
-                    fmt(data.get("damage").as_f64().unwrap_or(0.0)),
+                    fmt(data.get("team_damage").as_f64().unwrap_or(0.0)),
                     fmt(data.get("avg").as_f64().unwrap_or(0.0)),
                     fmt(data.get("recent").as_f64().unwrap_or(0.0)),
                     data.get("elapsed").as_f64().unwrap_or(0.0)
@@ -421,8 +421,8 @@ fn write_status(m: &Meter, sub: Option<&Submitter>, live: &Live, t: f64) {
             ("boss", Value::Str(alogs_meter::language::game_name(&f.title))),   // (the Dashboard's: in aLogs' language)
             ("level", Value::Int(f.level)),
             ("segment", f.seg.map_or(Value::None, Value::Int)),
-            ("damage", Value::Int(f.damage)),
-            ("max_hp", Value::Int(f.max_hp)),
+            ("damage", Value::Int(f.team_damage())),
+            ("max_hp", Value::Int(f.team_max())),
             ("seconds", Value::Int(f.elapsed.round_ties_even() as i64)),
             ("avg_dps", Value::Int(f.avg.round_ties_even() as i64)),
             ("recent_dps", Value::Int(f.recent.round_ties_even() as i64)),
