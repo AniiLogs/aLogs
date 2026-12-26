@@ -436,8 +436,12 @@ impl Meter {
             }
             let nick = pet.clone();
             let empty = Dict::new();
+            // a look that reads nothing of the card (the screen fading out, or something over it) takes nothing from the
+            // seat, unless its name says for the second time that someone else sits there
+            let blank = cp.is_none() && nick.is_none() && self.lobby_change(now).is_none() && !self.seat_turns(slot, &name);
             let old = old_members.iter().find(|m| m.at("slot").as_i64() == Some(slot)
-                && ((cp.is_some() && m.at("cp").as_i64() == cp)
+                && (blank
+                    || (cp.is_some() && m.at("cp").as_i64() == cp)
                     || (nick.as_ref().is_some_and(|n| fold(m.at("nickname")) == fold(&Value::Str(n.clone()))))
                     || (!(cp.is_some() && m.at("cp").truthy()) && m.at("name").as_str() == Some(name.as_str())))).unwrap_or(&empty);
             // a bot has a bot's name and no CP on its card (see bot_sign); a card that didn't read leaves the name as
@@ -452,6 +456,7 @@ impl Meter {
                 ("nickname", nick.map_or_else(|| md(old, "nickname"), Value::Str)),
                 ("aniimo_level", lv.map_or_else(|| md(old, "aniimo_level"), Value::Int)),
                 ("cp", cp.map_or_else(|| md(old, "cp"), Value::Int)),
+                ("cp_read", Value::Bool(cp.is_some())),
             ]);
             members.push(m.as_dict().cloned().unwrap());
         }
@@ -530,9 +535,15 @@ impl Meter {
         if !same {
             self.ps.votes.clear();
         }
-        for m in &members {
+        for m in &mut members {
             let (s, name) = (slot(m), m.at("name").py_str());
-            if !m.at("kept").truthy() {
+            // (the same CP read in the same seat is the same player, however the name reads: an effect over the pills
+            // while the players get ready garbled your own name twice alike, 24 Dec). Not once a look with another card, or
+            // none, began to count for someone else: then this is already their card.
+            let cp_read = m.pop("cp_read").is_some_and(|v| v.truthy());
+            let same_card = cp_read && m.at("cp").truthy() && old.iter().any(|o| slot(o) == s && o.at("cp").py_eq(m.at("cp")));
+            let turning = self.ps.unlike.get(&s).is_some_and(|l| !l.is_empty());
+            if !m.at("kept").truthy() && (turning || !same_card) {
                 self.new_player(s, &name);
             }
             // (a seat read without its name casts no vote: its name is the one its other looks read, if any)
@@ -696,6 +707,12 @@ impl Meter {
             }).collect();
             log::info!(target: "meter", "party: {}", line.join(", "));
         }
+    }
+
+    /// Would this name, read now, make `new_player` take the seat for another player's?
+    fn seat_turns(&self, seat: i64, name: &str) -> bool {
+        self.ps.votes.get(&seat).filter(|v| !v.is_empty()).map(most_common).is_some_and(|l| !name.is_empty() && !names_alike(&l, name))
+            && self.ps.unlike.get(&seat).and_then(|s| s.last()).is_some_and(|p| names_alike(p, name))
     }
 
     /// Within one lobby a player can leave and another take the seat: a look whose name for `seat` is unlike the
