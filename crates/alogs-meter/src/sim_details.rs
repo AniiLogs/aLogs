@@ -280,10 +280,12 @@ impl Meter {
         let mut names: Vec<Option<String>> = vec![None; TD_SLOTS];
         let mut got = vec![];
         let mut seen_slots = vec![];
+        let mut seen_keys = vec![];
         if ready {
             for (i, (window, square, _)) in slots.iter().enumerate() {
                 let r = self.portrait_read(im, *window, *square, "", (200 + i, "sim".into()));
                 seen_slots.push(crate::aniimo_ids::slot_of(&r));
+                seen_keys.push(r.as_ref().map_or(String::new(), |r| r.3.clone()));
                 if crate::party_icons::tile_sure(&r) {
                     names[i] = r.as_ref().map(|r| r.0.clone());
                 }
@@ -336,7 +338,12 @@ impl Meter {
         if seen_slots.len() == TD_SLOTS
             && let (Some(trial), Some(level)) = (trial, level)
         {
-            self.learn_aniimo_ids(&trial, level, seen_slots);
+            // the form each shows, looked at only when the team is another one than last time
+            let form = |ic: &alogs_reader::icons::Icons, i: usize, name: &str| {
+                let (window, square, _) = slots.get(i)?;
+                ic.head_form(im, *window, *square, 40, "", name).filter(|f| f.1 >= crate::party_icons::FORM_AHEAD).map(|f| f.0)
+            };
+            self.learn_aniimo_ids(&trial, level, seen_slots, seen_keys, form);
         }
         self.sim.details = Some(d);
     }

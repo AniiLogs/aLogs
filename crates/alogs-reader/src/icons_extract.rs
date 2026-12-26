@@ -101,6 +101,20 @@ pub fn head_name(key: &str, by_icon: &IndexMap<String, Vec<(String, String)>>) -
     None
 }
 
+/// The form a portrait shows ("Prismana Form"), by the rows [id, icon, name, form] of the game's Aniimo that use its icon
+/// and have its name: the row whose own icon it is (id = the icon, or it and "00"; as `head_name`), else the form they
+/// all have. None when they have none, or not all the same one.
+pub fn head_form(key: &str, name: &str, rows: &[[String; 4]]) -> Option<String> {
+    let icon = key.split('_').next().unwrap_or("");
+    let own = format!("{icon}00");
+    if let Some(r) = rows.iter().find(|r| r[1] == icon && r[2] == name && (r[0] == icon || r[0] == own)) {
+        return Some(r[3].clone());
+    }
+    let mut of = rows.iter().filter(|r| r[1] == icon && r[2] == name).map(|r| &r[3]);
+    let first = of.next()?;
+    of.all(|f| f == first).then(|| first.clone())
+}
+
 fn save(img: &Image, p: PathBuf) -> Result<(), String> {
     img.save_png(&p).map_err(|e| format!("{}: {e}", p.display()))
 }
@@ -242,6 +256,15 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
     }
     // heads: named by the game's own tables only
     let mut forms: IndexMap<String, (String, String)> = IndexMap::new();
+    // the game's name of each form ("Basic Form", "Prismana Form"), by formId; and [id, icon, name, form] of every Aniimo
+    let mut form_names: IndexMap<String, String> = IndexMap::new();
+    for (id, r) in table(&mut pm, "pet_form_type_data").unwrap_or_default() {
+        let name = en(r.get("name"))?;
+        if !name.is_empty() {
+            form_names.insert(id.py_str(), name);
+        }
+    }
+    let mut form_rows: Vec<[String; 4]> = Vec::new();
     for t in ["pet_prototype_data", "pet_data"] {
         for (pid, r) in table(&mut pm, t)? {
             if !matches!(r, Value::Dict(_)) || !r.get("iconName").truthy() {
@@ -252,6 +275,11 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
                 continue;
             }
             let icon = r.get("iconName").py_str().split('_').next().unwrap_or("").to_string();
+            if r.get("formId").as_f64().is_some_and(|f| f > 0.0)
+                && let Some(form) = form_names.get(&r.get("formId").py_str())
+            {
+                form_rows.push([pid.py_str(), icon.clone(), name.clone(), form.clone()]);
+            }
             forms.entry(pid.py_str()).or_insert((icon, name));
         }
     }
@@ -263,6 +291,7 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
         by_icon.entry(icon.clone()).or_default().push((pid.clone(), name.clone()));
     }
     let mut heads = serde_json::Map::new();
+    let mut head_forms = serde_json::Map::new();
     for (low, (img, _)) in &art {
         let Some(key) = low.strip_prefix("ui_pethead_") else { continue };
         let Some(name) = head_name(key, &by_icon) else { continue };
@@ -270,6 +299,9 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
         let mut sq = Image::new(Mode::Rgba, side, side, &[0, 0, 0, 0]);
         sq.paste(img, ((side - img.width) / 2) as i64, (side - img.height) as i64);
         save(&sq.resize(HEAD_SIZE, HEAD_SIZE, Some(Filter::Lanczos)), cache_dir.join("heads").join(format!("{key}.png")))?;
+        if let Some(form) = head_form(key, &name, &form_rows) {
+            head_forms.insert(key.to_string(), J::from(form));
+        }
         heads.insert(key.to_string(), J::from(name));
     }
     let mut cards = serde_json::Map::new();
@@ -336,7 +368,7 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
     let offer_pools: J = alogs_gamedata::gamedata::read_offer_pools(&mut pm).ok().and_then(|v| serde_json::from_str(&v.json_dumps()).ok()).unwrap_or_else(|| json!({}));
     let ok = !heads.is_empty() && !buffs.is_empty();
     let meta = json!({
-        "version": CACHE_VERSION, "build": bundles::build(&game), "heads": heads, "cards": cards, "buffs": buffs, "sim": sim_out,
+        "version": CACHE_VERSION, "build": bundles::build(&game), "heads": heads, "head_forms": head_forms, "cards": cards, "buffs": buffs, "sim": sim_out,
         "team_fade": art.contains_key(TEAM_FADE), "lead_fade": art.contains_key(LEAD_FADE), "sim_gizmos": sim_gizmos, "sim_gizmo_layers": sim_gizmo_layers,
         "sim_levels": sim_levels, "offer_pools": offer_pools, "skills": skills,
     });

@@ -889,8 +889,8 @@ impl Submitter {
         self.wake();
     }
 
-    /// Your own Holo-Battle Sim teams as species, level by level (aniimo_ids.rs teams), for the site's Team Builder
-    /// "Import from game" (characters/sim-teams; aLogs issue 427). Only the species go, never the game's Aniimo ids.
+    /// Your own Holo-Battle Sim teams as species with their form, level by level (aniimo_ids.rs teams), for the site's Team
+    /// Builder "Import from game" (characters/sim-teams; aLogs issue 427). Only those go, never the game's Aniimo ids.
     /// Queued like a sighting (sending on, signed in); a newer list replaces one still waiting.
     pub fn sim_teams(&self, uid: &str, teams: Value) {
         self.refresh();
