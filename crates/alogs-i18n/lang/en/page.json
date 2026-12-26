@@ -53,6 +53,8 @@
   "dps.overlay.backdrop.hint": "0% is text only, like the game's HUD. The card fades toward the right like Interlink's stars and timer panel; around 70% looks like it.",
   "dps.overlay.hp_labels.title": "HP labels on the boss bar",
   "dps.overlay.hp_labels.desc": "HP left in % and in numbers, and the BREAK gauge, under the bar on the right; the current bar's HP next to the xN box (Interlink). Drag a label to move it, double-click to put it back.",
+  "dps.overlay.attack_alert.title": "\"You're being attacked\" alert",
+  "dps.overlay.attack_alert.desc": "While you're in another window and your HP drops in Aniimo, a notice shows on your screen for a few seconds, with a red edge.",
   "dps.overlay.placement.title": "Placement",
   "dps.overlay.placement.hint": "Where the DPS window sits in each mode. Each spot keeps clear of where the game shows its own notes and tips (Settle Early, the tips next to the minimap, messages at the top). Unlock it to drag it anywhere; it remembers that per mode.",
   "dps.overlay.example.title": "Show an example of the DPS window",

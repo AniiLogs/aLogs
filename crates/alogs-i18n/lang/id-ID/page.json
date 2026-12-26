@@ -53,6 +53,8 @@
   "dps.overlay.backdrop.hint": "0% hanya teks, seperti HUD game. Kartunya memudar ke kanan seperti panel bintang dan timer Interlink; sekitar 70% terlihat mirip.",
   "dps.overlay.hp_labels.title": "Label HP pada bar bos",
   "dps.overlay.hp_labels.desc": "Sisa HP dalam % dan angka, serta gauge BREAK, di bawah bar sebelah kanan; HP bar saat ini di sebelah kotak xN (Interlink). Seret label untuk memindahkannya, klik dua kali untuk mengembalikannya.",
+  "dps.overlay.attack_alert.title": "Peringatan \"Kamu sedang diserang\"",
+  "dps.overlay.attack_alert.desc": "Saat kamu berada di jendela lain dan HP-mu turun di Aniimo, peringatan dengan tepi merah muncul di layar selama beberapa detik.",
   "dps.overlay.placement.title": "Penempatan",
   "dps.overlay.placement.hint": "Letak jendela DPS di tiap mode. Tiap posisi menghindari tempat game menampilkan catatan dan tipsnya sendiri (Selesaikan Lebih Awal, tips di sebelah minimap, pesan di atas). Buka kuncinya untuk menyeretnya ke mana saja; posisinya diingat per mode.",
   "dps.overlay.example.title": "Tampilkan contoh jendela DPS",

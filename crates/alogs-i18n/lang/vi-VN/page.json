@@ -53,6 +53,8 @@
   "dps.overlay.backdrop.hint": "0% là chỉ có chữ, giống HUD của trò chơi. Thẻ mờ dần sang phải giống bảng sao và đồng hồ của Liên Kết; khoảng 70% là trông giống nhất.",
   "dps.overlay.hp_labels.title": "Nhãn HP trên thanh máu trùm",
   "dps.overlay.hp_labels.desc": "HP còn lại theo % và theo số, cùng thanh Phá Công, dưới thanh máu ở bên phải; HP của thanh hiện tại cạnh ô xN (Liên Kết). Kéo nhãn để di chuyển, nhấp đúp để đặt lại.",
+  "dps.overlay.attack_alert.title": "Cảnh báo \"Bạn đang bị tấn công\"",
+  "dps.overlay.attack_alert.desc": "Khi bạn đang ở cửa sổ khác và HP của bạn trong Aniimo giảm, cảnh báo có viền đỏ sẽ hiện trên màn hình trong vài giây.",
   "dps.overlay.placement.title": "Vị trí",
   "dps.overlay.placement.hint": "Nơi cửa sổ DPS nằm trong từng chế độ. Mỗi vị trí đều tránh chỗ trò chơi hiện ghi chú và mẹo của nó (Tổng Kết Sớm, mẹo cạnh bản đồ nhỏ, tin nhắn ở trên cùng). Mở khóa để kéo đến bất kỳ đâu; vị trí được nhớ riêng cho từng chế độ.",
   "dps.overlay.example.title": "Hiện ví dụ cửa sổ DPS",

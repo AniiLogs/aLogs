@@ -53,6 +53,8 @@
   "dps.overlay.backdrop.hint": "0 % : texte seul, comme l’interface du jeu. Le cadre s’estompe vers la droite comme le panneau des étoiles et du chrono du Nexus ; vers 70 %, il lui ressemble.",
   "dps.overlay.hp_labels.title": "Étiquettes HP sur la barre du boss",
   "dps.overlay.hp_labels.desc": "HP restants en % et en nombre, et la jauge de RUPTURE, sous la barre à droite ; les HP de la barre actuelle à côté de la case xN (Nexus). Faites glisser une étiquette pour la déplacer, double-cliquez pour la remettre en place.",
+  "dps.overlay.attack_alert.title": "Alerte « Vous êtes attaqué »",
+  "dps.overlay.attack_alert.desc": "Si vous êtes dans une autre fenêtre et que vos HP baissent dans Aniimo, une alerte s'affiche quelques secondes à l'écran, avec un bord rouge.",
   "dps.overlay.placement.title": "Emplacement",
   "dps.overlay.placement.hint": "Où se place la fenêtre DPS dans chaque mode. Chaque emplacement évite les zones où le jeu affiche ses propres messages et astuces (Fin anticipée, les astuces près de la mini-carte, les messages en haut). Déverrouillez-la pour la déplacer où vous voulez ; elle s’en souvient pour chaque mode.",
   "dps.overlay.example.title": "Afficher un exemple de la fenêtre DPS",
