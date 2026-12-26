@@ -12,8 +12,8 @@
 //!   loading and patch screens).
 //! - Hotkey (Insert by default, a key the game doesn't use; changeable in General): only while the game is in front.
 //!
-//! Everything in the icon row is measured on the game's 4K layout and scaled with its UI area (a 16:9 box: on
-//! ultrawide screens centred, see Sanctum Helper's Regions.Hud), anchored to the bottom left like the game's own.
+//! Everything in the icon row is measured on the game's 4K layout, scaled as the game scales it (`ui_scale`) and anchored
+//! to the window's bottom left corner like the game's own, on ultrawide screens too.
 //!
 //! A native layered window rather than a web view: a click on it must not activate it (the game would lose the
 //! focus, and Desktop Duplication only captures while the game is in front).
@@ -833,10 +833,11 @@ struct Layout {
     font: i32,
 }
 
-/// The game's UI area (a 16:9 box, centred on wider screens) of a client `w` x `h`, and its scale against 4K.
-fn ui_box(w: i32, h: i32) -> (f64, f64) {
+/// The size the game draws its icons at in a client `w` x `h`, against 4K. A window wider than 16:9 doesn't change it, nor
+/// where the icon row is: it hangs at the window's own left edge.
+fn ui_scale(w: i32, h: i32) -> f64 {
     let u = (w as f64).min(h as f64 * 16.0 / 9.0);
-    ((w as f64 - u) / 2.0, u * 9.0 / 16.0 / 2160.0)
+    u * 9.0 / 16.0 / 2160.0
 }
 
 /// Keyboard or controller, from the last device the player used (the game switches the same way): 0 not known yet,
@@ -982,20 +983,20 @@ unsafe fn layout(hwnd: HWND, game: HWND) -> Option<Layout> {
     // the game's icon size wherever the button is (dragged, it was drawn at 44 px x display scale: far smaller)
     let mut rect = RECT::default();
     let game_k = (!game.is_invalid() && GetClientRect(game, &mut rect).is_ok() && rect.bottom >= 100)
-        .then(|| ui_box(rect.right, rect.bottom));
+        .then(|| ui_scale(rect.right, rect.bottom));
     let (k, icon, x0, y_icon) = match saved {
         None => {
-            let (bx, k) = game_k?;
+            let k = game_k?;
             let mut p = POINT::default();
             let _ = ClientToScreen(game, &mut p);
             let icon = (ROW_ICON * k).round() as i32;
             let chat = ROW.lock().unwrap().map_or(ROW_CHAT, |r| r.0);
-            let cx = p.x as f64 + bx + (chat - ROW_STEP) * k;
+            let cx = p.x as f64 + (chat - ROW_STEP) * k;
             let cy = p.y as f64 + rect.bottom as f64 - ROW_ICON_UP * k;
             (k, icon, cx, cy)
         }
         Some((x, y)) => {
-            let k = game_k.map_or_else(|| GetDpiForWindow(hwnd).max(96) as f64 / 96.0 * BASE_SIZE as f64 / ROW_ICON, |g| g.1);
+            let k = game_k.unwrap_or_else(|| GetDpiForWindow(hwnd).max(96) as f64 / 96.0 * BASE_SIZE as f64 / ROW_ICON);
             let icon = (ROW_ICON * k).round() as i32;
             (k, icon, x as f64 + icon as f64 / 2.0, y as f64 + icon as f64 / 2.0)
         }
@@ -1134,9 +1135,9 @@ fn row_visible(reader: &mut crate::capture::AppReader, game: HWND, every: u32) -
         return None;
     }
     let (cw, ch) = (rect.right as f64, rect.bottom as f64);
-    let (bx, k) = ui_box(rect.right, rect.bottom);
+    let k = ui_scale(rect.right, rect.bottom);
     // the bottom left at 4K: x 0-1400, y 1985-2120 (the icons, then their key labels)
-    let (x0, x1) = (bx, bx + ROW_SCAN_W * k);
+    let (x0, x1) = (0.0, ROW_SCAN_W * k);
     let (y0, y1) = (ch - (2160.0 - ROW_SCAN_TOP) * k, ch - (2160.0 - ROW_SCAN_BOTTOM) * k);
     let share = |v: f64, size: f64| ((v / size).clamp(0.0, 1.0) * 65535.0) as u16;
     let area = [share(x0, cw), share(y0, ch), share(x1, cw), share(y1, ch)];
@@ -1148,7 +1149,7 @@ fn row_visible(reader: &mut crate::capture::AppReader, game: HWND, every: u32) -
     let _ = unsafe { ClientToScreen(game, &mut p) };
     let (sy0, sy1) = (p.y as f64 + y0, p.y as f64 + y1);
     let skip = LAST_LAYOUT.lock().unwrap().filter(|l| (l.y as f64) < sy1 && ((l.y + l.h) as f64) > sy0)
-        .map(|l| (((l.x - p.x) as f64 - bx) / k, ((l.x + l.w - p.x) as f64 - bx) / k));
+        .map(|l| ((l.x - p.x) as f64 / k, (l.x + l.w - p.x) as f64 / k));
     let row = icon_row(w, h, &px, skip);
     if let Some(r) = row {
         let close = |a: (f64, bool), b: (f64, bool)| (a.0 - b.0).abs() < 6.0 && a.1 == b.1;
@@ -1637,6 +1638,19 @@ mod tests {
         assert_eq!(w.look(None, idle), None);
         assert_eq!(w.look(Some(0), idle), None);
         assert_eq!(w.look(Some(4), idle), Some(MODE_CONTROLLER));
+    }
+
+    /// The icon row hangs at the window's left edge and is sized by its height: a 3440x1440 window shows Chat, Photo
+    /// and Emoticon (x 125, 252 and 379 at 4K) at 82, 168 and 253 px.
+    #[test]
+    fn the_icon_row_of_a_wide_window() {
+        use super::ui_scale;
+        for (at_4k, seen) in [(125.0, 82.0), (252.0, 168.0), (379.0, 253.0)] {
+            assert!((at_4k * ui_scale(3440, 1440) - seen).abs() < 2.0, "{at_4k}");
+        }
+        for (w, h, k) in [(3840, 2160, 1.0), (1920, 1080, 0.5), (2560, 1080, 0.5), (1920, 1200, 0.5), (1280, 720, 1.0 / 3.0)] {
+            assert!((ui_scale(w, h) - k).abs() < 1e-9, "{w} x {h}");
+        }
     }
 
     #[test]

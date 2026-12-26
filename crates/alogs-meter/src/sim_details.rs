@@ -8,6 +8,7 @@
 //! numbers by the game's own digits where the font is read, else by OCR. Places measured on a 2000x1125 picture of
 //! the screen (mouse and keyboard layout).
 
+use crate::edges::Edge::{Left, Right};
 use crate::meter::Meter;
 use crate::screens::{Heads, title_is};
 use alogs_gamelog::difflib::ratio;
@@ -135,7 +136,7 @@ pub fn parse_style(text: &str, styles: &[String]) -> Option<String> {
     best.filter(|b| b.0 >= 0.8).map(|b| b.1.clone())
 }
 
-/// Each slot's (portrait window, the head art's square (x, y, side), CP box) in screen px.
+/// Each slot's (portrait window, the head art's square (x, y, side), CP box) in screen px. `ux`: the window's right edge.
 pub fn slot_boxes(u: f64, ux: f64, h: f64) -> Vec<(BoxF, (f64, f64, f64), BoxF)> {
     (0..TD_SLOTS)
         .map(|i| {
@@ -154,15 +155,17 @@ fn prep_dark(im: &Image, b: BoxF, k: f64, size: f64) -> Image {
     expand(&autocontrast(&c, (2.0, 2.0)), 20, &[255])
 }
 
-/// The screen's text, prepared for one OCR call: tdtrial, tdlv, tdstyle, tdcp0-4.
-pub fn details_crops(im: &Image, u: f64, ux: f64, h: f64) -> IndexMap<String, Image> {
+/// The screen's text, prepared for one OCR call: tdtrial, tdlv, tdstyle, tdcp0-4. The trial and its level are at the
+/// window's left edge, the style and the team at its right one.
+pub fn details_crops(im: &Image, u: f64, h: f64) -> IndexMap<String, Image> {
     let k = u / 2000.0;
-    let b = |x: BoxF| (ux + u * x.0, h * x.1, ux + u * x.2, h * x.3);
+    let (left, right) = (Left.x(im.width as f64, u), Right.x(im.width as f64, u));
+    let b = |ux: f64, x: BoxF| (ux + u * x.0, h * x.1, ux + u * x.2, h * x.3);
     let mut crops = IndexMap::new();
-    crops.insert("tdtrial".into(), prep_dark(im, b(TD_TRIAL), k, 1.0));
-    crops.insert("tdlv".into(), prep_dark(im, b(TD_LEVEL), k, 2.0));
-    crops.insert("tdstyle".into(), prep_dark(im, b(TD_STYLE), k, 1.0));
-    for (i, (_, _, cp)) in slot_boxes(u, ux, h).into_iter().enumerate() {
+    crops.insert("tdtrial".into(), prep_dark(im, b(left, TD_TRIAL), k, 1.0));
+    crops.insert("tdlv".into(), prep_dark(im, b(left, TD_LEVEL), k, 2.0));
+    crops.insert("tdstyle".into(), prep_dark(im, b(right, TD_STYLE), k, 1.0));
+    for (i, (_, _, cp)) in slot_boxes(u, right, h).into_iter().enumerate() {
         crops.insert(format!("tdcp{i}"), prep::prep_text(im, cp, k, 190, 3.0, 24));
     }
     crops
@@ -240,15 +243,15 @@ impl Meter {
 
     /// The Training Details screen read: the trial, the level and its difficulty, the style, and each slot's Aniimo
     /// and CP, kept in `sim.details` for the run's Victory. What this read missed, a read of the same visit keeps.
-    pub fn sim_training_details(&mut self, im: &Image, now: f64, u: f64, ux: f64, h: f64) {
+    pub fn sim_training_details(&mut self, im: &Image, now: f64, u: f64, h: f64) {
         if self.fight.is_some() || now - self.sim.details_tried < TD_EVERY_S {
             return;
         }
         self.sim.details_tried = now;
         self.load_icons();
-        let t = self.ocr.read(&details_crops(im, u, ux, h), &IndexMap::new(), &IndexMap::new());
+        let t = self.ocr.read(&details_crops(im, u, h), &IndexMap::new(), &IndexMap::new());
         let get = |k: &str| t.get(k).map_or("", String::as_str);
-        let slots = slot_boxes(u, ux, h);
+        let slots = slot_boxes(u, Right.x(im.width as f64, u), h);
         // the numbers by the game's own digits where its font is read; OCR's where not, or where they don't read
         let cp_font: Vec<Option<i64>> = match self.name_reader() {
             Some(r) => slots.iter().map(|s| r.number(im, s.2, 0.05, false, true, false)).collect(),

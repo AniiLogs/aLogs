@@ -19,9 +19,14 @@ window.PATCH_NOTES = [
    {
     "heading": "Fixed",
     "items": [
+     "**Holo-Battle Sim: the level on the Training Details screen is read again:** the game writes it differently since Season 2, so the Team Builder's **Import from game** got no teams and runs went without the level picked.",
      "**Needless processor use with some game windows:** with one wider than 3840 or taller than 2160 pixels, or on Windows 10 one hanging over the edge of the screen, aLogs could keep most of a processor core busy for nothing.",
-     "**Game windows bigger than 4K:** with one wider than 3840 or taller than 2160 pixels, such as 5120 x 1440, aLogs and its plug-ins saw nothing of the game. Now they do. On ultrawide screens (21:9 and wider) they still miss some of what the game shows near the left and right edges.",
-     "**The \"You're being attacked\" alert:** after it had shown once, an invisible window as big as the game stayed over it until aLogs closed. Now it goes away with the alert."
+     "**Game windows bigger than 4K:** with one wider than 3840 or taller than 2160 pixels, such as 5120 x 1440, aLogs and its plug-ins saw nothing of the game. Now they do.",
+     "**Ultrawide screens (21:9):** at 2560 x 1080 and 3440 x 1440, aLogs missed what the game shows at the left and right edges of the screen: Profiles and player cards, your Party before a battle, Egg Heist's end screen and Rank Info, the Sim's Training Details, and your team's portraits and skills in a fight. It now reads them there too, and the aLogs button shows beside the game's Chat icon. On even wider screens, such as 32:9, it may still miss some of this.",
+     "**The \"You're being attacked\" alert:** after it had shown once, an invisible window as big as the game stayed over it until aLogs closed. Now it goes away with the alert.",
+     "**Interlink: fights with two bosses start on time even after a long wait:** if the team stayed more than three minutes on the screen before the fight, which names both bosses, aLogs didn't recognize it and started the fight a little late.",
+     "**Interlink: Alpha Jartillary's DPS and HP:** from 9 stars on this boss splits in two, and aLogs didn't count its twin's part of the damage, then took the boss for one with more HP. Now the DPS comes close to the game's own, and the HP on the boss bar is right.",
+     "**Interlink: Alpha Blazen's and Alpha Rookey's DPS and HP:** the game's files still list these two with their old, much lower HP, so aLogs showed less than half of the team's real DPS. Now both numbers are close to the game's own."
     ]
    }
   ]
@@ -132,9 +137,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Behoben",
      "items": [
+      "**Holo-Battle Sim: Die Stufe auf dem Trainingsdetails-Bildschirm wird wieder gelesen:** Das Spiel schreibt sie seit Saison 2 anders. Deshalb bekam der Import aus dem Spiel im Team Builder keine Teams, und Durchläufe wurden ohne die gewählte Stufe gesendet.",
       "**Unnötige Prozessorlast bei manchen Spielfenstern:** War das Fenster breiter als 3840 oder höher als 2160 Pixel oder ragte es unter Windows 10 über den Bildschirmrand hinaus, konnte aLogs grundlos den Großteil eines Prozessorkerns belegen.",
-      "**Spielfenster größer als 4K:** War das Fenster breiter als 3840 oder höher als 2160 Pixel, zum Beispiel 5120 x 1440, sahen aLogs und seine Plug-ins nichts vom Spiel. Jetzt sehen sie es. Auf Ultrawide-Bildschirmen (21:9 und breiter) entgeht ihnen weiterhin einiges, was das Spiel nahe am linken und rechten Rand zeigt.",
-      "**Die Warnung „Du wirst in Aniimo angegriffen“:** Nachdem sie einmal erschienen war, blieb ein unsichtbares Fenster in der Größe des Spiels darüber liegen, bis aLogs geschlossen wurde. Jetzt verschwindet es mit der Warnung."
+      "**Spielfenster größer als 4K:** War das Fenster breiter als 3840 oder höher als 2160 Pixel, zum Beispiel 5120 x 1440, sahen aLogs und seine Plug-ins nichts vom Spiel. Jetzt sehen sie es.",
+      "**Ultrawide-Bildschirme (21:9):** Bei 2560 x 1080 und 3440 x 1440 entging aLogs, was das Spiel am linken und rechten Bildschirmrand zeigt: Profile und Spielerkarten, dein Team vor einem Kampf, den Endbildschirm und die Ranginfo von Eierraub, die Trainingsdetails der Holo-Kampfsimulation sowie die Porträts und Fähigkeiten deines Teams im Kampf. Jetzt liest aLogs all das auch dort, und der aLogs-Knopf erscheint neben dem Plaudern-Symbol des Spiels. Auf noch breiteren Bildschirmen, etwa 32:9, kann aLogs davon weiterhin etwas entgehen.",
+      "**Die Warnung „Du wirst in Aniimo angegriffen“:** Nachdem sie einmal erschienen war, blieb ein unsichtbares Fenster in der Größe des Spiels darüber liegen, bis aLogs geschlossen wurde. Jetzt verschwindet es mit der Warnung.",
+      "**Interlink: Kämpfe mit zwei Bossen starten auch nach langem Warten pünktlich:** Blieb das Team vor dem Kampf länger als drei Minuten auf dem Bildschirm, der beide Bosse nennt, erkannte aLogs ihn nicht und startete den Kampf etwas zu spät.",
+      "**Interlink: DPS und HP von Alpha-Krugtillerie:** Ab 9 Sternen teilt sich dieser Boss in zwei. aLogs zählte den Schadensanteil des Zwillings nicht mit und schrieb dem Boss danach zu viel HP zu. Jetzt liegt die DPS nah an der des Spiels, und die HP an der Bossleiste stimmen.",
+      "**Interlink: DPS und HP von Alpha Wolschock und Alpha-Turmon:** In den Spieldateien stehen diese beiden noch mit ihren alten, viel niedrigeren HP, daher zeigte aLogs weniger als die Hälfte der echten Team-DPS. Jetzt liegen beide Werte nah an denen des Spiels."
      ]
     }
    ]
@@ -243,9 +253,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Correcciones",
      "items": [
+      "**Holo-Battle Sim: se vuelve a leer el nivel en la pantalla de detalles del entrenamiento:** el juego lo escribe de otra forma desde la temporada 2, así que la importación desde el juego del Team Builder no recibía equipos y las partidas se enviaban sin el nivel elegido.",
       "**Uso innecesario del procesador con algunas ventanas del juego:** con una de más de 3840 píxeles de ancho o 2160 de alto, o en Windows 10 con una que sobresalía del borde de la pantalla, aLogs podía ocupar sin motivo la mayor parte de un núcleo del procesador.",
-      "**Ventanas del juego más grandes que 4K:** con una de más de 3840 píxeles de ancho o 2160 de alto, como 5120 x 1440, aLogs y sus plug-ins no veían nada del juego. Ahora sí lo ven. En pantallas ultraanchas (21:9 o más) todavía se les escapa parte de lo que el juego muestra cerca de los bordes izquierdo y derecho.",
-      "**El aviso «Te están atacando en Aniimo»:** después de aparecer una vez, una ventana invisible del tamaño del juego se quedaba encima de él hasta cerrar aLogs. Ahora desaparece con el aviso."
+      "**Ventanas del juego más grandes que 4K:** con una de más de 3840 píxeles de ancho o 2160 de alto, como 5120 x 1440, aLogs y sus plug-ins no veían nada del juego. Ahora sí lo ven.",
+      "**Pantallas ultraanchas (21:9):** a 2560 x 1080 y 3440 x 1440, a aLogs se le escapaba lo que el juego muestra en los bordes izquierdo y derecho de la pantalla: los Perfiles y las tarjetas de jugador, tu Alineación antes de un combate, la pantalla final y la Información de rango de Robo de huevos, los Detalles del entrenamiento del Holosimulador de batalla, y los retratos y las habilidades de tu equipo en combate. Ahora también los lee ahí, y el botón de aLogs aparece junto al icono Conversar del juego. En pantallas aún más anchas, como las de 32:9, todavía puede escapársele algo de esto.",
+      "**El aviso «Te están atacando en Aniimo»:** después de aparecer una vez, una ventana invisible del tamaño del juego se quedaba encima de él hasta cerrar aLogs. Ahora desaparece con el aviso.",
+      "**Interlink: los combates con dos jefes empiezan a tiempo aunque la espera sea larga:** si el equipo pasaba más de tres minutos en la pantalla previa al combate, que nombra a los dos jefes, aLogs no la reconocía e iniciaba el combate un poco tarde.",
+      "**Interlink: DPS y HP de Jartillary alfa:** a partir de 9 estrellas este jefe se divide en dos, y aLogs no contaba la parte del daño de su gemelo y después le atribuía más HP de los que tiene. Ahora los DPS se acercan a los del juego y los HP de la barra del jefe son correctos.",
+      "**Interlink: DPS y HP de Blazen alfa y Rookey alfa:** los archivos del juego aún les asignan sus HP antiguos, mucho más bajos, así que aLogs mostraba menos de la mitad de los DPS reales del equipo. Ahora ambos valores se acercan a los del juego."
      ]
     }
    ]
@@ -354,9 +369,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Corrections",
      "items": [
+      "**Holo-Battle Sim : le niveau de l’écran des détails de l’entraînement est de nouveau lu :** le jeu l’écrit autrement depuis la saison 2, si bien que l’importation depuis le jeu du Team Builder ne recevait aucune équipe et que les parties étaient envoyées sans le niveau choisi.",
       "**Utilisation inutile du processeur avec certaines fenêtres du jeu :** si la fenêtre faisait plus de 3840 pixels de large ou 2160 de haut, ou si elle débordait de l’écran sous Windows 10, aLogs pouvait occuper pour rien la majeure partie d’un cœur du processeur.",
-      "**Fenêtres du jeu plus grandes que la 4K :** si la fenêtre faisait plus de 3840 pixels de large ou 2160 de haut, par exemple 5120 x 1440, aLogs et ses plug-ins ne voyaient rien du jeu. Désormais, ils le voient. Sur les écrans ultra-larges (21:9 et plus), une partie de ce que le jeu affiche près des bords gauche et droit leur échappe encore.",
-      "**L’alerte « Vous êtes attaqué dans Aniimo » :** après sa première apparition, une fenêtre invisible de la taille du jeu restait par-dessus jusqu’à la fermeture d’aLogs. Désormais, elle disparaît avec l’alerte."
+      "**Fenêtres du jeu plus grandes que la 4K :** si la fenêtre faisait plus de 3840 pixels de large ou 2160 de haut, par exemple 5120 x 1440, aLogs et ses plug-ins ne voyaient rien du jeu. Désormais, ils le voient.",
+      "**Écrans ultra-larges (21:9) :** en 2560 x 1080 et en 3440 x 1440, aLogs manquait ce que le jeu affiche aux bords gauche et droit de l’écran : les Profils et les cartes de joueur, votre Composition avant un combat, l’écran de fin et les Infos sur le rang de Chasse aux œufs, les Détails de l’entraînement du Simulateur de holo-combat, ainsi que les portraits et les compétences de votre équipe en combat. Il les lit désormais là aussi, et le bouton aLogs s’affiche à côté de l’icône Chat du jeu. Sur des écrans encore plus larges, comme en 32:9, une partie peut encore lui échapper.",
+      "**L’alerte « Vous êtes attaqué dans Aniimo » :** après sa première apparition, une fenêtre invisible de la taille du jeu restait par-dessus jusqu’à la fermeture d’aLogs. Désormais, elle disparaît avec l’alerte.",
+      "**Interlink : les combats à deux boss démarrent à temps même après une longue attente :** si l’équipe restait plus de trois minutes sur l’écran d’avant combat, qui nomme les deux boss, aLogs ne le reconnaissait pas et démarrait le combat un peu tard.",
+      "**Interlink : DPS et HP de Jarrtillerie Alpha :** à partir de 9 étoiles, ce boss se divise en deux. aLogs ne comptait pas la part de dégâts de son jumeau, puis lui attribuait trop de HP. Désormais, le DPS est proche de celui du jeu et les HP affichés sur la barre du boss sont justes.",
+      "**Interlink : DPS et HP de Voltignasse Alpha et de Casquillon Alpha :** les fichiers du jeu leur donnent encore leurs anciens HP, bien plus bas, et aLogs affichait donc moins de la moitié des vrais DPS de l'équipe. Les deux valeurs sont maintenant proches de celles du jeu."
      ]
     }
    ]
@@ -465,9 +485,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Perbaikan",
      "items": [
+      "**Holo-Battle Sim: level di layar detail latihan terbaca lagi:** game menuliskannya secara berbeda sejak Musim 2, sehingga impor dari game di Team Builder tidak mendapat tim dan run terkirim tanpa level yang dipilih.",
       "**Pemakaian prosesor yang tidak perlu dengan jendela game tertentu:** jika jendelanya lebih lebar dari 3840 atau lebih tinggi dari 2160 piksel, atau di Windows 10 melewati tepi layar, aLogs sebelumnya bisa menyibukkan sebagian besar satu inti prosesor tanpa guna.",
-      "**Jendela game yang lebih besar dari 4K:** jika jendelanya lebih lebar dari 3840 atau lebih tinggi dari 2160 piksel, misalnya 5120 x 1440, aLogs dan plug-in-nya sebelumnya tidak melihat apa pun dari game. Sekarang sudah bisa. Di layar ultrawide (21:9 dan lebih lebar), sebagian yang ditampilkan game di dekat tepi kiri dan kanan masih terlewat.",
-      "**Peringatan \"Kamu sedang diserang di Aniimo\":** setelah muncul sekali, jendela tak terlihat seukuran game tetap berada di atasnya sampai aLogs ditutup. Sekarang jendela itu hilang bersama peringatannya."
+      "**Jendela game yang lebih besar dari 4K:** jika jendelanya lebih lebar dari 3840 atau lebih tinggi dari 2160 piksel, misalnya 5120 x 1440, aLogs dan plug-in-nya sebelumnya tidak melihat apa pun dari game. Sekarang sudah bisa.",
+      "**Layar ultrawide (21:9):** pada 2560 x 1080 dan 3440 x 1440, aLogs sebelumnya melewatkan yang ditampilkan game di tepi kiri dan kanan layar: Profil dan kartu pemain, Roster-mu sebelum pertarungan, layar akhir dan Info Peringkat Curi Telur, Detail Latihan Sim Tempur Holo, serta potret dan skill timmu dalam pertarungan. Sekarang semuanya juga terbaca di sana, dan tombol aLogs tampil di samping ikon Chat game. Di layar yang lebih lebar lagi, seperti 32:9, sebagian masih bisa terlewat.",
+      "**Peringatan \"Kamu sedang diserang di Aniimo\":** setelah muncul sekali, jendela tak terlihat seukuran game tetap berada di atasnya sampai aLogs ditutup. Sekarang jendela itu hilang bersama peringatannya.",
+      "**Interlink: pertarungan dengan dua bos dimulai tepat waktu walau menunggu lama:** jika tim berada lebih dari tiga menit di layar sebelum pertarungan, yang menyebut kedua bos, aLogs tidak mengenalinya dan memulai pertarungan sedikit terlambat.",
+      "**Interlink: DPS dan HP Jartillary Alpha:** mulai 9 bintang bos ini terbelah menjadi dua, dan aLogs tidak menghitung bagian damage kembarannya, lalu menganggap HP bos lebih besar dari sebenarnya. Sekarang DPS-nya mendekati angka dari game, dan HP di bar bos sudah benar.",
+      "**Interlink: DPS dan HP Blazen Alpha dan Rookey Alpha:** file game masih mencantumkan HP lama keduanya yang jauh lebih rendah, sehingga aLogs menampilkan kurang dari setengah DPS tim yang sebenarnya. Sekarang kedua angka itu mendekati angka dari game."
      ]
     }
    ]
@@ -576,9 +601,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "修正",
      "items": [
+      "**Holo-Battle Sim：トレーニング詳細画面のレベルを再び読み取れるようになりました：** シーズン2から表記が変わったため、Team Builder のゲームからの取り込みにチームが届かず、挑戦も選んだレベルなしで送信されていました。",
       "**一部のゲームウィンドウでの無駄なプロセッサー使用：** ウィンドウの幅が3840ピクセルか高さが2160ピクセルを超えるとき、または Windows 10 でウィンドウが画面の端からはみ出しているときに、aLogs がプロセッサーの1コアの大半を無駄に使い続けることがありました。",
-      "**4Kより大きいゲームウィンドウ：** ウィンドウの幅が3840ピクセルか高さが2160ピクセルを超えると（5120 x 1440 など）、aLogs とプラグインにはゲームの画面がまったく見えていませんでした。これが見えるようになりました。ウルトラワイド画面（21:9以上）では、ゲームが左右の端の近くに表示するものの一部をまだ読み取れません。",
-      "**「Aniimoで攻撃を受けています」の警告：** 一度表示されると、ゲームと同じ大きさの見えないウィンドウが aLogs を閉じるまでゲームの上に残っていました。これが警告と一緒に消えるようになりました。"
+      "**4Kより大きいゲームウィンドウ：** ウィンドウの幅が3840ピクセルか高さが2160ピクセルを超えると（5120 x 1440 など）、aLogs とプラグインにはゲームの画面がまったく見えていませんでした。これが見えるようになりました。",
+      "**ウルトラワイド画面（21:9）：** 2560 x 1080 と 3440 x 1440 では、ゲームが画面の左右の端に表示するものを aLogs が読み取れていませんでした。プロフィールとプレイヤーカード、戦闘前のチーム、タマゴ争奪の終了画面とランク情報、ホログラフィ訓練の訓練詳細、戦闘中のチームの肖像とスキルです。これらも読み取れるようになり、aLogs のボタンもゲームの雑談アイコンの隣に表示されます。32:9 など、さらに幅の広い画面では、一部をまだ読み取れないことがあります。",
+      "**「Aniimoで攻撃を受けています」の警告：** 一度表示されると、ゲームと同じ大きさの見えないウィンドウが aLogs を閉じるまでゲームの上に残っていました。これが警告と一緒に消えるようになりました。",
+      "**Interlink：長く待ったあとでも、ボス2体の戦闘が正しいタイミングで始まります：** 2体のボス名が並ぶ戦闘前の画面に3分より長くいると、aLogs がその画面を認識できず、戦闘の開始が少し遅れていました。",
+      "**Interlink：ツボット・アルファのDPSとHP：** このボスは星9から2体に分裂しますが、aLogs は分身に入ったダメージを数えておらず、その後はボスのHPを実際より多く見積もっていました。DPSがゲームの数値に近くなり、ボスバーのHPも正しくなりました。",
+      "**Interlink：ボルトミンク・エリートとメットガード・アルファの DPS と HP：** ゲームのファイルではこの 2 体の HP が以前のかなり低い値のままで、aLogs はチームの実際の DPS の半分未満しか表示していませんでした。どちらの数値もゲームの値に近くなりました。"
      ]
     }
    ]
@@ -687,9 +717,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "수정",
      "items": [
+      "**Holo-Battle Sim: 훈련 상세 화면의 레벨을 다시 읽습니다:** 시즌 2부터 게임의 표기가 달라져 Team Builder의 게임에서 가져오기에 팀이 오지 않았고, 도전 기록도 선택한 레벨 없이 전송되었습니다.",
       "**일부 게임 창에서의 불필요한 프로세서 사용:** 창의 너비가 3840픽셀을 넘거나 높이가 2160픽셀을 넘을 때, 또는 Windows 10에서 창이 화면 가장자리 밖으로 나가 있을 때 aLogs가 프로세서 코어 하나의 대부분을 쓸데없이 차지할 수 있었습니다.",
-      "**4K보다 큰 게임 창:** 창의 너비가 3840픽셀을 넘거나 높이가 2160픽셀을 넘으면(예: 5120 x 1440) aLogs와 플러그인이 게임 화면을 전혀 보지 못했습니다. 이제는 볼 수 있습니다. 울트라와이드 화면(21:9 이상)에서는 게임이 왼쪽과 오른쪽 가장자리 근처에 표시하는 내용 중 일부를 아직 읽지 못합니다.",
-      "**\"Aniimo에서 공격받고 있습니다\" 알림:** 한 번 표시된 뒤에는 게임 크기만 한 보이지 않는 창이 aLogs를 닫을 때까지 게임 위에 남아 있었습니다. 이제는 알림과 함께 사라집니다."
+      "**4K보다 큰 게임 창:** 창의 너비가 3840픽셀을 넘거나 높이가 2160픽셀을 넘으면(예: 5120 x 1440) aLogs와 플러그인이 게임 화면을 전혀 보지 못했습니다. 이제는 볼 수 있습니다.",
+      "**울트라와이드 화면(21:9):** 2560 x 1080과 3440 x 1440에서는 게임이 화면의 왼쪽과 오른쪽 가장자리에 표시하는 내용을 aLogs가 읽지 못했습니다. 프로필과 플레이어 카드, 전투 전 편성, 알 쟁탈의 종료 화면과 티어 정보, 홀로그램 훈련의 훈련 상세, 전투 중 팀의 초상화와 스킬입니다. 이제 이것들도 읽으며, aLogs 버튼도 게임의 잡담 아이콘 옆에 표시됩니다. 32:9처럼 더 넓은 화면에서는 일부를 아직 읽지 못할 수 있습니다.",
+      "**\"Aniimo에서 공격받고 있습니다\" 알림:** 한 번 표시된 뒤에는 게임 크기만 한 보이지 않는 창이 aLogs를 닫을 때까지 게임 위에 남아 있었습니다. 이제는 알림과 함께 사라집니다.",
+      "**Interlink: 오래 기다린 뒤에도 보스 둘과의 전투가 제때 시작됩니다:** 두 보스의 이름이 함께 나오는 전투 전 화면에 팀이 3분 넘게 머물면 aLogs가 그 화면을 알아보지 못해 전투를 조금 늦게 시작했습니다.",
+      "**Interlink: 클레이리온 엘리트의 DPS와 HP:** 이 보스는 별 9개부터 둘로 갈라지는데, aLogs가 분신이 받은 피해를 세지 않았고 그 뒤에는 보스의 HP를 실제보다 높게 잡았습니다. 이제 DPS가 게임의 수치에 가까워지고 보스 바의 HP도 정확합니다.",
+      "**Interlink: 볼트밍 엘리트와 아머누니 엘리트의 DPS와 HP:** 게임 파일에는 두 보스의 HP가 예전의 훨씬 낮은 값으로 남아 있어 aLogs가 팀의 실제 DPS의 절반도 안 되는 값을 표시했습니다. 이제 두 수치 모두 게임의 값에 가깝습니다."
      ]
     }
    ]
@@ -798,9 +833,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Correções",
      "items": [
+      "**Holo-Battle Sim: o nível no ecrã de detalhes do treino volta a ser lido:** o jogo escreve-o de outra forma desde a temporada 2, por isso a importação do jogo no Team Builder não recebia equipas e as partidas eram enviadas sem o nível escolhido.",
       "**Uso desnecessário do processador com algumas janelas do jogo:** com uma de mais de 3840 píxeis de largura ou 2160 de altura, ou no Windows 10 com uma que saía para fora do ecrã, o aLogs podia ocupar sem motivo a maior parte de um núcleo do processador.",
-      "**Janelas do jogo maiores do que 4K:** com uma de mais de 3840 píxeis de largura ou 2160 de altura, como 5120 x 1440, o aLogs e os seus plug-ins não viam nada do jogo. Agora já o veem. Em ecrãs ultralargos (21:9 ou mais), ainda lhes escapa parte do que o jogo mostra junto às margens esquerda e direita.",
-      "**O alerta \"Está a ser atacado no Aniimo\":** depois de aparecer uma vez, uma janela invisível do tamanho do jogo ficava por cima dele até fechar o aLogs. Agora desaparece com o alerta."
+      "**Janelas do jogo maiores do que 4K:** com uma de mais de 3840 píxeis de largura ou 2160 de altura, como 5120 x 1440, o aLogs e os seus plug-ins não viam nada do jogo. Agora já o veem.",
+      "**Ecrãs ultralargos (21:9):** a 2560 x 1080 e a 3440 x 1440, escapava ao aLogs o que o jogo mostra nas margens esquerda e direita do ecrã: os Perfis e os cartões de jogador, a tua Formação antes de um combate, o ecrã final e as Informações do ranque do Roubo dos Ovos, os Detalhes do treino do Simulador de Holobatalha, e os retratos e as habilidades da tua equipa em combate. Agora também os lê aí, e o botão do aLogs aparece ao lado do ícone de Bate-papo do jogo. Em ecrãs ainda mais largos, como os de 32:9, ainda lhe pode escapar parte disto.",
+      "**O alerta \"Está a ser atacado no Aniimo\":** depois de aparecer uma vez, uma janela invisível do tamanho do jogo ficava por cima dele até fechar o aLogs. Agora desaparece com o alerta.",
+      "**Interlink: os combates com dois chefes começam a tempo mesmo após uma longa espera:** se a equipa ficasse mais de três minutos no ecrã antes do combate, que mostra o nome dos dois chefes, o aLogs não o reconhecia e iniciava o combate um pouco tarde.",
+      "**Interlink: DPS e HP de Guerrivás Alfa:** a partir de 9 estrelas este chefe divide-se em dois, e o aLogs não contava a parte do dano do gémeo e depois atribuía-lhe HP a mais. Agora o DPS fica próximo do do jogo e o HP na barra do chefe está certo.",
+      "**Interlink: DPS e HP de Pelirraio Alfa e Guerrônio Alfa:** os ficheiros do jogo ainda lhes dão os HP antigos, muito mais baixos, por isso o aLogs mostrava menos de metade dos DPS reais da equipa. Agora os dois valores ficam perto dos do jogo."
      ]
     }
    ]
@@ -909,9 +949,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Исправлено",
      "items": [
+      "**Holo-Battle Sim: уровень на экране сведений о тренировке снова читается:** со 2-го сезона игра пишет его иначе, поэтому импорт из игры в Team Builder не получал команд, а забеги отправлялись без выбранного уровня.",
       "**Лишняя нагрузка на процессор при некоторых окнах игры:** если окно было шире 3840 или выше 2160 пикселей (а в Windows 10 — и когда оно выходило за край экрана), aLogs мог впустую занимать большую часть ядра процессора.",
-      "**Окна игры больше 4K:** если окно было шире 3840 или выше 2160 пикселей, например 5120 x 1440, aLogs и его плагины совсем не видели игру. Теперь видят. На сверхшироких экранах (21:9 и шире) они пока пропускают часть того, что игра показывает у левого и правого края.",
-      "**Предупреждение «На вас напали в Aniimo»:** после первого появления невидимое окно размером с игру оставалось поверх неё до закрытия aLogs. Теперь оно исчезает вместе с предупреждением."
+      "**Окна игры больше 4K:** если окно было шире 3840 или выше 2160 пикселей, например 5120 x 1440, aLogs и его плагины совсем не видели игру. Теперь видят.",
+      "**Сверхширокие экраны (21:9):** при 2560 x 1080 и 3440 x 1440 aLogs пропускал то, что игра показывает у левого и правого края экрана: профили и карточки игроков, вашу группу перед боем, финальный экран и «О ранге» в «Краже яиц», «Детали тренировки» в Голосимуляторе боя, а также портреты и навыки вашей команды в бою. Теперь он читает их и там, а кнопка aLogs появляется рядом со значком «Чат» в игре. На ещё более широких экранах, например 32:9, часть этого он пока может пропускать.",
+      "**Предупреждение «На вас напали в Aniimo»:** после первого появления невидимое окно размером с игру оставалось поверх неё до закрытия aLogs. Теперь оно исчезает вместе с предупреждением.",
+      "**Interlink: бои с двумя боссами начинаются вовремя даже после долгого ожидания:** если команда проводила больше трёх минут на экране перед боем, где указаны оба босса, aLogs не узнавал его и начинал отсчёт боя с небольшим опозданием.",
+      "**Interlink: DPS и HP босса Альфа-керамик:** с 9 звёзд этот босс разделяется надвое, а aLogs не учитывал урон, приходящийся на двойника, и затем приписывал боссу лишние HP. Теперь DPS близок к игровому, а HP на полосе босса верны.",
+      "**Interlink: DPS и HP боссов Альфа-разряд и Альфа-робкут:** в файлах игры у них всё ещё указаны старые, намного меньшие HP, поэтому aLogs показывал меньше половины настоящего DPS команды. Теперь оба значения близки к игровым."
      ]
     }
    ]
@@ -1020,9 +1065,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "แก้ไข",
      "items": [
+      "**Holo-Battle Sim: อ่านเลเวลในหน้ารายละเอียดการฝึกได้อีกครั้ง:** เกมเขียนเลเวลต่างไปตั้งแต่ซีซัน 2 การนำเข้าจากเกมใน Team Builder จึงไม่ได้รับทีม และการเล่นถูกส่งโดยไม่มีเลเวลที่เลือก",
       "**การใช้โปรเซสเซอร์โดยไม่จำเป็นกับหน้าต่างเกมบางแบบ:** เมื่อหน้าต่างกว้างกว่า 3840 หรือสูงกว่า 2160 พิกเซล หรือใน Windows 10 เมื่อหน้าต่างเลยขอบหน้าจอออกไป aLogs อาจใช้กำลังส่วนใหญ่ของโปรเซสเซอร์หนึ่งคอร์ไปโดยเปล่าประโยชน์",
-      "**หน้าต่างเกมที่ใหญ่กว่า 4K:** เมื่อหน้าต่างกว้างกว่า 3840 หรือสูงกว่า 2160 พิกเซล เช่น 5120 x 1440 aLogs และปลั๊กอินเคยมองไม่เห็นเกมเลย ตอนนี้มองเห็นแล้ว แต่บนหน้าจออัลตราไวด์ (21:9 ขึ้นไป) ยังอ่านบางอย่างที่เกมแสดงใกล้ขอบซ้ายและขวาไม่ได้",
-      "**การแจ้งเตือน \"คุณกำลังถูกโจมตีใน Aniimo\":** หลังจากแสดงขึ้นมาครั้งหนึ่ง หน้าต่างที่มองไม่เห็นขนาดเท่าเกมจะค้างอยู่เหนือเกมจนกว่าจะปิด aLogs ตอนนี้หน้าต่างนั้นจะหายไปพร้อมกับการแจ้งเตือน"
+      "**หน้าต่างเกมที่ใหญ่กว่า 4K:** เมื่อหน้าต่างกว้างกว่า 3840 หรือสูงกว่า 2160 พิกเซล เช่น 5120 x 1440 aLogs และปลั๊กอินเคยมองไม่เห็นเกมเลย ตอนนี้มองเห็นแล้ว",
+      "**หน้าจออัลตราไวด์ (21:9):** ที่ 2560 x 1080 และ 3440 x 1440 aLogs เคยอ่านสิ่งที่เกมแสดงตรงขอบซ้ายและขวาของหน้าจอไม่ได้ ได้แก่ โปรไฟล์และการ์ดผู้เล่น ปาร์ตี้ของคุณก่อนการต่อสู้ หน้าจบเกมและข้อมูลแรงก์ของขโมยไข่ รายละเอียดการฝึกฝนของจําลองศึกโฮโล รวมถึงภาพและสกิลของทีมคุณระหว่างการต่อสู้ ตอนนี้อ่านได้แล้ว และปุ่ม aLogs จะแสดงข้างไอคอนแชตของเกม ส่วนหน้าจอที่กว้างกว่านั้น เช่น 32:9 อาจยังอ่านบางส่วนไม่ได้",
+      "**การแจ้งเตือน \"คุณกำลังถูกโจมตีใน Aniimo\":** หลังจากแสดงขึ้นมาครั้งหนึ่ง หน้าต่างที่มองไม่เห็นขนาดเท่าเกมจะค้างอยู่เหนือเกมจนกว่าจะปิด aLogs ตอนนี้หน้าต่างนั้นจะหายไปพร้อมกับการแจ้งเตือน",
+      "**Interlink: การต่อสู้กับบอสสองตัวเริ่มตรงเวลาแม้รอนาน:** หากทีมอยู่ในหน้าจอก่อนการต่อสู้ ซึ่งแสดงชื่อบอสทั้งสองตัว นานกว่าสามนาที aLogs จะจำหน้าจอนั้นไม่ได้และเริ่มการต่อสู้ช้าไปเล็กน้อย",
+      "**Interlink: DPS และ HP ของไหหุ่นรบอัลฟา:** ตั้งแต่ 9 ดาวขึ้นไป บอสตัวนี้จะแยกเป็นสองตัว แต่ aLogs ไม่ได้นับดาเมจส่วนของร่างแฝด แล้วยังเข้าใจว่าบอสมี HP มากกว่าความจริง ตอนนี้ DPS ใกล้เคียงกับของเกม และ HP บนแถบบอสถูกต้องแล้ว",
+      "**Interlink: DPS และ HP ของเจ้าปุยอัสนีอัลฟาและอัศวินน้องใหม่อัลฟา:** ไฟล์เกมยังระบุ HP เดิมที่ต่ำกว่ามากของบอสสองตัวนี้ aLogs จึงแสดง DPS ของทีมไม่ถึงครึ่งของค่าจริง ตอนนี้ทั้งสองค่าใกล้เคียงกับในเกมแล้ว"
      ]
     }
    ]
@@ -1131,9 +1181,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Sửa lỗi",
      "items": [
+      "**Holo-Battle Sim: cấp độ trên màn hình chi tiết huấn luyện lại được đọc:** từ Mùa 2 game ghi cấp độ theo cách khác, nên tính năng nhập từ game của Team Builder không nhận được đội nào và lượt chơi được gửi mà không có cấp độ đã chọn.",
       "**Dùng bộ xử lý không cần thiết với một số cửa sổ game:** khi cửa sổ rộng hơn 3840 hoặc cao hơn 2160 pixel, hoặc trên Windows 10 khi cửa sổ tràn ra ngoài mép màn hình, aLogs từng có thể chiếm phần lớn một nhân của bộ xử lý một cách vô ích.",
-      "**Cửa sổ game lớn hơn 4K:** khi cửa sổ rộng hơn 3840 hoặc cao hơn 2160 pixel, ví dụ 5120 x 1440, aLogs và các plug-in trước đây không thấy gì của game. Giờ thì đã thấy. Trên màn hình siêu rộng (21:9 trở lên), chúng vẫn bỏ sót một số thứ game hiển thị gần mép trái và mép phải.",
-      "**Cảnh báo \"Bạn đang bị tấn công trong Aniimo\":** sau khi hiện một lần, một cửa sổ vô hình to bằng game vẫn nằm trên game cho đến khi đóng aLogs. Giờ thì nó biến mất cùng với cảnh báo."
+      "**Cửa sổ game lớn hơn 4K:** khi cửa sổ rộng hơn 3840 hoặc cao hơn 2160 pixel, ví dụ 5120 x 1440, aLogs và các plug-in trước đây không thấy gì của game. Giờ thì đã thấy.",
+      "**Màn hình siêu rộng (21:9):** ở 2560 x 1080 và 3440 x 1440, aLogs trước đây bỏ sót những gì game hiển thị ở mép trái và mép phải màn hình: Hồ sơ và thẻ người chơi, Đội Hình của bạn trước trận đấu, màn hình kết thúc và Thông Tin Xếp Hạng của Trộm Trứng, Chi Tiết Huấn Luyện của Mô Phỏng Chiến Đấu Holo, cùng chân dung và kỹ năng của đội bạn trong trận. Giờ aLogs đọc được cả những thứ này, và nút aLogs hiện cạnh biểu tượng Trò Chuyện của game. Trên màn hình rộng hơn nữa, chẳng hạn 32:9, aLogs vẫn có thể bỏ sót một phần.",
+      "**Cảnh báo \"Bạn đang bị tấn công trong Aniimo\":** sau khi hiện một lần, một cửa sổ vô hình to bằng game vẫn nằm trên game cho đến khi đóng aLogs. Giờ thì nó biến mất cùng với cảnh báo.",
+      "**Interlink: trận đấu hai boss bắt đầu đúng lúc dù chờ lâu:** nếu đội ở hơn ba phút tại màn hình trước trận, nơi ghi tên cả hai boss, aLogs không nhận ra màn hình đó và bắt đầu trận đấu hơi muộn.",
+      "**Interlink: DPS và HP của Jartillary Ưu Tú:** từ 9 sao trở đi, boss này tách làm hai, nhưng aLogs không tính phần sát thương lên bản sao, rồi còn cho rằng boss có nhiều HP hơn thực tế. Giờ DPS đã gần với số của game và HP trên thanh boss đã đúng.",
+      "**Interlink: DPS và HP của Blazen Ưu Tú và Rookey Ưu Tú:** file game vẫn ghi mức HP cũ, thấp hơn nhiều của hai boss này, nên aLogs hiển thị chưa tới một nửa DPS thực của đội. Giờ cả hai số đều gần với số của game."
      ]
     }
    ]
@@ -1242,9 +1297,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "修复",
      "items": [
+      "**Holo-Battle Sim：重新能读取训练详情画面上的等级：** 从第 2 赛季起游戏的写法变了，因此 Team Builder 的从游戏导入得不到队伍，挑战记录也没有带上所选的等级。",
       "**某些游戏窗口下不必要的处理器占用：** 窗口宽度超过 3840 像素或高度超过 2160 像素时，或在 Windows 10 上窗口超出屏幕边缘时，aLogs 之前可能会白白占用一个处理器核心的大部分性能。",
-      "**大于 4K 的游戏窗口：** 窗口宽度超过 3840 像素或高度超过 2160 像素时（例如 5120 x 1440），aLogs 及其插件之前完全看不到游戏画面，现在可以了。在超宽屏（21:9 及更宽）上，游戏显示在左右边缘附近的部分内容仍然无法读取。",
-      "**“你在 Aniimo 中正遭受攻击”提醒：** 提醒出现过一次后，会有一个与游戏一样大的隐形窗口一直留在游戏上方，直到关闭 aLogs。现在它会随提醒一起消失。"
+      "**大于 4K 的游戏窗口：** 窗口宽度超过 3840 像素或高度超过 2160 像素时（例如 5120 x 1440），aLogs 及其插件之前完全看不到游戏画面，现在可以了。",
+      "**超宽屏（21:9）：** 在 2560 x 1080 和 3440 x 1440 下，aLogs 之前读不到游戏显示在屏幕左右边缘的内容：个人资料和玩家名片、战斗前的队伍、抢蛋的结束画面和段位信息、全息训练的训练详情，以及战斗中队伍的头像和技能。现在这些也能读取了，aLogs 按钮也会显示在游戏的闲聊图标旁边。在更宽的屏幕（例如 32:9）上，仍可能有部分内容读不到。",
+      "**“你在 Aniimo 中正遭受攻击”提醒：** 提醒出现过一次后，会有一个与游戏一样大的隐形窗口一直留在游戏上方，直到关闭 aLogs。现在它会随提醒一起消失。",
+      "**Interlink：等待很久后，双首领战斗也能准时开始：** 队伍在战斗前的画面（会同时显示两个首领的名字）停留超过三分钟时，aLogs 之前认不出这个画面，战斗开始得稍晚。",
+      "**Interlink：魔陶偶头目的 DPS 和生命值：** 从 9 星开始，该首领会一分为二，而 aLogs 没有计入分身承受的伤害，之后又把首领的生命值算得过高。现在 DPS 接近游戏自身的数值，首领血条上的生命值也正确了。",
+      "**Interlink：雷光貂头目和盔卫士头目的 DPS 与 HP：** 游戏文件里这两个首领的 HP 仍是以前低得多的数值，因此 aLogs 显示的队伍 DPS 还不到实际的一半。现在两项数值都接近游戏中的数值。"
      ]
     }
    ]
@@ -1353,9 +1413,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "修正",
      "items": [
+      "**Holo-Battle Sim：重新能讀取訓練詳情畫面上的等級：** 從第 2 賽季起遊戲的寫法變了，因此 Team Builder 的從遊戲匯入得不到隊伍，挑戰紀錄也沒有帶上所選的等級。",
       "**某些遊戲視窗下不必要的處理器用量：** 視窗寬度超過 3840 像素或高度超過 2160 像素時，或在 Windows 10 上視窗超出螢幕邊緣時，aLogs 先前可能會白白占用一個處理器核心的大部分效能。",
-      "**大於 4K 的遊戲視窗：** 視窗寬度超過 3840 像素或高度超過 2160 像素時（例如 5120 x 1440），aLogs 及其外掛先前完全看不到遊戲畫面，現在可以了。在超寬螢幕（21:9 及更寬）上，遊戲顯示在左右邊緣附近的部分內容仍然無法讀取。",
-      "**「你在 Aniimo 中正遭受攻擊」提醒：** 提醒出現過一次後，會有一個與遊戲一樣大的隱形視窗一直留在遊戲上方，直到關閉 aLogs。現在它會隨提醒一起消失。"
+      "**大於 4K 的遊戲視窗：** 視窗寬度超過 3840 像素或高度超過 2160 像素時（例如 5120 x 1440），aLogs 及其外掛先前完全看不到遊戲畫面，現在可以了。",
+      "**超寬螢幕（21:9）：** 在 2560 x 1080 和 3440 x 1440 下，aLogs 先前讀不到遊戲顯示在螢幕左右邊緣的內容：個人檔案和玩家名片、戰鬥前的隊伍、搶蛋的結束畫面和段位資訊、全像訓練的訓練詳情，以及戰鬥中隊伍的頭像和技能。現在這些也能讀取了，aLogs 按鈕也會顯示在遊戲的閒聊圖示旁邊。在更寬的螢幕（例如 32:9）上，仍可能有部分內容讀不到。",
+      "**「你在 Aniimo 中正遭受攻擊」提醒：** 提醒出現過一次後，會有一個與遊戲一樣大的隱形視窗一直留在遊戲上方，直到關閉 aLogs。現在它會隨提醒一起消失。",
+      "**Interlink：等待很久後，雙首領戰鬥也能準時開始：** 隊伍在戰鬥前的畫面（會同時顯示兩個首領的名字）停留超過三分鐘時，aLogs 先前認不出這個畫面，戰鬥開始得稍晚。",
+      "**Interlink：頭目級魔陶傀的 DPS 和生命值：** 從 9 星開始，該首領會一分為二，而 aLogs 沒有計入分身承受的傷害，之後又把首領的生命值算得過高。現在 DPS 接近遊戲自身的數值，首領血條上的生命值也正確了。",
+      "**Interlink：頭目級雷光貂和頭目級盔衛士的 DPS 與 HP：** 遊戲檔案裡這兩個首領的 HP 仍是以前低得多的數值，因此 aLogs 顯示的隊伍 DPS 還不到實際的一半。現在兩項數值都接近遊戲中的數值。"
      ]
     }
    ]

@@ -206,7 +206,7 @@ fn a_real_player_card_is_read() {
     let im = alogs_pil::Image::open_png(std::path::Path::new(&shot)).expect("a PNG");
     let (w, h) = (im.width as f64, im.height as f64);
     let u = w.min(h * 16.0 / 9.0);
-    let ux = (w - u) / 2.0;
+    let ux = alogs_meter::edges::Edge::Right.x(w, u);
     let band = alogs_meter::menu::card_band(&im, u, ux, h);
     println!("UID strip: {band:?}");
     let (top, bottom) = band.expect("the card's UID strip");

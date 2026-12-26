@@ -225,21 +225,21 @@ fn the_five_slots_are_named_and_sent_with_the_run_the_swap_marked() {
 fn a_missed_field_keeps_the_last_read_of_the_visit_and_a_new_choice_replaces_it() {
     let now = 1_800_000_000.0;
     let mut m = meter("sim-details-again", screen_text());
-    m.sim_training_details(&screen(), now, 1600.0, 0.0, 900.0);
+    m.sim_training_details(&screen(), now, 1600.0, 900.0);
     assert_eq!(m.sim.details.as_ref().unwrap().at("style").py_str(), "Energy");
     // the next read misses the style and a CP: this visit's read keeps them
     m.ocr = Box::new(FakeOcr(ocr(&[("tdtrial", "Earth Training"), ("tdlv", "Lv. 73"), ("tdcp0", "4234")])));
-    m.sim_training_details(&screen(), now + 1.5, 1600.0, 0.0, 900.0);
+    m.sim_training_details(&screen(), now + 1.5, 1600.0, 900.0);
     let d = m.sim.details.clone().unwrap();
     assert_eq!(d.at("style").py_str(), "Energy");
     assert_eq!(d.at("party").as_list().unwrap()[1].get("cp").as_i64(), Some(3072));
     // backed out and chose again: the new style replaces the old
     m.ocr = Box::new(FakeOcr(ocr(&[("tdtrial", "Earth Training"), ("tdlv", "Lv. 73"), ("tdstyle", "Defense")])));
-    m.sim_training_details(&screen(), now + 3.0, 1600.0, 0.0, 900.0);
+    m.sim_training_details(&screen(), now + 3.0, 1600.0, 900.0);
     assert_eq!(m.sim.details.as_ref().unwrap().at("style").py_str(), "Defense");
     // a blank screen with nothing read keeps the read
     m.ocr = Box::new(FakeOcr(IndexMap::new()));
-    m.sim_training_details(&Image::new(Mode::Rgb, 1600, 900, &[205, 200, 196]), now + 4.5, 1600.0, 0.0, 900.0);
+    m.sim_training_details(&Image::new(Mode::Rgb, 1600, 900, &[205, 200, 196]), now + 4.5, 1600.0, 900.0);
     assert_eq!(m.sim.details.as_ref().unwrap().at("style").py_str(), "Defense");
 }
 
@@ -270,7 +270,7 @@ fn a_disagreeing_difficulty_keeps_the_victory_s_and_marks_the_prep() {
     assert_eq!(setup.at("style").py_str(), "Surge");
 }
 
-/// By hand, on a real Training Details screen (a 16:9 PNG), the game's icon cache and font (<aLogs data>\icons and
+/// By hand, on a real Training Details screen (a PNG), the game's icon cache and font (<aLogs data>\icons and
 /// \gamefont) and the OCR helper (ocr-helper.exe from an aLogs install):
 /// `ALOGS_ICONS=... ALOGS_FONT=... ALOGS_OCR=... ALOGS_TD_SHOT=... cargo test -p alogs-meter --release --test sim_details -- --ignored --nocapture`
 #[test]
@@ -298,7 +298,7 @@ fn a_real_training_details_screen() {
     println!("screen boxes: h {:?}, td {:?}", t.get("h"), t.get("td"));
     assert!(training_details(&t), "the screen is recognised");
     let t0 = std::time::Instant::now();
-    m.sim_training_details(&im, 1_800_000_000.0, u, (w - u) / 2.0, h);
+    m.sim_training_details(&im, 1_800_000_000.0, u, h);
     println!("read in {:.0} ms", t0.elapsed().as_secs_f64() * 1000.0);
     let d = m.sim.details.clone().expect("a read");
     println!("{}", Value::Dict(d.clone()).repr());
@@ -324,23 +324,23 @@ fn the_level_of_season_2_reads_and_comes_from_the_page_before_too() {
     let now = 1_800_000_000.0;
     let blank = Image::new(Mode::Rgb, 1600, 900, &[205, 200, 196]);
     let mut m = meter("sim-details-level", ocr(&[("tdtrial", "Earth Training"), ("tdlv", "Recommended: Lv. 65 CP 3300")]));
-    m.sim_training_details(&screen(), now, 1600.0, 0.0, 900.0);
+    m.sim_training_details(&screen(), now, 1600.0, 900.0);
     let d = m.sim.details.clone().unwrap();
     assert_eq!((d.at("level").as_i64(), d.at("difficulty").py_str().as_str()), (Some(65), "Challenge"));
 
     let team = |lv: &str| ocr(&[("tdtrial", "Earth Training"), ("tdlv", lv)]);
     let mut m = meter("sim-details-level-before", ocr(&[("tdtrial", "Recommended: Lv. 73 CP 3600")]));
-    m.sim_training_details(&blank, now, 1600.0, 0.0, 900.0);
+    m.sim_training_details(&blank, now, 1600.0, 900.0);
     assert!(m.sim.details.is_none(), "the page before is no read of its own");
     m.ocr = Box::new(FakeOcr(team("")));
-    m.sim_training_details(&screen(), now + 2.0, 1600.0, 0.0, 900.0);
+    m.sim_training_details(&screen(), now + 2.0, 1600.0, 900.0);
     assert_eq!(m.sim.details.as_ref().unwrap().at("level").as_i64(), Some(73));
     // long after it, the level isn't known
-    m.sim_training_details(&screen(), now + 60.0, 1600.0, 0.0, 900.0);
+    m.sim_training_details(&screen(), now + 60.0, 1600.0, 900.0);
     assert!(m.sim.details.as_ref().unwrap().at("level").is_none());
     // a misread number that is no Sim level
     m.ocr = Box::new(FakeOcr(team("Recommended: Lv. 78 CP 3600")));
-    m.sim_training_details(&screen(), now + 120.0, 1600.0, 0.0, 900.0);
+    m.sim_training_details(&screen(), now + 120.0, 1600.0, 900.0);
     assert!(m.sim.details.as_ref().unwrap().at("level").is_none());
 }
 

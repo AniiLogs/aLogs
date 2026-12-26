@@ -7,6 +7,7 @@
 //! Which skill a circle is: its icon while the skill is ready (Icons::skill), and the Aniimo the Party screen showed there
 //! (an Aniimo has one Core skill and one Ultimate, the same in all its forms). Either alone is enough.
 
+use crate::edges::Edge::Right;
 use alogs_pil::Image;
 use alogs_pyval::{Value, dict};
 use alogs_reader::cooldown::Digits;
@@ -16,8 +17,8 @@ use std::path::Path;
 
 /// A look this often (a Core skill's cooldown runs for several seconds).
 pub const EVERY_S: f64 = 1.0;
-/// The circles: x (share of the 16:9 width), y (share of the height), radius (share of the 16:9 width). The three
-/// support Aniimo in the team's order, then the player's own Ultimate.
+/// The circles: x (share of the 16:9 width, at the window's right edge), y (share of the height), radius (share of the
+/// 16:9 width). The three support Aniimo in the team's order, then the player's own Ultimate.
 pub const CIRCLES: [(f64, f64, f64); 4] =
     [(0.9500, 0.3263, 37.0 / 1920.0), (0.9500, 0.4263, 37.0 / 1920.0), (0.9500, 0.5263, 37.0 / 1920.0), (0.9321, 0.8528, 50.0 / 1920.0)];
 
@@ -88,7 +89,7 @@ impl SkillUses {
         let u = w.min(h * 16.0 / 9.0);
         let mut out = vec![(0.0, 0.0, 1.0, top)];
         for (x, y, r) in CIRCLES {
-            let (cx, cy, r) = (((w - u) / 2.0 + u * x) / w, y, 0.7 * r * u);
+            let (cx, cy, r) = ((Right.x(w, u) + u * x) / w, y, 0.7 * r * u);
             out.push(((cx - r / w).max(0.0), (cy - r / h).max(0.0), (cx + r / w).min(1.0), (cy + r / h).min(1.0)));
         }
         out
@@ -102,7 +103,7 @@ impl SkillUses {
         let (w, h) = (im.width as f64, im.height as f64);
         let u = w.min(h * 16.0 / 9.0);
         for (i, (x, y, r)) in CIRCLES.into_iter().enumerate() {
-            let (x, y, r) = ((w - u) / 2.0 + u * x, h * y, u * r);
+            let (x, y, r) = (Right.x(w, u) + u * x, h * y, u * r);
             if let Some(left) = digits.seconds(im, x, y, r) {
                 self.skills[i].look(left, now);
             } else if let Some(ic) = icons.filter(|_| self.icons[i].iter().all(|v| v.1 < ICON_AGREE))

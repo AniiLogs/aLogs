@@ -232,7 +232,7 @@ fn rank_info_reads_show_one_notice() {
     let mut m = holding("egg-rank-info", &[("title", "Pro Egg Snatcher"), ("points", "Rank Points 1337/1350")], &[]);
     let im = Image::new(Mode::Rgb, 1920, 1080, &[40, 40, 40]);
     let mut out = Log::default();
-    m.egg_rank_info(&mut NoFrames, &mut out, &im, T, 1920.0, 0.0, 1080.0);
+    m.egg_rank_info(&mut NoFrames, &mut out, &im, T, 1920.0, 1080.0);
     assert!(m.send_waiting.is_none() && !m.hold.active(), "nothing held for a menu screen");
     let q = m.env.data.join("logs").join("submit_queue");
     let copy = |q: &std::path::Path| {
@@ -243,7 +243,7 @@ fn rank_info_reads_show_one_notice() {
     let one_dump = one.json_dumps();
     arrived(&mut m, &mut out, one, r#"{"submissionId": "s1"}"#);
     m.ocr = Box::new(FakeOcr([("title", "Pro Egg Snatcher"), ("points", "Rank Points 1338/1350")].iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()));
-    m.egg_rank_info(&mut NoFrames, &mut out, &im, T + 6.0, 1920.0, 0.0, 1080.0);
+    m.egg_rank_info(&mut NoFrames, &mut out, &im, T + 6.0, 1920.0, 1080.0);
     let two = copy(&q);
     assert_ne!(one_dump, two.json_dumps(), "the changed read is sent");
     arrived(&mut m, &mut out, two, r#"{"submissionId": "s1", "updated": true}"#);
@@ -275,7 +275,7 @@ fn a_rank_screen_is_due_after_a_match_so_the_homeland_does_not_rest() {
     assert!(m.egg_rank_due(t + 150.0), "a hold that is on always reads on");
 }
 
-/// By hand, on a real end screen (a 16:9 PNG) and the game's font (<aLogs data>\gamefont):
+/// By hand, on a real end screen (a PNG) and the game's font (<aLogs data>\gamefont):
 /// `ALOGS_FONT=... ALOGS_EGG_SHOT=... [ALOGS_EGG_LOOT=...] cargo test -p alogs-meter --release --test egg -- --ignored --nocapture`.
 /// The loot box must hold the whole number, up to nine digits: one that stopped at 0.15 of the width cut 1,359,195's
 /// last digit (5 Dec).
@@ -288,7 +288,7 @@ fn a_real_end_screen_with_long_loot() {
     let im = Image::open_png(std::path::Path::new(&var("ALOGS_EGG_SHOT"))).expect("the picture");
     let (w, h) = (im.width as f64, im.height as f64);
     let u = w.min(h * 16.0 / 9.0);
-    let ux = (w - u) / 2.0;
+    let ux = alogs_meter::edges::Edge::Left.x(w, u);
     let bx = |b: (f64, f64, f64, f64)| (ux + u * b.0, h * b.1, ux + u * b.2, h * b.3);
     let (x0, y0, x1, y1) = alogs_meter::egg::EGG_LOOT_BOX;
     let loot = reader.number(&im, bx((x0, y0, x1, y1)), 0.05, false, false, false);

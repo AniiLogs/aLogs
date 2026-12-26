@@ -11,6 +11,7 @@
 //! most EGG_RANK_HOLD_S: past it the hold lets go and the screen is read on without it. One notice per match: its rank
 //! goes silently.
 
+use crate::edges::Edge::{Left, Right};
 use crate::eggheist as e;
 use crate::meter::{Frames, Meter, Out};
 use crate::payloads;
@@ -168,8 +169,9 @@ impl Meter {
         heads.iter().filter(|(k, _)| !matches!(k.as_str(), "ep" | "es" | "et")).map(|(k, v)| (k.clone(), v.clone())).collect()
     }
 
-    /// The end screen is read: press its Next button (only on a button that reads Next, with the game in front).
-    fn egg_next(&mut self, frames: &mut dyn Frames, im: &Image, now: f64, u: f64, ux: f64, h: f64) {
+    /// The end screen is read: press its Next button, at the window's right edge (only on a button that reads Next,
+    /// with the game in front).
+    fn egg_next(&mut self, frames: &mut dyn Frames, im: &Image, now: f64, u: f64, h: f64) {
         let Some(click) = &mut self.egg.click else { return };
         if now - click.last < EGG_NEXT_GAP_S {
             return;
@@ -189,6 +191,7 @@ impl Meter {
         click.last = now;
         click.tries += 1;
         let tries = click.tries;
+        let ux = Right.x(im.width as f64, u);
         let kk = 2.0 * 2000.0 / u;
         let mut crops = IndexMap::new();
         for (name, y0, y1, _) in EGG_NEXT_SPOTS {
@@ -212,11 +215,12 @@ impl Meter {
         }
     }
 
-    /// Egg Heist end screen ("Adventure Successful", or the failed one): one record per match in logs/egg_matches.csv.
+    /// Egg Heist end screen ("Adventure Successful", or the failed one), at the window's left edge (`ux`): one record per
+    /// match in logs/egg_matches.csv.
     #[allow(clippy::too_many_arguments)]
     pub fn egg_result(&mut self, frames: &mut dyn Frames, out: &mut dyn Out, im: &Image, now: f64, u: f64, ux: f64, h: f64, title: &str) {
         self.egg.end_seen = now;
-        self.egg_next(frames, im, now, u, ux, h);
+        self.egg_next(frames, im, now, u, h);
         if now - self.egg.seen < 0.25 || now - self.egg.sent_at < EGG_SENT_S {
             return;
         }
@@ -300,7 +304,7 @@ impl Meter {
             }
             self.egg_send(frames, out, now);
             if next && self.egg.click.is_some() {
-                self.egg_next(frames, im, now, u, ux, h);
+                self.egg_next(frames, im, now, u, h);
             }
         }
     }
@@ -416,22 +420,24 @@ impl Meter {
         out.out("status", Value::Str(msg));
     }
 
-    /// Egg Heist "Rank Info": rank title, "Rank Points X/Y" or the star count (Egg Emperor), and the season badge.
-    pub fn egg_rank_info(&mut self, frames: &mut dyn Frames, out: &mut dyn Out, im: &Image, now: f64, u: f64, ux: f64, h: f64) {
+    /// Egg Heist "Rank Info": rank title, "Rank Points X/Y" or the star count (Egg Emperor), all at the window's left
+    /// edge, and the season badge at its right one.
+    pub fn egg_rank_info(&mut self, frames: &mut dyn Frames, out: &mut dyn Out, im: &Image, now: f64, u: f64, h: f64) {
         if now - self.egg.stats_seen < 5.0 {
             return;
         }
         self.egg.stats_seen = now;
         let k = u / 2000.0;
-        let b = |a: f64, b: f64, c: f64, d: f64| (ux + u * a, h * b, ux + u * c, h * d);
+        let at = |ux: f64| move |a: f64, b: f64, c: f64, d: f64| (ux + u * a, h * b, ux + u * c, h * d);
+        let (l, r) = (at(Left.x(im.width as f64, u)), at(Right.x(im.width as f64, u)));
         let mut crops = IndexMap::new();
-        crops.insert("title".to_string(), prep::prep_text(im, b(0.10, 0.195, 0.365, 0.275), k, 190, 3.0, 24));
-        crops.insert("points".to_string(), prep::prep_text(im, b(0.105, 0.80, 0.36, 0.86), k, 190, 3.0, 24));
-        crops.insert("stars".to_string(), prep::prep_short(im, b(0.215, 0.715, 0.29, 0.785), k, 3));
-        crops.insert("stars2".to_string(), prep::prep_short(im, b(0.215, 0.715, 0.30, 0.785), k, 3));
-        crops.insert("stars3".to_string(), prep::prep_short(im, b(0.225, 0.72, 0.28, 0.78), k, 3));
-        crops.insert("badge".to_string(), prep::prep_short(im, b(0.918, 0.06, 0.962, 0.125), k, 3));
-        crops.insert("season".to_string(), prep::prep_text(im, b(0.67, 0.05, 0.91, 0.13), k, 190, 3.0, 24));
+        crops.insert("title".to_string(), prep::prep_text(im, l(0.10, 0.195, 0.365, 0.275), k, 190, 3.0, 24));
+        crops.insert("points".to_string(), prep::prep_text(im, l(0.105, 0.80, 0.36, 0.86), k, 190, 3.0, 24));
+        crops.insert("stars".to_string(), prep::prep_short(im, l(0.215, 0.715, 0.29, 0.785), k, 3));
+        crops.insert("stars2".to_string(), prep::prep_short(im, l(0.215, 0.715, 0.30, 0.785), k, 3));
+        crops.insert("stars3".to_string(), prep::prep_short(im, l(0.225, 0.72, 0.28, 0.78), k, 3));
+        crops.insert("badge".to_string(), prep::prep_short(im, r(0.918, 0.06, 0.962, 0.125), k, 3));
+        crops.insert("season".to_string(), prep::prep_text(im, r(0.67, 0.05, 0.91, 0.13), k, 190, 3.0, 24));
         let t = self.ocr.read(&crops, &IndexMap::new(), &IndexMap::new());
         let g = |k: &str| t.get(k).map(String::as_str);
         let (points, next_start) = e::parse_points(g("points"));
@@ -747,6 +753,7 @@ impl Meter {
     }
 
     /// Hand an Egg Heist rank or end screen to its reader (read_screen's Egg Heist part). True when it was the end screen.
+    /// `ux`: the window's middle, where the rank screens are.
     #[allow(clippy::too_many_arguments)]
     pub fn egg_screens(&mut self, frames: &mut dyn Frames, out: &mut dyn Out, im: &Image, now: f64, u: f64, ux: f64, h: f64, heads: &Heads) -> bool {
         let g = |k: &str| heads.get(k).cloned().unwrap_or_default();
@@ -757,7 +764,7 @@ impl Meter {
         }
         if g("eh").to_lowercase().contains("adventure") {
             self.test_frame(im, "egg_result", now);
-            self.egg_result(frames, out, im, now, u, ux, h, &g("eh"));
+            self.egg_result(frames, out, im, now, u, Left.x(im.width as f64, u), h, &g("eh"));
             return true;
         }
         false
