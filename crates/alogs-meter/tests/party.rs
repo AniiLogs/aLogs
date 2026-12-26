@@ -473,3 +473,38 @@ fn an_unread_column_is_not_named_by_its_seat_when_the_order_differs() {
     assert_eq!(run(["", "", "Zubamade", "Arashmade"]), ["", "", "Zubamade", "Arashmade"], "two left: unnamed");
     assert_eq!(run(["Pandamade", "", "Maxmade", ""]), ["Pandamade", "Zubamade", "Maxmade", "Arashmade"], "the same order: by seat as before");
 }
+
+/// While the players press Ready an effect garbles the names, and as the screen fades a card reads nothing (seen on
+/// 24 Dec: your own name read twice alike as another, then a look without its card, and the run went without your
+/// lead). The same CP in the same seat is the same player, and a look that reads nothing of a card takes nothing from it.
+#[test]
+fn a_garbled_name_or_a_blank_card_takes_nothing_from_a_seat() {
+    let t = 1_800_000_000.0;
+    let mut m = meter("party-garbled", &[]);
+    let looks = |m: &mut Meter, from: usize, reads: &[(&str, &str)]| {
+        for (k, (name, card)) in reads.iter().enumerate() {
+            m.ocr = Box::new(FakeOcr([("n0", "1P Zarvok"), ("a0", "Mossy / Lv.70 CP:4073"), ("n1", *name), ("a1", *card)].iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()));
+            m.party_screen(&party_picture(&[]), t + 3.0 * (from + k) as f64, 1920.0, 0.0, 1080.0);
+        }
+    };
+    let seat = |m: &Meter| -> (String, String, Option<i64>, Option<i64>) {
+        let p = &members(m)[1];
+        (p.get("name").py_str(), p.get("nickname").py_str(), p.get("cp").as_i64(), p.get("aniimo_level").as_i64())
+    };
+    let card = "Irisalis / Lv.70 CP:4234";
+    let whole = ("Pellinore".to_string(), "Irisalis".to_string(), Some(4234), Some(70));
+    looks(&mut m, 0, &[("2P Pellinore", card), ("2P Pellinore", card), ("2P Pellinore", card)]);
+    looks(&mut m, 3, &[("SVMMEXN", card), ("SVMMEXN", card)]);
+    assert_eq!(seat(&m), whole, "a name garbled twice alike, over the same card");
+    looks(&mut m, 5, &[("pick buff", "")]);
+    assert_eq!(seat(&m), whole, "one look without the card");
+    assert!(members(&m).iter().all(|p| p.as_dict().unwrap().get_str("cp_read").is_none()));
+    // someone else does take the seat: their name twice, with no card to read, and nothing of the last player's card stays
+    looks(&mut m, 6, &[("2P Pellinore", card), ("2P Quillon", ""), ("2P Quillon", "")]);
+    let (name, lead, cp, _) = seat(&m);
+    assert_eq!((name.as_str(), cp), ("Quillon", None), "{lead}");
+    assert!(lead.is_empty() || lead == "None", "{lead}");
+    // ...or with a card of their own, at once
+    looks(&mut m, 9, &[("2P Wexley", "Turbo / Lv.68 CP:3900"), ("2P Wexley", "Turbo / Lv.68 CP:3900")]);
+    assert_eq!(seat(&m), ("Wexley".to_string(), "Turbo".to_string(), Some(3900), Some(68)));
+}
