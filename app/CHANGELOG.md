@@ -9,12 +9,14 @@ the English source, and the GitHub Release notes are English.
 
 ### Improved
 - **Automation is on in a new install:** once you send your records to the leaderboards, aLogs collects their proof by itself, such as an Interlink run's Battle Data. You can turn it off in Leaderboards › Automation. If you already have aLogs, your setting stays as it is.
+- **Your title, avatar frame and badges on your AniiLogs profile:** open your Profile in the game for a few seconds, and aLogs reads the title you wear, your avatar frame and the four badges you show. Anything it isn't sure of is left out. If your title has a friend's name in it, the name is never sent.
 
 ### Fixed
 - **Windows 10: overlays stay out of recordings and screenshots when you switch them off there:** the setting had no effect on Windows 10. The HP labels follow it now too.
 - **Level and EXP on your AniiLogs profile:** aLogs didn't recognize the game's EXP card with the game in German, Spanish, French, Portuguese, Russian, Japanese, Korean or Chinese, so the two were never updated there. Now they are.
 - **Photos: one the site turns down no longer stops the others:** if you upload several and one can't go up, for example because its character is linked to another account, the rest still do.
 - **Run clips with the game on a second screen:** aLogs took the screen's place on the desktop for part of the game's size, so a 4K clip could have four times the pixels it needs and a smaller one half its sharpness. Now the size is right on every screen.
+- **"You're being attacked" in windows taller than 16:9,** such as 1920 x 1200 and 2560 x 1600: aLogs looked for your HP bar a little too high there, so the alert most likely never came.
 
 ## 0.1.47
 

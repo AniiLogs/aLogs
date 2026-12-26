@@ -4,12 +4,14 @@
 
 ### Mejoras
 - **La automatización viene activada en una instalación nueva:** en cuanto envías tus resultados a las clasificaciones, aLogs reúne las pruebas por sí solo, como los Datos de batalla de una partida de Interconexión. Puedes desactivarla en Clasificaciones › Automatización. Si ya tienes aLogs, tu ajuste se queda como está.
+- **Tu título, tu marco de avatar y tus medallas en tu perfil de AniiLogs:** abre tu Perfil en el juego unos segundos y aLogs lee el título que llevas, tu marco de avatar y las cuatro medallas que muestras. Lo que no reconoce con seguridad se omite. Si tu título incluye el nombre de un amigo, ese nombre nunca se envía.
 
 ### Correcciones
 - **Windows 10: las superposiciones ya no salen en grabaciones ni capturas si las desactivas ahí:** el ajuste no tenía efecto en Windows 10. Ahora las etiquetas de HP también lo siguen.
 - **Nivel y EXP en tu perfil de AniiLogs:** con el juego en alemán, español, francés, portugués, ruso, japonés, coreano o chino, aLogs no reconocía la tarjeta de EXP del juego y ninguno de los dos se actualizaba. Ahora sí.
 - **Fotos: una que el sitio rechaza ya no detiene a las demás:** si subes varias y una no se puede subir, por ejemplo porque su personaje está vinculado a otra cuenta, las demás se suben igualmente.
 - **Clips de tus partidas con el juego en una segunda pantalla:** aLogs contaba la posición de la pantalla en el escritorio como parte del tamaño del juego, así que un clip en 4K podía tener cuatro veces los píxeles necesarios y uno más pequeño, la mitad de nitidez. Ahora el tamaño es el correcto en todas las pantallas.
+- **«Te están atacando» en ventanas más altas que 16:9,** como 1920 x 1200 y 2560 x 1600: aLogs buscaba tu barra de HP un poco más arriba de donde está, así que lo más probable es que el aviso nunca saliera.
 
 ## 0.1.47
 

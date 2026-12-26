@@ -4,12 +4,14 @@
 
 ### Melhorias
 - **A automatização vem ativada numa instalação nova:** assim que envia os seus resultados para as classificações, o aLogs reúne as provas sozinho, como os Dados de batalha de uma partida de Interligação. Pode desativá-la em Classificações › Automatização. Se já tem o aLogs, a sua definição fica como está.
+- **O seu título, a moldura de avatar e as insígnias no seu perfil do AniiLogs:** abra o seu perfil no jogo durante alguns segundos e o aLogs lê o título que usa, a sua moldura de avatar e as quatro insígnias que mostra. O que não for reconhecido com certeza fica de fora. Se o seu título tiver o nome de um amigo, esse nome nunca é enviado.
 
 ### Correções
-- **Windows 10: as sobreposições já não aparecem em gravações e capturas de ecrã quando as desativas aí:** a definição não tinha efeito no Windows 10. As etiquetas de HP também a seguem agora.
+- **Windows 10: as sobreposições já não aparecem em gravações e capturas de ecrã quando as desativa aí:** a definição não tinha efeito no Windows 10. As etiquetas de HP também a seguem agora.
 - **Nível e EXP no seu perfil AniiLogs:** com o jogo em alemão, espanhol, francês, português, russo, japonês, coreano ou chinês, o aLogs não reconhecia o cartão de EXP do jogo, e nenhum dos dois era atualizado. Agora são.
 - **Fotos: uma que o site recusa já não impede as outras:** se carregar várias e uma não puder ser carregada, por exemplo porque a sua personagem está associada a outra conta, as restantes são carregadas na mesma.
 - **Clipes das partidas com o jogo num segundo ecrã:** o aLogs contava a posição do ecrã no ambiente de trabalho como parte do tamanho do jogo, por isso um clipe em 4K podia ter quatro vezes os píxeis necessários e um mais pequeno metade da nitidez. Agora o tamanho está certo em todos os ecrãs.
+- **«Está a ser atacado» em janelas mais altas do que 16:9,** como 1920 x 1200 e 2560 x 1600: o aLogs procurava a sua barra de HP um pouco acima do sítio certo, pelo que o alerta muito provavelmente nunca aparecia.
 
 ## 0.1.47
 

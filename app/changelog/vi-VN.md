@@ -4,12 +4,14 @@
 
 ### Cải thiện
 - **Tự động hóa được bật sẵn khi cài đặt mới:** khi bạn gửi thành tích lên bảng xếp hạng, aLogs tự thu thập bằng chứng, chẳng hạn Dữ Liệu Chiến Đấu của một lượt Liên Kết. Bạn có thể tắt trong Bảng xếp hạng › Tự động hóa. Nếu bạn đã có aLogs, cài đặt của bạn vẫn giữ nguyên.
+- **Danh hiệu, khung hình đại diện và huy hiệu trên hồ sơ AniiLogs của bạn:** mở Trang Cá Nhân của bạn trong game vài giây, aLogs sẽ đọc danh hiệu bạn đang dùng, khung hình đại diện và bốn huy hiệu bạn trưng bày. Những gì không nhận ra chắc chắn sẽ được bỏ qua. Nếu danh hiệu có tên một người bạn, tên đó không bao giờ được gửi đi.
 
 ### Sửa lỗi
 - **Windows 10: lớp phủ không còn hiện trong bản ghi hình và ảnh chụp màn hình khi bạn tắt chúng ở đó:** trước đây cài đặt này không có tác dụng trên Windows 10. Nhãn HP giờ cũng tuân theo cài đặt này.
 - **Cấp và EXP trên hồ sơ AniiLogs của bạn:** khi trò chơi dùng tiếng Đức, Tây Ban Nha, Pháp, Bồ Đào Nha, Nga, Nhật, Hàn hoặc Trung, aLogs không nhận ra thẻ EXP của trò chơi nên cả hai không bao giờ được cập nhật. Giờ thì có.
 - **Ảnh: một ảnh bị trang web từ chối không còn làm dừng các ảnh khác:** nếu bạn tải lên nhiều ảnh và một ảnh không tải được, chẳng hạn vì nhân vật của nó đã liên kết với tài khoản khác, các ảnh còn lại vẫn được tải lên.
 - **Clip của lượt chơi khi trò chơi ở màn hình thứ hai:** aLogs tính cả vị trí của màn hình trên desktop vào kích thước trò chơi, nên một clip 4K có thể có số điểm ảnh gấp bốn lần mức cần thiết, còn clip nhỏ hơn chỉ nét bằng một nửa. Giờ kích thước đúng trên mọi màn hình.
+- **"Bạn đang bị tấn công" trong cửa sổ cao hơn tỉ lệ 16:9,** như 1920 x 1200 và 2560 x 1600: aLogs tìm thanh HP của bạn hơi cao quá, nên rất có thể cảnh báo chưa bao giờ hiện.
 
 ## 0.1.47
 
