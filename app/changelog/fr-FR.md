@@ -3,7 +3,7 @@
 ## 0.1.49
 
 ### Nouveautés
-- **Choisissez comment les notifications se déplacent,** dans Paramètres généraux › Notifications : leur apparition et leur disparition, par exemple en fondu ou en glissant depuis ou vers n’importe quel côté, la durée de l’animation et leur durée d’affichage. Cela vaut pour les notifications de tous les modules, et un petit aperçu joue ce que vous avez choisi.
+- **Choisissez comment les notifications se déplacent,** dans Paramètres généraux › Notifications : leur apparition et leur disparition, par exemple en fondu ou en glissant depuis ou vers n’importe quel côté, la durée de l’animation et leur durée d’affichage. Cela vaut pour les notifications de tous les plug-ins, et un petit aperçu joue ce que vous avez choisi.
 
 ### Améliorations
 - **Liste de contrôle et Guides sont désormais des onglets de la page AniiLogs.** Les onglets viennent maintenant du site lui-même : une section qui y est ajoutée apparaît sans mise à jour d’aLogs.

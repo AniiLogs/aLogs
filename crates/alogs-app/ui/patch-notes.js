@@ -148,7 +148,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Neu",
      "items": [
-      "**Wähle, wie sich die Hinweise bewegen,** unter Allgemeine Einstellungen › Benachrichtigungen: wie sie erscheinen und wie sie verschwinden, zum Beispiel durch Ein- und Ausblenden oder indem sie von einer beliebigen Seite herein- oder zu ihr hinausgleiten, wie lange das dauert und wie lange sie bleiben. Das gilt für die Hinweise aller Plug-ins, und eine kleine Vorschau spielt deine Auswahl ab."
+      "**Wähle, wie sich die Hinweise bewegen,** unter Allgemeine Einstellungen › Benachrichtigungen: wie sie erscheinen und wie sie verschwinden, zum Beispiel durch Ein- und Ausblenden oder indem sie an einer beliebigen Seite herein- oder hinausgleiten, wie lange das dauert und wie lange sie bleiben. Das gilt für die Hinweise aller Plug-ins, und eine kleine Vorschau spielt deine Auswahl ab."
      ]
     },
     {
@@ -287,7 +287,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Novedades",
      "items": [
-      "**Elige cómo se mueven los avisos,** en Ajustes generales › Notificaciones: cómo entran y cómo se van, por ejemplo apareciendo gradualmente o deslizándose desde cualquier lado o hacia él, cuánto dura la animación y cuánto tiempo se quedan. Vale para los avisos de todos los complementos, y una pequeña vista previa muestra lo que has elegido."
+      "**Elige cómo se mueven los avisos,** en Ajustes generales › Notificaciones: cómo entran y cómo se van, por ejemplo apareciendo gradualmente o deslizándose desde o hacia cualquier lado, cuánto dura la animación y cuánto tiempo se quedan. Vale para los avisos de todos los plug-ins, y una pequeña vista previa muestra lo que has elegido."
      ]
     },
     {
@@ -426,7 +426,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Nouveautés",
      "items": [
-      "**Choisissez comment les notifications se déplacent,** dans Paramètres généraux › Notifications : leur apparition et leur disparition, par exemple en fondu ou en glissant depuis ou vers n’importe quel côté, la durée de l’animation et leur durée d’affichage. Cela vaut pour les notifications de tous les modules, et un petit aperçu joue ce que vous avez choisi."
+      "**Choisissez comment les notifications se déplacent,** dans Paramètres généraux › Notifications : leur apparition et leur disparition, par exemple en fondu ou en glissant depuis ou vers n’importe quel côté, la durée de l’animation et leur durée d’affichage. Cela vaut pour les notifications de tous les plug-ins, et un petit aperçu joue ce que vous avez choisi."
      ]
     },
     {
@@ -565,7 +565,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Baru",
      "items": [
-      "**Pilih cara notifikasi bergerak** di Pengaturan Umum › Notifikasi: cara muncul dan cara menghilang, misalnya memudar atau bergeser dari atau ke sisi mana pun, lama animasi, dan lama tampil. Ini berlaku untuk notifikasi semua plugin, dan pratinjau kecil memutar pilihanmu."
+      "**Pilih cara notifikasi bergerak** di Pengaturan Umum › Notifikasi: cara muncul dan cara menghilang, misalnya memudar atau bergeser dari atau ke sisi mana pun, lama animasi, dan lama tampil. Ini berlaku untuk notifikasi semua plug-in, dan pratinjau kecil memutar pilihanmu."
      ]
     },
     {
@@ -1121,7 +1121,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Новое",
      "items": [
-      "**Выберите, как движутся уведомления:** Общие настройки › Уведомления. Можно задать, как они появляются и исчезают, например плавно или выезжая с любой стороны, сколько длится анимация и сколько они остаются на экране. Это действует для уведомлений всех модулей, а небольшой предпросмотр показывает ваш выбор."
+      "**Выберите, как движутся уведомления:** Общие настройки › Уведомления. Можно задать, как они появляются и исчезают, например плавно или выезжая с любой стороны и уезжая в любую сторону, сколько длится анимация и сколько они остаются на экране. Это действует для уведомлений всех плагинов, а небольшой предпросмотр показывает ваш выбор."
      ]
     },
     {
@@ -1399,7 +1399,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Mới",
      "items": [
-      "**Chọn cách thông báo chuyển động** trong Cài đặt chung › Thông báo: cách xuất hiện và cách biến mất, chẳng hạn hiện dần hoặc trượt vào, trượt ra ở bất kỳ phía nào, thời gian chuyển động và thời gian hiển thị. Áp dụng cho thông báo của mọi tiện ích, và một bản xem trước nhỏ cho bạn thấy lựa chọn của mình."
+      "**Chọn cách thông báo chuyển động** trong Cài đặt chung › Thông báo: cách xuất hiện và cách biến mất, chẳng hạn hiện dần hoặc trượt vào, trượt ra ở bất kỳ phía nào, thời gian chuyển động và thời gian hiển thị. Áp dụng cho thông báo của mọi plug-in, và một bản xem trước nhỏ cho bạn thấy lựa chọn của mình."
      ]
     },
     {
@@ -1677,13 +1677,13 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "新增",
      "items": [
-      "**可以選擇通知的動畫效果：** 在「一般設定 › 通知」中設定出現方式和消失方式（例如淡入淡出，或從任一側滑入滑出）、動畫時間和停留時間。適用於所有擴充功能的通知，還有一個小預覽示範你選擇的效果。"
+      "**可以選擇通知的動畫效果：** 在「一般設定 › 通知」中設定出現方式和消失方式（例如淡入淡出，或從任一側滑入滑出）、動畫時間和停留時間。適用於所有外掛的通知，還有一個小預覽示範你選擇的效果。"
      ]
     },
     {
      "heading": "改進",
      "items": [
-      "**AniiLogs 頁面新增「檢查清單」和「攻略」分頁：** 分頁現在直接來自網站，網站新增欄目時，不必更新 aLogs 就會顯示。",
+      "**AniiLogs 頁面新增「檢查清單」和「攻略」分頁：** 分頁現在直接來自網站，網站新增單元時，不必更新 aLogs 就會顯示。",
       "**AniiLogs 頁面不再被遮住：** 鈴鐺、**在瀏覽器中開啟**、語言和設定現在位於分頁列末端。以前它們浮在頁面自己的按鈕上方。"
      ]
     },

@@ -3,7 +3,7 @@
 ## 0.1.49
 
 ### Neu
-- **Wähle, wie sich die Hinweise bewegen,** unter Allgemeine Einstellungen › Benachrichtigungen: wie sie erscheinen und wie sie verschwinden, zum Beispiel durch Ein- und Ausblenden oder indem sie von einer beliebigen Seite herein- oder zu ihr hinausgleiten, wie lange das dauert und wie lange sie bleiben. Das gilt für die Hinweise aller Plug-ins, und eine kleine Vorschau spielt deine Auswahl ab.
+- **Wähle, wie sich die Hinweise bewegen,** unter Allgemeine Einstellungen › Benachrichtigungen: wie sie erscheinen und wie sie verschwinden, zum Beispiel durch Ein- und Ausblenden oder indem sie an einer beliebigen Seite herein- oder hinausgleiten, wie lange das dauert und wie lange sie bleiben. Das gilt für die Hinweise aller Plug-ins, und eine kleine Vorschau spielt deine Auswahl ab.
 
 ### Verbessert
 - **Checkliste und Guides sind jetzt Tabs auf der Seite AniiLogs.** Die Tabs kommen nun von der Website selbst: Kommt dort ein Bereich dazu, erscheint er ohne Update von aLogs.

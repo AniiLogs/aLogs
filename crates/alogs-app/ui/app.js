@@ -117,10 +117,10 @@ window.alogsI18n.ready.then(() => {
 
   // ---------------------------------------------------------------- navigation
   // (a plug-in of its own adds its button later: loadPlugins binds it with this too)
-  const bindPage = (button) => button.addEventListener("click", () => {
+  const bindPage = (button) => button.addEventListener("click", (event) => {
     // AniiLogs clicked again while it is open: its Home. The way back from a page without the site's bar (Discord's
-    // sign-in, or one that didn't load).
-    if (button.dataset.page === "site" && button.classList.contains("is-active")) siteAsked ??= "/";
+    // sign-in, or one that didn't load). (The second click of a double-click isn't one.)
+    if (button.dataset.page === "site" && button.classList.contains("is-active") && event.detail < 2) siteAsked ??= "/";
     $$("[data-page]").forEach((b) => b.classList.toggle("is-active", b === button));
     $$("[data-page-body]").forEach((page) => page.classList.toggle("is-active", page.dataset.pageBody === button.dataset.page));
     placeSite();
@@ -145,7 +145,7 @@ window.alogsI18n.ready.then(() => {
     const token = signInToken();
     if (!token || siteSignedIn) return null;
     try {
-      const response = await fetch(`${api()}/auth/app/site-handoff`, { method: "POST", headers: { authorization: `Bearer ${token}` } });
+      const response = await fetch(`${api()}/auth/app/site-handoff`, { method: "POST", headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10000) });
       if (!response.ok) return null;
       const handoff = (await response.json()).handoff || null;
       if (signInToken() !== token) return null;   // another account since: its own handoff follows
@@ -153,22 +153,39 @@ window.alogsI18n.ready.then(() => {
       return handoff;
     } catch { return null; }
   }
+  const siteOpen = () => $('[data-page-body="site"]').classList.contains("is-active");
+  // Shows the site over its frame, or hides it. Opening the page asks twice at once (the click, and the frame's first
+  // size), and the first may still wait for its sign-in: so one call at a time, and what comes meanwhile is one more after
+  // it, with what holds by then. Hiding never waits.
+  let sitePlacing = false, sitePlaceAgain = false;
   async function placeSite() {
-    const page = $('[data-page-body="site"]');
-    const open = page.classList.contains("is-active");
+    if (!siteOpen()) {
+      invoke("site_view", { open: false, path: null, theme: null, uid: null, auth: null, account: null, x: 0, y: 0, w: 0, h: 0 }).catch((error) => toast(String(error), true));
+      return;
+    }
+    if (sitePlacing) { sitePlaceAgain = true; return; }
+    sitePlacing = true;
+    try {
+      do { sitePlaceAgain = false; await showSite(); } while (sitePlaceAgain);
+    } finally { sitePlacing = false; }
+  }
+  async function showSite() {
+    if (!siteOpen()) return;
+    const auth = await siteHandoff();
+    if (!siteOpen()) {                 // another page was opened meanwhile: nothing over it, and the next time a new sign-in
+      if (auth) siteSignedIn = false;
+      return;
+    }
     const frame = $("[data-site-frame]").getBoundingClientRect();
     const theme = (() => { try { return JSON.parse(localStorage.getItem("alogs:theme:v1") || "{}").theme; } catch { return null; } })();
-    const path = open ? siteAsked : null;
-    if (open) siteAsked = null;
-    const auth = open ? await siteHandoff() : null;
-    invoke("site_view", open
-      ? { open, path, theme: theme && theme !== "custom" ? theme : null, uid: account.characters.some((c) => c.uid === status.character?.uid && (!account.sign_in || c.sign_in === account.sign_in)) ? status.character.uid : null, auth, account: account.sign_in,
-          x: frame.left, y: frame.top, w: frame.width, h: frame.height }
-      : { open, path: null, theme: null, uid: null, auth: null, account: null, x: 0, y: 0, w: 0, h: 0 }).catch((error) => toast(String(error), true));
+    const path = siteAsked;
+    siteAsked = null;
+    await invoke("site_view", { open: true, path, theme: theme && theme !== "custom" ? theme : null, uid: account.characters.some((c) => c.uid === status.character?.uid && (!account.sign_in || c.sign_in === account.sign_in)) ? status.character.uid : null, auth, account: account.sign_in,
+      x: frame.left, y: frame.top, w: frame.width, h: frame.height }).catch((error) => toast(String(error), true));
   }
-  new ResizeObserver(() => { if ($('[data-page-body="site"]').classList.contains("is-active")) placeSite(); }).observe($("[data-site-frame]"));
+  new ResizeObserver(() => { if (siteOpen()) placeSite(); }).observe($("[data-site-frame]"));
   // the window's zoom changed with its size (scale.rs): the frame may measure the same and still be elsewhere
-  void window.__TAURI__.event.listen("scaled", () => { if ($('[data-page-body="site"]').classList.contains("is-active")) placeSite(); }).catch(() => {});
+  void window.__TAURI__.event.listen("scaled", () => { if (siteOpen()) placeSite(); }).catch(() => {});
   // DPS Meter: its sections are tabs across the top of the page
   // Tabs across the top of a page (DPS Meter, Leaderboards, General Settings): each page switches only its own panels.
   function showTab(page, name) {
@@ -1443,7 +1460,7 @@ window.alogsI18n.ready.then(() => {
       if (was.sign_in && was.sign_in !== next.sign_in) set("app.language_account", "");
       fill();
       void syncAccountPrefs();
-      if ($('[data-page-body="site"]').classList.contains("is-active")) void placeSite();
+      if (siteOpen()) void placeSite();
       if ($('[data-page-body="photos"]').classList.contains("is-active")) void loadPhotos();
     }
     renderAccounts();
@@ -2822,7 +2839,7 @@ window.alogsI18n.ready.then(() => {
     if (seen !== accountsSeen) { accountsSeen = seen; void loadAccounts(); }
     if ((status.character?.uid || null) !== siteUid) {               // the game switched characters: their checklists
       siteUid = status.character?.uid || null;
-      if ($('[data-page-body="site"]').classList.contains("is-active")) placeSite();
+      if (siteOpen()) placeSite();
     }
     const running = Boolean(status.running);
     $("[data-meter-dot]").classList.toggle("on", running);

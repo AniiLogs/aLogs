@@ -3,7 +3,7 @@
 ## 0.1.49
 
 ### Baru
-- **Pilih cara notifikasi bergerak** di Pengaturan Umum › Notifikasi: cara muncul dan cara menghilang, misalnya memudar atau bergeser dari atau ke sisi mana pun, lama animasi, dan lama tampil. Ini berlaku untuk notifikasi semua plugin, dan pratinjau kecil memutar pilihanmu.
+- **Pilih cara notifikasi bergerak** di Pengaturan Umum › Notifikasi: cara muncul dan cara menghilang, misalnya memudar atau bergeser dari atau ke sisi mana pun, lama animasi, dan lama tampil. Ini berlaku untuk notifikasi semua plug-in, dan pratinjau kecil memutar pilihanmu.
 
 ### Peningkatan
 - **Daftar periksa dan Panduan kini menjadi tab di halaman AniiLogs.** Tab-tab itu sekarang berasal dari situsnya sendiri, jadi bagian baru di sana muncul tanpa pembaruan aLogs.

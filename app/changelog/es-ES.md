@@ -3,7 +3,7 @@
 ## 0.1.49
 
 ### Novedades
-- **Elige cómo se mueven los avisos,** en Ajustes generales › Notificaciones: cómo entran y cómo se van, por ejemplo apareciendo gradualmente o deslizándose desde cualquier lado o hacia él, cuánto dura la animación y cuánto tiempo se quedan. Vale para los avisos de todos los complementos, y una pequeña vista previa muestra lo que has elegido.
+- **Elige cómo se mueven los avisos,** en Ajustes generales › Notificaciones: cómo entran y cómo se van, por ejemplo apareciendo gradualmente o deslizándose desde o hacia cualquier lado, cuánto dura la animación y cuánto tiempo se quedan. Vale para los avisos de todos los plug-ins, y una pequeña vista previa muestra lo que has elegido.
 
 ### Mejoras
 - **Lista de control y Guías ya son pestañas de la página AniiLogs.** Ahora las pestañas vienen del propio sitio, así que una sección nueva aparece sin actualizar aLogs.

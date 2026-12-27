@@ -3,7 +3,7 @@
 ## 0.1.49
 
 ### Mới
-- **Chọn cách thông báo chuyển động** trong Cài đặt chung › Thông báo: cách xuất hiện và cách biến mất, chẳng hạn hiện dần hoặc trượt vào, trượt ra ở bất kỳ phía nào, thời gian chuyển động và thời gian hiển thị. Áp dụng cho thông báo của mọi tiện ích, và một bản xem trước nhỏ cho bạn thấy lựa chọn của mình.
+- **Chọn cách thông báo chuyển động** trong Cài đặt chung › Thông báo: cách xuất hiện và cách biến mất, chẳng hạn hiện dần hoặc trượt vào, trượt ra ở bất kỳ phía nào, thời gian chuyển động và thời gian hiển thị. Áp dụng cho thông báo của mọi plug-in, và một bản xem trước nhỏ cho bạn thấy lựa chọn của mình.
 
 ### Cải thiện
 - **Danh sách kiểm tra và Hướng dẫn giờ là các thẻ trên trang AniiLogs.** Các thẻ giờ lấy từ chính trang web, nên mục mới trên đó sẽ hiện ra mà không cần cập nhật aLogs.
