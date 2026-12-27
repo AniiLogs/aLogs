@@ -1,5 +1,17 @@
 # aLogs — notes de version (Français)
 
+## 0.1.49
+
+### Nouveautés
+- **Choisissez comment les notifications se déplacent,** dans Paramètres généraux › Notifications : leur apparition et leur disparition, par exemple en fondu ou en glissant depuis ou vers n’importe quel côté, la durée de l’animation et leur durée d’affichage. Cela vaut pour les notifications de tous les plug-ins, et un petit aperçu joue ce que vous avez choisi.
+
+### Améliorations
+- **Liste de contrôle et Guides sont désormais des onglets de la page AniiLogs.** Les onglets viennent maintenant du site lui-même : une section qui y est ajoutée apparaît sans mise à jour d’aLogs.
+- **Plus rien ne recouvre la page AniiLogs :** la cloche, **Ouvrir dans le navigateur**, la langue et les paramètres se trouvent au bout des onglets. Auparavant, ils flottaient sur les boutons de la page.
+
+### Corrections
+- **AniiLogs reste sur la page que vous aviez ouverte** quand votre thème, votre langue ou votre personnage change. Auparavant, on revenait au dernier onglet cliqué, et un nouveau thème n’apparaissait qu’à l’onglet suivant.
+
 ## 0.1.48
 
 ### Nouveautés

@@ -1,5 +1,17 @@
 # aLogs — patch notes (Bahasa Indonesia)
 
+## 0.1.49
+
+### Baru
+- **Pilih cara notifikasi bergerak** di Pengaturan Umum › Notifikasi: cara muncul dan cara menghilang, misalnya memudar atau bergeser dari atau ke sisi mana pun, lama animasi, dan lama tampil. Ini berlaku untuk notifikasi semua plug-in, dan pratinjau kecil memutar pilihanmu.
+
+### Peningkatan
+- **Daftar periksa dan Panduan kini menjadi tab di halaman AniiLogs.** Tab-tab itu sekarang berasal dari situsnya sendiri, jadi bagian baru di sana muncul tanpa pembaruan aLogs.
+- **Tidak ada lagi yang menutupi halaman AniiLogs:** lonceng, **Buka di browser**, bahasa, dan Pengaturan ada di ujung deretan tab. Sebelumnya semuanya melayang di atas tombol halaman.
+
+### Perbaikan
+- **AniiLogs tetap di halaman yang kamu buka** saat tema, bahasa, atau karaktermu berubah. Sebelumnya AniiLogs kembali ke tab yang terakhir kamu klik, dan tema baru hanya terlihat di tab berikutnya.
+
 ## 0.1.48
 
 ### Baru

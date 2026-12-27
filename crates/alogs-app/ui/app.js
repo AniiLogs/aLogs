@@ -18,7 +18,7 @@ window.alogsI18n.ready.then(() => {
     results: { auto_open_battle_data: true, sim_gizmos: true, sim_gate: false, hold_inputs: true, hold_seconds: 60, egg_auto_next: true },
     leaderboard: { submit: false, automation: false, api_url: "https://aniilogs-api.pages.dev/api", link_character: true, include_screenshots: true, notify_sent: true, copy_link: false },
     // every plug-in's notices over the game: where and how (each plug-in's own on/off is on its page), and the button's
-    notifications: { place: "top-right", motion: "fade", locked: true, button: true },
+    notifications: { place: "top-right", comes: "fade", goes: "fade", moves: 0.3, stays: 3.5, locked: true, button: true },
     // General Settings › Network: the ping bottom left of the game (the meter draws it, overlay.rs)
     network: { overlay_ping: true },
     // General Settings › Performance (perf.js): the main switch (off) and each option's choice
@@ -59,16 +59,23 @@ window.alogsI18n.ready.then(() => {
   }
   // Settings kept under an older name, moved to where they are now - on load and on every save (a save starts from the
   // file, so a choice only moved in memory would be lost). Where notices show was the leaderboards'
-  // (leaderboard.notify_place, notify_motion, notify_locked) until they became every plug-in's (notifications.*).
+  // (leaderboard.notify_place, notify_motion, notify_locked) until they became every plug-in's (notifications.*), and how
+  // they move was one choice (motion) until 0.1.48: now how they come in and how they go. The meter does the same
+  // (settings.rs, migrate_notices).
   function migrateStored(stored) {
     window.alogsPerf?.migrate(stored);           // options that moved to General › Performance come with what was picked
     const old = stored?.leaderboard;
-    if (!old) return stored;
-    for (const key of ["place", "motion", "locked"]) {
+    for (const key of old ? ["place", "motion", "locked"] : []) {
       if (old[`notify_${key}`] === undefined) continue;
-      stored.notifications = stored.notifications || {};
+      if (!stored.notifications || typeof stored.notifications !== "object") stored.notifications = {};
       if (stored.notifications[key] === undefined) stored.notifications[key] = old[`notify_${key}`];
       delete old[`notify_${key}`];
+    }
+    const notes = stored?.notifications;
+    if (notes && typeof notes === "object" && notes.motion !== undefined) {
+      const way = notes.motion === "slide" ? "edge" : notes.motion === "drop" ? "top" : "fade";
+      for (const key of ["comes", "goes"]) if (notes[key] === undefined) notes[key] = way;
+      delete notes.motion;
     }
     return stored;
   }
@@ -110,7 +117,10 @@ window.alogsI18n.ready.then(() => {
 
   // ---------------------------------------------------------------- navigation
   // (a plug-in of its own adds its button later: loadPlugins binds it with this too)
-  const bindPage = (button) => button.addEventListener("click", () => {
+  const bindPage = (button) => button.addEventListener("click", (event) => {
+    // AniiLogs clicked again while it is open: its Home. The way back from a page without the site's bar (Discord's
+    // sign-in, or one that didn't load). (The second click of a double-click isn't one.)
+    if (button.dataset.page === "site" && button.classList.contains("is-active") && event.detail < 2) siteAsked ??= "/";
     $$("[data-page]").forEach((b) => b.classList.toggle("is-active", b === button));
     $$("[data-page-body]").forEach((page) => page.classList.toggle("is-active", page.dataset.pageBody === button.dataset.page));
     placeSite();
@@ -121,9 +131,11 @@ window.alogsI18n.ready.then(() => {
   $$("[data-page]").forEach(bindPage);
 
   // ---------------------------------------------------------------- the AniiLogs website
-  // The live site in a second webview (site.rs) laid exactly over the frame under the tabs, so it is always the same as
-  // aniilogs.github.io. It is hidden whenever another page is open, and follows the frame when the window is resized.
-  let sitePage = "/";                 // Home first (inside aLogs the site hides its logo, its only way home)
+  // The live site in a second webview (site.rs) laid exactly over the frame, so it is always the same as aniilogs.app.
+  // The tabs are the site's too: its own bar, with the bell, the language and Settings beside them, so a page added to
+  // the site is here without an update of aLogs. It is hidden whenever another page is open, and follows the frame when
+  // the window is resized.
+  let siteAsked = null;               // the page to go to, once ("/?view=profile"); null: the one that is open, at first Home
   // Whose sign-in this window uses: the game account's being played (accounts.rs; with the game closed, the one's played
   // last). It changes by itself when another account logs in to the game.
   let account = { token: "", uid: null, playing: null, state: null, sign_in: null, sign_ins: [], characters: [] };
@@ -133,7 +145,7 @@ window.alogsI18n.ready.then(() => {
     const token = signInToken();
     if (!token || siteSignedIn) return null;
     try {
-      const response = await fetch(`${api()}/auth/app/site-handoff`, { method: "POST", headers: { authorization: `Bearer ${token}` } });
+      const response = await fetch(`${api()}/auth/app/site-handoff`, { method: "POST", headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10000) });
       if (!response.ok) return null;
       const handoff = (await response.json()).handoff || null;
       if (signInToken() !== token) return null;   // another account since: its own handoff follows
@@ -141,25 +153,39 @@ window.alogsI18n.ready.then(() => {
       return handoff;
     } catch { return null; }
   }
+  const siteOpen = () => $('[data-page-body="site"]').classList.contains("is-active");
+  // Shows the site over its frame, or hides it. Opening the page asks twice at once (the click, and the frame's first
+  // size), and the first may still wait for its sign-in: so one call at a time, and what comes meanwhile is one more after
+  // it, with what holds by then. Hiding never waits.
+  let sitePlacing = false, sitePlaceAgain = false;
   async function placeSite() {
-    const page = $('[data-page-body="site"]');
-    const open = page.classList.contains("is-active");
+    if (!siteOpen()) {
+      invoke("site_view", { open: false, path: null, theme: null, uid: null, auth: null, account: null, x: 0, y: 0, w: 0, h: 0 }).catch((error) => toast(String(error), true));
+      return;
+    }
+    if (sitePlacing) { sitePlaceAgain = true; return; }
+    sitePlacing = true;
+    try {
+      do { sitePlaceAgain = false; await showSite(); } while (sitePlaceAgain);
+    } finally { sitePlacing = false; }
+  }
+  async function showSite() {
+    if (!siteOpen()) return;
+    const auth = await siteHandoff();
+    if (!siteOpen()) {                 // another page was opened meanwhile: nothing over it, and the next time a new sign-in
+      if (auth) siteSignedIn = false;
+      return;
+    }
     const frame = $("[data-site-frame]").getBoundingClientRect();
     const theme = (() => { try { return JSON.parse(localStorage.getItem("alogs:theme:v1") || "{}").theme; } catch { return null; } })();
-    const auth = open ? await siteHandoff() : null;
-    invoke("site_view", open
-      ? { path: sitePage, theme: theme && theme !== "custom" ? theme : null, uid: account.characters.some((c) => c.uid === status.character?.uid && (!account.sign_in || c.sign_in === account.sign_in)) ? status.character.uid : null, auth, account: account.sign_in,
-          x: frame.left, y: frame.top, w: frame.width, h: frame.height }
-      : { path: null, theme: null, uid: null, auth: null, account: null, x: 0, y: 0, w: 0, h: 0 }).catch((error) => toast(String(error), true));
+    const path = siteAsked;
+    siteAsked = null;
+    await invoke("site_view", { open: true, path, theme: theme && theme !== "custom" ? theme : null, uid: account.characters.some((c) => c.uid === status.character?.uid && (!account.sign_in || c.sign_in === account.sign_in)) ? status.character.uid : null, auth, account: account.sign_in,
+      x: frame.left, y: frame.top, w: frame.width, h: frame.height }).catch((error) => toast(String(error), true));
   }
-  $$("[data-site-tab]").forEach((tab) => tab.addEventListener("click", () => {
-    sitePage = tab.dataset.siteTab;
-    $$("[data-site-tab]").forEach((other) => other.setAttribute("aria-selected", String(other === tab)));
-    placeSite();
-  }));
-  new ResizeObserver(() => { if ($('[data-page-body="site"]').classList.contains("is-active")) placeSite(); }).observe($("[data-site-frame]"));
+  new ResizeObserver(() => { if (siteOpen()) placeSite(); }).observe($("[data-site-frame]"));
   // the window's zoom changed with its size (scale.rs): the frame may measure the same and still be elsewhere
-  void window.__TAURI__.event.listen("scaled", () => { if ($('[data-page-body="site"]').classList.contains("is-active")) placeSite(); }).catch(() => {});
+  void window.__TAURI__.event.listen("scaled", () => { if (siteOpen()) placeSite(); }).catch(() => {});
   // DPS Meter: its sections are tabs across the top of the page
   // Tabs across the top of a page (DPS Meter, Leaderboards, General Settings): each page switches only its own panels.
   function showTab(page, name) {
@@ -1183,6 +1209,7 @@ window.alogsI18n.ready.then(() => {
       else input.value = value ?? "";
     }
     backdropPreview();
+    noticeFill();
     tokenHint();
     dependents();
     fillLanguages();
@@ -1210,6 +1237,79 @@ window.alogsI18n.ready.then(() => {
     $("[data-backdrop-card]").style.background = `linear-gradient(to right, rgba(22, 24, 34, ${a}), rgba(22, 24, 34, ${a * 0.4}))`;
   }
   $("#backdropRange").addEventListener("input", (event) => backdropPreview(Number(event.target.value)));
+  // General Settings › Notifications, "How they move": the small screen plays a notice as the meter does (notice_motion.rs:
+  // the same places, ways and times), on 1920 x 1080 with the notice at twice its size, or it would be too small to see.
+  const NOTICE = { w: 720, h: 128, margin: 36 };
+  const noticeInput = Object.fromEntries(["place", "comes", "goes", "moves", "stays"].map((key) => [key, $(`[data-k="notifications.${key}"]`)]));
+  const noticeNumber = new Intl.NumberFormat(window.alogsI18n.lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  let noticeDragged = null;     // where the player dragged the notices to, in heights of the screen (the meter's file)
+  let noticePlaying = null;
+  // The settings as the meter takes them: a word it doesn't know is its default, and so is what is no number
+  function noticeFill() {
+    for (const [key, input] of Object.entries(noticeInput)) {
+      const usual = DEFAULTS.notifications[key];
+      if (input.type === "range" ? typeof get(`notifications.${key}`) !== "number" : input.selectedIndex < 0) input.value = usual;
+    }
+    noticeTimes();
+    void noticePlace();
+  }
+  // The seconds beside the sliders, while they move too. With both ways "at once" there is no animation to time
+  function noticeTimes() {
+    for (const key of ["moves", "stays"]) {
+      const text = t("notify.seconds", { n: noticeNumber.format(Number(noticeInput[key].value)) });
+      $(`[data-notice-seconds="${key}"]`).textContent = text;
+      noticeInput[key].setAttribute("aria-valuetext", text);
+    }
+    noticeInput.moves.disabled = noticeInput.comes.value === "pop" && noticeInput.goes.value === "pop";
+  }
+  // Puts the sample at its place on the small screen; gives back that place and the edge nearest to it
+  async function noticePlace() {
+    const place = noticeInput.place.value;
+    if (place === "custom") noticeDragged = await invoke("notice_spot").catch(() => null);
+    const within = (value, most) => Math.max(0, Math.min(value, most));
+    let spot = { x: 1920 - NOTICE.w - NOTICE.margin, y: 92, edge: "right" };
+    if (place === "top-center") spot = { x: (1920 - NOTICE.w) / 2, y: 150, edge: "top" };
+    else if (place === "right") spot.y = 1080 * 0.42;
+    else if (place === "left") spot = { x: NOTICE.margin, y: 1080 * 0.42, edge: "left" };
+    else if (place === "custom" && noticeDragged) {
+      // the middle of the notice at its own size (360 x 64) is the sample's middle
+      const x = within(noticeDragged[0] * 1080, 1920 - 360), y = within(noticeDragged[1] * 1080, 1080 - 64);
+      const edges = [[x, "left"], [1920 - 360 - x, "right"], [y, "top"], [1080 - 64 - y, "bottom"]];
+      const edge = edges.reduce((a, b) => (b[0] < a[0] ? b : a))[1];
+      spot = { x: within(x + 180 - NOTICE.w / 2, 1920 - NOTICE.w), y: within(y + 32 - NOTICE.h / 2, 1080 - NOTICE.h), edge };
+    }
+    for (const node of [$("[data-notice-place]"), $("[data-notice-card]")]) {
+      node.style.left = `${spot.x / 19.2}%`;
+      node.style.top = `${spot.y / 10.8}%`;
+    }
+    return spot;
+  }
+  async function noticePlay() {
+    const spot = await noticePlace();
+    const comes = noticeInput.comes.value, goes = noticeInput.goes.value;
+    const moves = Number(noticeInput.moves.value), stays = Number(noticeInput.stays.value);
+    // until just outside the screen on that side, at most its own width and the margin
+    const far = (outside) => Math.max(0, Math.min(outside, NOTICE.w + NOTICE.margin));
+    const from = (way) => {
+      const side = way === "edge" ? spot.edge : way;
+      const x = side === "left" ? -far(spot.x + NOTICE.w) : side === "right" ? far(1920 - spot.x) : 0;
+      const y = side === "top" ? -far(spot.y + NOTICE.h) : side === "bottom" ? far(1080 - spot.y) : 0;
+      return { opacity: 0, transform: `translate(${x / NOTICE.w * 100}%, ${y / NOTICE.h * 100}%)` };
+    };
+    const there = { opacity: 1, transform: "translate(0%, 0%)" };
+    const goesAt = (comes === "pop" ? 0 : moves) + stays, up = goesAt + (goes === "pop" ? 0 : moves);
+    // (the two curves are the meter's 1 - (1 - t)^3 on the way in, and the same backwards on the way out)
+    const frames = [{ ...there, offset: (goesAt - stays) / up }, { ...there, offset: goesAt / up, easing: "cubic-bezier(0.3333, 0, 0.6667, 0)" }];
+    if (comes !== "pop") frames.unshift({ ...from(comes), offset: 0, easing: "cubic-bezier(0.3333, 1, 0.6667, 1)" });
+    if (goes !== "pop") frames.push({ ...from(goes), offset: 1 });
+    noticePlaying?.cancel();
+    noticePlaying = $("[data-notice-card]").animate(frames, up * 1000);
+  }
+  for (const input of Object.values(noticeInput)) {
+    input.addEventListener("input", noticeTimes);
+    input.addEventListener("change", () => { noticeTimes(); void noticePlay(); });
+  }
+  $("[data-notice-show]").addEventListener("click", () => void noticePlay());
   function tokenHint() {
     const token = signInToken();
     const hint = $("[data-token-hint]");
@@ -1250,7 +1350,7 @@ window.alogsI18n.ready.then(() => {
   $$("[data-account-go]").forEach((item) => item.addEventListener("click", () => {
     closeAccountMenu();
     const go = item.dataset.accountGo;
-    if (go === "profile") { $('[data-page="site"]').click(); $('[data-site-tab="/?view=profile"]').click(); }
+    if (go === "profile") { siteAsked = "/?view=profile"; $('[data-page="site"]').click(); }
     else if (go === "account") { $('[data-page="general"]').click(); showTab("general", "account"); }
     else $("[data-sign-out]").click();
   }));
@@ -1360,7 +1460,7 @@ window.alogsI18n.ready.then(() => {
       if (was.sign_in && was.sign_in !== next.sign_in) set("app.language_account", "");
       fill();
       void syncAccountPrefs();
-      if ($('[data-page-body="site"]').classList.contains("is-active")) void placeSite();
+      if (siteOpen()) void placeSite();
       if ($('[data-page-body="photos"]').classList.contains("is-active")) void loadPhotos();
     }
     renderAccounts();
@@ -2739,7 +2839,7 @@ window.alogsI18n.ready.then(() => {
     if (seen !== accountsSeen) { accountsSeen = seen; void loadAccounts(); }
     if ((status.character?.uid || null) !== siteUid) {               // the game switched characters: their checklists
       siteUid = status.character?.uid || null;
-      if ($('[data-page-body="site"]').classList.contains("is-active")) placeSite();
+      if (siteOpen()) placeSite();
     }
     const running = Boolean(status.running);
     $("[data-meter-dot]").classList.toggle("on", running);

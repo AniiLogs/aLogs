@@ -5,6 +5,18 @@ changed for them, not how it was done. Group under the headings that apply: **Ne
 The same sections in the app's other languages are in `changelog/<language>.md` (docs/languages.md); this file stays
 the English source, and the GitHub Release notes are English.
 
+## 0.1.49
+
+### New
+- **Choose how notices move,** in General Settings › Notifications: how they come in and how they go, such as fading or sliding from or to any side, how long that takes and how long they stay. It goes for every plug-in's notices, and a small preview plays what you picked.
+
+### Improved
+- **Checklists and Guides are tabs on the AniiLogs page now.** The tabs come from the site itself, so a section added there shows up without an update of aLogs.
+- **Nothing covers the AniiLogs page any more:** the bell, **Open in browser**, the language and Settings are at the end of the tabs. They used to float over the page's own buttons.
+
+### Fixed
+- **AniiLogs stays on the page you had open** when your theme, language or character changes. It used to go back to the tab you last clicked, and a new theme only showed with the next tab.
+
 ## 0.1.48
 
 ### New

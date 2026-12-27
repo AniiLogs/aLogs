@@ -1,5 +1,17 @@
 # aLogs — Patchnotes (Deutsch)
 
+## 0.1.49
+
+### Neu
+- **Wähle, wie sich die Hinweise bewegen,** unter Allgemeine Einstellungen › Benachrichtigungen: wie sie erscheinen und wie sie verschwinden, zum Beispiel durch Ein- und Ausblenden oder indem sie an einer beliebigen Seite herein- oder hinausgleiten, wie lange das dauert und wie lange sie bleiben. Das gilt für die Hinweise aller Plug-ins, und eine kleine Vorschau spielt deine Auswahl ab.
+
+### Verbessert
+- **Checkliste und Guides sind jetzt Tabs auf der Seite AniiLogs.** Die Tabs kommen nun von der Website selbst: Kommt dort ein Bereich dazu, erscheint er ohne Update von aLogs.
+- **Auf der Seite AniiLogs wird nichts mehr verdeckt:** Die Glocke, **Im Browser öffnen**, die Sprache und die Einstellungen stehen am Ende der Tabs. Vorher schwebten sie über den Schaltflächen der Seite.
+
+### Behoben
+- **AniiLogs bleibt auf der Seite, die du offen hattest,** wenn sich dein Design, deine Sprache oder dein Charakter ändert. Vorher ging es zurück zum zuletzt angeklickten Tab, und ein neues Design war erst mit dem nächsten Tab zu sehen.
+
 ## 0.1.48
 
 ### Neu
