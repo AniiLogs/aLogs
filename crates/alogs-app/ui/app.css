@@ -263,9 +263,9 @@ button.capturing { border-color: var(--gold); color: var(--gold-text); }
 .theme-color input { width: 38px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
 [hidden] { display: none !important; }
 
-/* AniiLogs page: the website fills everything under its tabs (site.rs lays the webview over .site-frame) */
+/* AniiLogs page: the website fills it, its own bar on top (site.rs lays the webview over .site-frame) */
 .page.page-site.is-active { display: flex; flex-direction: column; max-width: none; height: calc(100vh - 66px); }
-.site-frame { flex: 1; min-height: 200px; margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; display: grid; place-items: center; }
+.site-frame { flex: 1; min-height: 200px; border: 1px solid var(--line); border-radius: 12px; display: grid; place-items: center; }
 
 /* setup guide */
 .guide { width: min(600px, 92vw); }

@@ -111,6 +111,9 @@ window.alogsI18n.ready.then(() => {
   // ---------------------------------------------------------------- navigation
   // (a plug-in of its own adds its button later: loadPlugins binds it with this too)
   const bindPage = (button) => button.addEventListener("click", () => {
+    // AniiLogs clicked again while it is open: its Home. The way back from a page without the site's bar (Discord's
+    // sign-in, or one that didn't load).
+    if (button.dataset.page === "site" && button.classList.contains("is-active")) siteAsked ??= "/";
     $$("[data-page]").forEach((b) => b.classList.toggle("is-active", b === button));
     $$("[data-page-body]").forEach((page) => page.classList.toggle("is-active", page.dataset.pageBody === button.dataset.page));
     placeSite();
@@ -121,9 +124,11 @@ window.alogsI18n.ready.then(() => {
   $$("[data-page]").forEach(bindPage);
 
   // ---------------------------------------------------------------- the AniiLogs website
-  // The live site in a second webview (site.rs) laid exactly over the frame under the tabs, so it is always the same as
-  // aniilogs.github.io. It is hidden whenever another page is open, and follows the frame when the window is resized.
-  let sitePage = "/";                 // Home first (inside aLogs the site hides its logo, its only way home)
+  // The live site in a second webview (site.rs) laid exactly over the frame, so it is always the same as aniilogs.app.
+  // The tabs are the site's too: its own bar, with the bell, the language and Settings beside them, so a page added to
+  // the site is here without an update of aLogs. It is hidden whenever another page is open, and follows the frame when
+  // the window is resized.
+  let siteAsked = null;               // the page to go to, once ("/?view=profile"); null: the one that is open, at first Home
   // Whose sign-in this window uses: the game account's being played (accounts.rs; with the game closed, the one's played
   // last). It changes by itself when another account logs in to the game.
   let account = { token: "", uid: null, playing: null, state: null, sign_in: null, sign_ins: [], characters: [] };
@@ -146,17 +151,14 @@ window.alogsI18n.ready.then(() => {
     const open = page.classList.contains("is-active");
     const frame = $("[data-site-frame]").getBoundingClientRect();
     const theme = (() => { try { return JSON.parse(localStorage.getItem("alogs:theme:v1") || "{}").theme; } catch { return null; } })();
+    const path = open ? siteAsked : null;
+    if (open) siteAsked = null;
     const auth = open ? await siteHandoff() : null;
     invoke("site_view", open
-      ? { path: sitePage, theme: theme && theme !== "custom" ? theme : null, uid: account.characters.some((c) => c.uid === status.character?.uid && (!account.sign_in || c.sign_in === account.sign_in)) ? status.character.uid : null, auth, account: account.sign_in,
+      ? { open, path, theme: theme && theme !== "custom" ? theme : null, uid: account.characters.some((c) => c.uid === status.character?.uid && (!account.sign_in || c.sign_in === account.sign_in)) ? status.character.uid : null, auth, account: account.sign_in,
           x: frame.left, y: frame.top, w: frame.width, h: frame.height }
-      : { path: null, theme: null, uid: null, auth: null, account: null, x: 0, y: 0, w: 0, h: 0 }).catch((error) => toast(String(error), true));
+      : { open, path: null, theme: null, uid: null, auth: null, account: null, x: 0, y: 0, w: 0, h: 0 }).catch((error) => toast(String(error), true));
   }
-  $$("[data-site-tab]").forEach((tab) => tab.addEventListener("click", () => {
-    sitePage = tab.dataset.siteTab;
-    $$("[data-site-tab]").forEach((other) => other.setAttribute("aria-selected", String(other === tab)));
-    placeSite();
-  }));
   new ResizeObserver(() => { if ($('[data-page-body="site"]').classList.contains("is-active")) placeSite(); }).observe($("[data-site-frame]"));
   // the window's zoom changed with its size (scale.rs): the frame may measure the same and still be elsewhere
   void window.__TAURI__.event.listen("scaled", () => { if ($('[data-page-body="site"]').classList.contains("is-active")) placeSite(); }).catch(() => {});
@@ -1250,7 +1252,7 @@ window.alogsI18n.ready.then(() => {
   $$("[data-account-go]").forEach((item) => item.addEventListener("click", () => {
     closeAccountMenu();
     const go = item.dataset.accountGo;
-    if (go === "profile") { $('[data-page="site"]').click(); $('[data-site-tab="/?view=profile"]').click(); }
+    if (go === "profile") { siteAsked = "/?view=profile"; $('[data-page="site"]').click(); }
     else if (go === "account") { $('[data-page="general"]').click(); showTab("general", "account"); }
     else $("[data-sign-out]").click();
   }));
