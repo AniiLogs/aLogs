@@ -1,5 +1,17 @@
 # aLogs — notas del parche (Español)
 
+## 0.1.49
+
+### Novedades
+- **Elige cómo se mueven los avisos,** en Ajustes generales › Notificaciones: cómo entran y cómo se van, por ejemplo apareciendo gradualmente o deslizándose desde cualquier lado o hacia él, cuánto dura la animación y cuánto tiempo se quedan. Vale para los avisos de todos los complementos, y una pequeña vista previa muestra lo que has elegido.
+
+### Mejoras
+- **Lista de control y Guías ya son pestañas de la página AniiLogs.** Ahora las pestañas vienen del propio sitio, así que una sección nueva aparece sin actualizar aLogs.
+- **Ya nada tapa la página AniiLogs:** la campana, **Abrir en el navegador**, el idioma y los ajustes están al final de las pestañas. Antes flotaban sobre los botones de la página.
+
+### Correcciones
+- **AniiLogs se queda en la página que tenías abierta** cuando cambia tu tema, tu idioma o tu personaje. Antes volvía a la última pestaña en la que habías hecho clic, y un tema nuevo no se veía hasta abrir otra pestaña.
+
 ## 0.1.48
 
 ### Novedades

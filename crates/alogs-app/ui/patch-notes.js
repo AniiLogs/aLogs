@@ -1,6 +1,31 @@
 // Generated from CHANGELOG.md by `cargo xtask notes` - edit the changelog, not this file.
 window.PATCH_NOTES = [
  {
+  "version": "0.1.49",
+  "intro": "",
+  "sections": [
+   {
+    "heading": "New",
+    "items": [
+     "**Choose how notices move,** in General Settings › Notifications: how they come in and how they go, such as fading or sliding from or to any side, how long that takes and how long they stay. It goes for every plug-in's notices, and a small preview plays what you picked."
+    ]
+   },
+   {
+    "heading": "Improved",
+    "items": [
+     "**Checklists and Guides are tabs on the AniiLogs page now.** The tabs come from the site itself, so a section added there shows up without an update of aLogs.",
+     "**Nothing covers the AniiLogs page any more:** the bell, **Open in browser**, the language and Settings are at the end of the tabs. They used to float over the page's own buttons."
+    ]
+   },
+   {
+    "heading": "Fixed",
+    "items": [
+     "**AniiLogs stays on the page you had open** when your theme, language or character changes. It used to go back to the tab you last clicked, and a new theme only showed with the next tab."
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.1.48",
   "intro": "",
   "sections": [
@@ -111,35 +136,36 @@ window.PATCH_NOTES = [
     ]
    }
   ]
- },
- {
-  "version": "0.1.44",
-  "intro": "",
-  "sections": [
-   {
-    "heading": "New",
-    "items": [
-     "**New AniiLogs plug-ins show up by themselves:** a plug-in AniiLogs publishes now appears in General Settings › Plug-ins › **Approved plug-ins** as soon as it's out, ready to install, and updates like the others.",
-     "**Patch notes for each plug-in:** press **Patch notes** on a plug-in's row in General Settings › Plug-ins to see what changed in each version. When an update is out, its notes are there before you install it.",
-     "**Sharing a PC? Each game account now has its own sign-in:** when someone else logs in to Aniimo on your PC, aLogs switches to their name and Discord sign-in by itself, and back again for you. Runs, ranks and photos only ever go to the account that was played. Nothing is sent for a game account until you choose a sign-in for it, in General Settings › **Account**, where you can also sign everyone out or remove an account from the PC. If aLogs has seen several game accounts on your PC, choose a sign-in for each one once after this update. You can also look at another account on the PC by hand, or turn the automatic switch off. And when the game shows a new name for you, aLogs asks whether you changed it."
-    ]
-   },
-   {
-    "heading": "Improved",
-    "items": [
-     "**The controller hotkey leaves other combinations alone:** with the aLogs on/off hotkey set to one button, such as Xbox, pressing it while you hold LB, RB, LT or RT no longer switches aLogs, so a plug-in can use LB + Xbox. A hotkey that includes one of them works as before.",
-     "**Controller hotkeys show the buttons' icons:** the aLogs on/off hotkey now shows as button icons under its button over the game and in General Settings, instead of names like RB+Xbox. The icons come from Steam on your PC; without Steam you see the names as before.",
-     "**LB + Xbox can't be chosen as the controller hotkey:** it opens Steam's menu. If it's your hotkey now, it stays until you choose another.",
-     "**Less memory while you play:** the pictures aLogs takes of the game could take up several hundred MB at 4K. It now keeps only the few it needs, and frees them when nothing is reading the screen.",
-     "**Lines between options:** in every card with more than one option, a line now separates them, so it's easier to see which text and buttons belong together."
-    ]
-   }
-  ]
  }
 ];
 // The same notes in aLogs' other languages (app/changelog/<language>.md), where translated.
 window.PATCH_NOTES_I18N = {
  "de-DE": [
+  {
+   "version": "0.1.49",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Neu",
+     "items": [
+      "**Wähle, wie sich die Hinweise bewegen,** unter Allgemeine Einstellungen › Benachrichtigungen: wie sie erscheinen und wie sie verschwinden, zum Beispiel durch Ein- und Ausblenden oder indem sie von einer beliebigen Seite herein- oder zu ihr hinausgleiten, wie lange das dauert und wie lange sie bleiben. Das gilt für die Hinweise aller Plug-ins, und eine kleine Vorschau spielt deine Auswahl ab."
+     ]
+    },
+    {
+     "heading": "Verbessert",
+     "items": [
+      "**Checkliste und Guides sind jetzt Tabs auf der Seite AniiLogs.** Die Tabs kommen nun von der Website selbst: Kommt dort ein Bereich dazu, erscheint er ohne Update von aLogs.",
+      "**Auf der Seite AniiLogs wird nichts mehr verdeckt:** Die Glocke, **Im Browser öffnen**, die Sprache und die Einstellungen stehen am Ende der Tabs. Vorher schwebten sie über den Schaltflächen der Seite."
+     ]
+    },
+    {
+     "heading": "Behoben",
+     "items": [
+      "**AniiLogs bleibt auf der Seite, die du offen hattest,** wenn sich dein Design, deine Sprache oder dein Charakter ändert. Vorher ging es zurück zum zuletzt angeklickten Tab, und ein neues Design war erst mit dem nächsten Tab zu sehen."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.48",
    "intro": "",
@@ -251,33 +277,34 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.44",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Neu",
-     "items": [
-      "**Neue AniiLogs-Plug-ins erscheinen von selbst:** Ein Plug-in, das AniiLogs veröffentlicht, steht jetzt sofort unter Allgemeine Einstellungen › Plug-ins › **Freigegebene Plug-ins** zum Installieren bereit und wird wie die anderen aktualisiert.",
-      "**Patchnotes für jedes Plug-in:** Drücke in Allgemeine Einstellungen › Plug-ins neben dem Namen eines Plug-ins auf **Patchnotes**, um zu sehen, was sich in jeder Version geändert hat. Gibt es ein Update, stehen seine Notizen schon da, bevor du es installierst.",
-      "**Ein PC für mehrere? Jedes Spielkonto hat jetzt seine eigene Anmeldung:** Meldet sich jemand anderes auf deinem PC in Aniimo an, wechselt aLogs von selbst zu dessen Namen und Discord-Anmeldung und bei dir wieder zurück. Läufe, Ränge und Fotos gehen nur an das Konto, das gespielt wurde. Für ein Spielkonto wird nichts gesendet, bis du unter Allgemeine Einstellungen › **Konto** eine Anmeldung dafür auswählst. Dort kannst du auch alle abmelden oder ein Konto vom PC entfernen. Hat aLogs auf deinem PC mehrere Spielkonten gesehen, wähle nach diesem Update einmal für jedes eine Anmeldung. Du kannst auch von Hand ein anderes Konto auf dem PC ansehen oder den automatischen Wechsel ausschalten. Und wenn das Spiel einen neuen Namen für dich zeigt, fragt aLogs, ob du ihn geändert hast."
-     ]
-    },
-    {
-     "heading": "Verbessert",
-     "items": [
-      "**Das Controller-Tastenkürzel lässt andere Kombinationen in Ruhe:** Liegt aLogs an/aus auf einer einzelnen Taste wie Xbox, schaltet sie aLogs nicht mehr um, während du LB, RB, LT oder RT hältst. So kann ein Plug-in LB + Xbox nutzen. Ein Tastenkürzel, das eine davon enthält, funktioniert wie bisher.",
-      "**Controller-Tastenkürzel zeigen die Tastensymbole:** Das Kürzel für aLogs an/aus erscheint unter seiner Schaltfläche über dem Spiel und unter „Allgemeine Einstellungen“ jetzt mit Tastensymbolen statt mit Namen wie RB+Xbox. Die Symbole stammen von Steam auf deinem PC; ohne Steam siehst du wie bisher die Namen.",
-      "**LB + Xbox lässt sich nicht mehr als Controller-Hotkey wählen:** Damit öffnet sich das Steam-Menü. Ist das gerade dein Hotkey, bleibt er, bis du einen anderen wählst.",
-      "**Weniger Arbeitsspeicher beim Spielen:** Die Bilder, die aLogs vom Spiel macht, konnten in 4K mehrere hundert MB belegen. Jetzt behält es nur die wenigen, die es braucht, und gibt sie frei, sobald nichts den Bildschirm liest.",
-      "**Linien zwischen den Optionen:** In jeder Karte mit mehreren Optionen trennt sie jetzt eine Linie. So siehst du leichter, welcher Text und welche Tasten zusammengehören."
-     ]
-    }
-   ]
   }
  ],
  "es-ES": [
+  {
+   "version": "0.1.49",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Novedades",
+     "items": [
+      "**Elige cómo se mueven los avisos,** en Ajustes generales › Notificaciones: cómo entran y cómo se van, por ejemplo apareciendo gradualmente o deslizándose desde cualquier lado o hacia él, cuánto dura la animación y cuánto tiempo se quedan. Vale para los avisos de todos los complementos, y una pequeña vista previa muestra lo que has elegido."
+     ]
+    },
+    {
+     "heading": "Mejoras",
+     "items": [
+      "**Lista de control y Guías ya son pestañas de la página AniiLogs.** Ahora las pestañas vienen del propio sitio, así que una sección nueva aparece sin actualizar aLogs.",
+      "**Ya nada tapa la página AniiLogs:** la campana, **Abrir en el navegador**, el idioma y los ajustes están al final de las pestañas. Antes flotaban sobre los botones de la página."
+     ]
+    },
+    {
+     "heading": "Correcciones",
+     "items": [
+      "**AniiLogs se queda en la página que tenías abierta** cuando cambia tu tema, tu idioma o tu personaje. Antes volvía a la última pestaña en la que habías hecho clic, y un tema nuevo no se veía hasta abrir otra pestaña."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.48",
    "intro": "",
@@ -389,33 +416,34 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.44",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Novedades",
-     "items": [
-      "**Los nuevos plug-ins de AniiLogs aparecen solos:** un plug-in que publica AniiLogs aparece ahora en Ajustes generales › Plug-ins › **Plug-ins aprobados** en cuanto sale, listo para instalar, y se actualiza como los demás.",
-      "**Notas de la versión de cada plug-in:** pulsa **Notas de la versión** junto al nombre de un plug-in en Ajustes generales › Plug-ins para ver qué cambió en cada versión. Cuando hay una actualización, sus notas aparecen antes de instalarla.",
-      "**¿Compartes PC? Cada cuenta del juego tiene ahora su propia sesión:** cuando otra persona entra en Aniimo en tu PC, aLogs cambia solo a su nombre y su sesión de Discord, y vuelve a los tuyos contigo. Las partidas, los rangos y las fotos solo van a la cuenta con la que se jugó. No se envía nada de una cuenta del juego hasta que elijas una sesión para ella en Ajustes generales › **Cuenta**, donde también puedes cerrar la sesión de todos o quitar una cuenta del PC. Si aLogs ha visto varias cuentas del juego en tu PC, elige una sesión para cada una después de esta actualización. También puedes ver a mano otra cuenta del PC o desactivar el cambio automático. Y cuando el juego muestra un nombre nuevo para ti, aLogs pregunta si lo has cambiado."
-     ]
-    },
-    {
-     "heading": "Mejoras",
-     "items": [
-      "**El atajo del mando ya no interfiere con otras combinaciones:** si enciendes o apagas aLogs con un solo botón, como Xbox, pulsarlo mientras mantienes LB, RB, LT o RT ya no cambia aLogs, así que un plug-in puede usar LB + Xbox. Un atajo que incluya uno de ellos funciona como antes.",
-      "**Los atajos del mando muestran los iconos de los botones:** el atajo para activar o desactivar aLogs aparece ahora con iconos bajo su botón sobre el juego y en Ajustes generales, en lugar de nombres como RB+Xbox. Los iconos vienen de Steam en tu PC; sin Steam verás los nombres, como antes.",
-      "**LB + Xbox ya no se puede elegir como atajo del mando:** abre el menú de Steam. Si es tu atajo actual, se mantiene hasta que elijas otro.",
-      "**Menos memoria mientras juegas:** las imágenes que aLogs toma del juego podían ocupar varios cientos de MB en 4K. Ahora guarda solo las pocas que necesita y las libera cuando nada está leyendo la pantalla.",
-      "**Líneas entre las opciones:** en cada tarjeta con más de una opción, ahora las separa una línea, para que se vea mejor qué texto y qué botones van juntos."
-     ]
-    }
-   ]
   }
  ],
  "fr-FR": [
+  {
+   "version": "0.1.49",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Nouveautés",
+     "items": [
+      "**Choisissez comment les notifications se déplacent,** dans Paramètres généraux › Notifications : leur apparition et leur disparition, par exemple en fondu ou en glissant depuis ou vers n’importe quel côté, la durée de l’animation et leur durée d’affichage. Cela vaut pour les notifications de tous les modules, et un petit aperçu joue ce que vous avez choisi."
+     ]
+    },
+    {
+     "heading": "Améliorations",
+     "items": [
+      "**Liste de contrôle et Guides sont désormais des onglets de la page AniiLogs.** Les onglets viennent maintenant du site lui-même : une section qui y est ajoutée apparaît sans mise à jour d’aLogs.",
+      "**Plus rien ne recouvre la page AniiLogs :** la cloche, **Ouvrir dans le navigateur**, la langue et les paramètres se trouvent au bout des onglets. Auparavant, ils flottaient sur les boutons de la page."
+     ]
+    },
+    {
+     "heading": "Corrections",
+     "items": [
+      "**AniiLogs reste sur la page que vous aviez ouverte** quand votre thème, votre langue ou votre personnage change. Auparavant, on revenait au dernier onglet cliqué, et un nouveau thème n’apparaissait qu’à l’onglet suivant."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.48",
    "intro": "",
@@ -527,33 +555,34 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.44",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Nouveautés",
-     "items": [
-      "**Les nouveaux plug-ins d'AniiLogs apparaissent d'eux-mêmes :** un plug-in publié par AniiLogs apparaît maintenant dans Paramètres généraux › Plug-ins › **Plug-ins approuvés** dès sa sortie, prêt à installer, et se met à jour comme les autres.",
-      "**Des notes de version pour chaque plug-in :** appuie sur **Notes de version** à côté du nom d'un plug-in dans Paramètres généraux › Plug-ins pour voir ce qui a changé à chaque version. Quand une mise à jour sort, ses notes sont là avant que tu l'installes.",
-      "**Un PC partagé ? Chaque compte de jeu a maintenant sa propre connexion :** quand quelqu'un d'autre se connecte à Aniimo sur votre PC, aLogs passe tout seul à son nom et à sa connexion Discord, puis revient aux vôtres. Les parties, les rangs et les photos ne vont qu'au compte utilisé pour jouer. Rien n'est envoyé pour un compte de jeu tant que vous n'avez pas choisi sa connexion dans Paramètres généraux › **Compte**, où vous pouvez aussi déconnecter tout le monde ou retirer un compte du PC. Si aLogs a vu plusieurs comptes de jeu sur votre PC, choisissez une connexion pour chacun après cette mise à jour. Vous pouvez aussi afficher vous-même un autre compte du PC, ou désactiver le changement automatique. Et quand le jeu affiche un nouveau nom pour vous, aLogs demande si vous en avez changé."
-     ]
-    },
-    {
-     "heading": "Améliorations",
-     "items": [
-      "**Le raccourci manette laisse les autres combinaisons tranquilles :** si le raccourci marche/arrêt d'aLogs est un seul bouton, comme Xbox, appuyer dessus en maintenant LB, RB, LT ou RT ne bascule plus aLogs : un plug-in peut donc utiliser LB + Xbox. Un raccourci qui comprend l'un d'eux fonctionne comme avant.",
-      "**Les raccourcis manette affichent les icônes des boutons :** le raccourci marche/arrêt d'aLogs s'affiche maintenant avec des icônes sous son bouton par-dessus le jeu et dans les Paramètres généraux, au lieu de noms comme RB+Xbox. Les icônes viennent de Steam sur ton PC ; sans Steam, tu vois les noms comme avant.",
-      "**LB + Xbox ne peut plus être choisi comme raccourci de manette :** cela ouvre le menu de Steam. Si c'est ton raccourci actuel, il reste jusqu'à ce que tu en choisisses un autre.",
-      "**Moins de mémoire pendant que vous jouez :** les images du jeu prises par aLogs pouvaient occuper plusieurs centaines de Mo en 4K. Il ne garde plus que les quelques images nécessaires et les libère quand rien ne lit l'écran.",
-      "**Des lignes entre les options :** dans chaque carte qui contient plusieurs options, une ligne les sépare maintenant. On voit mieux quels textes et quels boutons vont ensemble."
-     ]
-    }
-   ]
   }
  ],
  "id-ID": [
+  {
+   "version": "0.1.49",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Baru",
+     "items": [
+      "**Pilih cara notifikasi bergerak** di Pengaturan Umum › Notifikasi: cara muncul dan cara menghilang, misalnya memudar atau bergeser dari atau ke sisi mana pun, lama animasi, dan lama tampil. Ini berlaku untuk notifikasi semua plugin, dan pratinjau kecil memutar pilihanmu."
+     ]
+    },
+    {
+     "heading": "Peningkatan",
+     "items": [
+      "**Daftar periksa dan Panduan kini menjadi tab di halaman AniiLogs.** Tab-tab itu sekarang berasal dari situsnya sendiri, jadi bagian baru di sana muncul tanpa pembaruan aLogs.",
+      "**Tidak ada lagi yang menutupi halaman AniiLogs:** lonceng, **Buka di browser**, bahasa, dan Pengaturan ada di ujung deretan tab. Sebelumnya semuanya melayang di atas tombol halaman."
+     ]
+    },
+    {
+     "heading": "Perbaikan",
+     "items": [
+      "**AniiLogs tetap di halaman yang kamu buka** saat tema, bahasa, atau karaktermu berubah. Sebelumnya AniiLogs kembali ke tab yang terakhir kamu klik, dan tema baru hanya terlihat di tab berikutnya."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.48",
    "intro": "",
@@ -665,33 +694,34 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.44",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Baru",
-     "items": [
-      "**Plug-in baru AniiLogs muncul sendiri:** plug-in yang diterbitkan AniiLogs kini langsung muncul di Pengaturan Umum › Plug-in › **Plug-in yang disetujui** begitu dirilis, siap dipasang, dan diperbarui seperti yang lain.",
-      "**Catatan patch untuk tiap plug-in:** tekan **Catatan patch** di samping nama plug-in di Pengaturan Umum › Plug-in untuk melihat apa yang berubah di tiap versi. Saat ada pembaruan, catatannya sudah tampil sebelum kamu memasangnya.",
-      "**PC dipakai bersama? Setiap akun game kini punya login sendiri:** saat orang lain masuk ke Aniimo di PC-mu, aLogs otomatis beralih ke nama dan login Discord-nya, lalu kembali lagi untukmu. Run, peringkat, dan foto hanya masuk ke akun yang dimainkan. Tidak ada yang dikirim untuk sebuah akun game sampai kamu memilih login untuknya di Pengaturan Umum › **Akun**. Di sana kamu juga bisa mengeluarkan semua orang atau menghapus akun dari PC. Jika aLogs pernah melihat beberapa akun game di PC-mu, pilih login untuk masing-masing sekali setelah pembaruan ini. Kamu juga bisa melihat akun lain di PC secara manual, atau mematikan peralihan otomatis. Dan saat game menampilkan nama baru untukmu, aLogs bertanya apakah kamu menggantinya."
-     ]
-    },
-    {
-     "heading": "Peningkatan",
-     "items": [
-      "**Pintasan controller tidak lagi mengganggu kombinasi lain:** jika pintasan nyala/mati aLogs hanya satu tombol, misalnya Xbox, menekannya sambil menahan LB, RB, LT, atau RT tidak lagi mengubah aLogs, jadi plug-in bisa memakai LB + Xbox. Pintasan yang memuat salah satunya tetap bekerja seperti sebelumnya.",
-      "**Pintasan controller menampilkan ikon tombolnya:** pintasan nyala/mati aLogs kini tampil sebagai ikon tombol di bawah tombolnya di atas game dan di Pengaturan Umum, bukan nama seperti RB+Xbox. Ikonnya berasal dari Steam di PC-mu; tanpa Steam, namanya tampil seperti sebelumnya.",
-      "**LB + Xbox tidak bisa dipilih sebagai hotkey controller:** kombinasi itu membuka menu Steam. Jika itu hotkey kamu sekarang, hotkey tetap berlaku sampai kamu memilih yang lain.",
-      "**Lebih hemat memori saat kamu bermain:** gambar game yang diambil aLogs bisa memakan beberapa ratus MB di 4K. Kini aLogs hanya menyimpan sedikit yang dibutuhkan, dan melepasnya saat tidak ada yang membaca layar.",
-      "**Garis di antara opsi:** di setiap kartu yang berisi lebih dari satu opsi, kini ada garis pemisah, jadi lebih mudah melihat teks dan tombol mana yang saling berkaitan."
-     ]
-    }
-   ]
   }
  ],
  "ja": [
+  {
+   "version": "0.1.49",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新機能",
+     "items": [
+      "**通知の動きを選べるようになりました：** 一般設定 › 通知で、表示のしかたと消え方（フェードや、好きな方向からのスライドなど）、アニメーションの長さ、表示しておく時間を設定できます。すべてのプラグインの通知に適用され、小さなプレビューで動きを確認できます。"
+     ]
+    },
+    {
+     "heading": "改善",
+     "items": [
+      "**AniiLogs ページに「チェックリスト」と「ガイド」のタブが加わりました：** タブはサイト自体のものになったので、サイトにセクションが増えると、aLogs を更新しなくても表示されます。",
+      "**AniiLogs ページに重なるものがなくなりました：** ベル、**ブラウザで開く**、言語、設定は、タブの並びの端に移りました。これまではページのボタンの上に浮いていました。"
+     ]
+    },
+    {
+     "heading": "修正",
+     "items": [
+      "**テーマ、言語、キャラクターが変わっても、AniiLogs は開いていたページのままです：** これまでは最後にクリックしたタブに戻り、新しいテーマは次のタブを開くまで反映されませんでした。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.48",
    "intro": "",
@@ -803,33 +833,34 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.44",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "新機能",
-     "items": [
-      "**AniiLogs の新しいプラグインが自動で表示されるように：**AniiLogs が公開したプラグインは、公開されるとすぐに一般設定 › プラグイン › **承認済みプラグイン**に表示され、インストールでき、ほかのプラグインと同じように更新されます。",
-      "**プラグインごとのパッチノート：** 一般設定 › プラグインで、プラグイン名の横の**パッチノート**を押すと、各バージョンの変更点が見られます。アップデートがあるときは、インストールする前にその内容を確認できます。",
-      "**PCを共有していますか？ゲームアカウントごとにログインを持てるように：**ほかの人があなたのPCでAniimoにログインすると、aLogsは自動でその人の名前とDiscordログインに切り替わり、あなたが戻ると元に戻ります。記録、ランク、写真は、プレイしたアカウントにだけ送られます。一般設定 › **アカウント**でログインを選ぶまで、そのゲームアカウントの記録は何も送信されません。全員のログアウトや、PCからのアカウントの削除もそこでできます。このPCで複数のゲームアカウントが見つかっている場合は、この更新のあとに、それぞれのログインを一度選んでください。PCの別のアカウントを手動で表示したり、自動切り替えをオフにしたりもできます。ゲームに新しい名前が表示されたときは、名前を変更したかどうかをaLogsが確認します。"
-     ]
-    },
-    {
-     "heading": "改善",
-     "items": [
-      "**コントローラーのホットキーがほかの組み合わせに反応しないように：** aLogs のオン／オフを Xbox などのボタン1つに設定している場合、LB、RB、LT、RT を押しながらそのボタンを押しても aLogs は切り替わりません。プラグインで LB + Xbox を使えます。これらのボタンを含むホットキーはこれまでどおり動作します。",
-      "**コントローラーのホットキーをボタンのアイコンで表示：**aLogs のオン／オフのホットキーが、ゲーム上のボタンの下と一般設定で、RB+Xbox のような名前ではなくボタンのアイコンで表示されます。アイコンはお使いの PC の Steam のものです。Steam がない場合は、これまでどおり名前で表示されます。",
-      "**LB + Xboxはコントローラーのホットキーに選べなくなりました：**Steamのメニューが開くためです。現在のホットキーがこの組み合わせの場合は、別のものを選ぶまでそのまま使えます。",
-      "**プレイ中のメモリ使用量を削減：** aLogsが撮るゲーム画面の画像は、4Kでは数百MBを使うことがありました。今後は必要な数枚だけを保持し、画面を読み取るものがないときは解放します。",
-      "**オプションの間に区切り線:** 複数のオプションがあるカードでは、オプションの間に線が入るようになりました。どの説明とボタンがセットなのか、わかりやすくなります。"
-     ]
-    }
-   ]
   }
  ],
  "ko": [
+  {
+   "version": "0.1.49",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "새 기능",
+     "items": [
+      "**알림의 움직임을 고를 수 있습니다:** 일반 설정 › 알림에서 나타나는 방식과 사라지는 방식(서서히 나타나거나 원하는 쪽에서 밀려 들어오는 등), 애니메이션 시간, 표시 시간을 정할 수 있습니다. 모든 플러그인의 알림에 적용되며, 작은 미리 보기에서 고른 움직임을 확인할 수 있습니다."
+     ]
+    },
+    {
+     "heading": "개선",
+     "items": [
+      "**AniiLogs 페이지에 체크리스트와 가이드 탭이 생겼습니다:** 이제 탭은 사이트의 것을 그대로 쓰므로, 사이트에 새 항목이 추가되면 aLogs를 업데이트하지 않아도 나타납니다.",
+      "**이제 AniiLogs 페이지를 가리는 것이 없습니다:** 종, **브라우저에서 열기**, 언어, 설정이 탭 줄 끝에 있습니다. 전에는 페이지의 버튼 위에 떠 있었습니다."
+     ]
+    },
+    {
+     "heading": "수정",
+     "items": [
+      "**테마, 언어, 캐릭터가 바뀌어도 AniiLogs는 열어 둔 페이지에 그대로 있습니다:** 전에는 마지막으로 클릭한 탭으로 돌아갔고, 새 테마는 다음 탭을 열어야 보였습니다."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.48",
    "intro": "",
@@ -941,33 +972,34 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.44",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "새 기능",
-     "items": [
-      "**AniiLogs의 새 플러그인이 자동으로 표시됩니다:** AniiLogs가 공개한 플러그인은 나오는 즉시 일반 설정 › 플러그인 › **승인된 플러그인**에 표시되어 설치할 수 있고, 다른 플러그인처럼 업데이트됩니다.",
-      "**플러그인별 패치 노트:** 일반 설정 › 플러그인에서 플러그인 이름 옆의 **패치 노트**를 누르면 버전마다 무엇이 바뀌었는지 볼 수 있습니다. 업데이트가 나오면 설치하기 전에 내용을 볼 수 있습니다.",
-      "**PC를 함께 쓰나요? 이제 게임 계정마다 각자의 로그인이 있습니다:** 다른 사람이 내 PC에서 Aniimo에 로그인하면 aLogs가 자동으로 그 사람의 이름과 Discord 로그인으로 바뀌고, 내가 돌아오면 다시 돌아옵니다. 기록, 랭크, 사진은 플레이한 계정으로만 전송됩니다. 일반 설정 › **계정**에서 로그인을 선택하기 전에는 그 게임 계정의 기록이 전송되지 않습니다. 모두 로그아웃하거나 PC에서 계정을 제거하는 것도 여기서 할 수 있습니다. aLogs가 이 PC에서 게임 계정을 여러 개 확인했다면 이 업데이트 후 계정마다 한 번씩 로그인을 선택하세요. PC의 다른 계정을 직접 골라 보거나 자동 전환을 끌 수도 있습니다. 게임에 새 이름이 표시되면 aLogs가 이름을 바꿨는지 물어봅니다."
-     ]
-    },
-    {
-     "heading": "개선",
-     "items": [
-      "**컨트롤러 단축키가 다른 조합에 반응하지 않습니다:** aLogs 켜기/끄기 단축키가 Xbox처럼 버튼 하나일 때, LB, RB, LT, RT를 누른 채로 그 버튼을 눌러도 더 이상 aLogs가 전환되지 않습니다. 그래서 플러그인이 LB + Xbox를 쓸 수 있습니다. 이 버튼이 포함된 단축키는 전과 같이 작동합니다.",
-      "**컨트롤러 단축키가 버튼 아이콘으로 표시됩니다:** aLogs 켜기/끄기 단축키가 게임 위 버튼 아래와 일반 설정에서 RB+Xbox 같은 이름 대신 버튼 아이콘으로 표시됩니다. 아이콘은 PC에 설치된 Steam의 것을 사용하며, Steam이 없으면 이전처럼 이름이 표시됩니다.",
-      "**LB + Xbox는 컨트롤러 단축키로 선택할 수 없습니다:** Steam 메뉴가 열리기 때문입니다. 지금 이 조합을 쓰고 있다면 다른 단축키를 선택할 때까지 그대로 유지됩니다.",
-      "**플레이 중 메모리 사용량 감소:** aLogs가 찍는 게임 화면 이미지가 4K에서 수백 MB를 차지할 수 있었습니다. 이제 필요한 몇 장만 보관하고, 화면을 읽는 기능이 없을 때는 메모리를 비웁니다.",
-      "**옵션 사이의 구분선:** 옵션이 여러 개인 모든 카드에서 이제 옵션 사이에 선이 표시되어, 어떤 설명과 버튼이 함께 묶이는지 알아보기 쉽습니다."
-     ]
-    }
-   ]
   }
  ],
  "pt-PT": [
+  {
+   "version": "0.1.49",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Novidades",
+     "items": [
+      "**Escolha como os avisos se movem,** em Definições gerais › Notificações: como entram e como saem, por exemplo aparecendo gradualmente ou deslizando de ou para qualquer lado, a duração da animação e quanto tempo ficam. Aplica-se aos avisos de todos os plug-ins, e uma pequena pré-visualização mostra o que escolheu."
+     ]
+    },
+    {
+     "heading": "Melhorias",
+     "items": [
+      "**Lista de verificação e Guias já são separadores na página AniiLogs.** Os separadores vêm agora do próprio site, por isso uma secção nova aparece sem atualizar o aLogs.",
+      "**Já nada tapa a página AniiLogs:** o sino, **Abrir no navegador**, o idioma e as definições estão no fim dos separadores. Antes flutuavam sobre os botões da página."
+     ]
+    },
+    {
+     "heading": "Correções",
+     "items": [
+      "**O AniiLogs fica na página que tinha aberta** quando muda o seu tema, o seu idioma ou a sua personagem. Antes voltava ao último separador em que tinha clicado, e um tema novo só aparecia no separador seguinte."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.48",
    "intro": "",
@@ -1079,33 +1111,34 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.44",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Novidades",
-     "items": [
-      "**Os novos plug-ins da AniiLogs aparecem sozinhos:** um plug-in que a AniiLogs publica aparece agora em Definições gerais › Plug-ins › **Plug-ins aprovados** assim que sai, pronto a instalar, e atualiza-se como os outros.",
-      "**Notas de atualização para cada plug-in:** prime **Notas de atualização** ao lado do nome de um plug-in em Definições gerais › Plug-ins para veres o que mudou em cada versão. Quando há uma atualização, as notas aparecem antes de a instalares.",
-      "**Partilha o PC? Cada conta do jogo tem agora a sua própria sessão:** quando outra pessoa entra no Aniimo no seu PC, o aLogs muda sozinho para o nome e a sessão do Discord dela, e volta aos seus quando regressa. As partidas, as classificações e as fotos só vão para a conta que jogou. Nada é enviado de uma conta do jogo até escolher uma sessão para ela em Definições gerais › **Conta**, onde também pode terminar a sessão de todos ou remover uma conta do PC. Se o aLogs já viu várias contas do jogo no seu PC, escolha uma sessão para cada uma depois desta atualização. Também pode ver à mão outra conta do PC ou desligar a mudança automática. E quando o jogo mostra um nome novo para si, o aLogs pergunta se o mudou."
-     ]
-    },
-    {
-     "heading": "Melhorias",
-     "items": [
-      "**O atalho do comando já não interfere com outras combinações:** se o atalho para ligar/desligar o aLogs for um só botão, como Xbox, premi-lo enquanto manténs LB, RB, LT ou RT já não muda o aLogs, por isso um plug-in pode usar LB + Xbox. Um atalho que inclua um deles funciona como antes.",
-      "**Os atalhos do comando mostram os ícones dos botões:** o atalho para ligar ou desligar o aLogs aparece agora com ícones por baixo do seu botão sobre o jogo e nas Definições gerais, em vez de nomes como RB+Xbox. Os ícones vêm do Steam no teu PC; sem o Steam, vês os nomes como antes.",
-      "**LB + Xbox já não pode ser escolhido como atalho do comando:** abre o menu do Steam. Se for o teu atalho atual, mantém-se até escolheres outro.",
-      "**Menos memória enquanto jogas:** as imagens que o aLogs tira do jogo podiam ocupar várias centenas de MB em 4K. Agora guarda apenas as poucas de que precisa e liberta-as quando nada está a ler o ecrã.",
-      "**Linhas entre as opções:** em cada cartão com mais de uma opção, há agora uma linha a separá-las, para se ver melhor que texto e que botões pertencem juntos."
-     ]
-    }
-   ]
   }
  ],
  "ru-RU": [
+  {
+   "version": "0.1.49",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Новое",
+     "items": [
+      "**Выберите, как движутся уведомления:** Общие настройки › Уведомления. Можно задать, как они появляются и исчезают, например плавно или выезжая с любой стороны, сколько длится анимация и сколько они остаются на экране. Это действует для уведомлений всех модулей, а небольшой предпросмотр показывает ваш выбор."
+     ]
+    },
+    {
+     "heading": "Улучшено",
+     "items": [
+      "**На странице AniiLogs появились вкладки «Список» и «Гайды».** Вкладки теперь берутся с самого сайта, поэтому новый раздел сайта появится без обновления aLogs.",
+      "**Страницу AniiLogs больше ничего не закрывает:** колокольчик, **Открыть в браузере**, язык и настройки теперь в конце ряда вкладок. Раньше они висели поверх кнопок страницы."
+     ]
+    },
+    {
+     "heading": "Исправлено",
+     "items": [
+      "**AniiLogs остаётся на странице, которую вы открыли,** когда меняется тема, язык или персонаж. Раньше открывалась последняя нажатая вкладка, а новая тема появлялась только на следующей."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.48",
    "intro": "",
@@ -1217,33 +1250,34 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.44",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Новое",
-     "items": [
-      "**Новые плагины AniiLogs появляются сами:** плагин, который выпускает AniiLogs, теперь сразу после выхода появляется в разделе «Общие настройки › Плагины › **Одобренные плагины**», готовый к установке, и обновляется так же, как остальные.",
-      "**Список изменений для каждого плагина:** нажми **Список изменений** рядом с названием плагина в разделе «Общие настройки › Плагины», чтобы увидеть, что изменилось в каждой версии. Когда выходит обновление, его изменения видны ещё до установки.",
-      "**Один ПК на нескольких? Теперь у каждого игрового аккаунта свой вход:** когда на вашем ПК в Aniimo входит кто-то другой, aLogs сам переключается на его имя и вход Discord, а потом обратно на ваши. Забеги, ранги и фото уходят только тому аккаунту, на котором играли. Для игрового аккаунта ничего не отправляется, пока вы не выберете для него вход в разделе «Общие настройки › **Аккаунт**». Там же можно выйти из всех аккаунтов или убрать аккаунт с ПК. Если aLogs видел на вашем ПК несколько игровых аккаунтов, после этого обновления один раз выберите вход для каждого. Можно и вручную открыть другой аккаунт на этом ПК или выключить автоматическое переключение. А когда игра показывает для вас новое имя, aLogs спрашивает, сменили ли вы его."
-     ]
-    },
-    {
-     "heading": "Улучшено",
-     "items": [
-      "**Горячая клавиша геймпада не мешает другим сочетаниям:** если aLogs включается и выключается одной кнопкой, например Xbox, её нажатие при удерживаемой LB, RB, LT или RT больше не переключает aLogs, и плагин может использовать LB + Xbox. Сочетание, в которое входит одна из них, работает как раньше.",
-      "**Горячая клавиша геймпада показана значками кнопок:** горячая клавиша включения и выключения aLogs теперь показана значками под его кнопкой поверх игры и в разделе «Общие настройки», а не названиями вроде RB+Xbox. Значки берутся из Steam на вашем ПК; без Steam, как и раньше, видны названия.",
-      "**LB + Xbox больше нельзя выбрать для геймпада:** это сочетание открывает меню Steam. Если оно назначено сейчас, оно останется, пока вы не выберете другое.",
-      "**Меньше памяти во время игры:** снимки игры, которые делает aLogs, могли занимать несколько сотен МБ в 4K. Теперь он хранит только несколько нужных и освобождает их, когда экран никто не читает.",
-      "**Линии между параметрами:** в каждой карточке, где параметров несколько, их теперь разделяет линия. Так проще понять, какой текст и какие кнопки относятся друг к другу."
-     ]
-    }
-   ]
   }
  ],
  "th-TH": [
+  {
+   "version": "0.1.49",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "ใหม่",
+     "items": [
+      "**เลือกได้ว่าการแจ้งเตือนจะเคลื่อนไหวอย่างไร** ที่การตั้งค่าทั่วไป › การแจ้งเตือน: วิธีปรากฏและวิธีหายไป เช่น ค่อยๆ ปรากฏหรือเลื่อนเข้าออกจากด้านใดก็ได้ ระยะเวลาของแอนิเมชัน และระยะเวลาที่แสดงค้างไว้ มีผลกับการแจ้งเตือนของทุกปลั๊กอิน และมีตัวอย่างเล็กๆ แสดงแบบที่คุณเลือก"
+     ]
+    },
+    {
+     "heading": "ปรับปรุง",
+     "items": [
+      "**หน้า AniiLogs มีแท็บรายการตรวจสอบและไกด์แล้ว** ตอนนี้แท็บมาจากเว็บไซต์โดยตรง เมื่อเว็บไซต์เพิ่มส่วนใหม่ก็จะแสดงโดยไม่ต้องอัปเดต aLogs",
+      "**ไม่มีอะไรบังหน้า AniiLogs อีกแล้ว:** กระดิ่ง **เปิดในเบราว์เซอร์** ภาษา และการตั้งค่าอยู่ท้ายแถวแท็บ ก่อนหน้านี้ลอยทับปุ่มของหน้า"
+     ]
+    },
+    {
+     "heading": "แก้ไข",
+     "items": [
+      "**AniiLogs จะอยู่ที่หน้าเดิมที่คุณเปิดไว้** เมื่อธีม ภาษา หรือตัวละครของคุณเปลี่ยน ก่อนหน้านี้จะกลับไปที่แท็บที่คลิกล่าสุด และธีมใหม่จะแสดงเมื่อเปิดแท็บถัดไปเท่านั้น"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.48",
    "intro": "",
@@ -1355,33 +1389,34 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.44",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "ใหม่",
-     "items": [
-      "**ปลั๊กอินใหม่ของ AniiLogs ขึ้นมาเอง:** ปลั๊กอินที่ AniiLogs เผยแพร่จะแสดงใน การตั้งค่าทั่วไป › ปลั๊กอิน › **ปลั๊กอินที่อนุมัติแล้ว** ทันทีที่ออก พร้อมติดตั้ง และอัปเดตเหมือนปลั๊กอินอื่น",
-      "**บันทึกแพตช์ของแต่ละปลั๊กอิน:** กด **บันทึกแพตช์** ข้างชื่อปลั๊กอินใน การตั้งค่าทั่วไป › ปลั๊กอิน เพื่อดูว่าแต่ละเวอร์ชันมีอะไรเปลี่ยนไป เมื่อมีอัปเดต คุณจะอ่านบันทึกได้ก่อนติดตั้ง",
-      "**ใช้พีซีร่วมกันหรือเปล่า? ตอนนี้บัญชีเกมแต่ละบัญชีมีการเข้าสู่ระบบของตัวเอง:** เมื่อคนอื่นเข้าสู่ Aniimo บนพีซีของคุณ aLogs จะสลับไปใช้ชื่อและการเข้าสู่ระบบ Discord ของเขาเอง และสลับกลับเมื่อคุณกลับมา ผลการเล่น แรงก์ และรูปภาพจะไปยังบัญชีที่เล่นเท่านั้น จะไม่มีการส่งอะไรให้บัญชีเกมใดจนกว่าคุณจะเลือกการเข้าสู่ระบบให้บัญชีนั้นใน การตั้งค่าทั่วไป › **บัญชี** ซึ่งคุณยังออกจากระบบทุกคนหรือลบบัญชีออกจากพีซีได้ด้วย หาก aLogs เคยพบหลายบัญชีเกมบนพีซีของคุณ ให้เลือกการเข้าสู่ระบบให้แต่ละบัญชีหนึ่งครั้งหลังอัปเดตนี้ คุณยังเลือกดูบัญชีอื่นในพีซีเอง หรือปิดการสลับอัตโนมัติได้ และเมื่อเกมแสดงชื่อใหม่ของคุณ aLogs จะถามว่าคุณเปลี่ยนชื่อหรือไม่"
-     ]
-    },
-    {
-     "heading": "ปรับปรุง",
-     "items": [
-      "**ปุ่มลัดบนคอนโทรลเลอร์ไม่รบกวนปุ่มผสมอื่นแล้ว:** หากตั้งปุ่มลัดเปิด/ปิด aLogs เป็นปุ่มเดียว เช่น Xbox การกดปุ่มนั้นขณะกด LB, RB, LT หรือ RT ค้างไว้จะไม่สลับ aLogs อีกต่อไป ปลั๊กอินจึงใช้ LB + Xbox ได้ ปุ่มลัดที่มีปุ่มเหล่านี้รวมอยู่ยังทำงานเหมือนเดิม",
-      "**ปุ่มลัดของคอนโทรลเลอร์แสดงเป็นไอคอนปุ่ม:** ปุ่มลัดเปิด/ปิด aLogs แสดงเป็นไอคอนปุ่มใต้ปุ่มของ aLogs บนหน้าจอเกมและในการตั้งค่าทั่วไป แทนชื่ออย่าง RB+Xbox ไอคอนมาจาก Steam ในพีซีของคุณ หากไม่มี Steam จะเห็นเป็นชื่อเหมือนเดิม",
-      "**เลือก LB + Xbox เป็นปุ่มลัดของคอนโทรลเลอร์ไม่ได้แล้ว:** เพราะจะเปิดเมนูของ Steam หากคุณใช้ปุ่มนี้อยู่ ปุ่มจะยังใช้ได้จนกว่าคุณจะเลือกปุ่มอื่น",
-      "**ใช้หน่วยความจำน้อยลงขณะเล่น:** ภาพเกมที่ aLogs ถ่ายอาจใช้หน่วยความจำหลายร้อย MB ที่ความละเอียด 4K ตอนนี้จะเก็บไว้เฉพาะไม่กี่ภาพที่จำเป็น และคืนหน่วยความจำเมื่อไม่มีอะไรอ่านหน้าจออยู่",
-      "**เส้นคั่นระหว่างตัวเลือก:** ทุกการ์ดที่มีมากกว่าหนึ่งตัวเลือกจะมีเส้นคั่นแล้ว จึงดูง่ายขึ้นว่าข้อความและปุ่มไหนอยู่ด้วยกัน"
-     ]
-    }
-   ]
   }
  ],
  "vi-VN": [
+  {
+   "version": "0.1.49",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Mới",
+     "items": [
+      "**Chọn cách thông báo chuyển động** trong Cài đặt chung › Thông báo: cách xuất hiện và cách biến mất, chẳng hạn hiện dần hoặc trượt vào, trượt ra ở bất kỳ phía nào, thời gian chuyển động và thời gian hiển thị. Áp dụng cho thông báo của mọi tiện ích, và một bản xem trước nhỏ cho bạn thấy lựa chọn của mình."
+     ]
+    },
+    {
+     "heading": "Cải thiện",
+     "items": [
+      "**Danh sách kiểm tra và Hướng dẫn giờ là các thẻ trên trang AniiLogs.** Các thẻ giờ lấy từ chính trang web, nên mục mới trên đó sẽ hiện ra mà không cần cập nhật aLogs.",
+      "**Không còn gì che trang AniiLogs:** chuông, **Mở trong trình duyệt**, ngôn ngữ và cài đặt nằm ở cuối hàng thẻ. Trước đây chúng nổi trên các nút của trang."
+     ]
+    },
+    {
+     "heading": "Sửa lỗi",
+     "items": [
+      "**AniiLogs giữ nguyên trang bạn đang mở** khi chủ đề, ngôn ngữ hoặc nhân vật của bạn thay đổi. Trước đây AniiLogs quay về thẻ bạn bấm gần nhất, và chủ đề mới chỉ hiện ở thẻ tiếp theo."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.48",
    "intro": "",
@@ -1493,33 +1528,34 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.44",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Mới",
-     "items": [
-      "**Plug-in mới của AniiLogs tự hiện ra:** plug-in do AniiLogs phát hành giờ hiện trong Cài đặt chung › Plug-in › **Plug-in đã duyệt** ngay khi ra mắt, sẵn sàng để cài, và được cập nhật như các plug-in khác.",
-      "**Ghi chú cập nhật cho từng plug-in:** nhấn **Ghi chú cập nhật** cạnh tên plug-in trong Cài đặt chung › Plug-in để xem mỗi phiên bản thay đổi những gì. Khi có bản cập nhật, ghi chú của nó hiện ra trước khi bạn cài.",
-      "**Dùng chung PC? Giờ mỗi tài khoản game có đăng nhập riêng:** khi người khác đăng nhập Aniimo trên PC của bạn, aLogs tự chuyển sang tên và đăng nhập Discord của họ, rồi chuyển lại khi bạn quay về. Lượt chơi, hạng và ảnh chỉ được gửi cho tài khoản đã chơi. Không có gì được gửi cho một tài khoản game cho đến khi bạn chọn đăng nhập cho nó trong Cài đặt chung › **Tài khoản**. Ở đó bạn cũng có thể đăng xuất tất cả hoặc gỡ một tài khoản khỏi PC. Nếu aLogs đã thấy nhiều tài khoản game trên PC của bạn, hãy chọn đăng nhập cho từng tài khoản một lần sau bản cập nhật này. Bạn cũng có thể tự xem một tài khoản khác trên PC hoặc tắt chuyển tự động. Và khi game hiển thị tên mới của bạn, aLogs sẽ hỏi bạn có đổi tên không."
-     ]
-    },
-    {
-     "heading": "Cải thiện",
-     "items": [
-      "**Phím tắt trên tay cầm không còn ảnh hưởng tổ hợp khác:** nếu phím tắt bật/tắt aLogs chỉ là một nút, như Xbox, nhấn nút đó khi đang giữ LB, RB, LT hoặc RT sẽ không còn bật/tắt aLogs, nên plug-in có thể dùng LB + Xbox. Phím tắt có chứa một trong các nút này vẫn hoạt động như trước.",
-      "**Phím tắt tay cầm hiện biểu tượng nút:** phím tắt bật/tắt aLogs giờ hiện bằng biểu tượng nút bên dưới nút của nó trên màn hình game và trong Cài đặt chung, thay cho tên như RB+Xbox. Biểu tượng lấy từ Steam trên PC của bạn; không có Steam thì vẫn hiện tên như trước.",
-      "**Không thể chọn LB + Xbox làm phím tắt trên tay cầm:** tổ hợp này mở menu của Steam. Nếu bạn đang dùng nó, phím tắt vẫn giữ nguyên cho đến khi bạn chọn tổ hợp khác.",
-      "**Ít tốn bộ nhớ hơn khi bạn chơi:** các ảnh aLogs chụp từ game có thể chiếm vài trăm MB ở 4K. Giờ aLogs chỉ giữ vài ảnh cần dùng và giải phóng chúng khi không có gì đọc màn hình.",
-      "**Đường kẻ giữa các tùy chọn:** trong mỗi thẻ có nhiều tùy chọn, giờ có đường kẻ ngăn cách chúng, để dễ thấy chữ và nút nào đi cùng nhau."
-     ]
-    }
-   ]
   }
  ],
  "zh-CN": [
+  {
+   "version": "0.1.49",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新增",
+     "items": [
+      "**可以选择通知的动画效果：** 在“常规设置 › 通知”中设置出现方式和消失方式（例如淡入淡出，或从任意一侧滑入滑出）、动画时长和停留时间。对所有插件的通知都有效，还有一个小预览演示你选择的效果。"
+     ]
+    },
+    {
+     "heading": "改进",
+     "items": [
+      "**AniiLogs 页面新增“清单”和“攻略”页签：** 页签现在直接来自网站，网站新增栏目时，无需更新 aLogs 就会显示。",
+      "**AniiLogs 页面不再被遮挡：** 铃铛、**在浏览器中打开**、语言和设置现在位于页签栏末端。以前它们浮在页面自己的按钮上方。"
+     ]
+    },
+    {
+     "heading": "修复",
+     "items": [
+      "**主题、语言或角色变化时，AniiLogs 会停留在你打开的页面：** 以前会回到你最后点击的页签，而且新主题要到打开下一个页签时才会显示。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.48",
    "intro": "",
@@ -1631,33 +1667,34 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
+  }
+ ],
+ "zh-TW": [
   {
-   "version": "0.1.44",
+   "version": "0.1.49",
    "intro": "",
    "sections": [
     {
      "heading": "新增",
      "items": [
-      "**AniiLogs 的新插件会自动出现：**AniiLogs 发布的插件一推出就会出现在常规设置 › 插件 › **已批准的插件**中，可直接安装，并像其他插件一样更新。",
-      "**每个插件都有更新说明：** 在常规设置 › 插件中，点击插件名称旁的**更新说明**，即可查看每个版本的变化。有更新时，安装前就能看到它的说明。",
-      "**多人共用一台电脑？现在每个游戏账号都有自己的登录：**当别人在你的电脑上登录 Aniimo 时，aLogs 会自动切换到对方的名字和 Discord 登录，你回来时再切换回来。记录、段位和照片只会发送到实际游玩的账号。在常规设置 › **账号**中为某个游戏账号选择登录之前，不会为它发送任何内容；你也可以在那里让所有人退出登录，或从电脑移除某个账号。如果 aLogs 在你的电脑上发现过多个游戏账号，请在这次更新后为每个账号选择一次登录。你也可以手动查看电脑上的其他账号，或关闭自动切换。当游戏显示你的新名字时，aLogs 会问你是否改了名。"
+      "**可以選擇通知的動畫效果：** 在「一般設定 › 通知」中設定出現方式和消失方式（例如淡入淡出，或從任一側滑入滑出）、動畫時間和停留時間。適用於所有擴充功能的通知，還有一個小預覽示範你選擇的效果。"
      ]
     },
     {
-     "heading": "改进",
+     "heading": "改進",
      "items": [
-      "**手柄快捷键不再干扰其他组合键：** 如果 aLogs 开关快捷键只设为一个按键（例如 Xbox），按住 LB、RB、LT 或 RT 时再按它，不会再切换 aLogs，因此插件可以使用 LB + Xbox。包含这些按键的快捷键照常有效。",
-      "**手柄快捷键显示按键图标：**aLogs 开关快捷键现在会在游戏上的按钮下方和常规设置中显示为按键图标，而不是 RB+Xbox 这样的名称。图标来自你电脑上的 Steam；没有 Steam 时，仍像以前一样显示名称。",
-      "**手柄快捷键不能再选择 LB + Xbox：**它会打开 Steam 菜单。如果您现在使用的就是它，在选择其他快捷键之前会保持不变。",
-      "**游戏时占用的内存更少：** aLogs 截取的游戏画面在 4K 下可能占用数百 MB。现在只保留需要的几张，没有功能读取屏幕时就会释放。",
-      "**选项之间有分隔线：**每张包含多个选项的卡片，现在都会用一条线把选项隔开，更容易看出哪些文字和按钮属于同一项。"
+      "**AniiLogs 頁面新增「檢查清單」和「攻略」分頁：** 分頁現在直接來自網站，網站新增欄目時，不必更新 aLogs 就會顯示。",
+      "**AniiLogs 頁面不再被遮住：** 鈴鐺、**在瀏覽器中開啟**、語言和設定現在位於分頁列末端。以前它們浮在頁面自己的按鈕上方。"
+     ]
+    },
+    {
+     "heading": "修正",
+     "items": [
+      "**主題、語言或角色變更時，AniiLogs 會停留在你開啟的頁面：** 以前會回到你最後點選的分頁，而且新主題要到開啟下一個分頁時才會顯示。"
      ]
     }
    ]
-  }
- ],
- "zh-TW": [
+  },
   {
    "version": "0.1.48",
    "intro": "",
@@ -1766,30 +1803,6 @@ window.PATCH_NOTES_I18N = {
       "**更簡短的關於頁面：**「檢查更新」和最近三次更新說明排在最前面。關於 Windows 10 螢幕擷取的長篇說明只在你想看時才展開。",
       "**外掛自己的頁面會跟隨你的主題，**前提是外掛支援。頁面會填滿視窗，捲軸也從兩條變為一條。",
       "**如果你的 aLogs 不含 Sanctum Helper，它會從側邊欄中消失，**不再顯示「此版本未包含」。"
-     ]
-    }
-   ]
-  },
-  {
-   "version": "0.1.44",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "新增",
-     "items": [
-      "**AniiLogs 的新外掛會自動出現：**AniiLogs 發布的外掛一推出就會出現在一般設定 › 外掛 › **已核准的外掛**中，可直接安裝，並像其他外掛一樣更新。",
-      "**每個外掛都有更新說明：** 在一般設定 › 外掛中，按下外掛名稱旁的**更新說明**，即可查看每個版本的變化。有更新時，安裝前就能看到它的說明。",
-      "**多人共用一台電腦？現在每個遊戲帳號都有自己的登入：**當別人在你的電腦上登入 Aniimo 時，aLogs 會自動切換到對方的名字和 Discord 登入，你回來時再切換回來。紀錄、牌位和照片只會傳送到實際遊玩的帳號。在一般設定 › **帳號**中為某個遊戲帳號選擇登入之前，不會為它傳送任何內容；你也可以在那裡讓所有人登出，或從電腦移除某個帳號。如果 aLogs 在你的電腦上發現過多個遊戲帳號，請在這次更新後為每個帳號選擇一次登入。你也可以手動查看電腦上的其他帳號，或關閉自動切換。當遊戲顯示你的新名字時，aLogs 會問你是否改了名。"
-     ]
-    },
-    {
-     "heading": "改進",
-     "items": [
-      "**手把快速鍵不再干擾其他組合鍵：** 如果 aLogs 開關快速鍵只設為一個按鍵（例如 Xbox），按住 LB、RB、LT 或 RT 時再按它，不會再切換 aLogs，因此外掛可以使用 LB + Xbox。包含這些按鍵的快速鍵照常有效。",
-      "**手把快速鍵顯示按鍵圖示：**aLogs 開關快速鍵現在會在遊戲上的按鈕下方和一般設定中顯示為按鍵圖示，而不是 RB+Xbox 這樣的名稱。圖示來自你電腦上的 Steam；沒有 Steam 時，仍像以前一樣顯示名稱。",
-      "**控制器快速鍵不能再選擇 LB + Xbox：**它會開啟 Steam 選單。如果你現在使用的就是它，在選擇其他快速鍵之前會維持不變。",
-      "**遊戲時佔用的記憶體更少：** aLogs 擷取的遊戲畫面在 4K 下可能佔用數百 MB。現在只保留需要的幾張，沒有功能讀取螢幕時就會釋放。",
-      "**選項之間有分隔線：**每張包含多個選項的卡片，現在都會用一條線把選項隔開，更容易看出哪些文字和按鈕屬於同一項。"
      ]
     }
    ]
