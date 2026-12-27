@@ -77,8 +77,14 @@ impl Layered {
 
     /// Show an RGBA image as the whole window at screen (x, y).
     pub fn show(&self, image: &Image, x: i32, y: i32) -> bool {
+        self.show_faded(image, x, y, 255)
+    }
+
+    /// `show` with the whole window at a strength (0-255, as `set_alpha`), in one step: a window that fades as it moves
+    /// would otherwise be there at full strength for a moment at every step.
+    pub fn show_faded(&self, image: &Image, x: i32, y: i32, alpha: i32) -> bool {
         let rgba = image.convert(Mode::Rgba);
-        self.show_with(rgba.width as i32, rgba.height as i32, x, y, |bgra| straight_into(bgra, &rgba.data))
+        self.show_with(rgba.width as i32, rgba.height as i32, x, y, alpha, |bgra| straight_into(bgra, &rgba.data))
     }
 
     /// Show a premultiplied RGBA picture (tiny-skia's) as the whole window at screen (x, y).
@@ -87,12 +93,12 @@ impl Layered {
     /// colours changed over in the copy, and the copy copied into memory made anew for every showing, which Windows
     /// hands over zeroed: three passes over a picture of 3 MB for a small map at 4K, up to thirty times a second.)
     pub fn show_premultiplied(&self, rgba: &[u8], w: i32, h: i32, x: i32, y: i32) -> bool {
-        self.show_with(w, h, x, y, |bgra| premultiplied_into(bgra, rgba))
+        self.show_with(w, h, x, y, 255, |bgra| premultiplied_into(bgra, rgba))
     }
 
-    fn show_with(&self, w: i32, h: i32, x: i32, y: i32, fill: impl FnOnce(&mut [u8])) -> bool {
+    fn show_with(&self, w: i32, h: i32, x: i32, y: i32, alpha: i32, fill: impl FnOnce(&mut [u8])) -> bool {
         let mut surface = self.surface.lock().unwrap_or_else(|e| e.into_inner());
-        imp::show(self.hwnd, &mut surface, w, h, x, y, fill)
+        imp::show(self.hwnd, &mut surface, (w, h), (x, y), alpha.clamp(0, 255) as u8, fill)
     }
 
     /// Fade the whole window (0-255) without sending its bitmap again.
@@ -268,9 +274,10 @@ mod imp {
         }
     }
 
-    /// Shows a picture of w x h as the whole window at screen (x, y): `fill` writes it (BGRA, alpha multiplied in)
-    /// into the window's picture in memory, which is kept in `surface` for the next showing of that size.
-    pub fn show(hwnd: usize, surface: &mut Option<Surface>, w: i32, h: i32, x: i32, y: i32, fill: impl FnOnce(&mut [u8])) -> bool {
+    /// Shows a picture of w x h as the whole window at screen (x, y), at strength `alpha`: `fill` writes it (BGRA, its
+    /// own alpha multiplied in) into the window's picture in memory, which is kept in `surface` for the next showing of
+    /// that size.
+    pub fn show(hwnd: usize, surface: &mut Option<Surface>, (w, h): (i32, i32), (x, y): (i32, i32), alpha: u8, fill: impl FnOnce(&mut [u8])) -> bool {
         if w <= 0 || h <= 0 {
             return false;
         }
@@ -286,7 +293,7 @@ mod imp {
                 // SAFETY: the bitmap's own memory, w x h pixels of four bytes, which nothing else reads or writes
                 // while the surface is borrowed
                 fill(std::slice::from_raw_parts_mut(s.bits, w as usize * h as usize * 4));
-                let blend = BLENDFUNCTION { BlendOp: 0, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: 1 };
+                let blend = BLENDFUNCTION { BlendOp: 0, BlendFlags: 0, SourceConstantAlpha: alpha, AlphaFormat: 1 };
                 let pt = POINT { x, y };
                 let sz = SIZE { cx: w, cy: h };
                 let src = POINT { x: 0, y: 0 };
@@ -344,7 +351,7 @@ mod imp {
     pub fn create() -> Option<usize> {
         None
     }
-    pub fn show(_: usize, _: &mut Option<Surface>, _: i32, _: i32, _: i32, _: i32, _: impl FnOnce(&mut [u8])) -> bool {
+    pub fn show(_: usize, _: &mut Option<Surface>, _: (i32, i32), _: (i32, i32), _: u8, _: impl FnOnce(&mut [u8])) -> bool {
         false
     }
     pub fn set_alpha(_: usize, _: u8) -> bool {

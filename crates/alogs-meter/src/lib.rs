@@ -20,6 +20,7 @@ pub mod language;
 pub mod leaderboards;
 pub mod menu;
 pub mod meter;
+pub mod notice_motion;
 pub mod ocrcheck;
 pub mod ocr_worker;
 pub mod overlay;

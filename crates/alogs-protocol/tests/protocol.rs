@@ -139,6 +139,34 @@ fn notice_files_round_trip() {
     assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0, "all taken, junk too");
 }
 
+/// The one choice of how a notice moved, under both its older names, becomes how it comes in and how it goes. What is
+/// stored under the new names is never touched, and the old name is not saved again.
+#[test]
+fn the_old_notice_motion_is_carried_over_once() {
+    let ways = |text: &str| {
+        let cfg = settings::load_from(Some(text));
+        let n = cfg.get("notifications");
+        assert!(n.get("motion").is_none(), "{text}");
+        assert!(!settings::save_text(&cfg).contains("motion"), "{text}");
+        assert_eq!((n.get("moves").as_f64(), n.get("stays").as_f64()), (Some(0.3), Some(3.5)), "{text}");
+        let word = |k: &str| n.get(k).as_str().unwrap().to_string();
+        (word("comes"), word("goes"))
+    };
+    let same = |w: &str| (w.to_string(), w.to_string());
+    for (old, new) in [("fade", "fade"), ("slide", "edge"), ("drop", "top"), ("spin", "fade")] {
+        assert_eq!(ways(&format!(r#"{{"notifications": {{"motion": "{old}"}}}}"#)), same(new), "{old}");
+        assert_eq!(ways(&format!(r#"{{"leaderboard": {{"notify_motion": "{old}"}}}}"#)), same(new), "the leaderboards' {old}");
+    }
+    assert_eq!(ways("{}"), same("fade"));
+    assert_eq!(ways(r#"{"notifications": {"motion": "slide"}, "leaderboard": {"notify_motion": "drop"}}"#), same("edge"), "the newer of the two old names");
+    assert_eq!(ways(r#"{"notifications": {"motion": "slide", "comes": "pop"}}"#), ("pop".into(), "edge".into()), "only what isn't stored yet");
+    assert_eq!(ways(r#"{"notifications": {"motion": "drop", "comes": "left", "goes": "bottom"}}"#), ("left".into(), "bottom".into()));
+    let picked = settings::load_from(Some(r#"{"notifications": {"comes": "left", "moves": 1, "stays": 6.5}}"#));
+    let n = picked.get("notifications");
+    assert_eq!((n.get("comes").as_str(), n.get("goes").as_str()), (Some("left"), Some("fade")));
+    assert_eq!((n.get("moves").as_f64(), n.get("stays").as_f64()), (Some(1.0), Some(6.5)));
+}
+
 /// 5 Dec: `network` was missing from the defaults, so load() dropped it and the meter never saw the ping switch.
 #[test]
 fn settings_keep_the_network_switch() {
