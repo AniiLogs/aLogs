@@ -370,3 +370,18 @@ fn a_misread_highlight_isn_t_its_opposite() {
     }
     assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
+
+/// One wrong letter leaves a title clear, even where "most" and "least" are two letters apart.
+#[test]
+fn one_wrong_letter_leaves_the_highlight_clear() {
+    for (code, _, c) in languages() {
+        let reads: &[&str] = match code {
+            "pt_PT" => &["Malor número de golpes sofridos", "Major número de golpes sofridos"],
+            "es_ES" => &["Mavor cantidad de golpes recibidos"],
+            _ => continue,
+        };
+        for read in reads {
+            assert_eq!(rp::result_stat(&c.apply(read)), "Most Hits Taken", "{code}: {read}");
+        }
+    }
+}

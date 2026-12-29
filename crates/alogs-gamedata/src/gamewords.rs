@@ -618,7 +618,8 @@ impl Canon {
         found.sort_by(|a, b| {
             worth(b).cmp(&worth(a)).then(a.3.cmp(&b.3)).then(self.items[a.0].rank.cmp(&self.items[b.0].rank)).then(a.1.cmp(&b.1))
         });
-        // a misread highlight that fits another one as well is neither; written in letters, one more error is still as well
+        // a misread highlight that fits another one as well is neither; written in letters, one more error is still as
+        // well, but for a single wrong letter ("Malor número" is "Maior número": "Menor" would take two)
         let torn = usize::from(matches!(self.lang.script, Script::Latin | Script::Cyrillic | Script::Thai));
         found.retain(|(ii, s, e, err, _)| {
             let en = self.items[*ii].en.as_str();
@@ -626,7 +627,7 @@ impl Canon {
                 return true;
             }
             let read: Vec<char> = f[*s..*e].iter().map(|c| c.c).collect();
-            !self.items.iter().any(|o| o.en != en && HIGHLIGHTS.contains(&o.en.as_str()) && edits(&o.pre, &read) <= err + torn)
+            !self.items.iter().any(|o| o.en != en && HIGHLIGHTS.contains(&o.en.as_str()) && edits(&o.pre, &read) <= err + if *err > 1 { torn } else { 0 })
         });
         let mut taken = vec![false; f.len()];
         let mut chosen: Vec<(usize, usize, String)> = Vec::new(); // byte start, byte end, English

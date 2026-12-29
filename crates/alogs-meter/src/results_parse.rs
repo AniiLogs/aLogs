@@ -581,6 +581,16 @@ pub fn vote(votes: &mut Votes, key: &str, value: Value) -> Value {
     }
 }
 
+/// One read's highlight for seat `i`: a title told for sure outranks every read that couldn't be told, which counts only
+/// while there is no such title.
+pub fn vote_stat(votes: &mut Votes, i: usize, text: &str) -> Value {
+    let stat = result_stat(text);
+    let sure = RESULT_STATS.contains(&stat.as_str());
+    let told = vote(votes, &format!("label{i}"), Value::Str(if sure { stat.clone() } else { String::new() }));
+    let raw = vote(votes, &format!("label_raw{i}"), Value::Str(if sure { String::new() } else { stat }));
+    if told.truthy() { told } else { raw }
+}
+
 /// The value most reads agree on, by at least two of them, else None.
 pub fn confirmed(votes: &Votes, key: &str) -> Value {
     match votes.get(key).and_then(most) {

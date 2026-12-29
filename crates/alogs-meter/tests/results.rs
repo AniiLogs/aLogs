@@ -145,3 +145,16 @@ fn least_and_most_hits_taken_are_told_apart() {
         assert_eq!(rp::result_stat(read), read, "{read}");
     }
 }
+
+/// A look that couldn't tell the title doesn't hold against one that could, whichever came first or more often.
+#[test]
+fn a_told_highlight_outranks_reads_that_could_not_be_told() {
+    let mut votes = rp::Votes::default();
+    let mut say = |text: &str| rp::vote_stat(&mut votes, 0, text).py_str();
+    assert_eq!(say(""), "");
+    assert_eq!(say("st Hits Taken"), "st Hits Taken");
+    assert_eq!(say("st Hits Taken"), "st Hits Taken");
+    assert_eq!(say("Most Hits Taken"), "Most Hits Taken");
+    assert_eq!(say("st Hits Taken"), "Most Hits Taken");
+    assert_eq!(say(""), "Most Hits Taken");
+}
