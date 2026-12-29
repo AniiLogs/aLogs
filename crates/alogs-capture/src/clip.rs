@@ -96,6 +96,20 @@ pub fn shrink_for(w: usize, _h: usize) -> u8 {
 /// mess". It isn't, at the size the site takes.
 pub const ENCODER: Encoder = Encoder::Card;
 
+/// How a video is written.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Shape {
+    /// Pictures a second.
+    pub fps: u32,
+    /// Bits a second; None: `bitrate` for its size.
+    pub bits: Option<u32>,
+    /// In pieces that each stand on their own, so what is written stays playable when the program is ended midway.
+    pub pieces: bool,
+}
+
+/// A clip for the site.
+const CLIP: Shape = Shape { fps: FPS, bits: None, pieces: false };
+
 /// What turns the pictures into H.264.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Encoder {
@@ -118,7 +132,7 @@ pub fn record_with(encoder: Encoder, path: &Path, seconds: f64, stop: &AtomicBoo
         std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
     }
     // whatever goes wrong, no half clip is left behind
-    let done = record_to(encoder, &part, seconds, stop, look).and_then(|(frames, seconds)| {
+    let done = record_to(encoder, CLIP, &part, seconds, stop, look, |_| {}).and_then(|(frames, seconds)| {
         let bytes = std::fs::metadata(&part).map_err(|e| e.to_string())?.len();
         // (the site would turn it down after the whole upload: not worth sending)
         if bytes > SITE_MAX_BYTES {
@@ -133,9 +147,14 @@ pub fn record_with(encoder: Encoder, path: &Path, seconds: f64, stop: &AtomicBoo
     done
 }
 
+/// A long recording for ourselves, straight into `path` and of any size; `wrote` is told each written picture's own time.
+pub fn record_long(shape: Shape, path: &Path, seconds: f64, stop: &AtomicBool, look: impl FnMut() -> Option<(f64, Image)>, wrote: impl FnMut(f64)) -> Result<(u32, f64), String> {
+    record_to(ENCODER, shape, path, seconds, stop, look, wrote)
+}
+
 /// The recording itself, into `part`: (pictures, seconds from the first to the last).
-fn record_to(encoder: Encoder, part: &Path, seconds: f64, stop: &AtomicBool, mut look: impl FnMut() -> Option<(f64, Image)>) -> Result<(u32, f64), String> {
-    let step = Duration::from_secs(1) / FPS;
+fn record_to(encoder: Encoder, shape: Shape, part: &Path, seconds: f64, stop: &AtomicBool, mut look: impl FnMut() -> Option<(f64, Image)>, mut wrote: impl FnMut(f64)) -> Result<(u32, f64), String> {
+    let step = Duration::from_secs(1) / shape.fps;
     let mut begun = Instant::now();
     let mut out: Option<enc::Writer> = None;
     let (mut first, mut last, mut frames) = (None::<f64>, f64::NEG_INFINITY, 0u32);
@@ -148,7 +167,7 @@ fn record_to(encoder: Encoder, part: &Path, seconds: f64, stop: &AtomicBool, mut
                 // The first picture only says the clip's size. Getting the encoder takes a while (1.2-1.8 s with a
                 // graphics card's on a player's PC, 7 Dec), and written as the clip's first it stood still for that
                 // long before the clip's own seconds began. The clip and its time start with the next picture.
-                out = Some(enc::Writer::new(encoder, part, im.width & !1, im.height & !1)?);
+                out = Some(enc::Writer::new(encoder, shape, part, im.width & !1, im.height & !1)?);
                 begun = Instant::now();
                 next = begun;
                 last = t;
@@ -159,6 +178,7 @@ fn record_to(encoder: Encoder, part: &Path, seconds: f64, stop: &AtomicBool, mut
             if out.as_mut().unwrap().write(&im, t - from)? {
                 last = t;
                 frames += 1;
+                wrote(t);
             }
         }
         next += step;
@@ -203,7 +223,7 @@ pub fn nv12(im: &Image, w: usize, h: usize) -> Vec<u8> {
 
 #[cfg(windows)]
 mod enc {
-    use super::{Encoder, FPS, bitrate, nv12};
+    use super::{Encoder, Shape, bitrate, nv12};
     use alogs_pil::Image;
     use std::path::Path;
     use windows::Win32::Media::MediaFoundation::*;
@@ -216,6 +236,7 @@ mod enc {
         stream: u32,
         w: usize,
         h: usize,
+        fps: u32,
     }
 
     fn says(what: &'static str) -> impl Fn(windows::core::Error) -> String {
@@ -227,7 +248,7 @@ mod enc {
     }
 
     impl Writer {
-        pub fn new(encoder: Encoder, path: &Path, w: usize, h: usize) -> Result<Writer, String> {
+        pub fn new(encoder: Encoder, shape: Shape, path: &Path, w: usize, h: usize) -> Result<Writer, String> {
             // Media Foundation is started once and stays for as long as the program runs. Started and shut down again
             // around every clip, each clip left about 25 handles open in the program (its two thread pools, their
             // timers and waits; 7 Dec, tests/clip.rs handles_left_by_clips): a clip a minute, never given back.
@@ -244,12 +265,15 @@ mod enc {
                 }
             }
             // (dropped from here on, it lets go of this thread's COM again)
-            let mut me = Writer { sink: None, stream: 0, w, h };
+            let mut me = Writer { sink: None, stream: 0, w, h, fps: shape.fps };
             unsafe {
                 let mut attrs: Option<IMFAttributes> = None;
-                MFCreateAttributes(&mut attrs, 1).map_err(says("the clip's settings"))?;
+                MFCreateAttributes(&mut attrs, 2).map_err(says("the clip's settings"))?;
                 let attrs = attrs.ok_or("the clip's settings")?;
                 attrs.SetUINT32(&MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, u32::from(encoder == Encoder::Card)).map_err(says("the clip's settings"))?;
+                if shape.pieces {
+                    attrs.SetGUID(&MF_TRANSCODE_CONTAINERTYPE, &MFTranscodeContainerType_FMPEG4).map_err(says("the clip's settings"))?;
+                }
                 let sink = MFCreateSinkWriterFromURL(&HSTRING::from(path.as_os_str()), None, &attrs).map_err(says("the clip's file"))?;
                 let kind = |sub: &windows::core::GUID| -> windows::core::Result<IMFMediaType> {
                     let t = MFCreateMediaType()?;
@@ -257,12 +281,12 @@ mod enc {
                     t.SetGUID(&MF_MT_SUBTYPE, sub)?;
                     t.SetUINT32(&MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive.0 as u32)?;
                     t.SetUINT64(&MF_MT_FRAME_SIZE, pair(w as u32, h as u32))?;
-                    t.SetUINT64(&MF_MT_FRAME_RATE, pair(FPS, 1))?;
+                    t.SetUINT64(&MF_MT_FRAME_RATE, pair(shape.fps, 1))?;
                     t.SetUINT64(&MF_MT_PIXEL_ASPECT_RATIO, pair(1, 1))?;
                     Ok(t)
                 };
                 let out = kind(&MFVideoFormat_H264).map_err(says("the clip's format"))?;
-                out.SetUINT32(&MF_MT_AVG_BITRATE, bitrate(w, h)).map_err(says("the clip's format"))?;
+                out.SetUINT32(&MF_MT_AVG_BITRATE, shape.bits.unwrap_or_else(|| bitrate(w, h))).map_err(says("the clip's format"))?;
                 // High profile: the same bits give a sharper picture than the default (Baseline)
                 out.SetUINT32(&MF_MT_MPEG2_PROFILE, eAVEncH264VProfile_High.0 as u32).map_err(says("the clip's format"))?;
                 me.stream = sink.AddStream(&out).map_err(says("the H.264 encoder"))?;
@@ -291,7 +315,7 @@ mod enc {
                     let sample = MFCreateSample()?;
                     sample.AddBuffer(&buffer)?;
                     sample.SetSampleTime((t * 1e7) as i64)?;
-                    sample.SetSampleDuration(10_000_000 / i64::from(FPS))?;
+                    sample.SetSampleDuration(10_000_000 / i64::from(self.fps))?;
                     self.sink.as_ref().unwrap().WriteSample(self.stream, &sample)
                 };
                 go().map_err(says("a picture of the clip"))?;
@@ -317,7 +341,7 @@ mod enc {
     use alogs_pil::Image;
     pub struct Writer;
     impl Writer {
-        pub fn new(_: super::Encoder, _: &std::path::Path, _: usize, _: usize) -> Result<Writer, String> {
+        pub fn new(_: super::Encoder, _: super::Shape, _: &std::path::Path, _: usize, _: usize) -> Result<Writer, String> {
             Err("only on Windows".into())
         }
         pub fn write(&mut self, _: &Image, _: f64) -> Result<bool, String> {
