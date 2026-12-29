@@ -120,7 +120,8 @@ Notes:
 Settings are under `history` in `settings.json`: `enabled`; `off`, the kinds not to record; `without`, the parts not to
 keep (`result_picture`, `battle_picture`, `mates`); `dir`, the player's own folder (empty: the one above), and `dir_id`, the id in its
 mark; `here`, this aLogs' own id; `old`, the folders that were moved out of, each until nothing about it is open: its id,
-whether late runs are still to be copied from it, and whether the player should know of a copy there; `paused`, which
+whether late runs are still to be copied from it (and up to when, if another aLogs uses it), and whether the player
+should know of a copy there; `paused`, which
 the button over the game sets and takes away (missing: the first look at the button settles it); and `show_earlier` (on
 unless it says `false`). A new kind is one entry in `alogs_history::KINDS`. The meter reads only keys that
 `alogs-protocol`'s defaults have, so a new one that it needs goes there too. "Send logs" leaves the folders out, and the
@@ -164,9 +165,15 @@ Records and pictures go there together (`crates/alogs-history/src/place.rs`).
   though it was once deleted in the one it goes to.
 - Of two states of a run in two folders, the one that says more counts, since nobody knows their order. Within one move
   the order is known, so the later one counts, whatever it says.
-- An old folder that lies around the current one, or in it, is never offered as a copy to delete.
+- An old folder that lies around the current one, or in it, is never offered as a copy to delete, also not after the next
+  move. The disk is asked for that in the move alone; drawing the tab compares names only.
+- From a folder that another aLogs goes on using, a later start copies only runs that began before this one left it and
+  are over.
+- "aLogs' own folder" beside "Change…" leads back to the folder on the PC. The folder of aLogs' files, picked by hand,
+  means the same.
 - **Settings that can't be read are not "no folder chosen".** The app then carries nothing and answers with an error; the
-  meter goes on with the settings it had, and reads them again at the next look.
+  meter goes on with the settings it had, and reads them again at the next look. If it never could read them, it says so
+  once in its log. A byte order mark at the start of the file is no fault.
 - Deleting while the folder is away is noted on the PC and done when it is back.
 
 ## The tab
@@ -187,9 +194,9 @@ their own behind "Options": the switch, the folder, the kinds, and the parts of 
 - "Best" is the best time of a boss (a stage, a training at one difficulty) among all the runs the tab has, whatever
   the filters say.
 - While it is open, the page looks every two seconds whether the file changed. A run that came since it was opened
-  is "New".
+  is "New", unless it was taken over from older files.
 - A file that can't be read is said in one line; the options and the other characters stay.
-- While the folder can't be reached the tab shows no number that it can't know. What comes back with it isn't "New".
+- While the folder can't be reached the tab always says so, and shows no number that it can't know. What comes back with it isn't "New".
 - Without a character that is being played, it shows the one recorded last.
 - Names come from the screen: the page only ever sets them as text.
 - In front of a run is a picture of its boss, or of the boss its training ends with. They are the site's public files

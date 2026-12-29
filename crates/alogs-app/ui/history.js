@@ -110,12 +110,13 @@ window.alogsI18n.ready.then(() => {
     view = got;
     // a filter whose choice went away (its last run deleted, its kind switched off) doesn't hold the list empty
     const kindGone = filter.kind && !view.kinds.some((k) => k.id === filter.kind && k.on);
+    if (other) fresh = true; // (also for the second look, right below)
     if (kindGone || (filter.boss && !view.page.bosses.includes(filter.boss))) {
       if (kindGone) filter.kind = "";
       filter.boss = "";
       return load();
     }
-    if (other || fresh) { known = new Set(view.page.rows.map((r) => r.id)); seenAt = Date.now() / 1000; }
+    if (fresh) { known = new Set(view.page.rows.map((r) => r.id)); seenAt = Date.now() / 1000; }
     else if (partial) for (const r of view.page.rows) if (r.at < seenAt) known.add(r.id);
     fresh = false;
     for (const [name, file] of Object.entries(view.faces)) if (file && faces.get(name) !== null) faces.set(name, file);
@@ -268,7 +269,7 @@ window.alogsI18n.ready.then(() => {
     el("span", { class: "rh-at" }, clock.format(date(r.at))),
     badge(r),
     el("div", {}, el("strong", {}, nameOf(r), r.best ? el("span", { class: "rh-best" }, `★ ${t("history.row.best")}`) : null, r.sent ? el("button", { type: "button", class: "rh-sent", title: t("history.site.sent"), "aria-label": t("history.site.sent"), "data-rh": `site-${r.id}`,
-        onclick: (e) => { e.stopPropagation(); void openSite(r); }, onkeydown: (e) => e.stopPropagation() }, "↗") : null, known.has(r.id) ? null : el("span", { class: "rh-new" }, t("history.row.new"))),
+        onclick: (e) => { e.stopPropagation(); void openSite(r); }, onkeydown: (e) => e.stopPropagation() }, "↗") : null, known.has(r.id) || r.earlier ? null : el("span", { class: "rh-new" }, t("history.row.new"))),
       el("small", {}, [kindName(r.kind), r.kind === "interlink" ? weekName(r.at) : r.difficulty, r.earlier ? t("history.row.earlier") : ""].filter(Boolean).join(" · "))),
     el("div", {}, mark(r), reason(r) ? el("small", {}, reason(r)) : null),
     el("span", { class: "rh-num" }, time(r.time_s)), el("span", { class: "rh-num" }, dps(r.team_dps)), el("span", { class: "rh-num is-faint" }, last),
@@ -302,8 +303,8 @@ window.alogsI18n.ready.then(() => {
   }
   // what is different from usual, in one line each: nothing new is kept, or the folder can't be reached
   const notice = (text, ...buttons) => el("div", { class: "rh-notice", role: "status" }, el("span", {}, text), buttons.length ? el("div", { class: "row" }, buttons) : null);
-  // (what it says of new runs has to be so)
-  const awayNotice = () => (view.there || !view.on || view.paused || !view.kinds.some((k) => k.on && k.read) ? null : notice(t("history.folder.away", { folder: view.folder })));
+  // (new runs wait only when some are kept)
+  const awayNotice = () => (view.there ? null : notice(t(view.on && !view.paused && view.kinds.some((k) => k.on && k.read) ? "history.folder.away" : "history.folder.away.only", { folder: view.folder })));
   // after a move: what couldn't be proven or taken away is still in the old folder
   const copyNotices = () => view.copies.map((c) => notice(t(c.missing ? "history.copy.missing" : "history.copy.left", { folder: c.folder }), button(t("history.set.folder"), () => leftCopy(c.folder, true), { "data-rh": "copy" }), button(t("history.close"), () => leftCopy(c.folder, false), { "data-rh": "copy-close" })));
   async function leftCopy(folder, open) {
@@ -359,9 +360,10 @@ window.alogsI18n.ready.then(() => {
   }
 
   // another folder: Windows' own window, then whether the runs go along
-  async function changeFolder() {
+  // (`own`: back to aLogs' own, which no window needs to be open for)
+  async function changeFolder(own) {
     let to;
-    try { to = await invoke("history_pick_folder"); } catch (error) { return toast(String(error), true); }
+    try { to = await invoke("history_pick_folder", { own }); } catch (error) { return toast(String(error), true); }
     if (!to) return;
     if (to.same) return toast(t("history.folder.same"));
     if (to.inside) return toast(t("history.move.inside"), true);
@@ -405,12 +407,13 @@ window.alogsI18n.ready.then(() => {
       head(t("history.options.title"), [], button(`‹ ${t("history.back")}`, () => go(false), { "data-rh": "back" })), pausedNotice(), awayNotice(), ...copyNotices(), failedNotice(),
       group(t("history.set.place"), toggle("keep", t("history.set.keep"), t(view.on ? "history.set.keep.on" : "history.set.keep.off"), view.on, (on) => flip(null, on)),
         el("div", { class: "rh-folder" }, el("div", {}, el("strong", {}, view.folder), el("small", {}, !space || !view.there ? " " : space.runs ? tn("history.folder.runs", space.runs, { size: size(space.all) }) : t("history.folder.none"))),
-          button(t("history.set.folder"), () => invoke("history_open_folder").catch((e) => toast(String(e), true)), { "data-rh": "folder" }), button(t("history.folder.change"), changeFolder, { "data-rh": "change" }))),
+          el("div", { class: "row" }, button(t("history.set.folder"), () => invoke("history_open_folder").catch((e) => toast(String(e), true)), { "data-rh": "folder" }), button(t("history.folder.change"), () => changeFolder(false), { "data-rh": "change" }),
+          view.chosen ? button(t("history.folder.own"), () => changeFolder(true), { "data-rh": "own-folder" }) : null))),
       group(t("history.set.record"), el("h3", {}, t("history.set.kinds")),
         ...view.kinds.map((k) => toggle(k.id, kindName(k.id), k.on || !k.runs || !view.there ? (k.read ? with_(WHAT[k.id] || "", space?.kinds[k.id]) : WHAT[k.id]) : with_(t("history.set.hidden", { n: k.runs }), space?.kinds[k.id]), k.on, (on) => flip(k.id, on))),
         el("h3", {}, t("history.set.parts")), ...view.parts.map((p) => toggle(p.id, PART[p.id]?.[0] || p.id, with_(PART[p.id]?.[1] || "", space?.parts[p.id]), p.on, (on) => flipPart(p.id, on))),
         el("p", { class: "hint" }, with_(t("history.set.own"), space?.own))),
-      group(t("history.set.earlier"), !view.there || view.error ? null : view.earlier_runs ? el("p", {}, tn("history.set.earlier.what", view.earlier_runs)) : view.taken_over ? el("p", {}, t("history.set.earlier.none")) : null,
+      group(t("history.set.earlier"), !view.there || view.error ? null : view.earlier_runs ? el("p", {}, tn("history.set.earlier.what", view.earlier_runs)) : null,
         toggle("earlier", t("history.set.earlier.show"), view.show_earlier ? t("history.set.earlier.shown") : t("history.set.earlier.hidden"), view.show_earlier, (on) => flip("earlier", on))),
       group(t("history.set.delete"), el("p", {}, t("history.set.delete.what")),
         el("div", { class: "row" }, view.uid ? button(t("history.wipe.character", { name }), () => askWipe(true), { disabled: !view.runs || !view.there, "data-rh": "wipe-one" }) : null, button(t("history.wipe.all"), () => askWipe(false), { disabled: !view.characters.length || !view.there, "data-rh": "wipe-all" }))),

@@ -137,7 +137,7 @@ fn is_new_install(data: &Path) -> bool {
 pub(crate) fn read_json(path: &Path) -> Value {
     fs::read_to_string(path)
         .ok()
-        .and_then(|text| serde_json::from_str(&text).ok())
+        .and_then(|text| serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()) // (some editors put a mark first)
         .unwrap_or(Value::Null)
 }
 

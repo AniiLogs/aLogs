@@ -368,7 +368,13 @@ enum Join {
     /// The end of a move, right after the copy: the later state of a run counts, whatever it says.
     End,
     /// What came to the old folder after a move. The new one is in use since: what was deleted there stays deleted.
-    After,
+    /// With a time: only of runs that began before it and are over (another aLogs writes there too).
+    After(Option<f64>),
+}
+
+/// Does a run count for a look that is for the time `until`?
+fn in_time(r: &Run, until: Option<f64>) -> bool {
+    until.is_none_or(|t| r.at <= t && r.ended.is_some())
 }
 
 /// How much is known of a run: of two states of it whose order nobody knows, the fuller one is taken for the later.
@@ -399,7 +405,12 @@ fn needed(text: &str, have: &Loaded, states: &HashMap<String, (usize, bool)>, ou
         return None;
     }
     let same = || Some(text.to_string());
-    let Some((r, n)) = run_in(text) else { return same() }; // (a newer aLogs' line)
+    let until = if let Join::After(t) = how { t } else { None };
+    // (a newer aLogs' line: whose and from when it is can't be said)
+    let Some((r, n)) = run_in(text) else { return if until.is_none() { same() } else { None } };
+    if !in_time(&r, until) {
+        return None;
+    }
     let there = states.get(&r.id);
     if how != Join::Move && have.gone.contains(&r.id) {
         return None;
@@ -420,7 +431,7 @@ fn needed(text: &str, have: &Loaded, states: &HashMap<String, (usize, bool)>, ou
             // (as much known in both: the folder in use has the player's latest word)
             if run_in(&kept).is_none_or(|(_, m)| n >= m) { same() } else { (keep != *was).then_some(kept) }
         }
-        (Join::After, Some((m, true))) if !r.mates_left_out => {
+        (Join::After(_), Some((m, true))) if !r.mates_left_out => {
             let v = json!({"op": "run", "run": r.without_mates()});
             let text = line(v).trim_end().to_string();
             run_in(&text).is_some_and(|(_, n)| n > *m).then_some(text)
@@ -455,7 +466,7 @@ fn join(to: &Store, uid: &str, store: &Store, how: Join, before: Option<&HashSet
         have.lines.iter().filter(|l| was(l) && !from.lines.contains(l)).filter_map(|l| run_in(l)).map(|(r, _)| r.id).collect()
     };
     let mut text: String = from.lines.iter().filter_map(|l| needed(l, &have, &states, &outdated, how)).map(|l| l + "\n").collect();
-    if from.taken_over && !have.taken_over {
+    if from.taken_over && !have.taken_over && !matches!(how, Join::After(Some(_))) {
         text += &line(json!({"op": "taken_over"}));
     }
     if !text.is_empty() {
@@ -529,7 +540,7 @@ pub fn copy(from: &Store, to: &Store, mut go: impl FnMut(usize, usize) -> bool) 
         }
     }
     // the pictures can take minutes, and runs go on meanwhile
-    for (uid, lines) in late_lines(from, to, Some(&copied))?.1 {
+    for (uid, lines) in late_lines(from, to, Some(&copied), None)?.1 {
         copied.entry(uid).or_default().extend(lines);
     }
     Ok(copied)
@@ -580,11 +591,17 @@ fn remove_empty(dir: &Path) {
 /// missing there comes along, and what was deleted or taken out in the old folder meanwhile goes in the new one too.
 /// Later only the pictures of the runs that came now do: others can have been taken out of their runs since.
 pub fn bring_late(from: &Store, to: &Store, copied: Option<&Copied>) -> io::Result<usize> {
-    late_lines(from, to, copied).map(|l| l.0)
+    late_lines(from, to, copied, None).map(|l| l.0)
+}
+
+/// `bring_late` for a folder that another aLogs goes on using: only runs that began before `until`, when this one left
+/// it, and are over.
+pub fn bring_late_until(from: &Store, to: &Store, until: f64) -> io::Result<usize> {
+    late_lines(from, to, None, Some(until)).map(|l| l.0)
 }
 
 /// `bring_late`, and the lines the old folder had.
-fn late_lines(from: &Store, to: &Store, copied: Option<&Copied>) -> io::Result<(usize, Copied)> {
+fn late_lines(from: &Store, to: &Store, copied: Option<&Copied>, until: Option<f64>) -> io::Result<(usize, Copied)> {
     let mut seen = Copied::new();
     let mut came = 0;
     let uids = from.try_characters()?;
@@ -600,7 +617,7 @@ fn late_lines(from: &Store, to: &Store, copied: Option<&Copied>) -> io::Result<(
             for stem in from.try_pictures(&uid)?.into_keys() {
                 let id = run_of_stem(&stem).to_string();
                 let comes = (copied.is_some() || !known.contains(&id)) && !had.gone.contains(&id);
-                if comes && l.runs.iter().any(|r| r.id == id) {
+                if comes && l.runs.iter().any(|r| r.id == id && in_time(r, until)) {
                     picture_over(from, to, &uid, &stem)?;
                 }
             }
@@ -609,7 +626,7 @@ fn late_lines(from: &Store, to: &Store, copied: Option<&Copied>) -> io::Result<(
         // (before their runs: broken off in between, the next time takes those runs for old ones; and again for what
         // came in between)
         pictures()?;
-        let late = join(to, &uid, from, if copied.is_some() { Join::End } else { Join::After }, copied.and_then(|c| c.get(&uid)))?;
+        let late = join(to, &uid, from, if copied.is_some() { Join::End } else { Join::After(until) }, copied.and_then(|c| c.get(&uid)))?;
         pictures()?;
         let have = to.load(&uid)?;
         came += late.runs.iter().filter(|r| !known.contains(&r.id) && have.runs.iter().any(|h| h.id == r.id)).count();

@@ -199,7 +199,9 @@ impl Meter {
         }
         // (somebody else has the file: what is known counts on, and the next look tries again)
         let Some(cfg) = alogs_protocol::settings::load_whole(&self.env.data) else {
-            self.diag.cfg_unread = self.diag.cfg_stamp.is_none();
+            if self.diag.cfg_stamp.is_none() && !std::mem::replace(&mut self.diag.cfg_unread, true) {
+                log::warn!(target: "meter", "settings.json can't be read: nothing is sent or recorded until it can be, or a setting is saved");
+            }
             return;
         };
         self.diag.cfg_unread = false;

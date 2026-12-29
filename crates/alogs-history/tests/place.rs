@@ -69,7 +69,7 @@ fn a_run_waits_while_the_folder_is_gone_and_joins_the_rest_when_it_is_back() {
 
 #[test]
 fn what_is_deleted_stays_deleted_also_when_the_folder_was_gone() {
-    let (_, dir, p) = chosen("deleted");
+    let (_, dir, p) = chosen("deleted-away");
     for r in [over("a1", 10.0), over("b1", 20.0)] {
         p.first().put(UID, &r).unwrap();
     }
@@ -169,7 +169,7 @@ fn an_old_folder_that_goes_away_ends_the_move() {
     };
     assert!(place::copy(&from, &to, blink).is_err());
     // or a character that wasn't there as the copy began
-    let d = folder("goes-away");
+    let d = folder("goes-away-later");
     let (from, to) = (filled(&d.join("old")), Store::at(d.join("new")));
     let another = |n, _| {
         if n == 4 {

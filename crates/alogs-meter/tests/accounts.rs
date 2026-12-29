@@ -476,10 +476,11 @@ fn settings_that_cant_be_read_change_nothing() {
     m.history.wait_for_the_disk();
     assert!(m.settings_unread() && m.kept_to_itself());
     assert!(!data.join("history").exists() && !data.join("history-taken-over").exists());
-    write(&good(1));
+    write(&format!("\u{feff}{}", good(1))); // (with the mark some editors put first)
     look(&mut m, &mut out, 4.0);
     assert!(!m.settings_unread() && !m.kept_to_itself());
     let known = m.args.cfg.get("history").get("dir").as_str().unwrap().to_string();
+    assert_eq!(Some(known.as_str()), dir.to_str());
     write("");
     look(&mut m, &mut out, 6.0);
     assert_eq!(m.args.cfg.get("history").get("dir").as_str(), Some(known.as_str()));
