@@ -1374,12 +1374,10 @@ impl Submitter {
                         }
                         // (shown on the app's Dashboard: in aLogs' language)
                         *self.last_result.lock().unwrap() = Some((now(), alogs_i18n::tf("meter.lb.last.sent", &[("name", &&name[..name.len() - 5])])));
-                        if ep == "submissions" {
-                            crate::sent_runs::taken(&self.data, item.get("payload"), &reply);
-                        }
                         if kind == "eggheist_season" {
                             self.remember_standing(&acct, item.get("payload"));
                         }
+                        let answer = reply.clone();
                         // the run's link on the clipboard, here on the sender's thread: a busy clipboard never holds up
                         // the meter, and whatever comes of it the record is sent
                         if ask_link {
@@ -1406,6 +1404,10 @@ impl Submitter {
                             self.drop_proof(&item);
                         } else {
                             self.wake();
+                        }
+                        // last: the meter was told and the record is out of the queue, whatever the disk does now
+                        if ep == "submissions" {
+                            crate::sent_runs::taken(&self.data, item.get("payload"), &answer);
                         }
                     }
                     Sent::Http(code, msg) => {

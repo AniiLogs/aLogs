@@ -260,3 +260,84 @@ fn only_the_newest_sent_runs_are_kept() {
     let runs = v(&std::fs::read_to_string(data.join("logs/sent_runs.json")).unwrap()).get("runs").as_list().cloned().unwrap();
     assert_eq!((runs.len(), runs[0].get("clientRunId").py_str(), runs.last().unwrap().get("clientRunId").py_str()), (REMEMBERED, "r1".into(), "new".into()));
 }
+
+const TWO: &str = r#"{"v": 1, "runs": [{"kind": "sim_run", "clientRunId": "a", "gameUid": "1", "at": 1, "link": null}, {"kind": "sim_run", "clientRunId": "b", "gameUid": "1", "at": 2, "link": null}]}"#;
+fn ids(data: &std::path::Path) -> Vec<String> {
+    let list = v(&std::fs::read_to_string(data.join("logs/sent_runs.json")).unwrap());
+    list.get("runs").as_list().unwrap().iter().map(|r| r.get("clientRunId").py_str()).collect()
+}
+fn new_run() -> Value {
+    v(r#"{"kind": "sim_run", "clientRunId": "new", "gameUid": "1", "playedAt": 5}"#)
+}
+
+#[test]
+fn a_damaged_list_of_sent_runs_is_kept_aside() {
+    use alogs_meter::sent_runs::{DAMAGED, taken};
+    for (i, broken) in [TWO[..90].as_bytes().to_vec(), vec![], vec![0; 40], vec![0xff, 0xfe, b'{'], b"{}".to_vec()].into_iter().enumerate() {
+        let data = folder(&format!("sent-runs-damaged-{i}"));
+        std::fs::write(data.join("logs/sent_runs.json"), &broken).unwrap();
+        taken(&data, &new_run(), &v("{}"));
+        assert_eq!(ids(&data), ["new"], "{i}");
+        assert_eq!(std::fs::read(data.join("logs").join(DAMAGED)).unwrap(), broken, "{i}");
+    }
+}
+
+/// Opened so that nobody else can read or replace it, as another program can hold it.
+#[cfg(windows)]
+fn held(data: &std::path::Path) -> std::fs::File {
+    use std::os::windows::fs::OpenOptionsExt;
+    std::fs::OpenOptions::new().read(true).share_mode(0).open(data.join("logs/sent_runs.json")).unwrap()
+}
+
+#[cfg(windows)]
+#[test]
+fn a_list_of_sent_runs_that_cannot_be_read_stays_as_it_is() {
+    use alogs_meter::sent_runs::{DAMAGED, taken};
+    let data = folder("sent-runs-held");
+    std::fs::write(data.join("logs/sent_runs.json"), TWO).unwrap();
+    let hold = held(&data);
+    taken(&data, &new_run(), &v("{}"));
+    drop(hold);
+    assert_eq!(std::fs::read_to_string(data.join("logs/sent_runs.json")).unwrap(), TWO);
+    assert!(!data.join("logs").join(DAMAGED).exists());
+    taken(&data, &new_run(), &v("{}"));
+    assert_eq!(ids(&data), ["a", "b", "new"]);
+}
+
+/// The list can't be had until the meter has heard of the run: were it written first, it would give up without the run
+/// before the meter hears.
+#[cfg(windows)]
+#[test]
+fn the_meter_hears_of_a_sent_run_before_the_list_is_written() {
+    let data = folder("sent-runs-order");
+    std::fs::write(data.join("logs/sent_runs.json"), TWO).unwrap();
+    queue(&data, "sim_run__new.json", &format!(r#"{{"endpoint": "submissions", "uid": "1", "payload": {}, "queued_at": 5}}"#, new_run().json_dumps()));
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    let site = std::thread::spawn(move || {
+        let (mut c, _) = l.accept().unwrap();
+        c.set_read_timeout(Some(Duration::from_millis(250))).unwrap();
+        let mut b = [0u8; 4096];
+        while c.read(&mut b).is_ok_and(|n| n > 0) {}
+        let body = r#"{"submissionId": "s1"}"#;
+        write!(c, "HTTP/1.1 201 X\r\nconnection: close\r\ncontent-length: {}\r\n\r\n{body}", body.len()).unwrap();
+    });
+    std::fs::write(data.join("settings.json"), format!(r#"{{"leaderboard": {{"submit": true, "token": "alb_test", "api_url": "{url}"}}}}"#)).unwrap();
+    alogs_protocol::accounts::Accounts::from_one_sign_in("alb_test", &["1".into()]).save(&data).unwrap();
+    let s = Submitter::new(data.to_path_buf());
+    let (tx, rx) = channel();
+    *s.on_sent.lock().unwrap() = Some(tx);
+    let hold = held(&data);
+    let runner = s.clone();
+    let sender = std::thread::spawn(move || runner.run());
+    let wake = || s.enqueue_clip(None, "none", "none", 1, 1, 0.0, 0.0, "logs/screens/none.mp4");
+    wake();
+    rx.recv_timeout(Duration::from_secs(20)).expect("the meter hears of it");
+    drop(hold);
+    site.join().unwrap();
+    s.stop.store(true, Ordering::SeqCst);
+    wake();
+    sender.join().unwrap();
+    assert!(!data.join("logs/submit_queue/sim_run__new.json").exists());
+    assert_eq!(ids(&data), ["a", "b", "new"]);
+}

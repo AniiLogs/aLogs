@@ -263,6 +263,11 @@ fn forget_files(data: &Path, uid: &str) {
             let _ = alogs_protocol::settings::write_whole(&sent, &list.to_string());
         }
     }
+    // a damaged one kept aside can't be sorted by account: it goes whole when it names this one
+    let aside = data.join("logs").join("sent_runs.bad.json");
+    if std::fs::read(&aside).is_ok_and(|b| String::from_utf8_lossy(&b).contains(uid)) {
+        let _ = std::fs::remove_file(&aside);
+    }
 }
 
 /// How the site view tells whose session it may keep: one key per sign-in, and per game account without one. A PC with
@@ -326,9 +331,11 @@ mod tests {
         std::fs::write(d.join("characters.json"), r#"{"111": {"name": "Ann", "verified": true}, "222": "Ben"}"#).unwrap();
         std::fs::write(d.join("logs/submit_queue/a.json"), r#"{"payload": {"gameUid": "111"}}"#).unwrap();
         std::fs::write(d.join("logs/submit_queue/b.json"), r#"{"uid": "222", "payload": {}}"#).unwrap();
+        std::fs::write(d.join("logs/sent_runs.bad.json"), r#"{"runs": [{"gameUid": "222"#).unwrap();
         std::fs::write(d.join("logs/sent_runs.json"), r#"{"v": 1, "runs": [{"gameUid": "111"}, {"gameUid": "222"}]}"#).unwrap();
         forget_files(&d, "222");
         assert!(d.join("logs/submit_queue/a.json").exists() && !d.join("logs/submit_queue/b.json").exists());
+        assert!(!d.join("logs/sent_runs.bad.json").exists());
         assert_eq!(crate::read_json(&d.join("logs/sent_runs.json"))["runs"], serde_json::json!([{"gameUid": "111"}]));
         assert_eq!(known_uids(&d), ["111"]);
         let _ = std::fs::remove_dir_all(d);
