@@ -515,8 +515,8 @@ impl Meter {
         page != Page::Battle || self.last_fight.as_ref().is_some_and(|(f, at)| f.bossrush && self.env.now() - at < 180.0)
     }
 
-    /// That picture, once it is the game's alone (settled, nothing over it): the one that is sent or kept in logs/, so
-    /// nothing is captured a second time.
+    /// That picture: the one that is sent or kept in logs/, once it is the game's alone (settled, nothing over it), so
+    /// nothing is captured a second time. When neither is wanted, the look the result was read from.
     pub fn history_look(&mut self, im: &Image, folder: &str, name: &str) {
         let Some((kind, page)) = result_look(folder, name) else { return };
         let now = self.env.now();

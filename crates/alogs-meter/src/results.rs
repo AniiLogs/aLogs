@@ -580,7 +580,10 @@ impl Meter {
         let own = self.history_wants(folder, name);
         let keep = alogs_pyval::py_int(self.args.cfg.get("capture").get("keep_hours")).unwrap_or(0);
         let sending = proof && self.submitter.as_ref().is_some_and(|s| s.config.lock().unwrap().as_ref().is_some_and(|c| c.screenshots));
-        if keep == 0 && !sending && !own {
+        if keep == 0 && !sending {
+            if own {
+                self.history_look(im, folder, name); // (nothing else wants it: the look as it is, no wait)
+            }
             return None;
         }
         let im = if proof && fresh {
@@ -591,9 +594,6 @@ impl Meter {
         };
         if own {
             self.history_look(&im, folder, name);
-        }
-        if keep == 0 && !sending {
-            return None;
         }
         if proof {
             self.proof_with_overlay(&im, name);

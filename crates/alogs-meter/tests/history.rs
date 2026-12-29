@@ -413,7 +413,8 @@ fn a_run_has_a_small_picture_of_its_result() {
     over(&mut m, 96.0, 95.0, 700_000, "boss bar gone");
     let t0 = std::time::Instant::now();
     assert!(m.picture(&mut NoFrames, &look, "screens", "result_20270115_080000", true, true).is_none());
-    println!("the look kept for it: {:.1} ms", t0.elapsed().as_secs_f64() * 1000.0);
+    assert!(t0.elapsed().as_millis() < 200, "nothing waits for it");
+    assert!(m.rs.screen_check.is_none(), "and nothing of what is sent changes");
     m.picture(&mut NoFrames, &look, "screens", "egg_result_20270115_080000", true, true);
     result(&mut m, 99.0, 20, 95, false);
     sim_screen(&mut m, 200.0);
@@ -584,7 +585,7 @@ fn a_folder_chosen_in_the_middle_of_a_fight() {
     over(&mut m, 96.0, 95.0, 700_000, "boss bar gone");
     result_of_two(&mut m, 99.0);
     m.history.wait_for_the_disk();
-    place::remove_moved(&old, &there).unwrap();
+    place::remove_moved(&old, &there, 0.0).unwrap();
     m.history_close();
     until("one run, whole", || { let r = there.load(ANN).unwrap().runs; r.len() == 1 && r[0].score == Some(4321) });
     assert!(!data.join("history").exists());
@@ -649,7 +650,7 @@ fn what_a_run_costs() {
             m.history.wait_for_the_disk();
         }
         let (rest, u) = (ms(t), Store::new(&data).usage());
-        println!("{what}: on the loop {first:.0} + {second:.0} ms for the two pictures (250 of each is the wait until the screen is still), summary {summary:.1} ms; then in the background {rest:.0} ms; memory +{held:.0} MB while it works; on the disk {} KB of pictures, {} bytes of text", (u.result_pictures + u.battle_pictures) / 1024, u.all - u.result_pictures - u.battle_pictures);
+        println!("{what}: on the loop {first:.0} + {second:.0} ms for the two pictures (with pictures kept, 250 of each is the wait until the screen is still, as always), summary {summary:.1} ms; then in the background {rest:.0} ms; memory +{held:.0} MB while it works; on the disk {} KB of pictures, {} bytes of text", (u.result_pictures + u.battle_pictures) / 1024, u.all - u.result_pictures - u.battle_pictures);
         m.history_close();
     }
     let t = std::time::Instant::now();

@@ -290,8 +290,13 @@ window.alogsI18n.ready.then(() => {
     await load();
     return done;
   }
+  let weighed = 0;
   async function weigh() {
-    try { space = await invoke("history_space"); } catch { space = null; }
+    const mine = ++weighed;
+    let now = null;
+    try { now = await invoke("history_space"); } catch {}
+    if (mine !== weighed) return; // (a later look counts)
+    space = now;
     if (options) draw();
   }
   const PART = { result_picture: [t("history.part.result_picture"), t("history.part.result_picture.what")], battle_picture: [t("history.part.battle_picture"), t("history.part.battle_picture.what")],

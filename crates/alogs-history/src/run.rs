@@ -202,8 +202,8 @@ impl Run {
     pub fn without_mates(mut self) -> Run {
         let all = self.party.len() + self.cards.len();
         self.party.retain(|m| m.me);
-        self.cards.clear();
-        self.mates_left_out |= self.party.len() < all;
+        self.cards.retain(|m| m.me);
+        self.mates_left_out |= self.party.len() + self.cards.len() < all;
         self
     }
 

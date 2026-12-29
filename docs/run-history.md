@@ -83,7 +83,7 @@ Notes:
 
 Settings are under `history` in `settings.json`: `enabled`; `off`, the kinds not to record; `without`, the parts not to
 keep (`result_picture`, `battle_picture`, `mates`); `dir`, the player's own folder (empty: the one above);
-`moved_from`, an old folder still to be tidied; and `show_earlier` (on unless it says `false`). A new kind is one entry
+`moved_from` and `moved_at`, an old folder still to be tidied and when its copy began; and `show_earlier` (on unless it says `false`). A new kind is one entry
 in `alogs_history::KINDS`.
 
 ### A folder of the player's choice
@@ -97,10 +97,11 @@ Records and pictures go there together (`crates/alogs-history/src/place.rs`).
 - The chosen folder holds a small file, `alogs-run-history.json`. Without it the folder counts as gone, so another drive
   under the same letter isn't taken for it.
 - A folder that is empty or already holds records is used as it is; in any other, aLogs makes `aLogs Run History`.
-  Records that are there are read, never overwritten.
+  Records that are there are read, never overwritten. A `.jsonl` file whose lines aren't Run History's is somebody
+  else's: it is never read, tidied, moved or deleted. A folder that can't be read is refused, never taken for empty.
 - Moving copies everything, compares every file, switches over, and only then removes the old copy. Stopped or broken
   off before that, the old folder is whole and still the one in use. An old copy that couldn't be removed is tried again
-  at the next start.
+  at the next start; what was deleted in the new folder meanwhile stays deleted.
 - Deleting while the folder is away is noted on the PC and done when it is back.
 
 ## The tab

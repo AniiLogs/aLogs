@@ -36,6 +36,7 @@ const HOOKS: &[(&str, &str)] = &[
     ("alogs-meter/src/account.rs", "self.history_stop();"),
     ("alogs-meter/src/bin/alogs-meter.rs", "m.history_close();"),
     ("alogs-meter/src/results.rs", "let own = self.history_wants(folder, name);"),
+    ("alogs-meter/src/results.rs", "self.history_look(im, folder, name); // (nothing else wants it: the look as it is, no wait)"),
     ("alogs-meter/src/results.rs", "self.history_look(&im, folder, name);"),
     ("alogs-meter/src/results.rs", "self.history_summary(f, &s);"),
     ("alogs-meter/src/sim.rs", "self.history_sim_over(&sim, false);"),

@@ -146,9 +146,13 @@ pub(crate) fn game_title() -> String {
     if title.is_empty() { "Aniimo".into() } else { title }
 }
 
+/// Held from reading settings.json to having written it back: two changes at once would undo each other.
+static WRITING: Mutex<()> = Mutex::new(());
+
 /// Sets one setting (a JSON pointer such as "/sanctum/enabled") in settings.json and writes it back, for the app's own
 /// switches (the button over the game turning Sanctum Helper off and on). The meter and Sanctum Helper pick it up.
 pub(crate) fn write_setting(pointer: &str, value: Value) {
+    let _one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
     let mut settings = read_settings();
     let mut at = &mut settings;
     let keys: Vec<&str> = pointer.trim_start_matches('/').split('/').collect();
@@ -653,6 +657,7 @@ fn get_settings() -> Value {
 // (async): on a worker thread, not the window's (it showed "Not responding" while this ran)
 #[tauri::command(async)]
 fn save_settings(app: AppHandle, meter: State<'_, Meter>, mut settings: Value) -> Result<bool, String> {
+    let one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
     let old = read_settings();
     history::keep_own(&mut settings, &old);
     let text = serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?;
@@ -668,6 +673,7 @@ fn save_settings(app: AppHandle, meter: State<'_, Meter>, mut settings: Value) -
         }
         std::thread::sleep(std::time::Duration::from_millis(50));
     }
+    drop(one);
     let autostart = settings.pointer("/app/start_with_windows").and_then(Value::as_bool).unwrap_or(false);
     set_autostart(autostart)?;
     // the overlay is set up when the meter starts, so most of its settings restart the meter (ending a fight); the

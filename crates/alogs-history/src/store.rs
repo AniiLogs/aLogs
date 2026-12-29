@@ -15,7 +15,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 /// The format's version. A line of a newer one is kept as it is and not shown.
@@ -44,7 +44,7 @@ impl Page {
 }
 
 /// The page a picture's name without `.jpg` says it is of.
-fn page_of(stem: &str) -> Page {
+pub(crate) fn page_of(stem: &str) -> Page {
     if stem.ends_with(".battle") { Page::Battle } else { Page::Result }
 }
 
@@ -63,6 +63,8 @@ pub struct Usage {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Store {
     dir: PathBuf,
+    /// Do pictures go whose run isn't in here? (Not in the waiting folder: there a run goes ahead of its pictures.)
+    sweeps: bool,
 }
 
 /// A file as read.
@@ -92,7 +94,12 @@ impl Store {
 
     /// The record in this very folder.
     pub fn at(dir: PathBuf) -> Store {
-        Store { dir }
+        Store { dir, sweeps: true }
+    }
+
+    /// The folder where runs wait for the player's own one (place.rs).
+    pub(crate) fn waiting(dir: PathBuf) -> Store {
+        Store { dir, sweeps: false }
     }
 
     pub fn dir(&self) -> &Path {
@@ -105,17 +112,34 @@ impl Store {
         plain.then(|| self.dir.join(format!("{uid}.jsonl")))
     }
 
-    /// The characters with a file.
+    /// The characters with a file. A file of the same kind that isn't Run History's is never one.
     pub fn characters(&self) -> Vec<String> {
-        let mut out: Vec<String> = fs::read_dir(&self.dir)
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter_map(|e| e.file_name().to_str()?.strip_suffix(".jsonl").map(str::to_string))
-            .filter(|u| self.path(u).is_some())
-            .collect();
+        self.files().unwrap_or_default().into_iter().filter(|u| self.path(u).is_some_and(|p| ours(&p).unwrap_or(true))).collect()
+    }
+
+    /// The same for who must not take "can't be read" for "there is none".
+    pub fn try_characters(&self) -> io::Result<Vec<String>> {
+        let mut out = vec![];
+        for u in self.files()? {
+            if ours(&self.file(&u)?)? {
+                out.push(u);
+            }
+        }
+        Ok(out)
+    }
+
+    fn files(&self) -> io::Result<Vec<String>> {
+        let mut out = vec![];
+        for e in entries(&self.dir)? {
+            if let Some(u) = e.file_name().to_str().and_then(|n| n.strip_suffix(".jsonl"))
+                && self.path(u).is_some()
+                && e.file_type()?.is_file()
+            {
+                out.push(u.to_string());
+            }
+        }
         out.sort();
-        out
+        Ok(out)
     }
 
     fn file(&self, uid: &str) -> io::Result<PathBuf> {
@@ -204,8 +228,17 @@ impl Store {
 
     /// The small pictures (`Page::stem`), with their size in bytes: the folder is read once for all of them.
     pub fn pictures(&self, uid: &str) -> HashMap<String, u64> {
-        let files = self.pictures_dir(uid).and_then(|d| fs::read_dir(d).ok()).into_iter().flatten().flatten();
-        files.filter_map(|e| Some((e.file_name().to_str()?.strip_suffix(".jpg")?.to_string(), e.metadata().ok()?.len()))).collect()
+        self.try_pictures(uid).unwrap_or_default()
+    }
+
+    pub(crate) fn try_pictures(&self, uid: &str) -> io::Result<HashMap<String, u64>> {
+        let Some(dir) = self.pictures_dir(uid) else { return Ok(HashMap::new()) };
+        let named = |e: &fs::DirEntry| {
+            let stem = e.file_name().to_str()?.strip_suffix(".jpg")?.to_string();
+            self.picture_path(uid, run_of_stem(&stem), Page::Result)?;
+            Some(stem)
+        };
+        Ok(entries(&dir)?.iter().filter_map(|e| Some((named(e)?, e.metadata().ok()?.len()))).collect())
     }
 
     /// How much room all of it takes, and what of.
@@ -238,7 +271,7 @@ impl Store {
         let page = match part {
             crate::RESULT_PICTURE => Page::Result,
             crate::BATTLE_PICTURE => Page::Battle,
-            crate::MATES => return self.rewrite_each(uid, |_| {}, |r| (r.party.iter().any(|m| !m.me) || !r.cards.is_empty()).then(|| r.clone().without_mates())),
+            crate::MATES => return self.rewrite_each(uid, |_| {}, |r| r.party.iter().chain(&r.cards).any(|m| !m.me).then(|| r.clone().without_mates())),
             _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "not a part")),
         };
         let _held = self.lock()?;
@@ -250,13 +283,19 @@ impl Store {
 
     /// Pictures whose run is no longer in the record go.
     fn sweep(&self, uid: &str) -> io::Result<()> {
+        if !self.sweeps {
+            return Ok(());
+        }
         let l = self.load(uid)?;
         if l.newer > 0 {
             return Ok(()); // (one may be of a run only a newer aLogs can read)
         }
         let ids: HashSet<&str> = l.runs.iter().map(|r| r.id.as_str()).collect();
         for e in fs::read_dir(self.dir.join(PICTURES).join(uid)).into_iter().flatten().flatten() {
-            if !e.file_name().to_str().and_then(|s| s.split('.').next()).is_some_and(|s| ids.contains(s)) {
+            let name = e.file_name();
+            let id = name.to_str().and_then(|s| s.split('.').next()).unwrap_or("");
+            // (a run's id is a letter and digits: a file somebody else put there stays)
+            if id.as_bytes().get(1).is_some_and(u8::is_ascii_digit) && !ids.contains(id) {
                 fs::remove_file(e.path())?;
             }
         }
@@ -366,6 +405,31 @@ impl Store {
         drop(f);
         fs::rename(&tmp, &path)
     }
+}
+
+/// What is in a folder. One that isn't there has nothing; one that can't be read is an error.
+pub(crate) fn entries(dir: &Path) -> io::Result<Vec<fs::DirEntry>> {
+    match fs::read_dir(dir) {
+        Ok(all) => all.collect(),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(vec![]),
+        Err(e) => Err(e),
+    }
+}
+
+/// Is this file one of Run History's: does a line near its start say so?
+fn ours(path: &Path) -> io::Result<bool> {
+    for text in BufReader::new(File::open(path)?.take(1 << 18)).split(b'\n') {
+        let v: Value = serde_json::from_slice(&text?).unwrap_or_default();
+        if v["v"].as_u64().is_some_and(|v| v > 0) && v["op"].is_string() {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// The run a picture's name without `.jpg` is of.
+pub(crate) fn run_of_stem(stem: &str) -> &str {
+    stem.strip_suffix(".battle").unwrap_or(stem)
 }
 
 pub(crate) fn line(mut v: Value) -> String {

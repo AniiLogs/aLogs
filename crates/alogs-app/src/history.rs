@@ -6,13 +6,13 @@
 use alogs_history::place::{self, within, Place};
 use alogs_history::stats::{self, Filter};
 use alogs_history::store::{Loaded, Page, Store};
-use alogs_history::{Choice, State, INTERLINK, KINDS, PARTS, SIM};
+use alogs_history::{Choice, Outcome, State, KINDS, PARTS, SIM};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 
 /// A folder that doesn't answer in this time is taken for gone.
@@ -35,23 +35,36 @@ fn place_of(settings: &Value) -> Place {
 }
 
 /// Can the folder be used now? A drive that is gone may take long to say so, so it is asked on a thread of its own, and
-/// nobody asks a second time while that goes on.
+/// nobody asks a second time while that goes on: who comes then waits for the same answer.
 fn reach(place: &Place) -> bool {
-    static LAST: Mutex<Option<(PathBuf, bool, bool)>> = Mutex::new(None); // (folder, there, still asking)
+    static LAST: Mutex<Option<(PathBuf, bool, Option<Instant>)>> = Mutex::new(None); // (folder, there, asked at)
     if !place.is_chosen() {
         return true;
     }
     let dir = place.main().dir().to_path_buf();
-    let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
-    if last.as_ref().is_some_and(|(d, _, asking)| *d == dir && *asking) {
-        return false;
+    let mut waited = false;
+    loop {
+        let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+        match last.as_ref() {
+            Some((d, _, Some(asked))) if *d == dir => {
+                if asked.elapsed() > ANSWERS {
+                    return false;
+                }
+            }
+            Some((d, there, None)) if waited && *d == dir => return *there,
+            _ => {
+                *last = Some((dir.clone(), false, Some(Instant::now())));
+                break;
+            }
+        }
+        drop(last);
+        waited = true;
+        std::thread::sleep(Duration::from_millis(20));
     }
-    *last = Some((dir.clone(), false, true));
-    drop(last);
     let place = place.clone();
     within(ANSWERS, move || {
         let there = place.there();
-        *LAST.lock().unwrap_or_else(|e| e.into_inner()) = Some((dir, there, false));
+        *LAST.lock().unwrap_or_else(|e| e.into_inner()) = Some((dir, there, None));
         there
     })
     .unwrap_or(false)
@@ -120,10 +133,10 @@ fn on_the_site(data: &Path, uid: &str, runs: &[alogs_history::Run]) -> HashMap<S
         }
         let run = match s["kind"].as_str() {
             Some("interlink_run") => s["clientRunId"].as_str().map(alogs_history::import::fight_id),
-            // a Holo Battle Sim win goes by the moment its screen was read
+            // a Holo Battle Sim win has no id of its own before it is sent: it goes by its time, soon after the end
             Some("sim_run") => s["at"].as_f64().and_then(|at| {
-                let far = |r: &&alogs_history::Run| (r.ended.unwrap_or(r.at) - at).abs();
-                runs.iter().filter(|r| r.kind == SIM && far(r) < 120.0).min_by(|a, b| far(a).total_cmp(&far(b))).map(|r| r.id.clone())
+                let after = |r: &&alogs_history::Run| at - r.ended.unwrap_or(f64::MIN);
+                runs.iter().filter(|r| r.kind == SIM && r.result == Some(Outcome::Cleared) && (-5.0..600.0).contains(&after(r))).min_by(|a, b| after(a).total_cmp(&after(b))).map(|r| r.id.clone())
             }),
             _ => None,
         };
@@ -428,22 +441,26 @@ fn ask_folder(title: &str) -> Result<Option<PathBuf>, String> {
 pub fn history_pick_folder() -> Result<Option<Value>, String> {
     let Some(picked) = ask_folder(&alogs_i18n::t("history.folder.pick"))? else { return Ok(None) };
     let old = place_of(&crate::read_settings());
-    Ok(Some(what_of(&old, reach(&old), &picked, &crate::data_dir())))
+    what_of(&old, reach(&old), &picked, &crate::data_dir()).map(Some).map_err(failed)
 }
 
-fn what_of(old: &Place, there: bool, picked: &Path, data: &Path) -> Value {
+fn failed(e: std::io::Error) -> String {
+    alogs_i18n::tf("history.move.failed", &[("error", &e)])
+}
+
+fn what_of(old: &Place, there: bool, picked: &Path, data: &Path) -> std::io::Result<Value> {
     // picked again itself, or the folder it is in: nothing to change
-    let (dir, now) = (place::folder_for(picked), old.main().dir());
+    let (dir, now) = (place::folder_for(picked)?, old.main().dir());
     let same = |a: &Path, b: &Path| place::overlap(a, b) && a.components().count() == b.components().count();
     let home = Store::new(data);
     if same(&dir, now) || same(picked, now) {
-        return json!({ "dir": now, "same": true });
+        return Ok(json!({ "dir": now, "same": true }));
     }
     // aLogs' own folder is always a choice, also from inside; any other one mustn't lie in the record's or around it
     let dir = if same(picked, home.dir()) { home.dir().to_path_buf() } else { dir };
     let inside = place::overlap(&dir, now) || (dir != home.dir() && place::overlap(&dir, data));
     let runs = |s: &Store| s.characters().iter().filter_map(|u| s.load(u).ok()).map(|l| l.runs.len()).sum::<usize>();
-    json!({ "dir": dir, "from": now, "same": false, "inside": inside, "there": there, "holds": runs(&Store::at(dir.clone())), "has": place::holds_records(&dir), "runs": if there { runs(old.main()) } else { 0 } })
+    Ok(json!({ "dir": dir, "from": now, "same": false, "inside": inside, "there": there, "holds": runs(&Store::at(dir.clone())), "has": place::holds_records(&dir)?, "runs": if there { runs(old.main()) } else { 0 } }))
 }
 
 #[derive(Default)]
@@ -496,11 +513,11 @@ fn change_folder(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Val
     // (an earlier move's old copy that couldn't be taken away: once more, before it is forgotten)
     if let Some(from) = settings()["history"]["moved_from"].as_str().map(PathBuf::from).filter(|f| !place::overlap(f, old.main().dir())) {
         if old.there() {
-            let _ = place::remove_moved(&Store::at(from), old.main());
+            let _ = place::remove_moved(&Store::at(from), old.main(), moved_at(&settings()));
         }
     }
-    let failed = |e: std::io::Error| alogs_i18n::tf("history.move.failed", &[("error", &e)]);
-    let new = !place::holds_records(dir);
+    let new = !place::holds_records(dir).map_err(failed)?;
+    let began = now();
     if !home {
         place::prepare(dir).map_err(failed)?;
     }
@@ -513,6 +530,7 @@ fn change_folder(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Val
         put(&mut |h| {
             h.insert("dir".into(), if home { json!("") } else { json!(dir) });
             h.insert("moved_from".into(), from.clone());
+            h.insert("moved_at".into(), json!(began));
         })
     };
     if !take {
@@ -539,23 +557,33 @@ fn change_folder(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Val
     change(json!(old.main().dir())).inspect_err(|_| if new { place::undo_copy(&to) })?;
     std::thread::sleep(hears);
     // (`moved_from` stays until the next start, which looks once more: a line on its way to the old folder comes along)
-    Ok(if place::remove_moved(old.main(), &to).is_ok() { "moved" } else { "left" })
+    Ok(if place::remove_moved(old.main(), &to, began).is_ok() { "moved" } else { "left" })
+}
+
+/// When the copy of the last move began (unix s).
+fn moved_at(settings: &Value) -> f64 {
+    settings["history"]["moved_at"].as_f64().unwrap_or(0.0)
 }
 
 /// At the app's start: ends a move that was broken off after everything was copied, and joins what waited.
 pub fn start() {
     std::thread::spawn(|| {
+        let place = place_of(&crate::read_settings());
+        if !reach(&place) {
+            return;
+        }
+        let _ = place.carry();
+        // (a move the player begins meanwhile waits, or was first: then its folders count)
+        let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
         let settings = crate::read_settings();
         let place = place_of(&settings);
         if !reach(&place) {
             return;
         }
-        let _ = place.carry();
         if let Some(from) = settings["history"]["moved_from"].as_str().map(PathBuf::from) {
             let old = Store::at(from);
             let elsewhere = !place::overlap(old.dir(), place.main().dir());
-            if !elsewhere || place::remove_moved(&old, place.main()).is_ok() {
-                let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+            if !elsewhere || place::remove_moved(&old, place.main(), moved_at(&settings)).is_ok() {
                 let _ = save("/history/moved_from", Value::Null);
             }
         }
@@ -565,7 +593,7 @@ pub fn start() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use alogs_history::{Outcome, Run};
+    use alogs_history::{Run, INTERLINK};
 
     fn dir(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("alogs-history-page-{name}-{}", std::process::id()));
@@ -731,12 +759,12 @@ mod tests {
         let own = Place::new(&data, None);
         own.main().put("100", &run("i1", INTERLINK, 100.0, true)).unwrap();
         place::prepare(p.main().dir()).unwrap();
-        let ours = what_of(&own, true, &d.join("history"), &data);
+        let ours = what_of(&own, true, &d.join("history"), &data).unwrap();
         assert_eq!((ours["holds"].as_u64(), ours["runs"].as_u64(), ours["inside"].as_bool(), ours["same"].as_bool()), (Some(4), Some(1), Some(false), Some(false)));
-        assert_eq!(what_of(&own, true, own.main().dir(), &data)["same"], true);
-        assert_eq!(what_of(&own, true, &data.join("logs"), &data)["inside"], true, "never in aLogs' other files");
+        assert_eq!(what_of(&own, true, own.main().dir(), &data).unwrap()["same"], true);
+        assert_eq!(what_of(&own, true, &data.join("logs"), &data).unwrap()["inside"], true, "never in aLogs' other files");
         let chosen = Place::new(&data, Some(p.main().dir()));
-        assert_eq!(what_of(&chosen, true, own.main().dir(), &data)["inside"], false, "back to aLogs' own is fine");
+        assert_eq!(what_of(&chosen, true, own.main().dir(), &data).unwrap()["inside"], false, "back to aLogs' own is fine");
         let _ = std::fs::remove_dir_all(d);
     }
 
