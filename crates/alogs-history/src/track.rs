@@ -3,7 +3,8 @@
 //! that changed, to be written down.
 
 use crate::run::{Boss, Level, Outcome, Run, Why};
-use crate::{INTERLINK, SIM};
+use crate::{INTERLINK, PATHFINDER, SIM};
+use std::mem::replace;
 
 /// A boss bar lost and found again within this many seconds is the same attempt's.
 pub const SAME_ATTEMPT_S: f64 = 80.0;
@@ -15,6 +16,10 @@ pub const RESULT_WAIT_S: f64 = 180.0;
 pub const UNSEEN_S: f64 = 15.0;
 /// The boss had less of its health than this when last seen: it may have gone down unseen.
 pub const NEARLY_DOWN: f64 = 0.10;
+/// ... or less than this many times what the party took off it, at its average pace, in the time it wasn't seen.
+const PACE: f64 = 3.0;
+/// The meter took no look for this long (the PC slept, the meter was resting): what went on isn't known.
+pub const GAP_S: f64 = 30.0;
 
 /// An Interlink fight the meter began to follow.
 #[derive(Clone, Debug, Default)]
@@ -85,6 +90,43 @@ pub fn by_screen(s: &Screen) -> (Outcome, Option<Why>) {
     (Outcome::NotCleared, Some(why))
 }
 
+/// A Pathfinder Challenge (a duel with an NPC) as far as it is known: at its start, and again at its end.
+#[derive(Clone, Debug, Default)]
+pub struct Duel {
+    /// Its id in the record: another for every fight, a Retry's too.
+    pub id: String,
+    pub at: f64,
+    /// The game's number of the challenge and the challenger's name.
+    pub npc: Boss,
+    pub version: Option<i64>,
+    /// The challenger's level as shown.
+    pub level: Option<i64>,
+    /// The player's own Aniimo, in order.
+    pub team: Vec<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DuelResult {
+    Won,
+    Lost,
+    TimedOut,
+    Left,
+    Unknown,
+}
+
+#[derive(Clone, Debug)]
+pub struct DuelEnd {
+    pub at: f64,
+    pub result: DuelResult,
+    /// The game's own whole seconds. A won fight only.
+    pub time_s: Option<f64>,
+    pub own_time_s: Option<f64>,
+    pub paused_s: Option<f64>,
+    /// aLogs saw all of it.
+    pub watched: bool,
+    pub picture: Option<String>,
+}
+
 #[derive(Debug)]
 struct Attempt {
     run: Run,
@@ -92,6 +134,10 @@ struct Attempt {
     /// The fight the meter follows, or followed last: an attempt can be made of several (a bar lost and found again).
     fight: String,
     fight_at: f64,
+    /// That fight's own boss: a title read anew can say another than the attempt began with.
+    boss: Boss,
+    partner: Option<Boss>,
+    boss_level: i64,
     following: bool,
     second: bool,
     /// How that fight ended.
@@ -116,30 +162,33 @@ pub struct Tracker {
     sim: Option<SimRun>,
     /// The Holo Battle Sim run that ended last.
     sim_done: Option<Run>,
+    /// The Pathfinder Challenge going on, or ended last: a later look can still correct it.
+    duel: Option<Run>,
+    /// The last `tick`.
+    ticked: Option<f64>,
 }
 
 impl Tracker {
-    /// Begins with what the record holds: an Interlink attempt still open there was cut off (aLogs was closed or
-    /// crashed), a Holo Battle Sim run may go on.
-    pub fn resume(runs: &[Run], now: f64) -> (Tracker, Vec<Run>) {
-        let mut t = Tracker::default();
+    /// What the record holds unfinished as aLogs begins to watch: the Holo Battle Sim run that may go on, and the runs
+    /// now settled, since aLogs was closed or crashed in them. (When they ended isn't known, so it isn't said.)
+    pub fn left_open(runs: &[Run]) -> (Option<Run>, Vec<Run>) {
+        let mut sim: Option<Run> = None;
         let mut out = vec![];
         for r in runs.iter().filter(|r| r.result.is_none()) {
-            if r.kind == SIM {
-                // only one run exists in the game: an older one still open was replaced unseen
-                if let Some(old) = t.sim.take() {
-                    let mut run = old.run;
-                    run.end(r.at, Outcome::Unknown, Some(Why::NotWatching));
-                    out.push(run);
-                }
-                t.sim = Some(SimRun { run: r.clone(), watched: false });
-            } else {
-                let mut run = r.clone();
-                run.end(run.ended.unwrap_or(now), Outcome::Unknown, Some(Why::NotWatching));
-                out.push(run);
-            }
+            // only one Holo Battle Sim run exists in the game: an older one still open was replaced unseen
+            let cut_off = if r.kind == SIM { sim.replace(r.clone()) } else { Some(r.clone()) };
+            out.extend(cut_off.map(unseen));
         }
-        (t, out)
+        (sim, out)
+    }
+
+    /// Goes on with the Holo Battle Sim run `left_open` gave.
+    pub fn resume_sim(&mut self, run: Run) -> Vec<Run> {
+        if self.sim.is_some() || self.sim_done.is_some() {
+            return vec![unseen(run)]; // (another was seen before the file was read)
+        }
+        self.sim = Some(SimRun { run, watched: false });
+        vec![]
     }
 
     // ---- Interlink ----
@@ -154,17 +203,32 @@ impl Tracker {
                 a.fight = f.id;
                 a.fight_at = f.at;
                 a.second = f.second;
+                if !f.second {
+                    (a.boss, a.partner, a.boss_level) = (f.boss, f.partner, f.boss_level);
+                }
                 return out;
             }
             out.extend(self.give_up_waiting(f.at));
         }
         let mut run = Run::new(f.id.clone(), INTERLINK, f.at);
-        run.boss = f.boss;
-        run.partner = f.partner;
+        run.boss = f.boss.clone();
+        run.partner = f.partner.clone();
         run.boss_level = Some(f.boss_level);
         run.week = f.week;
         out.push(run.clone());
-        self.interlink = Some(Attempt { run, limit_s: f.limit_s, fight: f.id, fight_at: f.at, following: true, second: f.second, end: None, hit_before: false });
+        self.interlink = Some(Attempt {
+            run,
+            limit_s: f.limit_s,
+            fight: f.id,
+            fight_at: f.at,
+            boss: f.boss,
+            partner: f.partner,
+            boss_level: f.boss_level,
+            following: true,
+            second: f.second,
+            end: None,
+            hit_before: false,
+        });
         out
     }
 
@@ -177,11 +241,8 @@ impl Tracker {
         let mut out = vec![];
         if e.hit && e.from_top && !a.second && a.hit_before {
             let mut run = Run::new(a.fight.clone(), INTERLINK, a.fight_at);
-            run.boss = a.run.boss.clone();
-            run.partner = a.run.partner.clone();
-            run.boss_level = a.run.boss_level;
             run.week = a.run.week.clone();
-            let mut old = std::mem::replace(&mut a.run, run);
+            let mut old = replace(&mut a.run, run);
             old.end(a.fight_at, Outcome::Unknown, Some(Why::NoResult));
             out.push(old);
             a.hit_before = false;
@@ -191,6 +252,7 @@ impl Tracker {
             self.interlink = None;
             return (out, Some(id));
         }
+        (a.run.boss, a.run.partner, a.run.boss_level) = (a.boss.clone(), a.partner.clone(), Some(a.boss_level));
         if e.hit {
             let run = &mut a.run;
             // (from the attempt's own start: the fight can be its second half)
@@ -234,7 +296,11 @@ impl Tracker {
     pub fn area_left(&mut self, now: f64) -> Vec<Run> {
         let Some(a) = self.interlink.take_if(|a| !a.following) else { return vec![] };
         let mut run = a.run;
-        let open = a.end.as_ref().is_some_and(|e| e.hit && !e.ending && now - e.bar_seen <= UNSEEN_S && e.left >= NEARLY_DOWN);
+        let open = a.end.as_ref().is_some_and(|e| {
+            let gone = now - e.bar_seen;
+            let pace = (1.0 - e.left) / e.time_s.max(1.0);
+            !e.ending && gone <= UNSEEN_S && e.left >= NEARLY_DOWN.max(PACE * pace * gone)
+        });
         if open {
             run.end(now, Outcome::NotCleared, Some(Why::Left));
         } else {
@@ -245,8 +311,11 @@ impl Tracker {
         vec![run]
     }
 
-    /// Now and then: an attempt whose result screen never came.
+    /// Once a second: an attempt whose result screen never came, and whether aLogs was there all the time.
     pub fn tick(&mut self, now: f64) -> Vec<Run> {
+        if self.ticked.replace(now).is_some_and(|t| now - t > GAP_S) {
+            self.sim_unseen();
+        }
         let late = self.interlink.as_ref().is_some_and(|a| !a.following && a.end.as_ref().is_some_and(|e| now - e.at > RESULT_WAIT_S));
         if late { self.give_up_waiting(now) } else { vec![] }
     }
@@ -260,18 +329,38 @@ impl Tracker {
 
     /// aLogs stops watching: it or the meter is closed or switched off, or another character signed in.
     pub fn stop_watching(&mut self, now: f64) -> Vec<Run> {
-        let mut out = vec![];
-        if let Some(a) = self.interlink.take() {
-            let mut run = a.run;
-            run.end(now, Outcome::Unknown, Some(Why::NotWatching));
-            out.push(run);
-        }
-        self.decided = None;
-        self.sim_done = None;
+        [INTERLINK, PATHFINDER, SIM].iter().flat_map(|k| self.stop_kind(k, now)).collect()
+    }
+
+    /// The same for one kind: the player switched it off.
+    pub fn stop_kind(&mut self, kind: &str, now: f64) -> Vec<Run> {
+        let cut_off = match kind {
+            INTERLINK => {
+                self.decided = None;
+                self.interlink.take().map(|a| a.run)
+            }
+            PATHFINDER => self.duel.take().filter(|r| r.result.is_none()),
+            SIM => {
+                self.sim_done = None;
+                self.sim_unseen();
+                None
+            }
+            _ => None,
+        };
+        cut_off
+            .map(|mut run| {
+                run.end(now, Outcome::Unknown, Some(Why::NotWatching));
+                run
+            })
+            .into_iter()
+            .collect()
+    }
+
+    /// The Holo Battle Sim run may go on later, or be replaced, with nobody watching.
+    fn sim_unseen(&mut self) {
         if let Some(s) = self.sim.as_mut() {
             s.watched = false;
         }
-        out
     }
 
     // ---- Holo Battle Sim ----
@@ -279,15 +368,20 @@ impl Tracker {
     /// The level counter shows a level it didn't show before (or shows it again after the run was left for a while).
     pub fn sim_level(&mut self, id: &str, at: f64, level: Level, facts: impl FnOnce(&mut Run)) -> Vec<Run> {
         let mut out = vec![];
+        let mut run = Run::new(id.to_string(), SIM, at);
+        run.level = Some(level);
+        run.start_not_seen = level.n != 1;
+        facts(&mut run);
         if let Some(s) = self.sim.as_mut() {
             let kept = s.run.level.unwrap_or_default();
-            // Going on, unless the counter started over or can't follow the last level. A run left on its first level
-            // and one begun anew look alike: they are taken for one.
-            if kept.of == level.of && level.n >= kept.n {
+            // Going on, unless the counter started over or can't follow the last level, or it is another training. A
+            // run left on its first level and the same training begun anew look alike: they are taken for one.
+            if kept.of == level.of && level.n >= kept.n && same_training(&s.run, &run) {
                 s.watched = true;
-                if s.run.level != Some(level) {
-                    s.run.level = Some(level);
-                    facts(&mut s.run);
+                let before = s.run.clone();
+                s.run.level = Some(level);
+                name_training(&mut s.run, run);
+                if s.run != before {
                     out.push(s.run.clone());
                 }
                 return out;
@@ -296,17 +390,14 @@ impl Tracker {
         if let Some(old) = self.sim.take() {
             let mut run = old.run;
             let last = run.level.unwrap_or_default();
-            if level.n == 1 && old.watched && last.n < last.of {
+            // (on its last level but one, that level's counter and the Victory could both have been missed)
+            if level.n == 1 && old.watched && last.n + 1 < last.of {
                 run.end(at, Outcome::NotCleared, Some(Why::GivenUp));
             } else {
                 run.end(at, Outcome::Unknown, Some(if old.watched { Why::NoResult } else { Why::NotWatching }));
             }
             out.push(run);
         }
-        let mut run = Run::new(id.to_string(), SIM, at);
-        run.level = Some(level);
-        run.start_not_seen = level.n != 1;
-        facts(&mut run);
         out.push(run.clone());
         self.sim = Some(SimRun { run, watched: true });
         self.sim_done = None;
@@ -316,14 +407,24 @@ impl Tracker {
     /// The run's closing screen: its Victory, or the one without. The same screen looked at again is the same run, and
     /// a run whose levels weren't seen is one all the same.
     pub fn sim_over(&mut self, id: &str, at: f64, won: bool, time_s: f64, facts: impl FnOnce(&mut Run)) -> Vec<Run> {
-        let again = self.sim.is_none() && self.sim_done.as_ref().is_some_and(|r| r.time_s == Some(time_s));
+        let mut screen = Run { start_not_seen: true, ..Run::new(id.to_string(), SIM, at) };
+        facts(&mut screen);
+        let mut out = vec![];
+        let again = self.sim.is_none() && self.sim_done.as_ref().is_some_and(|r| r.time_s == Some(time_s) && same_training(r, &screen));
         let mut run = if again {
             self.sim_done.take().expect("a run")
         } else {
-            self.sim.take().map(|s| s.run).unwrap_or_else(|| Run { start_not_seen: true, ..Run::new(id.to_string(), SIM, at) })
+            match self.sim.take() {
+                Some(s) if s.watched || same_training(&s.run, &screen) => s.run,
+                other => {
+                    // the run left open was another training's: replaced unseen
+                    out.extend(other.map(|s| unseen(s.run)));
+                    screen.clone()
+                }
+            }
         };
         let before = run.clone();
-        facts(&mut run);
+        name_training(&mut run, screen);
         run.time_s = Some(time_s);
         let ended = before.ended.unwrap_or(at);
         if won {
@@ -335,7 +436,10 @@ impl Tracker {
             run.end(ended, Outcome::NotCleared, Some(Why::Settled));
         }
         self.sim_done = Some(run.clone());
-        if run == before { vec![] } else { vec![run] }
+        if run != before {
+            out.push(run);
+        }
+        out
     }
 
     /// More about the Holo Battle Sim run that ended last (its team is named after the screen).
@@ -344,5 +448,87 @@ impl Tracker {
         let before = run.clone();
         facts(run);
         if *run == before { vec![] } else { vec![run.clone()] }
+    }
+
+    /// The run a fight's screens belong to, once that fight is over.
+    pub fn run_of_fight(&self, fight: &str) -> Option<&Run> {
+        self.decided.as_ref().filter(|(_, f)| f == fight).map(|(r, _)| r)
+    }
+
+    /// The Holo Battle Sim run that ended last.
+    pub fn last_sim(&self) -> Option<&Run> {
+        self.sim_done.as_ref()
+    }
+
+    // ---- Pathfinder Challenges ----
+
+    /// A duel began. Each is an attempt of its own, a Retry too.
+    pub fn duel_started(&mut self, d: Duel) -> Vec<Run> {
+        if self.duel.as_ref().is_some_and(|r| r.id == d.id) {
+            return vec![];
+        }
+        let mut out = vec![];
+        if let Some(mut old) = self.duel.take().filter(|r| r.result.is_none()) {
+            old.end(d.at, Outcome::Unknown, Some(Why::NoResult));
+            out.push(old);
+        }
+        let mut run = Run::new(d.id.clone(), PATHFINDER, d.at);
+        duel_facts(&mut run, d);
+        out.push(run.clone());
+        self.duel = Some(run);
+        out
+    }
+
+    /// How it ended, or more about that than before. One whose start this record wasn't told of isn't taken: it may
+    /// have been another character's.
+    pub fn duel_over(&mut self, d: Duel, e: DuelEnd) -> Vec<Run> {
+        let Some(run) = self.duel.as_mut().filter(|r| r.id == d.id) else { return vec![] };
+        let before = run.clone();
+        duel_facts(run, d);
+        run.start_not_seen |= !e.watched;
+        run.time_s = e.time_s.filter(|_| e.result == DuelResult::Won);
+        run.own_time_s = e.own_time_s;
+        run.paused_s = e.paused_s;
+        run.picture = e.picture.or(run.picture.take());
+        let (result, why) = match e.result {
+            DuelResult::Won => (Outcome::Cleared, None),
+            DuelResult::Lost => (Outcome::NotCleared, Some(Why::Lost)),
+            DuelResult::TimedOut => (Outcome::NotCleared, Some(Why::Time)),
+            DuelResult::Left => (Outcome::NotCleared, Some(Why::Left)),
+            DuelResult::Unknown => (Outcome::Unknown, Some(Why::NoResult)),
+        };
+        run.end(e.at, result, why);
+        if *run == before { vec![] } else { vec![run.clone()] }
+    }
+}
+
+/// A run that was cut off, or replaced, while aLogs wasn't watching.
+fn unseen(mut run: Run) -> Run {
+    run.result = Some(Outcome::Unknown);
+    run.why = Some(Why::NotWatching);
+    run
+}
+
+/// Nothing says that these are two trainings.
+fn same_training(a: &Run, b: &Run) -> bool {
+    fn differ(a: &Option<String>, b: &Option<String>) -> bool {
+        a.is_some() && b.is_some() && a != b
+    }
+    !differ(&a.boss.name, &b.boss.name) && !differ(&a.difficulty, &b.difficulty)
+}
+
+fn name_training(run: &mut Run, from: Run) {
+    run.boss.name = from.boss.name.or(run.boss.name.take());
+    run.difficulty = from.difficulty.or(run.difficulty.take());
+}
+
+/// What isn't known (yet) leaves what is.
+fn duel_facts(run: &mut Run, d: Duel) {
+    run.boss.id = d.npc.id.or(run.boss.id.take());
+    run.boss.name = d.npc.name.or(run.boss.name.take());
+    run.version = d.version.or(run.version);
+    run.boss_level = d.level.or(run.boss_level);
+    if !d.team.is_empty() {
+        run.team = d.team;
     }
 }

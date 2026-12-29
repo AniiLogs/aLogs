@@ -13,7 +13,9 @@ The name shown to players is written in one place only (`alogs_history::NAME`); 
   open its files, and a test fails when one of them names its crate, its folder or its types. What a player changes in
   these files can therefore never reach the leaderboards.
 - It works without a sign-in, and with submissions off.
-- It holds only what aLogs reads anyway. It adds no looking at the screen of its own.
+- It holds only what aLogs reads anyway, from the same looks at the screen. One thing follows from that: while a kind is
+  recorded, the meter reads the game even if the DPS meter and the leaderboards are both off (it used to rest then).
+  With every kind switched off it rests as before.
 
 ## What counts
 
@@ -24,7 +26,7 @@ guesses: what it didn't see is `unknown`, and an unknown result counts as an att
 | --- | --- | --- | --- | --- |
 | Interlink | the meter starts following the boss's bar in Interlink. Two bosses in one stage are one attempt. | the result screen shows the stage's full stars and a time under the limit | the result screen shows anything less; or the area was left while the fight was still open | aLogs or the meter was closed, another character signed in, or the fight was about to end when it was last seen and no result screen was read |
 | Holo Battle Sim | the first level is entered. The whole run is **one** attempt, however often a level is tried again. | the Victory screen | the run's closing screen without a victory; or a new run began while aLogs had watched without a break | a new run began and aLogs hadn't watched all of it |
-| Pathfinder Challenges | not read yet | | | |
+| Pathfinder Challenges (no reader for them yet) | the fight begins: movement is free. A Retry is an attempt of its own. Those that can be won only once count too. | "Victory" | the challenge was lost, its time ran out, or it was left | aLogs was closed or another character signed in before its end, or its end wasn't seen |
 | Egg Heist | prepared, not shown: whether it belongs here is still to be decided | | | |
 
 Notes:
@@ -32,8 +34,13 @@ Notes:
 - A bar that is lost and found again (the camera turned away, a menu was open) is the same attempt.
 - A boss nobody hit is no attempt, and a fight aLogs never followed (its bar was never read) isn't recorded.
 - Full stars with no time left on the clock are unknown: the boss may have gone down in the last second.
-- A Holo Battle Sim run given up on its first level and begun again there counts once: the level counter shows nothing
-  new.
+- Left in mid-fight means: the bar was seen until a few seconds before, and at the party's pace the boss couldn't have
+  gone down since. Otherwise it is unknown.
+- A Holo Battle Sim run given up on its first level and begun again there with the same training counts once: the level
+  counter shows nothing new. Given up on its last level, or the one before, is unknown: the Victory could have been
+  missed. A run left for later that went on, or was replaced by the same training at a higher level, while aLogs was
+  closed is taken for the same run.
+- Switching a kind off ends what is going on of that kind as unknown.
 - While nobody is known to be signed in to the game, nothing is recorded.
 - A Holo Battle Sim run that was left for later isn't over. It stays "not finished" until one of the ends above.
 - The share of clears is `cleared / (cleared + not cleared)`. Unknown and unfinished runs are shown beside it and
@@ -55,6 +62,9 @@ Notes:
 - Deleting a run rewrites the file without it (a new file, then a rename), so it is really gone; its id stays noted, so
   that a late word about it or the earlier files don't bring it back.
 - When outdated lines have piled up, the file is rewritten without them as the meter starts.
+- What the disk refuses is tried again, in the same order, until the meter closes.
+- `history/pictures/<UID>/<run>.jpg` is a small copy (960 px wide, well under 100 KB) of the look its result was read
+  from. It is there without a sign-in and with "Keep screenshots" off, and it is deleted with its run.
 - The meter and the app both write. A lock file keeps them apart.
 
 Settings are under `history` in `settings.json`: `enabled`, and `off`, the list of kinds not to record. A new kind is
@@ -71,4 +81,15 @@ one entry in `alogs_history::KINDS`.
 
 The first time, runs aLogs already has files of are taken over once and marked as earlier ones. Unfinished attempts
 weren't always written down then, so the tab says that their number may be incomplete, and shares of clears leave them
-out.
+out. Only runs from before the record began are taken over, of the kinds that are switched on; they have no small picture.
+
+## Still to decide
+
+- The button over the game turns the plug-ins off ("aLogs off"). Run History isn't a plug-in, so it goes on recording
+  then. Whether the button should stop it too is decided with the tab.
+
+## Pathfinder Challenges
+
+Their reader is made elsewhere (branch `donneeee/duel-reader`) and tells of a beginning and an end. `Tracker::duel_started`
+and `duel_over` take them; tests use made-up ones. What is left once the reader is in `main`: one hook for each in the
+meter, and `State::Recorded` in `KINDS`. The time shown is the game's own whole seconds, of won fights only.

@@ -23,6 +23,8 @@ pub enum Why {
     Early,
     /// The area was left in mid-fight.
     Left,
+    /// All of the player's own were down (a Pathfinder Challenge says so; Interlink's result screen doesn't).
+    Lost,
     /// The run's closing screen came without a victory.
     Settled,
     /// A new run was begun in its place.
@@ -106,11 +108,19 @@ pub struct Run {
     pub boss_level: Option<i64>,
     #[serde(default)]
     pub difficulty: Option<String>,
+    /// Which of the challenger's versions, 1 to 3 (Pathfinder Challenges).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<i64>,
     /// The Interlink week's id.
     #[serde(default)]
     pub week: Option<String>,
     #[serde(default)]
     pub time_s: Option<f64>,
+    /// The same by aLogs' own clock, and how long the fight stood still, where the game shows no time of its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub own_time_s: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paused_s: Option<f64>,
     #[serde(default)]
     pub damage: Option<i64>,
     #[serde(default)]
@@ -154,8 +164,11 @@ impl Run {
             partner: None,
             boss_level: None,
             difficulty: None,
+            version: None,
             week: None,
             time_s: None,
+            own_time_s: None,
+            paused_s: None,
             damage: None,
             team_dps: None,
             left: None,

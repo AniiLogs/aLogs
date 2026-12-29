@@ -758,8 +758,8 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
     m.hold.stop();
     m.told_inactive.stop(); // (a game left told it is inactive would read no controller until it's clicked away from and back)
     m.end_fight(&mut console, "meter closed");
-    m.history_close();
     m.send_waiting_run();
+    m.history_close();
     if let (Some(s), Some((uid, state, _))) = (&submitter, m.presence_sent.clone())
         && state != "offline"
     {

@@ -1235,10 +1235,11 @@ impl Meter {
         self.switches.tick(&self.manifest, &cfg, !meter_off, &mut self.health);
         let mode = self.manifest.meter_mode(meter_off, &cfg, &self.health);
         let mode = if mode == "rest" && self.history_on() { "quiet" } else { mode }; // (Run History needs the game read too)
+        self.history_tick();
         let (rest, quiet) = (mode == "rest", mode == "quiet");
         if quiet != self.quiet {
             self.quiet = quiet;
-            log::info!(target: "meter", "{}", if quiet { "the DPS meter is off: reading results for the leaderboards only" } else { "the DPS meter shows again" });
+            log::info!(target: "meter", "{}", if quiet { "the DPS meter is off: reading results only" } else { "the DPS meter shows again" });
         }
         if rest != self.capture_off {
             self.capture_off = rest;
@@ -1259,7 +1260,6 @@ impl Meter {
             self.status(out, "The DPS meter is off".into(), alogs_i18n::t("meter.status.off"));
             return;
         }
-        self.history_tick();
         self.game_events(out);
         // A homeland has no boss fights: no bar is looked for there. Everything else is read as anywhere else, at the
         // usual pace (the once-a-second limit came from a lag report on the old Python build, B4).

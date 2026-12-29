@@ -55,7 +55,8 @@ pub fn totals<'a>(runs: impl IntoIterator<Item = &'a Run>) -> Totals {
     t
 }
 
-/// What runs are counted together: a boss (or a two-boss stage), a training at one difficulty. A best time is only
+/// What runs are counted together: a boss (or a two-boss stage), a training at one difficulty, a
+/// challenger in one version (while that isn't known, at one level). A best time is only
 /// ever compared inside one.
 pub fn group(r: &Run) -> String {
     let boss = |b: &crate::run::Boss| b.id.clone().or_else(|| b.name.clone()).unwrap_or_default();
@@ -66,6 +67,13 @@ pub fn group(r: &Run) -> String {
     if let Some(d) = &r.difficulty {
         key += &format!("|{d}");
     }
+    if r.kind == crate::PATHFINDER {
+        key += &match (r.version, r.boss_level) {
+            (Some(v), _) => format!("|v{v}"),
+            (None, Some(l)) => format!("|level {l}"),
+            (None, None) => "|?".into(),
+        };
+    }
     key
 }
 
@@ -75,6 +83,9 @@ pub struct Group {
     pub kind: String,
     pub name: Option<String>,
     pub difficulty: Option<String>,
+    pub version: Option<i64>,
+    /// The level of the run played last.
+    pub level: Option<i64>,
     pub totals: Totals,
 }
 
@@ -92,7 +103,7 @@ pub fn groups(runs: &[Run]) -> Vec<Group> {
         .into_iter()
         .map(|(key, l)| {
             let r = l[l.len() - 1];
-            Group { key, kind: r.kind.clone(), name: r.boss.name.clone(), difficulty: r.difficulty.clone(), totals: totals(l) }
+            Group { key, kind: r.kind.clone(), name: r.boss.name.clone(), difficulty: r.difficulty.clone(), version: r.version, level: r.boss_level, totals: totals(l) }
         })
         .collect();
     out.sort_by(|a, b| b.totals.last_at.unwrap_or(0.0).total_cmp(&a.totals.last_at.unwrap_or(0.0)));
@@ -103,7 +114,7 @@ pub fn groups(runs: &[Run]) -> Vec<Group> {
 pub fn csv(runs: &[Run], when: impl Fn(f64) -> String) -> String {
     let mut w = csv::WriterBuilder::new().terminator(csv::Terminator::CRLF).from_writer(vec![]);
     let _ = w.write_record([
-        "began", "ended", "kind", "boss", "second_boss", "difficulty", "boss_level", "week", "result", "why", "time_s", "health_left_pct", "damage",
+        "began", "ended", "kind", "boss", "second_boss", "difficulty", "version", "boss_level", "week", "result", "why", "time_s", "own_time_s", "paused_s", "health_left_pct", "damage",
         "team_dps", "score", "stars", "level", "levels", "players", "own_aniimo", "earlier",
     ]);
     fn s<T: ToString>(v: Option<T>) -> String {
@@ -121,11 +132,14 @@ pub fn csv(runs: &[Run], when: impl Fn(f64) -> String) -> String {
             plain(s(r.boss.name.clone())),
             plain(s(r.partner.as_ref().and_then(|p| p.name.clone()))),
             plain(s(r.difficulty.clone())),
+            s(r.version),
             s(r.boss_level),
             s(r.week.clone()),
             r.result.map_or("open".into(), |x| id(serde_json::json!(x))),
             r.why.map_or(String::new(), |x| id(serde_json::json!(x))),
             s(r.time_s),
+            s(r.own_time_s),
+            s(r.paused_s),
             s(r.left.map(|l| (l * 100.0).round())),
             s(r.damage),
             s(r.team_dps),

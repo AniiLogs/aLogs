@@ -32,6 +32,7 @@ const HOOKS: &[(&str, &str)] = &[
     ("alogs-meter/src/meter.rs", "let mode = if mode == \"rest\" && self.history_on() { \"quiet\" } else { mode }; // (Run History needs the game read too)"),
     ("alogs-meter/src/account.rs", "self.history_stop();"),
     ("alogs-meter/src/bin/alogs-meter.rs", "m.history_close();"),
+    ("alogs-meter/src/results.rs", "self.history_look(im, name);"),
     ("alogs-meter/src/results.rs", "self.history_summary(f, &s);"),
     ("alogs-meter/src/sim.rs", "self.history_sim_over(&sim, false);"),
     ("alogs-meter/src/sim.rs", "self.history_sim_over(&sim, true);"),

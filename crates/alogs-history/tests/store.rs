@@ -154,3 +154,26 @@ fn each_character_has_a_file_and_only_plain_ids_do() {
         assert!(s.put(bad, &run("a", 1.0)).is_err(), "{bad}");
     }
 }
+
+#[test]
+fn a_picture_goes_with_its_run() {
+    let (d, s) = fresh("pictures");
+    s.put_all(UID, &[run("a", 10.0), run("b", 20.0), run("c", 90.0)]).unwrap();
+    for id in ["a", "b", "c", "never"] {
+        s.put_picture(UID, id, b"made-up").unwrap();
+    }
+    s.put_picture(UID, "a", b"again").unwrap();
+    assert_eq!(fs::read(s.picture(UID, "a").unwrap()).unwrap(), b"again");
+    assert!(s.picture(UID, "never").is_none(), "no run, no picture");
+    assert_eq!(s.space(UID).1, 5 + 7 + 7);
+    s.delete(UID, &["a".into()]).unwrap();
+    // a look at the deleted run's result, still on its way
+    s.put_picture(UID, "a", b"late").unwrap();
+    assert!(s.picture(UID, "a").is_none() && s.picture(UID, "b").is_some());
+    s.delete_all(UID, 50.0).unwrap();
+    assert!(s.picture(UID, "b").is_none() && s.picture(UID, "c").is_some());
+    for bad in ["../x", "", "a/b", "a.b"] {
+        assert!(s.put_picture(UID, bad, b"x").is_err() && s.picture(UID, bad).is_none());
+    }
+    assert!(d.join("history").exists());
+}

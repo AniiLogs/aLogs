@@ -136,3 +136,15 @@ fn only_kinds_alogs_can_read_are_recorded() {
     assert!(c.records(INTERLINK) && !c.records(SIM) && c.records_any());
     assert!(!Choice { on: false, off: vec![] }.records_any());
 }
+
+#[test]
+fn a_challengers_versions_are_apart() {
+    let mk = |id: &str, version: Option<i64>, level: Option<i64>| {
+        let mut r = Run::new(id.into(), alogs_history::PATHFINDER, 1.0);
+        r.boss.id = Some("1".into());
+        (r.version, r.boss_level) = (version, level);
+        r
+    };
+    let g = groups(&[mk("a", Some(3), Some(65)), mk("b", Some(3), None), mk("c", Some(1), Some(25)), mk("d", None, Some(65)), mk("e", None, Some(50)), mk("f", None, None)]);
+    assert_eq!(g.iter().map(|g| g.totals.attempts).collect::<Vec<_>>(), [2, 1, 1, 1, 1]);
+}

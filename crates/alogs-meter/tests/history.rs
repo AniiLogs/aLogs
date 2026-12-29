@@ -72,7 +72,14 @@ fn meter(data: &Path) -> Meter {
     meter_with(data, 0.0, Value::None, "Victory")
 }
 
+/// Time goes on until `t`, with a look every few seconds.
 fn at(m: &mut Meter, t: f64) {
+    let mut now = m.env.fixed_now.get().unwrap_or(T + t);
+    while now < T + t {
+        now = (now + 5.0).min(T + t);
+        m.env.fixed_now.set(Some(now));
+        m.history_tick();
+    }
     m.env.fixed_now.set(Some(T + t));
     m.history_tick();
 }
@@ -88,7 +95,6 @@ fn begin(m: &mut Meter, t: f64, bossrush: bool) {
     let f = m.fight.as_mut().unwrap();
     f.max_hp = 1_000_000;
     f.boss_hp = 1_000_000;
-    f.hit = true;
     f.started_at_top = true;
 }
 
@@ -147,6 +153,51 @@ fn interlink_fights_and_how_they_ended() {
         assert_eq!((r.time_s, r.score, r.damage, r.picture.as_deref()), (Some(secs as f64), Some(4321), Some(700_000), Some("logs/screens/r.jpg")));
         assert!(r.party[0].me && !r.earlier && !r.start_not_seen, "{name}");
     }
+}
+
+#[test]
+fn a_boss_only_looked_at_is_no_attempt() {
+    let mut m = meter(&folder("looked"));
+    begin(&mut m, 0.0, true);
+    over(&mut m, 5.0, 5.0, 300, "boss bar gone"); // (the bar's reading plays a little)
+    begin(&mut m, 20.0, true);
+    over(&mut m, 110.0, 90.0, 1_000_000, "boss bar gone");
+    result(&mut m, 112.0, 20, 90, false);
+    assert_eq!(closed(&mut m, ANN).iter().map(how).collect::<Vec<_>>(), [(Some(Outcome::Cleared), None)]);
+}
+
+#[test]
+fn a_disk_that_refuses_gets_its_lines_later() {
+    let data = folder("refused");
+    let mut m = meter(&data);
+    std::fs::write(data.join(alogs_history::FOLDER), "in the way").unwrap();
+    begin(&mut m, 0.0, true);
+    over(&mut m, 90.0, 90.0, 1_000_000, "boss bar gone");
+    result(&mut m, 92.0, 20, 90, false);
+    std::fs::remove_file(data.join(alogs_history::FOLDER)).unwrap();
+    m.history.wait_for_the_disk();
+    assert_eq!(closed(&mut m, ANN).iter().map(how).collect::<Vec<_>>(), [(Some(Outcome::Cleared), None)]);
+}
+
+/// Switched off while a Sim run went on, with everything else off too: the meter rests, and what went on isn't known.
+#[test]
+fn a_run_begun_after_the_switch_was_off_says_nothing_of_the_one_before() {
+    let mut m = meter(&folder("switched"));
+    let set = |m: &mut Meter, on: bool| {
+        if let Value::Dict(d) = &mut m.args.cfg {
+            d.insert("history".into(), dict([("enabled", Value::Bool(on)), ("off", Value::List(vec![]))]));
+        }
+    };
+    sim_enter(&mut m, 0.0);
+    sim_level(&mut m, 10.0, 1);
+    sim_level(&mut m, 60.0, 2);
+    set(&mut m, false);
+    at(&mut m, 80.0);
+    set(&mut m, true);
+    at(&mut m, 90.0);
+    sim_enter(&mut m, 100.0);
+    sim_level(&mut m, 110.0, 1);
+    assert_eq!(closed(&mut m, ANN).iter().map(how).collect::<Vec<_>>(), [(Some(Outcome::Unknown), Some(Why::NotWatching)), (None, None)]);
 }
 
 #[test]
@@ -319,6 +370,16 @@ fn earlier_fights_are_taken_over_once() {
     let mut m = meter(&data);
     at(&mut m, 10.0);
     assert!(closed(&mut m, ANN).is_empty(), "a run the player deleted doesn't come back");
+
+    // the takeover never came through, and the record saw that run itself: it isn't taken from the older files too
+    let store = Store::new(&data);
+    std::fs::remove_file(store.path(ANN).unwrap()).unwrap();
+    let mut own = Run::new(runs[0].id.clone(), INTERLINK, runs[0].at);
+    own.end(runs[0].at + 90.0, Outcome::NotCleared, Some(Why::Early));
+    store.put(ANN, &own).unwrap();
+    let mut m = meter(&data);
+    at(&mut m, 20.0);
+    assert_eq!(closed(&mut m, ANN), [own]);
 }
 
 /// What a look costs with nothing going on, and in a fight. Printed (`--nocapture`); the bound is far above it.
@@ -335,4 +396,31 @@ fn a_look_costs_next_to_nothing() {
     let each = t0.elapsed().as_secs_f64() / n as f64 * 1e9;
     println!("history_tick: {each:.0} ns a look");
     assert!(each < 50_000.0, "{each} ns");
+}
+
+/// Nobody signed in and no pictures kept: the meter keeps none in logs/, the run has its small one all the same.
+#[test]
+fn a_run_has_a_small_picture_of_its_result() {
+    let data = folder("picture");
+    let mut m = meter(&data);
+    let frame = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../alogs-reader/tests/data/frames/bar05_3840x2160.png");
+    let look = Image::open_png(&frame).unwrap().convert(Mode::Rgb);
+    begin(&mut m, 0.0, true);
+    over(&mut m, 96.0, 95.0, 700_000, "boss bar gone");
+    let t0 = std::time::Instant::now();
+    assert!(m.picture(&mut NoFrames, &look, "screens", "result_20270115_080000", true, true).is_none());
+    println!("the look kept for it: {:.1} ms", t0.elapsed().as_secs_f64() * 1000.0);
+    m.picture(&mut NoFrames, &look, "screens", "egg_result_20270115_080000", true, true);
+    result(&mut m, 99.0, 20, 95, false);
+    sim_screen(&mut m, 200.0);
+    sim_screen(&mut m, 202.0);
+    let runs = closed(&mut m, ANN);
+    let s = Store::new(&data);
+    assert_eq!(runs.len(), 2);
+    for r in &runs {
+        let bytes = std::fs::read(s.picture(ANN, &r.id).unwrap_or_else(|| panic!("{} has one", r.kind))).unwrap();
+        assert!(bytes.starts_with(&[0xff, 0xd8]) && bytes.len() < 200_000, "{} bytes", bytes.len());
+        println!("{}: {} bytes", r.kind, bytes.len());
+    }
+    assert!(!data.join("logs/screens").exists());
 }

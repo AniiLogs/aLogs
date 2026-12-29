@@ -79,6 +79,8 @@ fn a_fight_left_in_the_middle_is_not_cleared_and_one_nearly_over_is_unknown() {
     t.fight_started(start("a", 1000.0));
     t.fight_ended(FightEnd { ending: true, ..end(1060.0, 0.5) });
     assert_eq!(left(&mut t, 1061.0), unknown);
+    // 12% left and nobody looked for 12 s: at that pace it can have gone down
+    assert_eq!(left(&mut over(0.12), 1071.0), unknown);
     // the area changes while the fight is still followed: nothing is decided
     let mut t = Tracker::default();
     t.fight_started(start("a", 1000.0));
@@ -157,8 +159,9 @@ fn what_was_going_on_when_alogs_stopped_is_unknown() {
     assert_eq!(how(&r[0]), (Some(Outcome::Unknown), Some(Why::NotWatching)));
     // ... and after a crash, from the file
     let open = Run::new("a".into(), alogs_history::INTERLINK, 1000.0);
-    let (_, ended) = Tracker::resume(&[open], 5000.0);
+    let (_, ended) = Tracker::left_open(&[open]);
     assert_eq!(how(&ended[0]), (Some(Outcome::Unknown), Some(Why::NotWatching)));
+    assert_eq!(ended[0].ended, None, "nobody saw when");
 }
 
 // ---- Holo Battle Sim ----
@@ -196,8 +199,16 @@ fn a_new_first_level_ends_the_run_before_it() {
         how(&r[0])
     };
     assert_eq!(ends(&mut sim(5), at(1)), (Some(Outcome::NotCleared), Some(Why::GivenUp)));
-    // on its last level it may have been won unseen
+    // on its last level it may have been won unseen, on the one before that as well if that was missed too
     assert_eq!(ends(&mut sim(8), at(1)), (Some(Outcome::Unknown), Some(Why::NoResult)));
+    assert_eq!(ends(&mut sim(7), at(1)), (Some(Outcome::Unknown), Some(Why::NoResult)));
+    assert_eq!(ends(&mut sim(6), at(1)), (Some(Outcome::NotCleared), Some(Why::GivenUp)));
+    // the meter took no looks for a while (the PC slept)
+    let mut t = sim(5);
+    t.tick(1100.0);
+    t.tick(1101.0);
+    t.tick(1102.0 + GAP_S);
+    assert_eq!(ends(&mut t, at(1)), (Some(Outcome::Unknown), Some(Why::NotWatching)));
     // aLogs wasn't there all the time
     let mut t = sim(5);
     assert!(t.stop_watching(1500.0).is_empty());
@@ -210,8 +221,10 @@ fn a_new_first_level_ends_the_run_before_it() {
 #[test]
 fn a_run_left_for_later_goes_on() {
     let mut open = sim(5).sim_level("s1", 1100.0, at(6), |_| {});
-    let (mut t, ended) = Tracker::resume(&[open.remove(0)], 90000.0);
+    let (left, ended) = Tracker::left_open(&[open.remove(0)]);
     assert!(ended.is_empty(), "it may still be there in the game");
+    let mut t = Tracker::default();
+    assert!(t.resume_sim(left.unwrap()).is_empty());
     // seen again at the level it was left on: nothing new, but watched again
     assert!(t.sim_level("z", 90010.0, at(6), |_| {}).is_empty());
     let r = t.sim_level("s2", 90100.0, at(1), |_| {});
@@ -235,4 +248,120 @@ fn a_closing_screen_without_a_victory_is_not_cleared_until_a_look_says_otherwise
     let r = t.sim_over("x", 2060.0, true, 400.0, |_| {});
     assert_eq!((r[0].id.as_str(), r[0].result), ("s1", Some(Outcome::Cleared)));
     assert!(t.sim_over("x", 2090.0, false, 400.0, |_| {}).is_empty(), "a victory read once stays one");
+}
+
+// ---- Pathfinder Challenges (events as the meter's reader will give them) ----
+
+fn duel(id: &str, at: f64) -> Duel {
+    Duel { id: id.into(), at, npc: Boss { id: Some("1".into()), name: Some("Made-up Challenger".into()) }, version: Some(3), level: Some(65), team: vec![] }
+}
+
+fn duel_end(at: f64, result: DuelResult) -> DuelEnd {
+    DuelEnd { at, result, time_s: Some(80.0), own_time_s: Some(80.4), paused_s: Some(3.0), watched: true, picture: None }
+}
+
+#[test]
+fn a_duel_is_an_attempt_and_ends_as_the_game_says() {
+    for (result, want) in [
+        (DuelResult::Won, (Some(Outcome::Cleared), None)),
+        (DuelResult::Lost, (Some(Outcome::NotCleared), Some(Why::Lost))),
+        (DuelResult::TimedOut, (Some(Outcome::NotCleared), Some(Why::Time))),
+        (DuelResult::Left, (Some(Outcome::NotCleared), Some(Why::Left))),
+        (DuelResult::Unknown, (Some(Outcome::Unknown), Some(Why::NoResult))),
+    ] {
+        let mut t = Tracker::default();
+        assert!(t.duel_started(duel("d1", 100.0))[0].result.is_none());
+        assert!(t.duel_started(duel("d1", 100.0)).is_empty(), "told twice");
+        let r = t.duel_over(duel("d1", 100.0), duel_end(190.0, result));
+        assert_eq!((r.len(), how(&r[0])), (1, want));
+        assert_eq!(r[0].time_s.is_some(), result == DuelResult::Won, "only a win has a time");
+        assert_eq!((r[0].kind.as_str(), r[0].version, r[0].boss_level, r[0].ended), (alogs_history::PATHFINDER, Some(3), Some(65), Some(190.0)));
+    }
+}
+
+#[test]
+fn a_retry_is_another_attempt_and_a_later_word_corrects_one() {
+    let mut t = Tracker::default();
+    t.duel_started(duel("d1", 100.0));
+    // begun again, and nobody saw how the first one ended
+    let r = t.duel_started(duel("d2", 200.0));
+    assert_eq!(r.iter().map(|r| (r.id.as_str(), r.result)).collect::<Vec<_>>(), [("d1", Some(Outcome::Unknown)), ("d2", None)]);
+    assert_eq!(t.duel_over(duel("d2", 200.0), duel_end(290.0, DuelResult::Unknown))[0].result, Some(Outcome::Unknown));
+    // what is known stays when the later word doesn't have it
+    let r = t.duel_over(Duel { version: None, level: None, npc: Boss::default(), ..duel("d2", 200.0) }, duel_end(290.0, DuelResult::Won));
+    assert_eq!((r[0].result, r[0].version, r[0].boss.name.as_deref()), (Some(Outcome::Cleared), Some(3), Some("Made-up Challenger")));
+    assert!(t.duel_over(duel("d2", 200.0), duel_end(290.0, DuelResult::Won)).is_empty(), "nothing new");
+}
+
+#[test]
+fn a_duel_cut_off_is_unknown_and_one_never_begun_here_isnt_taken() {
+    let mut t = Tracker::default();
+    t.duel_started(duel("d1", 100.0));
+    assert_eq!(how(&t.stop_watching(130.0)[0]), (Some(Outcome::Unknown), Some(Why::NotWatching)));
+    // its end comes after another character signed in
+    assert!(t.duel_over(duel("d1", 100.0), duel_end(190.0, DuelResult::Won)).is_empty());
+    // one that was over isn't touched by aLogs closing
+    t.duel_started(duel("d2", 200.0));
+    t.duel_over(duel("d2", 200.0), duel_end(290.0, DuelResult::Won));
+    assert!(t.stop_watching(300.0).is_empty());
+    let mut half = duel_end(290.0, DuelResult::Won);
+    half.watched = false;
+    t.duel_started(duel("d3", 400.0));
+    let r = t.duel_over(duel("d3", 400.0), half);
+    assert_eq!((r[0].start_not_seen, r[0].result), (true, Some(Outcome::Cleared)));
+}
+
+#[test]
+fn a_title_read_anew_gives_the_attempt_its_boss() {
+    let other = |id: &str, at: f64| FightStart { boss: Boss { id: Some("2".into()), name: Some("The Right One".into()) }, boss_level: 80, ..start(id, at) };
+    let mut t = Tracker::default();
+    t.fight_started(start("a", 1000.0));
+    t.fight_ended(FightEnd { hit: false, ..end(1003.0, 1.0) });
+    // (nobody had hit it: that attempt is taken out, the next one is the first)
+    let r = t.fight_started(other("b", 1003.0));
+    assert_eq!((r.len(), r[0].boss.id.as_deref()), (1, Some("2")));
+
+    let mut t = over(0.9);
+    t.fight_started(other("b", 1061.0));
+    let (r, _) = t.fight_ended(FightEnd { from_top: false, ..end(1100.0, 0.4) });
+    assert_eq!((r.len(), r[0].id.as_str(), r[0].boss.id.as_deref(), r[0].boss_level), (1, "a", Some("2"), Some(80)));
+
+    // a new attempt at another boss: each keeps its own
+    let mut t = over(0.9);
+    t.fight_started(other("b", 1061.0));
+    let (r, _) = t.fight_ended(end(1100.0, 0.4));
+    assert_eq!(r.iter().map(|r| r.boss.id.as_deref().unwrap()).collect::<Vec<_>>(), ["1", "2"]);
+}
+
+#[test]
+fn another_training_is_another_run() {
+    let named = |n: &'static str| move |r: &mut Run| r.boss.name = Some(n.into());
+    let mut t = Tracker::default();
+    t.sim_level("s1", 1000.0, at(1), named("One"));
+    assert!(t.sim_level("s2", 1100.0, at(1), named("One")).is_empty(), "looks the same: taken for one");
+    let r = t.sim_level("s3", 1200.0, at(1), named("Two"));
+    assert_eq!(r.iter().map(|r| (r.id.as_str(), r.result)).collect::<Vec<_>>(), [("s1", Some(Outcome::NotCleared)), ("s3", None)]);
+
+    // a run left open, and aLogs comes back to another training's victory
+    let mut t = Tracker::default();
+    let mut left = Run::new("s1".into(), alogs_history::SIM, 1.0);
+    left.boss.name = Some("One".into());
+    t.resume_sim(left);
+    let r = t.sim_over("s9", 9000.0, true, 700.0, named("Two"));
+    assert_eq!(r.iter().map(|r| (r.id.as_str(), r.result, r.start_not_seen)).collect::<Vec<_>>(), [("s1", Some(Outcome::Unknown), false), ("s9", Some(Outcome::Cleared), true)]);
+
+    // watched all along, the closing screen has the last word on the name
+    let mut t = Tracker::default();
+    t.sim_level("s1", 1000.0, at(1), named("Misread"));
+    let r = t.sim_over("s9", 1700.0, true, 700.0, named("One"));
+    assert_eq!((r.len(), r[0].id.as_str(), r[0].boss.name.as_deref()), (1, "s1", Some("One")));
+}
+
+#[test]
+fn a_kind_switched_off_ends_only_its_own() {
+    let mut t = Tracker::default();
+    t.fight_started(start("a", 1000.0));
+    t.duel_started(duel("d1", 1000.0));
+    assert_eq!(t.stop_kind(alogs_history::PATHFINDER, 1010.0).iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["d1"]);
+    assert_eq!(t.fight_ended(end(1060.0, 0.5)).0.len(), 1);
 }

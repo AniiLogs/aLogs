@@ -8,19 +8,37 @@ use crate::results::local;
 use alogs_history::import::{self, fight_id};
 use alogs_history::run::{Boss, Level};
 use alogs_history::track::{FightEnd, FightStart, Tracker};
-use alogs_history::{Choice, INTERLINK, Run, SIM, Store};
+use alogs_history::{Choice, INTERLINK, KINDS, Run, SIM, Store};
+use alogs_pil::resample::Filter;
+use alogs_pil::{Image, Mode};
 use alogs_pyval::{Dict, Value};
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::collections::VecDeque;
+use std::io;
+use std::path::PathBuf;
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, TryRecvError, channel};
 use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
 
 /// The Training Details screen is the last one before a run: a read older than this isn't this run's.
 const DETAILS_S: f64 = 600.0;
+/// A run's small picture: this wide, and how strongly packed.
+const PICTURE_WIDTH: usize = 960;
+const PICTURE_QUALITY: u8 = 70;
+
+/// A share of the boss's health: less than this off a full bar is the reading's own play, not a hit.
+const A_HIT: f64 = 0.0012;
+/// The meter closing waits this long for the last lines.
+const CLOSING: Duration = Duration::from_secs(3);
 
 enum Job {
+    /// Settles what an earlier meter left open and gives back the Holo Battle Sim run that may go on.
+    Open(String, Sender<Option<Run>>),
     Put(String, Vec<Run>),
     Delete(String, String),
-    /// Runs of older files, once a character.
-    TakeOver(String, f64),
+    /// A look at a run's result, for its small picture.
+    Picture(String, String, Image),
+    /// Runs of older files, once a character: only the kinds the player wants.
+    TakeOver(String, f64, Choice),
     Tidy(String),
     /// Says when it is reached.
     Said(Sender<()>),
@@ -33,7 +51,11 @@ pub struct History {
     /// Whose runs these are. None: nobody's yet, or nothing is recorded.
     uid: Option<String>,
     runs: Tracker,
-    /// Writes off the meter's loop: a look never waits for the disk.
+    /// The look its result screen was read from, until the run it belongs to is known.
+    look: Option<Image>,
+    /// The run left open in the file, on its way from the writer.
+    opening: Option<Receiver<Option<Run>>>,
+    /// Reads and writes off the meter's loop, in the order they were asked for: a look never waits for the disk.
     writer: Option<(Sender<Job>, JoinHandle<()>)>,
 }
 
@@ -53,25 +75,103 @@ fn unix(text: &str) -> Option<f64> {
     chrono::Local.from_local_datetime(&t).earliest().map(|t| t.timestamp() as f64)
 }
 
-fn work(store: Store, data: std::path::PathBuf, limit_s: f64, jobs: Receiver<Job>) {
-    let mut failed = false;
-    for job in jobs {
-        let done = match job {
-            Job::Put(uid, runs) => store.put_all(&uid, &runs),
-            Job::Delete(uid, id) => store.delete(&uid, &[id]),
-            Job::TakeOver(uid, now) => store.take_over(&uid, &import::earlier_runs(&data, &uid, limit_s, unix), now),
-            Job::Tidy(uid) => store.tidy(&uid),
+/// The small copy kept with a run: the original in `logs/` is only there when pictures are kept, and not for long.
+fn small(look: &Image) -> Option<Vec<u8>> {
+    let h = (look.height as f64 * PICTURE_WIDTH as f64 / look.width as f64).round() as usize;
+    let rgb = if look.width > PICTURE_WIDTH { look.convert(Mode::Rgb).resize(PICTURE_WIDTH, h, Some(Filter::Lanczos)) } else { look.convert(Mode::Rgb) };
+    let mut out = Vec::new();
+    jpeg_encoder::Encoder::new(&mut out, PICTURE_QUALITY).encode(&rgb.data, rgb.width as u16, rgb.height as u16, jpeg_encoder::ColorType::Rgb).ok()?;
+    Some(out)
+}
+
+struct Worker {
+    store: Store,
+    data: PathBuf,
+    limit_s: f64,
+}
+
+impl Worker {
+    fn work(self, jobs: Receiver<Job>) {
+        let mut queue: VecDeque<Job> = VecDeque::new();
+        let (mut open, mut failed, mut last_tries) = (true, false, 5);
+        loop {
+            loop {
+                match jobs.try_recv() {
+                    Ok(j) => queue.push_back(j),
+                    Err(TryRecvError::Empty) => break,
+                    Err(TryRecvError::Disconnected) => {
+                        open = false;
+                        break;
+                    }
+                }
+            }
+            let Some(job) = queue.front() else {
+                match jobs.recv() {
+                    Ok(j) => queue.push_back(j),
+                    Err(_) => return,
+                }
+                continue;
+            };
+            match self.one(job) {
+                // (what can never work isn't tried again)
+                Err(e) if e.kind() != io::ErrorKind::InvalidInput => {
+                    if !failed {
+                        log::warn!(target: "meter", "{}: the disk refused ({:?}), trying again", alogs_history::NAME, e.kind());
+                    }
+                    failed = true;
+                    // the lines wait their turn; pictures are too big to pile up
+                    queue.retain(|j| !matches!(j, Job::Picture(..)));
+                    if open {
+                        match jobs.recv_timeout(Duration::from_secs(2)) {
+                            Ok(j) => queue.push_back(j),
+                            Err(RecvTimeoutError::Timeout) => {}
+                            Err(RecvTimeoutError::Disconnected) => open = false,
+                        }
+                    } else {
+                        last_tries -= 1;
+                        if last_tries == 0 {
+                            return;
+                        }
+                        std::thread::sleep(Duration::from_millis(200));
+                    }
+                }
+                _ => {
+                    failed = false;
+                    queue.pop_front();
+                }
+            }
+        }
+    }
+
+    fn one(&self, job: &Job) -> io::Result<()> {
+        let store = &self.store;
+        match job {
+            Job::Open(uid, tx) => {
+                let (sim, settled) = Tracker::left_open(&store.load(uid)?.runs);
+                store.put_all(uid, &settled)?;
+                let _ = tx.send(sim);
+                Ok(())
+            }
+            Job::Put(uid, runs) => store.put_all(uid, runs),
+            Job::Delete(uid, id) => store.delete(uid, std::slice::from_ref(id)),
+            Job::Picture(uid, id, look) => small(look).map_or(Ok(()), |jpeg| store.put_picture(uid, id, &jpeg)),
+            Job::TakeOver(uid, now, choice) => {
+                let kept = store.load(uid)?;
+                if kept.taken_over {
+                    return Ok(());
+                }
+                // from before the record began only: a run it saw itself isn't taken from the older files as well
+                let first = kept.runs.iter().filter(|r| !r.earlier).map(|r| r.at).fold(*now, f64::min);
+                let mut runs = import::earlier_runs(&self.data, uid, self.limit_s, unix);
+                runs.retain(|r| r.at < first && choice.records(&r.kind));
+                store.take_over(uid, &runs, *now)
+            }
+            Job::Tidy(uid) => store.tidy(uid),
             Job::Said(tx) => {
                 let _ = tx.send(());
-                continue;
+                Ok(())
             }
-        };
-        if let Err(e) = &done
-            && !failed
-        {
-            log::warn!(target: "meter", "{}: not written ({:?})", alogs_history::NAME, e.kind());
         }
-        failed = done.is_err();
     }
 }
 
@@ -95,11 +195,29 @@ impl History {
         let _ = rx.recv();
     }
 
-    /// Everything told so far is on the disk (the meter closing).
+    /// Everything told so far is on the disk, unless that takes longer than the meter can wait as it closes.
     fn flush(&mut self) {
         if let Some((tx, thread)) = self.writer.take() {
             drop(tx);
-            let _ = thread.join();
+            let t0 = Instant::now();
+            while !thread.is_finished() && t0.elapsed() < CLOSING {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        }
+    }
+
+    /// Takes the run the file was left open with, once the writer has it; an event waits for it a moment.
+    fn opened(&mut self, wait: Duration) {
+        let Some(rx) = &self.opening else { return };
+        match rx.recv_timeout(wait) {
+            Ok(sim) => {
+                self.opening = None;
+                let settled = sim.map(|r| self.runs.resume_sim(r)).unwrap_or_default();
+                self.put(settled);
+            }
+            Err(RecvTimeoutError::Timeout) if wait.is_zero() => {}
+            // (waited for once: a disk that doesn't answer never holds the meter up again. The next start settles it.)
+            Err(_) => self.opening = None,
         }
     }
 }
@@ -119,12 +237,20 @@ impl Meter {
             let on = self.history_on() && !self.args.replay && self.env.write_files;
             let c = if on { choice(&self.args.cfg) } else { Choice { on: false, off: vec![] } };
             if self.history.choice.as_ref() != Some(&c) {
-                // what is going on now of a kind switched off (or on) isn't seen whole
-                self.history_stop();
+                if c.records_any() {
+                    // what is going on now of a kind switched off isn't watched any more; the others go on
+                    for k in KINDS.iter().filter(|k| !c.records(k.id)) {
+                        let ended = self.history.runs.stop_kind(k.id, now);
+                        self.history.put(ended);
+                    }
+                } else {
+                    self.history_stop();
+                }
                 self.history.choice = Some(c);
             }
             let late = self.history.runs.tick(now);
             self.history.put(late);
+            self.history.opened(Duration::ZERO);
         }
         if self.history.uid != self.uid && self.history.choice.as_ref().is_some_and(Choice::records_any) {
             self.history_stop();
@@ -133,30 +259,17 @@ impl Meter {
     }
 
     fn history_begin(&mut self, now: f64) {
-        let Some(uid) = self.uid.clone() else { return };
-        let store = Store::new(&self.env.data);
+        let (Some(uid), Some(choice)) = (self.uid.clone(), self.history.choice.clone()) else { return };
         self.history.uid = Some(uid.clone());
-        let kept = match store.load(&uid) {
-            Ok(k) => k,
-            Err(e) => {
-                // new runs are still added to the file; what was open in it stays open until the next start
-                log::warn!(target: "meter", "{}: not read ({:?})", alogs_history::NAME, e.kind());
-                let mut none = alogs_history::store::Loaded::default();
-                none.taken_over = true;
-                none
-            }
-        };
         if self.history.writer.is_none() {
             let (tx, rx) = channel();
-            let (data, limit) = (self.env.data.clone(), self.args.duration);
-            self.history.writer = Some((tx, std::thread::spawn(move || work(store, data, limit, rx))));
+            let w = Worker { store: Store::new(&self.env.data), data: self.env.data.clone(), limit_s: self.args.duration };
+            self.history.writer = Some((tx, std::thread::spawn(move || w.work(rx))));
         }
-        let (runs, ended) = Tracker::resume(&kept.runs, now);
-        self.history.runs = runs;
-        self.history.put(ended);
-        if !kept.taken_over {
-            self.history.send(Job::TakeOver(uid.clone(), now));
-        }
+        let (tx, rx) = channel();
+        self.history.opening = Some(rx);
+        self.history.send(Job::Open(uid.clone(), tx));
+        self.history.send(Job::TakeOver(uid.clone(), now, choice));
         self.history.send(Job::Tidy(uid));
     }
 
@@ -166,6 +279,8 @@ impl Meter {
         self.history.put(ended);
         self.history.runs = Tracker::default();
         self.history.uid = None;
+        self.history.look = None;
+        self.history.opening = None;
     }
 
     pub fn history_close(&mut self) {
@@ -176,6 +291,7 @@ impl Meter {
     /// The character is known and this kind is recorded.
     fn history_records(&mut self, kind: &str) -> bool {
         self.history_tick();
+        self.history.opened(Duration::from_secs(1));
         self.history.uid.is_some() && self.history.choice.as_ref().is_some_and(|c| c.records(kind))
     }
 
@@ -209,10 +325,12 @@ impl Meter {
         }
         let now = self.env.now();
         let max = f.team_max();
+        // (an Interlink fight's own `hit` is always true: its clock runs without one)
+        let hit = f.team_damage() as f64 > max as f64 * A_HIT;
         let end = FightEnd {
             at: now,
             bar_seen: if self.bar_seen > 0.0 { self.bar_seen.min(now) } else { now },
-            hit: f.hit,
+            hit,
             from_top: f.started_at_top,
             ending,
             time_s: f.elapsed,
@@ -243,6 +361,25 @@ impl Meter {
         let screen = import::screen_of(&s, self.args.duration);
         let runs = self.history.runs.screens_read(&fight_id(&f.csv_name), self.env.now(), screen.as_ref(), |run| import::facts(&s, run));
         self.history.put(runs);
+        if screen.is_some()
+            && let Some(id) = self.history.runs.run_of_fight(&fight_id(&f.csv_name)).map(|r| r.id.clone())
+            && let (Some(look), Some(uid)) = (self.history.look.take(), self.history.uid.clone())
+        {
+            self.history.send(Job::Picture(uid, id, look));
+        }
+    }
+
+    /// The meter is about to keep a picture of a screen it read (or would, if pictures were kept): a run's result.
+    pub fn history_look(&mut self, im: &Image, name: &str) {
+        let Some(kind) = result_look(name) else { return };
+        if (kind == SIM && self.sim.test) || !self.history_records(kind) {
+            return;
+        }
+        if kind == INTERLINK {
+            self.history.look = Some(im.clone()); // (its summary comes next and names the run)
+        } else if let (Some(id), Some(uid)) = (self.history.runs.last_sim().map(|r| r.id.clone()), self.history.uid.clone()) {
+            self.history.send(Job::Picture(uid, id, im.clone()));
+        }
     }
 
     /// Holo Battle Sim's level counter shows another level (or the run is seen again).
@@ -293,6 +430,12 @@ impl Meter {
         });
         self.history.put(runs);
     }
+}
+
+/// What a picture's name says it shows: `result_<time>` and `sim_<time>` are the two results.
+fn result_look(name: &str) -> Option<&'static str> {
+    let is = |p: &str| name.strip_prefix(p).is_some_and(|r| r.starts_with(|c: char| c.is_ascii_digit()));
+    if is("result_") { Some(INTERLINK) } else if is("sim_") { Some(SIM) } else { None }
 }
 
 fn sim_id(t: f64) -> String {

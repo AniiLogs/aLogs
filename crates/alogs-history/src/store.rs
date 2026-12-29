@@ -6,6 +6,8 @@
 //! torn line is skipped when the file is read, and the next one starts on a line of its own. Deleting rewrites the
 //! file (a new one, then a rename), so what was deleted is gone from the disk. The meter and the app both write, each
 //! write under the folder's lock.
+//!
+//! A run can have a small picture of its result, `history/pictures/<UID>/<run>.jpg`; it goes with its run.
 
 use crate::run::Run;
 use serde_json::{Value, json};
@@ -18,6 +20,8 @@ use std::path::{Path, PathBuf};
 pub const VERSION: u64 = 1;
 /// A file with this many lines that no longer count, and more of them than of others, is rewritten without them.
 const COMPACT_AT: usize = 300;
+/// The folder of the small pictures, one folder in it per character.
+const PICTURES: &str = "pictures";
 
 #[derive(Clone, Debug)]
 pub struct Store {
@@ -118,6 +122,52 @@ impl Store {
         self.append(uid, &text)
     }
 
+    /// Where a run's small picture is, or would be.
+    fn picture_path(&self, uid: &str, id: &str) -> Option<PathBuf> {
+        let plain = !id.is_empty() && id.len() <= 80 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+        self.path(uid).filter(|_| plain).map(|_| self.dir.join(PICTURES).join(uid).join(format!("{id}.jpg")))
+    }
+
+    /// A run's small picture of its result, None without one.
+    pub fn picture(&self, uid: &str, id: &str) -> Option<PathBuf> {
+        self.picture_path(uid, id).filter(|p| p.is_file())
+    }
+
+    /// Keeps it (a JPEG) with its run, in place of an earlier one. A run that isn't in the record gets none.
+    pub fn put_picture(&self, uid: &str, id: &str, jpeg: &[u8]) -> io::Result<()> {
+        let path = self.picture_path(uid, id).ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "not a run's id"))?;
+        let _held = self.lock()?;
+        if !self.load(uid)?.runs.iter().any(|r| r.id == id) {
+            return Ok(());
+        }
+        fs::create_dir_all(path.parent().expect("a folder"))?;
+        let tmp = path.with_extension("tmp");
+        fs::write(&tmp, jpeg)?;
+        fs::rename(&tmp, &path)
+    }
+
+    /// How much room a character's record takes, in bytes: its runs, and their pictures.
+    pub fn space(&self, uid: &str) -> (u64, u64) {
+        let Some(file) = self.path(uid) else { return (0, 0) };
+        let pictures = fs::read_dir(self.dir.join(PICTURES).join(uid)).into_iter().flatten().flatten();
+        (fs::metadata(file).map_or(0, |m| m.len()), pictures.filter_map(|e| e.metadata().ok()).map(|m| m.len()).sum())
+    }
+
+    /// Pictures whose run is no longer in the record go.
+    fn sweep(&self, uid: &str) -> io::Result<()> {
+        let l = self.load(uid)?;
+        if l.newer > 0 {
+            return Ok(()); // (one may be of a run only a newer aLogs can read)
+        }
+        let ids: HashSet<&str> = l.runs.iter().map(|r| r.id.as_str()).collect();
+        for e in fs::read_dir(self.dir.join(PICTURES).join(uid)).into_iter().flatten().flatten() {
+            if !e.path().file_stem().and_then(|s| s.to_str()).is_some_and(|s| ids.contains(s)) {
+                fs::remove_file(e.path())?;
+            }
+        }
+        Ok(())
+    }
+
     fn append(&self, uid: &str, text: &str) -> io::Result<()> {
         if text.is_empty() {
             return Ok(());
@@ -139,7 +189,11 @@ impl Store {
 
     /// Deletes runs for good. The meter may still know one of them: what it writes about it later doesn't count.
     pub fn delete(&self, uid: &str, ids: &[String]) -> io::Result<()> {
-        self.rewrite(uid, |l| l.gone.extend(ids.iter().cloned()))
+        self.rewrite(uid, |l| l.gone.extend(ids.iter().cloned()))?;
+        for p in ids.iter().filter_map(|id| self.picture(uid, id)) {
+            fs::remove_file(p)?;
+        }
+        Ok(())
     }
 
     /// Deletes every run that began until now.
@@ -192,7 +246,8 @@ impl Store {
         f.write_all(out.as_bytes())?;
         f.sync_all()?;
         drop(f);
-        fs::rename(&tmp, &path)
+        fs::rename(&tmp, &path)?;
+        self.sweep(uid)
     }
 }
 
