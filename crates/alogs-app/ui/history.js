@@ -1,0 +1,291 @@
+// The Run History page (docs/run-history.md): the player's own local record of attempts and clears, as a logbook.
+// It talks to history.rs only and to nothing outside this PC, and no other page reads what it shows
+// (alogs-meter's tests/history_apart.rs holds both). Names come from the screen: they are only ever text.
+// What counts, the totals and the best times are worked out in crates/alogs-history; this only draws them.
+window.alogsI18n.ready.then(() => {
+  const { invoke, convertFileSrc } = window.__TAURI__.core;
+  const { t, tn, lang } = window.alogsI18n;
+  const root = document.querySelector("[data-history]");
+  const nav = document.querySelector("[data-history-switch]");
+  const page = root.closest("[data-page-body]");
+  const STEP = 40;       // rows drawn at first and with each "Show more"
+  const LOOK_MS = 2000;  // how often the open page looks whether the meter wrote something
+
+  let uid = null;        // the character picked here; null: the one being played
+  let filter = {};       // kind, boss, result, time ("week", "month")
+  let view = null;       // history_view's answer
+  let options = false;   // the options are open instead of the list
+  let open = "";         // the run opened in place
+  let rows = STEP;
+  let known = null;      // the runs seen so far, per character: one that comes while the page is there is "New"
+  let asked = 0;         // the newest question to the app: an older one's answer is dropped
+
+  const el = (tag, props = {}, ...children) => {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(props)) {
+      if (key === "class") node.className = value;
+      else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+      else if (key in node) node[key] = value;
+      else node.setAttribute(key, value);
+    }
+    node.append(...children.flat().filter((c) => c !== null && c !== undefined && c !== ""));
+    return node;
+  };
+  const button = (text, onclick, props = {}) => el("button", { type: "button", onclick, ...props }, text);
+  const toast = (text, bad) => window.alogsToast(text, bad);
+
+  // ---------------------------------------------------------------- words and numbers
+  const RESULT = { cleared: ["✓", t("history.result.cleared")], not_cleared: ["✕", t("history.result.not_cleared")],
+    unknown: ["?", t("history.result.unknown")], open: ["❚❚", t("history.result.open")] };
+  const WHY = { time: t("history.why.time"), leader: t("history.why.leader"), early: t("history.why.early"), left: t("history.why.left"),
+    lost: t("history.why.lost"), settled: t("history.why.settled"), given_up: t("history.why.given_up"),
+    not_watching: t("history.why.not_watching"), no_result: t("history.why.no_result"), unclear: t("history.why.unclear") };
+  const WHAT = { interlink: t("history.set.interlink"), holo_sim: t("history.set.holo_sim"), pathfinder: t("history.set.pathfinder") };
+  const KIND = { interlink: t("history.kind.interlink"), holo_sim: t("history.kind.holo_sim"), pathfinder: t("history.kind.pathfinder") };
+  const intl = (make) => { try { return make(lang); } catch { return make("en"); } };
+  const clock = intl((l) => new Intl.DateTimeFormat(l, { hour: "2-digit", minute: "2-digit" }));
+  const dayMonth = intl((l) => new Intl.DateTimeFormat(l, { day: "numeric", month: "short" }));
+  const dayYear = intl((l) => new Intl.DateTimeFormat(l, { day: "numeric", month: "short", year: "numeric" }));
+  const weekday = intl((l) => new Intl.DateTimeFormat(l, { weekday: "long" }));
+  const relative = intl((l) => new Intl.RelativeTimeFormat(l, { numeric: "auto" }));
+  const thousands = intl((l) => new Intl.NumberFormat(l, { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+  const percent = intl((l) => new Intl.NumberFormat(l, { style: "percent", maximumFractionDigits: 0 }));
+  const first = (text) => text.charAt(0).toLocaleUpperCase(lang) + text.slice(1);
+  const date = (at) => new Date(at * 1000);
+  const shortDay = (d) => (d.getFullYear() === new Date().getFullYear() ? dayMonth : dayYear).format(d);
+  const time = (s) => {
+    if (!(s > 0)) return "–";
+    const whole = Math.round(s), h = Math.floor(whole / 3600), m = Math.floor(whole / 60) % 60;
+    return `${h ? `${h}:${String(m).padStart(2, "0")}` : m}:${String(whole % 60).padStart(2, "0")}`;
+  };
+  const dps = (n) => (n > 0 ? (n < 1000 ? String(n) : `${thousands.format(n / 1000)}k`) : "–");
+  const size = (bytes) => `${thousands.format(bytes / 1048576)} MB`;
+  const resultOf = (r) => r.result || "open";
+  const nameOf = (r) => r.name || t("history.row.no_name");
+  const kindName = (id) => KIND[id] || view.kinds.find((k) => k.id === id)?.name || id;
+  // how much of the boss was left: a boss that wasn't cleared never shows 0% (nor a cleared one anything)
+  const left = (r) => (typeof r.left === "number" && r.result !== "cleared" ? Math.max(1, Math.round(r.left * 100)) : null);
+  const reason = (r) => (r.level && r.result !== "cleared" ? t("history.row.on_level", r.level) : WHY[r.why] || "");
+  // Interlink is open from Wednesday 20:00 to Monday 08:00 UTC
+  const WEEK_MS = 7 * 864e5;
+  const WEDNESDAY = Date.UTC(1970, 0, 7, 20);
+  const weekStart = (ms) => ms - ((((ms - WEDNESDAY) % WEEK_MS) + WEEK_MS) % WEEK_MS);
+  const weekName = (at) => {
+    const from = weekStart(at * 1000);
+    return t("history.row.week", { dates: dayMonth.formatRange(new Date(from), new Date(from + 4.5 * 864e5)) });
+  };
+  const characterName = (c) => c?.name || (c ? `UID ${c.uid}` : "");
+  const shownName = () => characterName(view.characters.find((c) => c.uid === view.uid));
+
+  // ---------------------------------------------------------------- the record
+  function since(what) {
+    const now = new Date();
+    if (what === "week") return weekStart(now.getTime()) / 1000;
+    if (what === "month") return new Date(now.getFullYear(), now.getMonth(), 1).getTime() / 1000;
+    return null;
+  }
+  async function load() {
+    const mine = ++asked;
+    let got;
+    try {
+      got = await invoke("history_view", { uid, filter: { kind: filter.kind || null, boss: filter.boss || null, result: filter.result || null, since: since(filter.time) } });
+    } catch (error) {
+      if (mine === asked) root.replaceChildren(head(t("history.title")), el("p", { class: "note-warn" }, t("history.failed", { error: String(error) })));
+      return;
+    }
+    if (mine !== asked) return;
+    const other = view?.uid !== got.uid;
+    view = got;
+    nav.setAttribute("aria-checked", String(view.on));
+    // a filter whose choice went away (its last run deleted, its kind switched off) doesn't hold the list empty
+    const kindGone = filter.kind && !view.kinds.some((k) => k.id === filter.kind && k.on);
+    if (kindGone || (filter.boss && !view.page.bosses.includes(filter.boss))) {
+      if (kindGone) filter.kind = "";
+      filter.boss = "";
+      return load();
+    }
+    if (other || !known) known = new Set(view.page.rows.map((r) => r.id));
+    draw();
+  }
+  // after a change of the filters: everything it now shows was there before
+  const change = (what) => { Object.assign(filter, what); rows = STEP; open = ""; known = null; void load(); };
+  const isOpen = () => page.classList.contains("is-active");
+  let looking = false;
+  setInterval(async () => {
+    if (!isOpen() || document.hidden || looking || !view?.on) return;
+    looking = true;
+    try { if ((await invoke("history_stamp", { uid })) !== view.stamp) await load(); } catch { /* the next look */ } finally { looking = false; }
+  }, LOOK_MS);
+
+  // ---------------------------------------------------------------- questions
+  // `yes`: [its text, what it does]; without it the box only shows something
+  function ask(title, body, yes) {
+    const from = document.activeElement;
+    const close = () => { box.remove(); if (from?.isConnected) from.focus(); };
+    const no = button(yes ? t("history.keep") : t("history.close"), close);
+    const box = el("div", { class: "modal rh-ask", onclick: (e) => { if (e.target === box) close(); }, onkeydown: (e) => { if (e.key === "Escape") close(); } },
+      el("section", { class: "modal-card", role: "dialog", "aria-modal": "true", "aria-label": title }, el("h1", {}, title), ...[body].flat(),
+        el("div", { class: "row end" }, no, yes ? button(yes[0], () => { close(); void yes[1](); }, { class: "rh-danger" }) : null)));
+    document.body.append(box);
+    no.focus();
+  }
+  async function remove(command, args, done) {
+    try { await invoke(command, args); toast(done); } catch (error) { toast(t("history.delete.failed", { error: String(error) }), true); }
+    open = "";
+    await load();
+  }
+  const when = (r) => `${shortDay(date(r.at))}, ${clock.format(date(r.at))}`;
+  const askDelete = (r) => ask(t("history.delete.title"), el("p", {}, t("history.delete.what", { name: nameOf(r), when: when(r) })),
+    [t("history.delete.yes"), () => remove("history_delete", { uid: view.uid, id: r.id }, t("history.delete.done"))]);
+  const showPicture = (r) => ask(`${nameOf(r)}, ${when(r)}`, el("img", { class: "rh-picture", src: convertFileSrc(r.picture), alt: "" }));
+  async function exportCsv() {
+    if (!view.uid || !view.runs) return toast(t("history.export.none"));
+    try {
+      const done = await invoke("history_export", { uid: view.uid });
+      if (done) toast(tn("history.export.done", done.runs, { file: done.file }));
+    } catch (error) { toast(t("history.export.failed", { error: String(error) }), true); }
+  }
+
+  // ---------------------------------------------------------------- the list
+  const head = (title, right = [], back = null) => el("header", { class: "page-head" }, el("div", { class: "rh-title" }, back, el("h1", {}, title)), el("div", { class: "row" }, right));
+  const nothing = (title, what, action) => el("div", { class: "rh-none" }, el("h3", {}, title), el("p", {}, what), action);
+  const go = (to) => { options = to; draw(); root.closest("main").scrollTop = 0; };
+  const mark = (r) => el("span", { class: `rh-result is-${resultOf(r)}` }, el("i", { "aria-hidden": "true" }, RESULT[resultOf(r)]?.[0] || "?"), RESULT[resultOf(r)]?.[1] || r.result);
+  function select(name, label, choices, now, onchange) {
+    const box = el("select", { class: "rh-select", "data-rh": name, "aria-label": label, onchange: () => onchange(box.value) },
+      choices.map(([value, text]) => el("option", { value }, text)));
+    box.value = now || "";
+    return box;
+  }
+  function filters() {
+    return el("div", { class: "rh-filters" },
+      select("boss", t("history.filter.boss"), [["", t("history.filter.boss_all")], ...view.page.bosses.map((b) => [b, b])], filter.boss, (boss) => change({ boss })),
+      select("result", t("history.filter.result"), [["", t("history.filter.result_all")], ...Object.entries(RESULT).map(([id, r]) => [id, r[1]])], filter.result, (result) => change({ result })),
+      select("time", t("history.filter.time"), [["", t("history.filter.time_all")], ["week", t("history.filter.week")], ["month", t("history.filter.month")]], filter.time, (v) => change({ time: v })),
+      view.characters.length ? select("character", t("history.filter.character"), view.characters.map((c) => [c.uid, t("history.filter.character_is", { name: characterName(c) })]), view.uid,
+        (v) => { uid = v; change({ boss: "" }); }) : null);
+  }
+  function totals() {
+    const { totals: n, earlier } = view.page;
+    const card = (title, value, extra) => el("div", { class: "card" }, el("h2", {}, title), el("p", {}, value), extra);
+    const more = (count) => (count ? el("small", {}, t("history.total.earlier", { n: count })) : null);
+    const part = (count, name) => { const i = el("i", { class: name }); i.style.flexGrow = count; return i; };
+    return el("div", { class: "rh-totals" },
+      card(t("history.total.attempts"), String(n.attempts), more(earlier.attempts)),
+      card(t("history.total.clears"), String(n.cleared), more(earlier.cleared)),
+      card(t("history.total.share"), n.share === null ? "–" : percent.format(n.share), el("div", { class: "rh-bar" }, part(n.cleared, "is-cleared"), part(n.not_cleared, "is-not_cleared"))),
+      card(t("history.total.open"), String(n.unknown + n.open), more(earlier.unknown + earlier.open)));
+  }
+  function detail(r) {
+    const shot = r.picture
+      ? el("button", { type: "button", class: "rh-shot", "aria-label": t("history.detail.picture"), onclick: () => showPicture(r) }, el("img", { src: convertFileSrc(r.picture), alt: "", loading: "lazy" }))
+      : el("div", { class: "rh-shot" }, t("history.detail.no_picture"));
+    const all = r.party.every((m) => m.dps > 0) ? r.party.reduce((sum, m) => sum + m.dps, 0) : 0;
+    const line = (a, b, c) => el("div", {}, el("span", {}, a), el("span", { class: "rh-num" }, b), el("span", { class: "rh-num" }, c));
+    const read = r.party.some((m) => m.dps > 0);
+    const team = r.party.length
+      ? [line(t("history.detail.team"), read ? t("history.detail.dps") : "", all ? t("history.detail.damage") : ""),
+        ...r.party.map((m) => line([m.me ? t("history.detail.you", { name: m.name || shownName() }) : m.name || t("history.row.no_name"), m.aniimo ? el("small", {}, ` ${m.aniimo}`) : null].filter(Boolean),
+          read ? dps(m.dps) : "", all ? percent.format(m.dps / all) : ""))]
+      : r.team.length ? [line(t("history.detail.own"), "", ""), ...r.team.map((name) => line(name, "", ""))] : [el("p", { class: "hint" }, t("history.detail.no_team"))];
+    const facts = [r.level ? t("history.detail.level", r.level) : r.result === "cleared" && r.stars ? t("history.detail.rating", { n: r.stars }) : left(r) ? t("history.detail.left", { n: left(r) }) : "",
+      WHY[r.why] || "", r.start_not_seen && !r.earlier ? t("history.detail.start_not_seen") : ""].filter(Boolean).join(" · ");
+    return el("div", { class: "rh-detail" }, shot, el("div", { class: "rh-team" }, team),
+      el("div", { class: "rh-actions" }, el("span", {}, facts), r.picture ? button(t("history.detail.picture"), () => showPicture(r)) : null, button(t("history.detail.delete"), () => askDelete(r))));
+  }
+  function line(r) {
+    const now = open === r.id;
+    const flip = () => { open = now ? "" : r.id; known.add(r.id); draw(); };
+    const last = r.level ? t("history.row.level", { n: r.level.n }) : r.result === "cleared" ? (r.stars ? `${r.stars} ★` : "") : left(r) ? t("history.row.left", { n: left(r) }) : "";
+    const node = el("div", { class: `rh-line${now ? " is-open" : ""}`, role: "button", tabIndex: 0, "aria-expanded": String(now), "data-rh": `run-${r.id}`,
+      onclick: flip, onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } } },
+    el("span", { class: "rh-at" }, clock.format(date(r.at))),
+    el("span", { class: `rh-badge is-${r.kind}`, "aria-hidden": "true" }, nameOf(r).replace(/^(Young )?(Alpha|Omega) /, "").charAt(0)),
+    el("div", {}, el("strong", {}, nameOf(r), r.best ? el("span", { class: "rh-best" }, `★ ${t("history.row.best")}`) : null, known.has(r.id) ? null : el("span", { class: "rh-new" }, t("history.row.new"))),
+      el("small", {}, [kindName(r.kind), r.kind === "interlink" ? weekName(r.at) : r.difficulty, r.earlier ? t("history.row.earlier") : ""].filter(Boolean).join(" · "))),
+    el("div", {}, mark(r), reason(r) ? el("small", {}, reason(r)) : null),
+    el("span", { class: "rh-num" }, time(r.time_s)), el("span", { class: "rh-num" }, dps(r.team_dps)), el("span", { class: "rh-num is-faint" }, last),
+    el("span", { class: "is-faint", "aria-hidden": "true" }, now ? "▾" : "▸"));
+    return now ? [node, detail(r)] : [node];
+  }
+  function dayHead(day, runs) {
+    const today = new Date();
+    const ago = Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()) - day) / 864e5);
+    const name = ago === 0 || ago === 1 ? relative.format(-ago, "day") : weekday.format(day);
+    return el("div", { class: "rh-day" }, el("span", {}, `${first(name)}, ${shortDay(day)}`),
+      el("span", {}, `${tn("history.day.runs", runs.length)}, ${tn("history.day.clears", runs.filter((r) => r.result === "cleared").length)}`));
+  }
+  function list() {
+    const all = view.page.rows, days = new Map();
+    for (const r of all) {
+      const d = date(r.at), day = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      if (days.has(day)) days.get(day).push(r); else days.set(day, [r]);
+    }
+    const out = [el("div", { class: "rh-line rh-columns" }, ...["", "", "", t("history.column.result")].map((x) => el("span", {}, x)),
+      ...[t("history.column.time"), t("history.column.dps"), t("history.column.rating")].map((x) => el("span", { class: "rh-num" }, x)), el("span"))];
+    let room = rows;
+    for (const [day, runs] of days) {
+      if (room <= 0) break;
+      out.push(dayHead(new Date(day), runs), el("div", { class: "rh-list" }, runs.slice(0, room).flatMap(line)));
+      room -= runs.length;
+    }
+    const more = all.length - rows;
+    if (more > 0) out.push(button(t("history.more", { n: Math.min(STEP, more), left: more }), () => { rows += STEP; draw(); }, { class: "rh-more", "data-rh": "more" }));
+    return out;
+  }
+  function logbook() {
+    const kinds = view.kinds.filter((k) => k.on);
+    const bar = head(t("history.title"), [button(t("history.export"), exportCsv, { "data-rh": "export" }), button(t("history.options"), () => go(true), { "data-rh": "options" })]);
+    if (!kinds.length) return [bar, nothing(t("history.all_off.title"), t("history.all_off.what"), button(t("history.all_off.button"), () => go(true)))];
+    const tabs = el("div", { class: "tabs", role: "tablist", "aria-label": t("history.title") }, [{ id: "", name: t("history.kind.all") }, ...kinds].map((k) =>
+      el("button", { type: "button", role: "tab", "aria-selected": String((filter.kind || "") === k.id), "data-rh": `kind-${k.id}`, onclick: () => change({ kind: k.id, boss: "" }) }, k.id ? kindName(k.id) : k.name)));
+    const filtered = filter.boss || filter.result || filter.time || filter.kind;
+    const body = view.page.rows.length ? list()
+      : filter.kind && !kinds.find((k) => k.id === filter.kind).read ? [nothing(t("history.not_read.title"), t("history.not_read.what"))]
+      : filtered && view.runs ? [nothing(t("history.no_match.title"), t("history.no_match.what"), button(t("history.no_match.button"), () => change({ kind: "", boss: "", result: "", time: "" })))]
+      : [nothing(t("history.empty.title"), t("history.empty.what"), button(t("history.empty.button"), () => go(true)))];
+    return [bar, tabs, totals(), filters(), view.newer ? el("p", { class: "hint" }, tn("history.newer", view.newer)) : null, ...body];
+  }
+
+  // ---------------------------------------------------------------- options
+  async function flip(what, on) {
+    try { await invoke("history_switch", { what, on }); } catch (error) { toast(String(error), true); }
+    known = null;
+    await load();
+  }
+  const toggle = (name, title, text, on, onchange) => el("label", { class: "toggle" }, el("input", { type: "checkbox", checked: on, "data-rh": `set-${name}`, onchange: (e) => onchange(e.target.checked) }), el("span"),
+    el("div", {}, el("strong", {}, title), el("small", {}, text)));
+  function settings() {
+    const name = shownName(), group = (title, ...body) => el("div", { class: "group" }, el("h2", {}, title), ...body);
+    const wipe = (one) => ask(one ? t("history.wipe.one.title", { name }) : t("history.wipe.all.title"), el("p", {}, one ? t("history.wipe.one.what", { name }) : t("history.wipe.all.what")),
+      [t("history.wipe.yes"), () => remove("history_delete_all", { uid: one ? view.uid : null }, t("history.wipe.done"))]);
+    return [
+      head(t("history.options.title"), [], button(`‹ ${t("history.back")}`, () => go(false), { "data-rh": "back" })),
+      group(t("history.set.record"), ...view.kinds.map((k) => toggle(k.id, kindName(k.id), k.on || !k.runs ? WHAT[k.id] || "" : t("history.set.hidden", { n: k.runs }), k.on, (on) => flip(k.id, on))),
+        el("p", { class: "hint" }, t("history.set.hint"))),
+      group(t("history.set.records"), el("p", {}, view.runs ? tn("history.set.records.what", view.runs, { name, size: size(view.space) }) : t("history.set.records.none")),
+        el("div", { class: "row" }, button(t("history.set.folder"), () => invoke("history_open_folder").catch((e) => toast(String(e), true))), button(t("history.export.csv"), exportCsv))),
+      group(t("history.set.earlier"), el("p", {}, view.earlier_runs ? tn("history.set.earlier.what", view.earlier_runs) : t("history.set.earlier.none")),
+        toggle("earlier", t("history.set.earlier.show"), view.show_earlier ? t("history.set.earlier.shown") : t("history.set.earlier.hidden"), view.show_earlier, (on) => flip("earlier", on))),
+      group(t("history.set.delete"), el("p", {}, t("history.set.delete.what")),
+        el("div", { class: "row" }, view.uid ? button(t("history.wipe.one", { name }), () => wipe(true), { disabled: !view.runs }) : null, button(t("history.wipe.all"), () => wipe(false), { disabled: !view.characters.length }))),
+    ];
+  }
+
+  // ---------------------------------------------------------------- drawing
+  function draw() {
+    if (!view) return;
+    const main = root.closest("main"), top = main.scrollTop;
+    const focused = root.contains(document.activeElement) ? document.activeElement.dataset.rh : null;
+    root.replaceChildren(...(!view.on ? [head(t("history.title")), nothing(t("history.off.title"), t("history.off.what"), button(t("history.off.turn_on"), () => flip(null, true)))]
+      : options ? settings() : logbook()).filter(Boolean));
+    main.scrollTop = top;
+    if (focused) [...root.querySelectorAll("[data-rh]")].find((x) => x.dataset.rh === focused)?.focus({ preventScroll: true });
+  }
+  // opened from the left menu: the list, with what came since as "New"
+  document.querySelector('[data-page="history"]').addEventListener("click", () => { options = false; void load(); });
+  const flipAll = (event) => { event.preventDefault(); event.stopPropagation(); void flip(null, nav.getAttribute("aria-checked") !== "true"); };
+  nav.addEventListener("click", flipAll);
+  nav.addEventListener("keydown", (event) => { if (event.key === " " || event.key === "Enter") flipAll(event); });
+  void load();
+});

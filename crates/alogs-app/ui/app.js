@@ -823,7 +823,7 @@ window.alogsI18n.ready.then(() => {
   }
   // Dashboard: a tile for each plug-in of the sidebar, on or off as its switch there; a click opens its page
   function plugTiles() {
-    $("[data-home-plugins]").replaceChildren(...$$(".nav button[data-page]").filter((row) => !row.hidden && $(".nav-switch", row)).map((row) => {
+    $("[data-home-plugins]").replaceChildren(...$$(".nav button[data-page]").filter((row) => !row.hidden && $("[data-nav-switch]", row)).map((row) => {
       const p = pluginList.find((x) => navPage(x) === row.dataset.page) || {};
       const hosted = (hosting?.plugins || []).find((x) => x.id === p.id);
       const on = $(".nav-switch", row).getAttribute("aria-checked") === "true";

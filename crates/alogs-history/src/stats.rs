@@ -1,7 +1,8 @@
 //! The numbers the tab shows, worked out from the runs when they are shown, and the CSV.
 
 use crate::run::{Outcome, Run};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct Totals {
@@ -153,4 +154,73 @@ pub fn csv(runs: &[Run], when: impl Fn(f64) -> String) -> String {
         ]);
     }
     String::from_utf8(w.into_inner().unwrap_or_default()).unwrap_or_default()
+}
+
+/// What the tab's filters ask for. Nothing set: everything.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct Filter {
+    pub kind: Option<String>,
+    /// A name as `name` writes it.
+    pub boss: Option<String>,
+    /// `cleared`, `not_cleared`, `unknown`, or `open` for a run that isn't over.
+    pub result: Option<String>,
+    /// Begun at or after this, unix seconds.
+    pub since: Option<f64>,
+}
+
+/// A run's name in the list: its boss (both of a two-boss stage) or its training.
+pub fn name(r: &Run) -> String {
+    [Some(&r.boss), r.partner.as_ref()].into_iter().flatten().filter_map(|b| b.name.as_deref()).collect::<Vec<_>>().join(" & ")
+}
+
+/// The runs the tab has: of the kinds that aren't switched off, with or without the earlier ones.
+pub fn shown(runs: Vec<Run>, choice: &crate::Choice, earlier: bool) -> Vec<Run> {
+    runs.into_iter().filter(|r| choice.shows(&r.kind) && (earlier || !r.earlier)).collect()
+}
+
+/// A line of the list.
+#[derive(Clone, Debug, Serialize)]
+pub struct Row {
+    #[serde(flatten)]
+    pub run: Run,
+    pub name: String,
+    /// The best time of its boss or training among the runs shown.
+    pub best: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Page {
+    /// Of the runs recorded as they happened.
+    pub totals: Totals,
+    /// Of the earlier ones among them.
+    pub earlier: Totals,
+    /// The names to choose from in this kind, A to Z.
+    pub bosses: Vec<String>,
+    /// Newest first.
+    pub rows: Vec<Row>,
+}
+
+/// The list and its totals. `runs` are the ones the tab has (`shown`): a filter never makes another run the best.
+pub fn page(runs: Vec<Run>, f: &Filter) -> Page {
+    let best: HashSet<String> = groups(&runs).into_iter().filter_map(|g| g.totals.best_run).collect();
+    let of_kind: Vec<Run> = runs.into_iter().filter(|r| f.kind.as_ref().is_none_or(|k| *k == r.kind)).collect();
+    let mut bosses: Vec<String> = of_kind.iter().map(name).filter(|n| !n.is_empty()).collect();
+    bosses.sort();
+    bosses.dedup();
+    let result = |r: &Run| match r.result {
+        Some(Outcome::Cleared) => "cleared",
+        Some(Outcome::NotCleared) => "not_cleared",
+        Some(Outcome::Unknown) => "unknown",
+        None => "open",
+    };
+    let mut rows: Vec<Row> = of_kind
+        .into_iter()
+        .filter(|r| f.result.as_ref().is_none_or(|x| x == result(r)) && f.since.is_none_or(|s| r.at >= s))
+        .map(|run| Row { name: name(&run), best: best.contains(&run.id), run })
+        .filter(|r| f.boss.as_ref().is_none_or(|b| *b == r.name))
+        .collect();
+    rows.sort_by(|a, b| b.run.at.total_cmp(&a.run.at));
+    let of = |earlier: bool| totals(rows.iter().map(|r| &r.run).filter(|r| r.earlier == earlier));
+    Page { totals: of(false), earlier: of(true), bosses, rows }
 }

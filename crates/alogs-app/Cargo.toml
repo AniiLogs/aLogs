@@ -9,6 +9,8 @@ publish = false
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+alogs-history = { path = "../alogs-history" }                      # Run History, the player's own local record (history.rs; nothing that sends uses it)
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }   # ...and its times in the exported table
 alogs-gamelog = { path = "../alogs-gamelog" }                      # the game's servers from Player.log (network.rs)
 alogs-protocol = { path = "../alogs-protocol" }                    # whose sign-in goes with which game account (accounts.rs)
 alogs-capture = { path = "../alogs-capture" }                      # keeping a window out of captures (overlay_button.rs)

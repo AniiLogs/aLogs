@@ -77,6 +77,11 @@ impl Choice {
         self.on && kind(id).is_some_and(|k| k.state == State::Recorded) && !self.off.iter().any(|o| o == id)
     }
 
+    /// Has the tab a place for this kind? One that is switched off leaves it; its runs stay in the file.
+    pub fn shows(&self, id: &str) -> bool {
+        kind(id).is_some_and(|k| k.state != State::Hidden) && !self.off.iter().any(|o| o == id)
+    }
+
     pub fn records_any(&self) -> bool {
         KINDS.iter().any(|k| self.records(k.id))
     }

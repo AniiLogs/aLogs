@@ -7,16 +7,19 @@ fn crates() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..")
 }
 
-fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
+fn files_of(dir: &Path, kinds: &[&str], out: &mut Vec<PathBuf>) {
     for e in std::fs::read_dir(dir).unwrap().flatten() {
         let p = e.path();
         if p.is_dir() {
-            rust_files(&p, out);
-        } else if p.extension().is_some_and(|x| x == "rs") {
+            files_of(&p, kinds, out);
+        } else if p.extension().and_then(|x| x.to_str()).is_some_and(|x| kinds.contains(&x)) {
             out.push(p);
         }
     }
 }
+
+/// The record's own code outside its crate: the meter's side, and the app's page of it.
+const OWN: &[&str] = &["alogs-meter/src/history.rs", "alogs-app/src/history.rs", "alogs-app/ui/history.js"];
 
 /// Every line outside the record's own code that may name it. They only tell it something (nothing comes back but
 /// "is it on"). A new line here is a new way to the record: it must not be in code that sends.
@@ -39,11 +42,17 @@ const HOOKS: &[(&str, &str)] = &[
     ("alogs-meter/src/sim.rs", "self.history_sim_more(&sim, shot_rel.as_deref());"),
     ("alogs-meter/src/sim_stages.rs", "self.history_sim_level();"),
     ("alogs-protocol/src/settings.rs", "\"history\": {\"enabled\": true, \"off\": []},"),
+    ("alogs-app/src/main.rs", "mod history;"),
+    ("alogs-app/src/main.rs", "history::history_view, history::history_stamp, history::history_switch, history::history_delete, history::history_delete_all, history::history_export, history::history_open_folder,"),
+    ("alogs-app/ui/index.html", "<script src=\"history.js\" defer></script>"),
+    ("alogs-app/ui/index.html", "<button type=\"button\" data-page=\"history\"><span data-i18n=\"nav.history\">Run History</span><span class=\"nav-switch\" role=\"switch\" aria-checked=\"true\" tabindex=\"0\" data-history-switch title=\"Run History on/off\" data-i18n-title=\"nav.history_switch\"></span></button>"),
+    ("alogs-app/ui/index.html", "<!-- Run History: the player's own local record (history.js, history.rs; docs/run-history.md) -->"),
+    ("alogs-app/ui/index.html", "<section class=\"page\" data-page-body=\"history\"><div class=\"rh\" data-history></div></section>"),
 ];
 
 fn names_it(line: &str) -> bool {
     let l = line.to_lowercase();
-    ["alogs_history", "alogs-history", "history::", "history_", "_history", ".history", "\"history", "/history", "history/", "mod history", "history:", "run history"].iter().any(|w| l.contains(w))
+    ["alogs_history", "alogs-history", "history::", "history_", "_history", ".history", "\"history", "/history", "history/", "mod history", "history:", "run history", "history.js", "data-history", "=\"history"].iter().any(|w| l.contains(w))
 }
 
 #[test]
@@ -51,14 +60,17 @@ fn only_the_hooks_name_the_record() {
     let mut files = vec![];
     for c in std::fs::read_dir(crates()).unwrap().flatten() {
         if c.file_name() != "alogs-history" && c.path().join("src").is_dir() {
-            rust_files(&c.path().join("src"), &mut files);
+            files_of(&c.path().join("src"), &["rs"], &mut files);
         }
     }
-    assert!(files.iter().any(|f| f.ends_with("submit.rs")) && files.iter().any(|f| f.ends_with("plugin_host.rs")), "the sources are looked through");
+    files_of(&crates().join("alogs-app/ui"), &["js", "html"], &mut files); // (the pages send too: reports, photos)
+    for sends in ["submit.rs", "plugin_host.rs", "photos.rs", "app.js"] {
+        assert!(files.iter().any(|f| f.ends_with(sends)), "{sends} is looked through");
+    }
     let mut met = vec![false; HOOKS.len()];
     for f in files {
         let rel = f.strip_prefix(crates()).unwrap().to_string_lossy().replace('\\', "/");
-        if rel == "alogs-meter/src/history.rs" {
+        if OWN.contains(&rel.as_str()) {
             continue;
         }
         for (n, line) in std::fs::read_to_string(&f).unwrap().lines().enumerate().filter(|(_, l)| names_it(l)) {
@@ -76,15 +88,24 @@ fn only_the_hooks_name_the_record() {
 /// The record's own code names nothing that sends, signs in or goes over the network.
 #[test]
 fn the_record_knows_nothing_of_sending() {
-    let mut files = vec![crates().join("alogs-meter/src/history.rs")];
-    rust_files(&crates().join("alogs-history/src"), &mut files);
+    let mut files: Vec<PathBuf> = OWN.iter().map(|f| crates().join(f)).collect();
+    files_of(&crates().join("alogs-history/src"), &["rs"], &mut files);
     for f in files {
         for (n, line) in std::fs::read_to_string(&f).unwrap().lines().enumerate() {
             let code = line.split("//").next().unwrap().to_lowercase();
-            for word in ["submit", "leaderboard", "payload", "token", "enqueue", "http", "upload", "seat_note", "run_link", "pending_run"] {
+            for word in ["submit", "leaderboard", "payload", "token", "enqueue", "http", "upload", "seat_note", "run_link", "pending_run", "fetch(", "beacon", "websocket"] {
                 assert!(!code.contains(word), "{}:{}: {word}", f.display(), n + 1);
             }
         }
+    }
+    // the page asks the app for nothing but its own commands
+    let page = std::fs::read_to_string(crates().join("alogs-app/ui/history.js")).unwrap();
+    for (i, w) in page.match_indices("invoke(") {
+        let asked = &page[i + w.len()..];
+        assert!(asked.starts_with("\"history_") || asked.starts_with("command, args)"), "the page asks for {:?}", asked.lines().next());
+    }
+    for (i, _) in page.match_indices("remove(\"").chain(page.match_indices("remove('")) {
+        assert!(page[i + 8..].starts_with("history_"), "the page asks for {:?}", page[i..].lines().next());
     }
     let deps = std::fs::read_to_string(crates().join("alogs-history/Cargo.toml")).unwrap();
     let mut names: Vec<&str> = deps.split("[dependencies]").nth(1).unwrap().lines().filter_map(|l| l.split_once('=')).map(|(k, _)| k.trim().trim_end_matches(".workspace")).collect();
