@@ -383,6 +383,7 @@ impl Meter {
             let _ = alogs_protocol::settings::write_whole(&path, &team::unescape_unicode(&Value::Dict(s.clone()).json_dumps_indent(1)));
         };
         write(&s);
+        self.history_summary(f, &s);
         let has_result = s.get_str("result").is_some_and(|v| v.truthy());
         if self.submitter.is_some() && has_result && f.bossrush && s.get_str("submit").is_none() && !s.at("interlink_scene").truthy() {
             log::info!(target: "meter", "leaderboard: the game log didn't confirm an Interlink scene for this fight - kept in your records, not sent");

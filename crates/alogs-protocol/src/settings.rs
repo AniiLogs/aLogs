@@ -56,6 +56,7 @@ const DEFAULTS_JSON: &str = r#"{
                  "copy_link": false},
  "notifications": {"place": "top-right", "comes": "fade", "goes": "fade", "moves": 0.3, "stays": 3.5, "locked": true, "button": true},
  "network": {"overlay_ping": true},
+ "history": {"enabled": true, "off": []},
  "user_set": []
 }"#;
 

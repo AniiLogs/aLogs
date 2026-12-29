@@ -199,6 +199,8 @@ pub struct Meter {
     pub sim: crate::sim::SimState,
     /// The Holo-Battle Sim run's levels, kept for its win (sim_stages.rs).
     pub stages: crate::sim_stages::Stages,
+    /// Run History: the player's own local record (history.rs).
+    pub history: crate::history::History,
     pub egg: crate::egg::EggState,
     /// The end-of-fight watch and the hold from its fade (fight_end.rs).
     pub fight_end: crate::fight_end::FightEndState,
@@ -409,6 +411,7 @@ impl Meter {
             auto: Default::default(),
             sim: Default::default(),
             stages: Default::default(),
+            history: Default::default(),
             egg: Default::default(),
             fight_end: Default::default(),
             shots: Default::default(),
@@ -888,6 +891,7 @@ impl Meter {
             self.overtime_limit(now).map_or(if self.args.duration > 0.0 { self.args.duration } else { crate::fight_shots::DEFAULT_LIMIT_S }, |l| l as f64)
         };
         self.status(out, msg, shown);
+        self.history_fight_started();
     }
 
     /// The player's three support Aniimo and their lead, as the Party screen showed them (skill_uses.rs's order).
@@ -1118,6 +1122,7 @@ impl Meter {
             }
             f.close(&self.env);
             self.fight_evidence_done(&f);
+            self.history_fight_ended(&f, ending);
             self.clips_fight_over();
             if why != "meter closed" {
                 self.seat_note_end(&f, ending, now);
@@ -1169,6 +1174,7 @@ impl Meter {
                     if self.fight.as_ref().is_some_and(|f| self.env.now() - f.created > 5.0) {
                         self.end_fight(out, "scene changed (game log)");
                     }
+                    self.history_area();
                     self.bar = None;
                 }
                 Event::Leave(space, delay) => {
@@ -1228,6 +1234,7 @@ impl Meter {
         let cfg = self.args.cfg.clone();
         self.switches.tick(&self.manifest, &cfg, !meter_off, &mut self.health);
         let mode = self.manifest.meter_mode(meter_off, &cfg, &self.health);
+        let mode = if mode == "rest" && self.history_on() { "quiet" } else { mode }; // (Run History needs the game read too)
         let (rest, quiet) = (mode == "rest", mode == "quiet");
         if quiet != self.quiet {
             self.quiet = quiet;
@@ -1252,6 +1259,7 @@ impl Meter {
             self.status(out, "The DPS meter is off".into(), alogs_i18n::t("meter.status.off"));
             return;
         }
+        self.history_tick();
         self.game_events(out);
         // A homeland has no boss fights: no bar is looked for there. Everything else is read as anywhere else, at the
         // usual pace (the once-a-second limit came from a lag report on the old Python build, B4).

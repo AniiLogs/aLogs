@@ -1,0 +1,156 @@
+//! The file: nothing is lost by a crash, what is deleted is gone, and what a newer aLogs wrote stays.
+
+use alogs_history::run::{Outcome, Run};
+use alogs_history::store::VERSION;
+use alogs_history::{INTERLINK, Store};
+use std::fs;
+use std::io::Write;
+use std::path::PathBuf;
+
+const UID: &str = "100200300";
+
+fn fresh(name: &str) -> (PathBuf, Store) {
+    let d = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("history-store-{name}"));
+    let _ = fs::remove_dir_all(&d);
+    fs::create_dir_all(&d).unwrap();
+    (d.clone(), Store::new(&d))
+}
+
+fn run(id: &str, at: f64) -> Run {
+    Run::new(id.into(), INTERLINK, at)
+}
+
+fn add(s: &Store, bytes: &[u8]) {
+    fs::OpenOptions::new().append(true).open(s.path(UID).unwrap()).unwrap().write_all(bytes).unwrap();
+}
+
+#[test]
+fn a_runs_last_line_counts_and_runs_come_by_time() {
+    let (_, s) = fresh("last");
+    s.put(UID, &run("b", 20.0)).unwrap();
+    s.put(UID, &run("a", 10.0)).unwrap();
+    let mut b = run("b", 20.0);
+    b.end(30.0, Outcome::Cleared, None);
+    s.put(UID, &b).unwrap();
+    let l = s.load(UID).unwrap();
+    assert_eq!(l.runs.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["a", "b"]);
+    assert_eq!(l.runs[1], b);
+    assert_eq!((l.torn, l.newer, l.taken_over), (0, 0, false));
+}
+
+#[test]
+fn a_torn_line_costs_only_itself() {
+    let (_, s) = fresh("torn");
+    s.put(UID, &run("a", 10.0)).unwrap();
+    s.put(UID, &run("b", 20.0)).unwrap();
+    let whole = fs::read(s.path(UID).unwrap()).unwrap();
+    let first = whole.iter().position(|b| *b == b'\n').unwrap() + 1;
+    // cut off after every byte of the last line, then written on: the first run and the new one are always there
+    for cut in first..whole.len() {
+        fs::write(s.path(UID).unwrap(), &whole[..cut]).unwrap();
+        s.put(UID, &run("c", 30.0)).unwrap();
+        let ids: Vec<String> = s.load(UID).unwrap().runs.into_iter().map(|r| r.id).collect();
+        // (only the line's end is missing: the line itself is whole)
+        let want: &[&str] = if cut == whole.len() - 1 { &["a", "b", "c"] } else { &["a", "c"] };
+        assert_eq!(ids, want, "cut at {cut}");
+    }
+}
+
+#[test]
+fn a_block_of_zeros_after_a_power_cut_is_stepped_over() {
+    let (_, s) = fresh("zeros");
+    s.put(UID, &run("a", 10.0)).unwrap();
+    add(&s, &[0u8; 512]);
+    s.put(UID, &run("b", 20.0)).unwrap();
+    assert_eq!(s.load(UID).unwrap().runs.len(), 2);
+    add(&s, b"\xff\xfe not text \xc3\n[1,2]\n{\"v\":1,\"op\":\"run\",\"run\":{\"id\":7}}\n");
+    let l = s.load(UID).unwrap();
+    assert_eq!((l.runs.len(), l.torn), (2, 3));
+}
+
+#[test]
+fn a_deleted_run_is_gone_from_the_disk_and_stays_gone() {
+    let (d, s) = fresh("delete");
+    let mut a = run("a", 10.0);
+    a.boss.name = Some("Madeupboss".into());
+    s.put(UID, &a).unwrap();
+    s.put(UID, &run("b", 20.0)).unwrap();
+    s.delete(UID, &["a".into()]).unwrap();
+    assert!(!fs::read_to_string(s.path(UID).unwrap()).unwrap().contains("Madeupboss"));
+    // the meter, still knowing the run, writes about it once more
+    s.put(UID, &a).unwrap();
+    assert_eq!(s.load(UID).unwrap().runs.iter().map(|r| r.id.clone()).collect::<Vec<_>>(), ["b"]);
+    s.delete(UID, &[]).unwrap();
+    assert!(!fs::read_to_string(s.path(UID).unwrap()).unwrap().contains("Madeupboss"));
+    let left: Vec<_> = fs::read_dir(d.join(alogs_history::FOLDER)).unwrap().flatten().map(|e| e.file_name().into_string().unwrap()).collect();
+    assert!(left.iter().all(|f| !f.ends_with(".tmp")), "{left:?}");
+}
+
+#[test]
+fn everything_deleted_begins_again_without_the_earlier_runs() {
+    let (_, s) = fresh("all");
+    s.put(UID, &run("a", 10.0)).unwrap();
+    s.delete_all(UID, 50.0).unwrap();
+    s.put(UID, &run("a", 10.0)).unwrap(); // (the meter's last word about it)
+    s.put(UID, &run("c", 60.0)).unwrap();
+    let l = s.load(UID).unwrap();
+    assert_eq!(l.runs.len(), 1);
+    assert!(l.taken_over, "older files aren't taken over again");
+}
+
+#[test]
+fn a_newer_alogs_line_is_kept_and_not_shown() {
+    let (_, s) = fresh("newer");
+    s.put(UID, &run("a", 10.0)).unwrap();
+    let newer = format!("{{\"v\":{},\"op\":\"something\",\"x\":1}}", VERSION + 1);
+    add(&s, format!("{newer}\n").as_bytes());
+    s.delete(UID, &["a".into()]).unwrap();
+    let l = s.load(UID).unwrap();
+    assert_eq!((l.runs.len(), l.newer), (0, 1));
+    assert!(fs::read_to_string(s.path(UID).unwrap()).unwrap().contains(&newer));
+}
+
+#[test]
+fn many_old_lines_leave_the_file() {
+    let (_, s) = fresh("tidy");
+    s.put_all(UID, &vec![run("a", 10.0); 400]).unwrap();
+    s.put(UID, &run("b", 20.0)).unwrap();
+    let before = s.load(UID).unwrap().runs;
+    s.tidy(UID).unwrap();
+    assert_eq!(fs::read_to_string(s.path(UID).unwrap()).unwrap().lines().count(), 2);
+    assert_eq!(s.load(UID).unwrap().runs, before);
+}
+
+#[test]
+fn two_writers_at_once_lose_nothing() {
+    let (_, s) = fresh("two");
+    let threads: Vec<_> = (0..4)
+        .map(|w| {
+            let s = s.clone();
+            std::thread::spawn(move || {
+                for i in 0..15 {
+                    s.put(UID, &run(&format!("{w}-{i}"), (w * 100 + i) as f64)).unwrap();
+                    if i % 5 == 4 {
+                        s.delete(UID, &[format!("{w}-{}", i - 1)]).unwrap();
+                    }
+                }
+            })
+        })
+        .collect();
+    threads.into_iter().for_each(|t| t.join().unwrap());
+    let l = s.load(UID).unwrap();
+    assert_eq!((l.runs.len(), l.torn), (4 * 12, 0));
+}
+
+#[test]
+fn each_character_has_a_file_and_only_plain_ids_do() {
+    let (_, s) = fresh("uids");
+    assert!(s.characters().is_empty() && s.load(UID).unwrap().runs.is_empty());
+    s.put("1", &run("a", 1.0)).unwrap();
+    s.put("2", &run("b", 2.0)).unwrap();
+    assert_eq!(s.characters(), ["1", "2"]);
+    assert_eq!(s.load("1").unwrap().runs[0].id, "a");
+    for bad in ["", "../x", "a/b", "a.b", "a b"] {
+        assert!(s.put(bad, &run("a", 1.0)).is_err(), "{bad}");
+    }
+}

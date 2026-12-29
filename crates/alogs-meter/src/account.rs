@@ -116,6 +116,7 @@ impl Meter {
         {
             s.presence(&uid, "offline", false);
         }
+        self.history_stop();
         self.uid = None;
         self.character_name = None;
     }
