@@ -771,7 +771,7 @@ impl Meter {
             let value_read = opt_i(sv.or_else(|| parts.iter().rev().find(|p| num_re.is_match(p)).and_then(|p| num(Some(p)))));
             look.push(value_read.clone());
             let value = vote(&mut self.rs.result_votes, &format!("value{i}"), value_read);
-            let label = vote(&mut self.rs.result_votes, &format!("label{i}"), Value::Str(rp::canon(parts.iter().find(|p| !num_re.is_match(p)).copied().unwrap_or(""), &rp::RESULT_STATS, 0.6)));
+            let label = vote(&mut self.rs.result_votes, &format!("label{i}"), Value::Str(rp::result_stat(parts.iter().find(|p| !num_re.is_match(p)).copied().unwrap_or(""))));
             let lbl = label.py_str();
             if name.truthy() || !value.is_none() || rp::RESULT_STATS.contains(&lbl.as_str()) {
                 players.push(Dict::from_iter([

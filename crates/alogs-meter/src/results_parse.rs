@@ -21,10 +21,8 @@ pub fn no_value_stat(label: &str) -> bool {
     !RESULT_STATS.contains(&label) && canon(label, &[LAST_STRIKE], 0.8) == LAST_STRIKE
 }
 
-pub const RESULT_STATS: [&str; 8] = [
-    "Total Damage Dealt", "Total BREAK Damage", "Targets Defeated", "Most Healing", "Most Damage Taken", "Most Hits Taken",
-    "Most Support Provided", "Best Strike Damage",
-];
+/// The result screen's highlights, all the game has (the tenth is LAST_STRIKE).
+pub const RESULT_STATS: [&str; 9] = alogs_gamedata::gamewords::HIGHLIGHTS;
 pub const EGG_MODES: [&str; 2] = ["Egg Heist Team Mode", "Egg Heist"];
 /// The Interlink bots' names when the game's data doesn't give them (game_cycles.json `bot_names`, read from
 /// avatar_robot_data for sys_config_data's BossRushPlayerBotList ids 301001-301004).
@@ -84,6 +82,20 @@ pub fn canon(text: &str, choices: &[&str], cutoff: f64) -> String {
     }
     let (r, b) = best.unwrap();
     if r >= cutoff { b.to_string() } else { text.to_string() }
+}
+
+/// How far a highlight's likeness has to be ahead of the next one's. "Most Hits Taken" and "Least Hits Taken" are 0.82
+/// alike: "Hits Taken" alone is only 0.04 nearer to the first.
+const STAT_AHEAD: f64 = 0.07;
+
+/// The result screen's highlight `text` is: `canon` over RESULT_STATS, but `text` as read when it's about as near to
+/// another highlight (they can say the opposite of each other).
+pub fn result_stat(text: &str) -> String {
+    let t = letters(text);
+    let got = canon(text, &RESULT_STATS, 0.6);
+    let like = |c: &str| ratio(&t, &letters(c));
+    let clear = !RESULT_STATS.contains(&got.as_str()) || RESULT_STATS.iter().all(|c| *c == got || like(&got) - like(c) >= STAT_AHEAD);
+    if clear { got } else { text.to_string() }
 }
 
 /// The number most tiles of an OCR read agree on ("60 60 60" -> 60).

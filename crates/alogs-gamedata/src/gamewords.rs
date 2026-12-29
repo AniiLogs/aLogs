@@ -143,7 +143,7 @@ pub const PHRASES: &[&str] = &[
     "Expert Egg Raider", "Egg Heist Master", "Egg Emperor",
     // the result screen's highlights and banner (results_parse.rs RESULT_STATS, LAST_STRIKE; results.rs)
     "Total Damage Dealt", "Total BREAK Damage", "Targets Defeated", "Most Healing", "Most Damage Taken", "Most Hits Taken",
-    "Most Support Provided", "Best Strike Damage", "Dealt the Last Strike", "New Best Record", "Best Record",
+    "Least Hits Taken", "Most Support Provided", "Best Strike Damage", "Dealt the Last Strike", "New Best Record", "Best Record",
     "The team leader has ended the challenge.",
     // Battle Data's cards (results_parse.rs parse_battle_data)
     "Average DPS", "BREAK Value", "Damage Taken", "Heal Amount", "Healing Done", "BREAK",
@@ -159,6 +159,14 @@ pub const PHRASES: &[&str] = &[
     "Lv. {0}", "Lv.%s", "Level %d", "Level {0}", "CP:", "Sparkling",
     // difficulties (Egg Heist's and the Sim's, last: short words)
     "Chaos", "Nightmare", "Expert", "Hard", "Normal", "Easy", "Beginner", "Common", "Challenge", "Trial",
+];
+
+/// The result screen's highlights with a number. Two of them can say the opposite of each other and differ in one word,
+/// in Chinese in one letter ("Most Hits Taken", "Least Hits Taken"): a misread that fits another one about as well is
+/// neither (`Canon::apply` leaves it as read).
+pub const HIGHLIGHTS: [&str; 9] = [
+    "Total Damage Dealt", "Total BREAK Damage", "Targets Defeated", "Most Healing", "Most Damage Taken", "Most Hits Taken",
+    "Least Hits Taken", "Most Support Provided", "Best Strike Damage",
 ];
 
 /// Phrases read as another: every level is "Lv. 60" (see `PHRASES`).
@@ -610,6 +618,16 @@ impl Canon {
         found.sort_by(|a, b| {
             worth(b).cmp(&worth(a)).then(a.3.cmp(&b.3)).then(self.items[a.0].rank.cmp(&self.items[b.0].rank)).then(a.1.cmp(&b.1))
         });
+        // a misread highlight that fits another one as well is neither; written in letters, one more error is still as well
+        let torn = usize::from(matches!(self.lang.script, Script::Latin | Script::Cyrillic | Script::Thai));
+        found.retain(|(ii, s, e, err, _)| {
+            let en = self.items[*ii].en.as_str();
+            if *err == 0 || !HIGHLIGHTS.contains(&en) {
+                return true;
+            }
+            let read: Vec<char> = f[*s..*e].iter().map(|c| c.c).collect();
+            !self.items.iter().any(|o| o.en != en && HIGHLIGHTS.contains(&o.en.as_str()) && edits(&o.pre, &read) <= err + torn)
+        });
         let mut taken = vec![false; f.len()];
         let mut chosen: Vec<(usize, usize, String)> = Vec::new(); // byte start, byte end, English
         for (ii, s, e, err, value) in found {
@@ -679,6 +697,21 @@ impl Canon {
         }
         out
     }
+}
+
+/// The fewest letters to change, add or take out to make `a` of `b`.
+fn edits(a: &[char], b: &[char]) -> usize {
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, x) in a.iter().enumerate() {
+        let mut diag = row[0];
+        row[0] = i + 1;
+        for (j, y) in b.iter().enumerate() {
+            let c = (diag + usize::from(x != y)).min(row[j] + 1).min(row[j + 1] + 1);
+            diag = row[j + 1];
+            row[j + 1] = c;
+        }
+    }
+    row[b.len()]
 }
 
 /// Where `key` is in `f`: (first Ch, end Ch, errors), exact matches first; with `k` > 0 also matches with up to `k`

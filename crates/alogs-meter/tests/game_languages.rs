@@ -134,7 +134,7 @@ fn result_labels_and_battle_data_read_in_every_language() {
         for stat in rp::RESULT_STATS {
             for v in wordings(&w, stat) {
                 for read in ocr_like(code, v) {
-                    let got = rp::canon(&c.apply(&read), &rp::RESULT_STATS, 0.6);
+                    let got = rp::result_stat(&c.apply(&read));
                     if got != stat {
                         bad.push(format!("{code} {stat}: {read:?} -> {got:?}"));
                     }
@@ -316,4 +316,57 @@ fn putting_back_is_quick() {
     let each = t.elapsed().as_secs_f64() / 200.0;
     eprintln!("{code}: {:.3} ms a box", each * 1000.0);
     assert!(each < 0.02, "{code}: {each} s a box");
+}
+
+/// Every highlight's title in every language with letters misread, lost or doubled as OCR does: it's read as itself or
+/// left as read, and "Most Hits Taken" and "Least Hits Taken" don't become each other.
+#[test]
+fn a_misread_highlight_isn_t_its_opposite() {
+    let mut rng: u64 = 0x9e37_79b9_7f4a_7c15;
+    let mut below = |n: usize| {
+        rng ^= rng << 13;
+        rng ^= rng >> 7;
+        rng ^= rng << 17;
+        (rng >> 33) as usize % n
+    };
+    let mut sets: Vec<(&str, Vec<(String, &str)>, Option<Canon>)> = vec![("en", rp::RESULT_STATS.iter().map(|s| (s.to_string(), *s)).collect(), None)];
+    for (code, w, c) in languages() {
+        sets.push((code, rp::RESULT_STATS.iter().flat_map(|s| wordings(&w, s).iter().map(|v| (v.clone(), *s))).collect(), Some(c)));
+    }
+    let hits = ["Most Hits Taken", "Least Hits Taken"];
+    let mut bad = vec![];
+    for (code, titles, canon) in &sets {
+        let letters: Vec<char> = titles.iter().flat_map(|t| t.0.chars()).filter(|c| c.is_alphabetic()).collect();
+        let (mut right, mut unread, mut wrong, mut opposite) = (0, 0, 0, 0);
+        for _ in 0..300 {
+            let (title, want) = &titles[below(titles.len())];
+            let mut s: Vec<char> = title.chars().collect();
+            for _ in 0..1 + below(1 + s.len() / 8) {
+                let i = below(s.len());
+                match below(4) {
+                    0 if s.len() > 2 => drop(s.remove(i)),
+                    1 => s.insert(i, letters[below(letters.len())]),
+                    _ => s[i] = letters[below(letters.len())],
+                }
+            }
+            let read: String = s.into_iter().collect();
+            if titles.iter().any(|t| t.1 != *want && read.contains(&t.0)) {
+                continue;   // another title whole, letter by letter: nothing could tell
+            }
+            let got = rp::result_stat(&canon.as_ref().map_or(read.clone(), |c| c.apply(&read)));
+            if got == *want {
+                right += 1;
+            } else if !rp::RESULT_STATS.contains(&got.as_str()) {
+                unread += 1;
+            } else {
+                wrong += 1;
+                opposite += usize::from(hits.contains(&got.as_str()) && hits.contains(want));
+            }
+        }
+        eprintln!("{code}: right {right}, left as read {unread}, wrong {wrong}, the opposite {opposite}");
+        if wrong > 6 || opposite > 0 || right < 180 {
+            bad.push(format!("{code}: right {right}, left as read {unread}, wrong {wrong}, the opposite {opposite}"));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
