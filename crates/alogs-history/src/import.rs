@@ -138,8 +138,8 @@ pub fn earlier_interlink(file: &str, summary: &Value, uid: &str, limit_s: f64, u
     let mut run = Run::new(fight_id(file), INTERLINK, at);
     run.earlier = true;
     facts(summary, &mut run);
-    let (result, why) = screen_of(summary, limit_s).map_or((Outcome::Unknown, Some(crate::Why::NoResult)), |s| by_screen(&s));
-    if result == Outcome::Cleared {
+    let (result, why) = screen_of(summary, limit_s).map_or((Outcome::Unknown, Some(crate::Why::NoResult)), |s| by_screen(&s, run.left));
+    if (result, why) == (Outcome::Cleared, None) {
         run.left = Some(0.0);
     }
     run.start_not_seen = summary["meter"]["tracked_from_start"].as_bool() == Some(false);

@@ -43,7 +43,7 @@ const HOOKS: &[(&str, &str)] = &[
     ("alogs-meter/src/sim_stages.rs", "self.history_sim_level();"),
     ("alogs-protocol/src/settings.rs", "\"history\": {\"enabled\": true, \"off\": []},"),
     ("alogs-app/src/main.rs", "mod history;"),
-    ("alogs-app/src/main.rs", "history::history_view, history::history_stamp, history::history_switch, history::history_delete, history::history_delete_all, history::history_export, history::history_open_folder,"),
+    ("alogs-app/src/main.rs", "history::history_view, history::history_on, history::history_stamp, history::history_switch, history::history_delete, history::history_delete_all, history::history_export, history::history_open_folder,"),
     ("alogs-app/ui/index.html", "<script src=\"history.js\" defer></script>"),
     ("alogs-app/ui/index.html", "<button type=\"button\" data-page=\"history\"><span data-i18n=\"nav.history\">Run History</span><span class=\"nav-switch\" role=\"switch\" aria-checked=\"true\" tabindex=\"0\" data-history-switch title=\"Run History on/off\" data-i18n-title=\"nav.history_switch\"></span></button>"),
     ("alogs-app/ui/index.html", "<!-- Run History: the player's own local record (history.js, history.rs; docs/run-history.md) -->"),
@@ -52,7 +52,7 @@ const HOOKS: &[(&str, &str)] = &[
 
 fn names_it(line: &str) -> bool {
     let l = line.to_lowercase();
-    ["alogs_history", "alogs-history", "history::", "history_", "_history", ".history", "\"history", "/history", "history/", "mod history", "history:", "run history", "history.js", "data-history", "=\"history"].iter().any(|w| l.contains(w))
+    ["alogs_history", "alogs-history", "history::", "history_", "_history", ".history", "\"history", "/history", "history/", "mod history", "history:", "run history", "history.js", "data-history", "=\"history", "history,", "history }", "history.", "history as", "'history", "`history", "rh-"].iter().any(|w| l.contains(w))
 }
 
 #[test]
@@ -93,7 +93,7 @@ fn the_record_knows_nothing_of_sending() {
     for f in files {
         for (n, line) in std::fs::read_to_string(&f).unwrap().lines().enumerate() {
             let code = line.split("//").next().unwrap().to_lowercase();
-            for word in ["submit", "leaderboard", "payload", "token", "enqueue", "http", "upload", "seat_note", "run_link", "pending_run", "fetch(", "beacon", "websocket"] {
+            for word in ["submit", "leaderboard", "payload", "token", "enqueue", "http", "upload", "seat_note", "run_link", "pending_run", "fetch(", "beacon", "websocket", "emit(", "postmessage", "invoke:"] {
                 assert!(!code.contains(word), "{}:{}: {word}", f.display(), n + 1);
             }
         }

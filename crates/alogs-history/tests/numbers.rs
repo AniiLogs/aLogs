@@ -148,3 +148,43 @@ fn a_challengers_versions_are_apart() {
     let g = groups(&[mk("a", Some(3), Some(65)), mk("b", Some(3), None), mk("c", Some(1), Some(25)), mk("d", None, Some(65)), mk("e", None, Some(50)), mk("f", None, None)]);
     assert_eq!(g.iter().map(|g| g.totals.attempts).collect::<Vec<_>>(), [2, 1, 1, 1, 1]);
 }
+
+#[test]
+fn a_run_the_leader_ended_is_a_clear_but_no_best_time() {
+    let quick = Run { why: Some(Why::Leader), ..done("a", 1.0, Some(Outcome::Cleared), 60.0) };
+    let t = totals(&[quick.clone(), done("b", 2.0, Some(Outcome::Cleared), 90.0)]);
+    assert_eq!((t.cleared, t.best_run.as_deref(), t.best_time_s), (2, Some("b"), Some(90.0)));
+    assert_eq!(totals(&[quick]).best_run, None);
+}
+
+#[test]
+fn the_page_filters_without_changing_what_is_best() {
+    use alogs_history::stats::{Filter, page, shown};
+    let named = |r: Run, kind: &str, boss: &str| {
+        let mut r = Run { kind: kind.into(), ..r };
+        r.boss.name = Some(boss.into());
+        r
+    };
+    let runs = vec![
+        named(done("a", 10.0, Some(Outcome::Cleared), 90.0), INTERLINK, "One"),
+        named(done("b", 30.0, Some(Outcome::Cleared), 60.0), INTERLINK, "One"),
+        named(done("c", 20.0, None, 0.0), SIM, "Two"),
+        Run { earlier: true, ..named(done("d", 5.0, Some(Outcome::NotCleared), 180.0), INTERLINK, "Three") },
+        named(done("e", 40.0, Some(Outcome::Cleared), 9.0), "egg_heist", "Four"),
+    ];
+    let all = Choice { on: true, off: vec![] };
+    let ids = |f: &Filter, c: &Choice, earlier| page(shown(runs.clone(), c, earlier), f).rows.iter().map(|r| r.run.id.clone()).collect::<Vec<_>>().join("");
+    assert_eq!(ids(&Filter::default(), &all, true), "bcad", "newest first, and nothing of a kind the tab doesn't show");
+    assert_eq!(ids(&Filter::default(), &all, false), "bca");
+    assert_eq!(ids(&Filter::default(), &Choice { on: true, off: vec![INTERLINK.into()] }, true), "c");
+    assert_eq!(ids(&Filter { kind: Some(INTERLINK.into()), ..Filter::default() }, &all, true), "bad");
+    assert_eq!(ids(&Filter { result: Some("open".into()), ..Filter::default() }, &all, true), "c");
+    assert_eq!(ids(&Filter { since: Some(20.0), ..Filter::default() }, &all, true), "bc");
+    let p = page(shown(runs.clone(), &all, true), &Filter { boss: Some("One".into()), ..Filter::default() });
+    assert_eq!(p.bosses, ["One", "Three", "Two"], "a choice of boss leaves the others to choose from");
+    assert_eq!((p.totals.attempts, p.earlier.attempts), (2, 0));
+    // the slower one alone in the list is still not the best
+    let before = page(shown(runs, &all, true), &Filter::default());
+    assert_eq!(before.rows.iter().filter(|r| r.best).map(|r| r.run.id.as_str()).collect::<Vec<_>>(), ["b"]);
+    assert_eq!((before.totals.attempts, before.earlier.attempts, before.totals.share), (3, 1, Some(1.0)));
+}

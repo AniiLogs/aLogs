@@ -177,3 +177,14 @@ fn a_picture_goes_with_its_run() {
     }
     assert!(d.join("history").exists());
 }
+
+#[test]
+fn deleting_everything_takes_the_pictures_beside_a_newer_alogs_lines_too() {
+    let (_, s) = fresh("newer-pictures");
+    s.put_all(UID, &[run("a", 10.0), run("b", 90.0)]).unwrap();
+    s.put_picture(UID, "a", b"made-up").unwrap();
+    s.put_picture(UID, "b", b"made-up").unwrap();
+    add(&s, format!("{{\"v\":{},\"op\":\"something\"}}\n", VERSION + 1).as_bytes());
+    s.delete_all(UID, 50.0).unwrap();
+    assert_eq!(s.pictures(UID).into_keys().collect::<Vec<_>>(), ["b"]);
+}

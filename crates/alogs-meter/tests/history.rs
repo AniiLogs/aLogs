@@ -139,7 +139,7 @@ fn interlink_fights_and_how_they_ended() {
         ("time", 9, 180, false, not(Why::Time)),
         ("early", 3, 60, false, not(Why::Early)),
         ("leader", 3, 60, true, not(Why::Leader)),
-        ("last-second", 20, 180, false, (Some(Outcome::Unknown), Some(Why::Unclear))),
+        ("full-stars-no-time", 20, 180, false, not(Why::Time)), // (much of the boss was left)
     ] {
         let mut m = meter(&folder(name));
         begin(&mut m, 0.0, true);

@@ -33,7 +33,11 @@ Notes:
 
 - A bar that is lost and found again (the camera turned away, a menu was open) is the same attempt.
 - A boss nobody hit is no attempt, and a fight aLogs never followed (its bar was never read) isn't recorded.
-- Full stars with no time left on the clock are unknown: the boss may have gone down in the last second.
+- The game gives full stars from about half the boss's health on. So full stars with no time left on the clock are
+  "time ran out" when a tenth or more of the boss was left as its bar was last seen, and unknown otherwise: it may
+  have gone down in the last second.
+- A run the leader ended with full stars counts as cleared, like everywhere in aLogs, and says that the leader ended
+  it. It is never a best time: the boss needn't have gone down.
 - Left in mid-fight means: the bar was seen until a few seconds before, and at the party's pace the boss couldn't have
   gone down since. Otherwise it is unknown.
 - A Holo Battle Sim run given up on its first level and begun again there with the same training counts once: the level
@@ -67,8 +71,23 @@ Notes:
   from. It is there without a sign-in and with "Keep screenshots" off, and it is deleted with its run.
 - The meter and the app both write. A lock file keeps them apart.
 
-Settings are under `history` in `settings.json`: `enabled`, and `off`, the list of kinds not to record. A new kind is
-one entry in `alogs_history::KINDS`.
+Settings are under `history` in `settings.json`: `enabled`, `off`, the list of kinds not to record, and `show_earlier`
+(on unless it says `false`). A new kind is one entry in `alogs_history::KINDS`.
+
+## The tab
+
+A logbook: a tab per kind, four totals, filters, and one list by day, newest first. A run opens in place, with its
+picture, its team and what it takes to delete it. The options are on a page of their own behind "Options".
+
+- A kind that is switched off leaves the tab, the totals and the exported table. Its runs stay in the file and come
+  back with the switch.
+- The totals are of the runs recorded as they happened; earlier ones stand beside them ("+ 12 earlier").
+- "Best" is the best time of a boss (a stage, a training at one difficulty) among all the runs the tab has, whatever
+  the filters say.
+- While it is open, the page looks every two seconds whether the file changed. A run that came since it was opened
+  is "New".
+- Without a character that is being played, it shows the one recorded last.
+- Names come from the screen: the page only ever sets them as text.
 
 ## Where it is in the code
 
@@ -76,6 +95,8 @@ one entry in `alogs_history::KINDS`.
   fight's summary says, earlier runs), `stats.rs` (shares, best times, CSV).
 - `crates/alogs-meter/src/history.rs`: the meter's side. The rest of the meter has one-line hooks only, each on the
   list in `tests/history_apart.rs`, which fails on any other line that names the record.
+- `crates/alogs-app/src/history.rs` and `ui/history.js`: the tab. The same test looks through the whole app and its
+  pages: nothing else there may name the record, and the tab may ask the app only for its own `history_` commands.
 
 ## Earlier runs
 
@@ -86,7 +107,7 @@ out. Only runs from before the record began are taken over, of the kinds that ar
 ## Still to decide
 
 - The button over the game turns the plug-ins off ("aLogs off"). Run History isn't a plug-in, so it goes on recording
-  then. Whether the button should stop it too is decided with the tab.
+  then. Whether the button should stop it too is still to be decided.
 
 ## Pathfinder Challenges
 

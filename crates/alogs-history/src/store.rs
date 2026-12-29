@@ -146,11 +146,21 @@ impl Store {
         fs::rename(&tmp, &path)
     }
 
+    /// The folder of a character's small pictures.
+    pub fn pictures_dir(&self, uid: &str) -> Option<PathBuf> {
+        self.path(uid).map(|_| self.dir.join(PICTURES).join(uid))
+    }
+
+    /// The runs that have a small picture, with its size in bytes: the folder is read once for all of them.
+    pub fn pictures(&self, uid: &str) -> HashMap<String, u64> {
+        let files = self.pictures_dir(uid).and_then(|d| fs::read_dir(d).ok()).into_iter().flatten().flatten();
+        files.filter_map(|e| Some((e.file_name().to_str()?.strip_suffix(".jpg")?.to_string(), e.metadata().ok()?.len()))).collect()
+    }
+
     /// How much room a character's record takes, in bytes: its runs, and their pictures.
     pub fn space(&self, uid: &str) -> (u64, u64) {
         let Some(file) = self.path(uid) else { return (0, 0) };
-        let pictures = fs::read_dir(self.dir.join(PICTURES).join(uid)).into_iter().flatten().flatten();
-        (fs::metadata(file).map_or(0, |m| m.len()), pictures.filter_map(|e| e.metadata().ok()).map(|m| m.len()).sum())
+        (fs::metadata(file).map_or(0, |m| m.len()), self.pictures(uid).values().sum())
     }
 
     /// Pictures whose run is no longer in the record go.
@@ -190,6 +200,10 @@ impl Store {
     /// Deletes runs for good. The meter may still know one of them: what it writes about it later doesn't count.
     pub fn delete(&self, uid: &str, ids: &[String]) -> io::Result<()> {
         self.rewrite(uid, |l| l.gone.extend(ids.iter().cloned()))?;
+        self.delete_pictures(uid, ids)
+    }
+
+    fn delete_pictures(&self, uid: &str, ids: &[String]) -> io::Result<()> {
         for p in ids.iter().filter_map(|id| self.picture(uid, id)) {
             fs::remove_file(p)?;
         }
@@ -198,11 +212,15 @@ impl Store {
 
     /// Deletes every run that began until now.
     pub fn delete_all(&self, uid: &str, now: f64) -> io::Result<()> {
+        let mut ids = vec![];
         self.rewrite(uid, |l| {
+            ids = l.runs.iter().filter(|r| r.at <= now).map(|r| r.id.clone()).collect();
             l.cleared = Some(l.cleared.map_or(now, |c| c.max(now)));
             // earlier runs aren't taken over again after that
             l.taken_over = true;
-        })
+        })?;
+        // (by name too: with a newer aLogs' lines in the file no other picture is looked at)
+        self.delete_pictures(uid, &ids)
     }
 
     /// Lines that no longer count leave the file once there are many of them.

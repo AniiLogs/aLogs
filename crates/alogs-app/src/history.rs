@@ -6,6 +6,7 @@ use alogs_history::stats::{self, Filter};
 use alogs_history::{Choice, State, Store, KINDS};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
 
 fn store() -> Store {
@@ -29,11 +30,14 @@ fn show_earlier(settings: &Value) -> bool {
     settings["history"]["show_earlier"].as_bool().unwrap_or(true)
 }
 
-/// Changes whenever a character's file does.
+/// Changes whenever a character's file does, or its pictures (a run's comes a moment after its line).
 fn stamp(store: &Store, uid: &str) -> String {
-    let meta = store.path(uid).and_then(|p| std::fs::metadata(p).ok());
-    let changed = meta.as_ref().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
-    format!("{uid} {} {}", meta.map_or(0, |m| m.len()), changed.map_or(0, |d| d.as_millis()))
+    let look = |p: Option<PathBuf>| {
+        let meta = p.and_then(|p| std::fs::metadata(p).ok());
+        let changed = meta.as_ref().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
+        format!("{} {}", meta.map_or(0, |m| m.len()), changed.map_or(0, |d| d.as_nanos()))
+    };
+    format!("{uid} {} {}", look(store.path(uid)), look(store.pictures_dir(uid)))
 }
 
 /// The characters with a record and the one being played, and the one to show: the one asked for, else the one being
@@ -48,7 +52,8 @@ fn whose(store: &Store, asked: Option<&str>, playing: Option<String>) -> (Vec<St
     (uids, uid)
 }
 
-fn page_of(store: &Store, settings: &Value, asked: Option<&str>, playing: Option<String>, filter: &Filter) -> Result<Value, String> {
+/// `limit`: how many rows the page draws. The ones after them come with what the days' counts need only.
+fn page_of(store: &Store, settings: &Value, asked: Option<&str>, playing: Option<String>, filter: &Filter, limit: usize) -> Result<Value, String> {
     let choice = choice(settings);
     let (uids, uid) = whose(store, asked, playing);
     // the stamp from before the read: a line written meanwhile shows with the next look
@@ -61,33 +66,53 @@ fn page_of(store: &Store, settings: &Value, asked: Option<&str>, playing: Option
         .map(|k| json!({ "id": k.id, "name": k.name, "read": k.state == State::Recorded, "on": choice.shows(k.id), "runs": of_kind(k.id) }))
         .collect();
     let (runs, earlier) = (loaded.runs.len(), loaded.runs.iter().filter(|r| r.earlier).count());
-    let mut page = json!(stats::page(stats::shown(loaded.runs, &choice, show_earlier(settings)), filter));
-    for row in page["rows"].as_array_mut().into_iter().flatten() {
-        // the small copy kept with the run; the pictures in logs/ come and go
-        let small = uid.as_deref().and_then(|u| store.picture(u, row["id"].as_str()?));
-        row["picture"] = json!(small);
-        row.as_object_mut().expect("a run").remove("battle_picture");
-    }
-    let space = uid.as_deref().map_or((0, 0), |u| store.space(u));
+    let list = stats::shown(loaded.runs, &choice, show_earlier(settings));
+    let shown = list.len();
+    let list = stats::page(list, filter);
+    let pictures = uid.as_deref().map(|u| store.pictures(u)).unwrap_or_default();
+    let folder = uid.as_deref().and_then(|u| store.pictures_dir(u)).unwrap_or_default();
+    let rows: Vec<Value> = list
+        .rows
+        .iter()
+        .enumerate()
+        .map(|(n, row)| {
+            if n >= limit {
+                return json!({ "id": row.run.id, "at": row.run.at, "result": row.run.result });
+            }
+            let mut v = json!(row);
+            // the small copy kept with the run; the pictures in logs/ come and go
+            v["picture"] = json!(pictures.contains_key(&row.run.id).then(|| folder.join(format!("{}.jpg", row.run.id))));
+            v.as_object_mut().expect("a run").remove("battle_picture");
+            v
+        })
+        .collect();
+    let page = json!({ "totals": list.totals, "earlier": list.earlier, "bosses": list.bosses, "rows": rows });
+    let file = uid.as_deref().and_then(|u| store.path(u)).and_then(|p| std::fs::metadata(p).ok()).map_or(0, |m| m.len());
     Ok(json!({
         "on": choice.on, "show_earlier": show_earlier(settings), "kinds": kinds, "uid": uid, "stamp": stamp,
-        "characters": uids, "runs": runs, "earlier_runs": earlier, "newer": loaded.newer,
-        "space": space.0 + space.1, "page": page,
+        "characters": uids, "runs": runs, "shown": shown, "earlier_runs": earlier, "newer": loaded.newer,
+        "space": file + pictures.values().sum::<u64>(), "page": page,
     }))
 }
 
 /// Everything the page shows. Read fresh each time: the file is the meter's.
 #[tauri::command(async)]
-pub fn history_view(app: AppHandle, uid: Option<String>, filter: Filter) -> Result<Value, String> {
+pub fn history_view(app: AppHandle, uid: Option<String>, filter: Filter, limit: usize) -> Result<Value, String> {
     let store = store();
     let pictures = store.dir().join("pictures");
     if pictures.is_dir() {
         let _ = app.asset_protocol_scope().allow_directory(&pictures, true); // the page may show the small pictures
     }
-    let mut v = page_of(&store, &crate::read_settings(), uid.as_deref(), crate::accounts::playing(), &filter)?;
+    let mut v = page_of(&store, &crate::read_settings(), uid.as_deref(), crate::accounts::playing(), &filter, limit)?;
     let named: Vec<Value> = v["characters"].as_array().into_iter().flatten().filter_map(Value::as_str).map(|u| json!({ "uid": u, "name": crate::accounts::name_of(u) })).collect();
     v["characters"] = json!(named);
     Ok(v)
+}
+
+/// Is it recorded at all? For the switch in the left menu, before the page was ever opened.
+#[tauri::command(async)]
+pub fn history_on() -> bool {
+    choice(&crate::read_settings()).on
 }
 
 /// A cheap look at whether the open page is still right: the character it would show, and its file.
@@ -97,22 +122,27 @@ pub fn history_stamp(uid: Option<String>) -> String {
     whose(&store, uid.as_deref(), crate::accounts::playing()).1.map_or(String::new(), |u| stamp(&store, &u))
 }
 
-/// The page's switches: a kind's, `earlier` for the earlier runs, or all of it without a name.
+/// The page's switches: a kind's, `earlier` for the earlier runs, or all of it without a name. An error when the
+/// setting couldn't be saved: a player who turned the record off must not believe it when it still goes on.
 #[tauri::command(async)]
-pub fn history_switch(what: Option<String>, on: bool) {
-    match what.as_deref() {
-        None => crate::write_setting("/history/enabled", json!(on)),
-        Some("earlier") => crate::write_setting("/history/show_earlier", json!(on)),
+pub fn history_switch(what: Option<String>, on: bool) -> Result<(), String> {
+    static ONE: Mutex<()> = Mutex::new(()); // (two kinds' switches one after the other share a list)
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let (at, want) = match what.as_deref() {
+        None => ("/history/enabled", json!(on)),
+        Some("earlier") => ("/history/show_earlier", json!(on)),
         Some(id) if alogs_history::kind(id).is_some() => {
             let mut off = choice(&crate::read_settings()).off;
             off.retain(|k| k != id);
             if !on {
                 off.push(id.to_string());
             }
-            crate::write_setting("/history/off", json!(off));
+            ("/history/off", json!(off))
         }
-        Some(_) => {}
-    }
+        Some(_) => return Ok(()),
+    };
+    crate::write_setting(at, want.clone());
+    if crate::read_settings().pointer(at) == Some(&want) { Ok(()) } else { Err(alogs_i18n::t("history.not_saved")) }
 }
 
 /// Deletes one run and its picture, for good.
@@ -217,14 +247,14 @@ mod tests {
     #[test]
     fn the_page_shows_the_character_asked_for_or_the_one_playing() {
         let (d, s) = filled("whose");
-        let page = |asked: Option<&str>, playing: Option<&str>| page_of(&s, &json!({}), asked, playing.map(str::to_string), &Filter::default()).unwrap();
+        let page = |asked: Option<&str>, playing: Option<&str>| page_of(&s, &json!({}), asked, playing.map(str::to_string), &Filter::default(), 40).unwrap();
         assert_eq!(page(Some("200"), Some("100"))["uid"], "200");
         assert_eq!(page(None, Some("100"))["uid"], "100");
         assert_eq!(page(Some("999"), Some("100"))["uid"], "100", "one without a record is never shown");
         // playing for the first time: an empty page of its own, not somebody else's runs
         let first = page(None, Some("300"));
         assert_eq!((first["uid"].as_str(), first["runs"].as_u64()), (Some("300"), Some(0)));
-        assert_eq!(page_of(&Store::new(&d.join("none")), &json!({}), None, None, &Filter::default()).unwrap()["uid"], Value::Null);
+        assert_eq!(page_of(&Store::new(&d.join("none")), &json!({}), None, None, &Filter::default(), 40).unwrap()["uid"], Value::Null);
         let _ = std::fs::remove_dir_all(d);
     }
 
@@ -232,9 +262,9 @@ mod tests {
     fn a_kind_switched_off_leaves_the_page_and_the_table_but_not_the_file() {
         let (d, s) = filled("off");
         let off = json!({ "history": { "enabled": true, "off": [SIM] } });
-        let v = page_of(&s, &off, Some("100"), None, &Filter::default()).unwrap();
+        let v = page_of(&s, &off, Some("100"), None, &Filter::default(), 40).unwrap();
         assert_eq!(v["page"]["rows"].as_array().unwrap().len(), 2);
-        assert_eq!(v["runs"], 3);
+        assert_eq!((v["runs"].as_u64(), v["shown"].as_u64()), (Some(3), Some(2)));
         let sim = v["kinds"].as_array().unwrap().iter().find(|k| k["id"] == SIM).unwrap();
         assert_eq!((sim["on"].as_bool(), sim["runs"].as_u64()), (Some(false), Some(1)));
         assert_eq!(table(&s, &off, "100").unwrap().0, 2);
@@ -261,7 +291,23 @@ mod tests {
         let before = stamp(&s, "100");
         assert_eq!(before, stamp(&s, "100"));
         s.put("100", &run("i4", INTERLINK, 400.0, true)).unwrap();
-        assert_ne!(before, stamp(&s, "100"));
+        let line = stamp(&s, "100");
+        assert_ne!(before, line);
+        s.put_picture("100", "i4", b"jpeg").unwrap();
+        assert_ne!(line, stamp(&s, "100"), "its picture comes a moment later");
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn rows_past_the_ones_drawn_come_without_their_details() {
+        let (d, s) = filled("limit");
+        s.put_picture("100", "s3", b"jpeg").unwrap();
+        let v = page_of(&s, &json!({}), Some("100"), None, &Filter::default(), 1).unwrap();
+        let rows = v["page"]["rows"].as_array().unwrap();
+        assert_eq!(rows.iter().map(|r| r["id"].as_str().unwrap()).collect::<Vec<_>>(), ["s3", "i1", "i2"]);
+        assert!(rows[0]["name"].is_string() && Path::new(rows[0]["picture"].as_str().unwrap()).is_file());
+        assert_eq!(rows[2], json!({ "id": "i2", "at": 90.0, "result": "not_cleared" }));
+        assert_eq!(v["page"]["totals"]["attempts"], 3);
         let _ = std::fs::remove_dir_all(d);
     }
 }

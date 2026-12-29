@@ -67,18 +67,24 @@ pub struct Screen {
     pub ended_by_leader: bool,
 }
 
-/// How an Interlink run ended, by its result screen.
-pub fn by_screen(s: &Screen) -> (Outcome, Option<Why>) {
+/// With this much of the boss's health left and no time on the clock, it didn't go down in the last second.
+const SURELY_LEFT: f64 = 0.1;
+
+/// How an Interlink run ended, by its result screen and the health left when the bar was last seen (None: not known).
+/// A clear with a reason is one the leader ended: the stars are full from half the boss's health on, so it needn't
+/// have gone down.
+pub fn by_screen(s: &Screen, left: Option<f64>) -> (Outcome, Option<Why>) {
     if s.cleared {
-        return (Outcome::Cleared, None);
+        return (Outcome::Cleared, s.ended_by_leader.then_some(Why::Leader));
     }
     let (Some(time), Some(stars), Some(cap)) = (s.time_s, s.stars, s.star_cap) else {
         return (Outcome::Unknown, Some(Why::Unclear));
     };
     if stars >= cap {
         // full stars and no time left on the clock (or a time that makes no sense): the boss may have gone down in the
-        // last second
-        return (Outcome::Unknown, Some(Why::Unclear));
+        // last second, unless too much of it was left
+        let time_out = time >= s.limit_s && left.is_some_and(|l| l >= SURELY_LEFT);
+        return if time_out { (Outcome::NotCleared, Some(Why::Time)) } else { (Outcome::Unknown, Some(Why::Unclear)) };
     }
     let why = if time >= s.limit_s {
         Why::Time
@@ -279,9 +285,9 @@ impl Tracker {
         facts(run);
         match screen {
             Some(s) => {
-                let (result, why) = by_screen(s);
+                let (result, why) = by_screen(s, run.left);
                 run.end(before.ended.unwrap_or(at), result, why);
-                if result == Outcome::Cleared {
+                if (result, why) == (Outcome::Cleared, None) {
                     run.left = Some(0.0);
                 }
             }

@@ -38,12 +38,13 @@ fn the_result_screen_says_how_it_ended() {
         (screen(180.0, 12), not(Why::Time)),
         (screen(70.0, 5), not(Why::Early)),
         (Screen { ended_by_leader: true, ..screen(70.0, 5) }, not(Why::Leader)),
+        (Screen { ended_by_leader: true, ..screen(95.0, 20) }, (Some(Outcome::Cleared), Some(Why::Leader))),
         // full stars with no time left: the boss may have gone down in the last second
         (screen(180.0, 20), unclear),
         (Screen { stars: None, ..screen(70.0, 5) }, unclear),
         (Screen { time_s: None, ..screen(70.0, 5) }, unclear),
     ] {
-        let mut t = over(0.4);
+        let mut t = over(0.05);
         let runs = t.screens_read("a", 1062.0, Some(&s), |r| r.score = Some(7));
         assert_eq!(runs.len(), 1);
         assert_eq!(how(&runs[0]), want, "{s:?}");
@@ -364,4 +365,15 @@ fn a_kind_switched_off_ends_only_its_own() {
     t.duel_started(duel("d1", 1000.0));
     assert_eq!(t.stop_kind(alogs_history::PATHFINDER, 1010.0).iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["d1"]);
     assert_eq!(t.fight_ended(end(1060.0, 0.5)).0.len(), 1);
+}
+
+#[test]
+fn full_stars_at_the_end_of_the_clock_are_no_clear_with_health_left() {
+    // (the stars are full from half the boss's health on)
+    for (left, want) in [(0.4, (Some(Outcome::NotCleared), Some(Why::Time))), (0.1, (Some(Outcome::NotCleared), Some(Why::Time))), (0.09, (Some(Outcome::Unknown), Some(Why::Unclear))), (0.0, (Some(Outcome::Unknown), Some(Why::Unclear)))] {
+        let runs = over(left).screens_read("a", 1062.0, Some(&screen(180.0, 20)), |_| {});
+        assert_eq!(how(&runs[0]), want, "{left}");
+    }
+    // a time that makes no sense says nothing
+    assert_eq!(how(&over(0.4).screens_read("a", 1062.0, Some(&Screen { cleared: false, ..screen(0.0, 20) }), |_| {})[0]), (Some(Outcome::Unknown), Some(Why::Unclear)));
 }

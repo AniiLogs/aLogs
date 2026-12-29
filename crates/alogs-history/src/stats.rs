@@ -34,8 +34,9 @@ pub fn totals<'a>(runs: impl IntoIterator<Item = &'a Run>) -> Totals {
             Some(Outcome::Cleared) => {
                 t.cleared += 1;
                 won += !r.earlier as usize;
-                // a run aLogs came to in the middle counts too: the time is the game's own
-                if let Some(s) = r.time_s.filter(|s| *s > 0.0)
+                // a run aLogs came to in the middle counts too: the time is the game's own. One the leader ended is
+                // no best time: the boss needn't have gone down.
+                if let Some(s) = r.time_s.filter(|s| *s > 0.0 && r.why.is_none())
                     && t.best_time_s.is_none_or(|b| s < b)
                 {
                     t.best_time_s = Some(s);

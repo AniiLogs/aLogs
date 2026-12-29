@@ -17,7 +17,9 @@ window.alogsI18n.ready.then(() => {
   let options = false;   // the options are open instead of the list
   let open = "";         // the run opened in place
   let rows = STEP;
-  let known = null;      // the runs seen so far, per character: one that comes while the page is there is "New"
+  let known = new Set(); // the runs seen so far: one that comes while the page is there is "New"
+  let fresh = true;      // the next answer's runs were all there before
+  let failed = false;    // the last answer was an error: the next look asks again
   let asked = 0;         // the newest question to the app: an older one's answer is dropped
 
   const el = (tag, props = {}, ...children) => {
@@ -88,12 +90,15 @@ window.alogsI18n.ready.then(() => {
     const mine = ++asked;
     let got;
     try {
-      got = await invoke("history_view", { uid, filter: { kind: filter.kind || null, boss: filter.boss || null, result: filter.result || null, since: since(filter.time) } });
+      got = await invoke("history_view", { uid, limit: rows, filter: { kind: filter.kind || null, boss: filter.boss || null, result: filter.result || null, since: since(filter.time) } });
     } catch (error) {
-      if (mine === asked) root.replaceChildren(head(t("history.title")), el("p", { class: "note-warn" }, t("history.failed", { error: String(error) })));
+      if (mine !== asked) return;
+      failed = true;
+      root.replaceChildren(head(t("history.title")), el("p", { class: "note-warn" }, t("history.failed", { error: String(error) })));
       return;
     }
     if (mine !== asked) return;
+    failed = false;
     const other = view?.uid !== got.uid;
     view = got;
     nav.setAttribute("aria-checked", String(view.on));
@@ -104,26 +109,33 @@ window.alogsI18n.ready.then(() => {
       filter.boss = "";
       return load();
     }
-    if (other || !known) known = new Set(view.page.rows.map((r) => r.id));
+    if (other || fresh) known = new Set(view.page.rows.map((r) => r.id));
+    fresh = false;
     draw();
   }
   // after a change of the filters: everything it now shows was there before
-  const change = (what) => { Object.assign(filter, what); rows = STEP; open = ""; known = null; void load(); };
+  const change = (what) => { Object.assign(filter, what); rows = STEP; open = ""; fresh = true; void load(); };
   const isOpen = () => page.classList.contains("is-active");
+  // drawn anew under them, a filter's open list would close and a question lose what it is about
+  const busy = () => { try { return Boolean(document.querySelector(".rh-ask") || root.querySelector("select:open")); } catch { return false; } };
   let looking = false;
   setInterval(async () => {
-    if (!isOpen() || document.hidden || looking || !view?.on) return;
+    if (!isOpen() || document.hidden || looking || busy() || (view && !view.on && !failed)) return;
     looking = true;
-    try { if ((await invoke("history_stamp", { uid })) !== view.stamp) await load(); } catch { /* the next look */ } finally { looking = false; }
+    try { if (failed || !view || (await invoke("history_stamp", { uid })) !== view.stamp) await load(); } catch { /* the next look */ } finally { looking = false; }
   }, LOOK_MS);
 
   // ---------------------------------------------------------------- questions
   // `yes`: [its text, what it does]; without it the box only shows something
   function ask(title, body, yes) {
     const from = document.activeElement;
-    const close = () => { box.remove(); if (from?.isConnected) from.focus(); };
+    const close = () => {
+      box.remove();
+      const back = from?.isConnected ? from : [...root.querySelectorAll("[data-rh]")].find((x) => x.dataset.rh === from?.dataset.rh);
+      back?.focus({ preventScroll: true });
+    };
     const no = button(yes ? t("history.keep") : t("history.close"), close);
-    const box = el("div", { class: "modal rh-ask", onclick: (e) => { if (e.target === box) close(); }, onkeydown: (e) => { if (e.key === "Escape") close(); } },
+    const box = el("div", { class: "modal rh-ask", tabIndex: -1, onclick: (e) => { if (e.target === box) close(); }, onkeydown: (e) => { if (e.key === "Escape") close(); } },
       el("section", { class: "modal-card", role: "dialog", "aria-modal": "true", "aria-label": title }, el("h1", {}, title), ...[body].flat(),
         el("div", { class: "row end" }, no, yes ? button(yes[0], () => { close(); void yes[1](); }, { class: "rh-danger" }) : null)));
     document.body.append(box);
@@ -135,11 +147,19 @@ window.alogsI18n.ready.then(() => {
     await load();
   }
   const when = (r) => `${shortDay(date(r.at))}, ${clock.format(date(r.at))}`;
-  const askDelete = (r) => ask(t("history.delete.title"), el("p", {}, t("history.delete.what", { name: nameOf(r), when: when(r) })),
-    [t("history.delete.yes"), () => remove("history_delete", { uid: view.uid, id: r.id }, t("history.delete.done"))]);
+  // What a question is about is settled when it opens: another character may be playing by the time it is answered.
+  function askDelete(r) {
+    const about = { uid: view.uid, id: r.id };
+    ask(t("history.delete.title"), el("p", {}, t("history.delete.what", { name: nameOf(r), when: when(r) })), [t("history.delete.yes"), () => remove("history_delete", about, t("history.delete.done"))]);
+  }
+  function askWipe(one) {
+    const about = { uid: one ? view.uid : null }, name = shownName();
+    ask(one ? t("history.wipe.character.title", { name }) : t("history.wipe.all.title"), el("p", {}, one ? t("history.wipe.character.what", { name }) : t("history.wipe.all.what")),
+      [t("history.wipe.yes"), () => remove("history_delete_all", about, t("history.wipe.done"))]);
+  }
   const showPicture = (r) => ask(`${nameOf(r)}, ${when(r)}`, el("img", { class: "rh-picture", src: convertFileSrc(r.picture), alt: "" }));
   async function exportCsv() {
-    if (!view.uid || !view.runs) return toast(t("history.export.none"));
+    if (!view.uid || !view.shown) return toast(t("history.export.none"));
     try {
       const done = await invoke("history_export", { uid: view.uid });
       if (done) toast(tn("history.export.done", done.runs, { file: done.file }));
@@ -173,12 +193,12 @@ window.alogsI18n.ready.then(() => {
     return el("div", { class: "rh-totals" },
       card(t("history.total.attempts"), String(n.attempts), more(earlier.attempts)),
       card(t("history.total.clears"), String(n.cleared), more(earlier.cleared)),
-      card(t("history.total.share"), n.share === null ? "–" : percent.format(n.share), el("div", { class: "rh-bar" }, part(n.cleared, "is-cleared"), part(n.not_cleared, "is-not_cleared"))),
+      card(t("history.total.share"), n.share === null ? "–" : percent.format(n.share > 0 && n.share < 1 ? Math.min(0.99, Math.max(0.01, n.share)) : n.share), el("div", { class: "rh-bar" }, part(n.cleared, "is-cleared"), part(n.not_cleared, "is-not_cleared"))),
       card(t("history.total.open"), String(n.unknown + n.open), more(earlier.unknown + earlier.open)));
   }
   function detail(r) {
     const shot = r.picture
-      ? el("button", { type: "button", class: "rh-shot", "aria-label": t("history.detail.picture"), onclick: () => showPicture(r) }, el("img", { src: convertFileSrc(r.picture), alt: "", loading: "lazy" }))
+      ? el("button", { type: "button", class: "rh-shot", "aria-label": t("history.detail.picture"), "data-rh": "shot", onclick: () => showPicture(r) }, el("img", { src: convertFileSrc(r.picture), alt: "", loading: "lazy" }))
       : el("div", { class: "rh-shot" }, t("history.detail.no_picture"));
     const all = r.party.every((m) => m.dps > 0) ? r.party.reduce((sum, m) => sum + m.dps, 0) : 0;
     const line = (a, b, c) => el("div", {}, el("span", {}, a), el("span", { class: "rh-num" }, b), el("span", { class: "rh-num" }, c));
@@ -191,7 +211,7 @@ window.alogsI18n.ready.then(() => {
     const facts = [r.level ? t("history.detail.level", r.level) : r.result === "cleared" && r.stars ? t("history.detail.rating", { n: r.stars }) : left(r) ? t("history.detail.left", { n: left(r) }) : "",
       WHY[r.why] || "", r.start_not_seen && !r.earlier ? t("history.detail.start_not_seen") : ""].filter(Boolean).join(" · ");
     return el("div", { class: "rh-detail" }, shot, el("div", { class: "rh-team" }, team),
-      el("div", { class: "rh-actions" }, el("span", {}, facts), r.picture ? button(t("history.detail.picture"), () => showPicture(r)) : null, button(t("history.detail.delete"), () => askDelete(r))));
+      el("div", { class: "rh-actions" }, el("span", {}, facts), r.picture ? button(t("history.detail.picture"), () => showPicture(r), { "data-rh": "picture" }) : null, button(t("history.detail.delete"), () => askDelete(r), { "data-rh": "delete" })));
   }
   function line(r) {
     const now = open === r.id;
@@ -230,7 +250,7 @@ window.alogsI18n.ready.then(() => {
       room -= runs.length;
     }
     const more = all.length - rows;
-    if (more > 0) out.push(button(t("history.more", { n: Math.min(STEP, more), left: more }), () => { rows += STEP; draw(); }, { class: "rh-more", "data-rh": "more" }));
+    if (more > 0) out.push(button(t("history.more", { n: Math.min(STEP, more), left: more }), () => { rows += STEP; void load(); }, { class: "rh-more", "data-rh": "more" }));
     return out;
   }
   function logbook() {
@@ -242,7 +262,7 @@ window.alogsI18n.ready.then(() => {
     const filtered = filter.boss || filter.result || filter.time || filter.kind;
     const body = view.page.rows.length ? list()
       : filter.kind && !kinds.find((k) => k.id === filter.kind).read ? [nothing(t("history.not_read.title"), t("history.not_read.what"))]
-      : filtered && view.runs ? [nothing(t("history.no_match.title"), t("history.no_match.what"), button(t("history.no_match.button"), () => change({ kind: "", boss: "", result: "", time: "" })))]
+      : filtered && view.runs ? [nothing(t("history.no_match.title"), t("history.no_match.what"), button(t("history.no_match.button"), () => change({ kind: "", boss: "", result: "", time: "" }), { "data-rh": "clear" }))]
       : [nothing(t("history.empty.title"), t("history.empty.what"), button(t("history.empty.button"), () => go(true)))];
     return [bar, tabs, totals(), filters(), view.newer ? el("p", { class: "hint" }, tn("history.newer", view.newer)) : null, ...body];
   }
@@ -250,25 +270,23 @@ window.alogsI18n.ready.then(() => {
   // ---------------------------------------------------------------- options
   async function flip(what, on) {
     try { await invoke("history_switch", { what, on }); } catch (error) { toast(String(error), true); }
-    known = null;
+    fresh = true;
     await load();
   }
   const toggle = (name, title, text, on, onchange) => el("label", { class: "toggle" }, el("input", { type: "checkbox", checked: on, "data-rh": `set-${name}`, onchange: (e) => onchange(e.target.checked) }), el("span"),
     el("div", {}, el("strong", {}, title), el("small", {}, text)));
   function settings() {
     const name = shownName(), group = (title, ...body) => el("div", { class: "group" }, el("h2", {}, title), ...body);
-    const wipe = (one) => ask(one ? t("history.wipe.one.title", { name }) : t("history.wipe.all.title"), el("p", {}, one ? t("history.wipe.one.what", { name }) : t("history.wipe.all.what")),
-      [t("history.wipe.yes"), () => remove("history_delete_all", { uid: one ? view.uid : null }, t("history.wipe.done"))]);
     return [
       head(t("history.options.title"), [], button(`‹ ${t("history.back")}`, () => go(false), { "data-rh": "back" })),
       group(t("history.set.record"), ...view.kinds.map((k) => toggle(k.id, kindName(k.id), k.on || !k.runs ? WHAT[k.id] || "" : t("history.set.hidden", { n: k.runs }), k.on, (on) => flip(k.id, on))),
         el("p", { class: "hint" }, t("history.set.hint"))),
       group(t("history.set.records"), el("p", {}, view.runs ? tn("history.set.records.what", view.runs, { name, size: size(view.space) }) : t("history.set.records.none")),
-        el("div", { class: "row" }, button(t("history.set.folder"), () => invoke("history_open_folder").catch((e) => toast(String(e), true))), button(t("history.export.csv"), exportCsv))),
+        el("div", { class: "row" }, button(t("history.set.folder"), () => invoke("history_open_folder").catch((e) => toast(String(e), true)), { "data-rh": "folder" }), button(t("history.export.csv"), exportCsv, { "data-rh": "csv" }))),
       group(t("history.set.earlier"), el("p", {}, view.earlier_runs ? tn("history.set.earlier.what", view.earlier_runs) : t("history.set.earlier.none")),
         toggle("earlier", t("history.set.earlier.show"), view.show_earlier ? t("history.set.earlier.shown") : t("history.set.earlier.hidden"), view.show_earlier, (on) => flip("earlier", on))),
       group(t("history.set.delete"), el("p", {}, t("history.set.delete.what")),
-        el("div", { class: "row" }, view.uid ? button(t("history.wipe.one", { name }), () => wipe(true), { disabled: !view.runs }) : null, button(t("history.wipe.all"), () => wipe(false), { disabled: !view.characters.length }))),
+        el("div", { class: "row" }, view.uid ? button(t("history.wipe.character", { name }), () => askWipe(true), { disabled: !view.runs, "data-rh": "wipe-one" }) : null, button(t("history.wipe.all"), () => askWipe(false), { disabled: !view.characters.length, "data-rh": "wipe-all" }))),
     ];
   }
 
@@ -287,5 +305,5 @@ window.alogsI18n.ready.then(() => {
   const flipAll = (event) => { event.preventDefault(); event.stopPropagation(); void flip(null, nav.getAttribute("aria-checked") !== "true"); };
   nav.addEventListener("click", flipAll);
   nav.addEventListener("keydown", (event) => { if (event.key === " " || event.key === "Enter") flipAll(event); });
-  void load();
+  invoke("history_on").then((on) => nav.setAttribute("aria-checked", String(on))).catch(() => {});
 });
