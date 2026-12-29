@@ -26,6 +26,8 @@ pub const SET_ASIDE_DAYS: f64 = 7.0;
 pub const HOLD_MAX_S: f64 = 300.0;
 pub const HOLD_LOOK_S: f64 = 2.0;
 pub const FIGHT_STALE_S: f64 = 5.0;
+/// How long closing waits for the list of sent runs (with the 40 s for a record, within the app's 45 s).
+const LIST_S: Duration = Duration::from_secs(3);
 
 fn now() -> f64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64())
@@ -487,6 +489,7 @@ pub struct Submitter {
     pub fight_seen: Mutex<Option<(f64, bool)>>,
     proofs: Mutex<Proofs>,
     pub links: Mutex<RunLinks>,
+    sent_runs: crate::sent_runs::SentRuns,
     wake_tx: Sender<()>,
     wake_rx: Mutex<Option<Receiver<()>>>,
     pub stop: AtomicBool,
@@ -531,6 +534,7 @@ impl Submitter {
             fight_seen: Mutex::new(None),
             proofs: Mutex::new(Proofs::default()),
             links: Mutex::new(RunLinks::new(&data)),
+            sent_runs: crate::sent_runs::SentRuns::new(&data),
             wake_tx: tx,
             wake_rx: Mutex::new(Some(rx)),
             stop: AtomicBool::new(false),
@@ -1405,9 +1409,9 @@ impl Submitter {
                         } else {
                             self.wake();
                         }
-                        // last: the meter was told and the record is out of the queue, whatever the disk does now
+                        // (written down by a thread of its own: the next record never waits for the disk)
                         if ep == "submissions" {
-                            crate::sent_runs::taken(&self.data, item.get("payload"), &answer);
+                            self.sent_runs.taken(item.get("payload"), &answer);
                         }
                     }
                     Sent::Http(code, msg) => {
@@ -1495,18 +1499,18 @@ impl Drop for Busy<'_> {
 impl Submitter {
     /// The meter is closing: no new record is started, and the one being sent (if any) is waited for, for at most
     /// `limit` (each request has its own time limit, 30 s). What hasn't gone stays in logs/submit_queue and goes the
-    /// next time the meter runs. True when nothing was left half sent.
+    /// next time the meter runs. Then the list of sent runs gets up to LIST_S more. True when nothing was left half
+    /// sent.
     pub fn finish(&self, limit: Duration) -> bool {
         self.stop.store(true, Ordering::SeqCst);
         let _ = self.wake_tx.send(());
         let until = std::time::Instant::now() + limit;
-        while self.busy.load(Ordering::SeqCst) {
-            if std::time::Instant::now() >= until {
-                return false;
-            }
+        while self.busy.load(Ordering::SeqCst) && std::time::Instant::now() < until {
             std::thread::sleep(Duration::from_millis(50));
         }
-        true
+        let sent = !self.busy.load(Ordering::SeqCst);
+        self.sent_runs.finish(LIST_S);
+        sent
     }
 }
 

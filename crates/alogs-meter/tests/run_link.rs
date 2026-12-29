@@ -74,6 +74,7 @@ fn send_all(data: &std::path::Path, on: bool, answers: &[(u16, &str)], copied: &
     s.stop.store(true, Ordering::SeqCst);
     wake();
     sender.join().unwrap();
+    s.finish(Duration::from_secs(5));
     for e in std::fs::read_dir(data.join("logs/submit_queue")).unwrap().flatten() {
         if e.file_name().to_string_lossy().starts_with("none__") {
             let _ = std::fs::remove_file(e.path());
@@ -251,12 +252,12 @@ fn a_run_the_site_took_is_remembered_with_its_page() {
 
 #[test]
 fn only_the_newest_sent_runs_are_kept() {
-    use alogs_meter::sent_runs::{REMEMBERED, taken};
+    use alogs_meter::sent_runs::REMEMBERED;
     let data = folder("sent-runs-many");
     let one = |n: usize| format!(r#"{{"kind":"sim_run","clientRunId":"r{n}","gameUid":"1","at":{n},"link":null}}"#);
     let runs: Vec<String> = (0..REMEMBERED).map(one).collect();
     std::fs::write(data.join("logs/sent_runs.json"), format!(r#"{{"v":1,"runs":[{}]}}"#, runs.join(","))).unwrap();
-    taken(&data, &v(r#"{"kind": "sim_run", "clientRunId": "new", "gameUid": "1", "playedAt": 5}"#), &v("{}"));
+    note(&data, &v(r#"{"kind": "sim_run", "clientRunId": "new", "gameUid": "1", "playedAt": 5}"#), &v("{}"));
     let runs = v(&std::fs::read_to_string(data.join("logs/sent_runs.json")).unwrap()).get("runs").as_list().cloned().unwrap();
     assert_eq!((runs.len(), runs[0].get("clientRunId").py_str(), runs.last().unwrap().get("clientRunId").py_str()), (REMEMBERED, "r1".into(), "new".into()));
 }
@@ -266,17 +267,23 @@ fn ids(data: &std::path::Path) -> Vec<String> {
     let list = v(&std::fs::read_to_string(data.join("logs/sent_runs.json")).unwrap());
     list.get("runs").as_list().unwrap().iter().map(|r| r.get("clientRunId").py_str()).collect()
 }
+/// A run the site took, noted by a meter that then closes: whether it got into the list.
+fn note(data: &std::path::Path, payload: &Value, reply: &Value) -> bool {
+    let list = alogs_meter::sent_runs::SentRuns::new(data);
+    list.taken(payload, reply);
+    list.finish(Duration::from_secs(1))
+}
 fn new_run() -> Value {
     v(r#"{"kind": "sim_run", "clientRunId": "new", "gameUid": "1", "playedAt": 5}"#)
 }
 
 #[test]
 fn a_damaged_list_of_sent_runs_is_kept_aside() {
-    use alogs_meter::sent_runs::{DAMAGED, taken};
+    use alogs_meter::sent_runs::DAMAGED;
     for (i, broken) in [TWO[..90].as_bytes().to_vec(), vec![], vec![0; 40], vec![0xff, 0xfe, b'{'], b"{}".to_vec()].into_iter().enumerate() {
         let data = folder(&format!("sent-runs-damaged-{i}"));
         std::fs::write(data.join("logs/sent_runs.json"), &broken).unwrap();
-        taken(&data, &new_run(), &v("{}"));
+        assert!(note(&data, &new_run(), &v("{}")));
         assert_eq!(ids(&data), ["new"], "{i}");
         assert_eq!(std::fs::read(data.join("logs").join(DAMAGED)).unwrap(), broken, "{i}");
     }
@@ -292,35 +299,44 @@ fn held(data: &std::path::Path) -> std::fs::File {
 #[cfg(windows)]
 #[test]
 fn a_list_of_sent_runs_that_cannot_be_read_stays_as_it_is() {
-    use alogs_meter::sent_runs::{DAMAGED, taken};
+    use alogs_meter::sent_runs::DAMAGED;
     let data = folder("sent-runs-held");
     std::fs::write(data.join("logs/sent_runs.json"), TWO).unwrap();
     let hold = held(&data);
-    taken(&data, &new_run(), &v("{}"));
+    note(&data, &new_run(), &v("{}"));
     drop(hold);
     assert_eq!(std::fs::read_to_string(data.join("logs/sent_runs.json")).unwrap(), TWO);
     assert!(!data.join("logs").join(DAMAGED).exists());
-    taken(&data, &new_run(), &v("{}"));
+    note(&data, &new_run(), &v("{}"));
     assert_eq!(ids(&data), ["a", "b", "new"]);
 }
 
-/// The list can't be had until the meter has heard of the run: were it written first, it would give up without the run
-/// before the meter hears.
+/// The list is held while two runs go: the second goes right after the first, the meter hears of both, and a meter that
+/// closes right then still gets both into the list once it is free.
 #[cfg(windows)]
 #[test]
-fn the_meter_hears_of_a_sent_run_before_the_list_is_written() {
-    let data = folder("sent-runs-order");
+fn a_held_list_of_sent_runs_holds_up_no_send() {
+    let data = folder("sent-runs-no-wait");
     std::fs::write(data.join("logs/sent_runs.json"), TWO).unwrap();
-    queue(&data, "sim_run__new.json", &format!(r#"{{"endpoint": "submissions", "uid": "1", "payload": {}, "queued_at": 5}}"#, new_run().json_dumps()));
+    for run in ["r1", "r2"] {
+        queue(&data, &format!("sim_run__{run}.json"), &format!(r#"{{"endpoint": "submissions", "uid": "1", "payload": {{"kind": "sim_run", "clientRunId": "{run}", "gameUid": "1", "playedAt": 5}}, "queued_at": 5}}"#));
+    }
     let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let url = format!("http://{}", l.local_addr().unwrap());
+    // how long after the first answer the second record comes
     let site = std::thread::spawn(move || {
-        let (mut c, _) = l.accept().unwrap();
-        c.set_read_timeout(Some(Duration::from_millis(250))).unwrap();
-        let mut b = [0u8; 4096];
-        while c.read(&mut b).is_ok_and(|n| n > 0) {}
-        let body = r#"{"submissionId": "s1"}"#;
-        write!(c, "HTTP/1.1 201 X\r\nconnection: close\r\ncontent-length: {}\r\n\r\n{body}", body.len()).unwrap();
+        let (mut answered, mut gap) = (std::time::Instant::now(), Duration::ZERO);
+        for _ in 0..2 {
+            let (mut c, _) = l.accept().unwrap();
+            gap = answered.elapsed();
+            c.set_read_timeout(Some(Duration::from_millis(250))).unwrap();
+            let mut b = [0u8; 4096];
+            while c.read(&mut b).is_ok_and(|n| n > 0) {}
+            let body = r#"{"submissionId": "s1"}"#;
+            write!(c, "HTTP/1.1 201 X\r\nconnection: close\r\ncontent-length: {}\r\n\r\n{body}", body.len()).unwrap();
+            answered = std::time::Instant::now();
+        }
+        gap
     });
     std::fs::write(data.join("settings.json"), format!(r#"{{"leaderboard": {{"submit": true, "token": "alb_test", "api_url": "{url}"}}}}"#)).unwrap();
     alogs_protocol::accounts::Accounts::from_one_sign_in("alb_test", &["1".into()]).save(&data).unwrap();
@@ -330,14 +346,35 @@ fn the_meter_hears_of_a_sent_run_before_the_list_is_written() {
     let hold = held(&data);
     let runner = s.clone();
     let sender = std::thread::spawn(move || runner.run());
-    let wake = || s.enqueue_clip(None, "none", "none", 1, 1, 0.0, 0.0, "logs/screens/none.mp4");
-    wake();
-    rx.recv_timeout(Duration::from_secs(20)).expect("the meter hears of it");
-    drop(hold);
-    site.join().unwrap();
-    s.stop.store(true, Ordering::SeqCst);
-    wake();
+    s.enqueue_clip(None, "none", "none", 1, 1, 0.0, 0.0, "logs/screens/none.mp4");
+    let gap = site.join().unwrap();
+    assert!(gap < Duration::from_millis(500), "the second record waited {gap:?}");
+    for _ in 0..2 {
+        rx.recv_timeout(Duration::from_secs(20)).expect("the meter hears of it");
+    }
+    let free = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(700));
+        drop(hold);
+    });
+    assert!(s.finish(Duration::from_secs(5)));
+    free.join().unwrap();
     sender.join().unwrap();
-    assert!(!data.join("logs/submit_queue/sim_run__new.json").exists());
-    assert_eq!(ids(&data), ["a", "b", "new"]);
+    assert_eq!(ids(&data), ["a", "b", "r1", "r2"]);
+}
+
+/// The app has the list (its lock, while it removes an account): the meter waits, then adds to what the app left.
+#[test]
+fn a_run_sent_while_the_app_changes_the_list_is_added_after_it() {
+    let data = folder("sent-runs-app");
+    let file = data.join("logs/sent_runs.json");
+    std::fs::write(&file, TWO).unwrap();
+    let app = alogs_protocol::settings::lock_beside(&file).unwrap();
+    let list = alogs_meter::sent_runs::SentRuns::new(&data);
+    list.taken(&new_run(), &v("{}"));
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(ids(&data), ["a", "b"]);
+    std::fs::write(&file, r#"{"v": 1, "runs": [{"kind": "sim_run", "clientRunId": "b", "gameUid": "2", "at": 2, "link": null}]}"#).unwrap();
+    drop(app);
+    assert!(list.finish(Duration::from_secs(5)));
+    assert_eq!(ids(&data), ["b", "new"]);
 }

@@ -194,3 +194,13 @@ pub fn write_whole(path: &Path, text: &str) -> std::io::Result<()> {
     std::fs::write(&tmp, text)?;
     std::fs::rename(&tmp, path)
 }
+
+/// For a file both the app and the meter read, change and write: whoever has its lock (`<name>.lock` beside it) does so
+/// alone, until the returned file is dropped or its program ends. Err at once while the other one has it.
+pub fn lock_beside(path: &Path) -> std::io::Result<std::fs::File> {
+    let mut lock = path.as_os_str().to_owned();
+    lock.push(".lock");
+    let f = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(lock)?;
+    f.try_lock()?;
+    Ok(f)
+}
