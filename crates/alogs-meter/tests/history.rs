@@ -589,3 +589,75 @@ fn a_folder_chosen_in_the_middle_of_a_fight() {
     until("one run, whole", || { let r = there.load(ANN).unwrap().runs; r.len() == 1 && r[0].score == Some(4321) });
     assert!(!data.join("history").exists());
 }
+
+/// What keeping a run costs beside today's work, on a 4K picture. By hand, with nothing else running:
+/// `cargo test --release -p alogs-meter --test history what_a_run_costs -- --ignored --nocapture --test-threads=1`
+#[test]
+#[ignore = "a measurement"]
+fn what_a_run_costs() {
+    #[repr(C)]
+    #[derive(Default)]
+    struct Memory { cb: u32, faults: u32, sizes: [usize; 9] } // (sizes[0]: the peak, [1]: now)
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetCurrentProcess() -> isize;
+        fn K32GetProcessMemoryInfo(p: isize, m: *mut Memory, cb: u32) -> i32;
+    }
+    let memory = || {
+        let mut m = Memory::default();
+        unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), &mut m, std::mem::size_of::<Memory>() as u32) };
+        m.sizes.map(|b| b as f64 / 1048576.0)
+    };
+    let ms = |t: std::time::Instant| t.elapsed().as_secs_f64() * 1000.0;
+    let look = picture_4k();
+    println!("the picture: {}x{}, {:.0} MB in memory", look.width, look.height, look.data.len() as f64 / 1048576.0);
+    let data = folder("run-cost");
+    let t = std::time::Instant::now();
+    alogs_meter::results::save_picture(&data, &look, "screens", "sent", 3840).unwrap();
+    println!("today, each picture for the leaderboards packed on the meter's loop: {:.0} ms, {} KB", ms(t), std::fs::metadata(data.join("logs/screens/sent.jpg")).unwrap().len() / 1024);
+    for (what, on, keep) in [("record off, leaderboards off", false, 0), ("record on, leaderboards off", true, 0), ("record off, pictures kept", false, 1), ("record on, pictures kept", true, 1)] {
+        let data = folder("run-cost");
+        let mut m = meter_with(&data, 0.0, dict([("enabled", Value::Bool(on))]), "Victory");
+        if let Value::Dict(d) = &mut m.args.cfg {
+            d.insert("capture".into(), dict([("keep_hours", Value::Int(keep))]));
+        }
+        begin(&mut m, 0.0, true);
+        over(&mut m, 96.0, 95.0, 700_000, "boss bar gone");
+        at(&mut m, 99.0);
+        let before = memory()[1];
+        let t = std::time::Instant::now();
+        m.picture(&mut NoFrames, &look, "screens", "result_20270115_080000", true, true);
+        let first = ms(t);
+        let t = std::time::Instant::now();
+        let card = |i: i64| dict([("slot", Value::Int(i)), ("name", Value::Str(format!("Player {i}"))), ("self", Value::Bool(i == 0)), ("value", Value::Int(900_000)), ("stat", Value::Str("Damage dealt".into())),
+            ("avg_dps", Value::Int(9000)), ("break", Value::Int(3000)), ("taken", Value::Int(100_000)), ("heal", Value::Int(20_000))]);
+        let players = || Value::List((0..4).map(card).collect());
+        let r = dict([("rating_stars", Value::Int(20)), ("star_cap", Value::Int(20)), ("score", Value::Int(4321)), ("time_s", Value::Int(95)), ("cleared", Value::Bool(true)), ("players", players())]);
+        let f = m.last_fight.take().unwrap();
+        m.fight_summary(&f.0, vec![("result", r)]);
+        m.last_fight = Some(f);
+        let summary = ms(t);
+        let held = memory()[1] - before;
+        let t = std::time::Instant::now();
+        m.picture(&mut NoFrames, &look, "battle_data", "20270115_080200", true, true);
+        let second = ms(t);
+        let f = m.last_fight.take().unwrap();
+        m.fight_summary(&f.0, vec![("battle_data", dict([("players", players())]))]);
+        m.last_fight = Some(f);
+        let t = std::time::Instant::now();
+        if on {
+            m.history.wait_for_the_disk();
+        }
+        let (rest, u) = (ms(t), Store::new(&data).usage());
+        println!("{what}: on the loop {first:.0} + {second:.0} ms for the two pictures (250 of each is the wait until the screen is still), summary {summary:.1} ms; then in the background {rest:.0} ms; memory +{held:.0} MB while it works; on the disk {} KB of pictures, {} bytes of text", (u.result_pictures + u.battle_pictures) / 1024, u.all - u.result_pictures - u.battle_pictures);
+        m.history_close();
+    }
+    let t = std::time::Instant::now();
+    let mut m = meter(&folder("run-cost"));
+    begin(&mut m, 0.0, true);
+    for i in 0..1_000_000 {
+        m.env.fixed_now.set(Some(T + i as f64 / 30.0));
+        m.history_tick();
+    }
+    println!("each look at the game, record on: {:.0} ns; peak of all this {:.0} MB", ms(t), memory()[0]);
+}

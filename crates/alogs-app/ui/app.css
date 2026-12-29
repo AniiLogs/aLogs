@@ -623,6 +623,7 @@ button.rh-sent::after { content: ""; position: absolute; inset: -9px; }  /* easi
 .rh-folder { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); }
 .rh-folder > div { flex: 1; min-width: 0; }
 .rh-folder strong { display: block; font-size: 13px; overflow-wrap: anywhere; }
+.rh h3 + .toggle { border-top: 0; }
 .rh-folder small { color: var(--muted); }
 .rh-folder button { flex: none; }
 .rh .group h3 { margin: 14px 0 0; font-size: 13.5px; }
@@ -681,5 +682,6 @@ button.rh-danger { border-color: var(--coral); background: var(--coral); color: 
   .rh-totals { grid-template-columns: 1fr 1fr; }
   .rh-detail { grid-template-columns: minmax(0, 1fr); }
   .rh-shots { grid-template-columns: repeat(2, 176px); }
-  .rh-notice, .rh-folder { flex-wrap: wrap; }
+  .rh-notice, .rh-folder, .rh-notice .row { flex-wrap: wrap; }
+  .rh-notice .row { flex: 0 1 auto; }
 }

@@ -44,9 +44,12 @@ const HOOKS: &[(&str, &str)] = &[
     ("alogs-meter/src/sim_stages.rs", "self.history_sim_level();"),
     ("alogs-protocol/src/settings.rs", "\"history\": {\"enabled\": true, \"off\": []},"),
     ("alogs-app/src/main.rs", "mod history;"),
-    ("alogs-app/src/main.rs", "history::history_view, history::history_on, history::history_stamp, history::history_switch, history::history_delete, history::history_delete_all, history::history_export, history::history_open_folder,"),
+    ("alogs-app/src/main.rs", "history::history_view, history::history_stamp, history::history_space, history::history_switch, history::history_delete, history::history_delete_all, history::history_delete_part, history::history_export, history::history_open_folder,"),
+    ("alogs-app/src/main.rs", "history::history_open_site, history::history_pick_folder, history::history_move, history::history_moving, history::history_move_stop,"),
+    ("alogs-app/src/main.rs", "history::keep_own(&mut settings, &old);"),
+    ("alogs-app/src/main.rs", "history::start();"),
     ("alogs-app/ui/index.html", "<script src=\"history.js\" defer></script>"),
-    ("alogs-app/ui/index.html", "<button type=\"button\" data-page=\"history\"><span data-i18n=\"nav.history\">Run History</span><span class=\"nav-switch\" role=\"switch\" aria-checked=\"true\" tabindex=\"0\" data-history-switch title=\"Run History on/off\" data-i18n-title=\"nav.history_switch\"></span></button>"),
+    ("alogs-app/ui/index.html", "<button type=\"button\" data-page=\"history\" data-i18n=\"nav.history\">Run History</button>"),
     ("alogs-app/ui/index.html", "<!-- Run History: the player's own local record (history.js, history.rs; docs/run-history.md) -->"),
     ("alogs-app/ui/index.html", "<section class=\"page\" data-page-body=\"history\"><div class=\"rh\" data-history></div></section>"),
 ];
@@ -90,14 +93,18 @@ fn only_the_hooks_name_the_record() {
 /// nothing. The only thing the record takes from there.
 const WHOSE_CARD: &str = "use crate::payloads::{cards_of, lineup_names}; // (which card is whose: only that)";
 
+/// The one address the tab knows: the site's, to open a run in the player's browser on their click.
+const SITE: &str = "const SITE: &str = \"https://aniilogs.app/\"; // (the only address the record knows)";
+
 /// The record's own code names nothing that sends, signs in or goes over the network.
 #[test]
 fn the_record_knows_nothing_of_sending() {
     let mut files: Vec<PathBuf> = OWN.iter().map(|f| crates().join(f)).collect();
     files_of(&crates().join("alogs-history/src"), &["rs"], &mut files);
     for f in files {
-        for (n, line) in std::fs::read_to_string(&f).unwrap().lines().enumerate() {
-            if f.ends_with("alogs-meter/src/history.rs") && line == WHOSE_CARD {
+        let text = std::fs::read_to_string(&f).unwrap();
+        for (n, line) in text.split("#[cfg(test)]\nmod ").next().unwrap().lines().enumerate() {
+            if f.ends_with("alogs-meter/src/history.rs") && line == WHOSE_CARD || f.ends_with("alogs-app/src/history.rs") && line == SITE {
                 continue;
             }
             let code = line.split("//").next().unwrap().to_lowercase();

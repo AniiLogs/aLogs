@@ -13,6 +13,12 @@ The name shown to players is written in one place only (`alogs_history::NAME`); 
   open its files, and a test fails when one of them names its crate, its folder or its types. What a player changes in
   these files can therefore never reach the leaderboards.
 - It works without a sign-in, and with submissions off.
+- **One reading, two outputs.** A run is read once and its pictures are taken once. The leaderboards send that result,
+  Run History keeps it, and each has its own switch that never touches the other's. Local records are switched on and
+  off with "Keep runs on this PC" in the tab's options; the tab itself is always there.
+- Two things are shared, both one way only. Which Battle Data card belongs to which player is worked out by the same
+  two functions (`payloads::cards_of`, `lineup_names`). And the leaderboards write down which runs the site has
+  (`logs/sent_runs.json`: kind, the run's id, UID, time, link), which the tab only reads, for its small mark.
 - It holds only what aLogs reads anyway, from the same looks at the screen. One thing follows from that: while a kind is
   recorded, the meter reads the game even if the DPS meter and the leaderboards are both off (it used to rest then).
   With every kind switched off it rests as before.
@@ -68,17 +74,47 @@ Notes:
 - When outdated lines have piled up, the file is rewritten without them as the meter starts.
 - What the disk refuses is tried again, in the same order, until the meter closes.
 - `history/pictures/<UID>/<run>.jpg` is a small copy (960 px wide, well under 100 KB) of the look its result was read
-  from. It is there without a sign-in and with "Keep screenshots" off, and it is deleted with its run.
+  from, and `<run>.battle.jpg` the same of Interlink's second page, Battle Data. Both are there without a sign-in and
+  with "Keep screenshots" off, and they are deleted with their run.
+- What Battle Data says of each player (average DPS, BREAK, damage taken, healing) is kept with the run, and added when
+  the page is opened after the run was written. What wasn't read is missing in the file and "not seen" in the tab,
+  never a zero.
 - The meter and the app both write. A lock file keeps them apart.
 
-Settings are under `history` in `settings.json`: `enabled`, `off`, the list of kinds not to record, and `show_earlier`
-(on unless it says `false`). A new kind is one entry in `alogs_history::KINDS`.
+Settings are under `history` in `settings.json`: `enabled`; `off`, the kinds not to record; `without`, the parts not to
+keep (`result_picture`, `battle_picture`, `mates`); `dir`, the player's own folder (empty: the one above);
+`moved_from`, an old folder still to be tidied; and `show_earlier` (on unless it says `false`). A new kind is one entry
+in `alogs_history::KINDS`.
+
+### A folder of the player's choice
+
+Records and pictures go there together (`crates/alogs-history/src/place.rs`).
+
+- A run is always written to the PC first, into `<data folder>/history-waiting`. A thread of its own then carries it
+  to the chosen folder, compares it there, and only then removes it from the waiting place. A folder that is slow, full
+  or gone therefore never holds up the meter and never costs a run: it waits, the tab says so, and it joins the rest
+  when the folder is back.
+- The chosen folder holds a small file, `alogs-run-history.json`. Without it the folder counts as gone, so another drive
+  under the same letter isn't taken for it.
+- A folder that is empty or already holds records is used as it is; in any other, aLogs makes `aLogs Run History`.
+  Records that are there are read, never overwritten.
+- Moving copies everything, compares every file, switches over, and only then removes the old copy. Stopped or broken
+  off before that, the old folder is whole and still the one in use. An old copy that couldn't be removed is tried again
+  at the next start.
+- Deleting while the folder is away is noted on the PC and done when it is back.
 
 ## The tab
 
 A logbook: a tab per kind, four totals, filters, and one list by day, newest first. A run opens in place, with its
-picture, its team and what it takes to delete it. The options are on a page of their own behind "Options".
+pictures (the result and Battle Data), its team's numbers and what it takes to delete it. The options are on a page of
+their own behind "Options": the switch, the folder, the kinds, and the parts of each run, each with the space it uses.
 
+- Switching a part off is for new runs; the tab then asks whether to remove what is already kept of it. A run's own
+  result always stays.
+- With local records off, what was kept before stays visible, under one line that says so, with the switch and the way
+  to the player's runs on the site.
+- A run the leaderboards sent has a small mark that opens it on the site. "Sent", not more: the site may still hold,
+  hide or replace it.
 - A kind that is switched off leaves the tab, the totals and the exported table. Its runs stay in the file and come
   back with the switch.
 - The totals are of the runs recorded as they happened; earlier ones stand beside them ("+ 12 earlier").
@@ -91,7 +127,8 @@ picture, its team and what it takes to delete it. The options are on a page of t
 
 ## Where it is in the code
 
-- `crates/alogs-history`: `track.rs` (what counts and how it ended), `store.rs` (the files), `import.rs` (what a
+- `crates/alogs-history`: `track.rs` (what counts and how it ended), `store.rs` (the files), `place.rs` (which folder,
+  waiting, moving), `import.rs` (what a
   fight's summary says, earlier runs), `stats.rs` (shares, best times, CSV).
 - `crates/alogs-meter/src/history.rs`: the meter's side. The rest of the meter has one-line hooks only, each on the
   list in `tests/history_apart.rs`, which fails on any other line that names the record.

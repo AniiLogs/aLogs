@@ -204,7 +204,7 @@ window.alogsI18n.ready.then(() => {
     const seen = (m) => ["dps", "break", "taken", "heal"].some((k) => typeof m[k] === "number");
     const people = [...r.party, ...(r.cards || [])], read = people.some(seen);
     const picture = (file, name, what, none) => (file
-      ? el("button", { type: "button", class: "rh-shot", "aria-label": name, title: name, "data-rh": what, onclick: () => showPicture(r, file, interlink ? name : "") }, el("img", { src: convertFileSrc(file), alt: "", loading: "lazy" }))
+      ? el("button", { type: "button", class: "rh-shot", "aria-label": name, title: name, "data-rh": what, onclick: () => showPicture(r, file, interlink ? name : "") }, el("img", { src: convertFileSrc(file), alt: "", loading: "lazy", onerror: (e) => e.target.closest(".rh-shot")?.replaceWith(el("div", { class: "rh-shot" }, none)) }))
       : el("div", { class: "rh-shot" }, none));
     const shots = el("div", { class: "rh-shots" }, picture(r.picture, t("history.detail.picture"), "shot", t("history.detail.no_picture")),
       interlink ? picture(r.battle_picture, t("history.detail.battle"), "shot2", read ? t("history.detail.battle_no_picture") : t("history.detail.battle_not_seen")) : null);
