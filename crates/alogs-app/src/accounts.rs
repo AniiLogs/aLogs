@@ -253,6 +253,16 @@ fn forget_files(data: &Path, uid: &str) {
             let _ = std::fs::remove_file(&path);
         }
     }
+    // the list of runs the site has taken (the meter's sent_runs.rs)
+    let sent = data.join("logs").join("sent_runs.json");
+    let mut list = crate::read_json(&sent);
+    if let Some(runs) = list.get_mut("runs").and_then(Value::as_array_mut) {
+        let all = runs.len();
+        runs.retain(|r| r["gameUid"].as_str() != Some(uid));
+        if runs.len() < all {
+            let _ = alogs_protocol::settings::write_whole(&sent, &list.to_string());
+        }
+    }
 }
 
 /// How the site view tells whose session it may keep: one key per sign-in, and per game account without one. A PC with
@@ -316,8 +326,10 @@ mod tests {
         std::fs::write(d.join("characters.json"), r#"{"111": {"name": "Ann", "verified": true}, "222": "Ben"}"#).unwrap();
         std::fs::write(d.join("logs/submit_queue/a.json"), r#"{"payload": {"gameUid": "111"}}"#).unwrap();
         std::fs::write(d.join("logs/submit_queue/b.json"), r#"{"uid": "222", "payload": {}}"#).unwrap();
+        std::fs::write(d.join("logs/sent_runs.json"), r#"{"v": 1, "runs": [{"gameUid": "111"}, {"gameUid": "222"}]}"#).unwrap();
         forget_files(&d, "222");
         assert!(d.join("logs/submit_queue/a.json").exists() && !d.join("logs/submit_queue/b.json").exists());
+        assert_eq!(crate::read_json(&d.join("logs/sent_runs.json"))["runs"], serde_json::json!([{"gameUid": "111"}]));
         assert_eq!(known_uids(&d), ["111"]);
         let _ = std::fs::remove_dir_all(d);
     }

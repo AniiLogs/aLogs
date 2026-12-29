@@ -221,3 +221,42 @@ fn the_memory_is_bounded_and_a_clock_set_back_does_not_stop_it() {
     assert!(links.answered(&run(900), 90_000.0, &link, "en", 5000.0));
     assert!(links.answered(&run(901), 5000.0, &link, "en", 5010.0));
 }
+
+#[test]
+fn a_run_the_site_took_is_remembered_with_its_page() {
+    let data = folder("sent-runs");
+    let copied = Copied::default();
+    let run = |kind: &str, uid: &str| format!(r#"{{"endpoint": "submissions", "uid": "1", "payload": {{"kind": "{kind}", "clientRunId": "r", "gameUid": "{uid}", "playedAt": 100}}, "queued_at": 100}}"#);
+    let list = || v(&std::fs::read_to_string(data.join("logs/sent_runs.json")).unwrap());
+    queue(&data, "interlink_run__r.json", &run("interlink_run", "1"));
+    queue(&data, "zz__r.json", &run("eggheist_season", "1"));
+    queue(&data, "sim_run__r.json", &run("sim_run", "1"));
+    let (asked, ..) = send_all(&data, false, &[(201, r#"{"submissionId": "s-1"}"#), (201, r#"{"submissionId": "a&b"}"#), (201, r#"{"submissionId": "s-9"}"#)], &copied, false);
+    assert!(asked.iter().all(|a| !a.contains('?')), "nothing more is asked of the site: {asked:?}");
+    let runs = list().get("runs").as_list().cloned().unwrap();
+    let kinds: Vec<String> = runs.iter().map(|r| r.get("kind").py_str()).collect();
+    assert_eq!(kinds, ["interlink_run", "sim_run"], "a rank is no run");
+    let all = list().json_dumps();
+    assert!(!all.contains("a&b"), "an id that isn't one makes no link");
+    // sent again: one entry still, now the newest
+    queue(&data, "interlink_run__r.json", &run("interlink_run", "1"));
+    send_all(&data, false, &[(200, r#"{"submissionId": "s-1", "updated": true}"#)], &copied, false);
+    let runs = list().get("runs").as_list().cloned().unwrap();
+    assert_eq!(runs.iter().map(|r| r.get("kind").py_str()).collect::<Vec<_>>(), ["sim_run", "interlink_run"]);
+    assert_eq!(
+        runs.last().unwrap().json_dumps(),
+        v(r#"{"kind": "interlink_run", "clientRunId": "r", "gameUid": "1", "at": 100, "link": "https://aniilogs.app/leaderboard/?mode=interlink&run=s-1"}"#).json_dumps()
+    );
+}
+
+#[test]
+fn only_the_newest_sent_runs_are_kept() {
+    use alogs_meter::sent_runs::{REMEMBERED, taken};
+    let data = folder("sent-runs-many");
+    let one = |n: usize| format!(r#"{{"kind":"sim_run","clientRunId":"r{n}","gameUid":"1","at":{n},"link":null}}"#);
+    let runs: Vec<String> = (0..REMEMBERED).map(one).collect();
+    std::fs::write(data.join("logs/sent_runs.json"), format!(r#"{{"v":1,"runs":[{}]}}"#, runs.join(","))).unwrap();
+    taken(&data, &v(r#"{"kind": "sim_run", "clientRunId": "new", "gameUid": "1", "playedAt": 5}"#), &v("{}"));
+    let runs = v(&std::fs::read_to_string(data.join("logs/sent_runs.json")).unwrap()).get("runs").as_list().cloned().unwrap();
+    assert_eq!((runs.len(), runs[0].get("clientRunId").py_str(), runs.last().unwrap().get("clientRunId").py_str()), (REMEMBERED, "r1".into(), "new".into()));
+}
