@@ -7,9 +7,11 @@
 //! file (a new one, then a rename), so what was deleted is gone from the disk. The meter and the app both write, each
 //! write under the folder's lock.
 //!
-//! A run can have a small picture of its result, `history/pictures/<UID>/<run>.jpg`; it goes with its run.
+//! A run can have small pictures, `history/pictures/<UID>/<run>.jpg` of its result and `<run>.battle.jpg` of its Battle
+//! Data page; they go with their run.
 
 use crate::run::Run;
+use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File, OpenOptions};
@@ -21,9 +23,44 @@ pub const VERSION: u64 = 1;
 /// A file with this many lines that no longer count, and more of them than of others, is rewritten without them.
 const COMPACT_AT: usize = 300;
 /// The folder of the small pictures, one folder in it per character.
-const PICTURES: &str = "pictures";
+pub const PICTURES: &str = "pictures";
 
-#[derive(Clone, Debug)]
+/// Which picture of a run.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Page {
+    Result,
+    /// Interlink's second result page.
+    Battle,
+}
+
+impl Page {
+    /// The file's name without `.jpg`.
+    pub fn stem(self, id: &str) -> String {
+        match self {
+            Page::Result => id.to_string(),
+            Page::Battle => format!("{id}.battle"),
+        }
+    }
+}
+
+/// The page a picture's name without `.jpg` says it is of.
+fn page_of(stem: &str) -> Page {
+    if stem.ends_with(".battle") { Page::Battle } else { Page::Result }
+}
+
+/// What the records take on the disk, in bytes.
+#[derive(Debug, Default, PartialEq, Serialize)]
+pub struct Usage {
+    pub runs: usize,
+    pub all: u64,
+    /// Each kind with its pictures.
+    pub kinds: HashMap<String, u64>,
+    pub result_pictures: u64,
+    pub battle_pictures: u64,
+    pub mates: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Store {
     dir: PathBuf,
 }
@@ -38,19 +75,24 @@ pub struct Loaded {
     pub torn: usize,
     /// Lines of a newer aLogs.
     pub newer: usize,
-    /// Every line that still counts, as it stands in the file.
-    lines: Vec<String>,
+    /// Every line that still counts, as it stands in the file: the runs in the order they came, then a newer aLogs'.
+    pub(crate) lines: Vec<String>,
     /// How many don't.
     waste: usize,
     /// The deletions that still apply.
-    gone: HashSet<String>,
-    cleared: Option<f64>,
+    pub(crate) gone: HashSet<String>,
+    pub(crate) cleared: Option<f64>,
 }
 
 impl Store {
     /// The record in aLogs' data folder. Nothing is made on the disk until something is written.
     pub fn new(data: &Path) -> Store {
-        Store { dir: data.join(crate::FOLDER) }
+        Store::at(data.join(crate::FOLDER))
+    }
+
+    /// The record in this very folder.
+    pub fn at(dir: PathBuf) -> Store {
+        Store { dir }
     }
 
     pub fn dir(&self) -> &Path {
@@ -81,7 +123,7 @@ impl Store {
     }
 
     /// Held until it is dropped.
-    fn lock(&self) -> io::Result<File> {
+    pub(crate) fn lock(&self) -> io::Result<File> {
         fs::create_dir_all(&self.dir)?;
         let f = OpenOptions::new().create(true).truncate(false).write(true).open(self.dir.join(".lock"))?;
         f.lock()?;
@@ -123,26 +165,35 @@ impl Store {
     }
 
     /// Where a run's small picture is, or would be.
-    fn picture_path(&self, uid: &str, id: &str) -> Option<PathBuf> {
+    fn picture_path(&self, uid: &str, id: &str, page: Page) -> Option<PathBuf> {
         let plain = !id.is_empty() && id.len() <= 80 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
-        self.path(uid).filter(|_| plain).map(|_| self.dir.join(PICTURES).join(uid).join(format!("{id}.jpg")))
+        self.path(uid).filter(|_| plain).map(|_| self.dir.join(PICTURES).join(uid).join(format!("{}.jpg", page.stem(id))))
     }
 
-    /// A run's small picture of its result, None without one.
-    pub fn picture(&self, uid: &str, id: &str) -> Option<PathBuf> {
-        self.picture_path(uid, id).filter(|p| p.is_file())
+    /// A run's small picture, None without one.
+    pub fn picture(&self, uid: &str, id: &str, page: Page) -> Option<PathBuf> {
+        self.picture_path(uid, id, page).filter(|p| p.is_file())
     }
 
     /// Keeps it (a JPEG) with its run, in place of an earlier one. A run that isn't in the record gets none.
-    pub fn put_picture(&self, uid: &str, id: &str, jpeg: &[u8]) -> io::Result<()> {
-        let path = self.picture_path(uid, id).ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "not a run's id"))?;
+    pub fn put_picture(&self, uid: &str, id: &str, page: Page, jpeg: &[u8]) -> io::Result<()> {
+        self.picture_path(uid, id, page).ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "not a run's id"))?;
         let _held = self.lock()?;
         if !self.load(uid)?.runs.iter().any(|r| r.id == id) {
             return Ok(());
         }
+        self.write_picture(uid, id, page, jpeg)
+    }
+
+    /// The same without asking for its run (it may have gone ahead to the folder this one waits for).
+    pub fn write_picture(&self, uid: &str, id: &str, page: Page, jpeg: &[u8]) -> io::Result<()> {
+        let path = self.picture_path(uid, id, page).ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "not a run's id"))?;
         fs::create_dir_all(path.parent().expect("a folder"))?;
         let tmp = path.with_extension("tmp");
-        fs::write(&tmp, jpeg)?;
+        let mut f = File::create(&tmp)?;
+        f.write_all(jpeg)?;
+        f.sync_all()?;
+        drop(f);
         fs::rename(&tmp, &path)
     }
 
@@ -151,16 +202,50 @@ impl Store {
         self.path(uid).map(|_| self.dir.join(PICTURES).join(uid))
     }
 
-    /// The runs that have a small picture, with its size in bytes: the folder is read once for all of them.
+    /// The small pictures (`Page::stem`), with their size in bytes: the folder is read once for all of them.
     pub fn pictures(&self, uid: &str) -> HashMap<String, u64> {
         let files = self.pictures_dir(uid).and_then(|d| fs::read_dir(d).ok()).into_iter().flatten().flatten();
         files.filter_map(|e| Some((e.file_name().to_str()?.strip_suffix(".jpg")?.to_string(), e.metadata().ok()?.len()))).collect()
     }
 
-    /// How much room a character's record takes, in bytes: its runs, and their pictures.
-    pub fn space(&self, uid: &str) -> (u64, u64) {
-        let Some(file) = self.path(uid) else { return (0, 0) };
-        (fs::metadata(file).map_or(0, |m| m.len()), self.pictures(uid).values().sum())
+    /// How much room all of it takes, and what of.
+    pub fn usage(&self) -> Usage {
+        let mut u = Usage::default();
+        for uid in self.characters() {
+            let pictures = self.pictures(&uid);
+            for (stem, size) in &pictures {
+                match page_of(stem) {
+                    Page::Result => u.result_pictures += size,
+                    Page::Battle => u.battle_pictures += size,
+                }
+            }
+            let file = self.path(&uid).and_then(|p| fs::metadata(p).ok()).map_or(0, |m| m.len());
+            u.all += file + pictures.values().sum::<u64>();
+            let Ok(l) = self.load(&uid) else { continue };
+            u.runs += l.runs.len();
+            for r in &l.runs {
+                let size = |v: &Value| v.to_string().len() as u64;
+                u.mates += r.party.iter().chain(&r.cards).filter(|m| !m.me).map(|m| size(&json!(m)) + 1).sum::<u64>();
+                let shots: u64 = [Page::Result, Page::Battle].iter().filter_map(|p| pictures.get(&p.stem(&r.id))).sum();
+                *u.kinds.entry(r.kind.clone()).or_default() += size(&json!(r)) + shots;
+            }
+        }
+        u
+    }
+
+    /// Takes a part (`PARTS`) out of every run that has it, for good. The runs stay.
+    pub fn drop_part(&self, uid: &str, part: &str) -> io::Result<()> {
+        let page = match part {
+            crate::RESULT_PICTURE => Page::Result,
+            crate::BATTLE_PICTURE => Page::Battle,
+            crate::MATES => return self.rewrite_each(uid, |_| {}, |r| (r.party.iter().any(|m| !m.me) || !r.cards.is_empty()).then(|| r.clone().without_mates())),
+            _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "not a part")),
+        };
+        let _held = self.lock()?;
+        for stem in self.pictures(uid).into_keys().filter(|s| page_of(s) == page) {
+            fs::remove_file(self.dir.join(PICTURES).join(uid).join(format!("{stem}.jpg")))?;
+        }
+        Ok(())
     }
 
     /// Pictures whose run is no longer in the record go.
@@ -171,7 +256,7 @@ impl Store {
         }
         let ids: HashSet<&str> = l.runs.iter().map(|r| r.id.as_str()).collect();
         for e in fs::read_dir(self.dir.join(PICTURES).join(uid)).into_iter().flatten().flatten() {
-            if !e.path().file_stem().and_then(|s| s.to_str()).is_some_and(|s| ids.contains(s)) {
+            if !e.file_name().to_str().and_then(|s| s.split('.').next()).is_some_and(|s| ids.contains(s)) {
                 fs::remove_file(e.path())?;
             }
         }
@@ -182,9 +267,13 @@ impl Store {
         if text.is_empty() {
             return Ok(());
         }
-        let path = self.file(uid)?;
         let _held = self.lock()?;
-        let mut f = OpenOptions::new().create(true).truncate(false).read(true).write(true).open(path)?;
+        self.append_held(uid, text)
+    }
+
+    /// (with the lock held)
+    pub(crate) fn append_held(&self, uid: &str, text: &str) -> io::Result<()> {
+        let mut f = OpenOptions::new().create(true).truncate(false).read(true).write(true).open(self.file(uid)?)?;
         let len = f.seek(SeekFrom::End(0))?;
         let mut last = [b'\n'];
         if len > 0 {
@@ -204,7 +293,7 @@ impl Store {
     }
 
     fn delete_pictures(&self, uid: &str, ids: &[String]) -> io::Result<()> {
-        for p in ids.iter().filter_map(|id| self.picture(uid, id)) {
+        for p in ids.iter().flat_map(|id| [Page::Result, Page::Battle].map(|page| self.picture(uid, id, page))).flatten() {
             fs::remove_file(p)?;
         }
         Ok(())
@@ -233,19 +322,30 @@ impl Store {
     }
 
     fn rewrite(&self, uid: &str, change: impl FnOnce(&mut Loaded)) -> io::Result<()> {
-        let path = self.file(uid)?;
+        self.rewrite_each(uid, change, |_| None)
+    }
+
+    /// `each`: a run's new state, None to leave its line as it is.
+    fn rewrite_each(&self, uid: &str, change: impl FnOnce(&mut Loaded), each: impl Fn(&Run) -> Option<Run>) -> io::Result<()> {
         let _held = self.lock()?;
+        self.rewrite_held(uid, change, each)?;
+        self.sweep(uid)
+    }
+
+    /// (with the lock held)
+    pub(crate) fn rewrite_held(&self, uid: &str, change: impl FnOnce(&mut Loaded), each: impl Fn(&Run) -> Option<Run>) -> io::Result<()> {
+        let path = self.file(uid)?;
         let mut l = self.load(uid)?;
         change(&mut l);
         let mut out = String::new();
         for text in &l.lines {
-            let counts = match serde_json::from_str::<Value>(text).ok().and_then(|v| run_of(&v)) {
-                Some(r) => !l.gone.contains(&r.id) && l.cleared.is_none_or(|c| r.at > c),
-                None => true, // (a newer aLogs' line)
-            };
-            if counts {
-                out += text;
-                out.push('\n');
+            match serde_json::from_str::<Value>(text).ok().and_then(|v| run_of(&v)) {
+                Some(r) if l.gone.contains(&r.id) || l.cleared.is_some_and(|c| r.at <= c) => continue,
+                Some(r) => match each(&r) {
+                    Some(new) => out += &line(json!({"op": "run", "run": new})),
+                    None => out += &format!("{text}\n"),
+                },
+                None => out += &format!("{text}\n"), // (a newer aLogs' line)
             }
         }
         let mut gone: Vec<&String> = l.gone.iter().collect();
@@ -264,18 +364,17 @@ impl Store {
         f.write_all(out.as_bytes())?;
         f.sync_all()?;
         drop(f);
-        fs::rename(&tmp, &path)?;
-        self.sweep(uid)
+        fs::rename(&tmp, &path)
     }
 }
 
-fn line(mut v: Value) -> String {
+pub(crate) fn line(mut v: Value) -> String {
     let m = v.as_object_mut().expect("an object");
     m.insert("v".into(), json!(VERSION));
     format!("{v}\n")
 }
 
-fn run_of(v: &Value) -> Option<Run> {
+pub(crate) fn run_of(v: &Value) -> Option<Run> {
     if v.get("v")?.as_u64()? != VERSION || v.get("op")?.as_str()? != "run" {
         return None;
     }

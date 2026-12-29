@@ -3,7 +3,8 @@
 
 use alogs_gamelog::Event;
 use alogs_history::run::{Outcome, Run, Why};
-use alogs_history::{INTERLINK, SIM, Store};
+use alogs_history::store::Page;
+use alogs_history::{INTERLINK, Place, SIM, Store, place};
 use alogs_meter::env::Env;
 use alogs_meter::meter::{Args, Frames, Meter, Out};
 use alogs_pil::{Image, Mode};
@@ -122,6 +123,9 @@ fn result(m: &mut Meter, t: f64, stars: i64, secs: i64, leader: bool) {
 
 /// Closes the meter (all is written then) and gives what the disk has.
 fn closed(m: &mut Meter, uid: &str) -> Vec<Run> {
+    if m.history.writes() {
+        m.history.wait_for_the_disk(); // (a debug build packs a 4K picture for seconds)
+    }
     m.history_close();
     Store::new(&m.env.data).load(uid).unwrap().runs
 }
@@ -418,9 +422,146 @@ fn a_run_has_a_small_picture_of_its_result() {
     let s = Store::new(&data);
     assert_eq!(runs.len(), 2);
     for r in &runs {
-        let bytes = std::fs::read(s.picture(ANN, &r.id).unwrap_or_else(|| panic!("{} has one", r.kind))).unwrap();
+        let bytes = std::fs::read(s.picture(ANN, &r.id, Page::Result).unwrap_or_else(|| panic!("{} has one", r.kind))).unwrap();
         assert!(bytes.starts_with(&[0xff, 0xd8]) && bytes.len() < 200_000, "{} bytes", bytes.len());
         println!("{}: {} bytes", r.kind, bytes.len());
     }
     assert!(!data.join("logs/screens").exists());
+}
+
+fn picture_4k() -> Image {
+    let frame = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../alogs-reader/tests/data/frames/bar05_3840x2160.png");
+    Image::open_png(&frame).unwrap().convert(Mode::Rgb)
+}
+
+/// Interlink's second result page as the meter's own reading notes it: two players, Ann's character is Quillon.
+fn battle_data(m: &mut Meter, t: f64) {
+    at(m, t);
+    m.picture(&mut NoFrames, &picture_4k(), "battle_data", "20270115_080200", true, true);
+    let card = |name: &str, me: bool, n: i64| dict([
+        ("name", Value::Str(name.into())), ("self", Value::Bool(me)), ("avg_dps", Value::Int(n)), ("break", Value::Int(n + 1)), ("taken", Value::Int(n + 2)), ("heal", Value::Int(0)),
+    ]);
+    let bd = dict([("players", Value::List(vec![card("Quillon", true, 5000), card("Mira", false, 4000)]))]);
+    let f = m.last_fight.take().unwrap();
+    m.fight_summary(&f.0, vec![("battle_data", bd)]);
+    m.last_fight = Some(f);
+}
+
+/// The result screen with two players, and its picture.
+fn result_of_two(m: &mut Meter, t: f64) {
+    at(m, t);
+    m.picture(&mut NoFrames, &picture_4k(), "screens", "result_20270115_080000", true, true);
+    let player = |name: &str, me: bool| dict([("name", Value::Str(name.into())), ("self", Value::Bool(me)), ("value", Value::Int(900))]);
+    let r = dict([
+        ("rating_stars", Value::Int(20)), ("star_cap", Value::Int(20)), ("score", Value::Int(4321)), ("time_s", Value::Int(95)), ("cleared", Value::Bool(true)),
+        ("players", Value::List(vec![player("Quillon", true), player("Mira", false)])),
+    ]);
+    let f = m.last_fight.take().unwrap();
+    m.fight_summary(&f.0, vec![("result", r)]);
+    m.last_fight = Some(f);
+}
+
+#[test]
+fn both_result_pages_are_kept_and_a_late_one_is_added() {
+    let data = folder("pages");
+    let mut m = meter(&data);
+    begin(&mut m, 0.0, true);
+    over(&mut m, 96.0, 95.0, 700_000, "boss bar gone");
+    result_of_two(&mut m, 99.0);
+    m.history.wait_for_the_disk();
+    let s = Store::new(&data);
+    let first = s.load(ANN).unwrap().runs.remove(0);
+    assert!(first.party.iter().all(|p| !p.has_battle_data()), "never opened: not seen, never a zero");
+    assert_eq!((s.picture(ANN, &first.id, Page::Result).is_some(), s.picture(ANN, &first.id, Page::Battle)), (true, None));
+    battle_data(&mut m, 120.0);
+    let runs = closed(&mut m, ANN);
+    let numbers: Vec<_> = runs[0].party.iter().map(|p| (p.dps, p.brk, p.taken, p.heal)).collect();
+    assert_eq!(numbers, [(Some(5000), Some(5001), Some(5002), Some(0)), (Some(4000), Some(4001), Some(4002), Some(0))]);
+    assert_eq!((runs.len(), runs[0].score, runs[0].party[0].value), (1, Some(4321), Some(900)), "the first page's stay");
+    assert!(s.picture(ANN, &runs[0].id, Page::Battle).is_some());
+}
+
+#[test]
+fn parts_switched_off_arent_written() {
+    let data = folder("parts");
+    let without = Value::List([alogs_history::RESULT_PICTURE, alogs_history::MATES].iter().map(|p| Value::Str((*p).into())).collect());
+    let mut m = meter_with(&data, 0.0, dict([("enabled", Value::Bool(true)), ("off", Value::List(vec![])), ("without", without)]), "Victory");
+    begin(&mut m, 0.0, true);
+    over(&mut m, 96.0, 95.0, 700_000, "boss bar gone");
+    result_of_two(&mut m, 99.0);
+    battle_data(&mut m, 110.0);
+    let runs = closed(&mut m, ANN);
+    let s = Store::new(&data);
+    assert_eq!((s.picture(ANN, &runs[0].id, Page::Result).is_some(), s.picture(ANN, &runs[0].id, Page::Battle).is_some()), (false, true));
+    assert_eq!((runs[0].party.len(), runs[0].party[0].dps, runs[0].mates_left_out, runs[0].score), (1, Some(5000), true, Some(4321)));
+    assert!(!std::fs::read_to_string(s.path(ANN).unwrap()).unwrap().contains("Mira"));
+}
+
+fn until(what: &str, mut is: impl FnMut() -> bool) {
+    let t0 = std::time::Instant::now();
+    while !is() {
+        assert!(t0.elapsed().as_secs() < 30, "{what}");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+}
+
+#[test]
+fn a_folder_of_the_players_choice_that_is_gone_for_a_while() {
+    let data = folder("chosen");
+    let dir = data.join("anderer Ort").join("记录");
+    place::prepare(&dir).unwrap();
+    let cfg = || dict([("enabled", Value::Bool(true)), ("off", Value::List(vec![])), ("dir", Value::Str(dir.to_string_lossy().into_owned()))]);
+    let there = Store::at(dir.clone());
+    let p = Place::new(&data, Some(&dir));
+    let mut m = meter_with(&data, 0.0, cfg(), "Victory");
+    begin(&mut m, 0.0, true);
+    over(&mut m, 96.0, 95.0, 700_000, "boss bar gone");
+    result_of_two(&mut m, 99.0);
+    m.history.wait_for_the_disk();
+    m.history_close();
+    until("the run and its picture get there", || there.load(ANN).unwrap().runs.first().is_some_and(|r| r.score.is_some()) && there.pictures(ANN).len() == 1);
+    assert!(!data.join("history").exists(), "nothing in aLogs' own folder");
+    // the drive is unplugged: the next run is kept on this PC, and the meter isn't held up
+    let away = data.join("away");
+    std::fs::rename(&dir, &away).unwrap();
+    let mut m = meter_with(&data, 1000.0, cfg(), "Victory");
+    begin(&mut m, 1000.0, true);
+    over(&mut m, 1096.0, 95.0, 700_000, "boss bar gone");
+    result_of_two(&mut m, 1099.0);
+    m.history.wait_for_the_disk();
+    m.history_close();
+    assert!(!dir.exists());
+    let kept = p.load(ANN, false).unwrap().runs;
+    assert_eq!((kept.len(), kept[0].score, p.waiting().pictures(ANN).len()), (1, Some(4321), 1));
+    // back: they join the rest with the next start, whether anything is played or not
+    std::fs::rename(&away, &dir).unwrap();
+    let mut m = meter_with(&data, 2000.0, cfg(), "Victory");
+    at(&mut m, 2000.0);
+    until("both are there", || there.load(ANN).unwrap().runs.len() == 2 && there.pictures(ANN).len() == 2 && p.waiting().characters().is_empty());
+    m.history_close();
+}
+
+/// The folder changed while the meter runs: the next line goes to the new one.
+#[test]
+fn a_folder_chosen_in_the_middle_of_a_fight() {
+    let data = folder("changed");
+    let dir = data.join("new");
+    let mut m = meter(&data);
+    begin(&mut m, 0.0, true);
+    m.history.wait_for_the_disk();
+    let old = Store::new(&data);
+    assert_eq!(old.load(ANN).unwrap().runs.len(), 1);
+    place::prepare(&dir).unwrap();
+    let there = Store::at(dir.clone());
+    place::copy(&old, &there, |_, _| true).unwrap();
+    if let Value::Dict(d) = &mut m.args.cfg {
+        d.insert("history".into(), dict([("enabled", Value::Bool(true)), ("dir", Value::Str(dir.to_string_lossy().into_owned()))]));
+    }
+    over(&mut m, 96.0, 95.0, 700_000, "boss bar gone");
+    result_of_two(&mut m, 99.0);
+    m.history.wait_for_the_disk();
+    place::remove_moved(&old, &there).unwrap();
+    m.history_close();
+    until("one run, whole", || { let r = there.load(ANN).unwrap().runs; r.len() == 1 && r[0].score == Some(4321) });
+    assert!(!data.join("history").exists());
 }

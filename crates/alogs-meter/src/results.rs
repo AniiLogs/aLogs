@@ -577,7 +577,7 @@ impl Meter {
 
     /// A screen the meter just read, kept as a picture when Keep screenshots says so or as proof until sent.
     pub fn picture(&mut self, frames: &mut dyn Frames, im: &Image, folder: &str, name: &str, proof: bool, fresh: bool) -> Option<PathBuf> {
-        self.history_look(im, name);
+        self.history_look(im, folder, name);
         let keep = alogs_pyval::py_int(self.args.cfg.get("capture").get("keep_hours")).unwrap_or(0);
         let sending = proof && self.submitter.as_ref().is_some_and(|s| s.config.lock().unwrap().as_ref().is_some_and(|c| c.screenshots));
         if keep == 0 && !sending {

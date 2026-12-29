@@ -6,16 +6,19 @@
 //!
 //! - `run`: one run, as its lines in the file add up.
 //! - `store`: the file, one per character: only appended to, or rewritten whole.
+//! - `place`: where the files are: aLogs' own folder or one the player chose, and what happens while that one is gone.
 //! - `track`: what counts as an attempt and how it ended.
 //! - `import`: runs aLogs already had files of, taken over once.
 //! - `stats`: the numbers the tab shows, and the CSV.
 
 pub mod import;
+pub mod place;
 pub mod run;
 pub mod stats;
 pub mod store;
 pub mod track;
 
+pub use place::Place;
 pub use run::{Outcome, Run, Why};
 pub use store::Store;
 
@@ -58,16 +61,25 @@ pub fn kind(id: &str) -> Option<&'static Kind> {
     KINDS.iter().find(|k| k.id == id)
 }
 
-/// What the player chose (`history` in settings.json): all of it on or off, and the kinds switched off.
+/// What can be left out of a run: only what takes room. A run's own result always stays.
+pub const RESULT_PICTURE: &str = "result_picture";
+/// The picture of Interlink's second result page. Its numbers are always kept.
+pub const BATTLE_PICTURE: &str = "battle_picture";
+/// Everybody else in the party: their names, Aniimo and numbers.
+pub const MATES: &str = "mates";
+pub const PARTS: &[&str] = &[RESULT_PICTURE, BATTLE_PICTURE, MATES];
+
+/// What the player chose (`history` in settings.json): keep runs at all, and the kinds and parts switched off.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Choice {
     pub on: bool,
     pub off: Vec<String>,
+    pub without: Vec<String>,
 }
 
 impl Default for Choice {
     fn default() -> Choice {
-        Choice { on: true, off: vec![] }
+        Choice { on: true, off: vec![], without: vec![] }
     }
 }
 
@@ -80,6 +92,11 @@ impl Choice {
     /// Has the tab a place for this kind? One that is switched off leaves it; its runs stay in the file.
     pub fn shows(&self, id: &str) -> bool {
         kind(id).is_some_and(|k| k.state != State::Hidden) && !self.off.iter().any(|o| o == id)
+    }
+
+    /// Is this part of a run kept?
+    pub fn keeps(&self, part: &str) -> bool {
+        !self.without.iter().any(|w| w == part)
     }
 
     pub fn records_any(&self) -> bool {

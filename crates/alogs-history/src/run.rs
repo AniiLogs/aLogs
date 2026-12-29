@@ -68,6 +68,13 @@ pub struct Member {
     pub heal: Option<i64>,
 }
 
+impl Member {
+    /// Was any of their four Battle Data numbers read?
+    pub fn has_battle_data(&self) -> bool {
+        self.dps.or(self.brk).or(self.taken).or(self.heal).is_some()
+    }
+}
+
 fn is_false(b: &bool) -> bool {
     !*b
 }
@@ -139,6 +146,12 @@ pub struct Run {
     pub level: Option<Level>,
     #[serde(default)]
     pub party: Vec<Member>,
+    /// Battle Data cards that can't be told to anybody in the party (two of one name).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cards: Vec<Member>,
+    /// The others in the party weren't kept: the player has that switched off.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub mates_left_out: bool,
     /// The player's own Aniimo.
     #[serde(default)]
     pub team: Vec<String>,
@@ -177,10 +190,21 @@ impl Run {
             star_cap: None,
             level: None,
             party: vec![],
+            cards: vec![],
+            mates_left_out: false,
             team: vec![],
             picture: None,
             battle_picture: None,
         }
+    }
+
+    /// Leaves everybody else out of it.
+    pub fn without_mates(mut self) -> Run {
+        let all = self.party.len() + self.cards.len();
+        self.party.retain(|m| m.me);
+        self.cards.clear();
+        self.mates_left_out |= self.party.len() < all;
+        self
     }
 
     pub fn end(&mut self, at: f64, result: Outcome, why: Option<Why>) {

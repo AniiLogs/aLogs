@@ -6,9 +6,11 @@ use crate::fights::Fight;
 use crate::meter::Meter;
 use crate::results::local;
 use alogs_history::import::{self, fight_id};
+use alogs_history::place::within;
 use alogs_history::run::{Boss, Level};
 use alogs_history::track::{FightEnd, FightStart, Tracker};
-use alogs_history::{Choice, INTERLINK, KINDS, Run, SIM, Store};
+use alogs_history::store::{Loaded, Page};
+use alogs_history::{BATTLE_PICTURE, Choice, INTERLINK, KINDS, MATES, Place, RESULT_PICTURE, Run, SIM};
 use alogs_pil::resample::Filter;
 use alogs_pil::{Image, Mode};
 use alogs_pyval::{Dict, Value};
@@ -29,14 +31,22 @@ const PICTURE_QUALITY: u8 = 70;
 const A_HIT: f64 = 0.0012;
 /// The meter closing waits this long for the last lines.
 const CLOSING: Duration = Duration::from_secs(3);
+/// A folder the player chose that doesn't answer in this time is taken for gone.
+const FOLDER_ANSWERS: Duration = Duration::from_secs(5);
+/// What waits for a folder that is gone is tried again this often.
+const CARRY_AGAIN: Duration = Duration::from_secs(20);
+/// A look at a screen is dropped when its summary didn't come in this time (at 4K it is some 30 MB).
+const LOOK_S: f64 = 20.0;
 
 enum Job {
     /// Settles what an earlier meter left open and gives back the Holo Battle Sim run that may go on.
     Open(String, Sender<Option<Run>>),
     Put(String, Vec<Run>),
     Delete(String, String),
-    /// A look at a run's result, for its small picture.
-    Picture(String, String, Image),
+    /// A look at one of a run's result pages, for its small picture.
+    Picture(String, String, Page, Image),
+    /// The player chose another folder.
+    Place(Place),
     /// Runs of older files, once a character: only the kinds the player wants.
     TakeOver(String, f64, Choice),
     Tidy(String),
@@ -51,8 +61,11 @@ pub struct History {
     /// Whose runs these are. None: nobody's yet, or nothing is recorded.
     uid: Option<String>,
     runs: Tracker,
-    /// The look its result screen was read from, until the run it belongs to is known.
-    look: Option<Image>,
+    /// The folder the player chose, as the settings have it.
+    folder: Option<PathBuf>,
+    /// The looks a fight's two result pages were read from, and when, until its summary names the run.
+    look: Option<(Image, f64)>,
+    battle_look: Option<(Image, f64)>,
     /// The run left open in the file, on its way from the writer.
     opening: Option<Receiver<Option<Run>>>,
     /// Reads and writes off the meter's loop, in the order they were asked for: a look never waits for the disk.
@@ -62,10 +75,17 @@ pub struct History {
 /// `history` in settings.json.
 pub fn choice(cfg: &Value) -> Choice {
     let h = cfg.get("history");
+    let list = |k: &str| h.get(k).as_list().into_iter().flatten().filter_map(|v| v.as_str().map(str::to_string)).collect();
     Choice {
         on: !matches!(h.get("enabled"), Value::Bool(false)),
-        off: h.get("off").as_list().into_iter().flatten().filter_map(|v| v.as_str().map(str::to_string)).collect(),
+        off: list("off"),
+        without: list("without"),
     }
+}
+
+/// The folder the player chose for the record. None: aLogs' own.
+pub fn folder(cfg: &Value) -> Option<PathBuf> {
+    cfg.get("history").get("dir").as_str().filter(|d| !d.is_empty()).map(PathBuf::from)
 }
 
 /// A local time as the meter writes it ("2026-10-27 18:53:20"), as unix seconds.
@@ -84,14 +104,48 @@ fn small(look: &Image) -> Option<Vec<u8>> {
     Some(out)
 }
 
+/// Carries what was written to the folder the player chose, on a thread of its own: a drive that is slow or gone holds
+/// up neither the meter nor the writing. It ends with its sender.
+fn carrier(place: Place) -> Sender<()> {
+    let (tx, rx) = channel::<()>();
+    std::thread::spawn(move || {
+        let (mut left, mut tidied) = (true, false);
+        loop {
+            if left {
+                let done = place.carry();
+                if let Err(e) = &done {
+                    log::debug!(target: "meter", "{}: the chosen folder can't be used now ({:?}), its runs wait on this PC", alogs_history::NAME, e.kind());
+                }
+                left = done.is_err();
+                if !left && !tidied && place.is_chosen() && place.there() {
+                    tidied = true;
+                    for uid in place.main().characters() {
+                        let _ = place.main().tidy(&uid);
+                    }
+                }
+            }
+            match rx.recv_timeout(CARRY_AGAIN) {
+                Ok(()) => {
+                    while rx.try_recv().is_ok() {}
+                    left = true;
+                }
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => return,
+            }
+        }
+    });
+    tx
+}
+
 struct Worker {
-    store: Store,
+    place: Place,
     data: PathBuf,
     limit_s: f64,
+    carry: Sender<()>,
 }
 
 impl Worker {
-    fn work(self, jobs: Receiver<Job>) {
+    fn work(mut self, jobs: Receiver<Job>) {
         let mut queue: VecDeque<Job> = VecDeque::new();
         let (mut open, mut failed, mut last_tries) = (true, false, 5);
         loop {
@@ -104,6 +158,14 @@ impl Worker {
                         break;
                     }
                 }
+            }
+            if let Some(Job::Place(_)) = queue.front() {
+                let Some(Job::Place(p)) = queue.pop_front() else { unreachable!() };
+                if p != self.place {
+                    self.carry = carrier(p.clone());
+                    self.place = p;
+                }
+                continue;
             }
             let Some(job) = queue.front() else {
                 match jobs.recv() {
@@ -143,30 +205,58 @@ impl Worker {
         }
     }
 
+    /// What is known of a character, and whether the folder answered.
+    fn load(&self, uid: &str) -> io::Result<(Loaded, bool)> {
+        if !self.place.is_chosen() {
+            return Ok((self.place.load(uid, true)?, true));
+        }
+        let (place, who) = (self.place.clone(), uid.to_string());
+        let all = within(FOLDER_ANSWERS, move || if place.there() { place.load(&who, true).ok() } else { None }).flatten();
+        Ok(match all {
+            Some(l) => (l, true),
+            None => (self.place.load(uid, false)?, false),
+        })
+    }
+
     fn one(&self, job: &Job) -> io::Result<()> {
-        let store = &self.store;
+        self.write(job)?;
+        let _ = self.carry.send(());
+        Ok(())
+    }
+
+    /// Always on this PC first (`Place::first`): the player's own folder gets it from the carrier.
+    fn write(&self, job: &Job) -> io::Result<()> {
+        let (place, store) = (&self.place, self.place.first());
         match job {
             Job::Open(uid, tx) => {
-                let (sim, settled) = Tracker::left_open(&store.load(uid)?.runs);
+                let (sim, settled) = Tracker::left_open(&self.load(uid)?.0.runs);
                 store.put_all(uid, &settled)?;
                 let _ = tx.send(sim);
                 Ok(())
             }
             Job::Put(uid, runs) => store.put_all(uid, runs),
-            Job::Delete(uid, id) => store.delete(uid, std::slice::from_ref(id)),
-            Job::Picture(uid, id, look) => small(look).map_or(Ok(()), |jpeg| store.put_picture(uid, id, &jpeg)),
+            Job::Delete(uid, id) => place.delete(uid, std::slice::from_ref(id), !place.is_chosen()),
+            Job::Picture(uid, id, page, look) => match small(look) {
+                Some(jpeg) if place.is_chosen() => store.write_picture(uid, id, *page, &jpeg),
+                Some(jpeg) => store.put_picture(uid, id, *page, &jpeg),
+                None => Ok(()),
+            },
+            Job::Place(_) => Ok(()),
             Job::TakeOver(uid, now, choice) => {
-                let kept = store.load(uid)?;
-                if kept.taken_over {
-                    return Ok(());
+                let (kept, all) = self.load(uid)?;
+                if kept.taken_over || !all {
+                    return Ok(()); // (with the folder gone nobody knows whether it was done: the next start asks again)
                 }
                 // from before the record began only: a run it saw itself isn't taken from the older files as well
                 let first = kept.runs.iter().filter(|r| !r.earlier).map(|r| r.at).fold(*now, f64::min);
                 let mut runs = import::earlier_runs(&self.data, uid, self.limit_s, unix);
                 runs.retain(|r| r.at < first && choice.records(&r.kind));
+                if !choice.keeps(MATES) {
+                    runs = runs.into_iter().map(Run::without_mates).collect();
+                }
                 store.take_over(uid, &runs, *now)
             }
-            Job::Tidy(uid) => store.tidy(uid),
+            Job::Tidy(uid) => if place.is_chosen() { Ok(()) } else { store.tidy(uid) }, // (else the carrier's)
             Job::Said(tx) => {
                 let _ = tx.send(());
                 Ok(())
@@ -184,8 +274,18 @@ impl History {
 
     fn put(&mut self, runs: Vec<Run>) {
         if let Some(uid) = self.uid.clone().filter(|_| !runs.is_empty()) {
-            self.send(Job::Put(uid, runs));
+            let alone = self.choice.as_ref().is_some_and(|c| !c.keeps(MATES));
+            self.send(Job::Put(uid, if alone { runs.into_iter().map(Run::without_mates).collect() } else { runs }));
         }
+    }
+
+    fn keeps(&self, part: &str) -> bool {
+        self.choice.as_ref().is_some_and(|c| c.keeps(part))
+    }
+
+    /// Is there a writer? (tests)
+    pub fn writes(&self) -> bool {
+        self.writer.is_some()
     }
 
     /// Waits until everything told so far is on the disk (tests).
@@ -235,7 +335,16 @@ impl Meter {
         if self.history.choice.is_none() || (now - self.history.checked).abs() >= 1.0 {
             self.history.checked = now;
             let on = self.history_on() && !self.args.replay && self.env.write_files;
-            let c = if on { choice(&self.args.cfg) } else { Choice { on: false, off: vec![] } };
+            let c = if on { choice(&self.args.cfg) } else { Choice { on: false, ..Choice::default() } };
+            let dir = folder(&self.args.cfg);
+            if self.history.folder != dir {
+                self.history.folder = dir;
+                let place = Place::new(&self.env.data, self.history.folder.as_deref());
+                self.history.send(Job::Place(place));
+            }
+            for look in [&mut self.history.look, &mut self.history.battle_look] {
+                look.take_if(|(_, at)| (now - *at).abs() > LOOK_S);
+            }
             if self.history.choice.as_ref() != Some(&c) {
                 if c.records_any() {
                     // what is going on now of a kind switched off isn't watched any more; the others go on
@@ -263,7 +372,8 @@ impl Meter {
         self.history.uid = Some(uid.clone());
         if self.history.writer.is_none() {
             let (tx, rx) = channel();
-            let w = Worker { store: Store::new(&self.env.data), data: self.env.data.clone(), limit_s: self.args.duration };
+            let place = Place::new(&self.env.data, self.history.folder.as_deref());
+            let w = Worker { carry: carrier(place.clone()), place, data: self.env.data.clone(), limit_s: self.args.duration };
             self.history.writer = Some((tx, std::thread::spawn(move || w.work(rx))));
         }
         let (tx, rx) = channel();
@@ -279,7 +389,7 @@ impl Meter {
         self.history.put(ended);
         self.history.runs = Tracker::default();
         self.history.uid = None;
-        self.history.look = None;
+        (self.history.look, self.history.battle_look) = (None, None);
         self.history.opening = None;
     }
 
@@ -291,7 +401,7 @@ impl Meter {
     /// The character is known and this kind is recorded.
     fn history_records(&mut self, kind: &str) -> bool {
         self.history_tick();
-        self.history.opened(Duration::from_secs(1));
+        self.history.opened(Duration::from_millis(if self.history.folder.is_some() { 200 } else { 1000 }));
         self.history.uid.is_some() && self.history.choice.as_ref().is_some_and(|c| c.records(kind))
     }
 
@@ -299,6 +409,7 @@ impl Meter {
         if !self.fight.as_ref().is_some_and(|f| f.bossrush) || !self.history_records(INTERLINK) {
             return;
         }
+        (self.history.look, self.history.battle_look) = (None, None); // (an earlier fight's)
         let now = self.env.now();
         let limit = self.overtime_limit(now).map_or(self.args.duration, |l| l as f64);
         let week = self.env.schedule.active_cycle_id(now);
@@ -361,24 +472,34 @@ impl Meter {
         let screen = import::screen_of(&s, self.args.duration);
         let runs = self.history.runs.screens_read(&fight_id(&f.csv_name), self.env.now(), screen.as_ref(), |run| import::facts(&s, run));
         self.history.put(runs);
-        if screen.is_some()
-            && let Some(id) = self.history.runs.run_of_fight(&fight_id(&f.csv_name)).map(|r| r.id.clone())
-            && let (Some(look), Some(uid)) = (self.history.look.take(), self.history.uid.clone())
-        {
-            self.history.send(Job::Picture(uid, id, look));
+        let run = self.history.runs.run_of_fight(&fight_id(&f.csv_name)).map(|r| r.id.clone());
+        let (Some(id), Some(uid)) = (run, self.history.uid.clone()) else { return };
+        if screen.is_some() && let Some((look, _)) = self.history.look.take() {
+            self.history.send(Job::Picture(uid.clone(), id.clone(), Page::Result, look));
+        }
+        if s["battle_data"].is_object() && let Some((look, _)) = self.history.battle_look.take() {
+            self.history.send(Job::Picture(uid, id, Page::Battle, look));
         }
     }
 
-    /// The meter is about to keep a picture of a screen it read (or would, if pictures were kept): a run's result.
-    pub fn history_look(&mut self, im: &Image, name: &str) {
-        let Some(kind) = result_look(name) else { return };
-        if (kind == SIM && self.sim.test) || !self.history_records(kind) {
+    /// The meter is about to keep a picture of a screen it read (or would, if pictures were kept): one of a run's
+    /// result pages. The same look serves both, so nothing is captured a second time.
+    pub fn history_look(&mut self, im: &Image, folder: &str, name: &str) {
+        let Some((kind, page)) = result_look(folder, name) else { return };
+        let part = if page == Page::Battle { BATTLE_PICTURE } else { RESULT_PICTURE };
+        if (kind == SIM && self.sim.test) || !self.history_records(kind) || !self.history.keeps(part) {
             return;
         }
-        if kind == INTERLINK {
-            self.history.look = Some(im.clone()); // (its summary comes next and names the run)
+        let now = self.env.now();
+        // (Interlink: the summary comes next and names the run)
+        if page == Page::Battle {
+            if self.last_fight.as_ref().is_some_and(|(f, _)| f.bossrush) {
+                self.history.battle_look = Some((im.clone(), now));
+            }
+        } else if kind == INTERLINK {
+            self.history.look = Some((im.clone(), now));
         } else if let (Some(id), Some(uid)) = (self.history.runs.last_sim().map(|r| r.id.clone()), self.history.uid.clone()) {
-            self.history.send(Job::Picture(uid, id, im.clone()));
+            self.history.send(Job::Picture(uid, id, page, im.clone()));
         }
     }
 
@@ -432,10 +553,17 @@ impl Meter {
     }
 }
 
-/// What a picture's name says it shows: `result_<time>` and `sim_<time>` are the two results.
-fn result_look(name: &str) -> Option<&'static str> {
+/// What a picture shows by its folder and name: `result_<time>` and `sim_<time>` are the two kinds' results, and
+/// `battle_data/<time>` is Interlink's second page.
+fn result_look(folder: &str, name: &str) -> Option<(&'static str, Page)> {
     let is = |p: &str| name.strip_prefix(p).is_some_and(|r| r.starts_with(|c: char| c.is_ascii_digit()));
-    if is("result_") { Some(INTERLINK) } else if is("sim_") { Some(SIM) } else { None }
+    match folder {
+        "battle_data" if is("") => Some((INTERLINK, Page::Battle)),
+        "battle_data" => None,
+        _ if is("result_") => Some((INTERLINK, Page::Result)),
+        _ if is("sim_") => Some((SIM, Page::Result)),
+        _ => None,
+    }
 }
 
 fn sim_id(t: f64) -> String {

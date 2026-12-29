@@ -132,9 +132,9 @@ fn only_kinds_alogs_can_read_are_recorded() {
     for k in KINDS {
         assert_eq!(all.records(k.id), k.state == State::Recorded, "{}", k.id);
     }
-    let c = Choice { on: true, off: vec![SIM.into()] };
+    let c = Choice { on: true, off: vec![SIM.into()], ..Choice::default() };
     assert!(c.records(INTERLINK) && !c.records(SIM) && c.records_any());
-    assert!(!Choice { on: false, off: vec![] }.records_any());
+    assert!(!Choice { on: false, off: vec![], ..Choice::default() }.records_any());
 }
 
 #[test]
@@ -172,11 +172,11 @@ fn the_page_filters_without_changing_what_is_best() {
         Run { earlier: true, ..named(done("d", 5.0, Some(Outcome::NotCleared), 180.0), INTERLINK, "Three") },
         named(done("e", 40.0, Some(Outcome::Cleared), 9.0), "egg_heist", "Four"),
     ];
-    let all = Choice { on: true, off: vec![] };
+    let all = Choice { on: true, off: vec![], ..Choice::default() };
     let ids = |f: &Filter, c: &Choice, earlier| page(shown(runs.clone(), c, earlier), f).rows.iter().map(|r| r.run.id.clone()).collect::<Vec<_>>().join("");
     assert_eq!(ids(&Filter::default(), &all, true), "bcad", "newest first, and nothing of a kind the tab doesn't show");
     assert_eq!(ids(&Filter::default(), &all, false), "bca");
-    assert_eq!(ids(&Filter::default(), &Choice { on: true, off: vec![INTERLINK.into()] }, true), "c");
+    assert_eq!(ids(&Filter::default(), &Choice { on: true, off: vec![INTERLINK.into()], ..Choice::default() }, true), "c");
     assert_eq!(ids(&Filter { kind: Some(INTERLINK.into()), ..Filter::default() }, &all, true), "bad");
     assert_eq!(ids(&Filter { result: Some("open".into()), ..Filter::default() }, &all, true), "c");
     assert_eq!(ids(&Filter { since: Some(20.0), ..Filter::default() }, &all, true), "bc");

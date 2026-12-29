@@ -69,9 +69,9 @@ pub fn facts(summary: &Value, run: &mut Run) {
     set(&mut run.picture, text(&result["screenshot"]));
     let battle = &summary["battle_data"];
     set(&mut run.battle_picture, text(&battle["screenshot"]));
-    let party = members(summary);
+    let (party, cards) = members(summary);
     if !party.is_empty() {
-        run.party = party;
+        (run.party, run.cards) = (party, cards);
     }
     let team = names(&summary["team"]);
     if !team.is_empty() {
@@ -84,8 +84,8 @@ fn names(list: &Value) -> Vec<String> {
 }
 
 /// The party, seat by seat of the result screen; its Battle Data and Party screen's cards by the same name (never by
-/// the seat: the screens don't always have the same order).
-fn members(summary: &Value) -> Vec<Member> {
+/// the seat: the screens don't always have the same order). Beside it the cards that fit nobody or more than one.
+fn members(summary: &Value) -> (Vec<Member>, Vec<Member>) {
     let list = |v: &Value| v.as_array().cloned().unwrap_or_default();
     let mut out: Vec<Member> = vec![];
     for p in list(&summary["result"]["players"]) {
@@ -110,12 +110,18 @@ fn members(summary: &Value) -> Vec<Member> {
         out.iter_mut().find(|m| m.name.as_ref() == Some(&name))
     }
     let alone = out.is_empty();
+    let mut cards = vec![];
     for p in list(&summary["battle_data"]["players"]) {
-        if let Some(m) = of(&mut out, &p, alone) {
-            m.dps = whole(&p["avg_dps"]);
-            m.brk = whole(&p["break"]);
-            m.taken = whole(&p["taken"]);
-            m.heal = whole(&p["heal"]);
+        let mut nobody = Member { name: text(&p["name"]), me: p["self"].as_bool().unwrap_or(false), ai: p["ai"].as_bool().unwrap_or(false), ..Member::default() };
+        let placed = of(&mut out, &p, alone);
+        let found = placed.is_some();
+        let m = placed.unwrap_or(&mut nobody);
+        m.dps = whole(&p["avg_dps"]);
+        m.brk = whole(&p["break"]);
+        m.taken = whole(&p["taken"]);
+        m.heal = whole(&p["heal"]);
+        if !found && nobody.has_battle_data() {
+            cards.push(nobody);
         }
     }
     for p in list(&summary["party"]) {
@@ -124,7 +130,7 @@ fn members(summary: &Value) -> Vec<Member> {
             m.cp = whole(&p["cp"]);
         }
     }
-    out
+    (out, cards)
 }
 
 /// An Interlink run from its summary file, for the character `uid`; `unix` reads the PC's local time. None for

@@ -1,8 +1,8 @@
 //! The file: nothing is lost by a crash, what is deleted is gone, and what a newer aLogs wrote stays.
 
 use alogs_history::run::{Outcome, Run};
-use alogs_history::store::VERSION;
-use alogs_history::{INTERLINK, Store};
+use alogs_history::store::{Page, Store, VERSION};
+use alogs_history::INTERLINK;
 use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
@@ -160,20 +160,20 @@ fn a_picture_goes_with_its_run() {
     let (d, s) = fresh("pictures");
     s.put_all(UID, &[run("a", 10.0), run("b", 20.0), run("c", 90.0)]).unwrap();
     for id in ["a", "b", "c", "never"] {
-        s.put_picture(UID, id, b"made-up").unwrap();
+        s.put_picture(UID, id, Page::Result, b"made-up").unwrap();
     }
-    s.put_picture(UID, "a", b"again").unwrap();
-    assert_eq!(fs::read(s.picture(UID, "a").unwrap()).unwrap(), b"again");
-    assert!(s.picture(UID, "never").is_none(), "no run, no picture");
-    assert_eq!(s.space(UID).1, 5 + 7 + 7);
+    s.put_picture(UID, "a", Page::Result, b"again").unwrap();
+    assert_eq!(fs::read(s.picture(UID, "a", Page::Result).unwrap()).unwrap(), b"again");
+    assert!(s.picture(UID, "never", Page::Result).is_none(), "no run, no picture");
+    assert_eq!(s.pictures(UID).values().sum::<u64>(), 5 + 7 + 7);
     s.delete(UID, &["a".into()]).unwrap();
     // a look at the deleted run's result, still on its way
-    s.put_picture(UID, "a", b"late").unwrap();
-    assert!(s.picture(UID, "a").is_none() && s.picture(UID, "b").is_some());
+    s.put_picture(UID, "a", Page::Result, b"late").unwrap();
+    assert!(s.picture(UID, "a", Page::Result).is_none() && s.picture(UID, "b", Page::Result).is_some());
     s.delete_all(UID, 50.0).unwrap();
-    assert!(s.picture(UID, "b").is_none() && s.picture(UID, "c").is_some());
+    assert!(s.picture(UID, "b", Page::Result).is_none() && s.picture(UID, "c", Page::Result).is_some());
     for bad in ["../x", "", "a/b", "a.b"] {
-        assert!(s.put_picture(UID, bad, b"x").is_err() && s.picture(UID, bad).is_none());
+        assert!(s.put_picture(UID, bad, Page::Result, b"x").is_err() && s.picture(UID, bad, Page::Result).is_none());
     }
     assert!(d.join("history").exists());
 }
@@ -182,8 +182,8 @@ fn a_picture_goes_with_its_run() {
 fn deleting_everything_takes_the_pictures_beside_a_newer_alogs_lines_too() {
     let (_, s) = fresh("newer-pictures");
     s.put_all(UID, &[run("a", 10.0), run("b", 90.0)]).unwrap();
-    s.put_picture(UID, "a", b"made-up").unwrap();
-    s.put_picture(UID, "b", b"made-up").unwrap();
+    s.put_picture(UID, "a", Page::Result, b"made-up").unwrap();
+    s.put_picture(UID, "b", Page::Result, b"made-up").unwrap();
     add(&s, format!("{{\"v\":{},\"op\":\"something\"}}\n", VERSION + 1).as_bytes());
     s.delete_all(UID, 50.0).unwrap();
     assert_eq!(s.pictures(UID).into_keys().collect::<Vec<_>>(), ["b"]);
