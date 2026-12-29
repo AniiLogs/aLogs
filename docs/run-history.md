@@ -30,6 +30,11 @@ guesses: what it didn't see is `unknown`, and an unknown result counts as an att
 Notes:
 
 - A bar that is lost and found again (the camera turned away, a menu was open) is the same attempt.
+- A boss nobody hit is no attempt, and a fight aLogs never followed (its bar was never read) isn't recorded.
+- Full stars with no time left on the clock are unknown: the boss may have gone down in the last second.
+- A Holo Battle Sim run given up on its first level and begun again there counts once: the level counter shows nothing
+  new.
+- While nobody is known to be signed in to the game, nothing is recorded.
 - A Holo Battle Sim run that was left for later isn't over. It stays "not finished" until one of the ends above.
 - The share of clears is `cleared / (cleared + not cleared)`. Unknown and unfinished runs are shown beside it and
   aren't in it.
@@ -40,15 +45,27 @@ Notes:
 
 `<aLogs' data folder>/history/<UID>.jsonl`, one per character, beside `logs/` and never in it.
 
-- One line of JSON per step (`begin`, `end`, `patch`), each with the format's version (`v`). A line is written with one
-  write and flushed to the disk.
+- One line of JSON per change, with the format's version (`v`) and what it is (`op`): `run` holds the **whole** run as
+  it is now, and a run's last line counts. The other lines say that a run was deleted (`gone`, its id alone), that
+  everything up to a time was (`cleared`), and that earlier runs were taken over (`taken_over`).
+- A line is written with one write and flushed to the disk, off the meter's own loop.
 - A crash or a power cut can only cost the last line. A torn line is skipped when the file is read, and the next line
   starts on a new one.
 - A line of a newer version than the program knows is kept as it is and not shown.
-- Deleting a run rewrites the file without it (a new file, then a rename), so it is really gone.
+- Deleting a run rewrites the file without it (a new file, then a rename), so it is really gone; its id stays noted, so
+  that a late word about it or the earlier files don't bring it back.
+- When outdated lines have piled up, the file is rewritten without them as the meter starts.
 - The meter and the app both write. A lock file keeps them apart.
 
-Settings are under `history` in `settings.json`: `enabled`, and `kinds.<id>` for each kind.
+Settings are under `history` in `settings.json`: `enabled`, and `off`, the list of kinds not to record. A new kind is
+one entry in `alogs_history::KINDS`.
+
+## Where it is in the code
+
+- `crates/alogs-history`: `track.rs` (what counts and how it ended), `store.rs` (the files), `import.rs` (what a
+  fight's summary says, earlier runs), `stats.rs` (shares, best times, CSV).
+- `crates/alogs-meter/src/history.rs`: the meter's side. The rest of the meter has one-line hooks only, each on the
+  list in `tests/history_apart.rs`, which fails on any other line that names the record.
 
 ## Earlier runs
 

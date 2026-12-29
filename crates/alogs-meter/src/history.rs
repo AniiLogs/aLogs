@@ -22,6 +22,8 @@ enum Job {
     /// Runs of older files, once a character.
     TakeOver(String, f64),
     Tidy(String),
+    /// Says when it is reached.
+    Said(Sender<()>),
 }
 
 #[derive(Default)]
@@ -59,6 +61,10 @@ fn work(store: Store, data: std::path::PathBuf, limit_s: f64, jobs: Receiver<Job
             Job::Delete(uid, id) => store.delete(&uid, &[id]),
             Job::TakeOver(uid, now) => store.take_over(&uid, &import::earlier_runs(&data, &uid, limit_s, unix), now),
             Job::Tidy(uid) => store.tidy(&uid),
+            Job::Said(tx) => {
+                let _ = tx.send(());
+                continue;
+            }
         };
         if let Err(e) = &done
             && !failed
@@ -80,6 +86,13 @@ impl History {
         if let Some(uid) = self.uid.clone().filter(|_| !runs.is_empty()) {
             self.send(Job::Put(uid, runs));
         }
+    }
+
+    /// Waits until everything told so far is on the disk (tests).
+    pub fn wait_for_the_disk(&mut self) {
+        let (tx, rx) = channel();
+        self.send(Job::Said(tx));
+        let _ = rx.recv();
     }
 
     /// Everything told so far is on the disk (the meter closing).
@@ -128,7 +141,9 @@ impl Meter {
             Err(e) => {
                 // new runs are still added to the file; what was open in it stays open until the next start
                 log::warn!(target: "meter", "{}: not read ({:?})", alogs_history::NAME, e.kind());
-                alogs_history::store::Loaded { taken_over: true, ..Default::default() }
+                let mut none = alogs_history::store::Loaded::default();
+                none.taken_over = true;
+                none
             }
         };
         if self.history.writer.is_none() {

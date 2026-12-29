@@ -1,0 +1,338 @@
+//! Run History through the meter: made-up Interlink fights and Holo Battle Sim runs, and what the file on the disk
+//! says of them afterwards. No sign-in and no submissions anywhere in here, unless a test says so.
+
+use alogs_gamelog::Event;
+use alogs_history::run::{Outcome, Run, Why};
+use alogs_history::{INTERLINK, SIM, Store};
+use alogs_meter::env::Env;
+use alogs_meter::meter::{Args, Frames, Meter, Out};
+use alogs_pil::{Image, Mode};
+use alogs_pyval::{Value, dict};
+use alogs_reader::boss::Row;
+use alogs_reader::ocr::Reader;
+use indexmap::IndexMap;
+use std::path::{Path, PathBuf};
+
+const T: f64 = 1_800_000_000.0;
+const ANN: &str = "100000001";
+const BEN: &str = "100000002";
+
+struct FakeOcr(IndexMap<String, String>);
+impl Reader for FakeOcr {
+    fn read(&self, images: &IndexMap<String, Image>, _: &IndexMap<String, usize>, _: &IndexMap<String, Image>) -> IndexMap<String, String> {
+        images.keys().map(|k| (k.clone(), self.0.get(k).cloned().unwrap_or_default())).collect()
+    }
+    fn cached(&self, _: &IndexMap<String, Image>, _: &IndexMap<String, usize>) -> bool { true }
+    fn language(&self) -> Option<String> { Some("en-US".into()) }
+    fn started(&self) -> bool { true }
+}
+
+struct NoFrames;
+impl Frames for NoFrames {
+    fn grab(&mut self, _: usize, _: Option<f64>) -> Option<Image> { None }
+    fn window(&mut self) -> Option<usize> { None }
+}
+
+#[derive(Default)]
+struct Log;
+impl Out for Log {
+    fn out(&mut self, _: &str, _: Value) {}
+}
+
+fn folder(name: &str) -> PathBuf {
+    let data = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("history-{name}"));
+    let _ = std::fs::remove_dir_all(&data);
+    std::fs::create_dir_all(&data).unwrap();
+    data
+}
+
+/// A live meter on `data` (kept: a restart) at T + `at`, for Ann, with `history` in its settings; `title` is what
+/// Holo Battle Sim's closing screen says.
+fn meter_with(data: &Path, at: f64, history: Value, title: &str) -> Meter {
+    let env = Env::new(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("res"), data.to_path_buf());
+    env.fixed_now.set(Some(T + at));
+    let mut cfg = alogs_protocol::settings::defaults();
+    if let Value::Dict(d) = &mut cfg {
+        d.insert("capture".into(), dict([("keep_hours", Value::Int(0))]));
+        if history.truthy() {
+            d.insert("history".into(), history);
+        }
+    }
+    let args = Args { cfg, duration: 180.0, level: None, boss_id: None, replay: true,
+                      no_submit: true, no_debug_frames: true, no_overlay: true, no_auto_click: true, player_log: PathBuf::new() };
+    let ocr = [("w", "Battle time 00:05:25 Earth Training - Hard"), ("title", title)].into_iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+    let mut m = Meter::new(env, args, Box::new(FakeOcr(ocr)), None);
+    m.args.replay = false; // (made as a replay so nothing live starts; nothing is recorded in replays)
+    m.uid = Some(ANN.into());
+    m.sim_spaces.insert("1-2-3".into());
+    m
+}
+
+fn meter(data: &Path) -> Meter {
+    meter_with(data, 0.0, Value::None, "Victory")
+}
+
+fn at(m: &mut Meter, t: f64) {
+    m.env.fixed_now.set(Some(T + t));
+    m.history_tick();
+}
+
+fn boss(pid: &str, title: &str) -> Row {
+    [("puppetId", pid), ("table", "puppet_data"), ("bossTitle_en", title), ("fixed_hp_rate", "1")].into_iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+}
+
+/// A fight begun at `t`; hit, seen from a full bar.
+fn begin(m: &mut Meter, t: f64, bossrush: bool) {
+    at(m, t);
+    m.start_fight(&mut Log, boss("80000001", "Made-up Boss"), 60, "Made-up Boss", bossrush, "test");
+    let f = m.fight.as_mut().unwrap();
+    f.max_hp = 1_000_000;
+    f.boss_hp = 1_000_000;
+    f.hit = true;
+    f.started_at_top = true;
+}
+
+/// The bar went at `t` with `damage` done.
+fn over(m: &mut Meter, t: f64, secs: f64, damage: i64, why: &str) {
+    at(m, t);
+    m.bar_seen = T + t;
+    let f = m.fight.as_mut().unwrap();
+    (f.elapsed, f.damage) = (secs, damage);
+    m.end_fight(&mut Log, why);
+}
+
+/// The result screen of the last fight, as the meter's own reading notes it.
+fn result(m: &mut Meter, t: f64, stars: i64, secs: i64, leader: bool) {
+    at(m, t);
+    let r = dict([
+        ("rating_stars", Value::Int(stars)), ("star_cap", Value::Int(20)), ("score", Value::Int(4321)), ("time_s", Value::Int(secs)),
+        ("cleared", Value::Bool(stars >= 20 && secs < 180)), ("ended_by_leader", Value::Bool(leader)), ("screenshot", Value::Str("logs/screens/r.jpg".into())),
+        ("players", Value::List(vec![dict([("slot", Value::Int(0)), ("name", Value::Str("Quillon".into())), ("self", Value::Bool(true)), ("value", Value::Int(900))])])),
+    ]);
+    let f = m.last_fight.take().unwrap();
+    m.fight_summary(&f.0, vec![("result", r)]);
+    m.last_fight = Some(f);
+}
+
+/// Closes the meter (all is written then) and gives what the disk has.
+fn closed(m: &mut Meter, uid: &str) -> Vec<Run> {
+    m.history_close();
+    Store::new(&m.env.data).load(uid).unwrap().runs
+}
+
+fn how(r: &Run) -> (Option<Outcome>, Option<Why>) {
+    (r.result, r.why)
+}
+
+#[test]
+fn interlink_fights_and_how_they_ended() {
+    let cleared = (Some(Outcome::Cleared), None);
+    let not = |w| (Some(Outcome::NotCleared), Some(w));
+    for (name, stars, secs, leader, want) in [
+        ("win", 20, 95, false, cleared),
+        ("time", 9, 180, false, not(Why::Time)),
+        ("early", 3, 60, false, not(Why::Early)),
+        ("leader", 3, 60, true, not(Why::Leader)),
+        ("last-second", 20, 180, false, (Some(Outcome::Unknown), Some(Why::Unclear))),
+    ] {
+        let mut m = meter(&folder(name));
+        begin(&mut m, 0.0, true);
+        over(&mut m, 96.0, 95.4, 700_000, "boss bar gone");
+        result(&mut m, 99.0, stars, secs, leader);
+        let runs = closed(&mut m, ANN);
+        assert_eq!(runs.len(), 1, "{name}");
+        let r = &runs[0];
+        assert_eq!(how(r), want, "{name}");
+        assert_eq!((r.kind.as_str(), r.boss.id.as_deref(), r.boss.name.as_deref(), r.boss_level), (INTERLINK, Some("80000001"), Some("Made-up Boss"), Some(60)));
+        assert_eq!((r.time_s, r.score, r.damage, r.picture.as_deref()), (Some(secs as f64), Some(4321), Some(700_000), Some("logs/screens/r.jpg")));
+        assert!(r.party[0].me && !r.earlier && !r.start_not_seen, "{name}");
+    }
+}
+
+#[test]
+fn a_fight_out_in_the_world_is_no_run() {
+    let mut m = meter(&folder("world"));
+    begin(&mut m, 0.0, false);
+    over(&mut m, 30.0, 30.0, 500_000, "caught");
+    assert!(closed(&mut m, ANN).is_empty());
+}
+
+#[test]
+fn leaving_in_the_middle_by_the_games_log() {
+    let mut m = meter(&folder("left"));
+    let (tx, rx) = std::sync::mpsc::channel();
+    m.events = Some(rx);
+    begin(&mut m, 0.0, true);
+    at(&mut m, 40.0);
+    m.bar_seen = T + 39.0;
+    let f = m.fight.as_mut().unwrap();
+    (f.elapsed, f.damage) = (39.0, 200_000);
+    tx.send(Event::Enter("home".into(), None)).unwrap();
+    m.game_events(&mut Log);
+    let runs = closed(&mut m, ANN);
+    assert_eq!(runs.len(), 1);
+    assert_eq!(how(&runs[0]), (Some(Outcome::NotCleared), Some(Why::Left)));
+}
+
+#[test]
+fn alogs_closed_in_a_fight_and_no_result_screen_are_unknown() {
+    let data = folder("closed");
+    let mut m = meter(&data);
+    begin(&mut m, 0.0, true);
+    over(&mut m, 40.0, 40.0, 200_000, "meter closed");
+    let runs = closed(&mut m, ANN);
+    assert_eq!(runs.iter().map(how).collect::<Vec<_>>(), [(Some(Outcome::Unknown), Some(Why::NotWatching))]);
+
+    // a crash: the fight was only begun when the meter ended, and the next start settles it
+    let mut m = meter_with(&data, 500.0, Value::None, "Victory");
+    begin(&mut m, 500.0, true);
+    m.history.wait_for_the_disk();
+    assert!(Store::new(&data).load(ANN).unwrap().runs[1].result.is_none());
+    drop(m);
+    let mut m = meter_with(&data, 900.0, Value::None, "Victory");
+    at(&mut m, 900.0);
+    assert_eq!(closed(&mut m, ANN).iter().map(|r| r.why).collect::<Vec<_>>(), [Some(Why::NotWatching); 2]);
+
+    let mut m = meter_with(&data, 2000.0, Value::None, "Victory");
+    begin(&mut m, 2000.0, true);
+    over(&mut m, 2050.0, 50.0, 900_000, "boss bar gone");
+    at(&mut m, 2050.0 + alogs_history::track::RESULT_WAIT_S + 2.0);
+    assert_eq!(how(&closed(&mut m, ANN)[2]), (Some(Outcome::Unknown), Some(Why::NoResult)));
+}
+
+#[test]
+fn each_account_has_its_own_and_nobody_has_none() {
+    let mut m = meter(&folder("accounts"));
+    let (tx, rx) = std::sync::mpsc::channel();
+    m.events = Some(rx);
+    begin(&mut m, 0.0, true);
+    over(&mut m, 90.0, 90.0, 1_000_000, "boss bar gone");
+    result(&mut m, 92.0, 20, 90, false);
+    tx.send(Event::Uid(BEN.into())).unwrap();
+    m.game_events(&mut Log);
+    begin(&mut m, 300.0, true);
+    over(&mut m, 360.0, 60.0, 400_000, "boss bar gone");
+    result(&mut m, 362.0, 4, 60, false);
+    // the game started again, nobody known yet: a run nobody can be given isn't kept
+    tx.send(Event::NewSession).unwrap();
+    m.game_events(&mut Log);
+    begin(&mut m, 600.0, true);
+    over(&mut m, 660.0, 60.0, 400_000, "boss bar gone");
+    result(&mut m, 662.0, 4, 60, false);
+    assert_eq!(closed(&mut m, ANN).iter().map(|r| r.result).collect::<Vec<_>>(), [Some(Outcome::Cleared)]);
+    let s = Store::new(&m.env.data);
+    assert_eq!(s.load(BEN).unwrap().runs.iter().map(|r| r.result).collect::<Vec<_>>(), [Some(Outcome::NotCleared)]);
+    assert_eq!(s.characters(), [ANN, BEN]);
+}
+
+fn off(kinds: &[&str]) -> Value {
+    dict([("enabled", Value::Bool(true)), ("off", Value::List(kinds.iter().map(|k| Value::Str((*k).into())).collect()))])
+}
+
+fn sim_screen(m: &mut Meter, t: f64) {
+    at(m, t);
+    m.sim_result(&mut NoFrames, &mut Log, &Image::new(Mode::Rgb, 1920, 1080, &[40, 40, 40]), T + t, 1920.0, 0.0, 1080.0);
+}
+
+#[test]
+fn a_kind_switched_off_isnt_written() {
+    for (name, history, kinds) in [
+        ("off-interlink", off(&[INTERLINK]), vec![SIM]),
+        ("off-sim", off(&[SIM]), vec![INTERLINK]),
+        ("off-all", dict([("enabled", Value::Bool(false)), ("off", Value::List(vec![]))]), vec![]),
+    ] {
+        let data = folder(name);
+        let mut m = meter_with(&data, 0.0, history, "Victory");
+        assert_eq!(m.history_on(), !kinds.is_empty());
+        begin(&mut m, 0.0, true);
+        over(&mut m, 90.0, 90.0, 1_000_000, "boss bar gone");
+        result(&mut m, 92.0, 20, 90, false);
+        sim_screen(&mut m, 200.0);
+        sim_screen(&mut m, 202.0);
+        assert_eq!(closed(&mut m, ANN).iter().map(|r| r.kind.as_str()).collect::<Vec<_>>(), kinds, "{name}");
+        assert_eq!(data.join(alogs_history::FOLDER).exists(), !kinds.is_empty(), "{name}");
+    }
+}
+
+fn sim_level(m: &mut Meter, t: f64, n: i64) {
+    for k in 0..2 {
+        at(m, t + k as f64);
+        m.stages_feed(Some(&format!("{n}/8")), T + t + k as f64);
+    }
+}
+
+fn sim_enter(m: &mut Meter, t: f64) {
+    at(m, t);
+    let was = m.holosim_space;
+    m.holosim_space = true;
+    m.stages_enter("1-2-3", Some(0.5), was);
+    m.space = Some("1-2-3".into());
+}
+
+#[test]
+fn a_sim_run_won_is_one_attempt() {
+    let mut m = meter(&folder("sim-won"));
+    sim_enter(&mut m, 0.0);
+    for n in 1..=8 {
+        sim_level(&mut m, n as f64 * 40.0, n);
+    }
+    sim_screen(&mut m, 400.0);
+    sim_screen(&mut m, 402.0);
+    sim_screen(&mut m, 440.0);
+    let runs = closed(&mut m, ANN);
+    assert_eq!(runs.len(), 1, "{runs:?}");
+    let r = &runs[0];
+    assert_eq!((r.kind.as_str(), r.result, r.time_s, r.start_not_seen), (SIM, Some(Outcome::Cleared), Some(325.0), false));
+    assert_eq!((r.boss.name.as_deref(), r.difficulty.as_deref()), (Some("Earth Training"), Some("Hard")));
+}
+
+#[test]
+fn a_sim_run_given_up_and_one_settled() {
+    let mut m = meter_with(&folder("sim-lost"), 0.0, Value::None, "Defeat");
+    sim_enter(&mut m, 0.0);
+    sim_level(&mut m, 10.0, 1);
+    sim_level(&mut m, 60.0, 2);
+    sim_enter(&mut m, 100.0);
+    sim_level(&mut m, 110.0, 1);
+    sim_level(&mut m, 160.0, 2);
+    sim_level(&mut m, 200.0, 3);
+    sim_screen(&mut m, 260.0);
+    let runs = closed(&mut m, ANN);
+    assert_eq!(runs.iter().map(how).collect::<Vec<_>>(), [(Some(Outcome::NotCleared), Some(Why::GivenUp)), (Some(Outcome::NotCleared), Some(Why::Settled))]);
+}
+
+#[test]
+fn earlier_fights_are_taken_over_once() {
+    let data = folder("earlier");
+    std::fs::create_dir_all(data.join("logs/fights")).unwrap();
+    std::fs::write(
+        data.join("logs/fights/20270101_080000_MadeupBoss.json"),
+        format!(r#"{{"boss": "Made-up Boss", "puppetId": "1", "uid": "{ANN}", "started": "2027-01-01 08:00:00", "bossrush": true, "meter": {{"seconds": 90.0}},
+            "result": {{"rating_stars": 20, "star_cap": 20, "time_s": 90, "cleared": true, "players": []}}}}"#),
+    )
+    .unwrap();
+    let mut m = meter(&data);
+    at(&mut m, 0.0);
+    let runs = closed(&mut m, ANN);
+    assert_eq!(runs.iter().map(|r| (r.earlier, r.result)).collect::<Vec<_>>(), [(true, Some(Outcome::Cleared))]);
+    Store::new(&data).delete(ANN, &[runs[0].id.clone()]).unwrap();
+    let mut m = meter(&data);
+    at(&mut m, 10.0);
+    assert!(closed(&mut m, ANN).is_empty(), "a run the player deleted doesn't come back");
+}
+
+/// What a look costs with nothing going on, and in a fight. Printed (`--nocapture`); the bound is far above it.
+#[test]
+fn a_look_costs_next_to_nothing() {
+    let mut m = meter(&folder("cost"));
+    begin(&mut m, 0.0, true);
+    let n = 200_000;
+    let t0 = std::time::Instant::now();
+    for i in 0..n {
+        m.env.fixed_now.set(Some(T + i as f64 / 30.0)); // 30 looks a second
+        m.history_tick();
+    }
+    let each = t0.elapsed().as_secs_f64() / n as f64 * 1e9;
+    println!("history_tick: {each:.0} ns a look");
+    assert!(each < 50_000.0, "{each} ns");
+}
