@@ -39,6 +39,7 @@ mod pad_icons;
 mod plugin_host;
 mod plugins;
 mod sanctum;
+mod settings_file;
 mod scale;
 mod site;
 mod update;
@@ -135,7 +136,7 @@ fn is_new_install(data: &Path) -> bool {
 pub(crate) fn read_json(path: &Path) -> Value {
     fs::read_to_string(path)
         .ok()
-        .and_then(|text| serde_json::from_str(&text).ok())
+        .and_then(|text| serde_json::from_str(text.strip_prefix('\u{feff}').unwrap_or(&text)).ok()) // (some editors write a byte order mark)
         .unwrap_or(Value::Null)
 }
 
@@ -147,25 +148,23 @@ pub(crate) fn game_title() -> String {
 
 /// Sets one setting (a JSON pointer such as "/sanctum/enabled") in settings.json and writes it back, for the app's own
 /// switches (the button over the game turning Sanctum Helper off and on). The meter and Sanctum Helper pick it up.
-pub(crate) fn write_setting(pointer: &str, value: Value) {
-    let mut settings = read_settings();
-    let mut at = &mut settings;
+/// An error: it isn't saved, and the file is as it was (app.log says so too).
+pub(crate) fn write_setting(pointer: &str, value: Value) -> Result<(), String> {
+    let done = settings_file::change(&settings_path(), |settings| set_at(settings, pointer, value));
+    if let Err(e) = &done {
+        app_log(&format!("settings: {pointer} not saved: {e}"));
+    }
+    done
+}
+
+fn set_at(settings: &mut Value, pointer: &str, value: Value) {
+    let mut at = settings;
     let keys: Vec<&str> = pointer.trim_start_matches('/').split('/').collect();
     for key in &keys[..keys.len() - 1] {
         if !at.get(*key).is_some_and(Value::is_object) { at[*key] = json!({}); }
         at = &mut at[*key];
     }
     at[keys[keys.len() - 1]] = value;
-    let path = settings_path();
-    let tmp = path.with_extension("json.tmp");
-    if let Ok(text) = serde_json::to_string_pretty(&settings) {
-        if fs::write(&tmp, text).is_ok() {
-            for _ in 0..10 {
-                if replace_settings(&tmp, &path, &settings).is_ok() { break; }
-                std::thread::sleep(std::time::Duration::from_millis(50));
-            }
-        }
-    }
 }
 
 // 14 Nov: settings.json kept in memory. read_settings is asked often (the capture thread every 2 s, the watchdog
@@ -640,11 +639,17 @@ fn set_capture_switch(app: AppHandle, capture_on: Option<bool>, show: Option<boo
     overlay_button::info()
 }
 
-#[tauri::command]
-fn get_settings() -> Value {
+/// An error when they can't be read now: the page saves what it got here with its change in it, so an empty answer would
+/// become the file.
+// (async): it may wait for the file
+#[tauri::command(async)]
+fn get_settings() -> Result<Value, String> {
     let mut settings = read_settings();
+    if settings.as_object().is_none_or(|s| s.is_empty()) {
+        settings = settings_file::now(&settings_path())?;
+    }
     game_saved::fill_default(&mut settings);   // the switch as it is (its default is set in one place)
-    settings
+    Ok(settings)
 }
 
 /// Saves the settings. The meter picks most of them up by itself within a second; only the overlay's and the game
@@ -652,7 +657,7 @@ fn get_settings() -> Value {
 // (async): on a worker thread, not the window's (it showed "Not responding" while this ran)
 #[tauri::command(async)]
 fn save_settings(app: AppHandle, meter: State<'_, Meter>, settings: Value) -> Result<bool, String> {
-    let old = read_settings();
+    let old = settings_file::to_change(&settings_path())?;
     let text = serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?;
     let path = settings_path();
     let tmp = path.with_extension("json.tmp");
@@ -1354,7 +1359,7 @@ fn main() {
             app_log(&format!("window: aLogs started{}", if minimized { " (in the tray)" } else { "" }));
             watchdog::start(app.handle().clone());
             if is_new_install(&data_dir()) {
-                write_setting("/leaderboard/automation", json!(true));
+                let _ = write_setting("/leaderboard/automation", json!(true));
             }
             // sent diagnostic zips past the days chosen (diagnostics.rs)
             diagnostics::prune(&data_dir().join("diagnostics"), diagnostics::keep_days(&read_settings()), now_secs());

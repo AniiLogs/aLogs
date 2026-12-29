@@ -64,8 +64,10 @@ pub fn at_start() {
     match migrate(&crate::data_dir(), &token) {
         // only once it is safely in accounts.json
         Ok(true) => {
-            crate::write_setting("/leaderboard/token", json!(""));
-            crate::app_log("accounts: the sign-in moved from the settings to the game accounts it is for");
+            // (not saved: it stays in both, and the next start does this again)
+            if crate::write_setting("/leaderboard/token", json!("")).is_ok() {
+                crate::app_log("accounts: the sign-in moved from the settings to the game accounts it is for");
+            }
         }
         Ok(false) => {}
         Err(e) => crate::app_log(&format!("accounts: the sign-in couldn't be moved yet: {e}")),

@@ -649,9 +649,9 @@ pub fn install_go(app: AppHandle, desktop: bool, autostart: bool) {
         let started = std::time::Instant::now();
         let _ = app.emit("update-step", "installing");
         let run_key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
-        if autostart {
-            // set before the installer opens aLogs, so aLogs starts with it on (Settings shows it switched on)
-            super::write_setting("/app/start_with_windows", json!(true));
+        // set before the installer opens aLogs, so aLogs starts with it on (Settings shows it switched on); not saved,
+        // Windows isn't told either, so that the two agree
+        if autostart && super::write_setting("/app/start_with_windows", json!(true)).is_ok() {
             let _ = std::process::Command::new("reg")
                 .args(["add", run_key, "/v", super::APP_DIR, "/t", "REG_SZ", "/d"])
                 .arg(format!("\"{}\" --minimized", dir.join("alogs-app.exe").display()))
@@ -670,7 +670,7 @@ pub fn install_go(app: AppHandle, desktop: bool, autostart: bool) {
         std::thread::sleep(std::time::Duration::from_millis(if ok { 2500u64.saturating_sub(shown).max(1200) } else { 3500 }));
         if !ok {
             if autostart {
-                super::write_setting("/app/start_with_windows", json!(false));
+                let _ = super::write_setting("/app/start_with_windows", json!(false));
                 let _ = std::process::Command::new("reg").args(["delete", run_key, "/v", super::APP_DIR, "/f"])
                     .creation_flags(0x0800_0000).status();
             }

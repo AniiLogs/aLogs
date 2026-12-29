@@ -147,6 +147,7 @@ fn migrate_leaderboard_notices(stored: &mut Dict) {
 /// `load()` from a settings.json's text (`None`: missing or unreadable). Settings from before 0.1.28 and from B9 are
 /// brought up to date.
 pub fn load_from(text: Option<&str>) -> Value {
+    let text = text.map(|t| t.strip_prefix('\u{feff}').unwrap_or(t)); // (some editors write a byte order mark)
     let stored = text.and_then(Value::json_loads).unwrap_or_else(|| Value::Dict(Dict::new()));
     let Value::Dict(mut stored) = stored else {
         // json.load gave a list or a number: the Python's stored.get raises; the meter can't start with it either
