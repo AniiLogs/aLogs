@@ -15,6 +15,10 @@ fn whole(v: &Value) -> Option<i64> {
     v.as_i64().or_else(|| v.as_f64().map(|f| f.round() as i64))
 }
 
+fn week(summary: &Value) -> Option<String> {
+    text(&summary["cycle"]).or_else(|| whole(&summary["cycle"]).map(|i| i.to_string()))
+}
+
 /// A fight's id in the record, from its file's name (`20261027_185320_Boss`): the time alone.
 pub fn fight_id(file: &str) -> String {
     let stamp: String = file.chars().take_while(|c| c.is_ascii_digit() || *c == '_').collect();
@@ -31,6 +35,9 @@ pub fn screen_of(summary: &Value, limit_s: f64) -> Option<Screen> {
         stars: whole(&r["rating_stars"]),
         star_cap: whole(&r["star_cap"]),
         ended_by_leader: r["ended_by_leader"].as_bool().unwrap_or(false),
+        score: whole(&r["score"]),
+        week: week(summary).and_then(|w| w.parse().ok()),
+        two_bosses: summary["meter"]["bosses"].as_array().is_some_and(|b| b.len() > 1),
     })
 }
 
@@ -54,7 +61,7 @@ pub fn facts(summary: &Value, run: &mut Run) {
         run.partner = Some(Boss { name: text(&second["name"]), ..boss(second, "id") });
     }
     set(&mut run.boss_level, whole(&summary["level"]));
-    set(&mut run.week, text(&summary["cycle"]).or_else(|| whole(&summary["cycle"]).map(|i| i.to_string())));
+    set(&mut run.week, week(summary));
     let (max, damage) = (meter["max_hp"].as_f64().filter(|h| *h > 0.0), meter["damage"].as_f64());
     if let (Some(max), Some(damage)) = (max, damage) {
         run.damage = Some(damage as i64);

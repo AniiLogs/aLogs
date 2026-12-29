@@ -13,7 +13,12 @@ fn end(at: f64, left: f64) -> FightEnd {
 }
 
 fn screen(time: f64, stars: i64) -> Screen {
-    Screen { cleared: stars >= 20 && time < 180.0, time_s: Some(time), limit_s: 180.0, stars: Some(stars), star_cap: Some(20), ended_by_leader: false }
+    Screen { cleared: stars >= 20 && time < 180.0, time_s: Some(time), limit_s: 180.0, stars: Some(stars), star_cap: Some(20), ended_by_leader: false, score: None, week: None, two_bosses: false }
+}
+
+/// The same with its points, in a week with one boss.
+fn points(time: f64, cap: i64, score: i64) -> Screen {
+    Screen { cleared: time < 180.0, stars: Some(cap), star_cap: Some(cap), score: Some(score), week: Some(4001), ..screen(time, cap) }
 }
 
 /// A fight begun and over, ready for what comes next.
@@ -51,6 +56,64 @@ fn the_result_screen_says_how_it_ended() {
         assert_eq!(runs[0].score, Some(7));
         assert_eq!(runs[0].id, "a");
     }
+}
+
+/// The game gives the last points only when the boss goes down: they say what the time and the stars can't.
+#[test]
+fn the_points_say_whether_the_boss_went_down() {
+    let (time, early, unclear) = ((Outcome::NotCleared, Some(Why::Time)), (Outcome::NotCleared, Some(Why::Early)), (Outcome::Unknown, Some(Why::Unclear)));
+    let (down, by_leader) = ((Outcome::Cleared, None), (Outcome::Cleared, Some(Why::Leader)));
+    let left_by = |s: Screen| Screen { ended_by_leader: true, ..s };
+    for (s, want) in [
+        // down, also in the last second
+        (points(95.0, 20, 25_000), down),
+        (points(180.0, 20, 25_000), down),
+        (points(180.0, 40, 50_000), down),
+        (points(180.0, 20, 31_234), down),
+        (Screen { time_s: None, cleared: false, ..points(0.0, 20, 25_000) }, down),
+        // alive
+        (points(180.0, 20, 22_500), time),
+        (points(180.0, 40, 45_000), time),
+        (points(177.0, 20, 22_210), early),
+        (points(177.0, 40, 40_000), early),
+        (left_by(points(95.0, 20, 20_400)), by_leader),
+        (left_by(points(180.0, 20, 20_400)), time),
+        (points(0.0, 20, 20_400), unclear),
+        // points that can't be: as without them
+        (points(180.0, 20, 23_700), unclear),
+        (points(95.0, 20, 24_999), down),
+        (points(95.0, 20, 2_250), down),
+        (Screen { score: None, ..points(180.0, 20, 0) }, unclear),
+        // where they mean something else, or nobody knows: the same
+        (Screen { week: Some(3012), ..points(180.0, 20, 20_400) }, unclear),
+        (Screen { week: None, ..points(180.0, 20, 20_400) }, unclear),
+        (Screen { two_bosses: true, ..points(180.0, 20, 20_400) }, unclear),
+        (Screen { two_bosses: true, ..points(180.0, 40, 50_000) }, unclear),
+        (Screen { week: Some(4004), ..points(180.0, 40, 50_000) }, unclear),
+        (Screen { week: Some(6000), ..points(180.0, 40, 50_000) }, unclear),
+        (Screen { week: Some(4004), ..points(180.0, 20, 25_000) }, down),
+        (Screen { star_cap: Some(20), ..points(180.0, 40, 50_000) }, unclear),
+        // without all the stars nothing changes
+        (Screen { cleared: false, stars: Some(12), ..points(95.0, 20, 12_000) }, early),
+    ] {
+        assert_eq!(by_screen(&s, Some(0.05)), want, "{s:?}");
+    }
+}
+
+/// A look that didn't read the points goes by those of the look before.
+#[test]
+fn points_read_once_count_for_the_next_look() {
+    let mut t = over(0.17);
+    let look = |s: &Screen| { let score = s.score; move |r: &mut Run| if score.is_some() { r.score = score } };
+    let first = points(177.0, 20, 22_210);
+    assert_eq!(how(&t.screens_read("a", 1062.0, Some(&first), look(&first))[0]), (Some(Outcome::NotCleared), Some(Why::Early)));
+    let next = Screen { score: None, ..first };
+    assert!(t.screens_read("a", 1062.5, Some(&next), look(&next)).is_empty());
+    // and the health left is gone once they say so
+    let mut t = over(0.05);
+    let down = points(180.0, 20, 25_000);
+    let r = &t.screens_read("a", 1062.0, Some(&down), look(&down))[0];
+    assert_eq!((how(r), r.left), ((Some(Outcome::Cleared), None), Some(0.0)));
 }
 
 #[test]

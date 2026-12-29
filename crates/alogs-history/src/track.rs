@@ -69,6 +69,36 @@ pub struct Screen {
     pub stars: Option<i64>,
     pub star_cap: Option<i64>,
     pub ended_by_leader: bool,
+    pub score: Option<i64>,
+    /// The Interlink week's number (4000 is season 4's first).
+    pub week: Option<i64>,
+    /// The meter noted a second boss in the fight.
+    pub two_bosses: bool,
+}
+
+/// The first week with today's points.
+const POINTS_FROM: i64 = 4000;
+
+/// Is it known that the middle fight of this week has one boss? (With two the points work differently.) A new season
+/// goes in here once its weeks are known; alogs-meter's tests compare it with the weeks that are shipped.
+pub fn one_boss_in_the_middle(week: i64) -> bool {
+    matches!(week, 4000..=4002 | 5000..=5002)
+}
+
+/// Did the boss go down, by the game's own points? After the last star they rise with the health the boss still has, by
+/// 125 a star at most, and only its end gives another 125 a star (bossrush_grade_data). None: they can't say.
+fn down_by_points(s: &Screen) -> Option<bool> {
+    let (stars, cap, score, week) = (s.stars?, s.star_cap?, s.score?, s.week?);
+    let one_boss = !s.two_bosses && (cap == 20 || cap == 40 && one_boss_in_the_middle(week));
+    if stars != cap || week < POINTS_FROM || !one_boss {
+        return None;
+    }
+    let over = score - cap * 1000;
+    if over >= cap * 250 {
+        Some(true)
+    } else {
+        (0..=cap * 125).contains(&over).then_some(false) // (nothing lies between: misread)
+    }
 }
 
 /// With this much of the boss's health left and no time on the clock, it didn't go down in the last second.
@@ -76,8 +106,17 @@ const SURELY_LEFT: f64 = 0.1;
 
 /// How an Interlink run ended, by its result screen and the health left when the bar was last seen (None: not known).
 /// A clear with a reason is one the leader ended: the stars are full from half the boss's health on, so it needn't
-/// have gone down.
+/// have gone down. Where the points say whether it did, they decide.
 pub fn by_screen(s: &Screen, left: Option<f64>) -> (Outcome, Option<Why>) {
+    match (down_by_points(s), s.time_s.filter(|t| *t > 0.0)) {
+        (Some(true), _) => return (Outcome::Cleared, None),
+        (Some(false), Some(time)) if time >= s.limit_s => return (Outcome::NotCleared, Some(Why::Time)),
+        // (without a time it's open why it ended, and it's no clear either)
+        (Some(false), time) if !s.ended_by_leader => {
+            return if time.is_some() { (Outcome::NotCleared, Some(Why::Early)) } else { (Outcome::Unknown, Some(Why::Unclear)) };
+        }
+        _ => {}
+    }
     if s.cleared {
         return (Outcome::Cleared, s.ended_by_leader.then_some(Why::Leader));
     }
@@ -331,7 +370,8 @@ impl Tracker {
                 // later the first look stands alone: a clear read before stays one
                 let anew = before.ended.is_some_and(|e| at - e >= READ_ANEW_S);
                 let known = matches!(before.result, Some(Outcome::Cleared | Outcome::NotCleared)) && !matches!(before.why, Some(Why::Left));
-                let (mut result, mut why) = by_screen(s, run.left);
+                // (points this look didn't read: those of the look before)
+                let (mut result, mut why) = by_screen(&Screen { score: s.score.or(run.score), ..s.clone() }, run.left);
                 // (a look that read all of it, right after the first one, corrects it also to "unknown")
                 let less = anew || s.time_s.is_none() || s.stars.is_none() || s.star_cap.is_none();
                 if known && (result == Outcome::Unknown && less || anew && result == Outcome::NotCleared && before.result == Some(Outcome::Cleared)) {

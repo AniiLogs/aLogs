@@ -56,6 +56,12 @@ Notes:
 - The game gives full stars from about half the boss's health on. So full stars with no time left on the clock are
   "time ran out" when a tenth or more of the boss was left as its bar was last seen, and unknown otherwise: it may
   have gone down in the last second.
+- **Where the game's own points say whether the boss went down, they decide**, for new and earlier runs alike
+  (`by_screen`). After the last star they rise by at most 125 a star with the health the boss still has; only its end
+  gives another 125 a star. So with full stars, 250 a star or more beyond the stars' own 1,000 each is a clear, also at
+  the end of the clock, and 125 or less is none: time ran out, or ended early. That holds from week 4000 on in fights
+  known to have one boss (a new season's middle fights go into `one_boss_in_the_middle` first). Points that weren't
+  read, or lie between the two, change nothing.
 - A run the leader ended with full stars counts as cleared, like everywhere in aLogs, and says that the leader ended
   it. It is never a best time: the boss needn't have gone down.
 - Left in mid-fight means: the bar was seen until a few seconds before, and at the party's pace the boss couldn't have

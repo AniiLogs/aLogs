@@ -57,6 +57,26 @@ fn earlier_runs_are_taken_over_for_their_own_character() {
     assert_eq!(earlier_runs(&d, "3", 180.0, unix, |_| {}), vec![]);
 }
 
+/// An earlier run is judged as a new one: by the game's points where they can say it.
+#[test]
+fn an_earlier_run_goes_by_the_games_points() {
+    let how = |time: i64, change: &dyn Fn(&mut Value)| {
+        let mut v = summary("1", "2027-01-15 08:00:03", 20, time);
+        v["cycle"] = json!("4001");
+        v["result"]["score"] = json!(25_000);
+        change(&mut v);
+        let r = alogs_history::import::earlier_interlink("20270115_080003_MadeupBoss", &v, "1", 180.0, unix).unwrap();
+        (r.result.unwrap(), r.why, r.left)
+    };
+    let unclear = (Outcome::Unknown, Some(Why::Unclear), Some(0.0));
+    let damage = |v: &mut Value| v["meter"]["damage"] = json!(1000);
+    assert_eq!(how(180, &|_| {}), (Outcome::Cleared, None, Some(0.0)));
+    assert_eq!(how(180, &|v| v["cycle"] = json!(4001)), (Outcome::Cleared, None, Some(0.0)), "a week as a number");
+    assert_eq!(how(177, &|v| v["result"]["score"] = json!(22_300)), (Outcome::NotCleared, Some(Why::Early), Some(0.25)));
+    assert_eq!(how(180, &|v| { damage(v); v["result"]["score"] = Value::Null }), unclear);
+    assert_eq!(how(180, &|v| { damage(v); v["meter"]["bosses"] = json!([{"id": "1", "name": "One"}, {"id": "2", "name": "Two"}]) }), unclear);
+}
+
 #[test]
 fn a_summary_gives_its_facts_by_name_and_nothing_of_sending() {
     let mut r = Run::new(fight_id("20270115_080003_MadeupBoss"), INTERLINK, 1.0);
