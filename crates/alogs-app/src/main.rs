@@ -19,6 +19,7 @@ use tauri::{AppHandle, Manager, State, WindowEvent};
 mod accounts;
 mod audio;
 mod auth;
+mod boss_pictures;
 mod capture;
 mod checklist;
 mod dev;
@@ -152,15 +153,23 @@ static WRITING: Mutex<()> = Mutex::new(());
 /// Sets one setting (a JSON pointer such as "/sanctum/enabled") in settings.json and writes it back, for the app's own
 /// switches (the button over the game turning Sanctum Helper off and on). The meter and Sanctum Helper pick it up.
 pub(crate) fn write_setting(pointer: &str, value: Value) {
+    let keys: Vec<&str> = pointer.trim_start_matches('/').split('/').collect();
+    let (last, above) = keys.split_last().expect("a pointer");
+    write_settings_at(above, vec![(last.to_string(), value)]);
+}
+
+/// The same for several settings that belong together, all in one write.
+pub(crate) fn write_settings_at(above: &[&str], values: Vec<(String, Value)>) {
     let _one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
     let mut settings = read_settings();
     let mut at = &mut settings;
-    let keys: Vec<&str> = pointer.trim_start_matches('/').split('/').collect();
-    for key in &keys[..keys.len() - 1] {
+    for key in above {
         if !at.get(*key).is_some_and(Value::is_object) { at[*key] = json!({}); }
         at = &mut at[*key];
     }
-    at[keys[keys.len() - 1]] = value;
+    for (key, value) in values {
+        at[key] = value;
+    }
     let path = settings_path();
     let tmp = path.with_extension("json.tmp");
     if let Ok(text) = serde_json::to_string_pretty(&settings) {
@@ -947,6 +956,20 @@ fn collect_logs(app: AppHandle, dev_feedback: Option<bool>) -> Result<String, St
     collect_logs_inner(&app.package_info().version.to_string(), meter_running(&app.state::<Meter>()), dev_feedback.unwrap_or(false))
 }
 
+/// The settings as "Send logs" has them.
+fn settings_for_report(mut settings: Value) -> Value {
+    if let Some(board) = settings.get_mut("leaderboard").and_then(Value::as_object_mut) {
+        board.remove("token");                               // the Discord sign-in
+    }
+    if let Some(game) = settings.get_mut("game").and_then(Value::as_object_mut) {
+        game.remove("player_log");                           // a path on this PC
+    }
+    if let Some(own) = settings.get_mut("history").and_then(Value::as_object_mut) {
+        own.retain(|k, _| k != "dir" && k != "moved_from");  // folders on this PC
+    }
+    settings
+}
+
 fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Result<String, String> {
     use std::io::Write;
     use base64::Engine;
@@ -1017,14 +1040,7 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
         add(&mut files, &format!("bar_lost/{}", name.replace(".jpg", ".txt")), path.with_extension("txt"));
     }
     add(&mut files, "status.json", data.join("status.json"));
-    let mut settings = read_settings();
-    if let Some(board) = settings.get_mut("leaderboard").and_then(Value::as_object_mut) {
-        board.remove("token");                               // the Discord sign-in
-    }
-    if let Some(game) = settings.get_mut("game").and_then(Value::as_object_mut) {
-        game.remove("player_log");                           // a path on this PC
-    }
-    files.push(("settings.json".into(), serde_json::to_vec_pretty(&settings).unwrap_or_default()));
+    files.push(("settings.json".into(), serde_json::to_vec_pretty(&settings_for_report(read_settings())).unwrap_or_default()));
     let sh = sanctum::sh_dir();
     add(&mut files, "sanctum/log.txt", sh.join("log.txt"));
     add(&mut files, "sanctum/settings.json", sh.join("settings.json"));
@@ -1344,7 +1360,7 @@ fn main() {
             languages::i18n_catalogue,
             network::network_state,
             history::history_view, history::history_stamp, history::history_space, history::history_switch, history::history_delete, history::history_delete_all, history::history_delete_part, history::history_export, history::history_open_folder,
-            history::history_open_site, history::history_pick_folder, history::history_move, history::history_moving, history::history_move_stop,
+            history::history_open_site, history::history_pick_folder, history::history_move, history::history_moving, history::history_move_stop, history::history_boss_picture,
             plugins::plugins,
             plugin_host::plugin_hosting, plugin_host::plugin_open_folder, plugin_host::plugin_notes, plugin_host::plugin_update, plugin_host::plugin_check, plugin_host::plugin_state, plugin_host::plugin_viewing, plugin_host::plugin_command, plugin_host::plugin_save,
             elevated_session::elevation_state, elevated_session::elevate_helpers,

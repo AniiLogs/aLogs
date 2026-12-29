@@ -1,5 +1,5 @@
 // The Run History page (docs/run-history.md): the player's own local record of attempts and clears, as a logbook.
-// It talks to history.rs only and to nothing outside this PC, and no other page reads what it shows
+// It talks to history.rs only and to nothing outside this PC (aLogs fetches the boss pictures: boss_pictures.rs), and no other page reads what it shows
 // (alogs-meter's tests/history_apart.rs holds both). Names come from the screen: they are only ever text.
 // What counts, the totals and the best times are worked out in crates/alogs-history; this only draws them.
 window.alogsI18n.ready.then(() => {
@@ -20,6 +20,8 @@ window.alogsI18n.ready.then(() => {
   let known = new Set(); // the runs seen so far: one that comes while the page is there is "New"
   let fresh = true;      // the next answer's runs were all there before
   let failed = false;    // the last answer was an error: the next look asks again
+  const faces = new Map(); // a boss picture's name -> its file here, or null: there is none
+  let dressing = false, offline = 0; // one is being fetched; until when none is asked for (ms)
   let asked = 0;         // the newest question to the app: an older one's answer is dropped
 
   const el = (tag, props = {}, ...children) => {
@@ -111,7 +113,32 @@ window.alogsI18n.ready.then(() => {
     }
     if (other || fresh) known = new Set(view.page.rows.map((r) => r.id));
     fresh = false;
+    for (const [name, file] of Object.entries(view.faces)) if (file && faces.get(name) !== null) faces.set(name, file);
     draw();
+    void dress();
+  }
+  // The pictures the list has only a letter for, one after the other, each once: aLogs keeps them. Nothing is asked for
+  // while the page isn't there to be seen, and after an error (no internet) not for five minutes.
+  async function dress() {
+    if (dressing) return;
+    dressing = true;
+    try {
+      for (;;) {
+        const name = view && isOpen() && !document.hidden && Date.now() >= offline && Object.keys(view.faces).find((n) => !faces.has(n));
+        if (!name) break;
+        faces.set(name, await invoke("history_boss_picture", { name }));
+        for (const badge of root.querySelectorAll(".rh-badge")) if (badge.dataset.face === name) showFace(badge);
+      }
+    } catch { offline = Date.now() + 5 * 60000; } finally { dressing = false; }
+  }
+  function showFace(badge) {
+    const name = badge.dataset.face, file = faces.get(name), letter = badge.textContent;
+    if (!file) return;
+    // (a file that can't be shown: the letter again)
+    const picture = el("img", { alt: "", onerror: () => { faces.set(name, null); badge.classList.toggle("has-face", false); badge.replaceChildren(letter); } });
+    picture.src = convertFileSrc(file);
+    badge.classList.add("has-face");
+    badge.replaceChildren(picture);
   }
   // after a change of the filters: everything it now shows was there before
   const change = (what) => { Object.assign(filter, what); rows = STEP; open = ""; fresh = true; void load(); };
@@ -122,7 +149,7 @@ window.alogsI18n.ready.then(() => {
   setInterval(async () => {
     if (!isOpen() || document.hidden || looking || busy()) return;
     looking = true;
-    try { if (failed || !view || (await invoke("history_stamp", { uid })) !== view.stamp) await load(); } catch { /* the next look */ } finally { looking = false; }
+    try { if (failed || !view || (await invoke("history_stamp", { uid })) !== view.stamp) await load(); else void dress(); } catch { /* the next look */ } finally { looking = false; }
   }, LOOK_MS);
 
   // ---------------------------------------------------------------- questions
@@ -222,6 +249,11 @@ window.alogsI18n.ready.then(() => {
     return el("div", { class: "rh-detail" }, shots, el("div", { class: "rh-team" }, team.filter(Boolean)),
       el("div", { class: "rh-actions" }, el("span", {}, facts), r.sent ? button(`${t("history.site.run")} ↗`, () => openSite(r), { "data-rh": "site" }) : null, button(t("history.detail.delete"), () => askDelete(r), { "data-rh": "delete" })));
   }
+  function badge(r) {
+    const node = el("span", { class: `rh-badge is-${r.kind}`, "aria-hidden": "true" }, nameOf(r).replace(/^(Young )?(Alpha|Omega) /, "").charAt(0));
+    if (r.face) { node.dataset.face = r.face; showFace(node); }
+    return node;
+  }
   function line(r) {
     const now = open === r.id;
     const flip = () => { open = now ? "" : r.id; known.add(r.id); draw(); };
@@ -229,7 +261,7 @@ window.alogsI18n.ready.then(() => {
     const node = el("div", { class: `rh-line${now ? " is-open" : ""}`, role: "button", tabIndex: 0, "aria-expanded": String(now), "data-rh": `run-${r.id}`,
       onclick: flip, onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } } },
     el("span", { class: "rh-at" }, clock.format(date(r.at))),
-    el("span", { class: `rh-badge is-${r.kind}`, "aria-hidden": "true" }, nameOf(r).replace(/^(Young )?(Alpha|Omega) /, "").charAt(0)),
+    badge(r),
     el("div", {}, el("strong", {}, nameOf(r), r.best ? el("span", { class: "rh-best" }, `★ ${t("history.row.best")}`) : null, r.sent ? el("button", { type: "button", class: "rh-sent", title: t("history.site.sent"), "aria-label": t("history.site.sent"), "data-rh": `site-${r.id}`,
         onclick: (e) => { e.stopPropagation(); void openSite(r); }, onkeydown: (e) => e.stopPropagation() }, "↗") : null, known.has(r.id) ? null : el("span", { class: "rh-new" }, t("history.row.new"))),
       el("small", {}, [kindName(r.kind), r.kind === "interlink" ? weekName(r.at) : r.difficulty, r.earlier ? t("history.row.earlier") : ""].filter(Boolean).join(" · "))),
@@ -266,20 +298,23 @@ window.alogsI18n.ready.then(() => {
   // what is different from usual, in one line each: nothing new is kept, or the folder can't be reached
   const notice = (text, ...buttons) => el("div", { class: "rh-notice", role: "status" }, el("span", {}, text), buttons.length ? el("div", { class: "row" }, buttons) : null);
   const awayNotice = () => (view.there ? null : notice(t("history.folder.away", { folder: view.folder })));
+  const failedNotice = () => (view.error ? notice(t("history.failed", { error: view.error })) : null);
   const offNotice = () => (view.on ? null : notice(t("history.off.notice"), button(t("history.set.keep"), () => flip(null, true), { "data-rh": "keep" }), button(`${t("history.site.own")} ↗`, () => openSite(null), { "data-rh": "own" })));
+  // (switched off by the player's own switch, that line says enough)
+  const pausedNotice = () => (view.on && view.paused ? notice(t("history.paused.notice")) : null);
   function logbook() {
     const kinds = view.kinds.filter((k) => k.on);
     const bar = head(t("history.title"), [button(t("history.export"), exportCsv, { "data-rh": "export" }), button(t("history.options"), () => go(true), { "data-rh": "options" })]);
-    if (!kinds.length) return [bar, offNotice(), awayNotice(), nothing(t("history.all_off.title"), t("history.all_off.what"), button(t("history.all_off.button"), () => go(true)))];
+    if (!kinds.length) return [bar, offNotice(), awayNotice(), failedNotice(), nothing(t("history.all_off.title"), t("history.all_off.what"), button(t("history.all_off.button"), () => go(true)))];
     const tabs = el("div", { class: "tabs", role: "tablist", "aria-label": t("history.title") }, [{ id: "", name: t("history.kind.all") }, ...kinds].map((k) =>
       el("button", { type: "button", role: "tab", "aria-selected": String((filter.kind || "") === k.id), "data-rh": `kind-${k.id}`, onclick: () => change({ kind: k.id, boss: "" }) }, k.id ? kindName(k.id) : k.name)));
     const filtered = filter.boss || filter.result || filter.time || filter.kind;
     const body = view.page.rows.length ? list()
       : filter.kind && !kinds.find((k) => k.id === filter.kind).read ? [nothing(t("history.not_read.title"), t("history.not_read.what"))]
       : filtered && view.runs ? [nothing(t("history.no_match.title"), t("history.no_match.what"), button(t("history.no_match.button"), () => change({ kind: "", boss: "", result: "", time: "" }), { "data-rh": "clear" }))]
-      : !view.there ? [] // (the notice says why)
+      : !view.there || !view.on || view.error ? [] // (the notice says why)
       : [nothing(t("history.empty.title"), t("history.empty.what"), button(t("history.empty.button"), () => go(true)))];
-    return [bar, offNotice(), awayNotice(), tabs, totals(), filters(), view.newer ? el("p", { class: "hint" }, tn("history.newer", view.newer)) : null, ...body];
+    return [bar, offNotice(), pausedNotice(), awayNotice(), failedNotice(), tabs, totals(), filters(), view.newer ? el("p", { class: "hint" }, tn("history.newer", view.newer)) : null, ...body];
   }
 
   // ---------------------------------------------------------------- options
@@ -322,7 +357,7 @@ window.alogsI18n.ready.then(() => {
     const joins = to.holds ? el("p", {}, tn("history.move.joins", to.holds)) : null;
     if (!to.there) return ask(t("history.folder.pick"), [folder, el("p", {}, t("history.move.away", { folder: to.from })), joins], [t("history.move.use"), () => go(false), true], { no });
     if (!to.runs) return go(true);
-    ask(t("history.move.title"), [folder, el("p", {}, tn("history.move.what", to.runs)), joins], [t("history.move.yes"), () => go(true), true], { no, other: [t("history.move.leave"), () => go(false)] });
+    ask(t("history.move.title"), [folder, el("p", {}, tn("history.move.what", to.runs)), to.shared ? el("p", {}, t("history.move.shared.what")) : null, joins], [t("history.move.yes"), () => go(true), true], { no, other: [t("history.move.leave"), () => go(false)] });
   }
   async function move(dir, take) {
     const step = el("p", {}, t("history.move.copying", { n: 0, of: "…" })), bar = el("progress", { class: "rh-progress", max: 1, value: 0 });
@@ -340,7 +375,7 @@ window.alogsI18n.ready.then(() => {
     }, 250);
     try {
       const how = await invoke("history_move", { dir, take });
-      toast(t(how === "stopped" ? "history.move.stopped" : how === "left" ? "history.move.left" : take ? "history.move.done" : "history.move.only"));
+      toast(t(how === "stopped" ? "history.move.stopped" : how === "left" ? "history.move.left" : how === "shared" ? "history.move.shared" : take ? "history.move.done" : "history.move.only"));
     } catch (error) { toast(String(error), true); }
     clearInterval(looks);
     box.remove();
@@ -354,7 +389,7 @@ window.alogsI18n.ready.then(() => {
     const name = shownName(), group = (title, ...body) => el("div", { class: "group" }, el("h2", {}, title), ...body);
     const with_ = (text, bytes) => (space ? `${text} · ${size(bytes || 0)}` : text);
     return [
-      head(t("history.options.title"), [], button(`‹ ${t("history.back")}`, () => go(false), { "data-rh": "back" })), awayNotice(),
+      head(t("history.options.title"), [], button(`‹ ${t("history.back")}`, () => go(false), { "data-rh": "back" })), pausedNotice(), awayNotice(), failedNotice(),
       group(t("history.set.place"), toggle("keep", t("history.set.keep"), t(view.on ? "history.set.keep.on" : "history.set.keep.off"), view.on, (on) => flip(null, on)),
         el("div", { class: "rh-folder" }, el("div", {}, el("strong", {}, view.folder), el("small", {}, !space ? " " : space.runs ? tn("history.folder.runs", space.runs, { size: size(space.all) }) : t("history.folder.none"))),
           button(t("history.set.folder"), () => invoke("history_open_folder").catch((e) => toast(String(e), true)), { "data-rh": "folder" }), button(t("history.folder.change"), changeFolder, { "data-rh": "change" }))),

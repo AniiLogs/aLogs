@@ -63,6 +63,10 @@ impl State {
         marks.iter().any(|(k, v)| !self.sent.get(k).is_some_and(|s| s.py_eq(v)))
     }
 
+    pub fn send_again(&mut self) {
+        self.sent.clear();
+    }
+
     pub fn sent(&mut self, marks: &IndexMap<&'static str, Value>) {
         self.sent.extend(marks.iter().map(|(k, v)| (*k, v.clone())));
     }

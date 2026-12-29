@@ -256,3 +256,76 @@ fn one_sign_in_for_two_game_accounts() {
     assert_eq!((who_sent(&got, ANN), who_sent(&got, BEN)), (vec!["alb_ann".into()], vec!["alb_ann".into()]));
     s.stop.store(true, Ordering::SeqCst);
 }
+
+/// The DPS meter is off.
+struct MeterOff;
+impl alogs_meter::meter::Frames for MeterOff {
+    fn grab(&mut self, _: usize, _: Option<f64>) -> Option<alogs_pil::Image> { None }
+    fn window(&mut self) -> Option<usize> { None }
+    fn switched_off(&mut self) -> bool { true }
+}
+
+/// With the DPS meter and the leaderboards both off the game is read for the player's own record alone: nothing of
+/// what is seen goes to the site, signed in or not. It goes as usual once one of them is on again.
+#[test]
+fn awake_for_the_own_record_alone_nothing_goes_out() {
+    let (url, got) = site(None);
+    let data = folder("acc-alone", &url, &both());
+    let set = |submit: bool| std::fs::write(data.join("settings.json"), format!(r#"{{"leaderboard": {{"submit": {submit}, "api_url": "{url}"}}}}"#)).unwrap();
+    set(false);
+    let mut m = meter(&data);
+    let s = m.submitter.clone().unwrap();
+    sender(&s);
+    let mut out = Said::default();
+    m.keep_to_itself(true); // (as the meter starts)
+    m.set_uid(ANN);
+    m.step(&mut MeterOff, &mut out);
+    assert!(m.kept_to_itself() && !m.capture_off, "awake, for the record alone");
+    let look = alogs_pil::Image::new(alogs_pil::Mode::Rgb, 1920, 1080, &[40, 40, 40]);
+    assert!(m.proof_crop(&look, 1920.0, 0.0, 1080.0, "menu", "").is_none());
+    let queued = || std::fs::read_dir(data.join("logs/submit_queue")).unwrap().count();
+    let before = (queued(), got.lock().unwrap().len());
+    assert_eq!(before, (0, 0));
+    let all = |m: &mut Meter, s: &Submitter| {
+        m.prove_name("Annika", "menu", None, false);
+        s.character_stats(ANN, &dict([("level", Value::Int(30))]));
+        s.sighting(ANN, "987654321098", "Wexley", 1_800_000_000.0);
+        s.sim_teams(ANN, Value::List(vec![]));
+        s.enqueue(&run(ANN, "alone"), None, None, None, None);
+        s.enqueue_clip(Some(ANN), "interlink_run", "alone", 1, 1, 1.0, 1.0, "x.mp4");
+        m.presence_tick(1_800_000_000.0, true, true);
+    };
+    all(&mut m, &s);
+    std::thread::sleep(Duration::from_millis(600));
+    assert_eq!((queued(), got.lock().unwrap().len()), before);
+    assert!(!data.join("logs/characters").exists());
+    m.egg.last.insert("egg_rank".into(), "seen".into());
+    m.rs.last_scores.insert("Made-up Boss".into(), (Some(1), Some(2)));
+    // the leaderboards are on again: what was seen meanwhile counts as not sent
+    set(true);
+    m.args.cfg = alogs_protocol::settings::load(&data);
+    m.step(&mut MeterOff, &mut out);
+    assert!(!m.kept_to_itself() && m.menu.proven.is_none() && m.presence_sent.is_none());
+    assert!(m.egg.last.is_empty() && m.rs.last_scores.is_empty());
+    until("the name goes", || !who_sent(&got, "Annika").is_empty());
+    all(&mut m, &s);
+    until("and the rest", || ["Wexley", "\"state\"", "\"teams\"", "\"level\""].iter().all(|t| !who_sent(&got, t).is_empty()));
+    s.stop.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// The leaderboards are turned off while a run waits for its Battle Data: it waits on, and goes once they are on again.
+#[test]
+fn a_run_waiting_to_be_sent_waits_on() {
+    let (url, _) = site(None);
+    let data = folder("acc-waiting", &url, &both());
+    let mut m = meter(&data);
+    m.set_uid(ANN);
+    let (run, sent) = (Some((data.join("a"), 1_799_999_999.0)), Some((data.join("b"), 1_799_999_999.0)));
+    (m.rs.pending_run, m.rs.followup) = (run.clone(), sent.clone());
+    m.keep_to_itself(true);
+    m.check_pending_run(1_800_000_000.0);
+    m.check_followup(1_800_000_000.0);
+    assert!(m.rs.pending_run.is_none() && m.rs.followup.is_none());
+    m.keep_to_itself(false);
+    assert_eq!((m.rs.pending_run.clone(), m.rs.followup.clone()), (run, sent));
+}

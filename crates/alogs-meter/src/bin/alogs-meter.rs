@@ -612,6 +612,7 @@ fn main() {
     alogs_meter::ocrcheck::ocr_language_note(m.ocr.as_ref());
     m.ocr_check.checked = now();
     m.submitter = submitter.clone();
+    m.keep_to_itself(true); // (nothing goes out before the first look knows what is on)
     m.forget_late_results(); // (no run's window for updates is open yet)
     // housekeeping in the background: old screenshots hourly, the game's data every few hours
     alogs_meter::housekeeping::start_cleanup(data.clone(), stop.clone());

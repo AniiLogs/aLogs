@@ -21,7 +21,15 @@ The name shown to players is written in one place only (`alogs_history::NAME`); 
   (`logs/sent_runs.json`: kind, the run's id, UID, time, link), which the tab only reads, for its small mark.
 - It holds only what aLogs reads anyway, from the same looks at the screen. One thing follows from that: while a kind is
   recorded, the meter reads the game even if the DPS meter and the leaderboards are both off (it used to rest then).
-  With every kind switched off it rests as before.
+  With every kind switched off it rests as before, and so it does while aLogs is off.
+- **While the game is read for this record alone, nothing goes to the site**: no run, name, menu picture, level,
+  collection, team, sighting or presence (`Meter::keep_to_itself`, checked in `submit.rs` at the head of all that
+  sends). What was seen meanwhile counts as not sent, and goes once the DPS meter or the leaderboards are on again. A run already waiting to be sent waits on. The meter
+  starts this way and its first look decides. (What was queued before still goes, as while the meter rests.)
+- **"aLogs off" stops it too.** While the button over the game has aLogs off, nothing is recorded, whatever the
+  switches in the tab say; a run going on at that moment ends as unknown. "aLogs on" brings it back as it was, and so
+  does turning on by hand any of the plug-ins the button controls. A plug-in turned off by its own switch is not "aLogs
+  off". The tab and its options say in one line that aLogs is off.
 
 ## What counts
 
@@ -30,7 +38,7 @@ guesses: what it didn't see is `unknown`, and an unknown result counts as an att
 
 | Kind | An attempt begins | Cleared | Not cleared | Unknown |
 | --- | --- | --- | --- | --- |
-| Interlink | the meter starts following the boss's bar in Interlink. Two bosses in one stage are one attempt. | the result screen shows the stage's full stars and a time under the limit | the result screen shows anything less; or the area was left while the fight was still open | aLogs or the meter was closed, another character signed in, or the fight was about to end when it was last seen and no result screen was read |
+| Interlink | the meter starts following the boss's bar in Interlink. Two bosses in one stage are one attempt. | the result screen shows the stage's full stars and a time under the limit | the result screen shows anything less; or the area was left while the fight was still open | aLogs or the meter was closed, another character signed in, or no result screen was read and the fight was about to end when it was last seen, or the leader had ended it |
 | Holo Battle Sim | the first level is entered. The whole run is **one** attempt, however often a level is tried again. | the Victory screen | the run's closing screen without a victory; or a new run began while aLogs had watched without a break | a new run began and aLogs hadn't watched all of it |
 | Pathfinder Challenges (no reader for them yet) | the fight begins: movement is free. A Retry is an attempt of its own. Those that can be won only once count too. | "Victory" | the challenge was lost, its time ran out, or it was left | aLogs was closed or another character signed in before its end, or its end wasn't seen |
 | Egg Heist | prepared, not shown: whether it belongs here is still to be decided | | | |
@@ -50,7 +58,13 @@ Notes:
   counter shows nothing new. Given up on its last level, or the one before, is unknown: the Victory could have been
   missed. A run left for later that went on, or was replaced by the same training at a higher level, while aLogs was
   closed is taken for the same run.
-- Switching a kind off ends what is going on of that kind as unknown.
+- The level counter's first digit is sometimes missed (11/16 read as 1/16). A lower level that such a misreading would
+  give is therefore believed only when the level after it says so too, or when Training Details was open just before,
+  or when a closing screen without a Victory comes. A run given up on its first level without any of these isn't seen.
+- A result screen seen again later can add to what is known and make a "not cleared" a clear. It never takes a clear
+  away: only looks within half a minute of the first one correct each other.
+- Of a boss with a twin the health left isn't worked out from the damage dealt, which includes the twin's.
+- Switching a kind off ends what is going on of that kind as unknown, a Holo Battle Sim run too.
 - While nobody is known to be signed in to the game, nothing is recorded.
 - A Holo Battle Sim run that was left for later isn't over. It stays "not finished" until one of the ends above.
 - The share of clears is `cleared / (cleared + not cleared)`. Unknown and unfinished runs are shown beside it and
@@ -63,14 +77,20 @@ Notes:
 `<aLogs' data folder>/history/<UID>.jsonl`, one per character, beside `logs/` and never in it.
 
 - One line of JSON per change, with the format's version (`v`) and what it is (`op`): `run` holds the **whole** run as
-  it is now, and a run's last line counts. The other lines say that a run was deleted (`gone`, its id alone), that
-  everything up to a time was (`cleared`), and that earlier runs were taken over (`taken_over`).
+  it is now, and a run's last line counts. The other lines say that a run was deleted (`gone`, its id alone), and that earlier
+  runs were taken over (`taken_over`).
 - A line is written with one write and flushed to the disk, off the meter's own loop.
 - A crash or a power cut can only cost the last line. A torn line is skipped when the file is read, and the next line
   starts on a new one.
 - A line of a newer version than the program knows is kept as it is and not shown.
 - Deleting a run rewrites the file without it (a new file, then a rename), so it is really gone; its id stays noted, so
   that a late word about it or the earlier files don't bring it back.
+- Deleting everything notes each run's id the same way. No clock is asked: a run recorded later stays, whatever the
+  PC's clock said before.
+- Only files named like a picture of a run (its id, then `.jpg` or `.battle.jpg`) are ever counted, moved or deleted.
+  Anything else a player puts into these folders stays where it is.
+- That a character's earlier runs were taken over is also noted on the PC (`history-taken-over/<UID>`, empty), so that
+  another folder doesn't get them a second time.
 - When outdated lines have piled up, the file is rewritten without them as the meter starts.
 - What the disk refuses is tried again, in the same order, until the meter closes.
 - `history/pictures/<UID>/<run>.jpg` is a small copy (960 px wide, well under 100 KB) of the look its result was read
@@ -82,9 +102,11 @@ Notes:
 - The meter and the app both write. A lock file keeps them apart.
 
 Settings are under `history` in `settings.json`: `enabled`; `off`, the kinds not to record; `without`, the parts not to
-keep (`result_picture`, `battle_picture`, `mates`); `dir`, the player's own folder (empty: the one above);
-`moved_from` and `moved_at`, an old folder still to be tidied and when its copy began; and `show_earlier` (on unless it says `false`). A new kind is one entry
-in `alogs_history::KINDS`.
+keep (`result_picture`, `battle_picture`, `mates`); `dir`, the player's own folder (empty: the one above), and `dir_id`, the id in its mark; `here`, this aLogs' own id;
+`moved_from`, `moved_id` and `moved_at`, an old folder still to be tidied, its id and when its copy began; `paused`, which
+the button over the game sets and takes away (missing: the first look at the button settles it); and `show_earlier` (on unless it says `false`). A new kind is one entry
+in `alogs_history::KINDS`. The meter reads only keys that `alogs-protocol`'s defaults have, so a new one that it needs
+goes there too. "Send logs" leaves the folders out.
 
 ### A folder of the player's choice
 
@@ -94,11 +116,20 @@ Records and pictures go there together (`crates/alogs-history/src/place.rs`).
   to the chosen folder, compares it there, and only then removes it from the waiting place. A folder that is slow, full
   or gone therefore never holds up the meter and never costs a run: it waits, the tab says so, and it joins the rest
   when the folder is back.
-- The chosen folder holds a small file, `alogs-run-history.json`. Without it the folder counts as gone, so another drive
-  under the same letter isn't taken for it.
+- The chosen folder holds a small file, `alogs-run-history.json`, with an id made up when the folder was first used.
+  Without it, or with another id, the folder counts as gone, so another drive under the same letter isn't taken for it.
+  Picked again by the player, what is there now is used. (Not told apart: a whole copy of the folder, which has the
+  same id. The drive's serial number isn't used, because some network drives get a new one each time.)
+- The same file lists which aLogs use the folder. One that another aLogs uses too is only ever copied: nothing is taken
+  away there, and the tab says so before and after.
 - A folder that is empty or already holds records is used as it is; in any other, aLogs makes `aLogs Run History`.
   Records that are there are read, never overwritten. A `.jsonl` file whose lines aren't Run History's is somebody
   else's: it is never read, tidied, moved or deleted. A folder that can't be read is refused, never taken for empty.
+- **Nothing is removed until old and new are proven to be different places.** Names can't prove it: a drive letter, a
+  server's name and its address can all be one folder. So aLogs makes a file in each and looks that it isn't in the
+  other (`place::apart`), before the move and again before anything is taken away, for the pictures' folders too. If that
+  can't be found out, nothing is removed. Nor is it from a folder with another id than the one that was moved: at the next
+  start another stick can have the old one's letter.
 - Moving copies everything, compares every file, switches over, and only then removes the old copy. Stopped or broken
   off before that, the old folder is whole and still the one in use. An old copy that couldn't be removed is tried again
   at the next start; what was deleted in the new folder meanwhile stays deleted.
@@ -115,7 +146,7 @@ their own behind "Options": the switch, the folder, the kinds, and the parts of 
 - With local records off, what was kept before stays visible, under one line that says so, with the switch and the way
   to the player's runs on the site.
 - A run the leaderboards sent has a small mark that opens it on the site. "Sent", not more: the site may still hold,
-  hide or replace it.
+  hide or replace it. A Sim win is matched by its time: the sent one nearest to its end, at most three minutes after it.
 - A kind that is switched off leaves the tab, the totals and the exported table. Its runs stay in the file and come
   back with the switch.
 - The totals are of the runs recorded as they happened; earlier ones stand beside them ("+ 12 earlier").
@@ -123,8 +154,14 @@ their own behind "Options": the switch, the folder, the kinds, and the parts of 
   the filters say.
 - While it is open, the page looks every two seconds whether the file changed. A run that came since it was opened
   is "New".
+- A file that can't be read is said in one line; the options and the other characters stay.
 - Without a character that is being played, it shows the one recorded last.
 - Names come from the screen: the page only ever sets them as text.
+- In front of a run is a picture of its boss, or of the boss its training ends with. They are the site's public files
+  (`crates/alogs-app/src/boss_pictures.rs`): each is fetched once, when the open page first shows such a run, and kept
+  in aLogs' data folder (`boss-pictures`, never with the records). A request holds the file's name and nothing of the
+  player's. Without a picture (no internet, a new boss, a challenger) a letter stands there; after an error the page
+  waits five minutes. **After a game update** new Interlink bosses and a new Sim season have to be added there.
 
 ## Where it is in the code
 
@@ -141,11 +178,6 @@ their own behind "Options": the switch, the folder, the kinds, and the parts of 
 The first time, runs aLogs already has files of are taken over once and marked as earlier ones. Unfinished attempts
 weren't always written down then, so the tab says that their number may be incomplete, and shares of clears leave them
 out. Only runs from before the record began are taken over, of the kinds that are switched on; they have no small picture.
-
-## Still to decide
-
-- The button over the game turns the plug-ins off ("aLogs off"). Run History isn't a plug-in, so it goes on recording
-  then. Whether the button should stop it too is still to be decided.
 
 ## Pathfinder Challenges
 

@@ -121,6 +121,33 @@ impl Meter {
         self.character_name = None;
     }
 
+    /// `on`: the DPS meter and the leaderboards are both off, and the game is read for the player's own local record
+    /// alone. Nothing it shows may reach the site then, as while the meter rests. Once one of them is on again, what was
+    /// seen meanwhile counts as not sent.
+    pub fn keep_to_itself(&mut self, on: bool) {
+        let Some(s) = self.submitter.clone().filter(|s| s.set_silent(on)) else { return };
+        if on {
+            // (a run waiting to be sent, and one whose updates still go, wait on, as while the meter rests)
+            self.rs.held = (self.rs.pending_run.take(), self.rs.followup.take());
+            return;
+        }
+        let (run, updates) = std::mem::take(&mut self.rs.held);
+        self.rs.pending_run = self.rs.pending_run.take().or(run);
+        self.rs.followup = self.rs.followup.take().or(updates);
+        self.menu.send_again();
+        (self.sim.teams_sent, self.sim.ids_tried) = (None, None);
+        self.rs.last_scores.clear();
+        self.egg.last.clear();
+        self.presence_sent = None;
+        if let (Some(uid), Some(name)) = (&self.uid, &self.character_name) {
+            s.link_character(uid, name, None); // (as when the account signed in)
+        }
+    }
+
+    pub fn kept_to_itself(&self) -> bool {
+        self.submitter.as_ref().is_some_and(|s| s.silent())
+    }
+
     /// A name from a result screen, for an account whose own isn't proven: the first one is kept, and another takes its
     /// place only once a second run shows it too (one misread never does).
     pub fn guessed_name(&mut self, name: &str, now: f64) -> bool {

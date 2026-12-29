@@ -32,7 +32,7 @@ const HOOKS: &[(&str, &str)] = &[
     ("alogs-meter/src/meter.rs", "self.history_fight_ended(&f, ending);"),
     ("alogs-meter/src/meter.rs", "self.history_area();"),
     ("alogs-meter/src/meter.rs", "self.history_tick();"),
-    ("alogs-meter/src/meter.rs", "let mode = if mode == \"rest\" && self.history_on() { \"quiet\" } else { mode }; // (Run History needs the game read too)"),
+    ("alogs-meter/src/meter.rs", "let alone = mode == \"rest\" && self.history_on(); // (Run History needs the game read too ..."),
     ("alogs-meter/src/account.rs", "self.history_stop();"),
     ("alogs-meter/src/bin/alogs-meter.rs", "m.history_close();"),
     ("alogs-meter/src/results.rs", "let own = self.history_wants(folder, name);"),
@@ -43,17 +43,35 @@ const HOOKS: &[(&str, &str)] = &[
     ("alogs-meter/src/sim.rs", "self.history_sim_over(&sim, true);"),
     ("alogs-meter/src/sim.rs", "self.history_sim_more(&sim, shot_rel.as_deref());"),
     ("alogs-meter/src/sim_stages.rs", "self.history_sim_level();"),
-    ("alogs-protocol/src/settings.rs", "\"history\": {\"enabled\": true, \"off\": []},"),
+    ("alogs-protocol/src/settings.rs", "\"history\": {\"enabled\": true, \"off\": [], \"without\": [], \"dir\": \"\", \"dir_id\": \"\", \"paused\": false},"),
     ("alogs-app/src/main.rs", "mod history;"),
     ("alogs-app/src/main.rs", "history::history_view, history::history_stamp, history::history_space, history::history_switch, history::history_delete, history::history_delete_all, history::history_delete_part, history::history_export, history::history_open_folder,"),
-    ("alogs-app/src/main.rs", "history::history_open_site, history::history_pick_folder, history::history_move, history::history_moving, history::history_move_stop,"),
+    ("alogs-app/src/main.rs", "history::history_open_site, history::history_pick_folder, history::history_move, history::history_moving, history::history_move_stop, history::history_boss_picture,"),
     ("alogs-app/src/main.rs", "history::keep_own(&mut settings, &old);"),
     ("alogs-app/src/main.rs", "history::start();"),
+    ("alogs-app/src/main.rs", "if let Some(own) = settings.get_mut(\"history\").and_then(Value::as_object_mut) {"),
+    ("alogs-app/src/overlay_button.rs", "crate::history::alogs_off(!any); // (last: the player's own record has no switch the button knows)"),
+    ("alogs-app/src/overlay_button.rs", "crate::history::button_looked(&settings, any || ours.is_empty(), by_button);"),
     ("alogs-app/ui/index.html", "<script src=\"history.js\" defer></script>"),
     ("alogs-app/ui/index.html", "<button type=\"button\" data-page=\"history\" data-i18n=\"nav.history\">Run History</button>"),
     ("alogs-app/ui/index.html", "<!-- Run History: the player's own local record (history.js, history.rs; docs/run-history.md) -->"),
     ("alogs-app/ui/index.html", "<section class=\"page\" data-page-body=\"history\"><div class=\"rh\" data-history></div></section>"),
 ];
+
+/// The boss pictures of the list are the site's public files. What fetches them gets a file's name from the record and
+/// nothing else, only ever asks for files, and knows neither the record nor whose it is.
+#[test]
+fn a_boss_picture_is_asked_for_by_its_name_only() {
+    let text = std::fs::read_to_string(crates().join("alogs-app/src/boss_pictures.rs")).unwrap();
+    let code: String = text.split("#[cfg(test)]\nmod ").next().unwrap().lines().map(|l| if l.trim_start().starts_with("//") { "\n" } else { l }).collect::<Vec<_>>().join("\n");
+    assert_eq!((code.matches("ureq::").count(), code.matches("ureq::get(address)").count(), code.matches("ureq::Error").count()), (2, 1, 1));
+    for word in ["alogs_history", "uid", "token", "account", "read_settings", "post(", "query(", "send_", "log::", "app_log"] {
+        assert!(!code.contains(word), "boss_pictures.rs: {word}");
+    }
+    let page = std::fs::read_to_string(crates().join("alogs-app/src/history.rs")).unwrap();
+    let asked: Vec<&str> = page.lines().filter(|l| l.contains("boss_pictures::get")).map(str::trim).collect();
+    assert_eq!(asked, ["boss_pictures::get(&crate::data_dir(), &name)"]);
+}
 
 fn names_it(line: &str) -> bool {
     let l = line.to_lowercase();

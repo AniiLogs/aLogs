@@ -18,6 +18,10 @@ pub const UNSEEN_S: f64 = 15.0;
 pub const NEARLY_DOWN: f64 = 0.10;
 /// ... or less than this many times what the party took off it, at its average pace, in the time it wasn't seen.
 const PACE: f64 = 3.0;
+/// The looks at a result screen correct each other for this long. After that it is read from nothing again.
+pub const READ_ANEW_S: f64 = 30.0;
+/// From this level on a counter that shows a lower one can be a misread: its first digit was dropped (11/16 as 1/16).
+const TWO_DIGITS: i64 = 10;
 /// The meter took no look for this long (the PC slept, the meter was resting): what went on isn't known.
 pub const GAP_S: f64 = 30.0;
 
@@ -155,8 +159,19 @@ struct Attempt {
 #[derive(Debug)]
 struct SimRun {
     run: Run,
+    /// The counter showed a lower level that can be this run's own, misread. The run that began then, if it wasn't: the
+    /// next level tells.
+    doubt: Option<Run>,
     /// aLogs has watched the game since the last level it saw.
     watched: bool,
+}
+
+#[derive(Debug)]
+struct Decided {
+    run: Run,
+    fight: String,
+    /// The boss's health as its bar was last seen, whatever the result says of it.
+    bar: Option<f64>,
 }
 
 /// The runs going on now, of one character.
@@ -164,7 +179,7 @@ struct SimRun {
 pub struct Tracker {
     interlink: Option<Attempt>,
     /// The attempt that ended last and its last fight: later looks at its screens can still add to it or correct it.
-    decided: Option<(Run, String)>,
+    decided: Option<Decided>,
     sim: Option<SimRun>,
     /// The Holo Battle Sim run that ended last.
     sim_done: Option<Run>,
@@ -188,13 +203,37 @@ impl Tracker {
         (sim, out)
     }
 
-    /// Goes on with the Holo Battle Sim run `left_open` gave.
-    pub fn resume_sim(&mut self, run: Run) -> Vec<Run> {
-        if self.sim.is_some() || self.sim_done.is_some() {
-            return vec![unseen(run)]; // (another was seen before the file was read)
+    /// Goes on with the Holo Battle Sim run `left_open` gave. The file can come later than the first level: a run begun
+    /// here meanwhile that can only be that one becomes one with it, and the id that is left over comes back, to be taken
+    /// out of the record.
+    pub fn resume_sim(&mut self, mut run: Run) -> (Vec<Run>, Option<String>) {
+        if let Some(s) = self.sim.as_mut() {
+            let (kept, level) = (run.level.unwrap_or_default(), s.run.level.unwrap_or_default());
+            // (left on its first level it is taken for the same, as in `sim_level`)
+            if (s.run.start_not_seen || kept.n == 1) && follows(kept, level) && same_training(&run, &s.run) {
+                run.level = Some(level);
+                let begun = replace(&mut s.run, run);
+                let id = begun.id.clone();
+                name_training(&mut s.run, begun);
+                return (vec![s.run.clone()], Some(id));
+            }
         }
-        self.sim = Some(SimRun { run, watched: false });
-        vec![]
+        // only its closing screen was seen meanwhile (its pictures go by that one's id)
+        let screen_only = |d: &&mut Run| d.start_not_seen && d.level.is_none() && same_training(&run, d);
+        if let Some(d) = self.sim_done.as_mut().filter(|_| self.sim.is_none()).filter(screen_only) {
+            let cleared = d.result == Some(Outcome::Cleared);
+            (d.at, d.start_not_seen) = (run.at, run.start_not_seen);
+            d.level = run.level.map(|l| if cleared { Level { n: l.of, ..l } } else { l });
+            let (id, screen) = (run.id.clone(), d.clone());
+            name_training(d, run);
+            name_training(d, screen); // (what the screen said counts)
+            return (vec![d.clone()], Some(id));
+        }
+        if self.sim.is_some() || self.sim_done.is_some() {
+            return (vec![unseen(run)], None); // (another was seen before the file was read)
+        }
+        self.sim = Some(SimRun { run, doubt: None, watched: false });
+        (vec![], None)
     }
 
     // ---- Interlink ----
@@ -278,34 +317,45 @@ impl Tracker {
     /// meter say (`facts`). `fight` is the fight they belong to.
     pub fn screens_read(&mut self, fight: &str, at: f64, screen: Option<&Screen>, facts: impl FnOnce(&mut Run)) -> Vec<Run> {
         if let Some(a) = self.interlink.take_if(|a| !a.following && a.fight == fight) {
-            self.decided = Some((a.run, a.fight));
+            self.decided = Some(Decided { bar: a.run.left, run: a.run, fight: a.fight });
         }
-        let Some((run, _)) = self.decided.as_mut().filter(|(_, f)| f == fight) else { return vec![] };
+        let Some(Decided { run, bar, .. }) = self.decided.as_mut().filter(|d| d.fight == fight) else { return vec![] };
         let before = run.clone();
+        run.left = *bar;
         facts(run);
+        *bar = run.left;
         match screen {
             Some(s) => {
-                let (result, why) = by_screen(s, run.left);
-                run.end(before.ended.unwrap_or(at), result, why);
-                if (result, why) == (Outcome::Cleared, None) {
-                    run.left = Some(0.0);
+                // a look caught in the screen's fade says less than the ones before it, and of a screen that came back
+                // later the first look stands alone: a clear read before stays one
+                let anew = before.ended.is_some_and(|e| at - e >= READ_ANEW_S);
+                let known = matches!(before.result, Some(Outcome::Cleared | Outcome::NotCleared)) && !matches!(before.why, Some(Why::Left));
+                let (mut result, mut why) = by_screen(s, run.left);
+                if known && (result == Outcome::Unknown || anew && result == Outcome::NotCleared && before.result == Some(Outcome::Cleared)) {
+                    (result, why) = (before.result.expect("known"), before.why);
+                    (run.time_s, run.stars, run.star_cap, run.score) = (before.time_s, before.stars, before.star_cap, before.score);
                 }
+                run.end(before.ended.unwrap_or(at), result, why);
             }
             // its Battle Data without a result screen
             None if run.result.is_none() => run.end(at, Outcome::Unknown, Some(Why::NoResult)),
             None => {}
         }
+        if (run.result, run.why) == (Some(Outcome::Cleared), None) {
+            run.left = Some(0.0);
+        }
         if *run == before { vec![] } else { vec![run.clone()] }
     }
 
-    /// The game went to another area.
-    pub fn area_left(&mut self, now: f64) -> Vec<Run> {
+    /// The game went to another area. `by_leader`: the game said that the leader had ended the fight. How many stars it
+    /// had by then wasn't seen, so it isn't known whether that was a clear.
+    pub fn area_left(&mut self, now: f64, by_leader: bool) -> Vec<Run> {
         let Some(a) = self.interlink.take_if(|a| !a.following) else { return vec![] };
         let mut run = a.run;
         let open = a.end.as_ref().is_some_and(|e| {
             let gone = now - e.bar_seen;
             let pace = (1.0 - e.left) / e.time_s.max(1.0);
-            !e.ending && gone <= UNSEEN_S && e.left >= NEARLY_DOWN.max(PACE * pace * gone)
+            !by_leader && !e.ending && gone <= UNSEEN_S && e.left >= NEARLY_DOWN.max(PACE * pace * gone)
         });
         if open {
             run.end(now, Outcome::NotCleared, Some(Why::Left));
@@ -313,7 +363,7 @@ impl Tracker {
             run.end(now, Outcome::Unknown, Some(Why::NoResult));
         }
         // (its result screen, read in the background, can still come a moment later)
-        self.decided = Some((run.clone(), a.fight));
+        self.decided = Some(Decided { bar: run.left, run: run.clone(), fight: a.fight });
         vec![run]
     }
 
@@ -338,7 +388,17 @@ impl Tracker {
         [INTERLINK, PATHFINDER, SIM].iter().flat_map(|k| self.stop_kind(k, now)).collect()
     }
 
-    /// The same for one kind: the player switched it off.
+    /// The player switched a kind off: also a Holo Battle Sim run that could go on ends for the record.
+    pub fn switched_off(&mut self, kind: &str, now: f64) -> Vec<Run> {
+        let sim = if kind == SIM { self.sim.take().map(|s| s.run) } else { None };
+        let ended = sim.map(|mut run| {
+            run.end(now, Outcome::Unknown, Some(Why::NotWatching));
+            run
+        });
+        ended.into_iter().chain(self.stop_kind(kind, now)).collect()
+    }
+
+    /// The same for one kind.
     pub fn stop_kind(&mut self, kind: &str, now: f64) -> Vec<Run> {
         let cut_off = match kind {
             INTERLINK => {
@@ -382,8 +442,9 @@ impl Tracker {
             let kept = s.run.level.unwrap_or_default();
             // Going on, unless the counter started over or can't follow the last level, or it is another training. A
             // run left on its first level and the same training begun anew look alike: they are taken for one.
-            if kept.of == level.of && level.n >= kept.n && same_training(&s.run, &run) {
+            if follows(kept, level) && same_training(&s.run, &run) {
                 s.watched = true;
+                s.doubt = None;
                 let before = s.run.clone();
                 s.run.level = Some(level);
                 name_training(&mut s.run, run);
@@ -392,20 +453,39 @@ impl Tracker {
                 }
                 return out;
             }
-        }
-        if let Some(old) = self.sim.take() {
-            let mut run = old.run;
-            let last = run.level.unwrap_or_default();
-            // (on its last level but one, that level's counter and the Victory could both have been missed)
-            if level.n == 1 && old.watched && last.n + 1 < last.of {
-                run.end(at, Outcome::NotCleared, Some(Why::GivenUp));
-            } else {
-                run.end(at, Outcome::Unknown, Some(if old.watched { Why::NoResult } else { Why::NotWatching }));
+            // still lower, and further on than the last time: another run began when the counter first went back
+            if let Some(mut begun) = s.doubt.take_if(|d| d.level.is_some_and(|l| l.of == level.of && l.n < level.n) && same_training(d, &run)) {
+                begun.level = Some(level);
+                return self.begin_sim(begun);
             }
-            out.push(run);
+            // (Training Details read just before the first level: that is a new run and no misread)
+            let misread = kept.of == level.of && kept.n >= TWO_DIGITS && level.n < kept.n && (kept.n - TWO_DIGITS..=kept.of - TWO_DIGITS).contains(&level.n);
+            if misread && run.boss.name.is_none() {
+                if s.doubt.as_ref().is_none_or(|d| d.level != Some(level)) {
+                    s.doubt = Some(run);
+                }
+                return out;
+            }
+        }
+        self.begin_sim(run)
+    }
+
+    /// Another run begins; the one before it is over.
+    fn begin_sim(&mut self, run: Run) -> Vec<Run> {
+        let mut out = vec![];
+        if let Some(old) = self.sim.take() {
+            let mut gone = old.run;
+            let last = gone.level.unwrap_or_default();
+            // (on its last level but one, that level's counter and the Victory could both have been missed)
+            if !run.start_not_seen && old.watched && last.n + 1 < last.of {
+                gone.end(run.at, Outcome::NotCleared, Some(Why::GivenUp));
+            } else {
+                gone.end(run.at, Outcome::Unknown, Some(if old.watched { Why::NoResult } else { Why::NotWatching }));
+            }
+            out.push(gone);
         }
         out.push(run.clone());
-        self.sim = Some(SimRun { run, watched: true });
+        self.sim = Some(SimRun { run, doubt: None, watched: true });
         self.sim_done = None;
         out
     }
@@ -415,7 +495,10 @@ impl Tracker {
     pub fn sim_over(&mut self, id: &str, at: f64, won: bool, time_s: f64, facts: impl FnOnce(&mut Run)) -> Vec<Run> {
         let mut screen = Run { start_not_seen: true, ..Run::new(id.to_string(), SIM, at) };
         facts(&mut screen);
-        let mut out = vec![];
+        // (a misread level is read again right within a second or two: still there at a closing screen without a Victory,
+        // it was the first level of another run)
+        let begun = self.sim.as_mut().filter(|_| !won).and_then(|s| s.doubt.take());
+        let mut out = begun.map(|run| self.begin_sim(run)).unwrap_or_default();
         let again = self.sim.is_none() && self.sim_done.as_ref().is_some_and(|r| r.time_s == Some(time_s) && same_training(r, &screen));
         let mut run = if again {
             self.sim_done.take().expect("a run")
@@ -458,7 +541,7 @@ impl Tracker {
 
     /// The run a fight's screens belong to, once that fight is over.
     pub fn run_of_fight(&self, fight: &str) -> Option<&Run> {
-        self.decided.as_ref().filter(|(_, f)| f == fight).map(|(r, _)| r)
+        self.decided.as_ref().filter(|d| d.fight == fight).map(|d| &d.run)
     }
 
     /// The Holo Battle Sim run that ended last.
@@ -513,6 +596,11 @@ fn unseen(mut run: Run) -> Run {
     run.result = Some(Outcome::Unknown);
     run.why = Some(Why::NotWatching);
     run
+}
+
+/// Can a run that was on level `kept` be the one whose counter shows `level`?
+fn follows(kept: Level, level: Level) -> bool {
+    kept.of == level.of && level.n >= kept.n
 }
 
 /// Nothing says that these are two trainings.

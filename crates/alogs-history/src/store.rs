@@ -1,7 +1,7 @@
 //! The file: `<aLogs' data folder>/history/<UID>.jsonl`, one per character.
 //!
 //! Every line is whole by itself: the state of one run (`run`; the last line about a run counts), a run deleted
-//! (`gone`), everything until a moment deleted (`cleared`), or the takeover of earlier runs done (`taken_over`). A line
+//! (`gone`), or the takeover of earlier runs done (`taken_over`). A line
 //! goes to the disk with one write and is flushed, so a crash or a power cut can only cost the line being written: a
 //! torn line is skipped when the file is read, and the next one starts on a line of its own. Deleting rewrites the
 //! file (a new one, then a rename), so what was deleted is gone from the disk. The meter and the app both write, each
@@ -83,7 +83,6 @@ pub struct Loaded {
     waste: usize,
     /// The deletions that still apply.
     pub(crate) gone: HashSet<String>,
-    pub(crate) cleared: Option<f64>,
 }
 
 impl Store {
@@ -190,8 +189,7 @@ impl Store {
 
     /// Where a run's small picture is, or would be.
     fn picture_path(&self, uid: &str, id: &str, page: Page) -> Option<PathBuf> {
-        let plain = !id.is_empty() && id.len() <= 80 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
-        self.path(uid).filter(|_| plain).map(|_| self.dir.join(PICTURES).join(uid).join(format!("{}.jpg", page.stem(id))))
+        self.path(uid).filter(|_| is_run(id)).map(|_| self.dir.join(PICTURES).join(uid).join(format!("{}.jpg", page.stem(id))))
     }
 
     /// A run's small picture, None without one.
@@ -292,10 +290,7 @@ impl Store {
         }
         let ids: HashSet<&str> = l.runs.iter().map(|r| r.id.as_str()).collect();
         for e in fs::read_dir(self.dir.join(PICTURES).join(uid)).into_iter().flatten().flatten() {
-            let name = e.file_name();
-            let id = name.to_str().and_then(|s| s.split('.').next()).unwrap_or("");
-            // (a run's id is a letter and digits: a file somebody else put there stays)
-            if id.as_bytes().get(1).is_some_and(u8::is_ascii_digit) && !ids.contains(id) {
+            if e.file_name().to_str().and_then(picture_of).is_some_and(|id| !ids.contains(id)) {
                 fs::remove_file(e.path())?;
             }
         }
@@ -338,12 +333,12 @@ impl Store {
         Ok(())
     }
 
-    /// Deletes every run that began until now.
-    pub fn delete_all(&self, uid: &str, now: f64) -> io::Result<()> {
+    /// Deletes every run there is: by their ids, never by the time, since the PC's clock can be wrong.
+    pub fn delete_all(&self, uid: &str) -> io::Result<()> {
         let mut ids = vec![];
         self.rewrite(uid, |l| {
-            ids = l.runs.iter().filter(|r| r.at <= now).map(|r| r.id.clone()).collect();
-            l.cleared = Some(l.cleared.map_or(now, |c| c.max(now)));
+            ids = l.runs.iter().map(|r| r.id.clone()).collect();
+            l.gone.extend(ids.iter().cloned());
             // earlier runs aren't taken over again after that
             l.taken_over = true;
         })?;
@@ -379,7 +374,7 @@ impl Store {
         let mut out = String::new();
         for text in &l.lines {
             match serde_json::from_str::<Value>(text).ok().and_then(|v| run_of(&v)) {
-                Some(r) if l.gone.contains(&r.id) || l.cleared.is_some_and(|c| r.at <= c) => continue,
+                Some(r) if l.gone.contains(&r.id) => continue,
                 Some(r) => match each(&r) {
                     Some(new) => out += &line(json!({"op": "run", "run": new})),
                     None => out += &format!("{text}\n"),
@@ -391,9 +386,6 @@ impl Store {
         gone.sort();
         for id in gone {
             out += &line(json!({"op": "gone", "id": id}));
-        }
-        if let Some(c) = l.cleared {
-            out += &line(json!({"op": "cleared", "until": c}));
         }
         if l.taken_over {
             out += &line(json!({"op": "taken_over"}));
@@ -425,6 +417,18 @@ fn ours(path: &Path) -> io::Result<bool> {
         }
     }
     Ok(false)
+}
+
+/// Is this a run's id: a small letter, then digits and `_`? Only those have pictures, so that no other file in the
+/// folder is ever taken for one.
+fn is_run(id: &str) -> bool {
+    let rest = id.strip_prefix(|c: char| c.is_ascii_lowercase()).unwrap_or("");
+    id.len() <= 80 && rest.contains(|c: char| c.is_ascii_digit()) && rest.chars().all(|c| c.is_ascii_digit() || c == '_')
+}
+
+/// The run a file in the pictures' folder is of, also a half-written one. None: it is somebody else's.
+fn picture_of(file: &str) -> Option<&str> {
+    [".battle.jpg", ".battle.tmp", ".jpg", ".tmp"].iter().find_map(|e| file.strip_suffix(e)).filter(|id| is_run(id))
 }
 
 /// The run a picture's name without `.jpg` is of.
@@ -488,11 +492,6 @@ fn parse(bytes: &[u8]) -> Loaded {
                     l.gone.insert(id.to_string());
                 }
             }
-            "cleared" => {
-                if let Some(t) = v.get("until").and_then(Value::as_f64) {
-                    l.cleared = Some(l.cleared.map_or(t, |c| c.max(t)));
-                }
-            }
             "taken_over" => l.taken_over = true,
             _ => {
                 l.torn += 1;
@@ -502,7 +501,7 @@ fn parse(bytes: &[u8]) -> Loaded {
     }
     for id in order {
         let Some((run, text)) = newest.remove(&id) else { continue };
-        if l.gone.contains(&id) || l.cleared.is_some_and(|c| run.at <= c) {
+        if l.gone.contains(&id) {
             l.waste += 1;
             continue;
         }

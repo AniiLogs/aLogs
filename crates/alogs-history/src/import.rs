@@ -34,6 +34,10 @@ pub fn screen_of(summary: &Value, limit_s: f64) -> Option<Screen> {
     })
 }
 
+/// The boss with a twin. What the party deals to the twin is in the damage and not in the boss's own bar, so the health
+/// left can't be worked out from it.
+const WITH_A_TWIN: &str = "80000127";
+
 /// Everything the summary says about the run besides how it ended. What it doesn't say stays as it was.
 pub fn facts(summary: &Value, run: &mut Run) {
     fn set<T>(to: &mut Option<T>, v: Option<T>) {
@@ -54,7 +58,11 @@ pub fn facts(summary: &Value, run: &mut Run) {
     let (max, damage) = (meter["max_hp"].as_f64().filter(|h| *h > 0.0), meter["damage"].as_f64());
     if let (Some(max), Some(damage)) = (max, damage) {
         run.damage = Some(damage as i64);
-        run.left = Some(((max - damage) / max).clamp(0.0, 1.0));
+        let twin = [Some(&run.boss), run.partner.as_ref()].into_iter().flatten().any(|b| b.id.as_deref() == Some(WITH_A_TWIN));
+        // (what the meter said as the fight ended is by the bar itself: that stays)
+        if run.left.is_none() && !twin {
+            run.left = Some(((max - damage) / max).clamp(0.0, 1.0));
+        }
     }
     let result = &summary["result"];
     // the game's own time where its screen was read, else the meter's

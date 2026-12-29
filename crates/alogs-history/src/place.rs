@@ -4,16 +4,18 @@
 //! is written to `history-waiting/` in aLogs' data folder first, which is always there, and carried over from it
 //! (`carry`) by somebody who may wait. What can't be carried stays there and is tried again: no run is lost.
 //!
-//! A chosen folder holds a mark (`MARK`). Without it the folder counts as gone, so another drive that got the same
-//! letter is never taken for it.
+//! A chosen folder holds a mark (`MARK`) with an id of its own. Without it, or with another one, the folder counts as
+//! gone, so another drive that got the same letter is never taken for it. The mark also lists which aLogs use the
+//! folder: from one that others use too, runs are only copied.
 //!
 //! Moving is copying (`copy`), comparing as it goes, and only then taking the old files away (`remove_moved`), each of
-//! them only if the other folder really has what is in it. Stopped anywhere, it can be begun again.
+//! them only if the other folder really has what is in it, and only after it is proven that the two are different places
+//! (`apart`): one folder can have many names. Stopped anywhere, it can be begun again.
 
 use crate::run::Run;
 use crate::store::{Loaded, PICTURES, Page, Store, entries, line, page_of, run_of, run_of_stem};
 use serde_json::{Value, json};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -22,6 +24,8 @@ use std::time::Duration;
 
 /// Beside `history/`: what is on its way to the chosen folder.
 pub const WAITING: &str = "history-waiting";
+/// Beside it: an empty file for each character whose earlier runs were taken over once, whichever folder was in use.
+const TAKEN_OVER: &str = "history-taken-over";
 /// The file that says a folder is one of these.
 pub const MARK: &str = "alogs-run-history.json";
 /// The folder made inside a chosen one that holds other things.
@@ -41,6 +45,9 @@ pub struct Place {
     home: Store,
     waiting: Store,
     chosen: Option<Store>,
+    /// The id the chosen folder's mark has to have. None: any.
+    id: Option<String>,
+    taken_over: PathBuf,
 }
 
 impl Place {
@@ -48,7 +55,25 @@ impl Place {
     pub fn new(data: &Path, chosen: Option<&Path>) -> Place {
         let home = Store::new(data);
         let chosen = chosen.filter(|c| c.is_absolute() && *c != home.dir()).map(|c| Store::at(c.to_path_buf()));
-        Place { home, waiting: Store::waiting(data.join(WAITING)), chosen }
+        Place { home, waiting: Store::waiting(data.join(WAITING)), chosen, id: None, taken_over: data.join(TAKEN_OVER) }
+    }
+
+    /// The chosen folder counts only with this id in its mark (`prepare`).
+    pub fn marked(self, id: Option<&str>) -> Place {
+        Place { id: id.filter(|i| !i.is_empty()).map(str::to_string), ..self }
+    }
+
+    /// Were this character's earlier runs taken over already?
+    pub fn taken_over(&self, uid: &str) -> bool {
+        self.home.path(uid).is_some() && self.taken_over.join(uid).is_file()
+    }
+
+    pub fn note_taken_over(&self, uid: &str) -> io::Result<()> {
+        if self.home.path(uid).is_none() || self.taken_over(uid) {
+            return Ok(());
+        }
+        fs::create_dir_all(&self.taken_over)?;
+        fs::write(self.taken_over.join(uid), "")
     }
 
     /// The folder the records belong in.
@@ -71,7 +96,7 @@ impl Place {
 
     /// Can the folder be reached, and is it the one it was? (On a network drive the answer can take long.)
     pub fn there(&self) -> bool {
-        self.chosen.as_ref().is_none_or(|c| c.dir().join(MARK).is_file())
+        self.chosen.as_ref().is_none_or(|c| mark(c.dir()).ok().flatten().is_some_and(|m| self.id.as_ref().is_none_or(|id| *id == m.id)))
     }
 
     /// Everything known of a character: what the folder has, if it can be reached (`there`), and what waits for it.
@@ -79,7 +104,7 @@ impl Place {
         let mut l = if there { self.main().load(uid)? } else { Loaded::default() };
         let late = self.waiting.load(uid)?;
         l.runs.retain(|r| !late.gone.contains(&r.id) && !late.runs.iter().any(|n| n.id == r.id));
-        l.runs.extend(late.runs.into_iter().filter(|r| !l.gone.contains(&r.id) && l.cleared.is_none_or(|c| r.at > c)));
+        l.runs.extend(late.runs.into_iter().filter(|r| !l.gone.contains(&r.id)));
         l.runs.sort_by(|a, b| a.at.total_cmp(&b.at));
         l.newer += late.newer;
         l.taken_over |= late.taken_over;
@@ -107,13 +132,13 @@ impl Place {
         Ok(())
     }
 
-    /// Deletes everything a character has, until `now`. The folder has to be there.
-    pub fn delete_all(&self, uid: &str, now: f64) -> io::Result<()> {
-        self.main().delete_all(uid, now)?;
+    /// Deletes everything a character has. The folder has to be there.
+    pub fn delete_all(&self, uid: &str) -> io::Result<()> {
+        self.main().delete_all(uid)?;
         if self.waiting.path(uid).is_some_and(|p| p.is_file()) {
-            self.waiting.delete_all(uid, now)?;
+            self.waiting.delete_all(uid)?;
         }
-        Ok(())
+        self.note_taken_over(uid)
     }
 
     /// Takes a part out of every run there is. The folder has to be there.
@@ -152,7 +177,7 @@ impl Place {
             // a line written meanwhile stays: only the ones just carried go
             let _held = from.lock()?;
             let now = from.load(&uid)?;
-            if now.lines == l.lines && now.gone == l.gone && now.cleared == l.cleared && now.taken_over == l.taken_over {
+            if now.lines == l.lines && now.gone == l.gone && now.taken_over == l.taken_over {
                 gone(fs::remove_file(from.path(&uid).expect("a character's file")))?;
             }
         }
@@ -205,15 +230,97 @@ pub fn folder_for(picked: &Path) -> io::Result<PathBuf> {
     Ok(if holds_records(picked)? || (picked.parent().is_some() && names(picked)?.iter().all(own)) { picked.to_path_buf() } else { picked.join(INSIDE) })
 }
 
-/// Makes the folder ready and proves that it can be written to. What it holds already stays as it is.
-pub fn prepare(dir: &Path) -> io::Result<()> {
+/// What a folder's mark says.
+#[derive(Default)]
+struct Mark {
+    /// The folder's own.
+    id: String,
+    /// The ids of the aLogs (one per PC and Windows user) that keep their runs there.
+    used_by: Vec<String>,
+}
+
+fn mark(dir: &Path) -> io::Result<Option<Mark>> {
+    let text = match fs::read(dir.join(MARK)) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+        text => text?,
+    };
+    let v: Value = serde_json::from_slice(&text).unwrap_or_default();
+    let used_by = v["used_by"].as_array().into_iter().flatten().filter_map(|u| u.as_str().map(str::to_string)).collect();
+    Ok(Some(Mark { id: v["id"].as_str().unwrap_or("").into(), used_by }))
+}
+
+fn write_mark(dir: &Path, m: &Mark) -> io::Result<()> {
+    let tmp = dir.join(format!("{MARK}.tmp"));
+    fs::write(&tmp, line(json!({"what": "Run History of aLogs. The folder is only used while this file is in it.", "id": m.id, "used_by": m.used_by})))?;
+    fs::rename(&tmp, dir.join(MARK))
+}
+
+/// An id nobody else has.
+pub fn new_id() -> String {
+    use std::hash::{BuildHasher, RandomState}; // (seeded by the system)
+    let now = std::time::SystemTime::now();
+    format!("{:016x}{:016x}", RandomState::new().hash_one(now), RandomState::new().hash_one(now))
+}
+
+/// Makes the folder ready for the aLogs `who` and proves that it can be written to. What it holds already stays as it
+/// is, also its id, which is the answer.
+pub fn prepare(dir: &Path, who: &str) -> io::Result<String> {
     if !dir.is_absolute() {
         return Err(refused("not a whole path"));
     }
     fs::create_dir_all(dir)?;
-    let tmp = dir.join(format!("{MARK}.tmp"));
-    fs::write(&tmp, line(json!({"what": "Run History of aLogs. The folder is only used while this file is in it."})))?;
-    fs::rename(&tmp, dir.join(MARK))
+    let mut m = mark(dir)?.unwrap_or_default();
+    if m.id.is_empty() {
+        m.id = new_id();
+    }
+    if !m.used_by.iter().any(|u| u == who) {
+        m.used_by.push(who.into());
+    }
+    write_mark(dir, &m)?;
+    Ok(m.id)
+}
+
+/// Does another aLogs than `who` keep its runs in this folder too?
+pub fn shared(dir: &Path, who: &str) -> io::Result<bool> {
+    Ok(mark(dir)?.is_some_and(|m| m.used_by.iter().any(|u| u != who)))
+}
+
+/// The id a folder has in its mark. None: it has no mark, like aLogs' own folder and one that was moved out of.
+pub fn id_of(dir: &Path) -> io::Result<Option<String>> {
+    Ok(mark(dir)?.map(|m| m.id))
+}
+
+/// `who` doesn't use the folder any more. What is in it stays.
+pub fn leave(dir: &Path, who: &str) -> io::Result<()> {
+    let Some(mut m) = mark(dir)? else { return Ok(()) };
+    m.used_by.retain(|u| u != who);
+    write_mark(dir, &m)
+}
+
+/// Proves that two folders are different places. Their names can't: a network drive's letter, its server's name and its
+/// address all lead to one folder. So a file is made in each, and must not be in the other. An error when they are the
+/// same (`is_same`), or when that can't be found out.
+pub fn apart(a: &Path, b: &Path) -> io::Result<()> {
+    for (here, other) in [(a, b), (b, a)] {
+        let name = format!(".alogs-{}.tmp", new_id());
+        fs::File::create_new(here.join(&name))?;
+        // (opened, not only asked for: an answer about a network folder can be an old one)
+        let seen = fs::File::open(other.join(&name));
+        let listed = fs::read_dir(other);
+        fs::remove_file(here.join(&name))?;
+        match seen {
+            Ok(_) => return Err(io::Error::new(io::ErrorKind::AlreadyExists, SAME)),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => listed.map(drop)?, // (and the folder itself is there)
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(())
+}
+const SAME: &str = "both are the same folder";
+
+/// Did `apart` find one folder under two names?
+pub fn is_same(e: &io::Error) -> bool {
+    e.kind() == io::ErrorKind::AlreadyExists && e.to_string() == SAME
 }
 
 /// Is one of the two inside the other, or the same?
@@ -271,7 +378,7 @@ fn needed(text: &str, have: &Loaded, states: &HashMap<String, (usize, bool)>, ho
     let same = || Some(text.to_string());
     let Some((r, n)) = run_in(text) else { return same() }; // (a newer aLogs' line)
     let there = states.get(&r.id);
-    if how != Join::Move && (have.gone.contains(&r.id) || have.cleared.is_some_and(|c| r.at <= c)) {
+    if how != Join::Move && have.gone.contains(&r.id) {
         return None;
     }
     match (how, there) {
@@ -292,10 +399,9 @@ fn join(to: &Store, uid: &str, from: &Store, how: Join) -> io::Result<Loaded> {
     // (read only now: two may be at it, and who waited must not add what is outdated since)
     let from = from.load(uid)?;
     let mut have = to.load(uid)?;
-    if how == Join::Move && from.runs.iter().any(|r| have.gone.contains(&r.id) || have.cleared.is_some_and(|c| r.at <= c)) {
+    if how == Join::Move && from.runs.iter().any(|r| have.gone.contains(&r.id)) {
         // deleted in that folder once, but these are here now: they mustn't vanish on the way
         let taken = |l: &mut Loaded| {
-            l.cleared = None;
             l.gone.retain(|g| !from.runs.iter().any(|r| r.id == *g));
             l.taken_over = true;
         };
@@ -310,12 +416,13 @@ fn join(to: &Store, uid: &str, from: &Store, how: Join) -> io::Result<Loaded> {
     if !text.is_empty() {
         to.append_held(uid, &text)?;
     }
-    if how == Join::Late && (!from.gone.is_subset(&have.gone) || from.cleared > have.cleared) {
-        let more = |l: &mut Loaded| {
-            l.gone.extend(from.gone.iter().cloned());
-            l.cleared = if from.cleared > l.cleared { from.cleared } else { l.cleared };
-        };
-        to.rewrite_held(uid, more, |_| None)?;
+    if how == Join::Move && !from.gone.is_subset(&have.gone) {
+        // (what was deleted there stays so: a late word about it can still come. What this folder has, it keeps.)
+        let gone = from.gone.iter().filter(|g| !have.runs.iter().any(|r| r.id == **g)).cloned();
+        to.rewrite_held(uid, |l| l.gone.extend(gone), |_| None)?;
+    }
+    if how == Join::Late && !from.gone.is_subset(&have.gone) {
+        to.rewrite_held(uid, |l| l.gone.extend(from.gone.iter().cloned()), |_| None)?;
         for id in &from.gone {
             for page in [Page::Result, Page::Battle] {
                 if let Some(p) = to.picture(uid, id, page) {
@@ -399,13 +506,21 @@ fn remove_empty(dir: &Path) {
 
 /// Takes the old folder's files away once the new one has them: what came after the copy is brought along first, and
 /// nothing goes that isn't in the new folder, or was deleted there since. Files that aren't Run History's own are left
-/// alone. `since`: when the copy began (unix s). A folder on a drive that isn't there now is an error: not yet.
+/// alone. `since`: when the copy began, by the old folder's own `clock`. A folder on a drive that isn't there now is an error: not yet. So is
+/// one that isn't proven to be another place than the new one: nothing is touched then.
 pub fn remove_moved(from: &Store, to: &Store, since: f64) -> io::Result<()> {
     if !from.dir().try_exists()? {
         let drive = from.dir().parent().is_some_and(Path::is_dir);
         return if drive { Ok(()) } else { Err(io::Error::new(io::ErrorKind::NotFound, "the old folder can't be reached")) };
     }
+    apart(from.dir(), to.dir())?;
     for uid in from.try_characters()? {
+        let (old, new) = (from.dir().join(PICTURES).join(&uid), to.dir().join(PICTURES).join(&uid));
+        if old.is_dir() && new.is_dir() {
+            apart(&old, &new)?; // (a folder in it can lead elsewhere)
+        }
+        // (what came with the copy: only of these runs can a picture have been taken out since)
+        let copied: HashSet<String> = to.load(&uid)?.runs.into_iter().map(|r| r.id).collect();
         join(to, &uid, from, Join::Tidy)?;
         {
             let _held = from.lock()?;
@@ -418,8 +533,8 @@ pub fn remove_moved(from: &Store, to: &Store, since: f64) -> io::Result<()> {
                 let id = run_of_stem(&stem);
                 let path = from.dir().join(PICTURES).join(&uid).join(format!("{stem}.jpg"));
                 // (its run was deleted since, or it was copied then and taken out of the run since)
-                let deleted = have.gone.contains(id) || l.runs.iter().any(|r| r.id == id && have.cleared.is_some_and(|c| r.at <= c));
-                let taken_out = have.runs.iter().any(|r| r.id == id) && changed(&path)? < since - 5.0;
+                let deleted = have.gone.contains(id);
+                let taken_out = copied.contains(id) && have.runs.iter().any(|r| r.id == id) && changed(&path)? < since - 5.0;
                 if !deleted && !taken_out {
                     picture_over(from, to, &uid, &stem)?;
                 }
@@ -431,6 +546,15 @@ pub fn remove_moved(from: &Store, to: &Store, since: f64) -> io::Result<()> {
     }
     remove_empty(from.dir());
     Ok(())
+}
+
+/// What time it is where the folder is, as its files get it (unix s): a server's clock can be another than the PC's.
+pub fn clock(dir: &Path) -> io::Result<f64> {
+    let path = dir.join(format!("{}.tmp", new_id()));
+    fs::write(&path, "")?;
+    let now = changed(&path);
+    fs::remove_file(path)?;
+    now
 }
 
 /// When a file was last written (unix s).

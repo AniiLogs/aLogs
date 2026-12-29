@@ -291,7 +291,7 @@
   "accounts.unnamed_sign_in": "Compte Discord {n}",
   "accounts.remove": "Retirer",
   "accounts.remove.confirm": "Cliquez encore pour retirer",
-  "accounts.removed": "Retiré de ce PC. Ses records sur le site restent.",
+  "accounts.removed": "Retiré de ce PC. Ses records sur le site restent. Ses parties dans « Historique des parties » restent jusqu’à ce que vous les y supprimiez.",
   "accounts.sign_out_all": "Déconnecter tout le monde",
   "accounts.sign_out_all.confirm": "Cliquez encore pour déconnecter tout le monde",
   "accounts.signed_out_all": "Tout le monde est déconnecté sur ce PC.",

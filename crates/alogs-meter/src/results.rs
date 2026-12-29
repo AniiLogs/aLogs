@@ -112,6 +112,8 @@ pub struct ResultsState {
     pub leader_ended: Option<String>,
     pub screen_check: Option<Value>,
     pub pending_run: Option<(PathBuf, f64)>,
+    /// Those two, put away while nothing goes to the site (Meter::keep_to_itself).
+    pub held: (Option<(PathBuf, f64)>, Option<(PathBuf, f64)>),
     /// A sent run whose window for updates is open, and when to look at it next (its update, else its window's end).
     pub followup: Option<(PathBuf, f64)>,
     pub sh_checked: f64,

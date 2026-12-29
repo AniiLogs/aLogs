@@ -27,13 +27,13 @@ fn add(s: &Store, bytes: &[u8]) {
 #[test]
 fn a_runs_last_line_counts_and_runs_come_by_time() {
     let (_, s) = fresh("last");
-    s.put(UID, &run("b", 20.0)).unwrap();
-    s.put(UID, &run("a", 10.0)).unwrap();
-    let mut b = run("b", 20.0);
+    s.put(UID, &run("b1", 20.0)).unwrap();
+    s.put(UID, &run("a1", 10.0)).unwrap();
+    let mut b = run("b1", 20.0);
     b.end(30.0, Outcome::Cleared, None);
     s.put(UID, &b).unwrap();
     let l = s.load(UID).unwrap();
-    assert_eq!(l.runs.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["a", "b"]);
+    assert_eq!(l.runs.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["a1", "b1"]);
     assert_eq!(l.runs[1], b);
     assert_eq!((l.torn, l.newer, l.taken_over), (0, 0, false));
 }
@@ -41,17 +41,17 @@ fn a_runs_last_line_counts_and_runs_come_by_time() {
 #[test]
 fn a_torn_line_costs_only_itself() {
     let (_, s) = fresh("torn");
-    s.put(UID, &run("a", 10.0)).unwrap();
-    s.put(UID, &run("b", 20.0)).unwrap();
+    s.put(UID, &run("a1", 10.0)).unwrap();
+    s.put(UID, &run("b1", 20.0)).unwrap();
     let whole = fs::read(s.path(UID).unwrap()).unwrap();
     let first = whole.iter().position(|b| *b == b'\n').unwrap() + 1;
     // cut off after every byte of the last line, then written on: the first run and the new one are always there
     for cut in first..whole.len() {
         fs::write(s.path(UID).unwrap(), &whole[..cut]).unwrap();
-        s.put(UID, &run("c", 30.0)).unwrap();
+        s.put(UID, &run("c1", 30.0)).unwrap();
         let ids: Vec<String> = s.load(UID).unwrap().runs.into_iter().map(|r| r.id).collect();
         // (only the line's end is missing: the line itself is whole)
-        let want: &[&str] = if cut == whole.len() - 1 { &["a", "b", "c"] } else { &["a", "c"] };
+        let want: &[&str] = if cut == whole.len() - 1 { &["a1", "b1", "c1"] } else { &["a1", "c1"] };
         assert_eq!(ids, want, "cut at {cut}");
     }
 }
@@ -59,9 +59,9 @@ fn a_torn_line_costs_only_itself() {
 #[test]
 fn a_block_of_zeros_after_a_power_cut_is_stepped_over() {
     let (_, s) = fresh("zeros");
-    s.put(UID, &run("a", 10.0)).unwrap();
+    s.put(UID, &run("a1", 10.0)).unwrap();
     add(&s, &[0u8; 512]);
-    s.put(UID, &run("b", 20.0)).unwrap();
+    s.put(UID, &run("b1", 20.0)).unwrap();
     assert_eq!(s.load(UID).unwrap().runs.len(), 2);
     add(&s, b"\xff\xfe not text \xc3\n[1,2]\n{\"v\":1,\"op\":\"run\",\"run\":{\"id\":7}}\n");
     let l = s.load(UID).unwrap();
@@ -71,15 +71,15 @@ fn a_block_of_zeros_after_a_power_cut_is_stepped_over() {
 #[test]
 fn a_deleted_run_is_gone_from_the_disk_and_stays_gone() {
     let (d, s) = fresh("delete");
-    let mut a = run("a", 10.0);
+    let mut a = run("a1", 10.0);
     a.boss.name = Some("Madeupboss".into());
     s.put(UID, &a).unwrap();
-    s.put(UID, &run("b", 20.0)).unwrap();
-    s.delete(UID, &["a".into()]).unwrap();
+    s.put(UID, &run("b1", 20.0)).unwrap();
+    s.delete(UID, &["a1".into()]).unwrap();
     assert!(!fs::read_to_string(s.path(UID).unwrap()).unwrap().contains("Madeupboss"));
     // the meter, still knowing the run, writes about it once more
     s.put(UID, &a).unwrap();
-    assert_eq!(s.load(UID).unwrap().runs.iter().map(|r| r.id.clone()).collect::<Vec<_>>(), ["b"]);
+    assert_eq!(s.load(UID).unwrap().runs.iter().map(|r| r.id.clone()).collect::<Vec<_>>(), ["b1"]);
     s.delete(UID, &[]).unwrap();
     assert!(!fs::read_to_string(s.path(UID).unwrap()).unwrap().contains("Madeupboss"));
     let left: Vec<_> = fs::read_dir(d.join(alogs_history::FOLDER)).unwrap().flatten().map(|e| e.file_name().into_string().unwrap()).collect();
@@ -89,22 +89,23 @@ fn a_deleted_run_is_gone_from_the_disk_and_stays_gone() {
 #[test]
 fn everything_deleted_begins_again_without_the_earlier_runs() {
     let (_, s) = fresh("all");
-    s.put(UID, &run("a", 10.0)).unwrap();
-    s.delete_all(UID, 50.0).unwrap();
-    s.put(UID, &run("a", 10.0)).unwrap(); // (the meter's last word about it)
-    s.put(UID, &run("c", 60.0)).unwrap();
+    s.put(UID, &run("a1", 10.0)).unwrap();
+    s.put(UID, &run("b1", 9e9)).unwrap(); // (recorded while the PC's clock was far ahead)
+    s.delete_all(UID).unwrap();
+    s.put(UID, &run("a1", 10.0)).unwrap(); // (the meter's last word about it)
+    s.put(UID, &run("c1", 6.0)).unwrap(); // (the clock is right again: earlier than what was deleted)
     let l = s.load(UID).unwrap();
-    assert_eq!(l.runs.len(), 1);
+    assert_eq!(l.runs.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["c1"]);
     assert!(l.taken_over, "older files aren't taken over again");
 }
 
 #[test]
 fn a_newer_alogs_line_is_kept_and_not_shown() {
     let (_, s) = fresh("newer");
-    s.put(UID, &run("a", 10.0)).unwrap();
+    s.put(UID, &run("a1", 10.0)).unwrap();
     let newer = format!("{{\"v\":{},\"op\":\"something\",\"x\":1}}", VERSION + 1);
     add(&s, format!("{newer}\n").as_bytes());
-    s.delete(UID, &["a".into()]).unwrap();
+    s.delete(UID, &["a1".into()]).unwrap();
     let l = s.load(UID).unwrap();
     assert_eq!((l.runs.len(), l.newer), (0, 1));
     assert!(fs::read_to_string(s.path(UID).unwrap()).unwrap().contains(&newer));
@@ -113,8 +114,8 @@ fn a_newer_alogs_line_is_kept_and_not_shown() {
 #[test]
 fn many_old_lines_leave_the_file() {
     let (_, s) = fresh("tidy");
-    s.put_all(UID, &vec![run("a", 10.0); 400]).unwrap();
-    s.put(UID, &run("b", 20.0)).unwrap();
+    s.put_all(UID, &vec![run("a1", 10.0); 400]).unwrap();
+    s.put(UID, &run("b1", 20.0)).unwrap();
     let before = s.load(UID).unwrap().runs;
     s.tidy(UID).unwrap();
     assert_eq!(fs::read_to_string(s.path(UID).unwrap()).unwrap().lines().count(), 2);
@@ -146,33 +147,33 @@ fn two_writers_at_once_lose_nothing() {
 fn each_character_has_a_file_and_only_plain_ids_do() {
     let (_, s) = fresh("uids");
     assert!(s.characters().is_empty() && s.load(UID).unwrap().runs.is_empty());
-    s.put("1", &run("a", 1.0)).unwrap();
-    s.put("2", &run("b", 2.0)).unwrap();
+    s.put("1", &run("a1", 1.0)).unwrap();
+    s.put("2", &run("b1", 2.0)).unwrap();
     assert_eq!(s.characters(), ["1", "2"]);
-    assert_eq!(s.load("1").unwrap().runs[0].id, "a");
+    assert_eq!(s.load("1").unwrap().runs[0].id, "a1");
     for bad in ["", "../x", "a/b", "a.b", "a b"] {
-        assert!(s.put(bad, &run("a", 1.0)).is_err(), "{bad}");
+        assert!(s.put(bad, &run("a1", 1.0)).is_err(), "{bad}");
     }
 }
 
 #[test]
 fn a_picture_goes_with_its_run() {
     let (d, s) = fresh("pictures");
-    s.put_all(UID, &[run("a", 10.0), run("b", 20.0), run("c", 90.0)]).unwrap();
-    for id in ["a", "b", "c", "never"] {
+    s.put_all(UID, &[run("a1", 10.0), run("b1", 20.0)]).unwrap();
+    for id in ["a1", "b1", "n9"] {
         s.put_picture(UID, id, Page::Result, b"made-up").unwrap();
     }
-    s.put_picture(UID, "a", Page::Result, b"again").unwrap();
-    assert_eq!(fs::read(s.picture(UID, "a", Page::Result).unwrap()).unwrap(), b"again");
-    assert!(s.picture(UID, "never", Page::Result).is_none(), "no run, no picture");
-    assert_eq!(s.pictures(UID).values().sum::<u64>(), 5 + 7 + 7);
-    s.delete(UID, &["a".into()]).unwrap();
+    s.put_picture(UID, "a1", Page::Result, b"again").unwrap();
+    assert_eq!(fs::read(s.picture(UID, "a1", Page::Result).unwrap()).unwrap(), b"again");
+    assert!(s.picture(UID, "n9", Page::Result).is_none(), "no run, no picture");
+    assert_eq!(s.pictures(UID).values().sum::<u64>(), 5 + 7);
+    s.delete(UID, &["a1".into()]).unwrap();
     // a look at the deleted run's result, still on its way
-    s.put_picture(UID, "a", Page::Result, b"late").unwrap();
-    assert!(s.picture(UID, "a", Page::Result).is_none() && s.picture(UID, "b", Page::Result).is_some());
-    s.delete_all(UID, 50.0).unwrap();
-    assert!(s.picture(UID, "b", Page::Result).is_none() && s.picture(UID, "c", Page::Result).is_some());
-    for bad in ["../x", "", "a/b", "a.b"] {
+    s.put_picture(UID, "a1", Page::Result, b"late").unwrap();
+    assert!(s.picture(UID, "a1", Page::Result).is_none() && s.picture(UID, "b1", Page::Result).is_some());
+    s.delete_all(UID).unwrap();
+    assert!(s.pictures(UID).is_empty());
+    for bad in ["../x", "", "a/b", "a.b", "1", "a", "i1x", "IMG_1"] {
         assert!(s.put_picture(UID, bad, Page::Result, b"x").is_err() && s.picture(UID, bad, Page::Result).is_none());
     }
     assert!(d.join("history").exists());
@@ -181,10 +182,35 @@ fn a_picture_goes_with_its_run() {
 #[test]
 fn deleting_everything_takes_the_pictures_beside_a_newer_alogs_lines_too() {
     let (_, s) = fresh("newer-pictures");
-    s.put_all(UID, &[run("a", 10.0), run("b", 90.0)]).unwrap();
-    s.put_picture(UID, "a", Page::Result, b"made-up").unwrap();
-    s.put_picture(UID, "b", Page::Result, b"made-up").unwrap();
+    s.put_all(UID, &[run("a1", 10.0)]).unwrap();
+    s.put_picture(UID, "a1", Page::Result, b"made-up").unwrap();
+    s.write_picture(UID, "b1", Page::Result, b"made-up").unwrap(); // (of a run only the newer aLogs can read)
     add(&s, format!("{{\"v\":{},\"op\":\"something\"}}\n", VERSION + 1).as_bytes());
-    s.delete_all(UID, 50.0).unwrap();
-    assert_eq!(s.pictures(UID).into_keys().collect::<Vec<_>>(), ["b"]);
+    s.delete_all(UID).unwrap();
+    assert_eq!(s.pictures(UID).into_keys().collect::<Vec<_>>(), ["b1"]);
+}
+
+/// The player can put anything into the open folder: only what is named like a picture of a run ever goes.
+#[test]
+fn no_file_that_isnt_a_runs_picture_is_deleted() {
+    let (_, s) = fresh("foreign-pictures");
+    s.put_all(UID, &[run("i1", 10.0), run("i2", 20.0)]).unwrap();
+    for (id, page) in [("i1", Page::Result), ("i1", Page::Battle), ("i2", Page::Result), ("i3", Page::Result)] {
+        s.write_picture(UID, id, page, b"x").unwrap();
+    }
+    let dir = s.pictures_dir(UID).unwrap();
+    fs::write(dir.join("i4.battle.tmp"), "half written").unwrap();
+    let theirs = ["20261229_boss.png", "01.jpg", "IMG_1234.jpg", "i20261227_185320 - Copy.jpg", "i1.png", "a1.txt", "x.jpg"];
+    for t in theirs {
+        fs::write(dir.join(t), "theirs").unwrap();
+    }
+    s.delete(UID, &["i2".into()]).unwrap(); // (and the sweep: no run has i3 and i4)
+    let there = || { let mut l: Vec<String> = fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name().into_string().unwrap()).collect(); l.sort(); l };
+    let with = |ours: &[&str]| { let mut l: Vec<String> = theirs.iter().chain(ours).map(|t| t.to_string()).collect(); l.sort(); l };
+    assert_eq!(there(), with(&["i1.battle.jpg", "i1.jpg"]));
+    s.drop_part(UID, alogs_history::RESULT_PICTURE).unwrap();
+    assert_eq!(there(), with(&["i1.battle.jpg"]));
+    assert_eq!(s.pictures(UID).len(), 1, "nor counted, nor moved");
+    s.delete_all(UID).unwrap();
+    assert_eq!(there(), with(&[]));
 }

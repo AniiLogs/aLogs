@@ -283,7 +283,7 @@
   "accounts.unnamed_sign_in": "Tài khoản Discord {n}",
   "accounts.remove": "Gỡ",
   "accounts.remove.confirm": "Nhấp lần nữa để gỡ",
-  "accounts.removed": "Đã gỡ khỏi PC này. Kỷ lục trên trang web vẫn còn.",
+  "accounts.removed": "Đã gỡ khỏi PC này. Kỷ lục trên trang web vẫn còn. Các lượt trong “Lịch Sử Lượt Chơi” vẫn còn cho đến khi bạn xóa ở đó.",
   "accounts.sign_out_all": "Đăng xuất tất cả",
   "accounts.sign_out_all.confirm": "Nhấp lần nữa để đăng xuất tất cả",
   "accounts.signed_out_all": "Tất cả đã đăng xuất trên PC này.",

@@ -68,7 +68,7 @@ fn a_later_look_at_the_screen_corrects_the_run_and_the_same_look_writes_nothing(
 
 #[test]
 fn a_fight_left_in_the_middle_is_not_cleared_and_one_nearly_over_is_unknown() {
-    let left = |t: &mut Tracker, at: f64| t.area_left(at).pop().map(|r| how(&r)).unwrap();
+    let left = |t: &mut Tracker, at: f64| t.area_left(at, false).pop().map(|r| how(&r)).unwrap();
     assert_eq!(left(&mut over(0.5), 1062.0), (Some(Outcome::NotCleared), Some(Why::Left)));
     let unknown = (Some(Outcome::Unknown), Some(Why::NoResult));
     // the boss was nearly down
@@ -85,13 +85,13 @@ fn a_fight_left_in_the_middle_is_not_cleared_and_one_nearly_over_is_unknown() {
     // the area changes while the fight is still followed: nothing is decided
     let mut t = Tracker::default();
     t.fight_started(start("a", 1000.0));
-    assert!(t.area_left(1002.0).is_empty());
+    assert!(t.area_left(1002.0, false).is_empty());
 }
 
 #[test]
 fn a_result_screen_read_after_the_area_was_left_counts() {
     let mut t = over(0.5);
-    assert_eq!(t.area_left(1062.0)[0].result, Some(Outcome::NotCleared));
+    assert_eq!(t.area_left(1062.0, false)[0].result, Some(Outcome::NotCleared));
     assert_eq!(t.screens_read("a", 1063.0, Some(&screen(61.0, 20)), |_| {})[0].result, Some(Outcome::Cleared));
 }
 
@@ -225,7 +225,7 @@ fn a_run_left_for_later_goes_on() {
     let (left, ended) = Tracker::left_open(&[open.remove(0)]);
     assert!(ended.is_empty(), "it may still be there in the game");
     let mut t = Tracker::default();
-    assert!(t.resume_sim(left.unwrap()).is_empty());
+    assert!(t.resume_sim(left.unwrap()).0.is_empty());
     // seen again at the level it was left on: nothing new, but watched again
     assert!(t.sim_level("z", 90010.0, at(6), |_| {}).is_empty());
     let r = t.sim_level("s2", 90100.0, at(1), |_| {});
@@ -376,4 +376,128 @@ fn full_stars_at_the_end_of_the_clock_are_no_clear_with_health_left() {
     }
     // a time that makes no sense says nothing
     assert_eq!(how(&over(0.4).screens_read("a", 1062.0, Some(&Screen { cleared: false, ..screen(0.0, 20) }), |_| {})[0]), (Some(Outcome::Unknown), Some(Why::Unclear)));
+}
+
+/// The first digit of the level counter dropped (11/16 read as 1/16, 14/16 as 4/16): still the same run.
+#[test]
+fn a_level_misread_doesnt_split_a_sim_run() {
+    let of16 = |n: i64| Level { n, of: 16 };
+    let at_level = |n: i64| {
+        let mut t = Tracker::default();
+        (1..=n).for_each(|i| drop(t.sim_level("s1", 1000.0 + i as f64, of16(i), |_| {})));
+        t
+    };
+    for (kept, read) in [(11, 1), (10, 1), (14, 4), (16, 6)] {
+        let mut t = at_level(kept);
+        assert!(t.sim_level("s2", 2000.0, of16(read), |_| {}).is_empty(), "{kept} read as {read}: not known yet");
+        assert!(t.sim_level("s3", 2010.0, of16(kept), |_| {}).is_empty());
+        let r = t.sim_over("x", 2100.0, true, 900.0, |_| {});
+        assert_eq!((r.len(), r[0].id.as_str(), r[0].result), (1, "s1", Some(Outcome::Cleared)));
+    }
+    // it was another run after all: the next level says so, and it began when the counter went back
+    let mut t = at_level(11);
+    t.sim_level("s2", 2000.0, of16(1), |_| {});
+    let r = t.sim_level("s3", 2060.0, of16(2), |_| {});
+    assert_eq!(r.iter().map(|r| (r.id.as_str(), r.at, how(r))).collect::<Vec<_>>(), [("s1", 1001.0, (Some(Outcome::NotCleared), Some(Why::GivenUp))), ("s2", 2000.0, (None, None))]);
+    assert_eq!((r[0].ended, r[1].level, r[1].start_not_seen), (Some(2000.0), Some(of16(2)), false));
+    // Training Details just before it: no doubt
+    let mut t = at_level(11);
+    assert_eq!(t.sim_level("s2", 2000.0, of16(1), |r| r.boss.name = Some("Made-up Training".into())).len(), 2);
+    // a level the misreading can't give
+    assert_eq!(at_level(14).sim_level("s2", 2000.0, of16(2), |_| {}).len(), 2);
+}
+
+#[test]
+fn a_run_read_from_the_file_after_its_next_level_was_seen_is_one() {
+    let mut left = Run::new("s1".into(), alogs_history::SIM, 1.0);
+    left.level = Some(at(5));
+    let mut t = Tracker::default();
+    t.sim_level("s2", 900.0, at(6), |_| {});
+    let (runs, none) = t.resume_sim(left.clone());
+    assert_eq!((runs.len(), runs[0].id.as_str(), runs[0].at, runs[0].level, runs[0].start_not_seen, none.as_deref()), (1, "s1", 1.0, Some(at(6)), false, Some("s2")));
+    assert_eq!(t.sim_level("s3", 950.0, at(7), |_| {})[0].id, "s1");
+    // one that begins at its first level is another
+    let mut t = Tracker::default();
+    t.sim_level("s2", 900.0, at(1), |_| {});
+    let (runs, none) = t.resume_sim(left);
+    assert_eq!((runs[0].id.as_str(), how(&runs[0]), none), ("s1", (Some(Outcome::Unknown), Some(Why::NotWatching)), None));
+}
+
+#[test]
+fn a_poorer_look_at_a_screen_that_came_back_takes_no_result_away() {
+    let mut t = over(0.0);
+    assert_eq!(t.screens_read("a", 1062.0, Some(&screen(95.0, 20)), |r| r.score = Some(4321))[0].result, Some(Outcome::Cleared));
+    // caught in the fade: nothing read, or too few stars
+    assert!(t.screens_read("a", 1100.0, Some(&Screen { stars: None, ..screen(95.0, 0) }), |_| {}).is_empty());
+    assert!(t.screens_read("a", 1100.5, Some(&screen(95.0, 2)), |r| (r.stars, r.score) = (Some(2), Some(1))).is_empty());
+    // a run that wasn't cleared keeps that too, and what a better look says still counts
+    let mut t = over(0.5);
+    t.screens_read("a", 1062.0, Some(&screen(60.0, 3)), |_| {});
+    assert!(t.screens_read("a", 1100.0, Some(&Screen { time_s: None, ..screen(0.0, 3) }), |_| {}).is_empty());
+    assert_eq!(t.screens_read("a", 1100.5, Some(&screen(60.0, 20)), |_| {})[0].result, Some(Outcome::Cleared));
+    // the looks at one appearance correct each other
+    let mut t = over(0.5);
+    t.screens_read("a", 1062.0, Some(&screen(60.0, 20)), |_| {});
+    assert_eq!(t.screens_read("a", 1062.5, Some(&screen(60.0, 2)), |_| {})[0].result, Some(Outcome::NotCleared));
+}
+
+/// How many stars there were by then wasn't seen: full ones would be a clear.
+#[test]
+fn a_fight_the_leader_ended_without_its_result_screen_is_unknown() {
+    assert_eq!(how(&over(0.5).area_left(1062.0, true)[0]), (Some(Outcome::Unknown), Some(Why::NoResult)));
+}
+
+#[test]
+fn the_sim_run_going_on_ends_as_its_kind_is_switched_off() {
+    let mut t = sim(5);
+    let r = t.switched_off(alogs_history::SIM, 2000.0);
+    assert_eq!((r.len(), how(&r[0]), r[0].ended), (1, (Some(Outcome::Unknown), Some(Why::NotWatching)), Some(2000.0)));
+    assert_eq!(t.sim_level("s2", 2100.0, at(6), |_| {}).len(), 1, "seen again it is another");
+}
+
+/// The first look said cleared, and that was wrong: what the bar said of the boss's health counts again.
+#[test]
+fn a_corrected_clear_doesnt_keep_its_nothing_left() {
+    let mut t = over(0.5);
+    assert_eq!(t.screens_read("a", 1062.0, Some(&screen(60.0, 20)), |_| {})[0].left, Some(0.0));
+    let r = t.screens_read("a", 1062.5, Some(&screen(60.0, 2)), |_| {});
+    assert_eq!((r[0].result, r[0].left), (Some(Outcome::NotCleared), Some(0.5)));
+    // full stars, and no time left on the clock after all
+    let mut t = over(0.5);
+    t.screens_read("a", 1062.0, Some(&screen(60.0, 20)), |_| {});
+    let r = t.screens_read("a", 1062.5, Some(&Screen { cleared: false, ..screen(180.0, 20) }), |_| {});
+    assert_eq!((how(&r[0]), r[0].left), ((Some(Outcome::NotCleared), Some(Why::Time)), Some(0.5)));
+}
+
+/// The counter went from 11/16 to 1/16 and the closing screen came: that was another run, given up on its first level.
+#[test]
+fn a_run_ended_on_its_first_level_isnt_put_on_the_one_before() {
+    let of16 = |n: i64| Level { n, of: 16 };
+    let mut t = Tracker::default();
+    (1..=11).for_each(|i| drop(t.sim_level("s1", 1000.0 + i as f64, of16(i), |_| {})));
+    assert!(t.sim_level("s2", 2000.0, of16(1), |_| {}).is_empty());
+    let r = t.sim_over("x", 2100.0, false, 90.0, |r| r.boss.name = Some("Made-up Training".into()));
+    let last = |id: &str| r.iter().rev().find(|r| r.id == id).unwrap();
+    assert_eq!((how(last("s1")), last("s1").level, last("s1").boss.name.clone()), ((Some(Outcome::NotCleared), Some(Why::GivenUp)), Some(of16(11)), None));
+    assert_eq!((how(last("s2")), last("s2").time_s, last("s2").level), ((Some(Outcome::NotCleared), Some(Why::Settled)), Some(90.0), Some(of16(1))));
+}
+
+#[test]
+fn a_run_read_late_from_the_file_is_never_there_twice() {
+    // left on its first level, and there it goes on
+    let mut left = Run::new("s1".into(), alogs_history::SIM, 1.0);
+    left.level = Some(at(1));
+    let mut t = Tracker::default();
+    t.sim_level("s2", 900.0, at(1), |_| {});
+    let (runs, none) = t.resume_sim(left);
+    assert_eq!((runs.len(), runs[0].id.as_str(), runs[0].at, runs[0].result, none.as_deref()), (1, "s1", 1.0, None, Some("s2")));
+    // only its Victory was seen before the file came
+    let mut left = Run::new("s1".into(), alogs_history::SIM, 1.0);
+    (left.level, left.difficulty) = (Some(at(5)), Some("Hard".into()));
+    let mut t = Tracker::default();
+    t.sim_over("s9", 900.0, true, 700.0, |r| r.boss.name = Some("Made-up Training".into()));
+    let (runs, none) = t.resume_sim(left);
+    let r = &runs[0];
+    assert_eq!((runs.len(), r.id.as_str(), r.at, r.result, r.start_not_seen, none.as_deref()), (1, "s9", 1.0, Some(Outcome::Cleared), false, Some("s1")));
+    assert_eq!((r.level.map(|l| l.n == l.of), r.difficulty.as_deref(), r.boss.name.as_deref()), (Some(true), Some("Hard"), Some("Made-up Training")));
 }

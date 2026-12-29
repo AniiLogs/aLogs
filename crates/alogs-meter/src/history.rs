@@ -6,6 +6,7 @@ use crate::fights::Fight;
 use crate::meter::Meter;
 use crate::payloads::{cards_of, lineup_names}; // (which card is whose: only that)
 use crate::results::local;
+use crate::team::Teammates;
 use alogs_history::import::{self, fight_id};
 use alogs_history::place::within;
 use alogs_history::run::{Boss, Level};
@@ -17,7 +18,7 @@ use alogs_pil::{Image, Mode};
 use alogs_pyval::{Dict, Value};
 use std::collections::VecDeque;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, TryRecvError, channel};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -62,8 +63,8 @@ pub struct History {
     /// Whose runs these are. None: nobody's yet, or nothing is recorded.
     uid: Option<String>,
     runs: Tracker,
-    /// The folder the player chose, as the settings have it.
-    folder: Option<PathBuf>,
+    /// The folder the player chose and its id, as the settings have them.
+    folder: Option<(PathBuf, String)>,
     /// The looks a fight's two result pages were read from, and when, until its summary names the run.
     look: Option<(Image, f64)>,
     battle_look: Option<(Image, f64)>,
@@ -78,15 +79,25 @@ pub fn choice(cfg: &Value) -> Choice {
     let h = cfg.get("history");
     let list = |k: &str| h.get(k).as_list().into_iter().flatten().filter_map(|v| v.as_str().map(str::to_string)).collect();
     Choice {
-        on: !matches!(h.get("enabled"), Value::Bool(false)),
+        // (`paused`: the button over the game has aLogs off)
+        on: !matches!(h.get("enabled"), Value::Bool(false)) && !matches!(h.get("paused"), Value::Bool(true)),
         off: list("off"),
         without: list("without"),
     }
 }
 
-/// The folder the player chose for the record. None: aLogs' own.
-pub fn folder(cfg: &Value) -> Option<PathBuf> {
-    cfg.get("history").get("dir").as_str().filter(|d| !d.is_empty()).map(PathBuf::from)
+/// The folder the player chose for the record, and the id its mark has to have. None: aLogs' own.
+pub fn folder(cfg: &Value) -> Option<(PathBuf, String)> {
+    let h = cfg.get("history");
+    let dir = h.get("dir").as_str().filter(|d| !d.is_empty())?;
+    Some((dir.into(), h.get("dir_id").as_str().unwrap_or("").to_string()))
+}
+
+fn place(data: &Path, folder: &Option<(PathBuf, String)>) -> Place {
+    match folder {
+        Some((dir, id)) => Place::new(data, Some(dir)).marked(Some(id)),
+        None => Place::new(data, None),
+    }
 }
 
 /// A local time as the meter writes it ("2026-10-27 18:53:20"), as unix seconds.
@@ -97,7 +108,8 @@ fn unix(text: &str) -> Option<f64> {
 }
 
 /// Settles whose each Battle Data card and Party card is, as the leaderboards do: a card gets its player's place in the
-/// result (`player`), a Party card the name the result screen has for it.
+/// result (`player`), a Party card the name the result screen has for it. With a card missing (somebody had left) its
+/// place says nothing, so only the same name counts here: a card that has nobody's is kept beside the party.
 fn whose_cards(s: &mut serde_json::Value) {
     let value = |v: &serde_json::Value| Value::json_loads(&v.to_string()).and_then(|v| v.as_list().cloned()).unwrap_or_default();
     let players = value(&s["result"]["players"]);
@@ -106,8 +118,10 @@ fn whose_cards(s: &mut serde_json::Value) {
     }
     let cards = value(&s["battle_data"]["players"]);
     let owners = cards_of(&cards, &players);
+    let name = |v: &Value| Teammates::fold(v.get("name").as_str().unwrap_or(""));
     for (n, card) in cards.iter().enumerate() {
-        if let Some(i) = owners.iter().position(|o| o.py_eq(card)) {
+        let owner = owners.iter().position(|o| o.py_eq(card));
+        if let Some(i) = owner.filter(|&i| cards.len() >= players.len() || name(card) == name(&players[i])) {
             s["battle_data"]["players"][n]["player"] = i.into();
         }
     }
@@ -265,8 +279,15 @@ impl Worker {
             },
             Job::Place(_) => Ok(()),
             Job::TakeOver(uid, now, choice) => {
+                // (once, whatever folder is in use: in another one they would be doubled, and deleted ones back)
+                if place.taken_over(uid) {
+                    return Ok(());
+                }
                 let (kept, all) = self.load(uid)?;
-                if kept.taken_over || !all {
+                if kept.taken_over {
+                    return place.note_taken_over(uid);
+                }
+                if !all {
                     return Ok(()); // (with the folder gone nobody knows whether it was done: the next start asks again)
                 }
                 // from before the record began only: a run it saw itself isn't taken from the older files as well
@@ -276,7 +297,8 @@ impl Worker {
                 if !choice.keeps(MATES) {
                     runs = runs.into_iter().map(Run::without_mates).collect();
                 }
-                store.take_over(uid, &runs, *now)
+                store.take_over(uid, &runs, *now)?;
+                place.note_taken_over(uid)
             }
             Job::Tidy(uid) => if place.is_chosen() { Ok(()) } else { store.tidy(uid) }, // (else the carrier's)
             Job::Said(tx) => {
@@ -328,18 +350,21 @@ impl History {
         }
     }
 
-    /// Takes the run the file was left open with, once the writer has it; an event waits for it a moment.
-    fn opened(&mut self, wait: Duration) {
+    /// Takes the run the file was left open with, once the writer has it. Nobody waits for it: a run begun before it
+    /// came is told apart then (`Tracker::resume_sim`).
+    fn opened(&mut self) {
         let Some(rx) = &self.opening else { return };
-        match rx.recv_timeout(wait) {
+        match rx.try_recv() {
             Ok(sim) => {
                 self.opening = None;
-                let settled = sim.map(|r| self.runs.resume_sim(r)).unwrap_or_default();
-                self.put(settled);
+                let (runs, none) = sim.map(|r| self.runs.resume_sim(r)).unwrap_or_default();
+                self.put(runs);
+                if let (Some(id), Some(uid)) = (none, self.uid.clone()) {
+                    self.send(Job::Delete(uid, id));
+                }
             }
-            Err(RecvTimeoutError::Timeout) if wait.is_zero() => {}
-            // (waited for once: a disk that doesn't answer never holds the meter up again. The next start settles it.)
-            Err(_) => self.opening = None,
+            Err(TryRecvError::Empty) => {}
+            Err(TryRecvError::Disconnected) => self.opening = None,
         }
     }
 }
@@ -361,27 +386,26 @@ impl Meter {
             let dir = folder(&self.args.cfg);
             if self.history.folder != dir {
                 self.history.folder = dir;
-                let place = Place::new(&self.env.data, self.history.folder.as_deref());
+                let place = place(&self.env.data, &self.history.folder);
                 self.history.send(Job::Place(place));
             }
             for look in [&mut self.history.look, &mut self.history.battle_look] {
                 look.take_if(|(_, at)| (now - *at).abs() > LOOK_S);
             }
             if self.history.choice.as_ref() != Some(&c) {
-                if c.records_any() {
-                    // what is going on now of a kind switched off isn't watched any more; the others go on
-                    for k in KINDS.iter().filter(|k| !c.records(k.id)) {
-                        let ended = self.history.runs.stop_kind(k.id, now);
-                        self.history.put(ended);
-                    }
-                } else {
+                // what is going on now of a kind switched off isn't watched any more; the others go on
+                for k in KINDS.iter().filter(|k| !c.records(k.id)) {
+                    let ended = self.history.runs.switched_off(k.id, now);
+                    self.history.put(ended);
+                }
+                if !c.records_any() {
                     self.history_stop();
                 }
                 self.history.choice = Some(c);
             }
             let late = self.history.runs.tick(now);
             self.history.put(late);
-            self.history.opened(Duration::ZERO);
+            self.history.opened();
         }
         if self.history.uid != self.uid && self.history.choice.as_ref().is_some_and(Choice::records_any) {
             self.history_stop();
@@ -394,7 +418,7 @@ impl Meter {
         self.history.uid = Some(uid.clone());
         if self.history.writer.is_none() {
             let (tx, rx) = channel();
-            let place = Place::new(&self.env.data, self.history.folder.as_deref());
+            let place = place(&self.env.data, &self.history.folder);
             let w = Worker { carry: carrier(place.clone()), place, data: self.env.data.clone(), limit_s: self.args.duration };
             self.history.writer = Some((tx, std::thread::spawn(move || w.work(rx))));
         }
@@ -423,7 +447,7 @@ impl Meter {
     /// The character is known and this kind is recorded.
     fn history_records(&mut self, kind: &str) -> bool {
         self.history_tick();
-        self.history.opened(Duration::from_millis(if self.history.folder.is_some() { 200 } else { 1000 }));
+        self.history.opened();
         self.history.uid.is_some() && self.history.choice.as_ref().is_some_and(|c| c.records(kind))
     }
 
@@ -480,7 +504,8 @@ impl Meter {
     /// The game went to another area, with no fight followed any more.
     pub fn history_area(&mut self) {
         if self.fight.is_none() && self.history_records(INTERLINK) {
-            let runs = self.history.runs.area_left(self.env.now());
+            let by_leader = self.last_fight.as_ref().is_some_and(|(f, _)| self.rs.leader_ended.as_ref() == Some(&f.csv_name));
+            let runs = self.history.runs.area_left(self.env.now(), by_leader);
             self.history.put(runs);
         }
     }

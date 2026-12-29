@@ -291,7 +291,7 @@
   "accounts.unnamed_sign_in": "Cuenta de Discord {n}",
   "accounts.remove": "Quitar",
   "accounts.remove.confirm": "Haz clic otra vez para quitarla",
-  "accounts.removed": "Quitada de este PC. Sus registros en la web se conservan.",
+  "accounts.removed": "Quitada de este PC. Sus registros en la web se conservan. Sus partidas en «Historial de partidas» se conservan hasta que las borres allí.",
   "accounts.sign_out_all": "Cerrar la sesión de todos",
   "accounts.sign_out_all.confirm": "Haz clic otra vez para cerrar la sesión de todos",
   "accounts.signed_out_all": "Se ha cerrado la sesión de todos en este PC.",

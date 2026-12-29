@@ -614,6 +614,8 @@ main:has(> .page-plugin.is-active) { display: flex; flex-direction: column; over
 .rh-num.is-faint, .rh-columns .rh-num { line-height: 1.25; white-space: normal; }  /* (words, not numbers: long in some languages) */
 .rh-badge { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--accent) 30%, var(--panel-2)), var(--panel-2)); color: var(--accent-text); font-weight: 700; }
 .rh-badge.is-holo_sim { background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--gold) 30%, var(--panel-2)), var(--panel-2)); color: var(--gold-text); }
+.rh-badge.has-face { overflow: hidden; }
+.rh-badge img { width: 100%; height: 100%; object-fit: cover; }
 .rh-best { margin-left: 6px; color: var(--gold-text); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
 button.rh-sent { position: relative; margin-left: 6px; padding: 0 3px; border: 0; background: none; color: var(--accent-text); font-size: 12px; font-weight: 700; line-height: 1.2; }
 button.rh-sent::after { content: ""; position: absolute; inset: -9px; }  /* easier to hit than it looks */

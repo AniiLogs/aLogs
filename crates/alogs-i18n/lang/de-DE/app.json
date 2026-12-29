@@ -291,7 +291,7 @@
   "accounts.unnamed_sign_in": "Discord-Konto {n}",
   "accounts.remove": "Entfernen",
   "accounts.remove.confirm": "Zum Entfernen erneut klicken",
-  "accounts.removed": "Von diesem PC entfernt. Die Einträge auf der Website bleiben.",
+  "accounts.removed": "Von diesem PC entfernt. Die Einträge auf der Website bleiben. Aufgezeichnete Durchläufe unter „Durchlauf-Chronik“ bleiben, bis du sie dort löschst.",
   "accounts.sign_out_all": "Alle abmelden",
   "accounts.sign_out_all.confirm": "Erneut klicken, um alle abzumelden",
   "accounts.signed_out_all": "Auf diesem PC sind alle abgemeldet.",

@@ -499,6 +499,8 @@ pub struct Submitter {
     /// aLogs runs in plug-in developer mode (`--dev-plugins`, ALOGS_DEV_PLUGINS): unsigned plug-ins may be running, so
     /// nothing is queued or sent to the leaderboards (owner, 10 Dec 2026). What was queued before waits for a normal start.
     pub dev_plugins: bool,
+    /// The game is read for the player's own local record alone (Meter::keep_to_itself): nothing seen is queued or sent.
+    silent: AtomicBool,
 }
 
 /// Whether aLogs started this meter in plug-in developer mode (`--dev-plugins`).
@@ -538,6 +540,7 @@ impl Submitter {
             unreachable: AtomicBool::new(false),
             dev: Mutex::new(DevFlags::from_env()),
             dev_plugins: dev_plugins_from_env(),
+            silent: AtomicBool::new(false),
             queue,
             data,
         };
@@ -553,6 +556,15 @@ impl Submitter {
         s.retry_big_proofs();
         s.queue_past_breaks();
         Arc::new(s)
+    }
+
+    /// True when it changed.
+    pub fn set_silent(&self, on: bool) -> bool {
+        self.silent.swap(on, Ordering::SeqCst) != on
+    }
+
+    pub fn silent(&self) -> bool {
+        self.silent.load(Ordering::SeqCst)
     }
 
     fn wake(&self) {
@@ -741,7 +753,7 @@ impl Submitter {
     /// `at` (unix seconds), `t` seconds into its fight or match. `uid`: whose run it is.
     #[allow(clippy::too_many_arguments)]
     pub fn enqueue_clip(&self, uid: Option<&str>, kind: &str, run_id: &str, n: i64, of: i64, at: f64, t: f64, file: &str) {
-        if self.dev_plugins {
+        if self.dev_plugins || self.silent() {
             return;
         }
         let p = dict([("kind", Value::Str(kind.into())), ("clientRunId", Value::Str(run_id.into())), ("n", Value::Int(n)), ("of", Value::Int(of)),
@@ -755,7 +767,7 @@ impl Submitter {
     fn enqueue_item(&self, payload: &Value, evidence: Option<&str>, battle: Option<&str>, party: Option<&str>, gizmos: Option<&[String]>,
                     fight: &[(i64, String)], fightlog: Option<&str>, fightlogs: &[(i64, String)], name: Option<String>) -> Option<Value> {
         self.refresh();
-        if self.dev_plugins {
+        if self.dev_plugins || self.silent() {
             return None;
         }
         let Some(uid) = a_uid(payload.get("gameUid")) else {
@@ -821,7 +833,7 @@ impl Submitter {
 
     pub fn link_character(&self, uid: &str, name: &str, proof: Option<&Path>) {
         self.refresh();
-        if uid.is_empty() || !self.account_of(uid).is_some_and(|a| a.link_character) {
+        if self.silent() || uid.is_empty() || !self.account_of(uid).is_some_and(|a| a.link_character) {
             return;
         }
         let mut linked = self.linked.lock().unwrap();
@@ -853,7 +865,7 @@ impl Submitter {
     /// Your character's profile numbers (Collection Progress, or its level and EXP).
     pub fn character_stats(&self, uid: &str, stats: &Value) {
         self.refresh();
-        if uid.is_empty() || !self.account_of(uid).is_some_and(|a| a.link_character) {
+        if self.silent() || uid.is_empty() || !self.account_of(uid).is_some_and(|a| a.link_character) {
             return;
         }
         let has_level = stats.as_dict().is_some_and(|d| d.get_str("level").is_some());
@@ -873,7 +885,7 @@ impl Submitter {
     /// you're signed in. Its file is named by a hash, never by the UID. `by`: your own UID, whose sighting it is.
     pub fn sighting(&self, by: &str, uid: &str, name: &str, seen_at: f64) {
         self.refresh();
-        if self.dev_plugins || by.is_empty() || uid.is_empty() || name.is_empty() || !self.account_of(by).is_some_and(|a| a.link_character) {
+        if self.dev_plugins || self.silent() || by.is_empty() || uid.is_empty() || name.is_empty() || !self.account_of(by).is_some_and(|a| a.link_character) {
             return;
         }
         let one = dict([("gameUid", Value::Str(uid.into())), ("name", Value::Str(name.into())), ("seenAt", Value::Int(seen_at as i64))]);
@@ -894,7 +906,7 @@ impl Submitter {
     /// Queued like a sighting (sending on, signed in); a newer list replaces one still waiting.
     pub fn sim_teams(&self, uid: &str, teams: Value) {
         self.refresh();
-        if self.dev_plugins || uid.is_empty() || !self.account_of(uid).is_some_and(|a| a.link_character) {
+        if self.dev_plugins || self.silent() || uid.is_empty() || !self.account_of(uid).is_some_and(|a| a.link_character) {
             return;
         }
         let item = dict([
@@ -911,7 +923,7 @@ impl Submitter {
     /// Online / AFK / offline for your profile, sent straight away (not queued).
     pub fn presence(self: &Arc<Self>, uid: &str, state: &str, wait: bool) {
         self.refresh();
-        if self.dev_plugins {
+        if self.dev_plugins || self.silent() {
             return;
         }
         let Some(acct) = self.account_of(uid).filter(|a| a.link_character) else { return };

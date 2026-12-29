@@ -204,6 +204,33 @@ fn a_run_begun_after_the_switch_was_off_says_nothing_of_the_one_before() {
     assert_eq!(closed(&mut m, ANN).iter().map(how).collect::<Vec<_>>(), [(Some(Outcome::Unknown), Some(Why::NotWatching)), (None, None)]);
 }
 
+/// "aLogs off" on the button over the game stops the record too, whatever its own switches say, and it alone doesn't
+/// keep the game read; "aLogs on" brings it back as it was. The fight going on at that moment ends as unknown.
+#[test]
+fn alogs_off_on_the_button_stops_it_until_it_is_on_again() {
+    let mut m = meter(&folder("paused"));
+    let set = |m: &mut Meter, paused: bool| {
+        if let Value::Dict(d) = &mut m.args.cfg {
+            d.insert("history".into(), dict([("enabled", Value::Bool(true)), ("off", Value::List(vec![Value::Str("pathfinder".into())])), ("paused", Value::Bool(paused))]));
+        }
+    };
+    set(&mut m, false);
+    assert!(m.history_on());
+    begin(&mut m, 0.0, true);
+    at(&mut m, 20.0);
+    set(&mut m, true);
+    assert!(!m.history_on(), "the meter may rest");
+    at(&mut m, 22.0);
+    sim_enter(&mut m, 30.0);
+    sim_level(&mut m, 40.0, 1);
+    set(&mut m, false);
+    assert!(m.history_on());
+    at(&mut m, 50.0);
+    sim_enter(&mut m, 60.0);
+    sim_level(&mut m, 70.0, 2); // (on its first level it would still be the one that began while aLogs was off)
+    assert_eq!(closed(&mut m, ANN).iter().map(how).collect::<Vec<_>>(), [(Some(Outcome::Unknown), Some(Why::NotWatching)), (None, None)]);
+}
+
 #[test]
 fn a_fight_out_in_the_world_is_no_run() {
     let mut m = meter(&folder("world"));
@@ -378,6 +405,7 @@ fn earlier_fights_are_taken_over_once() {
     // the takeover never came through, and the record saw that run itself: it isn't taken from the older files too
     let store = Store::new(&data);
     std::fs::remove_file(store.path(ANN).unwrap()).unwrap();
+    std::fs::remove_dir_all(data.join("history-taken-over")).unwrap();
     let mut own = Run::new(runs[0].id.clone(), INTERLINK, runs[0].at);
     own.end(runs[0].at + 90.0, Outcome::NotCleared, Some(Why::Early));
     store.put(ANN, &own).unwrap();
@@ -520,6 +548,8 @@ fn battle_data_goes_to_the_right_players() {
     let is = |l: Vec<(String, Option<i64>)>, want: [Option<i64>; 3]| assert_eq!(l, ["Quillon", "Mira", "Oswin"].map(String::from).into_iter().zip(want).collect::<Vec<_>>());
     is(page(vec![card(0, "Quillon", 1), card(1, "M1ra", 2), card(2, "Oswin", 3)], "seats"), [Some(1), Some(2), Some(3)]);
     is(page(vec![card(0, "Quillon", 1), card(1, "Oswin", 3)], "one-left"), [Some(1), None, Some(3)]);
+    // somebody had left and a name was misread too: the place says nothing, and Mira's never get another's numbers
+    is(page(vec![card(0, "Drevan", 1), card(1, "Oswin", 3)], "one-left-misread"), [None, None, Some(3)]);
 }
 
 fn until(what: &str, mut is: impl FnMut() -> bool) {
@@ -534,7 +564,7 @@ fn until(what: &str, mut is: impl FnMut() -> bool) {
 fn a_folder_of_the_players_choice_that_is_gone_for_a_while() {
     let data = folder("chosen");
     let dir = data.join("anderer Ort").join("记录");
-    place::prepare(&dir).unwrap();
+    place::prepare(&dir, "here").unwrap();
     let cfg = || dict([("enabled", Value::Bool(true)), ("off", Value::List(vec![])), ("dir", Value::Str(dir.to_string_lossy().into_owned()))]);
     let there = Store::at(dir.clone());
     let p = Place::new(&data, Some(&dir));
@@ -576,7 +606,7 @@ fn a_folder_chosen_in_the_middle_of_a_fight() {
     m.history.wait_for_the_disk();
     let old = Store::new(&data);
     assert_eq!(old.load(ANN).unwrap().runs.len(), 1);
-    place::prepare(&dir).unwrap();
+    place::prepare(&dir, "here").unwrap();
     let there = Store::at(dir.clone());
     place::copy(&old, &there, |_, _| true).unwrap();
     if let Value::Dict(d) = &mut m.args.cfg {
@@ -661,4 +691,132 @@ fn what_a_run_costs() {
         m.history_tick();
     }
     println!("each look at the game, record on: {:.0} ns; peak of all this {:.0} MB", ms(t), memory()[0]);
+}
+
+/// What the tab writes into settings.json, read the way the meter reads it: it knows only the keys of its defaults.
+#[test]
+fn the_meters_own_settings_reader_knows_all_of_it() {
+    let data = folder("settings");
+    let write = |own: &str| std::fs::write(data.join("settings.json"), format!(r#"{{"history": {own}}}"#)).unwrap();
+    write(r#"{"enabled": true, "off": ["pathfinder"], "without": ["mates"], "dir": "D:\\runs", "dir_id": "abc", "paused": false}"#);
+    let cfg = alogs_protocol::settings::load(&data);
+    assert_eq!(alogs_meter::history::folder(&cfg), Some((PathBuf::from("D:\\runs"), "abc".into())));
+    let c = alogs_meter::history::choice(&cfg);
+    assert!(c.on && c.records(INTERLINK) && !c.records("pathfinder") && !c.keeps(alogs_history::MATES) && c.keeps(alogs_history::RESULT_PICTURE));
+    write(r#"{"paused": true}"#);
+    assert!(!alogs_meter::history::choice(&alogs_protocol::settings::load(&data)).records_any(), "aLogs is off");
+    write("{}");
+    let cfg = alogs_protocol::settings::load(&data);
+    assert!(alogs_meter::history::folder(&cfg).is_none() && alogs_meter::history::choice(&cfg).records(INTERLINK));
+}
+
+/// The record can't be read: something else has its name.
+fn blocked(data: &Path) -> PathBuf {
+    let file = data.join(alogs_history::FOLDER).join(format!("{ANN}.jsonl"));
+    std::fs::create_dir_all(&file).unwrap();
+    file
+}
+
+/// The disk doesn't answer when the first event comes: the meter's loop goes on at once.
+#[test]
+fn nothing_waits_for_a_disk_that_doesnt_answer() {
+    let data = folder("no-wait");
+    let file = blocked(&data);
+    let mut m = meter(&data);
+    let t0 = std::time::Instant::now();
+    begin(&mut m, 0.0, true);
+    over(&mut m, 90.0, 90.0, 1_000_000, "boss bar gone");
+    let look = Image::new(Mode::Rgb, 1920, 1080, &[40, 40, 40]);
+    m.picture(&mut NoFrames, &look, "screens", "result_20270115_080000", true, true);
+    let took = t0.elapsed().as_millis();
+    std::fs::remove_dir(file).unwrap();
+    assert!(took < 250, "{took} ms");
+    assert_eq!(closed(&mut m, ANN).len(), 1);
+}
+
+/// A Sim run is open in the file and its next level is seen before the file could be read: one run all the same.
+#[test]
+fn a_sim_run_goes_on_though_its_file_came_late() {
+    let data = folder("late-file");
+    let mut m = meter(&data);
+    sim_enter(&mut m, 0.0);
+    sim_level(&mut m, 10.0, 1);
+    sim_level(&mut m, 60.0, 2);
+    assert_eq!(closed(&mut m, ANN).len(), 1);
+    let away = data.join("away");
+    std::fs::rename(Store::new(&data).path(ANN).unwrap(), &away).unwrap();
+    let file = blocked(&data);
+    let mut m = meter_with(&data, 300.0, Value::None, "Victory");
+    sim_enter(&mut m, 300.0);
+    sim_level(&mut m, 310.0, 3);
+    std::fs::remove_dir(&file).unwrap();
+    std::fs::rename(&away, &file).unwrap();
+    m.history.wait_for_the_disk();
+    sim_level(&mut m, 360.0, 4);
+    let runs = closed(&mut m, ANN);
+    assert_eq!(runs.iter().map(|r| (r.level.unwrap().n, r.start_not_seen, r.result)).collect::<Vec<_>>(), [(4, false, None)]);
+}
+
+/// Switched off while it went on (its kind or all of it): the run is over for the record, not "not finished".
+#[test]
+fn a_sim_run_ends_as_its_kind_is_switched_off() {
+    for (name, to) in [("sim-off", off(&[SIM])), ("sim-all-off", dict([("enabled", Value::Bool(false))]))] {
+        let mut m = meter(&folder(name));
+        sim_enter(&mut m, 0.0);
+        sim_level(&mut m, 10.0, 1);
+        if let Value::Dict(d) = &mut m.args.cfg {
+            d.insert("history".into(), to);
+        }
+        at(&mut m, 80.0);
+        assert_eq!(closed(&mut m, ANN).iter().map(how).collect::<Vec<_>>(), [(Some(Outcome::Unknown), Some(Why::NotWatching))], "{name}");
+    }
+}
+
+/// The game said that the leader ended the fight, and nobody read the result screen: with full stars it is a clear.
+#[test]
+fn a_fight_the_leader_ended_isnt_said_to_be_left() {
+    let mut m = meter(&folder("leader-left"));
+    let (tx, rx) = std::sync::mpsc::channel();
+    m.events = Some(rx);
+    begin(&mut m, 0.0, true);
+    over(&mut m, 100.0, 100.0, 700_000, "boss bar gone");
+    m.rs.leader_ended = Some(m.last_fight.as_ref().unwrap().0.csv_name.clone());
+    at(&mut m, 108.0);
+    tx.send(Event::Enter("home".into(), None)).unwrap();
+    m.game_events(&mut Log);
+    assert_eq!(closed(&mut m, ANN).iter().map(how).collect::<Vec<_>>(), [(Some(Outcome::Unknown), Some(Why::NoResult))]);
+}
+
+/// The boss with a twin: the damage dealt to the twin isn't in the boss's bar. What the bar said stays.
+#[test]
+fn a_boss_with_a_twin_keeps_the_health_its_bar_showed() {
+    let s = serde_json::json!({ "boss": "Made-up Twin", "puppetId": "80000127", "level": 60, "meter": { "damage": 1_030_000, "max_hp": 1_000_000 } });
+    let mut run = Run { left: Some(0.4), ..Run::new("i1".into(), INTERLINK, 1.0) };
+    alogs_history::import::facts(&s, &mut run);
+    assert_eq!((run.left, run.damage), (Some(0.4), Some(1_030_000)));
+    let mut earlier = Run::new("i2".into(), INTERLINK, 1.0);
+    alogs_history::import::facts(&s, &mut earlier);
+    assert_eq!(earlier.left, None, "not known, never 0%");
+    let mut other = Run::new("i3".into(), INTERLINK, 1.0);
+    alogs_history::import::facts(&serde_json::json!({ "boss": "B", "puppetId": "1", "meter": { "damage": 600, "max_hp": 1000 } }), &mut other);
+    assert_eq!(other.left, Some(0.4));
+}
+
+/// Deleted runs stay deleted in another folder too, and nothing is there twice.
+#[test]
+fn earlier_runs_arent_taken_over_again_into_another_folder() {
+    let data = folder("earlier-folder");
+    std::fs::create_dir_all(data.join("logs")).unwrap();
+    std::fs::write(data.join("logs/sim_runs.csv"), format!("time,uid,trial,difficulty,seconds,picture\n2027-01-01 08:00:00,{ANN},Made-up Training,Hard,300,\n")).unwrap();
+    let mut m = meter(&data);
+    at(&mut m, 0.0);
+    assert_eq!(closed(&mut m, ANN).len(), 1);
+    let dir = data.join("another");
+    let id = place::prepare(&dir, "here").unwrap();
+    let cfg = dict([("enabled", Value::Bool(true)), ("dir", Value::Str(dir.to_string_lossy().into_owned())), ("dir_id", Value::Str(id))]);
+    let mut m = meter_with(&data, 10.0, cfg, "Victory");
+    at(&mut m, 10.0);
+    m.history.wait_for_the_disk();
+    m.history_close();
+    assert!(Place::new(&data, Some(&dir)).load(ANN, true).unwrap().runs.is_empty());
 }

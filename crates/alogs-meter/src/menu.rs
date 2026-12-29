@@ -563,7 +563,7 @@ impl Meter {
 
     /// The proof the site keeps, in logs/characters: the top of the menu, or the Profile screen's left column.
     pub fn proof_crop(&self, im: &Image, u: f64, ux: f64, h: f64, place: &str, suffix: &str) -> Option<PathBuf> {
-        if u == 0.0 {
+        if u == 0.0 || self.kept_to_itself() {
             return None;
         }
         let d = self.env.data.join("logs").join("characters");
@@ -591,6 +591,9 @@ impl Meter {
     /// player said no to it before.
     #[allow(clippy::too_many_arguments)]
     fn rename_read(&mut self, uid: &str, name: &str, old: &str, im: Option<&Image>, u: f64, ux: f64, h: f64, place: &str) {
+        if self.kept_to_itself() {
+            return;
+        }
         let same = self.menu.rename.as_ref().is_some_and(|r| r.uid == uid && r.name == name);
         if !same {
             self.menu.rename = Some(Rename { uid: uid.into(), name: name.into(), old: old.into(), reads: 0, proof: None });
@@ -659,6 +662,7 @@ impl Meter {
             }
             self.menu.link = Some(link);
         }
+        let alone = self.kept_to_itself(); // (the player's yes counts once it can go to the site)
         let link = self.menu.link.as_mut().unwrap();
         if link.state == "waiting" && now - request > LINK_SECONDS {
             link.state = "timeout";
@@ -666,6 +670,7 @@ impl Meter {
         }
         let confirm = req.as_ref().unwrap().at("confirm").clone();
         if link.state == "found"
+            && !alone
             && confirm.as_dict().is_some()
             && confirm.get("uid").as_str() == link.uid.as_deref()
             && confirm.get("name").as_str() == link.name.as_deref()
@@ -717,6 +722,9 @@ impl Meter {
 
     /// One Profile screen read while Link character waits: found once LINK_READS reads in a row agree.
     fn link_read(&mut self, name: &str, im: Option<&Image>, u: f64, ux: f64, h: f64) {
+        if self.kept_to_itself() {
+            return; // (as while the meter rests: the request times out)
+        }
         let Some(link) = self.menu.link.as_mut() else { return };
         link.reads.push(name.to_string());
         if link.reads.len() > LINK_READS {
@@ -731,6 +739,15 @@ impl Meter {
             link.proof = proof;
             log::info!(target: "meter", "link character: read {} with UID {} - waiting for the player to confirm", alogs_pyval::str_repr(name), self.uid.clone().unwrap_or_default());
         }
+    }
+}
+
+impl MenuState {
+    /// What was sent, or would have been, counts as not sent: it goes with the next look at it.
+    pub fn send_again(&mut self) {
+        (self.proven, self.stats_sent, self.level_sent) = (None, None, None);
+        self.sighted.clear();
+        self.marks.send_again();
     }
 }
 

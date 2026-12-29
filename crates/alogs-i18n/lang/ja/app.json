@@ -283,7 +283,7 @@
   "accounts.unnamed_sign_in": "Discordアカウント{n}",
   "accounts.remove": "削除",
   "accounts.remove.confirm": "もう一度クリックで削除",
-  "accounts.removed": "このPCから削除しました。ウェブサイトの記録は残ります。",
+  "accounts.removed": "このPCから削除しました。ウェブサイトの記録は残ります。「プレイ履歴」のプレイは、そこで削除するまで残ります。",
   "accounts.sign_out_all": "全員をログアウト",
   "accounts.sign_out_all.confirm": "もう一度クリックで全員をログアウト",
   "accounts.signed_out_all": "このPCで全員がログアウトしました。",
