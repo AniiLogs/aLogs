@@ -6,7 +6,6 @@ window.alogsI18n.ready.then(() => {
   const { invoke, convertFileSrc } = window.__TAURI__.core;
   const { t, tn, lang } = window.alogsI18n;
   const root = document.querySelector("[data-history]");
-  const nav = document.querySelector("[data-history-switch]");
   const page = root.closest("[data-page-body]");
   const STEP = 40;       // rows drawn at first and with each "Show more"
   const LOOK_MS = 2000;  // how often the open page looks whether the meter wrote something
@@ -15,6 +14,7 @@ window.alogsI18n.ready.then(() => {
   let filter = {};       // kind, boss, result, time ("week", "month")
   let view = null;       // history_view's answer
   let options = false;   // the options are open instead of the list
+  let space = null;      // how much room it all takes, for the options (history_space)
   let open = "";         // the run opened in place
   let rows = STEP;
   let known = new Set(); // the runs seen so far: one that comes while the page is there is "New"
@@ -61,7 +61,8 @@ window.alogsI18n.ready.then(() => {
     return `${h ? `${h}:${String(m).padStart(2, "0")}` : m}:${String(whole % 60).padStart(2, "0")}`;
   };
   const dps = (n) => (n > 0 ? (n < 1000 ? String(n) : `${thousands.format(n / 1000)}k`) : "–");
-  const size = (bytes) => `${thousands.format(bytes / 1048576)} MB`;
+  const count = intl((l) => new Intl.NumberFormat(l));
+  const size = (bytes) => (bytes >= 1048576 ? `${thousands.format(bytes / 1048576)} MB` : bytes ? `${count.format(Math.max(1, Math.round(bytes / 1024)))} KB` : t("history.size.none"));
   const resultOf = (r) => r.result || "open";
   const nameOf = (r) => r.name || t("history.row.no_name");
   const kindName = (id) => KIND[id] || view.kinds.find((k) => k.id === id)?.name || id;
@@ -101,7 +102,6 @@ window.alogsI18n.ready.then(() => {
     failed = false;
     const other = view?.uid !== got.uid;
     view = got;
-    nav.setAttribute("aria-checked", String(view.on));
     // a filter whose choice went away (its last run deleted, its kind switched off) doesn't hold the list empty
     const kindGone = filter.kind && !view.kinds.some((k) => k.id === filter.kind && k.on);
     if (kindGone || (filter.boss && !view.page.bosses.includes(filter.boss))) {
@@ -120,26 +120,28 @@ window.alogsI18n.ready.then(() => {
   const busy = () => { try { return Boolean(document.querySelector(".rh-ask") || root.querySelector("select:open")); } catch { return false; } };
   let looking = false;
   setInterval(async () => {
-    if (!isOpen() || document.hidden || looking || busy() || (view && !view.on && !failed)) return;
+    if (!isOpen() || document.hidden || looking || busy()) return;
     looking = true;
     try { if (failed || !view || (await invoke("history_stamp", { uid })) !== view.stamp) await load(); } catch { /* the next look */ } finally { looking = false; }
   }, LOOK_MS);
 
   // ---------------------------------------------------------------- questions
-  // `yes`: [its text, what it does]; without it the box only shows something
-  function ask(title, body, yes) {
+  // `yes`: [its text, what it does, "plain" for one that deletes nothing]; without it the box only shows something.
+  // `other`: a second way, `no`: what the button that does nothing says.
+  function ask(title, body, yes, { other = null, no = null } = {}) {
     const from = document.activeElement;
     const close = () => {
       box.remove();
       const back = from?.isConnected ? from : [...root.querySelectorAll("[data-rh]")].find((x) => x.dataset.rh === from?.dataset.rh);
       back?.focus({ preventScroll: true });
     };
-    const no = button(yes ? t("history.keep") : t("history.close"), close);
+    const stay = button(no || t(yes ? "history.keep" : "history.close"), close);
+    const does = ([text, act, plain], props = {}) => button(text, () => { close(); void act(); }, plain ? { ...props, class: "primary" } : { ...props, class: "rh-danger" });
     const box = el("div", { class: "modal rh-ask", tabIndex: -1, onclick: (e) => { if (e.target === box) close(); }, onkeydown: (e) => { if (e.key === "Escape") close(); } },
       el("section", { class: "modal-card", role: "dialog", "aria-modal": "true", "aria-label": title }, el("h1", {}, title), ...[body].flat(),
-        el("div", { class: "row end" }, no, yes ? button(yes[0], () => { close(); void yes[1](); }, { class: "rh-danger" }) : null)));
+        el("div", { class: "row end" }, stay, other ? button(other[0], () => { close(); void other[1](); }) : null, yes ? does(yes) : null)));
     document.body.append(box);
-    no.focus();
+    stay.focus();
   }
   async function remove(command, args, done) {
     try { await invoke(command, args); toast(done); } catch (error) { toast(t("history.delete.failed", { error: String(error) }), true); }
@@ -157,7 +159,8 @@ window.alogsI18n.ready.then(() => {
     ask(one ? t("history.wipe.character.title", { name }) : t("history.wipe.all.title"), el("p", {}, one ? t("history.wipe.character.what", { name }) : t("history.wipe.all.what")),
       [t("history.wipe.yes"), () => remove("history_delete_all", about, t("history.wipe.done"))]);
   }
-  const showPicture = (r) => ask(`${nameOf(r)}, ${when(r)}`, el("img", { class: "rh-picture", src: convertFileSrc(r.picture), alt: "" }));
+  const showPicture = (r, file, what) => ask(`${what ? `${what}: ` : ""}${nameOf(r)}, ${when(r)}`, el("img", { class: "rh-picture", src: convertFileSrc(file), alt: "" }));
+  const openSite = (r) => invoke("history_open_site", { uid: r ? view.uid : null, id: r ? r.id : null }).catch((e) => toast(String(e), true));
   async function exportCsv() {
     if (!view.uid || !view.shown) return toast(t("history.export.none"));
     try {
@@ -169,7 +172,7 @@ window.alogsI18n.ready.then(() => {
   // ---------------------------------------------------------------- the list
   const head = (title, right = [], back = null) => el("header", { class: "page-head" }, el("div", { class: "rh-title" }, back, el("h1", {}, title)), el("div", { class: "row" }, right));
   const nothing = (title, what, action) => el("div", { class: "rh-none" }, el("h3", {}, title), el("p", {}, what), action);
-  const go = (to) => { options = to; draw(); root.closest("main").scrollTop = 0; };
+  const go = (to) => { options = to; draw(); if (to) void weigh(); root.closest("main").scrollTop = 0; };
   const mark = (r) => el("span", { class: `rh-result is-${resultOf(r)}` }, el("i", { "aria-hidden": "true" }, RESULT[resultOf(r)]?.[0] || "?"), RESULT[resultOf(r)]?.[1] || r.result);
   function select(name, label, choices, now, onchange) {
     const box = el("select", { class: "rh-select", "data-rh": name, "aria-label": label, onchange: () => onchange(box.value) },
@@ -197,21 +200,27 @@ window.alogsI18n.ready.then(() => {
       card(t("history.total.open"), String(n.unknown + n.open), more(earlier.unknown + earlier.open)));
   }
   function detail(r) {
-    const shot = r.picture
-      ? el("button", { type: "button", class: "rh-shot", "aria-label": t("history.detail.picture"), "data-rh": "shot", onclick: () => showPicture(r) }, el("img", { src: convertFileSrc(r.picture), alt: "", loading: "lazy" }))
-      : el("div", { class: "rh-shot" }, t("history.detail.no_picture"));
-    const all = r.party.every((m) => m.dps > 0) ? r.party.reduce((sum, m) => sum + m.dps, 0) : 0;
-    const line = (a, b, c) => el("div", {}, el("span", {}, a), el("span", { class: "rh-num" }, b), el("span", { class: "rh-num" }, c));
-    const read = r.party.some((m) => m.dps > 0);
-    const team = r.party.length
-      ? [line(t("history.detail.team"), read ? t("history.detail.dps") : "", all ? t("history.detail.damage") : ""),
-        ...r.party.map((m) => line([m.me ? t("history.detail.you", { name: m.name || shownName() }) : m.name || t("history.row.no_name"), m.aniimo ? el("small", {}, ` ${m.aniimo}`) : null].filter(Boolean),
-          read ? dps(m.dps) : "", all ? percent.format(m.dps / all) : ""))]
-      : r.team.length ? [line(t("history.detail.own"), "", ""), ...r.team.map((name) => line(name, "", ""))] : [el("p", { class: "hint" }, t("history.detail.no_team"))];
+    const interlink = r.kind === "interlink";
+    const seen = (m) => ["dps", "break", "taken", "heal"].some((k) => typeof m[k] === "number");
+    const people = [...r.party, ...(r.cards || [])], read = people.some(seen);
+    const picture = (file, name, what, none) => (file
+      ? el("button", { type: "button", class: "rh-shot", "aria-label": name, title: name, "data-rh": what, onclick: () => showPicture(r, file, interlink ? name : "") }, el("img", { src: convertFileSrc(file), alt: "", loading: "lazy" }))
+      : el("div", { class: "rh-shot" }, none));
+    const shots = el("div", { class: "rh-shots" }, picture(r.picture, t("history.detail.picture"), "shot", t("history.detail.no_picture")),
+      interlink ? picture(r.battle_picture, t("history.detail.battle"), "shot2", read ? t("history.detail.battle_no_picture") : t("history.detail.battle_not_seen")) : null);
+    const number = (n) => el("span", { class: "rh-num" }, typeof n === "number" ? count.format(n) : "–");
+    const row = (m) => el("div", {}, el("span", {}, m.me ? t("history.detail.you", { name: m.name || shownName() }) : m.name || t("history.row.no_name"), m.aniimo ? el("small", {}, m.aniimo) : null),
+      el("span", { class: "rh-high" }, typeof m.value === "number" ? count.format(m.value) : "–", m.stat ? el("small", {}, m.stat) : null),
+      ...(seen(m) ? [m.dps, m.break, m.taken, m.heal].map(number) : [el("span", { class: "rh-unseen" }, t("history.detail.not_seen"))]));
+    const note = (key) => el("p", { class: "hint" }, t(key));
+    const team = people.length
+      ? [el("div", {}, ...["history.detail.team", "history.detail.highlight"].map((k) => el("span", {}, t(k))), ...["history.detail.dps", "history.detail.break", "history.detail.taken", "history.detail.heal"].map((k) => el("span", { class: "rh-num" }, t(k)))),
+        ...people.map(row), r.mates_left_out ? note("history.detail.alone") : null, interlink && !read ? note("history.detail.battle_note") : null]
+      : r.team.length ? [el("div", { class: "is-one" }, t("history.detail.own")), ...r.team.map((name) => el("div", { class: "is-one" }, name))] : [note("history.detail.no_team")];
     const facts = [r.level ? t("history.detail.level", r.level) : r.result === "cleared" && r.stars ? t("history.detail.rating", { n: r.stars }) : left(r) ? t("history.detail.left", { n: left(r) }) : "",
       WHY[r.why] || "", r.start_not_seen && !r.earlier ? t("history.detail.start_not_seen") : ""].filter(Boolean).join(" · ");
-    return el("div", { class: "rh-detail" }, shot, el("div", { class: "rh-team" }, team),
-      el("div", { class: "rh-actions" }, el("span", {}, facts), r.picture ? button(t("history.detail.picture"), () => showPicture(r), { "data-rh": "picture" }) : null, button(t("history.detail.delete"), () => askDelete(r), { "data-rh": "delete" })));
+    return el("div", { class: "rh-detail" }, shots, el("div", { class: "rh-team" }, team.filter(Boolean)),
+      el("div", { class: "rh-actions" }, el("span", {}, facts), r.sent ? button(`${t("history.site.run")} ↗`, () => openSite(r), { "data-rh": "site" }) : null, button(t("history.detail.delete"), () => askDelete(r), { "data-rh": "delete" })));
   }
   function line(r) {
     const now = open === r.id;
@@ -221,7 +230,8 @@ window.alogsI18n.ready.then(() => {
       onclick: flip, onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } } },
     el("span", { class: "rh-at" }, clock.format(date(r.at))),
     el("span", { class: `rh-badge is-${r.kind}`, "aria-hidden": "true" }, nameOf(r).replace(/^(Young )?(Alpha|Omega) /, "").charAt(0)),
-    el("div", {}, el("strong", {}, nameOf(r), r.best ? el("span", { class: "rh-best" }, `★ ${t("history.row.best")}`) : null, known.has(r.id) ? null : el("span", { class: "rh-new" }, t("history.row.new"))),
+    el("div", {}, el("strong", {}, nameOf(r), r.best ? el("span", { class: "rh-best" }, `★ ${t("history.row.best")}`) : null, r.sent ? el("button", { type: "button", class: "rh-sent", title: t("history.site.sent"), "aria-label": t("history.site.sent"), "data-rh": `site-${r.id}`,
+        onclick: (e) => { e.stopPropagation(); void openSite(r); }, onkeydown: (e) => e.stopPropagation() }, "↗") : null, known.has(r.id) ? null : el("span", { class: "rh-new" }, t("history.row.new"))),
       el("small", {}, [kindName(r.kind), r.kind === "interlink" ? weekName(r.at) : r.difficulty, r.earlier ? t("history.row.earlier") : ""].filter(Boolean).join(" · "))),
     el("div", {}, mark(r), reason(r) ? el("small", {}, reason(r)) : null),
     el("span", { class: "rh-num" }, time(r.time_s)), el("span", { class: "rh-num" }, dps(r.team_dps)), el("span", { class: "rh-num is-faint" }, last),
@@ -253,40 +263,104 @@ window.alogsI18n.ready.then(() => {
     if (more > 0) out.push(button(t("history.more", { n: Math.min(STEP, more), left: more }), () => { rows += STEP; void load(); }, { class: "rh-more", "data-rh": "more" }));
     return out;
   }
+  // what is different from usual, in one line each: nothing new is kept, or the folder can't be reached
+  const notice = (text, ...buttons) => el("div", { class: "rh-notice", role: "status" }, el("span", {}, text), buttons.length ? el("div", { class: "row" }, buttons) : null);
+  const awayNotice = () => (view.there ? null : notice(t("history.folder.away", { folder: view.folder })));
+  const offNotice = () => (view.on ? null : notice(t("history.off.notice"), button(t("history.set.keep"), () => flip(null, true), { "data-rh": "keep" }), button(`${t("history.site.own")} ↗`, () => openSite(null), { "data-rh": "own" })));
   function logbook() {
     const kinds = view.kinds.filter((k) => k.on);
     const bar = head(t("history.title"), [button(t("history.export"), exportCsv, { "data-rh": "export" }), button(t("history.options"), () => go(true), { "data-rh": "options" })]);
-    if (!kinds.length) return [bar, nothing(t("history.all_off.title"), t("history.all_off.what"), button(t("history.all_off.button"), () => go(true)))];
+    if (!kinds.length) return [bar, offNotice(), awayNotice(), nothing(t("history.all_off.title"), t("history.all_off.what"), button(t("history.all_off.button"), () => go(true)))];
     const tabs = el("div", { class: "tabs", role: "tablist", "aria-label": t("history.title") }, [{ id: "", name: t("history.kind.all") }, ...kinds].map((k) =>
       el("button", { type: "button", role: "tab", "aria-selected": String((filter.kind || "") === k.id), "data-rh": `kind-${k.id}`, onclick: () => change({ kind: k.id, boss: "" }) }, k.id ? kindName(k.id) : k.name)));
     const filtered = filter.boss || filter.result || filter.time || filter.kind;
     const body = view.page.rows.length ? list()
       : filter.kind && !kinds.find((k) => k.id === filter.kind).read ? [nothing(t("history.not_read.title"), t("history.not_read.what"))]
       : filtered && view.runs ? [nothing(t("history.no_match.title"), t("history.no_match.what"), button(t("history.no_match.button"), () => change({ kind: "", boss: "", result: "", time: "" }), { "data-rh": "clear" }))]
+      : !view.there ? [] // (the notice says why)
       : [nothing(t("history.empty.title"), t("history.empty.what"), button(t("history.empty.button"), () => go(true)))];
-    return [bar, tabs, totals(), filters(), view.newer ? el("p", { class: "hint" }, tn("history.newer", view.newer)) : null, ...body];
+    return [bar, offNotice(), awayNotice(), tabs, totals(), filters(), view.newer ? el("p", { class: "hint" }, tn("history.newer", view.newer)) : null, ...body];
   }
 
   // ---------------------------------------------------------------- options
   async function flip(what, on) {
-    try { await invoke("history_switch", { what, on }); } catch (error) { toast(String(error), true); }
+    let done = true;
+    try { await invoke("history_switch", { what, on }); } catch (error) { done = false; toast(String(error), true); }
     fresh = true;
     await load();
+    return done;
+  }
+  async function weigh() {
+    try { space = await invoke("history_space"); } catch { space = null; }
+    if (options) draw();
+  }
+  const PART = { result_picture: [t("history.part.result_picture"), t("history.part.result_picture.what")], battle_picture: [t("history.part.battle_picture"), t("history.part.battle_picture.what")],
+    mates: [t("history.part.mates"), t("history.part.mates.what")] };
+  // off for new runs at once; what is kept already goes only when the player says so
+  async function flipPart(id, on) {
+    if (!(await flip(id, on)) || on) return;
+    await weigh();
+    const used = space?.parts[id];
+    if (!used) return;
+    ask(t("history.part.off.title", { part: PART[id][0] }), el("p", {}, t("history.part.off.what", { size: size(used) })), [t("history.part.remove"), async () => { await remove("history_delete_part", { part: id }, t("history.part.removed")); await weigh(); }], { no: t("history.part.keep") });
+  }
+
+  // another folder: Windows' own window, then whether the runs go along
+  async function changeFolder() {
+    let to;
+    try { to = await invoke("history_pick_folder"); } catch (error) { return toast(String(error), true); }
+    if (!to) return;
+    if (to.same) return toast(t("history.folder.same"));
+    if (to.inside) return toast(t("history.move.inside"), true);
+    const go = (take) => move(to.dir, take), no = t("history.cancel");
+    const folder = el("p", { class: "rh-path" }, to.dir);
+    const joins = to.holds ? el("p", {}, tn("history.move.joins", to.holds)) : null;
+    if (!to.there) return ask(t("history.folder.pick"), [folder, el("p", {}, t("history.move.away", { folder: to.from })), joins], [t("history.move.use"), () => go(false), true], { no });
+    if (!to.runs) return go(true);
+    ask(t("history.move.title"), [folder, el("p", {}, tn("history.move.what", to.runs)), joins], [t("history.move.yes"), () => go(true), true], { no, other: [t("history.move.leave"), () => go(false)] });
+  }
+  async function move(dir, take) {
+    const step = el("p", {}, t("history.move.copying", { n: 0, of: "…" })), bar = el("progress", { class: "rh-progress", max: 1, value: 0 });
+    const stop = button(t("history.move.stop"), () => { stop.disabled = true; void invoke("history_move_stop"); });
+    const box = el("div", { class: "modal rh-ask" }, el("section", { class: "modal-card", role: "dialog", "aria-modal": "true", "aria-label": t("history.move.moving") }, el("h1", {}, t("history.move.moving")), step, bar,
+      el("p", { class: "hint" }, t("history.move.note")), el("div", { class: "row end" }, stop)));
+    if (take) { document.body.append(box); stop.focus(); }
+    const looks = setInterval(async () => {
+      const at = await invoke("history_moving").catch(() => null);
+      if (!at) return;
+      const copying = at.step === "copy";
+      step.textContent = copying ? t("history.move.copying", { n: count.format(at.done), of: at.of ? count.format(at.of) : "…" }) : t("history.move.removing");
+      bar.value = copying ? (at.of ? at.done / at.of : 0) : 1;
+      if (!copying) stop.disabled = true;
+    }, 250);
+    try {
+      const how = await invoke("history_move", { dir, take });
+      toast(t(how === "stopped" ? "history.move.stopped" : how === "left" ? "history.move.left" : take ? "history.move.done" : "history.move.only"));
+    } catch (error) { toast(String(error), true); }
+    clearInterval(looks);
+    box.remove();
+    fresh = true;
+    await load();
+    await weigh();
   }
   const toggle = (name, title, text, on, onchange) => el("label", { class: "toggle" }, el("input", { type: "checkbox", checked: on, "data-rh": `set-${name}`, onchange: (e) => onchange(e.target.checked) }), el("span"),
     el("div", {}, el("strong", {}, title), el("small", {}, text)));
   function settings() {
     const name = shownName(), group = (title, ...body) => el("div", { class: "group" }, el("h2", {}, title), ...body);
+    const with_ = (text, bytes) => (space ? `${text} · ${size(bytes || 0)}` : text);
     return [
-      head(t("history.options.title"), [], button(`‹ ${t("history.back")}`, () => go(false), { "data-rh": "back" })),
-      group(t("history.set.record"), ...view.kinds.map((k) => toggle(k.id, kindName(k.id), k.on || !k.runs ? WHAT[k.id] || "" : t("history.set.hidden", { n: k.runs }), k.on, (on) => flip(k.id, on))),
-        el("p", { class: "hint" }, t("history.set.hint"))),
-      group(t("history.set.records"), el("p", {}, view.runs ? tn("history.set.records.what", view.runs, { name, size: size(view.space) }) : t("history.set.records.none")),
-        el("div", { class: "row" }, button(t("history.set.folder"), () => invoke("history_open_folder").catch((e) => toast(String(e), true)), { "data-rh": "folder" }), button(t("history.export.csv"), exportCsv, { "data-rh": "csv" }))),
+      head(t("history.options.title"), [], button(`‹ ${t("history.back")}`, () => go(false), { "data-rh": "back" })), awayNotice(),
+      group(t("history.set.place"), toggle("keep", t("history.set.keep"), t(view.on ? "history.set.keep.on" : "history.set.keep.off"), view.on, (on) => flip(null, on)),
+        el("div", { class: "rh-folder" }, el("div", {}, el("strong", {}, view.folder), el("small", {}, !space ? " " : space.runs ? tn("history.folder.runs", space.runs, { size: size(space.all) }) : t("history.folder.none"))),
+          button(t("history.set.folder"), () => invoke("history_open_folder").catch((e) => toast(String(e), true)), { "data-rh": "folder" }), button(t("history.folder.change"), changeFolder, { "data-rh": "change" }))),
+      group(t("history.set.record"), el("h3", {}, t("history.set.kinds")),
+        ...view.kinds.map((k) => toggle(k.id, kindName(k.id), k.on || !k.runs ? (k.read ? with_(WHAT[k.id] || "", space?.kinds[k.id]) : WHAT[k.id]) : with_(t("history.set.hidden", { n: k.runs }), space?.kinds[k.id]), k.on, (on) => flip(k.id, on))),
+        el("h3", {}, t("history.set.parts")), ...view.parts.map((p) => toggle(p.id, PART[p.id]?.[0] || p.id, with_(PART[p.id]?.[1] || "", space?.parts[p.id]), p.on, (on) => flipPart(p.id, on))),
+        el("p", { class: "hint" }, with_(t("history.set.own"), space?.own))),
       group(t("history.set.earlier"), el("p", {}, view.earlier_runs ? tn("history.set.earlier.what", view.earlier_runs) : t("history.set.earlier.none")),
         toggle("earlier", t("history.set.earlier.show"), view.show_earlier ? t("history.set.earlier.shown") : t("history.set.earlier.hidden"), view.show_earlier, (on) => flip("earlier", on))),
       group(t("history.set.delete"), el("p", {}, t("history.set.delete.what")),
-        el("div", { class: "row" }, view.uid ? button(t("history.wipe.character", { name }), () => askWipe(true), { disabled: !view.runs, "data-rh": "wipe-one" }) : null, button(t("history.wipe.all"), () => askWipe(false), { disabled: !view.characters.length, "data-rh": "wipe-all" }))),
+        el("div", { class: "row" }, view.uid ? button(t("history.wipe.character", { name }), () => askWipe(true), { disabled: !view.runs || !view.there, "data-rh": "wipe-one" }) : null, button(t("history.wipe.all"), () => askWipe(false), { disabled: !view.characters.length || !view.there, "data-rh": "wipe-all" }))),
     ];
   }
 
@@ -295,15 +369,10 @@ window.alogsI18n.ready.then(() => {
     if (!view) return;
     const main = root.closest("main"), top = main.scrollTop;
     const focused = root.contains(document.activeElement) ? document.activeElement.dataset.rh : null;
-    root.replaceChildren(...(!view.on ? [head(t("history.title")), nothing(t("history.off.title"), t("history.off.what"), button(t("history.off.turn_on"), () => flip(null, true)))]
-      : options ? settings() : logbook()).filter(Boolean));
+    root.replaceChildren(...(options ? settings() : logbook()).filter(Boolean));
     main.scrollTop = top;
     if (focused) [...root.querySelectorAll("[data-rh]")].find((x) => x.dataset.rh === focused)?.focus({ preventScroll: true });
   }
   // opened from the left menu: the list, with what came since as "New"
   document.querySelector('[data-page="history"]').addEventListener("click", () => { options = false; void load(); });
-  const flipAll = (event) => { event.preventDefault(); event.stopPropagation(); void flip(null, nav.getAttribute("aria-checked") !== "true"); };
-  nav.addEventListener("click", flipAll);
-  nav.addEventListener("keydown", (event) => { if (event.key === " " || event.key === "Enter") flipAll(event); });
-  invoke("history_on").then((on) => nav.setAttribute("aria-checked", String(on))).catch(() => {});
 });

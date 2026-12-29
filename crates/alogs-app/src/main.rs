@@ -652,8 +652,9 @@ fn get_settings() -> Value {
 /// window's are set when it starts, so it restarts just for those (a restart ends a fight in progress).
 // (async): on a worker thread, not the window's (it showed "Not responding" while this ran)
 #[tauri::command(async)]
-fn save_settings(app: AppHandle, meter: State<'_, Meter>, settings: Value) -> Result<bool, String> {
+fn save_settings(app: AppHandle, meter: State<'_, Meter>, mut settings: Value) -> Result<bool, String> {
     let old = read_settings();
+    history::keep_own(&mut settings, &old);
     let text = serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?;
     let path = settings_path();
     let tmp = path.with_extension("json.tmp");
@@ -1336,7 +1337,8 @@ fn main() {
             install_english_ocr,
             languages::i18n_catalogue,
             network::network_state,
-            history::history_view, history::history_on, history::history_stamp, history::history_switch, history::history_delete, history::history_delete_all, history::history_export, history::history_open_folder,
+            history::history_view, history::history_stamp, history::history_space, history::history_switch, history::history_delete, history::history_delete_all, history::history_delete_part, history::history_export, history::history_open_folder,
+            history::history_open_site, history::history_pick_folder, history::history_move, history::history_moving, history::history_move_stop,
             plugins::plugins,
             plugin_host::plugin_hosting, plugin_host::plugin_open_folder, plugin_host::plugin_notes, plugin_host::plugin_update, plugin_host::plugin_check, plugin_host::plugin_state, plugin_host::plugin_viewing, plugin_host::plugin_command, plugin_host::plugin_save,
             elevated_session::elevation_state, elevated_session::elevate_helpers,
@@ -1355,6 +1357,7 @@ fn main() {
         .setup(move |app| {
             app_log(&format!("window: aLogs started{}", if minimized { " (in the tray)" } else { "" }));
             watchdog::start(app.handle().clone());
+            history::start();
             if is_new_install(&data_dir()) {
                 write_setting("/leaderboard/automation", json!(true));
             }

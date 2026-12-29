@@ -43,7 +43,7 @@ fn earlier_runs_are_taken_over_for_their_own_character() {
         "time,uid,trial,difficulty,time_s,screenshot\r\n2027-01-15 08:00:09,1,Made-up Training,Hard,325,\r\n2027-01-15 08:00:10,None,Made-up Training,Hard,325,\r\n",
     )
     .unwrap();
-    let runs = earlier_runs(&d, "1", 180.0, unix);
+    let runs = earlier_runs(&d, "1", 180.0, unix, |_| {});
     let got: Vec<_> = runs.iter().map(|r| (r.id.as_str(), r.kind.as_str(), r.result.unwrap(), r.why)).collect();
     assert_eq!(
         got,
@@ -54,7 +54,7 @@ fn earlier_runs_are_taken_over_for_their_own_character() {
         ]
     );
     assert!(runs.iter().all(|r| r.earlier));
-    assert_eq!(earlier_runs(&d, "3", 180.0, unix), vec![]);
+    assert_eq!(earlier_runs(&d, "3", 180.0, unix, |_| {}), vec![]);
 }
 
 #[test]

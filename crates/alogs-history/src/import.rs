@@ -83,7 +83,8 @@ fn names(list: &Value) -> Vec<String> {
     list.as_array().into_iter().flatten().filter_map(|a| text(a).or_else(|| text(&a["name"]))).collect()
 }
 
-/// The party, seat by seat of the result screen; its Battle Data and Party screen's cards by the same name (never by
+/// The party, seat by seat of the result screen; its Battle Data and Party screen's cards by the player's place noted in
+/// the card (`player`), else by the same name (never by
 /// the seat: the screens don't always have the same order). Beside it the cards that fit nobody or more than one.
 fn members(summary: &Value) -> (Vec<Member>, Vec<Member>) {
     let list = |v: &Value| v.as_array().cloned().unwrap_or_default();
@@ -99,6 +100,9 @@ fn members(summary: &Value) -> (Vec<Member>, Vec<Member>) {
         });
     }
     fn of<'a>(out: &'a mut Vec<Member>, v: &Value, add: bool) -> Option<&'a mut Member> {
+        if let Some(i) = v["player"].as_u64().map(|i| i as usize).filter(|i| *i < out.len()) {
+            return out.get_mut(i);
+        }
         let name = text(&v["name"])?;
         // two of one name (bots): no telling which is which
         let n = out.iter().filter(|m| m.name.as_ref() == Some(&name)).count();
@@ -154,13 +158,15 @@ pub fn earlier_interlink(file: &str, summary: &Value, uid: &str, limit_s: f64, u
 }
 
 /// Every earlier run of a character aLogs has files of, oldest first. Files that can't be read are left out.
-pub fn earlier_runs(data: &Path, uid: &str, limit_s: f64, unix: impl Fn(&str) -> Option<f64>) -> Vec<Run> {
+/// `whose`: settles whose card is whose in a summary, as for a run that was just played.
+pub fn earlier_runs(data: &Path, uid: &str, limit_s: f64, unix: impl Fn(&str) -> Option<f64>, whose: impl Fn(&mut Value)) -> Vec<Run> {
     let logs = data.join("logs");
     let mut out = vec![];
     for e in std::fs::read_dir(logs.join("fights")).into_iter().flatten().flatten() {
         let name = e.file_name().to_string_lossy().into_owned();
         let Some(file) = name.strip_suffix(".json") else { continue };
-        let Some(v) = std::fs::read(e.path()).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) else { continue };
+        let Some(mut v) = std::fs::read(e.path()).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) else { continue };
+        whose(&mut v);
         out.extend(earlier_interlink(file, &v, uid, limit_s, &unix));
     }
     // Holo Battle Sim: only wins were written down

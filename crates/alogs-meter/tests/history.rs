@@ -497,6 +497,30 @@ fn parts_switched_off_arent_written() {
     assert!(!std::fs::read_to_string(s.path(ANN).unwrap()).unwrap().contains("Mira"));
 }
 
+/// Whose card is whose is settled as for the leaderboards: by the seat when a name was misread, by the name when
+/// somebody had left before Battle Data came up.
+#[test]
+fn battle_data_goes_to_the_right_players() {
+    let card = |slot: i64, name: &str, n: i64| dict([("slot", Value::Int(slot)), ("name", Value::Str(name.into())), ("avg_dps", Value::Int(n))]);
+    let page = |cards: Vec<Value>, name: &str| {
+        let mut m = meter(&folder(name));
+        begin(&mut m, 0.0, true);
+        over(&mut m, 96.0, 95.0, 700_000, "boss bar gone");
+        at(&mut m, 99.0);
+        let player = |slot: i64, name: &str| dict([("slot", Value::Int(slot)), ("name", Value::Str(name.into())), ("value", Value::Int(900))]);
+        let r = dict([("rating_stars", Value::Int(20)), ("star_cap", Value::Int(20)), ("time_s", Value::Int(95)), ("cleared", Value::Bool(true)),
+            ("players", Value::List(vec![player(0, "Quillon"), player(1, "Mira"), player(2, "Oswin")]))]);
+        let f = m.last_fight.take().unwrap();
+        m.fight_summary(&f.0, vec![("result", r), ("battle_data", dict([("players", Value::List(cards))]))]);
+        m.last_fight = Some(f);
+        let run = closed(&mut m, ANN).remove(0);
+        run.party.iter().map(|p| (p.name.clone().unwrap(), p.dps)).collect::<Vec<_>>()
+    };
+    let is = |l: Vec<(String, Option<i64>)>, want: [Option<i64>; 3]| assert_eq!(l, ["Quillon", "Mira", "Oswin"].map(String::from).into_iter().zip(want).collect::<Vec<_>>());
+    is(page(vec![card(0, "Quillon", 1), card(1, "M1ra", 2), card(2, "Oswin", 3)], "seats"), [Some(1), Some(2), Some(3)]);
+    is(page(vec![card(0, "Quillon", 1), card(1, "Oswin", 3)], "one-left"), [Some(1), None, Some(3)]);
+}
+
 fn until(what: &str, mut is: impl FnMut() -> bool) {
     let t0 = std::time::Instant::now();
     while !is() {

@@ -35,7 +35,8 @@ const HOOKS: &[(&str, &str)] = &[
     ("alogs-meter/src/meter.rs", "let mode = if mode == \"rest\" && self.history_on() { \"quiet\" } else { mode }; // (Run History needs the game read too)"),
     ("alogs-meter/src/account.rs", "self.history_stop();"),
     ("alogs-meter/src/bin/alogs-meter.rs", "m.history_close();"),
-    ("alogs-meter/src/results.rs", "self.history_look(im, folder, name);"),
+    ("alogs-meter/src/results.rs", "let own = self.history_wants(folder, name);"),
+    ("alogs-meter/src/results.rs", "self.history_look(&im, folder, name);"),
     ("alogs-meter/src/results.rs", "self.history_summary(f, &s);"),
     ("alogs-meter/src/sim.rs", "self.history_sim_over(&sim, false);"),
     ("alogs-meter/src/sim.rs", "self.history_sim_over(&sim, true);"),
@@ -85,6 +86,10 @@ fn only_the_hooks_name_the_record() {
     }
 }
 
+/// Which card is whose, worked out once for the leaderboards and the record: two functions of what was read, that send
+/// nothing. The only thing the record takes from there.
+const WHOSE_CARD: &str = "use crate::payloads::{cards_of, lineup_names}; // (which card is whose: only that)";
+
 /// The record's own code names nothing that sends, signs in or goes over the network.
 #[test]
 fn the_record_knows_nothing_of_sending() {
@@ -92,6 +97,9 @@ fn the_record_knows_nothing_of_sending() {
     files_of(&crates().join("alogs-history/src"), &["rs"], &mut files);
     for f in files {
         for (n, line) in std::fs::read_to_string(&f).unwrap().lines().enumerate() {
+            if f.ends_with("alogs-meter/src/history.rs") && line == WHOSE_CARD {
+                continue;
+            }
             let code = line.split("//").next().unwrap().to_lowercase();
             for word in ["submit", "leaderboard", "payload", "token", "enqueue", "http", "upload", "seat_note", "run_link", "pending_run", "fetch(", "beacon", "websocket", "emit(", "postmessage", "invoke:"] {
                 assert!(!code.contains(word), "{}:{}: {word}", f.display(), n + 1);

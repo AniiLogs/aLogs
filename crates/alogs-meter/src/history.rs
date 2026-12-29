@@ -4,6 +4,7 @@
 
 use crate::fights::Fight;
 use crate::meter::Meter;
+use crate::payloads::{cards_of, lineup_names}; // (which card is whose: only that)
 use crate::results::local;
 use alogs_history::import::{self, fight_id};
 use alogs_history::place::within;
@@ -93,6 +94,27 @@ fn unix(text: &str) -> Option<f64> {
     use chrono::TimeZone;
     let t = chrono::NaiveDateTime::parse_from_str(text, "%Y-%m-%d %H:%M:%S").ok()?;
     chrono::Local.from_local_datetime(&t).earliest().map(|t| t.timestamp() as f64)
+}
+
+/// Settles whose each Battle Data card and Party card is, as the leaderboards do: a card gets its player's place in the
+/// result (`player`), a Party card the name the result screen has for it.
+fn whose_cards(s: &mut serde_json::Value) {
+    let value = |v: &serde_json::Value| Value::json_loads(&v.to_string()).and_then(|v| v.as_list().cloned()).unwrap_or_default();
+    let players = value(&s["result"]["players"]);
+    if players.is_empty() {
+        return;
+    }
+    let cards = value(&s["battle_data"]["players"]);
+    let owners = cards_of(&cards, &players);
+    for (n, card) in cards.iter().enumerate() {
+        if let Some(i) = owners.iter().position(|o| o.py_eq(card)) {
+            s["battle_data"]["players"][n]["player"] = i.into();
+        }
+    }
+    let run = format!("{} {} {}", s["puppetId"].as_str().unwrap_or(""), s["level"], s["started"].as_str().unwrap_or(""));
+    for (n, name) in lineup_names(&value(&s["party"]), &players, &run) {
+        s["party"][n]["name"] = name.into();
+    }
 }
 
 /// The small copy kept with a run: the original in `logs/` is only there when pictures are kept, and not for long.
@@ -249,7 +271,7 @@ impl Worker {
                 }
                 // from before the record began only: a run it saw itself isn't taken from the older files as well
                 let first = kept.runs.iter().filter(|r| !r.earlier).map(|r| r.at).fold(*now, f64::min);
-                let mut runs = import::earlier_runs(&self.data, uid, self.limit_s, unix);
+                let mut runs = import::earlier_runs(&self.data, uid, self.limit_s, unix, whose_cards);
                 runs.retain(|r| r.at < first && choice.records(&r.kind));
                 if !choice.keeps(MATES) {
                     runs = runs.into_iter().map(Run::without_mates).collect();
@@ -468,7 +490,8 @@ impl Meter {
         if !f.bossrush || !self.history_records(INTERLINK) {
             return;
         }
-        let Ok(s) = serde_json::from_str::<serde_json::Value>(&Value::Dict(summary.clone()).json_dumps()) else { return };
+        let Ok(mut s) = serde_json::from_str::<serde_json::Value>(&Value::Dict(summary.clone()).json_dumps()) else { return };
+        whose_cards(&mut s);
         let screen = import::screen_of(&s, self.args.duration);
         let runs = self.history.runs.screens_read(&fight_id(&f.csv_name), self.env.now(), screen.as_ref(), |run| import::facts(&s, run));
         self.history.put(runs);
@@ -482,20 +505,24 @@ impl Meter {
         }
     }
 
-    /// The meter is about to keep a picture of a screen it read (or would, if pictures were kept): one of a run's
-    /// result pages. The same look serves both, so nothing is captured a second time.
-    pub fn history_look(&mut self, im: &Image, folder: &str, name: &str) {
-        let Some((kind, page)) = result_look(folder, name) else { return };
+    /// Is a picture the meter is about to take one of a run's result pages, and are those kept?
+    pub fn history_wants(&mut self, folder: &str, name: &str) -> bool {
+        let Some((kind, page)) = result_look(folder, name) else { return false };
         let part = if page == Page::Battle { BATTLE_PICTURE } else { RESULT_PICTURE };
         if (kind == SIM && self.sim.test) || !self.history_records(kind) || !self.history.keeps(part) {
-            return;
+            return false;
         }
+        page != Page::Battle || self.last_fight.as_ref().is_some_and(|(f, at)| f.bossrush && self.env.now() - at < 180.0)
+    }
+
+    /// That picture, once it is the game's alone (settled, nothing over it): the one that is sent or kept in logs/, so
+    /// nothing is captured a second time.
+    pub fn history_look(&mut self, im: &Image, folder: &str, name: &str) {
+        let Some((kind, page)) = result_look(folder, name) else { return };
         let now = self.env.now();
         // (Interlink: the summary comes next and names the run)
         if page == Page::Battle {
-            if self.last_fight.as_ref().is_some_and(|(f, _)| f.bossrush) {
-                self.history.battle_look = Some((im.clone(), now));
-            }
+            self.history.battle_look = Some((im.clone(), now));
         } else if kind == INTERLINK {
             self.history.look = Some((im.clone(), now));
         } else if let (Some(id), Some(uid)) = (self.history.runs.last_sim().map(|r| r.id.clone()), self.history.uid.clone()) {

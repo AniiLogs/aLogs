@@ -138,6 +138,17 @@ fn moving_copies_compares_and_only_then_removes() {
 }
 
 #[test]
+fn a_stopped_copy_leaves_nothing_behind() {
+    let d = folder("undo");
+    let (from, to) = (filled(&d.join("old")), Store::at(d.join("new")));
+    place::prepare(to.dir()).unwrap();
+    assert!(place::copy(&from, &to, |n, _| n < 3).is_err());
+    place::undo_copy(&to);
+    assert!(!to.dir().exists());
+    assert_eq!((ids(&from).len(), from.pictures(UID).len()), (2, 2));
+}
+
+#[test]
 fn a_folder_with_a_history_keeps_all_of_it() {
     let d = folder("join");
     let (from, to) = (filled(&d.join("old")), Store::at(d.join("new")));

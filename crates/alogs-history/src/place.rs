@@ -106,6 +106,30 @@ impl Place {
         Ok(())
     }
 
+    /// Deletes everything a character has, until `now`. The folder has to be there.
+    pub fn delete_all(&self, uid: &str, now: f64) -> io::Result<()> {
+        self.main().delete_all(uid, now)?;
+        if self.waiting.path(uid).is_some_and(|p| p.is_file()) {
+            self.waiting.delete_all(uid, now)?;
+        }
+        Ok(())
+    }
+
+    /// Takes a part out of every run there is. The folder has to be there.
+    pub fn drop_part(&self, part: &str) -> io::Result<()> {
+        for store in [&self.waiting, self.main()] {
+            for uid in store.characters() {
+                store.drop_part(&uid, part)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Does anything wait for the folder?
+    pub fn waits(&self) -> bool {
+        !self.waiting.characters().is_empty()
+    }
+
     /// Carries what waits to the folder, and takes away only what has arrived. An error: it is gone, full or refuses;
     /// everything is as it was.
     pub fn carry(&self) -> io::Result<()> {
@@ -315,6 +339,26 @@ fn picture_over(from: &Store, to: &Store, uid: &str, stem: &str) -> io::Result<(
     if same { Ok(()) } else { Err(io::Error::other("the copy isn't the same")) }
 }
 
+/// Takes a copy that was stopped away again, from a folder that held no records before it. The original is whole.
+pub fn undo_copy(to: &Store) {
+    for uid in to.characters() {
+        for stem in to.pictures(&uid).into_keys() {
+            let _ = fs::remove_file(to.dir().join(PICTURES).join(&uid).join(format!("{stem}.jpg")));
+        }
+        let _ = fs::remove_dir(to.dir().join(PICTURES).join(&uid));
+        let _ = fs::remove_file(to.path(&uid).expect("a character's file"));
+    }
+    remove_empty(to.dir());
+}
+
+/// The folder itself, unless something else is in it.
+fn remove_empty(dir: &Path) {
+    let _ = fs::remove_dir(dir.join(PICTURES));
+    let _ = fs::remove_file(dir.join(MARK));
+    let _ = fs::remove_file(dir.join(".lock"));
+    let _ = fs::remove_dir(dir);
+}
+
 /// Takes the old folder's files away once the new one has them: what came after the copy is brought along first, and
 /// nothing goes that isn't in the new folder. Files that aren't Run History's own are left alone.
 pub fn remove_moved(from: &Store, to: &Store) -> io::Result<()> {
@@ -337,9 +381,6 @@ pub fn remove_moved(from: &Store, to: &Store) -> io::Result<()> {
         }
         let _ = fs::remove_dir(from.dir().join(PICTURES).join(&uid));
     }
-    let _ = fs::remove_dir(from.dir().join(PICTURES));
-    let _ = fs::remove_file(from.dir().join(MARK));
-    let _ = fs::remove_file(from.dir().join(".lock"));
-    let _ = fs::remove_dir(from.dir());
+    remove_empty(from.dir());
     Ok(())
 }
