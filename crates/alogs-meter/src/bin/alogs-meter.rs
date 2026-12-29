@@ -512,17 +512,7 @@ fn main() {
     let cfg = settings::load(&data);
     setup_log(&data);
     alogs_meter::language::apply(&cfg);
-    let shown = {
-        let mut c = cfg.clone();
-        if let Value::Dict(d) = &mut c
-            && let Some(Value::Dict(lb)) = d.get_str("leaderboard").cloned()
-        {
-            let lb: alogs_pyval::Dict = lb.iter().filter(|(k, _)| k.as_str() != Some("token")).map(|(k, v)| (k.clone(), v.clone())).collect();
-            d.insert("leaderboard".into(), Value::Dict(lb));
-        }
-        c
-    };
-    log::info!("data folder {}; settings {}", data.display(), shown.json_dumps()); // the Discord sign-in (token) is never logged
+    log::info!("data folder {}; settings {}", data.display(), for_the_log(&cfg).json_dumps());
     let interval = arg(&argv, "--interval").and_then(|v| v.parse().ok()).unwrap_or_else(|| cfg.get("capture").get("look_interval").as_f64().unwrap_or(0.05));
     let title = arg(&argv, "--title").unwrap_or_else(|| {
         let t = cfg.get("game").get("window_title").py_str();
@@ -727,8 +717,9 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
             m.link_poll(t);
             m.rename_poll();
             m.account_tick(&mut console, t);
-            let open = m.hwnd.is_some_and(win::is_window);
-            let front = m.hwnd.is_some_and(win::is_foreground);
+            let window = m.window_for_presence();
+            let open = window.is_some_and(win::is_window);
+            let front = window.is_some_and(win::is_foreground);
             m.presence_tick(t, open, front);
             m.game_lang_check(t);
             m.ocr_recheck(t);
@@ -760,6 +751,7 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
     m.told_inactive.stop(); // (a game left told it is inactive would read no controller until it's clicked away from and back)
     m.end_fight(&mut console, "meter closed");
     m.send_waiting_run();
+    m.close_held();
     m.history_close();
     if let (Some(s), Some((uid, state, _))) = (&submitter, m.presence_sent.clone())
         && state != "offline"
@@ -771,9 +763,24 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
     }
 }
 
+/// The settings as the log shows them, which "Send logs" sends: without the Discord sign-in (token), and nothing of the
+/// player's own record, whose folder can have a name in it.
+fn for_the_log(cfg: &Value) -> Value {
+    let mut c = cfg.clone();
+    if let Value::Dict(d) = &mut c {
+        d.pop("history");
+        if let Some(Value::Dict(lb)) = d.get_str("leaderboard").cloned() {
+            let lb: alogs_pyval::Dict = lb.iter().filter(|(k, _)| k.as_str() != Some("token")).map(|(k, v)| (k.clone(), v.clone())).collect();
+            d.insert("leaderboard".into(), Value::Dict(lb));
+        }
+    }
+    c
+}
+
 #[cfg(test)]
 mod tests {
-    use super::kept;
+    use super::{for_the_log, kept};
+    use alogs_pyval::Value;
     use log::{Level, Metadata};
 
     #[test]
@@ -786,5 +793,12 @@ mod tests {
             assert!(!line(target, Level::Debug) && !line(target, Level::Info), "{target}");
             assert!(line(target, Level::Warn) && line(target, Level::Error), "{target}");
         }
+    }
+
+    #[test]
+    fn the_logs_settings_have_no_sign_in_and_no_folder_of_the_players() {
+        let read = |t: &str| Value::json_loads(t).unwrap();
+        let cfg = read(r#"{"leaderboard": {"submit": true, "token": "abc"}, "history": {"enabled": true, "dir": "D:\\Jane Doe\\runs", "dir_id": "1"}, "game": {"x": 1}}"#);
+        assert_eq!(for_the_log(&cfg).json_dumps(), read(r#"{"leaderboard": {"submit": true}, "game": {"x": 1}}"#).json_dumps());
     }
 }

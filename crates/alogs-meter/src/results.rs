@@ -112,8 +112,6 @@ pub struct ResultsState {
     pub leader_ended: Option<String>,
     pub screen_check: Option<Value>,
     pub pending_run: Option<(PathBuf, f64)>,
-    /// Those two, put away while nothing goes to the site (Meter::keep_to_itself).
-    pub held: (Option<(PathBuf, f64)>, Option<(PathBuf, f64)>),
     /// A sent run whose window for updates is open, and when to look at it next (its update, else its window's end).
     pub followup: Option<(PathBuf, f64)>,
     pub sh_checked: f64,
@@ -812,7 +810,7 @@ impl Meter {
             Some(m) if Some(m) != self.character_name.as_ref() && self.guessed_name(m, now) => {
                 log::info!(target: "meter", "character for uid {}: {m}", self.uid.clone().unwrap_or_else(|| "None".into()));
                 self.character_name = Some(m.clone());
-                team::remember_character(&self.env.data, self.uid.as_deref(), Some(m), false);
+                team::remember(&self.env.data, self.uid.as_deref(), Some(m), false, self.kept_to_itself());
                 if let (Some(s), Some(u)) = (&self.submitter, &self.uid) {
                     s.link_character(u, m, None);
                 }

@@ -832,8 +832,19 @@ impl Submitter {
     }
 
     pub fn link_character(&self, uid: &str, name: &str, proof: Option<&Path>) {
+        if !self.silent() {
+            self.link(uid, name, proof);
+        }
+    }
+
+    /// The name saved for the account being played: nothing newly read, so it goes from a resting meter too.
+    pub fn link_saved(&self, uid: &str, name: &str) {
+        self.link(uid, name, None);
+    }
+
+    fn link(&self, uid: &str, name: &str, proof: Option<&Path>) {
         self.refresh();
-        if self.silent() || uid.is_empty() || !self.account_of(uid).is_some_and(|a| a.link_character) {
+        if uid.is_empty() || !self.account_of(uid).is_some_and(|a| a.link_character) {
             return;
         }
         let mut linked = self.linked.lock().unwrap();
@@ -920,10 +931,11 @@ impl Submitter {
         self.wake();
     }
 
-    /// Online / AFK / offline for your profile, sent straight away (not queued).
+    /// Online / AFK / offline for your profile, sent straight away (not queued). (Also from a resting meter: it goes by
+    /// the window that was known then, `window_for_presence`.)
     pub fn presence(self: &Arc<Self>, uid: &str, state: &str, wait: bool) {
         self.refresh();
-        if self.dev_plugins || self.silent() {
+        if self.dev_plugins {
             return;
         }
         let Some(acct) = self.account_of(uid).filter(|a| a.link_character) else { return };

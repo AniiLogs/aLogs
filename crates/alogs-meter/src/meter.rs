@@ -1234,8 +1234,7 @@ impl Meter {
         let cfg = self.args.cfg.clone();
         self.switches.tick(&self.manifest, &cfg, !meter_off, &mut self.health);
         let mode = self.manifest.meter_mode(meter_off, &cfg, &self.health);
-        let alone = mode == "rest" && self.history_on(); // (Run History needs the game read too ...
-        self.keep_to_itself(alone); // ... and nothing of that goes to the site)
+        let alone = self.read_alone(mode == "rest", self.history_on()); // (Run History needs the game read too: nothing of that goes to the site)
         let mode = if alone { "quiet" } else { mode };
         self.history_tick();
         let (rest, quiet) = (mode == "rest", mode == "quiet");

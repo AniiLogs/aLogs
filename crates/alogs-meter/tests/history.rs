@@ -608,14 +608,15 @@ fn a_folder_chosen_in_the_middle_of_a_fight() {
     assert_eq!(old.load(ANN).unwrap().runs.len(), 1);
     place::prepare(&dir, "here").unwrap();
     let there = Store::at(dir.clone());
-    place::copy(&old, &there, |_, _| true).unwrap();
+    let deleted = place::copy(&old, &there, |_, _| true).unwrap();
     if let Value::Dict(d) = &mut m.args.cfg {
         d.insert("history".into(), dict([("enabled", Value::Bool(true)), ("dir", Value::Str(dir.to_string_lossy().into_owned()))]));
     }
     over(&mut m, 96.0, 95.0, 700_000, "boss bar gone");
     result_of_two(&mut m, 99.0);
     m.history.wait_for_the_disk();
-    place::remove_moved(&old, &there, 0.0).unwrap();
+    place::bring_late(&old, &there, Some(&deleted)).unwrap();
+    assert!(place::remove_copied(&old, &there).unwrap());
     m.history_close();
     until("one run, whole", || { let r = there.load(ANN).unwrap().runs; r.len() == 1 && r[0].score == Some(4321) });
     assert!(!data.join("history").exists());
@@ -755,6 +756,84 @@ fn a_sim_run_goes_on_though_its_file_came_late() {
     sim_level(&mut m, 360.0, 4);
     let runs = closed(&mut m, ANN);
     assert_eq!(runs.iter().map(|r| (r.level.unwrap().n, r.start_not_seen, r.result)).collect::<Vec<_>>(), [(4, false, None)]);
+}
+
+/// The same with the player's folder gone for minutes: the run that is open there is asked for until it is back.
+#[test]
+fn a_sim_run_goes_on_though_its_folder_came_back_late() {
+    let data = folder("late-folder");
+    let dir = data.join("stick");
+    place::prepare(&dir, "here").unwrap();
+    let cfg = || dict([("enabled", Value::Bool(true)), ("off", Value::List(vec![])), ("dir", Value::Str(dir.to_string_lossy().into_owned()))]);
+    let there = Store::at(dir.clone());
+    let mut m = meter_with(&data, 0.0, cfg(), "Victory");
+    sim_enter(&mut m, 0.0);
+    sim_level(&mut m, 10.0, 1);
+    sim_level(&mut m, 60.0, 2);
+    m.history_close();
+    let p = Place::new(&data, Some(&dir));
+    until("it is there, and nothing waits", || there.load(ANN).unwrap().runs.len() == 1 && !p.waits());
+    let away = data.join("away");
+    until("unplugged", || std::fs::rename(&dir, &away).is_ok());
+    let mut m = meter_with(&data, 300.0, cfg(), "Victory");
+    sim_enter(&mut m, 300.0);
+    sim_level(&mut m, 310.0, 3);
+    m.history.wait_for_the_disk();
+    assert_eq!(p.waiting().load(ANN).unwrap().runs.len(), 1, "written meanwhile, and nobody waits");
+    std::fs::rename(&away, &dir).unwrap();
+    let mut t = 312.0;
+    until("one run", || {
+        t += 1.0;
+        at(&mut m, t);
+        m.history.wait_for_the_disk();
+        let runs = p.load(ANN, true).unwrap().runs;
+        runs.len() == 1 && runs[0].level.unwrap().n == 3 && !runs[0].start_not_seen && runs[0].result.is_none()
+    });
+    m.history_close();
+}
+
+/// 11/16 read as 1/16 within ten minutes of Training Details, which was this very run's: no new run begins.
+#[test]
+fn training_details_of_the_run_itself_dont_split_it() {
+    let feed = |m: &mut Meter, t: f64, n: i64| {
+        for k in 0..2 {
+            at(m, t + k as f64);
+            m.stages_feed(Some(&format!("{n}/16")), T + t + k as f64);
+        }
+    };
+    let details = |t: f64| dict([("trial", Value::Str("Earth Training".into())), ("difficulty", Value::Str("Hard".into())), ("seen", Value::Float(T + t))]).as_dict().cloned();
+    let begun = |name: &str| {
+        let mut m = meter(&folder(name));
+        m.sim.details = details(1.0);
+        sim_enter(&mut m, 5.0);
+        (1..=11).for_each(|n| feed(&mut m, n as f64 * 30.0, n));
+        m
+    };
+    let mut m = begun("own-details");
+    feed(&mut m, 360.0, 1);
+    feed(&mut m, 370.0, 12);
+    let runs = closed(&mut m, ANN);
+    assert_eq!(runs.iter().map(|r| (r.level.unwrap().n, r.boss.name.as_deref(), r.result)).collect::<Vec<_>>(), [(12, Some("Earth Training"), None)]);
+    // opened again since: that is another run, at once
+    let mut m = begun("new-details");
+    m.sim.details = details(350.0);
+    feed(&mut m, 360.0, 1);
+    assert_eq!(closed(&mut m, ANN).len(), 2);
+}
+
+/// The kind was switched off with no meter running: the open run ends as the next one starts.
+#[test]
+fn a_sim_run_ends_though_its_kind_was_switched_off_without_a_meter() {
+    let data = folder("sim-off-meanwhile");
+    let mut m = meter(&data);
+    sim_enter(&mut m, 0.0);
+    sim_level(&mut m, 10.0, 1);
+    assert_eq!(closed(&mut m, ANN).iter().map(how).collect::<Vec<_>>(), [(None, None)]);
+    let mut m = meter_with(&data, 300.0, off(&[SIM]), "Victory");
+    at(&mut m, 300.0);
+    m.history.wait_for_the_disk();
+    at(&mut m, 302.0);
+    assert_eq!(closed(&mut m, ANN).iter().map(how).collect::<Vec<_>>(), [(Some(Outcome::Unknown), Some(Why::NotWatching))]);
 }
 
 /// Switched off while it went on (its kind or all of it): the run is over for the record, not "not finished".

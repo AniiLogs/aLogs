@@ -441,6 +441,23 @@ fn a_poorer_look_at_a_screen_that_came_back_takes_no_result_away() {
     assert_eq!(t.screens_read("a", 1062.5, Some(&screen(60.0, 2)), |_| {})[0].result, Some(Outcome::NotCleared));
 }
 
+/// The first look misread the time. The next one reads all of it, and what it says is "nobody knows": that counts.
+#[test]
+fn a_whole_look_corrects_the_first_one_to_unknown() {
+    let whole = Screen { cleared: false, ..screen(180.0, 20) };
+    let first = |t: &mut Tracker| assert_eq!(how(&t.screens_read("a", 1062.0, Some(&screen(60.0, 20)), |_| {})[0]), (Some(Outcome::Cleared), None));
+    let mut t = over(0.05);
+    first(&mut t);
+    let r = t.screens_read("a", 1062.5, Some(&whole), |r| r.time_s = Some(180.0));
+    assert_eq!((how(&r[0]), r[0].time_s), ((Some(Outcome::Unknown), Some(Why::Unclear)), Some(180.0)));
+    // but not one that read only a part, nor one much later
+    for (at, look) in [(1062.5, Screen { time_s: None, ..whole.clone() }), (1062.5, Screen { star_cap: None, ..whole.clone() }), (1200.0, whole)] {
+        let mut t = over(0.05);
+        first(&mut t);
+        assert!(t.screens_read("a", at, Some(&look), |_| {}).iter().all(|r| r.result == Some(Outcome::Cleared)), "{at} {look:?}");
+    }
+}
+
 /// How many stars there were by then wasn't seen: full ones would be a clear.
 #[test]
 fn a_fight_the_leader_ended_without_its_result_screen_is_unknown() {

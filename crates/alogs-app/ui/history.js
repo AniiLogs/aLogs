@@ -298,6 +298,13 @@ window.alogsI18n.ready.then(() => {
   // what is different from usual, in one line each: nothing new is kept, or the folder can't be reached
   const notice = (text, ...buttons) => el("div", { class: "rh-notice", role: "status" }, el("span", {}, text), buttons.length ? el("div", { class: "row" }, buttons) : null);
   const awayNotice = () => (view.there ? null : notice(t("history.folder.away", { folder: view.folder })));
+  // after a move: what couldn't be proven or taken away is still in the old folder
+  const copyNotices = () => view.copies.map((c) => notice(t(c.missing ? "history.copy.missing" : "history.copy.left", { folder: c.folder }), button(t("history.set.folder"), () => leftCopy(c.folder, true), { "data-rh": "copy" }), button(t("history.close"), () => leftCopy(c.folder, false), { "data-rh": "copy-close" })));
+  async function leftCopy(folder, open) {
+    try { await invoke("history_copy", { folder, open }); } catch (error) { toast(String(error), true); }
+    fresh = true;
+    await load();
+  }
   const failedNotice = () => (view.error ? notice(t("history.failed", { error: view.error })) : null);
   const offNotice = () => (view.on ? null : notice(t("history.off.notice"), button(t("history.set.keep"), () => flip(null, true), { "data-rh": "keep" }), button(`${t("history.site.own")} ↗`, () => openSite(null), { "data-rh": "own" })));
   // (switched off by the player's own switch, that line says enough)
@@ -305,16 +312,16 @@ window.alogsI18n.ready.then(() => {
   function logbook() {
     const kinds = view.kinds.filter((k) => k.on);
     const bar = head(t("history.title"), [button(t("history.export"), exportCsv, { "data-rh": "export" }), button(t("history.options"), () => go(true), { "data-rh": "options" })]);
-    if (!kinds.length) return [bar, offNotice(), awayNotice(), failedNotice(), nothing(t("history.all_off.title"), t("history.all_off.what"), button(t("history.all_off.button"), () => go(true)))];
+    if (!kinds.length) return [bar, offNotice(), awayNotice(), ...copyNotices(), failedNotice(), nothing(t("history.all_off.title"), t("history.all_off.what"), button(t("history.all_off.button"), () => go(true)))];
     const tabs = el("div", { class: "tabs", role: "tablist", "aria-label": t("history.title") }, [{ id: "", name: t("history.kind.all") }, ...kinds].map((k) =>
       el("button", { type: "button", role: "tab", "aria-selected": String((filter.kind || "") === k.id), "data-rh": `kind-${k.id}`, onclick: () => change({ kind: k.id, boss: "" }) }, k.id ? kindName(k.id) : k.name)));
     const filtered = filter.boss || filter.result || filter.time || filter.kind;
     const body = view.page.rows.length ? list()
       : filter.kind && !kinds.find((k) => k.id === filter.kind).read ? [nothing(t("history.not_read.title"), t("history.not_read.what"))]
       : filtered && view.runs ? [nothing(t("history.no_match.title"), t("history.no_match.what"), button(t("history.no_match.button"), () => change({ kind: "", boss: "", result: "", time: "" }), { "data-rh": "clear" }))]
-      : !view.there || !view.on || view.error ? [] // (the notice says why)
+      : !view.there || !view.on || view.paused || view.error ? [] // (the notice says why)
       : [nothing(t("history.empty.title"), t("history.empty.what"), button(t("history.empty.button"), () => go(true)))];
-    return [bar, offNotice(), pausedNotice(), awayNotice(), failedNotice(), tabs, totals(), filters(), view.newer ? el("p", { class: "hint" }, tn("history.newer", view.newer)) : null, ...body];
+    return [bar, offNotice(), pausedNotice(), awayNotice(), ...copyNotices(), failedNotice(), tabs, totals(), filters(), view.newer ? el("p", { class: "hint" }, tn("history.newer", view.newer)) : null, ...body];
   }
 
   // ---------------------------------------------------------------- options
@@ -389,7 +396,7 @@ window.alogsI18n.ready.then(() => {
     const name = shownName(), group = (title, ...body) => el("div", { class: "group" }, el("h2", {}, title), ...body);
     const with_ = (text, bytes) => (space ? `${text} · ${size(bytes || 0)}` : text);
     return [
-      head(t("history.options.title"), [], button(`‹ ${t("history.back")}`, () => go(false), { "data-rh": "back" })), pausedNotice(), awayNotice(), failedNotice(),
+      head(t("history.options.title"), [], button(`‹ ${t("history.back")}`, () => go(false), { "data-rh": "back" })), pausedNotice(), awayNotice(), ...copyNotices(), failedNotice(),
       group(t("history.set.place"), toggle("keep", t("history.set.keep"), t(view.on ? "history.set.keep.on" : "history.set.keep.off"), view.on, (on) => flip(null, on)),
         el("div", { class: "rh-folder" }, el("div", {}, el("strong", {}, view.folder), el("small", {}, !space ? " " : space.runs ? tn("history.folder.runs", space.runs, { size: size(space.all) }) : t("history.folder.none"))),
           button(t("history.set.folder"), () => invoke("history_open_folder").catch((e) => toast(String(e), true)), { "data-rh": "folder" }), button(t("history.folder.change"), changeFolder, { "data-rh": "change" }))),

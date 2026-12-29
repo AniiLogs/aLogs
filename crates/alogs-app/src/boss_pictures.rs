@@ -7,7 +7,7 @@
 //! /api/aniimo/icons that form's file), a new Sim season its trainings in `TRAININGS` and its end in
 //! `TRAININGS_UNTIL` (/api/sim-art/index/trial-art.json). Until then it is a letter, never a wrong picture.
 
-use std::io::Read;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -82,7 +82,11 @@ pub fn folder(data: &Path) -> PathBuf {
 
 /// The picture, when it was fetched before.
 pub fn kept(data: &Path, name: &str) -> Option<PathBuf> {
-    known(name).map(|(_, file)| folder(data).join(file)).filter(|p| p.is_file())
+    let begins_right = |p: &PathBuf| {
+        let mut b = vec![];
+        std::fs::File::open(p).and_then(|f| f.take(32).read_to_end(&mut b)).is_ok() && is_picture(&b)
+    };
+    known(name).map(|(_, file)| folder(data).join(file)).filter(begins_right)
 }
 
 /// The picture, fetched now if it wasn't yet. Ok(None): the site has none. Err: it can't be reached or kept now.
@@ -100,9 +104,10 @@ fn get_with(data: &Path, name: &str, load: impl FnOnce(&str) -> Result<Option<Ve
     let Some(bytes) = load(&address)?.filter(|b| is_picture(b)) else { return Ok(None) };
     let path = folder(data).join(file);
     std::fs::create_dir_all(folder(data)).map_err(|e| e.to_string())?;
-    // (written whole, then renamed: half a picture never stays)
+    // (written whole and on the disk, then renamed: half a picture never stays)
     let tmp = path.with_extension("tmp");
-    std::fs::write(&tmp, bytes).and_then(|()| std::fs::rename(&tmp, &path)).map_err(|e| e.to_string())?;
+    let whole = |mut f: std::fs::File| f.write_all(&bytes).and_then(|()| f.sync_all());
+    std::fs::File::create(&tmp).and_then(whole).and_then(|()| std::fs::rename(&tmp, &path)).map_err(|e| e.to_string())?;
     Ok(Some(path))
 }
 
@@ -160,6 +165,12 @@ mod tests {
         assert_eq!(got, Ok(kept(&data, "boss-2")));
         assert!(got.unwrap().is_some());
         assert!(get_with(&data, "boss-2", |_| panic!("asked again")).unwrap().is_some());
+        // a power cut left it empty, or full of zeros: fetched again
+        for broken in [&b""[..], &[0; 64]] {
+            std::fs::write(folder(&data).join("boss-2.webp"), broken).unwrap();
+            assert_eq!(kept(&data, "boss-2"), None);
+            assert!(get_with(&data, "boss-2", |_| Ok(Some(PNG.to_vec()))).unwrap().is_some());
+        }
         assert_eq!(get_with(&data, "../x", |_| panic!("not one of ours")), Ok(None));
         let _ = std::fs::remove_dir_all(&data);
     }

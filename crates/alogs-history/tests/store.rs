@@ -214,3 +214,15 @@ fn no_file_that_isnt_a_runs_picture_is_deleted() {
     s.delete_all(UID).unwrap();
     assert_eq!(there(), with(&[]));
 }
+
+/// Somebody else's file was locked as it was looked at, and so taken for a record: it is read again before it is
+/// written anew, and refused.
+#[test]
+fn a_file_that_isnt_a_record_is_never_rewritten() {
+    let (_, s) = fresh("foreign-file");
+    fs::create_dir_all(s.dir()).unwrap();
+    let log = "an event\n".repeat(400);
+    fs::write(s.path(UID).unwrap(), &log).unwrap();
+    assert!(s.tidy(UID).is_err() && s.delete_all(UID).is_err() && s.delete(UID, &["i1".into()]).is_err() && s.drop_part(UID, alogs_history::MATES).is_err());
+    assert_eq!(fs::read_to_string(s.path(UID).unwrap()).unwrap(), log);
+}

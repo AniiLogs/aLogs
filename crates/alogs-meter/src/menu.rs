@@ -4,7 +4,7 @@
 
 use crate::meter::Meter;
 use crate::screens::Heads;
-use crate::team::{character_verified, known_characters, remember_character};
+use crate::team::{character_verified, known_characters, remember};
 use alogs_pil::ops::{expand, invert};
 use alogs_pil::{Filter, Image, Mode};
 use alogs_pyval::{Dict, Value};
@@ -578,7 +578,7 @@ impl Meter {
         self.menu.proven = Some((uid.clone(), name.to_string()));
         log::info!(target: "meter", "game {place}: {name} with UID {uid} - this is your character");
         self.character_name = Some(name.to_string());
-        remember_character(&self.env.data, Some(&uid), Some(name), true);
+        remember(&self.env.data, Some(&uid), Some(name), true, self.kept_to_itself());
         if let Some(s) = &self.submitter {
             if force {
                 s.forget_linked();

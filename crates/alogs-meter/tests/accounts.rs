@@ -123,6 +123,15 @@ fn meter(data: &Path) -> Meter {
     m
 }
 
+fn a_run_of_anns(m: &Meter) -> PathBuf {
+    let path = m.run_path("20270115_080000_MadeupBoss");
+    std::fs::write(&path, format!(r#"{{"boss": "Made-up Boss", "puppetId": "2101", "level": 50, "uid": "{ANN}", "cycle": "c1", "started": "2027-01-15 08:00:00",
+        "bossrush": true, "interlink_scene": true, "meter": {{"csv": "20270115_080000_MadeupBoss.csv", "damage": 1000, "seconds": 90.0, "dps": 11}},
+        "result": {{"rating_stars": 3, "score": 1000, "time_s": 90, "cleared": true, "screenshot": null,
+                    "players": [{{"slot": 0, "name": "Ann", "self": true, "stat": "DMG Dealt", "value": 1000}}]}}}}"#)).unwrap();
+    path
+}
+
 /// The game's log says another account logged in, with neither the game nor aLogs started again: the run waiting to be
 /// sent goes as the first account's, its name and sign-in go, and coming back brings them back with no setup.
 #[test]
@@ -140,11 +149,7 @@ fn a_switch_in_the_middle_of_a_session_and_back() {
     assert_eq!((m.uid.as_deref(), m.character_name.as_deref(), token(&m).as_deref()), (Some(ANN), Some("Ann"), Some("alb_ann")));
 
     // a run of Ann's, its result read, waiting for its Battle Data
-    let path = m.run_path("20270115_080000_MadeupBoss");
-    std::fs::write(&path, format!(r#"{{"boss": "Made-up Boss", "puppetId": "2101", "level": 50, "uid": "{ANN}", "cycle": "c1", "started": "2027-01-15 08:00:00",
-        "bossrush": true, "interlink_scene": true, "meter": {{"csv": "20270115_080000_MadeupBoss.csv", "damage": 1000, "seconds": 90.0, "dps": 11}},
-        "result": {{"rating_stars": 3, "score": 1000, "time_s": 90, "cleared": true, "screenshot": null,
-                    "players": [{{"slot": 0, "name": "Ann", "self": true, "stat": "DMG Dealt", "value": 1000}}]}}}}"#)).unwrap();
+    let path = a_run_of_anns(&m);
     m.rs.pending_run = Some((path, 1_800_000_000.0));
     m.party = Some(Value::List(vec![]));
     m.egg.sent_at = 1.0;
@@ -284,16 +289,20 @@ fn awake_for_the_own_record_alone_nothing_goes_out() {
     let look = alogs_pil::Image::new(alogs_pil::Mode::Rgb, 1920, 1080, &[40, 40, 40]);
     assert!(m.proof_crop(&look, 1920.0, 0.0, 1080.0, "menu", "").is_none());
     let queued = || std::fs::read_dir(data.join("logs/submit_queue")).unwrap().count();
-    let before = (queued(), got.lock().unwrap().len());
-    assert_eq!(before, (0, 0));
+    // (the saved name of the account that plays goes, as from a resting meter)
+    until("the saved name", || !who_sent(&got, "\"Ann\"").is_empty() && s.pending() == 0 && queued() == 0);
+    let before = (0, 1);
+    assert_eq!(got.lock().unwrap().len(), 1);
     let all = |m: &mut Meter, s: &Submitter| {
+        m.hwnd = Some(7); // (the game was started, and its window found)
         m.prove_name("Annika", "menu", None, false);
         s.character_stats(ANN, &dict([("level", Value::Int(30))]));
         s.sighting(ANN, "987654321098", "Wexley", 1_800_000_000.0);
         s.sim_teams(ANN, Value::List(vec![]));
         s.enqueue(&run(ANN, "alone"), None, None, None, None);
         s.enqueue_clip(Some(ANN), "interlink_run", "alone", 1, 1, 1.0, 1.0, "x.mp4");
-        m.presence_tick(1_800_000_000.0, true, true);
+        let open = m.window_for_presence().is_some();
+        m.presence_tick(1_800_000_000.0, open, open);
     };
     all(&mut m, &s);
     std::thread::sleep(Duration::from_millis(600));
@@ -311,6 +320,166 @@ fn awake_for_the_own_record_alone_nothing_goes_out() {
     all(&mut m, &s);
     until("and the rest", || ["Wexley", "\"state\"", "\"teams\"", "\"level\""].iter().all(|t| !who_sent(&got, t).is_empty()));
     s.stop.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// What a meter that rests has always sent goes on: online while the window it knew is there, "offline" at the end, and
+/// the saved name when its account's sign-in comes. Never a name just read.
+#[test]
+fn what_a_resting_meter_sends_still_goes() {
+    let (url, got) = site(None);
+    let data = folder("acc-rests", &url, &both());
+    let mut m = meter(&data);
+    let s = m.submitter.clone().unwrap();
+    sender(&s);
+    m.set_uid(ANN);
+    m.hwnd = Some(7);
+    let tick = |m: &mut Meter, t: f64| {
+        let there = m.window_for_presence() == Some(7);
+        m.presence_tick(t, there, there);
+    };
+    tick(&mut m, 1_800_000_000.0);
+    until("online", || who_sent(&got, "\"state\"").len() == 1 && who_sent(&got, "\"Ann\"").len() == 1);
+    m.keep_to_itself(true);
+    m.hwnd = Some(8); // (the game was started again: that is newly seen)
+    tick(&mut m, 1_800_000_060.0);
+    tick(&mut m, 1_800_000_130.0);
+    until("online still", || who_sent(&got, "\"state\"").len() == 2);
+    m.character_name = Some("Newly Read".into());
+    s.link_character(ANN, "Newly Read", None);
+    let mut a = both();
+    a.signed_in("alb_ann2", "Ann", Some(ANN)).unwrap();
+    std::thread::sleep(Duration::from_millis(20));
+    a.save(&data).unwrap();
+    m.account_tick(&mut Said::default(), 1_800_000_131.0);
+    s.forget_linked();
+    tick(&mut m, 1_800_000_132.0); // (under the new sign-in)
+    m.play_as(&mut Said::default(), BEN); // (the game's log says so)
+    until("offline, and the saved names", || !who_sent(&got, "offline").is_empty() && !who_sent(&got, "\"Ben\"").is_empty());
+    assert!(who_sent(&got, "Newly Read").is_empty());
+    s.stop.store(true, Ordering::SeqCst);
+}
+
+/// With the record switched off as well, or the game started again, what was read for it alone still doesn't go: only once
+/// the DPS meter or the leaderboards are on again.
+#[test]
+fn what_was_read_alone_stays_here_until_a_plug_in_is_on() {
+    let (url, got) = site(None);
+    let data = folder("acc-then-off", &url, &both());
+    let set = |m: &mut Meter, submit: bool, own: bool| {
+        std::fs::write(data.join("settings.json"), format!(r#"{{"leaderboard": {{"submit": {submit}, "api_url": "{url}"}}, "history": {{"enabled": {own}}}}}"#)).unwrap();
+        m.args.cfg = alogs_protocol::settings::load(&data);
+    };
+    let mut m = meter(&data);
+    let mut out = Said::default();
+    set(&mut m, false, true);
+    let s = m.submitter.clone().unwrap();
+    sender(&s);
+    m.keep_to_itself(true); // (as the meter starts)
+    m.set_uid(ANN);
+    m.step(&mut MeterOff, &mut out);
+    m.prove_name("Annika", "menu", None, false);
+    // the game is started again, then the meter too
+    m.new_session(&mut out);
+    m.play_as(&mut out, ANN);
+    assert_eq!(m.character_name.as_deref(), Some("Annika"), "known here");
+    set(&mut m, false, false);
+    m.step(&mut MeterOff, &mut out);
+    assert!(m.kept_to_itself() && m.capture_off, "at rest, and still silent");
+    m.close_held();
+    std::thread::sleep(Duration::from_millis(400));
+    assert!(who_sent(&got, "Annika").is_empty());
+    // the meter is started again, all of it off
+    let mut m = meter(&data);
+    let s2 = m.submitter.clone().unwrap();
+    sender(&s2);
+    set(&mut m, false, false);
+    m.keep_to_itself(true);
+    m.set_uid(ANN);
+    m.step(&mut MeterOff, &mut out);
+    assert!(m.kept_to_itself() && alogs_meter::team::character_kept(&data, ANN));
+    std::thread::sleep(Duration::from_millis(400));
+    assert!(who_sent(&got, "Annika").is_empty());
+    set(&mut m, true, false);
+    m.step(&mut MeterOff, &mut out);
+    assert!(!m.kept_to_itself());
+    until("the name", || !who_sent(&got, "Annika").is_empty());
+    assert!(!alogs_meter::team::character_kept(&data, ANN));
+    s2.stop.store(true, Ordering::SeqCst);
+    // a meter that only rests says nothing less than it always did
+    set(&mut m, false, false);
+    m.step(&mut MeterOff, &mut out);
+    assert!(!m.kept_to_itself());
+    s.stop.store(true, Ordering::SeqCst);
+}
+
+/// A run waits as the leaderboards go off. Then the game is started again and somebody else plays: it still goes once
+/// they are on again, or as the meter closes, and as its own player's.
+#[test]
+fn a_run_put_away_outlives_its_game_session() {
+    for closing in [false, true] {
+        let (url, got) = site(None);
+        let data = folder(if closing { "acc-away-closing" } else { "acc-away" }, &url, &both());
+        let mut m = meter(&data);
+        let mut out = Said::default();
+        m.set_uid(ANN);
+        let path = a_run_of_anns(&m);
+        // (without the UID in it, as older ones are: then it is the one it was put away with)
+        std::fs::write(&path, std::fs::read_to_string(&path).unwrap().replace(&format!(r#""uid": "{ANN}", "#), "")).unwrap();
+        m.rs.pending_run = Some((path, 1_800_000_000.0));
+        let note = dict([("kind", Value::Str("interlink_presence".into())), ("clientRunId", Value::Str("anns-note".into())), ("gameUid", Value::Str(ANN.into()))]);
+        m.seat_note.pending = Some((1_799_999_000.0, m.ps.results, note, "20270115_070000_MadeupBoss".into()));
+        m.keep_to_itself(true);
+        m.seat_note_check(f64::INFINITY);
+        m.new_session(&mut out);
+        m.play_as(&mut out, BEN);
+        m.ps.results += 1; // (another fight's)
+        let bens = data.join("bens");
+        m.rs.pending_run = Some((bens.clone(), 1_900_000_000.0)); // (read while nothing goes)
+        let s = m.submitter.clone().unwrap();
+        sender(&s);
+        if closing {
+            m.send_waiting_run();
+            m.close_held();
+            assert!(m.kept_to_itself());
+        } else {
+            m.keep_to_itself(false);
+            assert_eq!((m.uid.as_deref(), m.rs.pending_run.as_ref().map(|r| &r.0)), (Some(BEN), Some(&bens)));
+            m.seat_note_check(1_800_000_000.0);
+            until("the note", || !who_sent(&got, "anns-note").is_empty());
+        }
+        until("the run", || !who_sent(&got, "20270115_080000_MadeupBoss").is_empty());
+        assert_eq!(who_sent(&got, "20270115_080000_MadeupBoss"), ["alb_ann"]);
+        s.stop.store(true, Ordering::SeqCst);
+    }
+}
+
+/// The same player finishes another run before they are on again: the older one goes, and the newer waits on. A seat
+/// note that is due goes first, not while nothing may.
+#[test]
+fn a_run_put_away_makes_room_for_a_newer_one() {
+    let (url, got) = site(None);
+    let data = folder("acc-newer", &url, &both());
+    let mut m = meter(&data);
+    m.set_uid(ANN);
+    let s = m.submitter.clone().unwrap();
+    sender(&s);
+    m.rs.pending_run = Some((a_run_of_anns(&m), 1_800_000_000.0));
+    m.keep_to_itself(true);
+    // (seen while nothing goes: not to be lost to a check that can't send it)
+    m.seat_note.pending = Some((1_799_999_000.0, m.ps.results, Value::None, "x".into()));
+    m.seat_note_check(f64::INFINITY);
+    assert!(m.seat_note.pending.is_some());
+    let newer = data.join("newer");
+    m.rs.pending_run = Some((newer.clone(), 1_900_000_000.0));
+    m.keep_to_itself(false);
+    assert_eq!(m.rs.pending_run.as_ref().map(|r| &r.0), Some(&newer));
+    until("the older one", || !who_sent(&got, "20270115_080000_MadeupBoss").is_empty());
+    // and with none of its own, somebody else's doesn't wait among theirs
+    m.keep_to_itself(true);
+    m.play_as(&mut Said::default(), BEN);
+    m.keep_to_itself(false);
+    assert!(m.rs.pending_run.is_none());
+    s.stop.store(true, Ordering::SeqCst);
 }
 
 /// The leaderboards are turned off while a run waits for its Battle Data: it waits on, and goes once they are on again.

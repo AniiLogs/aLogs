@@ -155,12 +155,16 @@ impl Store {
 
     /// A missing file is an empty record; one that can't be read is an error (never taken for empty).
     pub fn load(&self, uid: &str) -> io::Result<Loaded> {
+        match self.load_there(uid) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Loaded::default()),
+            l => l,
+        }
+    }
+
+    /// The same for a file that has to be there: a folder that went away is never an empty record.
+    pub(crate) fn load_there(&self, uid: &str) -> io::Result<Loaded> {
         let mut bytes = Vec::new();
-        match File::open(self.file(uid)?) {
-            Ok(mut f) => f.read_to_end(&mut bytes)?,
-            Err(e) if e.kind() == io::ErrorKind::NotFound => 0,
-            Err(e) => return Err(e),
-        };
+        File::open(self.file(uid)?)?.read_to_end(&mut bytes)?;
         Ok(parse(&bytes))
     }
 
@@ -366,10 +370,24 @@ impl Store {
         self.sweep(uid)
     }
 
+    /// Is there no such file, or did the folder drop out for a moment? One that answers shows its lock file. (With the
+    /// lock held.)
+    fn has_none(&self, path: &Path) -> io::Result<bool> {
+        let names: Vec<_> = fs::read_dir(&self.dir)?.map(|e| e.map(|e| e.file_name())).collect::<io::Result<_>>()?;
+        Ok(names.iter().any(|n| n == ".lock") && !names.iter().any(|n| Some(n.as_os_str()) == path.file_name()))
+    }
+
     /// (with the lock held)
     pub(crate) fn rewrite_held(&self, uid: &str, change: impl FnOnce(&mut Loaded), each: impl Fn(&Run) -> Option<Run>) -> io::Result<()> {
         let path = self.file(uid)?;
-        let mut l = self.load(uid)?;
+        if fs::metadata(&path).is_ok_and(|m| m.len() > 0) && !ours(&path)? {
+            // (it can have been taken for one while it couldn't be read)
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "not a file of Run History"));
+        }
+        let mut l = match self.load_there(uid) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound && self.has_none(&path)? => Loaded::default(),
+            l => l?,
+        };
         change(&mut l);
         let mut out = String::new();
         for text in &l.lines {
@@ -511,4 +529,29 @@ fn parse(bytes: &[u8]) -> Loaded {
     l.lines.extend(later);
     l.runs.sort_by(|a, b| a.at.total_cmp(&b.at));
     l
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A file that "isn't there" is only taken for none when the folder answers and doesn't list it: it is written anew then.
+    #[test]
+    fn a_folder_that_drops_out_has_no_empty_records() {
+        let dir = std::env::temp_dir().join(format!("alogs-history-none-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let s = Store::at(dir.clone());
+        let path = s.path("100200300").unwrap();
+        let held = s.lock().unwrap();
+        assert!(s.has_none(&path).unwrap());
+        fs::write(&path, "").unwrap();
+        assert!(!s.has_none(&path).unwrap(), "it is there: only opening it failed");
+        drop(held);
+        fs::remove_file(&path).unwrap();
+        fs::remove_file(dir.join(".lock")).unwrap();
+        fs::write(dir.join("something else"), "").unwrap();
+        assert!(!s.has_none(&path).unwrap(), "not the folder that was locked");
+        fs::remove_dir_all(&dir).unwrap();
+        assert!(s.has_none(&path).is_err());
+    }
 }

@@ -8,9 +8,10 @@
 //! gone, so another drive that got the same letter is never taken for it. The mark also lists which aLogs use the
 //! folder: from one that others use too, runs are only copied.
 //!
-//! Moving is copying (`copy`), comparing as it goes, and only then taking the old files away (`remove_moved`), each of
-//! them only if the other folder really has what is in it, and only after it is proven that the two are different places
-//! (`apart`): one folder can have many names. Stopped anywhere, it can be begun again.
+//! Moving is copying (`copy`) and comparing. When the old folder stops answering at any point, it has failed. Only in the
+//! same go are files taken out of the old folder (`remove_copied`): a character's, once each of them is in the new one
+//! byte for byte, and after it is proven that the two are different places (`apart`): one folder can have many names.
+//! Whatever can't be proven stays there. A later start only copies what came late (`bring_late`).
 
 use crate::run::Run;
 use crate::store::{Loaded, PICTURES, Page, Store, entries, line, page_of, run_of, run_of_stem};
@@ -191,8 +192,11 @@ impl Place {
                 let there = to.lock()?;
                 let Some(path) = from.picture(&uid, id, page) else { continue };
                 let jpeg = fs::read(&path)?;
-                if to.load(&uid)?.runs.iter().any(|r| r.id == id) {
+                let l = to.load(&uid)?;
+                if l.runs.iter().any(|r| r.id == id) {
                     to.write_picture(&uid, id, page, &jpeg)?;
+                } else if !l.gone.contains(id) {
+                    continue; // (its run is in the folder used before: the only copy of it stays)
                 }
                 let _held = from.lock()?;
                 if fs::read(&path)? == jpeg {
@@ -301,24 +305,27 @@ pub fn leave(dir: &Path, who: &str) -> io::Result<()> {
 /// address all lead to one folder. So a file is made in each, and must not be in the other. An error when they are the
 /// same (`is_same`), or when that can't be found out.
 pub fn apart(a: &Path, b: &Path) -> io::Result<()> {
-    for (here, other) in [(a, b), (b, a)] {
-        let name = format!(".alogs-{}.tmp", new_id());
-        fs::File::create_new(here.join(&name))?;
-        // (opened, not only asked for: an answer about a network folder can be an old one)
-        let seen = fs::File::open(other.join(&name));
-        let listed = fs::read_dir(other);
-        fs::remove_file(here.join(&name))?;
-        match seen {
-            Ok(_) => return Err(io::Error::new(io::ErrorKind::AlreadyExists, SAME)),
-            Err(e) if e.kind() == io::ErrorKind::NotFound => listed.map(drop)?, // (and the folder itself is there)
-            Err(e) => return Err(e),
-        }
+    another(a, b)?;
+    another(b, a)
+}
+
+/// The same with a file in `here` alone: enough to read the other one, which may be full or write-protected.
+pub fn another(here: &Path, other: &Path) -> io::Result<()> {
+    let name = format!(".alogs-{}.tmp", new_id());
+    fs::File::create_new(here.join(&name))?;
+    // (opened, not only asked for: an answer about a network folder can be an old one)
+    let seen = fs::File::open(other.join(&name));
+    let listed = fs::read_dir(other);
+    fs::remove_file(here.join(&name))?;
+    match seen {
+        Ok(_) => Err(io::Error::new(io::ErrorKind::AlreadyExists, SAME)),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => listed.map(drop), // (and the folder itself is there)
+        Err(e) => Err(e),
     }
-    Ok(())
 }
 const SAME: &str = "both are the same folder";
 
-/// Did `apart` find one folder under two names?
+/// Did `apart` or `another` find one folder under two names?
 pub fn is_same(e: &io::Error) -> bool {
     e.kind() == io::ErrorKind::AlreadyExists && e.to_string() == SAME
 }
@@ -344,9 +351,8 @@ enum Join {
     Late,
     /// Another folder's runs: all of them stay, and of a run both have the state that says more.
     Move,
-    /// What is left in the old folder after a move. The new one has it all and is in use since: what was deleted there
-    /// stays deleted, and only what came to the old one late goes along.
-    Tidy,
+    /// What came to the old folder after a move. The new one is in use since: what was deleted there stays deleted.
+    After,
 }
 
 /// How much is known of a run: of two states of it, the fuller one is the later.
@@ -383,7 +389,7 @@ fn needed(text: &str, have: &Loaded, states: &HashMap<String, (usize, bool)>, ho
     }
     match (how, there) {
         (Join::Late, _) | (_, None) => same(),
-        (Join::Tidy, Some((m, true))) if !r.mates_left_out => {
+        (Join::After, Some((m, true))) if !r.mates_left_out => {
             let v = json!({"op": "run", "run": r.without_mates()});
             let text = line(v).trim_end().to_string();
             run_in(&text).is_some_and(|(_, n)| n > *m).then_some(text)
@@ -397,7 +403,8 @@ fn needed(text: &str, have: &Loaded, states: &HashMap<String, (usize, bool)>, ho
 fn join(to: &Store, uid: &str, from: &Store, how: Join) -> io::Result<Loaded> {
     let _held = to.lock()?;
     // (read only now: two may be at it, and who waited must not add what is outdated since)
-    let from = from.load(uid)?;
+    // (what waits can have been carried by somebody else; another folder's file has to be there)
+    let from = if how == Join::Late { from.load(uid)? } else { from.load_there(uid)? };
     let mut have = to.load(uid)?;
     if how == Join::Move && from.runs.iter().any(|r| have.gone.contains(&r.id)) {
         // deleted in that folder once, but these are here now: they mustn't vanish on the way
@@ -441,9 +448,13 @@ fn arrived(from: &Loaded, to: &Store, uid: &str, how: Join) -> io::Result<bool> 
     Ok(from.lines.iter().all(|l| needed(l, &have, &states, how).is_none()))
 }
 
+/// Of each character the runs that were deleted before.
+pub type Gone = HashMap<String, HashSet<String>>;
+
 /// Copies every character's runs and pictures to another folder, comparing each with what arrived. `go` hears how far
-/// it is (done, of) and says whether to go on. `from` is only read.
-pub fn copy(from: &Store, to: &Store, mut go: impl FnMut(usize, usize) -> bool) -> io::Result<()> {
+/// it is (done, of) and says whether to go on. `from` is only read, and has to answer to the end: an error if it doesn't.
+/// The answer is what had been deleted there before the copy, for `bring_late`.
+pub fn copy(from: &Store, to: &Store, mut go: impl FnMut(usize, usize) -> bool) -> io::Result<Gone> {
     let uids = from.try_characters()?;
     let mut pictures: Vec<(String, Vec<String>)> = vec![];
     for u in &uids {
@@ -455,11 +466,13 @@ pub fn copy(from: &Store, to: &Store, mut go: impl FnMut(usize, usize) -> bool) 
         *n += 1;
         if go(*n, all) { Ok(()) } else { Err(io::Error::new(io::ErrorKind::Interrupted, "stopped")) }
     };
+    let mut deleted = Gone::new();
     for uid in &uids {
         let l = join(to, uid, from, Join::Move)?;
         if !arrived(&l, to, uid, Join::Move)? {
             return Err(io::Error::other("the copy isn't the same"));
         }
+        deleted.insert(uid.clone(), l.gone);
         step(&mut done)?;
     }
     for (uid, stems) in &pictures {
@@ -468,7 +481,13 @@ pub fn copy(from: &Store, to: &Store, mut go: impl FnMut(usize, usize) -> bool) 
             step(&mut done)?;
         }
     }
-    Ok(())
+    // the pictures can take minutes, and runs go on meanwhile
+    bring_late(from, to, Some(&deleted))?;
+    Ok(deleted)
+}
+
+fn picture_in(store: &Store, uid: &str, stem: &str) -> PathBuf {
+    store.dir().join(PICTURES).join(uid).join(format!("{stem}.jpg"))
 }
 
 /// One picture, read again from the other folder and compared. One that is there already stays.
@@ -477,8 +496,11 @@ fn picture_over(from: &Store, to: &Store, uid: &str, stem: &str) -> io::Result<(
     if to.picture(uid, id, page).is_some() {
         return Ok(());
     }
-    let Some(path) = from.picture(uid, id, page) else { return Ok(()) }; // (deleted meanwhile)
-    let jpeg = fs::read(path)?;
+    let jpeg = match fs::read(picture_in(from, uid, stem)) {
+        // deleted meanwhile with its run, if the folder still answers and says so
+        Err(e) if e.kind() == io::ErrorKind::NotFound && !from.load_there(uid)?.runs.iter().any(|r| r.id == id) => return Ok(()),
+        read => read?,
+    };
     to.write_picture(uid, id, page, &jpeg)?;
     let same = to.picture(uid, id, page).is_some_and(|p| fs::read(p).is_ok_and(|b| b == jpeg));
     if same { Ok(()) } else { Err(io::Error::other("the copy isn't the same")) }
@@ -488,7 +510,7 @@ fn picture_over(from: &Store, to: &Store, uid: &str, stem: &str) -> io::Result<(
 pub fn undo_copy(to: &Store) {
     for uid in to.characters() {
         for stem in to.pictures(&uid).into_keys() {
-            let _ = fs::remove_file(to.dir().join(PICTURES).join(&uid).join(format!("{stem}.jpg")));
+            let _ = fs::remove_file(picture_in(to, &uid, &stem));
         }
         let _ = fs::remove_dir(to.dir().join(PICTURES).join(&uid));
         let _ = fs::remove_file(to.path(&uid).expect("a character's file"));
@@ -504,60 +526,85 @@ fn remove_empty(dir: &Path) {
     let _ = fs::remove_dir(dir);
 }
 
-/// Takes the old folder's files away once the new one has them: what came after the copy is brought along first, and
-/// nothing goes that isn't in the new folder, or was deleted there since. Files that aren't Run History's own are left
-/// alone. `since`: when the copy began, by the old folder's own `clock`. A folder on a drive that isn't there now is an error: not yet. So is
-/// one that isn't proven to be another place than the new one: nothing is touched then.
-pub fn remove_moved(from: &Store, to: &Store, since: f64) -> io::Result<()> {
-    if !from.dir().try_exists()? {
-        let drive = from.dir().parent().is_some_and(Path::is_dir);
-        return if drive { Ok(()) } else { Err(io::Error::new(io::ErrorKind::NotFound, "the old folder can't be reached")) };
+/// Copies what came to the old folder after the copy, and says how many runs that were. The new one is in use since: what
+/// was deleted there stays deleted. In the move itself (`deleted`: what had been before the copy) every picture that is
+/// missing there comes along, and what was deleted in the old folder meanwhile goes in the new one too. Later only the
+/// pictures of the runs that came now do: others can have been taken out of their runs since.
+pub fn bring_late(from: &Store, to: &Store, deleted: Option<&Gone>) -> io::Result<usize> {
+    let mut came = 0;
+    let uids = from.try_characters()?;
+    // a folder that went away reads as an empty one: so all that was there must be there still
+    if deleted.is_some_and(|d| d.keys().any(|u| !uids.contains(u))) {
+        return Err(io::Error::new(io::ErrorKind::NotFound, "the folder went away meanwhile"));
     }
+    for uid in uids {
+        let had = to.load(&uid)?;
+        let known: HashSet<&String> = had.runs.iter().map(|r| &r.id).collect();
+        let pictures = || -> io::Result<()> {
+            let l = from.load_there(&uid)?;
+            for stem in from.try_pictures(&uid)?.into_keys() {
+                let id = run_of_stem(&stem).to_string();
+                let comes = (deleted.is_some() || !known.contains(&id)) && !had.gone.contains(&id);
+                if comes && l.runs.iter().any(|r| r.id == id) {
+                    picture_over(from, to, &uid, &stem)?;
+                }
+            }
+            Ok(())
+        };
+        // (before their runs: broken off in between, the next time takes those runs for old ones; and again for what
+        // came in between)
+        pictures()?;
+        let late = join(to, &uid, from, Join::After)?;
+        pictures()?;
+        let have = to.load(&uid)?;
+        came += late.runs.iter().filter(|r| !known.contains(&r.id) && have.runs.iter().any(|h| h.id == r.id)).count();
+        if let Some(before) = deleted.and_then(|d| d.get(&uid)) {
+            let ids: Vec<String> = late.gone.iter().filter(|g| !before.contains(*g) && !have.gone.contains(*g)).cloned().collect();
+            if !ids.is_empty() {
+                to.delete(&uid, &ids)?;
+            }
+        }
+    }
+    Ok(came)
+}
+
+/// Takes the files out of the old folder that the new one has byte for byte: of a character all or none, so that what
+/// stays can still be used. True: no record is left there. Only for the move that has just copied them, never later:
+/// a file can be there for a reason by then. An error when the two aren't proven to be different places.
+pub fn remove_copied(from: &Store, to: &Store) -> io::Result<bool> {
     apart(from.dir(), to.dir())?;
+    let mut all = true;
     for uid in from.try_characters()? {
         let (old, new) = (from.dir().join(PICTURES).join(&uid), to.dir().join(PICTURES).join(&uid));
         if old.is_dir() && new.is_dir() {
             apart(&old, &new)?; // (a folder in it can lead elsewhere)
         }
-        // (what came with the copy: only of these runs can a picture have been taken out since)
-        let copied: HashSet<String> = to.load(&uid)?.runs.into_iter().map(|r| r.id).collect();
-        join(to, &uid, from, Join::Tidy)?;
-        {
-            let _held = from.lock()?;
-            let l = from.load(&uid)?;
-            if !arrived(&l, to, &uid, Join::Tidy)? {
-                return Err(io::Error::new(io::ErrorKind::WouldBlock, "a run came meanwhile"));
-            }
-            let have = to.load(&uid)?;
-            for stem in from.try_pictures(&uid)?.into_keys() {
-                let id = run_of_stem(&stem);
-                let path = from.dir().join(PICTURES).join(&uid).join(format!("{stem}.jpg"));
-                // (its run was deleted since, or it was copied then and taken out of the run since)
-                let deleted = have.gone.contains(id);
-                let taken_out = copied.contains(id) && have.runs.iter().any(|r| r.id == id) && changed(&path)? < since - 5.0;
-                if !deleted && !taken_out {
-                    picture_over(from, to, &uid, &stem)?;
-                }
-                fs::remove_file(path)?;
-            }
-            fs::remove_file(from.path(&uid).expect("a character's file"))?;
+        let _held = from.lock()?;
+        let l = from.load_there(&uid)?;
+        // (as the file has it: a run going on can have a newer line there by now, after this one)
+        let have = fs::read(to.path(&uid).expect("a character's file"))?;
+        let have: HashSet<&[u8]> = have.split(|b| *b == b'\n').collect();
+        let stems: Vec<String> = from.try_pictures(&uid)?.into_keys().collect();
+        let same = |stem: &String| -> io::Result<bool> {
+            let there = picture_in(to, &uid, stem);
+            Ok(there.try_exists()? && fs::read(picture_in(from, &uid, stem))? == fs::read(there)?)
+        };
+        let mut copied = l.torn == 0 && l.lines.iter().all(|t| have.contains(t.as_bytes()));
+        for stem in &stems {
+            copied = copied && same(stem)?;
         }
-        let _ = fs::remove_dir(from.dir().join(PICTURES).join(&uid));
+        if !copied {
+            all = false;
+            continue;
+        }
+        for stem in &stems {
+            fs::remove_file(picture_in(from, &uid, stem))?;
+        }
+        fs::remove_file(from.path(&uid).expect("a character's file"))?;
+        let _ = fs::remove_dir(old);
     }
-    remove_empty(from.dir());
-    Ok(())
-}
-
-/// What time it is where the folder is, as its files get it (unix s): a server's clock can be another than the PC's.
-pub fn clock(dir: &Path) -> io::Result<f64> {
-    let path = dir.join(format!("{}.tmp", new_id()));
-    fs::write(&path, "")?;
-    let now = changed(&path);
-    fs::remove_file(path)?;
-    now
-}
-
-/// When a file was last written (unix s).
-fn changed(path: &Path) -> io::Result<f64> {
-    Ok(fs::metadata(path)?.modified()?.duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64()))
+    if all {
+        remove_empty(from.dir());
+    }
+    Ok(all)
 }

@@ -331,7 +331,9 @@ impl Tracker {
                 let anew = before.ended.is_some_and(|e| at - e >= READ_ANEW_S);
                 let known = matches!(before.result, Some(Outcome::Cleared | Outcome::NotCleared)) && !matches!(before.why, Some(Why::Left));
                 let (mut result, mut why) = by_screen(s, run.left);
-                if known && (result == Outcome::Unknown || anew && result == Outcome::NotCleared && before.result == Some(Outcome::Cleared)) {
+                // (a look that read all of it, right after the first one, corrects it also to "unknown")
+                let less = anew || s.time_s.is_none() || s.stars.is_none() || s.star_cap.is_none();
+                if known && (result == Outcome::Unknown && less || anew && result == Outcome::NotCleared && before.result == Some(Outcome::Cleared)) {
                     (result, why) = (before.result.expect("known"), before.why);
                     (run.time_s, run.stars, run.star_cap, run.score) = (before.time_s, before.stars, before.star_cap, before.score);
                 }

@@ -965,7 +965,7 @@ fn settings_for_report(mut settings: Value) -> Value {
         game.remove("player_log");                           // a path on this PC
     }
     if let Some(own) = settings.get_mut("history").and_then(Value::as_object_mut) {
-        own.retain(|k, _| k != "dir" && k != "moved_from");  // folders on this PC
+        own.retain(|k, _| !["dir", "old", "moved_from", "copy_left"].contains(&k.as_str()));  // folders on this PC (the last two: of early test versions)
     }
     settings
 }
@@ -1359,7 +1359,7 @@ fn main() {
             install_english_ocr,
             languages::i18n_catalogue,
             network::network_state,
-            history::history_view, history::history_stamp, history::history_space, history::history_switch, history::history_delete, history::history_delete_all, history::history_delete_part, history::history_export, history::history_open_folder,
+            history::history_view, history::history_stamp, history::history_space, history::history_switch, history::history_delete, history::history_delete_all, history::history_delete_part, history::history_export, history::history_open_folder, history::history_copy,
             history::history_open_site, history::history_pick_folder, history::history_move, history::history_moving, history::history_move_stop, history::history_boss_picture,
             plugins::plugins,
             plugin_host::plugin_hosting, plugin_host::plugin_open_folder, plugin_host::plugin_notes, plugin_host::plugin_update, plugin_host::plugin_check, plugin_host::plugin_state, plugin_host::plugin_viewing, plugin_host::plugin_command, plugin_host::plugin_save,

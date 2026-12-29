@@ -16,7 +16,7 @@ use alogs_history::{BATTLE_PICTURE, Choice, INTERLINK, KINDS, MATES, Place, RESU
 use alogs_pil::resample::Filter;
 use alogs_pil::{Image, Mode};
 use alogs_pyval::{Dict, Value};
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, TryRecvError, channel};
@@ -37,6 +37,8 @@ const CLOSING: Duration = Duration::from_secs(3);
 const FOLDER_ANSWERS: Duration = Duration::from_secs(5);
 /// What waits for a folder that is gone is tried again this often.
 const CARRY_AGAIN: Duration = Duration::from_secs(20);
+/// And so often such a folder is asked for the run that was left open.
+const ASK_AGAIN: Duration = Duration::from_secs(5);
 /// A look at a screen is dropped when its summary didn't come in this time (at 4K it is some 30 MB).
 const LOOK_S: f64 = 20.0;
 
@@ -68,6 +70,8 @@ pub struct History {
     /// The looks a fight's two result pages were read from, and when, until its summary names the run.
     look: Option<(Image, f64)>,
     battle_look: Option<(Image, f64)>,
+    /// When the level counter last showed another level.
+    sim_level_at: f64,
     /// The run left open in the file, on its way from the writer.
     opening: Option<Receiver<Option<Run>>>,
     /// Reads and writes off the meter's loop, in the order they were asked for: a look never waits for the disk.
@@ -178,6 +182,18 @@ struct Worker {
     data: PathBuf,
     limit_s: f64,
     carry: Sender<()>,
+    /// An `Open` that a folder that is gone (or asleep) left without its answer.
+    unanswered: Option<Unanswered>,
+}
+
+struct Unanswered {
+    uid: String,
+    tx: Sender<Option<Run>>,
+    /// The runs written since: they are this meter's own, not left open by another.
+    own: HashSet<String>,
+    /// The folder is being asked, on a thread of its own, or when it is asked again.
+    asked: Option<Receiver<Option<Loaded>>>,
+    again: Instant,
 }
 
 impl Worker {
@@ -200,17 +216,35 @@ impl Worker {
                 if p != self.place {
                     self.carry = carrier(p.clone());
                     self.place = p;
+                    if let Some(u) = &mut self.unanswered {
+                        (u.asked, u.again) = (None, Instant::now());
+                    }
                 }
                 continue;
             }
             let Some(job) = queue.front() else {
+                if self.unanswered.is_some() && open {
+                    self.ask_again();
+                    match jobs.recv_timeout(Duration::from_millis(500)) {
+                        Ok(j) => queue.push_back(j),
+                        Err(RecvTimeoutError::Timeout) => {}
+                        Err(RecvTimeoutError::Disconnected) => return,
+                    }
+                    continue;
+                }
                 match jobs.recv() {
                     Ok(j) => queue.push_back(j),
                     Err(_) => return,
                 }
                 continue;
             };
-            match self.one(job) {
+            let done = self.one(job);
+            if let (Ok(()), Job::Put(uid, runs), Some(u)) = (&done, job, &mut self.unanswered)
+                && *uid == u.uid
+            {
+                u.own.extend(runs.iter().map(|r| r.id.clone()));
+            }
+            match done {
                 // (what can never work isn't tried again)
                 Err(e) if e.kind() != io::ErrorKind::InvalidInput => {
                     if !failed {
@@ -241,6 +275,35 @@ impl Worker {
         }
     }
 
+    /// Asks for the run left open once more when it is time, with nothing waiting for it, and passes it on.
+    fn ask_again(&mut self) {
+        let Some(u) = &mut self.unanswered else { return };
+        match u.asked.as_ref().map(Receiver::try_recv) {
+            Some(Ok(Some(mut l))) => {
+                l.runs.retain(|r| !u.own.contains(&r.id));
+                let (sim, settled) = Tracker::left_open(&l.runs);
+                if self.place.first().put_all(&u.uid, &settled).is_ok() {
+                    let _ = u.tx.send(sim);
+                    self.unanswered = None;
+                    let _ = self.carry.send(());
+                } else {
+                    (u.asked, u.again) = (None, Instant::now() + ASK_AGAIN);
+                }
+            }
+            Some(Ok(None) | Err(TryRecvError::Disconnected)) => (u.asked, u.again) = (None, Instant::now() + ASK_AGAIN),
+            Some(Err(TryRecvError::Empty)) => {}
+            None if Instant::now() >= u.again => {
+                let (tx, rx) = channel();
+                let (place, uid) = (self.place.clone(), u.uid.clone());
+                std::thread::spawn(move || {
+                    let _ = tx.send(if place.there() { place.load(&uid, true).ok() } else { None });
+                });
+                u.asked = Some(rx);
+            }
+            None => {}
+        }
+    }
+
     /// What is known of a character, and whether the folder answered.
     fn load(&self, uid: &str) -> io::Result<(Loaded, bool)> {
         if !self.place.is_chosen() {
@@ -254,22 +317,30 @@ impl Worker {
         })
     }
 
-    fn one(&self, job: &Job) -> io::Result<()> {
+    fn one(&mut self, job: &Job) -> io::Result<()> {
         self.write(job)?;
         let _ = self.carry.send(());
         Ok(())
     }
 
     /// Always on this PC first (`Place::first`): the player's own folder gets it from the carrier.
-    fn write(&self, job: &Job) -> io::Result<()> {
+    fn write(&mut self, job: &Job) -> io::Result<()> {
+        if let Job::Open(uid, tx) = job {
+            self.unanswered = None;
+            let (known, all) = self.load(uid)?;
+            if !all {
+                // (which run is open isn't known, and the next lines don't wait for that)
+                self.unanswered = Some(Unanswered { uid: uid.clone(), tx: tx.clone(), own: HashSet::new(), asked: None, again: Instant::now() + ASK_AGAIN });
+                return Ok(());
+            }
+            let (sim, settled) = Tracker::left_open(&known.runs);
+            self.place.first().put_all(uid, &settled)?;
+            let _ = tx.send(sim);
+            return Ok(());
+        }
         let (place, store) = (&self.place, self.place.first());
         match job {
-            Job::Open(uid, tx) => {
-                let (sim, settled) = Tracker::left_open(&self.load(uid)?.0.runs);
-                store.put_all(uid, &settled)?;
-                let _ = tx.send(sim);
-                Ok(())
-            }
+            Job::Open(..) => Ok(()),
             Job::Put(uid, runs) => store.put_all(uid, runs),
             Job::Delete(uid, id) => place.delete(uid, std::slice::from_ref(id), !place.is_chosen()),
             Job::Picture(uid, id, page, look) => match small(look) {
@@ -352,7 +423,7 @@ impl History {
 
     /// Takes the run the file was left open with, once the writer has it. Nobody waits for it: a run begun before it
     /// came is told apart then (`Tracker::resume_sim`).
-    fn opened(&mut self) {
+    fn opened(&mut self, now: f64) {
         let Some(rx) = &self.opening else { return };
         match rx.try_recv() {
             Ok(sim) => {
@@ -361,6 +432,11 @@ impl History {
                 self.put(runs);
                 if let (Some(id), Some(uid)) = (none, self.uid.clone()) {
                     self.send(Job::Delete(uid, id));
+                }
+                if self.choice.as_ref().is_some_and(|c| !c.records(SIM)) {
+                    // (its kind was switched off while no meter ran)
+                    let ended = self.runs.switched_off(SIM, now);
+                    self.put(ended);
                 }
             }
             Err(TryRecvError::Empty) => {}
@@ -405,7 +481,7 @@ impl Meter {
             }
             let late = self.history.runs.tick(now);
             self.history.put(late);
-            self.history.opened();
+            self.history.opened(now);
         }
         if self.history.uid != self.uid && self.history.choice.as_ref().is_some_and(Choice::records_any) {
             self.history_stop();
@@ -419,7 +495,7 @@ impl Meter {
         if self.history.writer.is_none() {
             let (tx, rx) = channel();
             let place = place(&self.env.data, &self.history.folder);
-            let w = Worker { carry: carrier(place.clone()), place, data: self.env.data.clone(), limit_s: self.args.duration };
+            let w = Worker { carry: carrier(place.clone()), unanswered: None, place, data: self.env.data.clone(), limit_s: self.args.duration };
             self.history.writer = Some((tx, std::thread::spawn(move || w.work(rx))));
         }
         let (tx, rx) = channel();
@@ -447,7 +523,8 @@ impl Meter {
     /// The character is known and this kind is recorded.
     fn history_records(&mut self, kind: &str) -> bool {
         self.history_tick();
-        self.history.opened();
+        let now = self.env.now();
+        self.history.opened(now);
         self.history.uid.is_some() && self.history.choice.as_ref().is_some_and(|c| c.records(kind))
     }
 
@@ -558,10 +635,15 @@ impl Meter {
     /// Holo Battle Sim's level counter shows another level (or the run is seen again).
     pub fn history_sim_level(&mut self) {
         let Some((n, of, t)) = self.stages.rec.as_ref().and_then(|r| r.last_level()).map(|l| (l.n, l.of, l.t)) else { return };
+        let last = std::mem::replace(&mut self.history.sim_level_at, t);
         if !self.history_records(SIM) {
             return;
         }
-        let details = self.sim.details.as_ref().filter(|d| n == 1 && t - d.at("seen").as_f64().unwrap_or(0.0) <= DETAILS_S);
+        // (read before the last level it is that run's, which tells nothing of a new one)
+        let details = self.sim.details.as_ref().filter(|d| {
+            let seen = d.at("seen").as_f64().unwrap_or(0.0);
+            n == 1 && t - seen <= DETAILS_S && seen > last
+        });
         let text = |k: &str| details.and_then(|d| d.at(k).as_str()).map(str::to_string);
         let (trial, difficulty) = (text("trial"), text("difficulty"));
         let runs = self.history.runs.sim_level(&sim_id(t), t, Level { n, of }, |run| {

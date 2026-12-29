@@ -102,7 +102,7 @@ fn a_picture_finds_its_run_that_went_ahead() {
     p.first().write_picture(UID, "n9", Page::Result, b"x").unwrap();
     p.carry().unwrap();
     assert_eq!(p.main().pictures(UID).into_keys().collect::<Vec<_>>(), ["a1"]);
-    assert!(p.waiting().pictures(UID).is_empty());
+    assert_eq!(p.waiting().pictures(UID).into_keys().collect::<Vec<_>>(), ["n9"], "nobody knows where its run is");
 }
 
 fn filled(dir: &Path) -> Store {
@@ -130,11 +130,137 @@ fn moving_copies_compares_and_only_then_removes() {
     assert_eq!(seen.last(), Some(&(4, 4)));
     // a run that came between the copy and the end
     from.put(UID, &over("late", 30.0)).unwrap();
-    place::remove_moved(&from, &to, 0.0).unwrap();
+    assert_eq!(place::bring_late(&from, &to, Some(&Default::default())).unwrap(), 1);
+    assert!(place::remove_copied(&from, &to).unwrap());
     assert_eq!(ids(&to), ["a1", "b1", "late"]);
     assert_eq!((to.pictures(UID).len(), to.load("100000002").unwrap().runs.len()), (2, 1));
     assert_eq!(fs::read_dir(d.join("old")).unwrap().flatten().map(|e| e.file_name()).collect::<Vec<_>>(), ["mine.txt"], "somebody else's file stays");
-    place::remove_moved(&from, &to, 0.0).unwrap();
+}
+
+/// The stick is pulled, or the share drops out, at any point of the copy: it has failed, whatever was read before.
+#[test]
+fn an_old_folder_that_goes_away_ends_the_move() {
+    for at in 1..=4 {
+        let d = folder("goes-away");
+        let (from, to) = (filled(&d.join("old")), Store::at(d.join("new")));
+        place::prepare(to.dir(), "here").unwrap();
+        let pulled = place::copy(&from, &to, |n, of| {
+            assert_eq!(of, 4);
+            if n == at {
+                fs::rename(from.dir(), d.join("away")).unwrap();
+            }
+            true
+        });
+        assert_eq!(pulled.unwrap_err().kind(), std::io::ErrorKind::NotFound, "step {at}");
+        assert!(place::remove_copied(&from, &to).is_err() && place::copy(&Store::at(d.join("away")), &to, |_, _| true).is_ok());
+    }
+    // there, but one of its files isn't: the same
+    let d = folder("goes-away");
+    let (from, to) = (filled(&d.join("old")), Store::at(d.join("new")));
+    let hide = |n, _| { if n == 2 { fs::remove_dir_all(from.pictures_dir(UID).unwrap()).unwrap() }; true };
+    assert!(place::copy(&from, &to, hide).is_err(), "its run is still in the record: not deleted by anybody");
+    // gone for a moment only, just as the second character was read
+    let d = folder("goes-away");
+    let (from, to) = (filled(&d.join("old")), Store::at(d.join("new")));
+    let blink = |n, _| {
+        let (file, hidden) = (from.path("100000002").unwrap(), d.join("hidden"));
+        let _ = if n == 1 { fs::rename(file, hidden) } else { fs::rename(hidden, file) };
+        true
+    };
+    assert!(place::copy(&from, &to, blink).is_err());
+    // or a character that wasn't there as the copy began
+    let d = folder("goes-away");
+    let (from, to) = (filled(&d.join("old")), Store::at(d.join("new")));
+    let another = |n, _| {
+        if n == 4 {
+            from.put("100000003", &over("n1", 1.0)).unwrap(); // the pictures took their time: runs ended meanwhile
+            from.put(UID, &over("n2", 90.0)).unwrap();
+            from.delete(UID, &["b1".into()]).unwrap();
+        }
+        true
+    };
+    let deleted = place::copy(&from, &to, another).unwrap();
+    assert_eq!((ids(&to), to.characters().len(), to.pictures(UID).len()), (vec!["a1".to_string(), "n2".into()], 3, 2));
+    // and right after it the folder is gone: that isn't "nothing came late"
+    fs::rename(from.dir(), d.join("away")).unwrap();
+    assert!(place::bring_late(&from, &to, Some(&deleted)).is_err());
+}
+
+/// The old folder drops out between a late run's line and its picture: the picture comes first, so neither is forgotten.
+#[test]
+fn a_late_runs_picture_isnt_forgotten() {
+    let d = folder("late-broken-off");
+    let (from, to) = (filled(&d.join("old")), Store::at(d.join("new")));
+    place::copy(&from, &to, |_, _| true).unwrap();
+    from.put(UID, &over("i7", 70.0)).unwrap();
+    // (a picture that can't be read, as good as a folder that is gone)
+    let picture = from.pictures_dir(UID).unwrap().join("i7.jpg");
+    fs::create_dir(&picture).unwrap();
+    assert!(place::bring_late(&from, &to, None).is_err());
+    assert_eq!(ids(&to), ["a1", "b1"], "not without it");
+    fs::remove_dir(&picture).unwrap();
+    fs::write(&picture, b"late").unwrap();
+    assert_eq!(place::bring_late(&from, &to, None).unwrap(), 1);
+    assert!(to.picture(UID, "i7", Page::Result).is_some());
+}
+
+/// The folder was full: the run's line still went in, its picture waits. Then another folder is used, without the runs.
+#[test]
+fn a_waiting_picture_isnt_lost_to_a_folder_without_its_run() {
+    let (_, _, p) = chosen("orphan");
+    p.first().put(UID, &over("i1", 10.0)).unwrap();
+    p.carry().unwrap();
+    p.first().write_picture(UID, "i1", Page::Result, b"only here").unwrap();
+    fs::rename(p.main().path(UID).unwrap(), p.main().dir().join("elsewhere")).unwrap();
+    p.carry().unwrap();
+    assert!(p.waiting().picture(UID, "i1", Page::Result).is_some());
+    // its run is there again; or was deleted
+    fs::rename(p.main().dir().join("elsewhere"), p.main().path(UID).unwrap()).unwrap();
+    p.carry().unwrap();
+    assert!(p.main().picture(UID, "i1", Page::Result).is_some() && p.waiting().pictures(UID).is_empty());
+    p.main().delete(UID, &["i1".into()]).unwrap();
+    p.first().write_picture(UID, "i1", Page::Battle, b"late").unwrap();
+    p.carry().unwrap();
+    assert!(p.waiting().pictures(UID).is_empty() && p.main().pictures(UID).is_empty());
+}
+
+#[test]
+fn a_run_deleted_during_the_copy_doesnt_end_the_move() {
+    let d = folder("deleted-meanwhile");
+    let (from, to) = (filled(&d.join("old")), Store::at(d.join("new")));
+    place::copy(&from, &to, |n, _| { if n == 2 { from.delete(UID, &["a1".into()]).unwrap() }; true }).unwrap();
+    assert!(to.pictures(UID).is_empty());
+}
+
+/// What isn't in the new folder byte for byte stays, with everything else of that character.
+#[test]
+fn what_cant_be_proven_stays_in_the_old_folder() {
+    let whole = |s: &Store| (ids(s).len(), s.pictures(UID).len()) == (2, 2);
+    let moved = |name: &str, before: &dyn Fn(&Store, &Store), after: &dyn Fn(&Store, &Store)| {
+        let d = folder(name);
+        let (from, to) = (filled(&d.join("old")), Store::at(d.join("new")));
+        place::prepare(from.dir(), "here").unwrap();
+        place::prepare(to.dir(), "here").unwrap();
+        before(&from, &to);
+        place::copy(&from, &to, |_, _| true).unwrap();
+        after(&from, &to);
+        (place::remove_copied(&from, &to).unwrap(), from)
+    };
+    let nothing = |_: &Store, _: &Store| {};
+    let (all, from) = moved("proven", &nothing, &nothing);
+    assert!(all && !from.dir().exists());
+    let differs = |_: &Store, to: &Store| to.write_picture(UID, "a1", Page::Battle, b"another one").unwrap();
+    let deleted = |_: &Store, to: &Store| to.delete(UID, &["a1".into()]).unwrap();
+    let late = |from: &Store, _: &Store| from.put(UID, &over("b1", 21.0)).unwrap();
+    let torn = |from: &Store, _: &Store| {
+        let path = from.path(UID).unwrap();
+        fs::write(&path, fs::read_to_string(&path).unwrap() + "{\"v\": 1, \"op\": \"ru").unwrap();
+    };
+    for (name, before, after) in [("differs", &differs as &dyn Fn(&Store, &Store), &nothing as &dyn Fn(&Store, &Store)), ("deleted", &nothing, &deleted), ("line", &nothing, &late), ("torn", &torn, &nothing)] {
+        let (all, from) = moved(name, before, after);
+        assert!(!all && whole(&from) && from.dir().join(MARK).is_file(), "{name}");
+        assert_eq!(from.characters(), [UID], "{name}: the other character's are there and go");
+    }
 }
 
 #[test]
@@ -159,7 +285,8 @@ fn a_folder_with_a_history_keeps_all_of_it() {
     (b.score, b.stars) = (Some(5), Some(20));
     to.put_all(UID, &[b, over("other", 40.0)]).unwrap();
     place::copy(&from, &to, |_, _| true).unwrap();
-    place::remove_moved(&from, &to, 0.0).unwrap();
+    // (of b1 the new folder has more: the old state isn't in it, so the old file stays)
+    assert!(!place::remove_copied(&from, &to).unwrap() && ids(&from).len() == 2);
     assert_eq!(ids(&to), ["a1", "b1", "other"], "moving never loses a run to an old deletion");
     assert_eq!(to.load(UID).unwrap().runs[1].score, Some(5));
 }
@@ -172,7 +299,7 @@ fn a_folder_that_refuses_costs_nothing() {
     fs::write(d.join("new"), "x").unwrap();
     let to = Store::at(d.join("new"));
     assert!(place::prepare(to.dir(), "here").is_err());
-    assert!(place::copy(&from, &to, |_, _| true).is_err() && place::remove_moved(&from, &to, 0.0).is_err());
+    assert!(place::copy(&from, &to, |_, _| true).is_err() && place::remove_copied(&from, &to).is_err());
     assert_eq!((ids(&from).len(), from.pictures(UID).len()), (2, 2));
 }
 
@@ -240,7 +367,7 @@ fn somebody_elses_files_are_never_touched() {
     from.delete(UID, &["b1".into()]).unwrap();
     place::prepare(to.dir(), "here").unwrap();
     place::copy(&from, &to, |_, _| true).unwrap();
-    place::remove_moved(&from, &to, 0.0).unwrap();
+    assert!(place::remove_copied(&from, &to).unwrap());
     assert_eq!((ids(&to), to.characters().len()), (vec!["a1".to_string()], 2));
     assert_eq!(fs::read_to_string(dir.join("20261229.jsonl")).unwrap(), log);
     assert!(dir.join("events.jsonl").is_file() && dir.join("pictures").join(UID).join("my photo.jpg").is_file());
@@ -254,14 +381,9 @@ fn what_is_deleted_after_a_move_stays_deleted_though_the_old_copy_is_still_there
     c.party = vec![Member { name: Some("Quillon".into()), me: true, ..Member::default() }, Member { name: Some("Somebody".into()), ..Member::default() }];
     from.put(UID, &c).unwrap();
     from.put_picture(UID, "c1", Page::Battle, b"second page").unwrap();
-    let hour_ago = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
-    for stem in from.pictures(UID).into_keys() {
-        fs::File::options().write(true).open(from.pictures_dir(UID).unwrap().join(format!("{stem}.jpg"))).unwrap().set_modified(hour_ago).unwrap();
-    }
-    let began = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs_f64();
     place::prepare(to.dir(), "here").unwrap();
     place::copy(&from, &to, |_, _| true).unwrap();
-    // the old copy couldn't be taken away; the player goes on in the new folder
+    // something stayed there; the player goes on in the new folder
     to.delete(UID, &["a1".into()]).unwrap();
     to.drop_part(UID, MATES).unwrap();
     to.drop_part(UID, alogs_history::BATTLE_PICTURE).unwrap();
@@ -269,24 +391,22 @@ fn what_is_deleted_after_a_move_stays_deleted_though_the_old_copy_is_still_there
     // and something came to the old one late
     c.party[0].dps = Some(9000);
     c.party[0].taken = Some(1);
-    from.put(UID, &c).unwrap();
-    from.put_picture(UID, "b1", Page::Result, b"late").unwrap();
-    place::remove_moved(&from, &to, began).unwrap();
+    from.put_all(UID, &[c, over("i77", 50.0)]).unwrap();
+    from.put_picture(UID, "i77", Page::Result, b"late").unwrap();
+    let files = || {
+        let of = |p: PathBuf| fs::read_dir(p).unwrap().flatten().filter(|e| e.path().is_file()).map(|e| (e.path(), fs::read(e.path()).unwrap())).collect::<std::collections::BTreeMap<_, _>>();
+        (of(from.dir().to_path_buf()), of(from.pictures_dir(UID).unwrap()))
+    };
+    let before = files();
+    assert_eq!(place::bring_late(&from, &to, None).unwrap(), 1);
     let l = to.load(UID).unwrap();
-    assert_eq!(l.runs.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["b1", "c1"]);
+    assert_eq!(l.runs.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["b1", "c1", "i77"]);
     assert_eq!((l.runs[1].party.len(), l.runs[1].party[0].dps), (1, Some(9000)));
-    assert_eq!(to.pictures(UID).into_keys().collect::<Vec<_>>(), ["b1"]);
-    assert!(to.load("100000002").unwrap().runs.is_empty() && !from.dir().exists());
+    assert_eq!(to.pictures(UID).into_keys().collect::<Vec<_>>(), ["i77"]);
+    assert!(to.load("100000002").unwrap().runs.is_empty());
     assert!(!fs::read_to_string(to.path(UID).unwrap()).unwrap().contains("Somebody"));
-}
-
-#[test]
-fn an_old_folder_on_a_drive_that_is_gone_is_for_later() {
-    let d = folder("later");
-    let to = Store::at(d.join("new"));
-    assert!(place::remove_moved(&Store::at(d.join("stick").join("runs")), &to, 0.0).is_err());
-    fs::create_dir_all(d.join("stick")).unwrap();
-    place::remove_moved(&Store::at(d.join("stick").join("runs")), &to, 0.0).unwrap();
+    assert!(files() == before, "a later start takes nothing away");
+    assert_eq!(place::bring_late(&from, &to, None).unwrap(), 0);
 }
 
 #[test]
@@ -346,21 +466,18 @@ fn without_team_mates_the_players_own_card_stays() {
 fn nothing_is_taken_away_from_the_same_folder_under_another_name() {
     let d = folder("same");
     let from = filled(&d.join("records"));
-    let long_ago = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
-    for stem in from.pictures(UID).into_keys() {
-        fs::File::options().write(true).open(from.pictures_dir(UID).unwrap().join(format!("{stem}.jpg"))).unwrap().set_modified(long_ago).unwrap();
-    }
     place::prepare(from.dir(), "here").unwrap();
+    // (mklink takes "/Users" for a switch, and the target folder can be given with such slashes)
+    let slashes = |p: &Path| p.to_string_lossy().replace('/', "\\");
     let link = |name: &str, to: &Path| {
-        let made = std::process::Command::new("cmd").args(["/c", "mklink", "/J"]).arg(d.join(name)).arg(to).output().unwrap();
+        let made = std::process::Command::new("cmd").args(["/c", "mklink", "/J"]).arg(slashes(&d.join(name))).arg(slashes(to)).output().unwrap();
         assert!(made.status.success(), "{made:?}");
         d.join(name)
     };
     let to = Store::at(link("other name", from.dir()));
     let whole = |s: &Store| assert_eq!((ids(s).len(), s.pictures(UID).len(), s.characters().len(), s.dir().join(MARK).is_file()), (2, 2, 2, true));
     place::copy(&from, &to, |_, _| true).unwrap(); // (all of it "is there already")
-    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs_f64();
-    let e = place::remove_moved(&from, &to, now).unwrap_err();
+    let e = place::remove_copied(&from, &to).unwrap_err();
     assert!(place::is_same(&e), "{e}");
     whole(&from);
     // another folder, but its pictures are kept in the first one's
@@ -368,12 +485,14 @@ fn nothing_is_taken_away_from_the_same_folder_under_another_name() {
     place::prepare(half.dir(), "here").unwrap();
     link(r"half\pictures", &from.dir().join("pictures"));
     place::copy(&from, &half, |_, _| true).unwrap();
-    assert!(place::remove_moved(&from, &half, now).is_err());
+    assert!(place::remove_copied(&from, &half).is_err());
     whole(&from);
     // nobody can say: nothing goes either
     let gone = Store::at(d.join("nowhere"));
     assert!(place::apart(from.dir(), gone.dir()).is_err_and(|e| !place::is_same(&e)));
-    assert!(place::remove_moved(&from, &gone, now).is_err());
+    assert!(place::another(from.dir(), gone.dir()).is_err_and(|e| !place::is_same(&e)));
+    assert!(place::another(from.dir(), to.dir()).is_err_and(|e| place::is_same(&e)));
+    assert!(place::remove_copied(&from, &gone).is_err());
     whole(&from);
     assert!(fs::read_dir(from.dir()).unwrap().flatten().all(|e| !e.file_name().to_string_lossy().ends_with(".tmp")));
     // (a link goes without what it leads to)
@@ -427,21 +546,18 @@ fn that_earlier_runs_were_taken_over_is_known_whatever_the_folder() {
     assert!(p.taken_over("100000002"), "deleted: they don't come back");
 }
 
-/// A run that comes late, with a picture older than the copy (another stick's, or a server's clock is behind).
+/// A picture that comes a moment after its run, while the move is still going on.
 #[test]
-fn a_picture_that_wasnt_copied_is_never_taken_for_one_taken_out() {
+fn a_picture_that_comes_late_goes_along() {
     let d = folder("late-picture");
     let (from, to) = (filled(&d.join("from")), Store::at(d.join("to")));
     place::prepare(to.dir(), "here").unwrap();
-    place::copy(&from, &to, |_, _| true).unwrap();
-    from.put(UID, &over("i77", 50.0)).unwrap();
-    from.put_picture(UID, "i77", Page::Result, b"late").unwrap();
-    let old = fs::File::options().write(true).open(from.picture(UID, "i77", Page::Result).unwrap()).unwrap();
-    old.set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(3600)).unwrap();
-    drop(old);
-    place::remove_moved(&from, &to, place::clock(to.dir()).unwrap()).unwrap();
-    assert_eq!(fs::read(to.picture(UID, "i77", Page::Result).unwrap()).unwrap(), b"late");
-    assert!(!from.dir().exists());
+    place::copy(&from, &to, |n, _| { if n == 4 { from.put_picture(UID, "b1", Page::Battle, b"just now").unwrap() }; true }).unwrap();
+    assert_eq!(to.pictures(UID).len(), 3);
+    from.put_picture(UID, "b1", Page::Result, b"late").unwrap();
+    assert_eq!(place::bring_late(&from, &to, Some(&Default::default())).unwrap(), 0);
+    assert!(place::remove_copied(&from, &to).unwrap() && !from.dir().exists());
+    assert_eq!(fs::read(to.picture(UID, "b1", Page::Result).unwrap()).unwrap(), b"late");
 }
 
 #[test]
