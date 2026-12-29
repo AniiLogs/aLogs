@@ -48,11 +48,9 @@ fn main() {
         println!("not into a repository that doesn't ignore the folder: recordings are private");
         std::process::exit(2);
     }
-    // a second start ends the first: "running" holds the first one's process id, "stop" asks it to end
+    // a second start ends the first: "running" is written every second while one records, "stop" asks it to end
     let (running, stop_file) = (root.join("running"), root.join("stop"));
-    if let Some(pid) = std::fs::read_to_string(&running).ok().and_then(|t| t.trim().parse::<u32>().ok())
-        && win::process_alive(pid)
-    {
+    if std::fs::metadata(&running).and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().is_ok_and(|d| d.as_secs() < 5)) {
         std::fs::write(&stop_file, "").expect("the stop file");
         println!("The recording is being stopped.");
         std::thread::sleep(Duration::from_secs(3));
@@ -65,7 +63,7 @@ fn main() {
         std::thread::sleep(Duration::from_secs(5));
         std::process::exit(1);
     };
-    std::fs::write(&running, std::process::id().to_string()).expect("the running file");
+    std::fs::write(&running, now().to_string()).expect("the running file");
     let dir = root.join(format!("{:.0}", now()));
     std::fs::create_dir_all(&dir).expect("the recording's folder");
     let logs: Vec<(PathBuf, u64)> = after("--log").into_iter().map(PathBuf::from).map(|p| (p.clone(), std::fs::metadata(&p).map_or(0, |m| m.len()))).collect();
@@ -90,7 +88,7 @@ fn main() {
             done
         })
     };
-    watch(hwnd, &dir, &stop, &stop_file);
+    watch(hwnd, &dir, &stop, &stop_file, &running);
     let done = video.join().unwrap_or(Err("the recorder stopped".into()));
     for (i, (path, from)) in logs.iter().enumerate() {
         gained(path, *from, &dir.join(format!("log_{i}_{}", path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())));
@@ -106,7 +104,8 @@ fn main() {
 }
 
 /// Until the end: a still now and then, and the events.
-fn watch(hwnd: usize, dir: &Path, stop: &AtomicBool, stop_file: &Path) {
+fn watch(hwnd: usize, dir: &Path, stop: &AtomicBool, stop_file: &Path, running: &Path) {
+    let mut signs = Instant::now();
     let mut events = file(dir.join("events.csv"));
     let mut say = |t: f64, what: &str| {
         let _ = writeln!(events, "{t:.3},{what}");
@@ -123,6 +122,10 @@ fn watch(hwnd: usize, dir: &Path, stop: &AtomicBool, stop_file: &Path) {
             say(t, "stop");
             stop.store(true, Ordering::Relaxed);
             break;
+        }
+        if signs.elapsed().as_secs() >= 1 {
+            signs = Instant::now();
+            let _ = std::fs::write(running, now().to_string());
         }
         let f = win::is_foreground(hwnd);
         if front.replace(f) != Some(f) {
