@@ -276,9 +276,17 @@ impl Store {
             crate::MATES => return self.rewrite_each(uid, |_| {}, |r| r.party.iter().chain(&r.cards).any(|m| !m.me).then(|| r.clone().without_mates())),
             _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "not a part")),
         };
+        let stems: Vec<String> = self.pictures(uid).into_keys().filter(|s| page_of(s) == page).collect();
+        if self.load(uid)?.runs.iter().any(|r| stems.contains(&page.stem(&r.id))) {
+            // (noted, so that an older copy of the record doesn't bring them back)
+            self.rewrite_each(uid, |_| {}, |r| stems.contains(&page.stem(&r.id)).then(|| r.clone().without(part)))?;
+        }
         let _held = self.lock()?;
-        for stem in self.pictures(uid).into_keys().filter(|s| page_of(s) == page) {
-            fs::remove_file(self.dir.join(PICTURES).join(uid).join(format!("{stem}.jpg")))?;
+        for stem in stems {
+            match fs::remove_file(self.dir.join(PICTURES).join(uid).join(format!("{stem}.jpg"))) {
+                Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e), // (swept or carried meanwhile: gone too)
+                _ => {}
+            }
         }
         Ok(())
     }
@@ -288,7 +296,7 @@ impl Store {
         if !self.sweeps {
             return Ok(());
         }
-        let l = self.load(uid)?;
+        let l = self.load_there(uid)?; // (just written: not there means that the folder went away)
         if l.newer > 0 {
             return Ok(()); // (one may be of a run only a newer aLogs can read)
         }
@@ -534,6 +542,20 @@ fn parse(bytes: &[u8]) -> Loaded {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The folder drops out right after a record was written: its pictures aren't somebody's without a run.
+    #[test]
+    fn no_picture_is_swept_when_the_record_isnt_there() {
+        let dir = std::env::temp_dir().join(format!("alogs-history-sweep-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let s = Store::at(dir.clone());
+        s.put("100200300", &Run::new("i1".into(), crate::INTERLINK, 1.0)).unwrap();
+        s.put_picture("100200300", "i1", Page::Result, b"x").unwrap();
+        fs::rename(s.path("100200300").unwrap(), dir.join("away")).unwrap();
+        assert!(s.sweep("100200300").is_err());
+        assert_eq!(s.pictures("100200300").len(), 1);
+        fs::remove_dir_all(&dir).unwrap();
+    }
 
     /// A file that "isn't there" is only taken for none when the folder answers and doesn't list it: it is written anew then.
     #[test]

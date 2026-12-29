@@ -60,7 +60,7 @@ pub fn remember(data: &Path, uid: Option<&str>, name: Option<&str>, verified: bo
             return;
         }
         if old.0.as_deref() == Some(name) {
-            if old.1 == verified {
+            if old.1 == verified && (kept || !old.2) {
                 return;
             }
             kept = kept && old.2; // (known before, and only proven now)

@@ -842,6 +842,11 @@ impl Submitter {
         self.link(uid, name, None);
     }
 
+    /// The name the player has just confirmed, with the proof from when it was read: goes in any case.
+    pub fn link_confirmed(&self, uid: &str, name: &str, proof: Option<&Path>) {
+        self.link(uid, name, proof);
+    }
+
     fn link(&self, uid: &str, name: &str, proof: Option<&Path>) {
         self.refresh();
         if uid.is_empty() || !self.account_of(uid).is_some_and(|a| a.link_character) {

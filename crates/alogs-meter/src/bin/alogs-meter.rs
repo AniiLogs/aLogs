@@ -234,7 +234,7 @@ impl Frames for Live {
         let t = self.cap.frame_time;
         (t != 0.0 && (0.0..1.0).contains(&(now() - t))).then_some(t)
     }
-    fn switched_off(&mut self) -> bool {
+    fn switched_off(&mut self) -> Option<bool> {
         self.cap.switched_off()
     }
     fn is_foreground(&self, hwnd: usize) -> bool {

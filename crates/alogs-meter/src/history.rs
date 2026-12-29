@@ -454,6 +454,9 @@ impl Meter {
     /// Every look (almost always two comparisons): the settings once a second, whose runs these are, and an attempt
     /// whose result screen never came.
     pub fn history_tick(&mut self) {
+        if self.settings_unread() {
+            return; // (which folder, and what of it, isn't known)
+        }
         let now = self.env.now();
         if self.history.choice.is_none() || (now - self.history.checked).abs() >= 1.0 {
             self.history.checked = now;

@@ -652,9 +652,9 @@ impl SharedCapture {
     pub fn clean_now(&mut self) -> bool {
         self.open(now_s()) && now_s() * 1000.0 < self.view.as_ref().unwrap().u64(CLEAN_UNTIL) as f64
     }
-    /// The player turned screen capture off.
-    pub fn switched_off(&mut self) -> bool {
-        self.open(now_s()) && self.view.as_ref().unwrap().u32(60) == 1
+    /// Did the player turn screen capture off? None: it can't be read now (never the same as "on").
+    pub fn switched_off(&mut self) -> Option<bool> {
+        self.open(now_s()).then(|| self.view.as_ref().unwrap().u32(60) == 1)
     }
     /// The aLogs app is running and sharing its capture (a stopped heartbeat lets the mapping go).
     pub fn app_present(&mut self) -> bool {

@@ -566,11 +566,126 @@ fn what_was_deleted_stays_deleted_after_a_move() {
     let (from, to) = (filled(&d.join("from")), Store::at(d.join("to")));
     from.put(UID, &over("s50", 5.0)).unwrap();
     from.delete(UID, &["s50".into()]).unwrap();
-    // (this one was deleted there and is known in the new folder: it stays)
+    // (this one is known in the new folder from before: the deletion is the player's latest word)
     to.put(UID, &over("i60", 6.0)).unwrap();
     from.put(UID, &over("i60", 6.0)).unwrap();
     from.delete(UID, &["i60".into()]).unwrap();
+    to.put_picture(UID, "i60", Page::Result, b"old").unwrap();
     place::copy(&from, &to, |_, _| true).unwrap();
     to.put(UID, &over("s50", 5.0)).unwrap(); // (the meter's next word about it)
-    assert!(!ids(&to).iter().any(|i| i == "s50") && ids(&to).iter().any(|i| i == "i60"), "{:?}", ids(&to));
+    assert_eq!(ids(&to), ["a1", "b1"]);
+    assert!(to.picture(UID, "i60", Page::Result).is_none());
+}
+
+/// Back to a folder that still has the copy of before: what was deleted or taken out since stays so.
+#[test]
+fn an_older_copy_brings_nothing_back() {
+    let d = folder("back");
+    let (a, b) = (filled(&d.join("a")), Store::at(d.join("b")));
+    let mut c = over("c1", 30.0);
+    c.party = vec![Member { name: Some("Quillon".into()), me: true, ..Member::default() }, Member { name: Some("Somebody".into()), ..Member::default() }];
+    a.put(UID, &c).unwrap();
+    a.put_picture(UID, "c1", Page::Battle, b"second page").unwrap();
+    a.put_picture(UID, "c1", Page::Result, b"first page").unwrap();
+    a.put_picture(UID, "b1", Page::Battle, b"second page").unwrap();
+    place::prepare(a.dir(), "here").unwrap();
+    place::prepare(b.dir(), "here").unwrap();
+    place::copy(&a, &b, |_, _| true).unwrap();
+    b.delete(UID, &["a1".into()]).unwrap();
+    b.drop_part(UID, MATES).unwrap();
+    // (a picture that lost its run is in nobody's way)
+    b.write_picture(UID, "x1", Page::Battle, b"nobody's").unwrap();
+    b.drop_part(UID, alogs_history::BATTLE_PICTURE).unwrap();
+    place::copy(&b, &a, |_, _| true).unwrap();
+    assert_eq!(ids(&a), ["b1", "c1"]);
+    assert_eq!(a.pictures(UID).into_keys().collect::<Vec<_>>(), ["c1"]);
+    assert!(!fs::read_to_string(a.path(UID).unwrap()).unwrap().contains("Somebody"));
+    assert!(place::remove_copied(&b, &a).unwrap(), "and all of it is there");
+}
+
+/// The older copy knows more of a run than the folder in use: what was taken out is noted there all the same, for a
+/// third folder.
+#[test]
+fn what_was_taken_out_is_noted_wherever_the_run_goes() {
+    let d = folder("third");
+    let at = |n: &str| Store::at(d.join(n));
+    let (a, b, c) = (at("a"), at("b"), at("c"));
+    for s in [&a, &b, &c] {
+        s.put(UID, &over("b1", 20.0)).unwrap();
+        s.put_picture(UID, "b1", Page::Battle, b"second page").unwrap();
+    }
+    a.put(UID, &Run { score: Some(5), stars: Some(20), ..over("b1", 20.0) }).unwrap();
+    b.drop_part(UID, alogs_history::BATTLE_PICTURE).unwrap();
+    place::copy(&b, &a, |_, _| true).unwrap();
+    assert!(a.pictures(UID).is_empty() && a.load(UID).unwrap().runs[0].score == Some(5));
+    place::copy(&a, &c, |_, _| true).unwrap();
+    assert!(c.pictures(UID).is_empty());
+}
+
+/// Back to a folder with an outdated state of a run that says more than the last one.
+#[test]
+fn an_outdated_state_never_wins() {
+    let d = folder("outdated");
+    let (a, b) = (Store::at(d.join("a")), Store::at(d.join("b")));
+    a.put(UID, &Run { score: Some(5), stars: Some(20), ..over("i1", 10.0) }).unwrap();
+    place::copy(&a, &b, |_, _| true).unwrap();
+    b.put(UID, &Run { score: Some(6), ..over("i1", 10.0) }).unwrap();
+    place::copy(&b, &a, |_, _| true).unwrap();
+    assert_eq!(a.load(UID).unwrap().runs[0].score, Some(6));
+    // (nobody knows the order, and both say as much: the folder in use counts)
+    let c = Store::at(d.join("c"));
+    c.put(UID, &Run { score: Some(7), ..over("i1", 10.0) }).unwrap();
+    place::copy(&b, &c, |_, _| true).unwrap();
+    assert_eq!(c.load(UID).unwrap().runs[0].score, Some(6));
+}
+
+/// A run begins while the pictures are copied; its later state counts, though the line that was copied left the file.
+#[test]
+fn a_run_that_began_during_the_copy_isnt_left_unfinished() {
+    let d = folder("began");
+    let (from, to) = (filled(&d.join("from")), Store::at(d.join("to")));
+    let full = Run { score: Some(5), stars: Some(20), ..over("i9", 90.0) };
+    let copied = place::copy(&from, &to, |n, _| { if n == 4 { from.put(UID, &full).unwrap() }; true }).unwrap();
+    from.put(UID, &Run { score: Some(6), ..over("i9", 90.0) }).unwrap();
+    from.delete(UID, &["a1".into()]).unwrap(); // (the outdated lines leave the file)
+    place::bring_late(&from, &to, Some(&copied)).unwrap();
+    assert_eq!(to.load(UID).unwrap().runs.iter().find(|r| r.id == "i9").unwrap().score, Some(6));
+}
+
+/// In one move the order of a run's states is known: the later one counts, also when it says less.
+#[test]
+fn the_later_state_counts_in_a_move() {
+    let d = folder("order");
+    let (from, to) = (filled(&d.join("from")), Store::at(d.join("to")));
+    let full = |id: &str| Run { score: Some(5), stars: Some(20), ..over(id, 10.0) };
+    let less = |id: &str| Run { score: Some(6), ..over(id, 10.0) };
+    let score = |id: &str| to.load(UID).unwrap().runs.iter().find(|r| r.id == id).unwrap().score;
+    from.put_all(UID, &[full("i1"), full("i2"), full("i3")]).unwrap();
+    let copied = place::copy(&from, &to, |_, _| true).unwrap();
+    from.put(UID, &less("i1")).unwrap();
+    from.put(UID, &less("i3")).unwrap();
+    from.delete(UID, &["a1".into()]).unwrap(); // (the outdated lines leave the file)
+    to.put(UID, &less("i2")).unwrap(); // (the new one is in use)
+    place::bring_late(&from, &to, Some(&copied)).unwrap();
+    assert_eq!((score("i1"), score("i2"), score("i3")), (Some(6), Some(6), Some(6)));
+    // the names taken out in the old folder meanwhile
+    let mates = |r: Run| Run { party: vec![Member { name: Some("Somebody".into()), ..Member::default() }], ..r };
+    from.put(UID, &mates(full("i4"))).unwrap();
+    let copied = place::copy(&from, &to, |_, _| true).unwrap();
+    from.drop_part(UID, MATES).unwrap();
+    place::bring_late(&from, &to, Some(&copied)).unwrap();
+    assert!(!fs::read_to_string(to.path(UID).unwrap()).unwrap().contains("Somebody"));
+}
+
+/// Cut off while it was written: nobody can say who used the folder.
+#[test]
+fn a_broken_mark_never_says_that_nobody_else_is_there() {
+    let d = folder("broken-mark");
+    place::prepare(&d, "here").unwrap();
+    assert!(!place::shared(&d, "here").unwrap());
+    for text in ["", "{\"id\": \"ab", "\0\0\0\0"] {
+        fs::write(d.join(MARK), text).unwrap();
+        assert!(place::shared(&d, "here").unwrap(), "{text:?}");
+        assert!(!place::prepare(&d, "here").unwrap().is_empty() && place::shared(&d, "here").unwrap());
+    }
 }

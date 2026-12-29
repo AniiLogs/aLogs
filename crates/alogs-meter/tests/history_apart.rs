@@ -32,7 +32,7 @@ const HOOKS: &[(&str, &str)] = &[
     ("alogs-meter/src/meter.rs", "self.history_fight_ended(&f, ending);"),
     ("alogs-meter/src/meter.rs", "self.history_area();"),
     ("alogs-meter/src/meter.rs", "self.history_tick();"),
-    ("alogs-meter/src/meter.rs", "let alone = self.read_alone(mode == \"rest\", self.history_on()); // (Run History needs the game read too: nothing of that goes to the site)"),
+    ("alogs-meter/src/meter.rs", "let alone = self.read_alone(mode == \"rest\", self.history_on(), told.is_some()); // (Run History needs the game read too: nothing of that goes to the site)"),
     ("alogs-meter/src/account.rs", "self.history_stop();"),
     ("alogs-meter/src/bin/alogs-meter.rs", "m.history_close();"),
     ("alogs-meter/src/bin/alogs-meter.rs", "d.pop(\"history\");"),

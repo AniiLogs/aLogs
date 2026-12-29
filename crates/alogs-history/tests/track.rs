@@ -517,4 +517,20 @@ fn a_run_read_late_from_the_file_is_never_there_twice() {
     let r = &runs[0];
     assert_eq!((runs.len(), r.id.as_str(), r.at, r.result, r.start_not_seen, none.as_deref()), (1, "s9", 1.0, Some(Outcome::Cleared), false, Some("s1")));
     assert_eq!((r.level.map(|l| l.n == l.of), r.difficulty.as_deref(), r.boss.name.as_deref()), (Some(true), Some("Hard"), Some("Made-up Training")));
+    // it went on for some levels and was won before the file came
+    let went_on = |kept: i64, seen: std::ops::RangeInclusive<i64>, won: bool| {
+        let mut left = Run::new("s1".into(), alogs_history::SIM, 1.0);
+        left.level = Some(at(kept));
+        let mut t = Tracker::default();
+        for n in seen {
+            t.sim_level("s9", 800.0 + n as f64, at(n), |_| {});
+        }
+        t.sim_over("s9", 900.0, won, 700.0, |_| {});
+        t.resume_sim(left)
+    };
+    let (runs, none) = went_on(5, 6..=8, true);
+    assert_eq!((runs.len(), runs[0].id.as_str(), runs[0].at, runs[0].result, runs[0].start_not_seen, none.as_deref()), (1, "s9", 1.0, Some(Outcome::Cleared), false, Some("s1")));
+    // (one that was further on already is another run)
+    let (runs, none) = went_on(5, 2..=3, false);
+    assert_eq!((runs.len(), runs[0].id.as_str(), none), (1, "s1", None));
 }

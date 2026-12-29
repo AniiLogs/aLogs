@@ -37,6 +37,21 @@ fn place_in(data: &Path, settings: &Value) -> Place {
     Place::new(data, folder(settings).as_deref()).marked(settings["history"]["dir_id"].as_str())
 }
 
+/// The settings, or an error when they can't be read now: that never means "no folder was chosen".
+fn settings_now() -> Result<Value, String> {
+    let settings = crate::read_settings();
+    if settings.as_object().is_some_and(|s| !s.is_empty()) { Ok(settings) } else { read_now(&crate::settings_path()) }
+}
+
+/// The settings in this very file. One that isn't there says nothing, as before the first start.
+fn read_now(path: &Path) -> Result<Value, String> {
+    match std::fs::read(path) {
+        Ok(text) => serde_json::from_slice::<Value>(&text).ok().filter(Value::is_object).ok_or_else(|| "settings.json can't be read".into()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(json!({})),
+        Err(e) => Err(format!("settings.json: {e}")),
+    }
+}
+
 fn place_of(settings: &Value) -> Place {
     place_in(&crate::data_dir(), settings)
 }
@@ -285,7 +300,7 @@ fn page_of(data: &Path, place: &Place, there: bool, settings: &Value, asked: Opt
     let parts: Vec<Value> = PARTS.iter().map(|p| json!({ "id": p, "on": choice.keeps(p) })).collect();
     Ok(json!({
         "on": choice.on, "paused": paused(settings), "show_earlier": show_earlier(settings), "kinds": kinds, "parts": parts, "uid": uid, "stamp": stamp,
-        "characters": uids, "runs": runs, "shown": shown, "earlier_runs": earlier, "newer": loaded.newer,
+        "characters": uids, "runs": runs, "shown": shown, "earlier_runs": earlier, "taken_over": uid.as_deref().is_some_and(|u| place.taken_over(u)), "newer": loaded.newer,
         "error": error, "folder": place.main().dir(), "chosen": place.is_chosen(), "there": there, "copies": copies(settings, place.main().dir()), "faces": faces, "page": page,
     }))
 }
@@ -321,7 +336,7 @@ fn carry(place: &Place) {
 /// Everything the page shows. Read fresh each time: the file is the meter's.
 #[tauri::command(async)]
 pub fn history_view(app: AppHandle, uid: Option<String>, filter: Filter, limit: usize) -> Result<Value, String> {
-    let settings = crate::read_settings();
+    let settings = settings_now()?;
     let place = place_of(&settings);
     let there = reach(&place);
     if there {
@@ -342,17 +357,17 @@ pub fn history_view(app: AppHandle, uid: Option<String>, filter: Filter, limit: 
 
 /// A cheap look at whether the open page is still right: the character it would show, and its file.
 #[tauri::command(async)]
-pub fn history_stamp(uid: Option<String>) -> String {
-    let settings = crate::read_settings();
+pub fn history_stamp(uid: Option<String>) -> Result<String, String> {
+    let settings = settings_now()?;
     let place = place_of(&settings);
     let there = reach(&place);
-    looks(&crate::data_dir(), &settings, &place, there, whose(&place, there, uid.as_deref(), crate::accounts::playing()).1.as_deref())
+    Ok(looks(&crate::data_dir(), &settings, &place, there, whose(&place, there, uid.as_deref(), crate::accounts::playing()).1.as_deref()))
 }
 
 /// How much room it all takes and what of, for the options: every character's.
 #[tauri::command(async)]
 pub fn history_space() -> Result<Value, String> {
-    let place = place_of(&crate::read_settings());
+    let place = place_of(&settings_now()?);
     let there = reach(&place);
     let used = move || {
         let mut u = if there { place.main().usage() } else { Default::default() };
@@ -372,12 +387,14 @@ pub fn history_space() -> Result<Value, String> {
 /// Writes one setting and looks whether it is there. An error when it couldn't be saved: a player who turned the record
 /// off must not believe it when it still goes on.
 fn save(at: &str, want: Value) -> Result<(), String> {
+    settings_now()?; // (what can't be read mustn't be written anew)
     crate::write_setting(at, want.clone());
     if crate::read_settings().pointer(at) == Some(&want) { Ok(()) } else { Err(alogs_i18n::t("history.not_saved")) }
 }
 
 /// Several of the record's own settings in one write; the others stay as they are.
 fn save_own(own: Value) -> Result<(), String> {
+    settings_now()?;
     let own = own.as_object().cloned().unwrap_or_default();
     crate::write_settings_at(&["history"], own.clone().into_iter().collect());
     let now = crate::read_settings();
@@ -388,7 +405,7 @@ fn save_own(own: Value) -> Result<(), String> {
 #[tauri::command(async)]
 pub fn history_switch(what: Option<String>, on: bool) -> Result<(), String> {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
-    let choice = choice(&crate::read_settings());
+    let choice = choice(&settings_now()?);
     let with = |mut list: Vec<String>, id: &str| {
         list.retain(|k| k != id);
         if !on {
@@ -416,7 +433,7 @@ pub fn keep_own(settings: &mut Value, file: &Value) {
 /// Deletes one run and its pictures, for good.
 #[tauri::command(async)]
 pub fn history_delete(uid: String, id: String) -> Result<(), String> {
-    let place = place_of(&crate::read_settings());
+    let place = place_of(&settings_now()?);
     let there = reach(&place);
     place.delete(&uid, &[id], there).map_err(|e| e.to_string())
 }
@@ -429,13 +446,13 @@ fn delete_all(place: &Place, uid: Option<&str>) -> std::io::Result<()> {
 /// Deletes every run of a character, or with none given of all of them, for good.
 #[tauri::command(async)]
 pub fn history_delete_all(uid: Option<String>) -> Result<(), String> {
-    delete_all(&usable(&crate::read_settings())?, uid.as_deref()).map_err(|e| e.to_string())
+    delete_all(&usable(&settings_now()?)?, uid.as_deref()).map_err(|e| e.to_string())
 }
 
 /// Takes a part (a picture, the team mates) out of every run that has it, for good.
 #[tauri::command(async)]
 pub fn history_delete_part(part: String) -> Result<(), String> {
-    usable(&crate::read_settings())?.drop_part(&part).map_err(|e| e.to_string())
+    usable(&settings_now()?)?.drop_part(&part).map_err(|e| e.to_string())
 }
 
 fn local(at: f64) -> String {
@@ -451,7 +468,7 @@ fn table(place: &Place, there: bool, settings: &Value, uid: &str) -> Result<(usi
 /// Asks where to, then writes the table there. None: the player closed the question.
 #[tauri::command(async)]
 pub fn history_export(uid: String) -> Result<Option<Value>, String> {
-    let settings = crate::read_settings();
+    let settings = settings_now()?;
     let place = place_of(&settings);
     let (runs, text) = table(&place, reach(&place), &settings, &uid)?;
     let name = format!("{} {}.csv", alogs_i18n::t("history.export.file"), &local(now())[..10]);
@@ -486,7 +503,7 @@ fn ask_where(name: &str) -> Option<PathBuf> {
 
 #[tauri::command(async)]
 pub fn history_open_folder() -> Result<(), String> {
-    open(usable(&crate::read_settings())?.main().dir()).map_err(|e| e.to_string())
+    open(usable(&settings_now()?)?.main().dir()).map_err(|e| e.to_string())
 }
 
 fn open(dir: &Path) -> std::io::Result<()> {
@@ -499,7 +516,7 @@ fn open(dir: &Path) -> std::io::Result<()> {
 pub fn history_open_site(uid: Option<String>, id: Option<String>) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
     let link = uid.zip(id).and_then(|(uid, id)| {
-        let place = place_of(&crate::read_settings());
+        let place = place_of(&settings_now().ok()?);
         let runs = read(&place, reach(&place), &uid).ok()?.0.runs;
         on_the_site(&crate::data_dir(), &uid, &runs).remove(&id)?
     });
@@ -543,7 +560,7 @@ fn ask_folder(title: &str) -> Result<Option<PathBuf>, String> {
 #[tauri::command(async)]
 pub fn history_pick_folder() -> Result<Option<Value>, String> {
     let Some(picked) = ask_folder(&alogs_i18n::t("history.folder.pick"))? else { return Ok(None) };
-    let settings = crate::read_settings();
+    let settings = settings_now()?;
     let old = place_of(&settings);
     what_of(&old, reach(&old), &picked, &crate::data_dir(), here(&settings)).map(Some).map_err(failed)
 }
@@ -605,15 +622,15 @@ pub fn history_move(dir: PathBuf, take: bool) -> Result<&'static str, String> {
     if busy {
         return Err(alogs_i18n::t("history.move.busy"));
     }
-    let done = change_folder(&crate::data_dir(), &dir, take, &crate::read_settings, &save_own, METER_HEARS);
+    let done = change_folder(&crate::data_dir(), &dir, take, &settings_now, &save_own, METER_HEARS);
     moving(|m| *m = None);
     done
 }
 
 /// (`settings`, and `save` for some of the `history` part: the settings file, or a test's)
-fn change_folder(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Value, save: &dyn Fn(Value) -> Result<(), String>, hears: Duration) -> Result<&'static str, String> {
+fn change_folder(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Result<Value, String>, save: &dyn Fn(Value) -> Result<(), String>, hears: Duration) -> Result<&'static str, String> {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
-    let before = settings();
+    let before = settings()?;
     let old = place_in(data, &before);
     let (to, own) = (Store::at(dir.to_path_buf()), Store::new(data));
     let home = dir == own.dir();
@@ -647,6 +664,10 @@ fn change_folder(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Val
     let new = !place::holds_records(dir).map_err(failed)?;
     let who = Some(here(&before)).filter(|h| !h.is_empty()).map_or_else(place::new_id, str::to_string);
     let shared = take && old.is_chosen() && place::shared(old.main().dir(), &who).map_err(failed)?;
+    if !home && here(&before).is_empty() {
+        // (known before it is in the folder's mark: broken off in between, it would look like another aLogs' there)
+        save(json!({ "here": who })).inspect_err(|_| if made { let _ = std::fs::remove_dir(dir); })?;
+    }
     let id = if home { String::new() } else { place::prepare(dir, &who).map_err(failed)? };
     // (what another aLogs wrote into it meanwhile is not ours to take away)
     let undo = || if new && !place::shared(dir, &who).unwrap_or(true) { place::undo_copy(&to) } else if !home { let _ = place::leave(dir, &who); };
@@ -671,7 +692,7 @@ fn change_folder(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Val
     // (a full folder refuses what waits on this PC: that goes to the new one then)
     let _ = old.carry();
     let from = old.main();
-    let mut deleted = place::Gone::new();
+    let mut before = place::Copied::new();
     let copied = place::copy(from, &to, |done, of| {
         moving(|m| m.as_mut().is_none_or(|m| {
             (m.done, m.of) = (done, of);
@@ -679,7 +700,7 @@ fn change_folder(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Val
         }))
     });
     let gone = || std::io::Error::new(std::io::ErrorKind::NotFound, "the old folder doesn't answer any more");
-    if let Err(e) = copied.and_then(|before| { deleted = before; if old.there() { Ok(()) } else { Err(gone()) } }) {
+    if let Err(e) = copied.and_then(|c| { before = c; if old.there() { Ok(()) } else { Err(gone()) } }) {
         undo();
         return if e.kind() == std::io::ErrorKind::Interrupted { Ok("stopped") } else { Err(failed(e)) };
     }
@@ -690,11 +711,14 @@ fn change_folder(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Val
     change(with(Some(left(true, if shared || none { Copy::None } else { Copy::Missing })))).inspect_err(|_| undo())?;
     std::thread::sleep(hears);
     // what was on its way there meanwhile; and another aLogs can have begun to use it
-    let late = place::bring_late(from, &to, Some(&deleted));
-    let _ = place_in(data, &settings()).carry();
+    let late = place::bring_late(from, &to, Some(&before));
+    if let Ok(now) = settings() {
+        let _ = place_in(data, &now).carry();
+    }
     let others = if old.is_chosen() { place::shared(from.dir(), &who) } else { Ok(false) };
     if shared || matches!(others, Ok(true)) {
-        let _ = save(json!({ "old": with(late.is_err().then(|| left(true, Copy::None))) }));
+        // (a meter that heard of it late can still write a line there: the next start looks once)
+        let _ = save(json!({ "old": with(Some(left(true, Copy::None))) }));
         leave();
         return Ok("shared");
     }
@@ -736,9 +760,15 @@ fn lefts(settings: &Value) -> Vec<Left> {
     settings["history"]["old"].as_array().into_iter().flatten().filter_map(|l| serde_json::from_value(l.clone()).ok()).collect()
 }
 
-/// The copies the page tells of.
+/// The copies the page tells of. Never one the folder in use lies in, or the other way round: who deletes it would take
+/// the runs along.
 fn copies(settings: &Value, now: &Path) -> Value {
-    lefts(settings).iter().filter(|l| l.copy != Copy::None && l.dir != now).map(|l| json!({ "folder": l.dir, "missing": l.copy == Copy::Missing })).collect()
+    let around = |dir: &Path| {
+        let (dir, now) = (dir.to_path_buf(), now.to_path_buf());
+        // (a folder that is gone can take long to say so)
+        place::overlap_by_name(&dir, &now) || within(ANSWERS, move || place::overlap(&dir, &now)) == Some(true)
+    };
+    lefts(settings).iter().filter(|l| l.copy != Copy::None && !around(&l.dir)).map(|l| json!({ "folder": l.dir, "missing": l.copy == Copy::Missing })).collect()
 }
 
 /// Copies what came late to the folders moved out of, and says what is left of them. It takes nothing away: whatever is
@@ -788,13 +818,13 @@ fn copy_is_gone(dir: &Path) -> bool {
 /// The line about a copy that is still in an old folder: opens that folder, or puts the line away.
 #[tauri::command(async)]
 pub fn history_copy(folder: PathBuf, open: bool) -> Result<(), String> {
-    let missing = lefts(&crate::read_settings()).iter().any(|l| l.dir == folder && l.copy == Copy::Missing);
+    let missing = lefts(&settings_now()?).iter().any(|l| l.dir == folder && l.copy == Copy::Missing);
     if open && (missing || !copy_is_gone(&folder)) {
         std::fs::read_dir(&folder).map_err(|e| e.to_string())?;
         return self::open(&folder).map_err(|e| e.to_string());
     }
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
-    let mut all = lefts(&crate::read_settings());
+    let mut all = lefts(&settings_now()?);
     all.iter_mut().filter(|l| l.dir == folder).for_each(|l| l.copy = Copy::None);
     all.retain(|l| l.late || l.copy != Copy::None);
     save_own(json!({ "old": all }))
@@ -803,14 +833,16 @@ pub fn history_copy(folder: PathBuf, open: bool) -> Result<(), String> {
 /// At the app's start: what waited joins the rest, and so does what came to the old folder after a move.
 pub fn start() {
     std::thread::spawn(|| {
-        let place = place_of(&crate::read_settings());
+        // (settings that can't be read say nothing of the folder: nothing is carried then)
+        let Ok(settings) = settings_now() else { return };
+        let place = place_of(&settings);
         if !reach(&place) {
             return;
         }
         let _ = place.carry();
         // (a move the player begins meanwhile waits, or was first: then its folders count)
         let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
-        let settings = crate::read_settings();
+        let Ok(settings) = settings_now() else { return };
         let place = place_of(&settings);
         if !reach(&place) {
             return;
@@ -1003,9 +1035,9 @@ mod tests {
         let settings = Mutex::new(json!({ "history": { "off": [SIM] }, "other": 1 }));
         let now = || settings.lock().unwrap().clone();
         let (a, b) = (d.join("elsewhere").join("a"), d.join("elsewhere").join("b"));
-        let go = |dir: &Path, take: bool| change_folder(&d, dir, take, &now, &told(&settings), Duration::ZERO);
+        let go = |dir: &Path, take: bool| change_folder(&d, dir, take, &|| Ok(now()), &told(&settings), Duration::ZERO);
         // refused by the settings: nothing moved, and the copy is gone again
-        assert!(change_folder(&d, &a, true, &now, &|_| Err("full".into()), Duration::ZERO).is_err());
+        assert!(change_folder(&d, &a, true, &|| Ok(now()), &|_| Err("full".into()), Duration::ZERO).is_err());
         assert!(!a.exists() && p.main().load("100").unwrap().runs.len() == 3);
         assert_eq!(go(&a, true), Ok("moved"));
         assert_eq!((now()["history"]["dir"].clone(), now()["history"]["off"].clone(), now()["other"].clone()), (json!(a), json!([SIM]), json!(1)));
@@ -1060,7 +1092,7 @@ mod tests {
         let (d, _) = filled("same-share");
         let settings = Mutex::new(json!({}));
         let now = || settings.lock().unwrap().clone();
-        let go = |dir: &Path, take: bool| change_folder(&d, dir, take, &now, &told(&settings), Duration::ZERO);
+        let go = |dir: &Path, take: bool| change_folder(&d, dir, take, &|| Ok(now()), &told(&settings), Duration::ZERO);
         let a = d.join("a");
         assert_eq!(go(&a, true), Ok("moved"));
         let Some(other) = by_network(&a) else { return println!("no network name for this folder here: not tried") };
@@ -1086,7 +1118,7 @@ mod tests {
         p.main().put_picture("100", "s3", Page::Result, b"jpeg").unwrap();
         let settings = Mutex::new(json!({}));
         let now = || settings.lock().unwrap().clone();
-        let go = |dir: &Path, take: bool| change_folder(&d, dir, take, &now, &told(&settings), Duration::ZERO);
+        let go = |dir: &Path, take: bool| change_folder(&d, dir, take, &|| Ok(now()), &told(&settings), Duration::ZERO);
         let whole = |dir: &Path| { let s = Store::at(dir.to_path_buf()); (s.load("100").unwrap().runs.len(), s.pictures("100").len()) == (3, 1) };
         // aLogs' own folder, then a chosen one
         let (own, a) = (d.join("history"), d.join("a"));
@@ -1108,11 +1140,68 @@ mod tests {
     }
 
     #[test]
+    fn settings_that_cant_be_read_are_not_no_folder() {
+        let (d, _) = filled("unread");
+        let file = d.join("settings.json");
+        assert_eq!(read_now(&file), Ok(json!({})), "a new install");
+        for (text, says) in [("{}", Some(json!({}))), ("{\"history\": {\"dir\": \"D:", None), ("", None), ("{\"history\": {\"dir\": \"D:\"}}", Some(json!({ "history": { "dir": "D:" } })))] {
+            std::fs::write(&file, text).unwrap();
+            assert_eq!(read_now(&file).ok(), says, "{text}");
+        }
+        let left = d.join("nothing made");
+        assert!(change_folder(&d, &left, true, &|| Err("can't be read".into()), &|_| Ok(()), Duration::ZERO).is_err() && !left.exists());
+        // what waits isn't carried to aLogs' own folder when they can't be read in the middle of a move
+        let (settings, asked) = (Mutex::new(json!({})), std::cell::Cell::new(0));
+        let now = || { asked.set(asked.get() + 1); if asked.get() == 1 { Ok(settings.lock().unwrap().clone()) } else { Err("locked".to_string()) } };
+        let (write, a) = (told(&settings), d.join("a"));
+        let late = |own: Value| {
+            if own["dir"].is_string() {
+                Place::new(&d, Some(&a)).waiting().put("100", &run("i9", INTERLINK, 900.0, true)).unwrap();
+            }
+            write(own)
+        };
+        assert_eq!(change_folder(&d, &a, true, &now, &late, Duration::ZERO), Ok("moved"));
+        assert_eq!(Place::new(&d, Some(&a)).waiting().load("100").unwrap().runs.len(), 1);
+        assert!(Store::new(&d).load("100").unwrap().runs.is_empty());
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    /// Whoever deletes such a "copy" takes the runs of today along.
+    #[test]
+    fn an_old_folder_around_the_one_in_use_is_never_offered() {
+        let (outer, now) = (PathBuf::from(r"C:\made up"), PathBuf::from(r"C:\made up\inside"));
+        let of = |dir: &Path| json!({ "history": { "old": [Left { dir: dir.to_path_buf(), id: "x".into(), late: false, copy: Copy::Whole }] } });
+        assert_eq!((copies(&of(&outer), &now), copies(&of(&now), &outer), copies(&of(&now), &now)), (json!([]), json!([]), json!([])));
+        assert_eq!(copies(&of(&now), Path::new(r"C:\made up\beside")).as_array().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn this_alogs_knows_its_own_name_before_a_folder_does() {
+        let (d, _) = filled("name-first");
+        let settings = Mutex::new(json!({}));
+        let (now, write, a) = (|| Ok(settings.lock().unwrap().clone()), told(&settings), d.join("a"));
+        // closed right after the mark was written: the next move there is still this aLogs' own
+        let first = |own: Value| {
+            if own.get("dir").is_some() {
+                return Err("closed".to_string());
+            }
+            assert!(!a.join("alogs-run-history.json").exists());
+            write(own)
+        };
+        assert!(change_folder(&d, &a, false, &now, &first, Duration::ZERO).is_err());
+        let me = here(&settings.lock().unwrap()).to_string();
+        assert!(!me.is_empty());
+        assert_eq!(change_folder(&d, &a, true, &now, &told(&settings), Duration::ZERO), Ok("moved"));
+        assert!(!place::shared(&a, &me).unwrap());
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
     fn a_folder_another_alogs_uses_is_copied_and_left_alone() {
         let (d, _) = filled("two-pcs");
         let settings = Mutex::new(json!({}));
         let now = || settings.lock().unwrap().clone();
-        let go = |dir: &Path, take: bool| change_folder(&d, dir, take, &now, &told(&settings), Duration::ZERO);
+        let go = |dir: &Path, take: bool| change_folder(&d, dir, take, &|| Ok(now()), &told(&settings), Duration::ZERO);
         let at = |dir: &Path| Store::at(dir.to_path_buf()).load("100").unwrap().runs.len();
         let (both, new) = (d.join("both"), d.join("new"));
         assert_eq!(go(&both, true), Ok("moved"));
@@ -1123,6 +1212,7 @@ mod tests {
         assert_eq!((at(&both), at(&new)), (3, 3));
         assert!(!place::shared(&both, "another").unwrap(), "this one doesn't use it any more");
         assert_eq!(copies(&now(), &new), json!([]), "the answer has said that everything stays there");
+        assert_eq!(lefts(&now()).iter().map(|l| (l.late, l.copy)).collect::<Vec<_>>(), [(true, Copy::None)], "the next start looks once more");
         // (that is asked for again when it couldn't be had at once)
         assert_eq!(go(&d.join("history"), true), Ok("moved"));
         let shared = d.join("shared");
@@ -1130,7 +1220,7 @@ mod tests {
         place::prepare(&shared, "another").unwrap();
         let (write, away) = (told(&settings), d.join("shared-away"));
         let pull = |own: Value| { let _ = std::fs::rename(&shared, &away); write(own) };
-        assert_eq!(change_folder(&d, &new, true, &now, &pull, Duration::ZERO), Ok("shared"));
+        assert_eq!(change_folder(&d, &new, true, &|| Ok(now()), &pull, Duration::ZERO), Ok("shared"));
         assert_eq!(lefts(&now()).iter().filter(|l| l.dir == shared).map(|l| (l.late, l.copy)).collect::<Vec<_>>(), [(true, Copy::None)]);
         // what was on its way there couldn't be had then: it is copied at the next start, and nothing is said to be in the way
         let id = place::id_of(&both).unwrap().unwrap();
@@ -1147,7 +1237,7 @@ mod tests {
         let (d, _) = filled("same-letter");
         let settings = Mutex::new(json!({}));
         let now = || settings.lock().unwrap().clone();
-        let go = |dir: &Path, take: bool| change_folder(&d, dir, take, &now, &told(&settings), Duration::ZERO);
+        let go = |dir: &Path, take: bool| change_folder(&d, dir, take, &|| Ok(now()), &told(&settings), Duration::ZERO);
         let (stick, away) = (dir("stick"), dir("stick-away"));
         std::fs::remove_dir(&away).unwrap();
         assert_eq!(go(&stick, true), Ok("moved"));
@@ -1238,7 +1328,7 @@ mod tests {
         p.main().put_picture("100", "s3", Page::Result, b"jpeg").unwrap();
         let settings = Mutex::new(json!({}));
         let now = || settings.lock().unwrap().clone();
-        let go = |dir: &Path| change_folder(&d, dir, true, &now, &told(&settings), Duration::ZERO);
+        let go = |dir: &Path| change_folder(&d, dir, true, &|| Ok(now()), &told(&settings), Duration::ZERO);
         let start = || after_a_move(&now(), &place_in(&d, &now()), &told(&settings));
         let (own, stick, new) = (d.join("history"), d.join("stick"), d.join("new"));
         assert_eq!(go(&stick), Ok("moved"));
@@ -1281,13 +1371,13 @@ mod tests {
         let settings = Mutex::new(json!({}));
         let now = || settings.lock().unwrap().clone();
         let (stick, away, new) = (d.join("stick").join("runs"), d.join("away"), d.join("new"));
-        assert_eq!(change_folder(&d, &stick, true, &now, &told(&settings), Duration::ZERO), Ok("moved"));
+        assert_eq!(change_folder(&d, &stick, true, &|| Ok(now()), &told(&settings), Duration::ZERO), Ok("moved"));
         let write = told(&settings);
         let pull = |own: Value| {
             let _ = std::fs::rename(&stick, &away);
             write(own)
         };
-        assert_eq!(change_folder(&d, &new, true, &now, &pull, Duration::ZERO), Ok("left"));
+        assert_eq!(change_folder(&d, &new, true, &|| Ok(now()), &pull, Duration::ZERO), Ok("left"));
         let at = |dir: &Path| Store::at(dir.to_path_buf()).load("100").unwrap().runs.len();
         let told_of = |missing: bool| json!([{ "folder": stick, "missing": missing }]);
         assert_eq!((at(&new), at(&away), copies(&now(), &new)), (3, 3, told_of(true)));
@@ -1297,7 +1387,7 @@ mod tests {
         assert_eq!(copies(&now(), &new), told_of(true));
         // moved on without it: its runs aren't forgotten
         let third = d.join("third");
-        assert_eq!(change_folder(&d, &third, true, &now, &told(&settings), Duration::ZERO), Ok("moved"));
+        assert_eq!(change_folder(&d, &third, true, &|| Ok(now()), &told(&settings), Duration::ZERO), Ok("moved"));
         assert_eq!((copies(&now(), &third), at(&third)), (told_of(true), 3));
         let settings_then = now();
         // (something else is under that path for a while)
@@ -1316,14 +1406,14 @@ mod tests {
         let other = Mutex::new(settings_then);
         let now2 = || other.lock().unwrap().clone();
         std::fs::rename(&stick, &away).unwrap();
-        assert_eq!(change_folder(&d, &empty, false, &now2, &told(&other), Duration::ZERO), Ok("moved"));
+        assert_eq!(change_folder(&d, &empty, false, &|| Ok(now2()), &told(&other), Duration::ZERO), Ok("moved"));
         std::fs::rename(&away, &stick).unwrap();
         after_a_move(&now2(), &place_in(&d, &now2()), &told(&other));
         assert_eq!((at(&empty), copies(&now2(), &empty)), (0, told_of(true)));
         // and still told of, until that folder is used again
-        assert_eq!(change_folder(&d, &d.join("fourth"), true, &now, &told(&settings), Duration::ZERO), Ok("moved"));
+        assert_eq!(change_folder(&d, &d.join("fourth"), true, &|| Ok(now()), &told(&settings), Duration::ZERO), Ok("moved"));
         assert_eq!(copies(&now(), &third), told_of(false));
-        assert_eq!(change_folder(&d, &stick, true, &now, &told(&settings), Duration::ZERO), Ok("moved"));
+        assert_eq!(change_folder(&d, &stick, true, &|| Ok(now()), &told(&settings), Duration::ZERO), Ok("moved"));
         assert_eq!((lefts(&now()), at(&stick)), (vec![], 4));
         let _ = std::fs::remove_dir_all(d);
     }
@@ -1335,7 +1425,7 @@ mod tests {
         let settings = Mutex::new(json!({}));
         let now = || settings.lock().unwrap().clone();
         let (stick, away, new) = (d.join("stick"), d.join("away"), d.join("new"));
-        assert_eq!(change_folder(&d, &stick, true, &now, &told(&settings), Duration::ZERO), Ok("moved"));
+        assert_eq!(change_folder(&d, &stick, true, &|| Ok(now()), &told(&settings), Duration::ZERO), Ok("moved"));
         let write = told(&settings);
         let swap = |own: Value| {
             if !away.exists() {
@@ -1345,7 +1435,7 @@ mod tests {
             }
             write(own)
         };
-        assert_eq!(change_folder(&d, &new, true, &now, &swap, Duration::ZERO), Ok("left"));
+        assert_eq!(change_folder(&d, &new, true, &|| Ok(now()), &swap, Duration::ZERO), Ok("left"));
         assert_eq!(Store::at(stick.clone()).load("100").unwrap().runs.len(), 3);
         assert_eq!(copies(&now(), &new), json!([{ "folder": stick, "missing": true }]));
         let _ = std::fs::remove_dir_all(d);
@@ -1367,7 +1457,7 @@ mod tests {
             write(own)
         };
         let new = d.join("new");
-        assert_eq!(change_folder(&d, &new, true, &now, &meanwhile, Duration::ZERO), Ok("moved"));
+        assert_eq!(change_folder(&d, &new, true, &|| Ok(now()), &meanwhile, Duration::ZERO), Ok("moved"));
         let l = Store::at(new).load("100").unwrap();
         assert_eq!(l.runs.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["i1", "s3", "i7"]);
         assert!(!d.join("history").exists());
@@ -1380,7 +1470,7 @@ mod tests {
         let (d, _) = filled("write-protected");
         let settings = Mutex::new(json!({}));
         let now = || settings.lock().unwrap().clone();
-        let go = |dir: &Path| change_folder(&d, dir, true, &now, &told(&settings), Duration::ZERO);
+        let go = |dir: &Path| change_folder(&d, dir, true, &|| Ok(now()), &told(&settings), Duration::ZERO);
         let (full, new) = (d.join("full"), d.join("new"));
         assert_eq!(go(&full), Ok("moved"));
         let old = place_in(&d, &now());
@@ -1415,7 +1505,7 @@ mod tests {
             }
             write(own)
         };
-        assert_eq!(change_folder(&d, &d.join("a"), true, &now, &pressed, Duration::ZERO), Ok("moved"));
+        assert_eq!(change_folder(&d, &d.join("a"), true, &|| Ok(now()), &pressed, Duration::ZERO), Ok("moved"));
         assert_eq!(now()["history"]["paused"], true);
         let _ = std::fs::remove_dir_all(d);
     }

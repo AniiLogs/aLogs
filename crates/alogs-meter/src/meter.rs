@@ -57,9 +57,9 @@ pub trait Frames {
     fn frame_time(&self) -> Option<f64> {
         None
     }
-    /// The player switched screen capture off.
-    fn switched_off(&mut self) -> bool {
-        false
+    /// Did the player switch screen capture off? None: that can't be told now.
+    fn switched_off(&mut self) -> Option<bool> {
+        Some(false)
     }
     fn is_foreground(&self, _hwnd: usize) -> bool {
         true
@@ -178,6 +178,8 @@ pub struct Meter {
     pub not_bar_since: Option<f64>,
     pub quiet: bool,
     pub capture_off: bool,
+    /// What `Frames::switched_off` said when it was last known.
+    known_off: Option<bool>,
     pub homeland_rest: bool,
     pub band_frame: bool,
     /// The last frame is whole (or holds every box a screen read needs); false for a top-part-only look.
@@ -395,6 +397,7 @@ impl Meter {
             not_bar_since: None,
             quiet: false,
             capture_off: false,
+            known_off: None,
             homeland_rest: false,
             band_frame: false,
             frame_full: true,
@@ -1230,11 +1233,13 @@ impl Meter {
         }
         self.auto_active();
         self.result_sent_check();
-        let meter_off = !self.args.replay && frames.switched_off();
+        let told = if self.args.replay { Some(false) } else { frames.switched_off() };
+        self.known_off = told.or(self.known_off);
+        let meter_off = self.known_off.unwrap_or(false);
         let cfg = self.args.cfg.clone();
         self.switches.tick(&self.manifest, &cfg, !meter_off, &mut self.health);
         let mode = self.manifest.meter_mode(meter_off, &cfg, &self.health);
-        let alone = self.read_alone(mode == "rest", self.history_on()); // (Run History needs the game read too: nothing of that goes to the site)
+        let alone = self.read_alone(mode == "rest", self.history_on(), told.is_some()); // (Run History needs the game read too: nothing of that goes to the site)
         let mode = if alone { "quiet" } else { mode };
         self.history_tick();
         let (rest, quiet) = (mode == "rest", mode == "quiet");

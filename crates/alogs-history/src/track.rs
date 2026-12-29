@@ -218,12 +218,13 @@ impl Tracker {
                 return (vec![s.run.clone()], Some(id));
             }
         }
-        // only its closing screen was seen meanwhile (its pictures go by that one's id)
-        let screen_only = |d: &&mut Run| d.start_not_seen && d.level.is_none() && same_training(&run, d);
-        if let Some(d) = self.sim_done.as_mut().filter(|_| self.sim.is_none()).filter(screen_only) {
+        // it ended meanwhile, or only its closing screen was seen (its pictures go by that one's id)
+        let went_on = |l| follows(run.level.unwrap_or_default(), l);
+        let same_run = |d: &&mut Run| d.start_not_seen && d.level.is_none_or(went_on) && same_training(&run, d);
+        if let Some(d) = self.sim_done.as_mut().filter(|_| self.sim.is_none()).filter(same_run) {
             let cleared = d.result == Some(Outcome::Cleared);
             (d.at, d.start_not_seen) = (run.at, run.start_not_seen);
-            d.level = run.level.map(|l| if cleared { Level { n: l.of, ..l } } else { l });
+            d.level = d.level.or(run.level.map(|l| if cleared { Level { n: l.of, ..l } } else { l }));
             let (id, screen) = (run.id.clone(), d.clone());
             name_training(d, run);
             name_training(d, screen); // (what the screen said counts)

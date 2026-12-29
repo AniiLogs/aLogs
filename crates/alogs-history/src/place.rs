@@ -18,7 +18,7 @@ use crate::store::{Loaded, PICTURES, Page, Store, entries, line, page_of, run_of
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::io;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::channel;
 use std::time::Duration;
@@ -174,7 +174,7 @@ impl Place {
             return Err(io::Error::new(io::ErrorKind::NotFound, "the folder can't be reached"));
         }
         for uid in uids {
-            let l = join(to, &uid, from, Join::Late)?;
+            let l = join(to, &uid, from, Join::Late, None)?;
             // a line written meanwhile stays: only the ones just carried go
             let _held = from.lock()?;
             let now = from.load(&uid)?;
@@ -249,13 +249,21 @@ fn mark(dir: &Path) -> io::Result<Option<Mark>> {
         text => text?,
     };
     let v: Value = serde_json::from_slice(&text).unwrap_or_default();
+    let id = v["id"].as_str().unwrap_or("").to_string();
+    if id.is_empty() {
+        // (not whole: nobody knows any more who used the folder, so it is never taken for this aLogs' alone)
+        return Ok(Some(Mark { id, used_by: vec!["unknown".into()] }));
+    }
     let used_by = v["used_by"].as_array().into_iter().flatten().filter_map(|u| u.as_str().map(str::to_string)).collect();
-    Ok(Some(Mark { id: v["id"].as_str().unwrap_or("").into(), used_by }))
+    Ok(Some(Mark { id, used_by }))
 }
 
 fn write_mark(dir: &Path, m: &Mark) -> io::Result<()> {
     let tmp = dir.join(format!("{MARK}.tmp"));
-    fs::write(&tmp, line(json!({"what": "Run History of aLogs. The folder is only used while this file is in it.", "id": m.id, "used_by": m.used_by})))?;
+    let mut f = fs::File::create(&tmp)?;
+    f.write_all(line(json!({"what": "Run History of aLogs. The folder is only used while this file is in it.", "id": m.id, "used_by": m.used_by})).as_bytes())?;
+    f.sync_all()?;
+    drop(f);
     fs::rename(&tmp, dir.join(MARK))
 }
 
@@ -330,6 +338,13 @@ pub fn is_same(e: &io::Error) -> bool {
     e.kind() == io::ErrorKind::AlreadyExists && e.to_string() == SAME
 }
 
+/// The same as `overlap`, by the names alone: the disk isn't asked.
+pub fn overlap_by_name(a: &Path, b: &Path) -> bool {
+    let plain = |p: &Path| PathBuf::from(p.to_string_lossy().to_lowercase());
+    let (a, b) = (plain(a), plain(b));
+    a.starts_with(&b) || b.starts_with(&a)
+}
+
 /// Is one of the two inside the other, or the same?
 pub fn overlap(a: &Path, b: &Path) -> bool {
     // (a folder that isn't there yet: by the nearest one above it that is)
@@ -340,27 +355,28 @@ pub fn overlap(a: &Path, b: &Path) -> bool {
             _ => p.to_path_buf(),
         }
     }
-    let whole = |p: &Path| PathBuf::from(real(p).to_string_lossy().to_lowercase());
-    let (a, b) = (whole(a), whole(b));
-    a.starts_with(&b) || b.starts_with(&a)
+    overlap_by_name(&real(a), &real(b))
 }
 
 #[derive(Clone, Copy, PartialEq)]
 enum Join {
     /// Newer states of runs: they count, unless the run was deleted meanwhile.
     Late,
-    /// Another folder's runs: all of them stay, and of a run both have the state that says more.
+    /// From the folder in use to another one that may have a record too. What the player deleted or took out in the one
+    /// in use goes there as well; all other runs of both stay, and of a run both have the state that says more.
     Move,
+    /// The end of a move, right after the copy: the later state of a run counts, whatever it says.
+    End,
     /// What came to the old folder after a move. The new one is in use since: what was deleted there stays deleted.
     After,
 }
 
-/// How much is known of a run: of two states of it, the fuller one is the later.
+/// How much is known of a run: of two states of it whose order nobody knows, the fuller one is taken for the later.
 fn known(v: &Value) -> usize {
     match v {
         Value::Null => 0,
         Value::Array(l) => l.iter().map(known).sum(),
-        Value::Object(o) => o.values().map(known).sum(),
+        Value::Object(o) => o.iter().filter(|(k, _)| !k.ends_with("left_out")).map(|(_, v)| known(v)).sum(),
         _ => 1,
     }
 }
@@ -376,8 +392,9 @@ fn states(have: &Loaded) -> HashMap<String, (usize, bool)> {
     have.lines.iter().filter_map(|t| run_in(t)).map(|(r, n)| (r.id, (n, r.mates_left_out))).collect()
 }
 
-/// What of this line the other record (`have`, its `states`) still needs: the line to add there, or nothing.
-fn needed(text: &str, have: &Loaded, states: &HashMap<String, (usize, bool)>, how: Join) -> Option<String> {
+/// What of this line the other record (`have`, its `states`) still needs: the line to add there, or nothing. `outdated`:
+/// the runs of which it has a state that this line's own record had before.
+fn needed(text: &str, have: &Loaded, states: &HashMap<String, (usize, bool)>, outdated: &HashSet<String>, how: Join) -> Option<String> {
     if have.lines.iter().any(|l| l == text) {
         return None;
     }
@@ -389,6 +406,20 @@ fn needed(text: &str, have: &Loaded, states: &HashMap<String, (usize, bool)>, ho
     }
     match (how, there) {
         (Join::Late, _) | (_, None) => same(),
+        _ if outdated.contains(&r.id) => same(),
+        (Join::End, _) => None, // (written there since)
+        (Join::Move, Some(_)) => {
+            // what was taken out in the folder in use is so there too, whatever else is known there
+            let was = have.runs.iter().find(|h| h.id == r.id)?;
+            let mut keep = was.clone();
+            if r.mates_left_out && !was.mates_left_out {
+                keep = Run { mates_left_out: true, ..keep.without_mates() };
+            }
+            keep = r.left_out.iter().fold(keep, |k, part| k.without(part));
+            let kept = line(json!({"op": "run", "run": keep})).trim_end().to_string();
+            // (as much known in both: the folder in use has the player's latest word)
+            if run_in(&kept).is_none_or(|(_, m)| n >= m) { same() } else { (keep != *was).then_some(kept) }
+        }
         (Join::After, Some((m, true))) if !r.mates_left_out => {
             let v = json!({"op": "run", "run": r.without_mates()});
             let text = line(v).trim_end().to_string();
@@ -399,12 +430,15 @@ fn needed(text: &str, have: &Loaded, states: &HashMap<String, (usize, bool)>, ho
 }
 
 /// Adds the lines of `from` to a character's record in `to`, and says what they were. Nothing in `to` is lost by it;
-/// the same lines a second time change nothing.
-fn join(to: &Store, uid: &str, from: &Store, how: Join) -> io::Result<Loaded> {
+/// the same lines a second time change nothing. `before`: lines `from` had at an earlier look.
+fn join(to: &Store, uid: &str, store: &Store, how: Join, before: Option<&HashSet<String>>) -> io::Result<Loaded> {
     let _held = to.lock()?;
     // (read only now: two may be at it, and who waited must not add what is outdated since)
+    // every line it had, also the outdated ones; before the rest, so that none of them is newer
+    let lines = if how == Join::Late { vec![] } else { fs::read(store.path(uid).expect("a character's file"))? };
+    let lines: HashSet<&[u8]> = lines.split(|b| *b == b'\n').collect();
     // (what waits can have been carried by somebody else; another folder's file has to be there)
-    let from = if how == Join::Late { from.load(uid)? } else { from.load_there(uid)? };
+    let from = if how == Join::Late { store.load(uid)? } else { store.load_there(uid)? };
     let mut have = to.load(uid)?;
     if how == Join::Move && from.runs.iter().any(|r| have.gone.contains(&r.id)) {
         // deleted in that folder once, but these are here now: they mustn't vanish on the way
@@ -416,23 +450,36 @@ fn join(to: &Store, uid: &str, from: &Store, how: Join) -> io::Result<Loaded> {
         have = to.load(uid)?;
     }
     let states = states(&have);
-    let mut text: String = from.lines.iter().filter_map(|l| needed(l, &have, &states, how)).map(|l| l + "\n").collect();
+    let outdated: HashSet<String> = {
+        let was = |l: &String| lines.contains(l.as_bytes()) || before.is_some_and(|b| b.contains(l));
+        have.lines.iter().filter(|l| was(l) && !from.lines.contains(l)).filter_map(|l| run_in(l)).map(|(r, _)| r.id).collect()
+    };
+    let mut text: String = from.lines.iter().filter_map(|l| needed(l, &have, &states, &outdated, how)).map(|l| l + "\n").collect();
     if from.taken_over && !have.taken_over {
         text += &line(json!({"op": "taken_over"}));
     }
     if !text.is_empty() {
         to.append_held(uid, &text)?;
     }
-    if how == Join::Move && !from.gone.is_subset(&have.gone) {
-        // (what was deleted there stays so: a late word about it can still come. What this folder has, it keeps.)
-        let gone = from.gone.iter().filter(|g| !have.runs.iter().any(|r| r.id == **g)).cloned();
-        to.rewrite_held(uid, |l| l.gone.extend(gone), |_| None)?;
-    }
+    // (in a move `bring_late` does so at its end)
     if how == Join::Late && !from.gone.is_subset(&have.gone) {
         to.rewrite_held(uid, |l| l.gone.extend(from.gone.iter().cloned()), |_| None)?;
         for id in &from.gone {
             for page in [Page::Result, Page::Battle] {
                 if let Some(p) = to.picture(uid, id, page) {
+                    fs::remove_file(p)?;
+                }
+            }
+        }
+    }
+    if matches!(how, Join::Move | Join::End) {
+        if from.runs.iter().any(|r| r.mates_left_out && states.get(&r.id).is_some_and(|s| !s.1)) {
+            to.rewrite_held(uid, |_| {}, |_| None)?; // (their names leave the file)
+        }
+        for r in from.runs.iter().filter(|r| !r.left_out.is_empty()) {
+            for (part, page) in [(crate::RESULT_PICTURE, Page::Result), (crate::BATTLE_PICTURE, Page::Battle)] {
+                let gone = r.left_out.iter().any(|p| p == part) && store.picture(uid, &r.id, page).is_none();
+                if let Some(p) = to.picture(uid, &r.id, page).filter(|_| gone) {
                     fs::remove_file(p)?;
                 }
             }
@@ -445,16 +492,16 @@ fn join(to: &Store, uid: &str, from: &Store, how: Join) -> io::Result<Loaded> {
 fn arrived(from: &Loaded, to: &Store, uid: &str, how: Join) -> io::Result<bool> {
     let have = to.load(uid)?;
     let states = states(&have);
-    Ok(from.lines.iter().all(|l| needed(l, &have, &states, how).is_none()))
+    Ok(from.lines.iter().all(|l| needed(l, &have, &states, &HashSet::new(), how).is_none()))
 }
 
-/// Of each character the runs that were deleted before.
-pub type Gone = HashMap<String, HashSet<String>>;
+/// Whose records were copied, with the lines each had then.
+pub type Copied = HashMap<String, HashSet<String>>;
 
 /// Copies every character's runs and pictures to another folder, comparing each with what arrived. `go` hears how far
 /// it is (done, of) and says whether to go on. `from` is only read, and has to answer to the end: an error if it doesn't.
-/// The answer is what had been deleted there before the copy, for `bring_late`.
-pub fn copy(from: &Store, to: &Store, mut go: impl FnMut(usize, usize) -> bool) -> io::Result<Gone> {
+/// The answer is for `bring_late`.
+pub fn copy(from: &Store, to: &Store, mut go: impl FnMut(usize, usize) -> bool) -> io::Result<Copied> {
     let uids = from.try_characters()?;
     let mut pictures: Vec<(String, Vec<String>)> = vec![];
     for u in &uids {
@@ -466,13 +513,13 @@ pub fn copy(from: &Store, to: &Store, mut go: impl FnMut(usize, usize) -> bool) 
         *n += 1;
         if go(*n, all) { Ok(()) } else { Err(io::Error::new(io::ErrorKind::Interrupted, "stopped")) }
     };
-    let mut deleted = Gone::new();
+    let mut copied = Copied::new();
     for uid in &uids {
-        let l = join(to, uid, from, Join::Move)?;
+        let l = join(to, uid, from, Join::Move, None)?;
         if !arrived(&l, to, uid, Join::Move)? {
             return Err(io::Error::other("the copy isn't the same"));
         }
-        deleted.insert(uid.clone(), l.gone);
+        copied.insert(uid.clone(), l.lines.into_iter().collect());
         step(&mut done)?;
     }
     for (uid, stems) in &pictures {
@@ -482,8 +529,10 @@ pub fn copy(from: &Store, to: &Store, mut go: impl FnMut(usize, usize) -> bool) 
         }
     }
     // the pictures can take minutes, and runs go on meanwhile
-    bring_late(from, to, Some(&deleted))?;
-    Ok(deleted)
+    for (uid, lines) in late_lines(from, to, Some(&copied))?.1 {
+        copied.entry(uid).or_default().extend(lines);
+    }
+    Ok(copied)
 }
 
 fn picture_in(store: &Store, uid: &str, stem: &str) -> PathBuf {
@@ -527,14 +576,20 @@ fn remove_empty(dir: &Path) {
 }
 
 /// Copies what came to the old folder after the copy, and says how many runs that were. The new one is in use since: what
-/// was deleted there stays deleted. In the move itself (`deleted`: what had been before the copy) every picture that is
-/// missing there comes along, and what was deleted in the old folder meanwhile goes in the new one too. Later only the
-/// pictures of the runs that came now do: others can have been taken out of their runs since.
-pub fn bring_late(from: &Store, to: &Store, deleted: Option<&Gone>) -> io::Result<usize> {
+/// was deleted there stays deleted. In the move itself (`copied`) the later state of a run counts, every picture that is
+/// missing there comes along, and what was deleted or taken out in the old folder meanwhile goes in the new one too.
+/// Later only the pictures of the runs that came now do: others can have been taken out of their runs since.
+pub fn bring_late(from: &Store, to: &Store, copied: Option<&Copied>) -> io::Result<usize> {
+    late_lines(from, to, copied).map(|l| l.0)
+}
+
+/// `bring_late`, and the lines the old folder had.
+fn late_lines(from: &Store, to: &Store, copied: Option<&Copied>) -> io::Result<(usize, Copied)> {
+    let mut seen = Copied::new();
     let mut came = 0;
     let uids = from.try_characters()?;
     // a folder that went away reads as an empty one: so all that was there must be there still
-    if deleted.is_some_and(|d| d.keys().any(|u| !uids.contains(u))) {
+    if copied.is_some_and(|c| c.keys().any(|u| !uids.contains(u))) {
         return Err(io::Error::new(io::ErrorKind::NotFound, "the folder went away meanwhile"));
     }
     for uid in uids {
@@ -544,7 +599,7 @@ pub fn bring_late(from: &Store, to: &Store, deleted: Option<&Gone>) -> io::Resul
             let l = from.load_there(&uid)?;
             for stem in from.try_pictures(&uid)?.into_keys() {
                 let id = run_of_stem(&stem).to_string();
-                let comes = (deleted.is_some() || !known.contains(&id)) && !had.gone.contains(&id);
+                let comes = (copied.is_some() || !known.contains(&id)) && !had.gone.contains(&id);
                 if comes && l.runs.iter().any(|r| r.id == id) {
                     picture_over(from, to, &uid, &stem)?;
                 }
@@ -554,18 +609,19 @@ pub fn bring_late(from: &Store, to: &Store, deleted: Option<&Gone>) -> io::Resul
         // (before their runs: broken off in between, the next time takes those runs for old ones; and again for what
         // came in between)
         pictures()?;
-        let late = join(to, &uid, from, Join::After)?;
+        let late = join(to, &uid, from, if copied.is_some() { Join::End } else { Join::After }, copied.and_then(|c| c.get(&uid)))?;
         pictures()?;
         let have = to.load(&uid)?;
         came += late.runs.iter().filter(|r| !known.contains(&r.id) && have.runs.iter().any(|h| h.id == r.id)).count();
-        if let Some(before) = deleted.and_then(|d| d.get(&uid)) {
-            let ids: Vec<String> = late.gone.iter().filter(|g| !before.contains(*g) && !have.gone.contains(*g)).cloned().collect();
+        if copied.is_some() {
+            let ids: Vec<String> = late.gone.iter().filter(|g| !have.gone.contains(*g)).cloned().collect();
             if !ids.is_empty() {
                 to.delete(&uid, &ids)?;
             }
         }
+        seen.insert(uid, late.lines.into_iter().collect());
     }
-    Ok(came)
+    Ok((came, seen))
 }
 
 /// Takes the files out of the old folder that the new one has byte for byte: of a character all or none, so that what

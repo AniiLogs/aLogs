@@ -27,9 +27,11 @@ The name shown to players is written in one place only (`alogs_history::NAME`); 
   What a resting meter has always sent still goes: the saved name of the account the game's log names, and online, AFK
   and offline by the game window that was known before. What was seen meanwhile counts as not sent, and goes once the DPS
   meter or the leaderboards are on again. A run already waiting to be sent is put away with its UID. It goes when they
-  are on again or the meter closes, always as its own player's, whoever plays then. The meter starts this way and its
-  first look decides. Once it has read the game for the record alone, all of this lasts until one of the two is on, also
-  when the record is switched off before. A name read meanwhile is saved with `kept`, and isn't sent until then. (What was queued before still goes, as while the meter rests.)
+  are on again or the meter closes, always as its own player's, whoever plays then. The meter starts this way, and the
+  first look that can tell decides: while aLogs' capture stands still, whether the DPS meter is on isn't known, and
+  that never counts as "on" (`Frames::switched_off` says `None`). Once it has read the game for the record alone, all of this lasts until one of the two is on, also
+  when the record is switched off before. A name read meanwhile is saved with `kept`, and isn't sent until then.
+  One that was read before and that the player confirms meanwhile (a new name, Link character) does go, with its proof. (What was queued before still goes, as while the meter rests.)
 - **"aLogs off" stops it too.** While the button over the game has aLogs off, nothing is recorded, whatever the
   switches in the tab say; a run going on at that moment ends as unknown. "aLogs on" brings it back as it was, and so
   does turning on by hand any of the plug-ins the button controls. A plug-in turned off by its own switch is not "aLogs
@@ -148,8 +150,17 @@ Records and pictures go there together (`crates/alogs-history/src/place.rs`).
   still there, with "Open folder". What becomes of it is the player's to decide. If the old folder went away before its
   late runs were copied, the line says that runs may be there that are nowhere else, and to keep it.
 - **A later start removes nothing.** It only copies runs that came to the old folder late, once, and only if that folder
-  still has the id it had. While it can't be reached it is remembered, also over further moves, but not once the player goes to a folder without the runs. What was deleted in the
-  new folder stays deleted. What the meter deletes in the old one during a move (a fight that never began) goes in both.
+  still has the id it had. While it can't be reached it is remembered, also over further moves, but
+  not once the player goes to a folder without the runs. What was deleted in the new folder stays deleted.
+- **What the player deleted or took out in the folder in use is their latest word.** Moving to a folder that still has an
+  older copy takes it along: deleted runs, team mates and pictures don't come back from there. A run notes which of its
+  parts were taken out (`mates_left_out`, `left_out`). The other way round, a run that is in the folder in use stays,
+  though it was once deleted in the one it goes to.
+- Of two states of a run in two folders, the one that says more counts, since nobody knows their order. Within one move
+  the order is known, so the later one counts, whatever it says.
+- An old folder that lies around the current one, or in it, is never offered as a copy to delete.
+- **Settings that can't be read are not "no folder chosen".** The app then carries nothing and answers with an error; the
+  meter goes on with the settings it had, and reads them again at the next look.
 - Deleting while the folder is away is noted on the PC and done when it is back.
 
 ## The tab
@@ -172,6 +183,7 @@ their own behind "Options": the switch, the folder, the kinds, and the parts of 
 - While it is open, the page looks every two seconds whether the file changed. A run that came since it was opened
   is "New".
 - A file that can't be read is said in one line; the options and the other characters stay.
+- While the folder can't be reached the tab shows no number that it can't know. What comes back with it isn't "New".
 - Without a character that is being played, it shows the one recorded last.
 - Names come from the screen: the page only ever sets them as text.
 - In front of a run is a picture of its boss, or of the boss its training ends with. They are the site's public files

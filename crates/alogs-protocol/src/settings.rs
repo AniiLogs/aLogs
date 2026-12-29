@@ -174,6 +174,14 @@ pub fn load(data: &Path) -> Value {
     load_from(text.as_deref())
 }
 
+/// `load()` for somebody who has settings already: None when the file can't be read now, or isn't whole.
+pub fn load_whole(data: &Path) -> Option<Value> {
+    let text = std::fs::read(settings_file(data)).ok()?;
+    let text = String::from_utf8_lossy(&text);
+    Value::json_loads(&text)?.as_dict()?;
+    Some(load_from(Some(&text)))
+}
+
 /// settings.json's text as `save()` writes it.
 pub fn save_text(settings: &Value) -> String {
     merge(&defaults(), settings).json_dumps_indent(1)

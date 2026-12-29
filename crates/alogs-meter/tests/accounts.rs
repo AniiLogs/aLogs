@@ -267,7 +267,7 @@ struct MeterOff;
 impl alogs_meter::meter::Frames for MeterOff {
     fn grab(&mut self, _: usize, _: Option<f64>) -> Option<alogs_pil::Image> { None }
     fn window(&mut self) -> Option<usize> { None }
-    fn switched_off(&mut self) -> bool { true }
+    fn switched_off(&mut self) -> Option<bool> { Some(true) }
 }
 
 /// With the DPS meter and the leaderboards both off the game is read for the player's own record alone: nothing of
@@ -357,6 +357,137 @@ fn what_a_resting_meter_sends_still_goes() {
     until("offline, and the saved names", || !who_sent(&got, "offline").is_empty() && !who_sent(&got, "\"Ben\"").is_empty());
     assert!(who_sent(&got, "Newly Read").is_empty());
     s.stop.store(true, Ordering::SeqCst);
+}
+
+/// Says in turn what it can tell of the DPS meter's switch.
+struct Told(Vec<Option<bool>>);
+impl alogs_meter::meter::Frames for Told {
+    fn grab(&mut self, _: usize, _: Option<f64>) -> Option<alogs_pil::Image> { None }
+    fn window(&mut self) -> Option<usize> { None }
+    fn switched_off(&mut self) -> Option<bool> { if self.0.is_empty() { None } else { self.0.remove(0) } }
+}
+
+/// aLogs' capture stands still for some seconds: whether the DPS meter is off can't be told then, and that never means
+/// that it is on.
+#[test]
+fn a_switch_that_cant_be_read_never_ends_the_silence() {
+    let (url, got) = site(None);
+    let data = folder("acc-stall", &url, &both());
+    let set = |m: &mut Meter, submit: bool| {
+        std::fs::write(data.join("settings.json"), format!(r#"{{"leaderboard": {{"submit": {submit}, "api_url": "{url}"}}}}"#)).unwrap();
+        m.args.cfg = alogs_protocol::settings::load(&data);
+    };
+    let mut m = meter(&data);
+    let mut out = Said::default();
+    set(&mut m, false);
+    let s = m.submitter.clone().unwrap();
+    sender(&s);
+    m.keep_to_itself(true); // (as the meter starts)
+    m.set_uid(ANN);
+    let mut looks = Told(vec![None, None, Some(true), None, None, Some(true)]);
+    for look in 0..6 {
+        m.step(&mut looks, &mut out);
+        assert!(m.kept_to_itself(), "look {look}");
+        if look == 2 {
+            m.prove_name("Annika", "menu", None, false);
+        }
+    }
+    assert!(!m.capture_off, "and the record goes on");
+    std::thread::sleep(Duration::from_millis(400));
+    assert!(who_sent(&got, "Annika").is_empty() && alogs_meter::team::character_kept(&data, ANN));
+    // (once it is on, a look that can't tell changes nothing either)
+    let mut looks = Told(vec![Some(false), None]);
+    for _ in 0..2 {
+        m.step(&mut looks, &mut out);
+        assert!(!m.kept_to_itself());
+    }
+    until("the name", || !who_sent(&got, "Annika").is_empty());
+    // the leaderboards' own switch counts without that look
+    m.step(&mut MeterOff, &mut out);
+    assert!(m.kept_to_itself());
+    set(&mut m, true);
+    m.step(&mut Told(vec![]), &mut out);
+    assert!(!m.kept_to_itself());
+    s.stop.store(true, Ordering::SeqCst);
+}
+
+/// The player has said yes to a name that was read before both went off: that goes out, with its picture.
+#[test]
+fn a_name_the_player_confirms_goes_out_while_all_else_stays() {
+    for rename in [true, false] {
+        let (url, got) = site(None);
+        let data = folder(if rename { "acc-yes-rename" } else { "acc-yes-link" }, &url, &both());
+        let mut m = meter(&data);
+        let s = m.submitter.clone().unwrap();
+        sender(&s);
+        m.set_uid(ANN);
+        until("the saved name", || !who_sent(&got, "\"Ann\"").is_empty());
+        let t = 1_800_000_000.0;
+        let (link, yes) = (data.join("character_link.json"), data.join("character_rename.json"));
+        if !rename {
+            std::fs::write(&link, format!(r#"{{"request": {t}}}"#)).unwrap();
+            m.link_poll(t);
+        }
+        let look = alogs_pil::Image::new(alogs_pil::Mode::Rgb, 1920, 1080, &[40, 40, 40]);
+        for _ in 0..3 {
+            m.game_menu("Mossy", &format!("UID: {ANN}"), Some(&look), 1920.0, 0.0, 1080.0, if rename { "menu" } else { "profile" }, true);
+        }
+        m.keep_to_itself(true);
+        if rename {
+            std::fs::write(&yes, format!(r#"{{"uid": "{ANN}", "name": "Mossy", "yes": true}}"#)).unwrap();
+            m.rename_poll();
+        } else {
+            std::fs::write(&link, format!(r#"{{"request": {t}, "confirm": {{"uid": "{ANN}", "name": "Mossy"}}}}"#)).unwrap();
+            m.link_poll(t + 5.0);
+        }
+        until("the new name", || !who_sent(&got, "Mossy").is_empty());
+        assert!(got.lock().unwrap().iter().any(|(_, b)| b.contains("Mossy") && b.contains("image/")), "with its picture");
+        assert!(m.kept_to_itself() && !alogs_meter::team::character_kept(&data, ANN));
+        // (it is the account's saved name from now on)
+        s.forget_linked();
+        let n = who_sent(&got, "Mossy").len();
+        let mut a = both();
+        a.signed_in("alb_ann2", "Ann", Some(ANN)).unwrap();
+        std::thread::sleep(Duration::from_millis(20));
+        a.save(&data).unwrap();
+        m.account_tick(&mut Said::default(), t + 6.0);
+        until("the same again for a new sign-in", || who_sent(&got, "Mossy").len() > n);
+        s.stop.store(true, Ordering::SeqCst);
+    }
+}
+
+/// The settings can't be read for a moment: what is known counts on, and they are read again at the next look.
+#[test]
+fn settings_that_cant_be_read_change_nothing() {
+    let (url, _) = site(None);
+    let data = folder("acc-unread", &url, &both());
+    let file = data.join("settings.json");
+    let write = |text: &str| { std::thread::sleep(Duration::from_millis(20)); std::fs::write(&file, text).unwrap() };
+    let dir = data.join("chosen");
+    let good = |n: i64| format!(r#"{{"leaderboard": {{"submit": false, "api_url": "{url}"}}, "history": {{"enabled": true, "dir": {:?}, "dir_id": "a{n}"}}}}"#, dir.to_str().unwrap());
+    write("{\"history\": {\"di");
+    let mut m = meter(&data);
+    m.keep_to_itself(true);
+    m.set_uid(ANN);
+    let mut out = Said::default();
+    let look = |m: &mut Meter, out: &mut Said, t: f64| { m.env.fixed_now.set(Some(1_800_000_000.0 + t)); m.step(&mut Told(vec![Some(false)]), out) };
+    // broken from the start: nothing is known of a folder, so nothing is written, and nothing goes out
+    look(&mut m, &mut out, 2.0);
+    m.history.wait_for_the_disk();
+    assert!(m.settings_unread() && m.kept_to_itself());
+    assert!(!data.join("history").exists() && !data.join("history-taken-over").exists());
+    write(&good(1));
+    look(&mut m, &mut out, 4.0);
+    assert!(!m.settings_unread() && !m.kept_to_itself());
+    let known = m.args.cfg.get("history").get("dir").as_str().unwrap().to_string();
+    write("");
+    look(&mut m, &mut out, 6.0);
+    assert_eq!(m.args.cfg.get("history").get("dir").as_str(), Some(known.as_str()));
+    assert!(!m.settings_unread());
+    write(&good(2));
+    look(&mut m, &mut out, 8.0);
+    assert_eq!(m.args.cfg.get("history").get("dir_id").as_str(), Some("a2"), "read once it can be");
+    m.history_close();
 }
 
 /// With the record switched off as well, or the game started again, what was read for it alone still doesn't go: only once

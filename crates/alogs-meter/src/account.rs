@@ -167,7 +167,13 @@ impl Meter {
 
     /// Once a look: with the DPS meter and the leaderboards off (`rest`), is the game read for the own record (`on`)? What
     /// was read of it then stays here until one of the two is on again, though the record is switched off before.
-    pub fn read_alone(&mut self, rest: bool, on: bool) -> bool {
+    /// `told`: this look could tell whether the DPS meter is off.
+    pub fn read_alone(&mut self, rest: bool, on: bool, told: bool) -> bool {
+        // "can't tell" is no "on": then only the leaderboards' own switch ends it
+        let others = || self.manifest.meter_mode(true, &self.args.cfg, &self.health) != "rest";
+        if self.settings_unread() || !rest && !told && !others() {
+            return rest && on;
+        }
         self.account.alone = rest && (on || self.account.alone);
         self.keep_to_itself(self.account.alone);
         rest && on
@@ -204,6 +210,11 @@ impl Meter {
     /// The game's window as far as the site may know of it.
     pub fn window_for_presence(&self) -> Option<usize> {
         if self.kept_to_itself() { self.account.window } else { self.hwnd }
+    }
+
+    /// The player said that this is the name: it counts as the saved one.
+    pub(crate) fn name_confirmed(&mut self, name: &str) {
+        self.account.saved = Some(name.to_string());
     }
 
     pub fn kept_to_itself(&self) -> bool {

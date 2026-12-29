@@ -152,6 +152,9 @@ pub struct Run {
     /// The others in the party weren't kept: the player has that switched off.
     #[serde(default, skip_serializing_if = "is_false")]
     pub mates_left_out: bool,
+    /// Its pictures the player had taken out (`RESULT_PICTURE`, `BATTLE_PICTURE`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub left_out: Vec<String>,
     /// The player's own Aniimo.
     #[serde(default)]
     pub team: Vec<String>,
@@ -192,6 +195,7 @@ impl Run {
             party: vec![],
             cards: vec![],
             mates_left_out: false,
+            left_out: vec![],
             team: vec![],
             picture: None,
             battle_picture: None,
@@ -204,6 +208,14 @@ impl Run {
         self.party.retain(|m| m.me);
         self.cards.retain(|m| m.me);
         self.mates_left_out |= self.party.len() + self.cards.len() < all;
+        self
+    }
+
+    /// Notes that this picture was taken out.
+    pub fn without(mut self, picture: &str) -> Run {
+        if !self.left_out.iter().any(|p| p == picture) {
+            self.left_out.push(picture.into());
+        }
         self
     }
 

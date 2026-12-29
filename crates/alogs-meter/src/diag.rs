@@ -42,6 +42,7 @@ pub struct DiagState {
     sample_at: HashMap<String, f64>,
     cfg_checked: f64,
     cfg_stamp: Option<std::time::SystemTime>,
+    cfg_unread: bool,
     away_noted: f64,
     away_colours: Option<String>,
 }
@@ -193,20 +194,27 @@ impl Meter {
         crate::language::tick(&self.args.cfg);   // the meter's text in aLogs' language, following the game's
         self.diag.cfg_checked = now;
         let Ok(stamp) = std::fs::metadata(alogs_protocol::settings::settings_file(&self.env.data)).and_then(|m| m.modified()) else { return };
-        if self.diag.cfg_stamp.is_none_or(|s| s == stamp) {
-            if self.diag.cfg_stamp.is_none() {
-                self.args.cfg = alogs_protocol::settings::load(&self.env.data);
-                self.args.no_auto_click = !alogs_protocol::settings::automation(&self.args.cfg, Some("auto_open_battle_data"));
-                self.args.no_debug_frames = !self.args.cfg.get("capture").get("debug_frames").truthy();
-            }
-            self.diag.cfg_stamp = Some(stamp);
+        if self.diag.cfg_stamp == Some(stamp) {
             return;
         }
-        self.diag.cfg_stamp = Some(stamp);
-        self.args.cfg = alogs_protocol::settings::load(&self.env.data);
+        // (somebody else has the file: what is known counts on, and the next look tries again)
+        let Some(cfg) = alogs_protocol::settings::load_whole(&self.env.data) else {
+            self.diag.cfg_unread = self.diag.cfg_stamp.is_none();
+            return;
+        };
+        self.diag.cfg_unread = false;
+        self.args.cfg = cfg;
         self.args.no_auto_click = !alogs_protocol::settings::automation(&self.args.cfg, Some("auto_open_battle_data"));
         self.args.no_debug_frames = !self.args.cfg.get("capture").get("debug_frames").truthy();
-        log::info!(target: "meter", "settings changed - applied");
+        if self.diag.cfg_stamp.replace(stamp).is_some() {
+            log::info!(target: "meter", "settings changed - applied");
+        }
+    }
+
+    /// The settings couldn't be read since the meter started: it has only the defaults, and they say nothing about the
+    /// player's folder or switches.
+    pub fn settings_unread(&self) -> bool {
+        self.diag.cfg_unread
     }
 
     /// Every 3 s while you're tabbed out during a fight: what the meter gets, and how long ago it saw the boss bar.

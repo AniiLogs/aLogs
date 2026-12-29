@@ -573,17 +573,23 @@ impl Meter {
         save_proof(&pic, &d.join(format!("{}{suffix}", self.uid.clone().unwrap_or_else(|| "None".into()))))
     }
 
+    /// `force`: the player has just said so. That goes out in any case: it was read before anything was kept to itself.
     pub fn prove_name(&mut self, name: &str, place: &str, proof: Option<PathBuf>, force: bool) {
         let uid = self.uid.clone().unwrap_or_default();
         self.menu.proven = Some((uid.clone(), name.to_string()));
         log::info!(target: "meter", "game {place}: {name} with UID {uid} - this is your character");
         self.character_name = Some(name.to_string());
-        remember(&self.env.data, Some(&uid), Some(name), true, self.kept_to_itself());
+        remember(&self.env.data, Some(&uid), Some(name), true, self.kept_to_itself() && !force);
+        if force {
+            self.name_confirmed(name);
+        }
         if let Some(s) = &self.submitter {
             if force {
                 s.forget_linked();
+                s.link_confirmed(&uid, name, proof.as_deref());
+            } else {
+                s.link_character(&uid, name, proof.as_deref());
             }
-            s.link_character(&uid, name, proof.as_deref());
         }
     }
 
@@ -662,7 +668,6 @@ impl Meter {
             }
             self.menu.link = Some(link);
         }
-        let alone = self.kept_to_itself(); // (the player's yes counts once it can go to the site)
         let link = self.menu.link.as_mut().unwrap();
         if link.state == "waiting" && now - request > LINK_SECONDS {
             link.state = "timeout";
@@ -670,7 +675,6 @@ impl Meter {
         }
         let confirm = req.as_ref().unwrap().at("confirm").clone();
         if link.state == "found"
-            && !alone
             && confirm.as_dict().is_some()
             && confirm.get("uid").as_str() == link.uid.as_deref()
             && confirm.get("name").as_str() == link.name.as_deref()
@@ -723,7 +727,7 @@ impl Meter {
     /// One Profile screen read while Link character waits: found once LINK_READS reads in a row agree.
     fn link_read(&mut self, name: &str, im: Option<&Image>, u: f64, ux: f64, h: f64) {
         if self.kept_to_itself() {
-            return; // (as while the meter rests: the request times out)
+            return; // (as while the meter rests: the request times out. One found before can still be confirmed)
         }
         let Some(link) = self.menu.link.as_mut() else { return };
         link.reads.push(name.to_string());
