@@ -280,6 +280,15 @@ button.capturing { border-color: var(--gold); color: var(--gold-text); }
 .guide-spacer { flex: 1; }
 
 /* the sidebar foot: account (sign in / signed in as) above the meter state */
+/* General Settings › General › Sidebar: its entries, dragged into the player's order (nav-order.js) */
+.nav-order { display: grid; gap: 4px; max-width: 420px; }
+.nav-order-row { display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); cursor: grab; user-select: none; touch-action: none; }
+.nav-order-row.is-dragged { position: relative; z-index: 1; border-color: var(--accent); box-shadow: 0 6px 18px rgba(0, 0, 0, .35); cursor: grabbing; }
+.nav-order-grip { flex: none; width: 10px; height: 14px; background: radial-gradient(circle, var(--muted) 1.4px, transparent 1.6px) 0 0 / 5px 5px; }
+.nav-order-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-order-row button { flex: none; width: 28px; height: 28px; padding: 0; border-color: transparent; background: transparent; color: var(--muted); line-height: 1; }
+.nav-order-row button:hover:not(:disabled) { border-color: var(--line); color: var(--text); }
+.nav-order-row button:disabled { opacity: .3; cursor: default; }
 .nav-foot { display: grid; gap: 10px; }
 .nav-meter { display: flex; align-items: center; gap: 8px; }
 /* signed in: the Discord pill (discord-button) with the name cut short to fit, and a chevron; its menu opens above */

@@ -9,6 +9,7 @@
     <script src="patch-notes.js" defer></script>
     <script src="combobox.js" defer></script>
     <script src="flow.js" defer></script>
+    <script src="nav-order.js" defer></script>
     <script src="perf-options.js" defer></script>
     <script src="perf.js" defer></script>
     <script src="app.js" defer></script>
@@ -365,6 +366,13 @@
             <div><strong data-i18n="general.close_to_tray.title">Closing the window keeps aLogs in the tray</strong><small data-i18n="general.close_to_tray.desc">When off, closing the window quits aLogs and stops the meter.</small></div></label>
           <label class="toggle"><input type="checkbox" data-k="overlay.in_recordings"><span></span>
             <div><strong data-i18n="general.in_recordings.title">Overlays show in recordings and screenshots</strong><small data-i18n="general.in_recordings.desc">The DPS window, HP labels and Sanctum Helper's maps, in OBS, Game Bar and screenshots. Off hides them from captures (you still see them).</small></div></label>
+        </div>
+        <!-- the sidebar's entries, dragged into the player's own order (nav-order.js) -->
+        <div class="group">
+          <h2 data-i18n="general.sidebar.title">Sidebar</h2>
+          <p class="hint" data-i18n="general.sidebar.hint">Drag the entries into the order you want. The sidebar on the left changes with them.</p>
+          <div class="nav-order" role="list" data-nav-order></div>
+          <div class="row"><button type="button" data-nav-order-reset data-i18n="general.sidebar.reset" disabled>Back to the usual order</button></div>
         </div>
         <div class="group">
           <h2 data-i18n="general.button.title">The button over the game</h2>
