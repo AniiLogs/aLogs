@@ -974,6 +974,29 @@ fn earlier_runs_come_once_with_a_meter_at_work() {
     }
 }
 
+/// The runs of the player's account on the site can be there first (the folder was away as the older files' turn came).
+#[test]
+fn earlier_runs_arent_doubled_by_the_ones_from_the_site() {
+    let (data, before) = (folder("after-the-site"), folder("after-the-site-before"));
+    for d in [&data, &before] {
+        older_files(d);
+        std::fs::write(d.join("settings.json"), r#"{"history": {"enabled": true}}"#).unwrap();
+    }
+    assert_eq!(earlier_runs_program(&before).wait().unwrap().code(), Some(0));
+    let place = Place::new(&data, None);
+    let of_the_files = Store::new(&before).load(ANN).unwrap().runs;
+    let sim = of_the_files.iter().find(|r| r.kind == SIM).unwrap();
+    let from_site = |id: &str, r: &Run| Run { id: id.into(), from_site: true, damage: Some(7), ..r.clone() };
+    // the Sim win under the id of a second one in its second, and another win of that very second
+    let mut other = from_site(&format!("{}_1", sim.id), sim);
+    other.time_s = Some(250.0);
+    let fight = of_the_files.iter().find(|r| r.id == "i20260101_080000").unwrap();
+    place.first().put_all(ANN, &[from_site(&fight.id, fight), from_site(&format!("{}_2", sim.id), sim), other]).unwrap();
+    assert_eq!(earlier_runs_program(&data).wait().unwrap().code(), Some(0));
+    let runs = Store::new(&data).load(ANN).unwrap().runs;
+    assert_eq!((runs.len(), runs.iter().filter(|r| r.from_site && r.damage == Some(7)).count()), (4, 3), "only the other fight is new");
+}
+
 /// The player's folder is away: nobody knows whether it was done there, so it is asked again.
 #[test]
 fn earlier_runs_wait_for_a_folder_that_is_away() {

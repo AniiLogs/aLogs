@@ -19,7 +19,7 @@ fn files_of(dir: &Path, kinds: &[&str], out: &mut Vec<PathBuf>) {
 }
 
 /// The record's own code outside its crate: the meter's side, and the app's page of it.
-const OWN: &[&str] = &["alogs-meter/src/history.rs", "alogs-app/src/history.rs", "alogs-app/src/history_model.rs", "alogs-app/ui/history.js"];
+const OWN: &[&str] = &["alogs-meter/src/history.rs", "alogs-app/src/history.rs", "alogs-app/src/history_model.rs", "alogs-app/src/history_site.rs", "alogs-app/ui/history.js"];
 
 /// Every line outside the record's own code that may name it. They only tell it something (nothing comes back but
 /// "is it on"). A new line here is a new way to the record: it must not be in code that sends.
@@ -47,10 +47,11 @@ const HOOKS: &[(&str, &str)] = &[
     ("alogs-meter/src/sim.rs", "self.history_sim_over(&sim, true);"),
     ("alogs-meter/src/sim.rs", "self.history_sim_more(&sim, shot_rel.as_deref());"),
     ("alogs-meter/src/sim_stages.rs", "self.history_sim_level();"),
-    ("alogs-protocol/src/settings.rs", "\"history\": {\"enabled\": true, \"off\": [], \"without\": [], \"dir\": \"\", \"dir_id\": \"\", \"paused\": false},"),
+    ("alogs-protocol/src/settings.rs", "\"history\": {\"enabled\": true, \"off\": [], \"without\": [], \"dir\": \"\", \"dir_id\": \"\", \"paused\": false, \"site_asked\": false},"),
     ("alogs-app/src/main.rs", "mod history;"),
     ("alogs-app/src/main.rs", "history::history_view, history::history_stamp, history::history_space, history::history_switch, history::history_delete, history::history_delete_all, history::history_delete_part, history::history_export, history::history_open_folder, history::history_copy,"),
     ("alogs-app/src/main.rs", "history::history_open_site, history::history_pick_folder, history::history_move, history::history_moving, history::history_move_stop, history::history_boss_picture,"),
+    ("alogs-app/src/main.rs", "history::site::history_site_look, history::site::history_site_get, history::site::history_site_at, history::site::history_site_stop, history::site::history_site_asked,"),
     ("alogs-app/src/main.rs", "history::keep_own(&mut settings, &old);"),
     ("alogs-app/src/main.rs", "history::start(app.handle().clone());"),
     ("alogs-app/src/main.rs", "if let Some(own) = settings.get_mut(\"history\").and_then(Value::as_object_mut) {"),
@@ -75,6 +76,49 @@ fn a_boss_picture_is_asked_for_by_its_name_only() {
     let page = std::fs::read_to_string(crates().join("alogs-app/src/history.rs")).unwrap();
     let asked: Vec<&str> = page.lines().filter(|l| l.contains("boss_pictures::get")).map(str::trim).collect();
     assert_eq!(asked, ["boss_pictures::get(&crate::data_dir(), &name)"]);
+}
+
+/// The runs of the player's own account come the other way, and only that way. What asks the site for them knows nothing
+/// of the record: it only ever gets, and holds a UID, the answer's own words and the sign-in. What the record gives it is
+/// all in the lines below: whose runs, and which picture of one the site named itself.
+#[test]
+fn the_players_own_runs_only_come_in() {
+    let code = |file: &str| {
+        let text = std::fs::read_to_string(crates().join(file)).unwrap().replace("\r\n", "\n");
+        text.split("#[cfg(test)]\nmod ").next().unwrap().lines().map(|l| if l.trim_start().starts_with("//") { "" } else { l }).collect::<Vec<_>>().join("\n")
+    };
+    let asks = code("alogs-app/src/site_runs.rs");
+    let lines = |code: &str, word: &str| code.lines().filter(|l| l.contains(word)).map(|l| l.trim().to_string()).collect::<Vec<_>>();
+    assert_eq!(lines(&asks, "ureq::"), [
+        "agent: ureq::Agent,",
+        "let agent = ureq::AgentBuilder::new().timeout(Duration::from_secs(30)).redirect_auth_headers(ureq::RedirectAuthHeaders::Never).build();",
+        "Err(ureq::Error::Status(code, _)) => Err(match code {",
+    ]);
+    assert_eq!(lines(&asks, "agent."), ["let mut request = self.agent.get(&format!(\"{}/leaderboard/{path}\", self.url)).set(\"authorization\", &format!(\"Bearer {}\", self.token)).set(\"user-agent\", concat!(\"aLogs/\", env!(\"CARGO_PKG_VERSION\")));"]);
+    assert_eq!(lines(&asks, "site.get("), [
+        "let page: Value = serde_json::from_slice(&site.get(\"characters/runs\", &query)?).map_err(|_| Fault::Away)?;",
+        "site.get(&format!(\"submissions/{id}/evidence\"), if battle { &[(\"shot\", \"battle\")] } else { &[] })",
+    ]);
+    for word in ["alogs_history", "history", "send(", "send_", ".post", ".put(", ".patch", ".delete(", ".request(", "log::", "app_log", "println"] {
+        assert!(!asks.contains(word), "site_runs.rs: {word}");
+    }
+    assert!(!code("alogs-app/src/small_picture.rs").contains("ureq"));
+    let mut used = vec![];
+    for own in OWN.iter().filter(|f| f.ends_with(".rs")) {
+        used.extend(lines(&code(own), "site_runs").into_iter().map(|l| (*own, l)));
+    }
+    let own = "alogs-app/src/history_site.rs";
+    let want = [
+        "use crate::site_runs::{self, Fault, Site};",
+        "match self.asked(|| site_runs::all(&*site, uid)) {",
+        "if site_runs::note(self.data, uid, runs).is_ok() || !(self.go)() {",
+        "let small = match self.asked(|| site_runs::picture(site, &p.site_id, p.page == Page::Battle)) {",
+        "let who = if !site_runs::signed_in(data).is_empty() { \"ok\" } else if accounts.sign_ins.is_empty() { \"signed_out\" } else { \"not_chosen\" };",
+        "let site = |uid: &str| settings_now().ok().and_then(|s| site_runs::of(uid, &crate::data_dir(), &s)).map(|a| Box::new(a) as Box<dyn Site>);",
+        "act(&World { data: &data, settings: &settings_now, site: &site, who: site_runs::signed_in(&data), go, waits, not_to_be_had: &NOT_TO_BE_HAD })",
+    ];
+    assert_eq!(used, want.map(|l| (own, l.to_string())));
+    assert!(!code(own).contains(".get(\"") && !code(own).contains("Api"), "it asks through these alone");
 }
 
 fn names_it(line: &str) -> bool {

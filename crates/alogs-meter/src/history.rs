@@ -7,6 +7,7 @@ use crate::meter::Meter;
 use crate::payloads::{cards_of, lineup_names}; // (which card is whose: only that)
 use crate::results::local;
 use crate::team::Teammates;
+use alogs_history::from_site::same_sim;
 use alogs_history::import::{self, fight_id};
 use alogs_history::place::within;
 use alogs_history::run::{Boss, Level};
@@ -379,6 +380,8 @@ impl Worker {
         let first = kept.runs.iter().filter(|r| !r.earlier).map(|r| r.at).fold(now, f64::min);
         let mut runs = import::earlier_runs(&self.data, uid, self.limit_s, unix, whose_cards);
         runs.retain(|r| r.at < first && choice.records(&r.kind));
+        // (what came from the site before stays as it is)
+        runs.retain(|r| !kept.runs.iter().any(|k| k.from_site && (k.id == r.id || same_sim(k, r))));
         if !choice.keeps(MATES) {
             runs = runs.into_iter().map(Run::without_mates).collect();
         }

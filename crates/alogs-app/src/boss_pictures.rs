@@ -33,6 +33,8 @@ const BOSSES: &[(&[&str], &str)] = &[
     (&["80000108"], "10027__UI_Icon_PlayerHead_10027__Sprite_5566735297375523109"),
     (&["80000111"], "1028301__UI_Icon_PlayerHead_1028301__Sprite_-598612148806628097"),
     (&["80000112", "80000113", "80000122"], "UI_PetHead_10583__Sprite_-1279523304127843950"),
+    (&["80000114"], "UI_PetHead_10693__Sprite_8015990420090483776"),
+    (&["80000123"], "UI_PetHead_1069301__Sprite_6570524668060350339"),
     (&["80000115", "80000121"], "UI_PetHead_10403__Sprite_3990579764078339343"),
     (&["80000116"], "UI_PetHead_10594__Sprite_-4087021802769939511"),
     (&["80000117"], "UI_PetHead_1059403__Sprite_-8960918089418056724"),
@@ -41,7 +43,7 @@ const BOSSES: &[(&[&str], &str)] = &[
     (&["80000127", "80000128"], "UI_PetHead_10664__Sprite_1951422921005097831"),
 ];
 /// Omega Infergon isn't an Aniimo of the Aniilog: it is the boss Fire Training ends with.
-const OMEGAS: &[(&str, &str)] = &[("80000107", "boss-2")];
+const OMEGAS: &[(&str, &str)] = &[("80000107", "boss-2"), ("80000110", "boss-2"), ("80000100", "boss-5"), ("80000119", "boss-5")];
 /// A Sim training by its element: the poster of its last boss at Easy and Normal, and from Hard on.
 const TRAININGS: &[(&str, &str, &str)] = &[
     ("Grass", "boss-6", "boss-5"), ("Water", "boss-3", "boss-4"), ("Fire", "boss-1", "boss-2"), ("Earth", "boss-8", "boss-7"),

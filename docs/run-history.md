@@ -123,7 +123,7 @@ mark; `here`, this aLogs' own id; `old`, the folders that were moved out of, eac
 whether late runs are still to be copied from it (and up to when, if another aLogs uses it), and whether the player
 should know of a copy there; `paused`, which
 the button over the game sets and takes away (missing: the first look at the button settles it); and `show_earlier` (on
-unless it says `false`). A new kind is one entry in `alogs_history::KINDS`. The meter reads only keys that
+unless it says `false`), and `site_asked` (the question about the site's runs was answered). A new kind is one entry in `alogs_history::KINDS`. The meter reads only keys that
 `alogs-protocol`'s defaults have, so a new one that it needs goes there too. "Send logs" leaves the folders out, and the
 meter's log has nothing of `history` at all.
 
@@ -221,6 +221,8 @@ their own behind "Options": the switch, the folder, the kinds, and the parts of 
   fight's summary says, earlier runs), `stats.rs` (shares, best times, CSV).
 - `crates/alogs-meter/src/history.rs`: the meter's side. The rest of the meter has one-line hooks only, each on the
   list in `tests/history_apart.rs`, which fails on any other line that names the record.
+- `crates/alogs-history/src/from_site.rs`, `crates/alogs-app/src/history_site.rs`, `site_runs.rs`, `small_picture.rs`: the runs
+  of the player's account on the site (below).
 - `crates/alogs-app/src/history.rs` and `ui/history.js`: the tab. The same test looks through the whole app and its
   pages: nothing else there may name the record, and the tab may ask the app only for its own `history_` commands.
 
@@ -233,6 +235,36 @@ meter does the same for the character that plays, also at the same moment: a run
 The first time, runs aLogs already has files of are taken over once and marked as earlier ones. Unfinished attempts
 weren't always written down then, so the tab says that their number may be incomplete, and shares of clears leave them
 out. Only runs from before the record began are taken over, of the kinds that are switched on; they have no small picture.
+
+## From AniiLogs
+
+A player's own account on the site can have runs and pictures that this PC lacks. The first time the tab is open, a
+character of this PC has a sign-in and something is missing, aLogs asks once whether to get them ("Get them", "Not now";
+any answer, also Esc, is noted in `history.site_asked`, and the question never comes by itself again). Later it is in the
+options under "Earlier runs", and beside "What is kept" on the empty page.
+
+- **One way only.** `crates/alogs-app/src/site_runs.rs` asks the site. It only ever GETs, with a UID, the answer's own
+  cursor or a run's id from that answer, and the sign-in, and it knows nothing of the record. `history_site.rs` puts what
+  it hands over into the record. `tests/history_apart.rs` holds that, down to the lines that may call it. Not even how
+  many runs are missing goes out: that is worked out here.
+- **Each character with its own sign-in** (docs/accounts.md). One without, or with sending off, isn't asked for, and one
+  that is refused doesn't stop the others.
+- **Which run is which is exact, never by likeness** (`alogs_history::from_site`): an Interlink run by its id, a Sim win by
+  the second it was sent in and its clear time. One the record saw itself has another id: there it is the nearest that ended up
+  to three minutes before, with the same clear time.
+- **A run that is here is never changed.** It only gets a picture it lacks, unless the player took that out. What was
+  deleted stays deleted. A Sim run the record saw itself and that was deleted since is told by when it began.
+- What is switched off (a kind, a picture, team mates) isn't fetched or kept, also when that is switched while they come.
+- New ones are earlier runs (`earlier`, and `from_site`), so they aren't in the attempts and the share of clears. How they
+  ended is worked out by the same rules as for every run, not taken from the site.
+- Runs come first, all at once, then the pictures, newest first, four at a time below normal priority, made as small as
+  the meter's (`small_picture.rs`, with Windows' own decoders; WebP needs Windows' WebP extension). They are written like
+  everything: on the PC first, then to the player's folder. While that folder is away nothing is asked, since nobody
+  knows what is missing.
+- Stopped, cut off or closed: what has arrived stays, and the next time goes on with the rest. A picture the site doesn't
+  have, or that is none, isn't counted as missing again until aLogs is started anew.
+- The runs the site has also go into `logs/sent_runs.json` (at most its 2000), so that they open there. That is
+  `site_runs.rs`'s work; the record goes on only reading the list.
 
 ## Pathfinder Challenges
 

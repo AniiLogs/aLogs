@@ -1,0 +1,253 @@
+//! Runs the player's own account on the site has, brought into the record: what the site's answer says of a run, which
+//! run here it is, and what is missing here. Plain data in both directions: who asks the site isn't known here, and
+//! nothing here goes there.
+//!
+//! Which run is which goes by its id, or by the very second and the clear time. Never by what is merely near: there are
+//! days with a run every few minutes. A run that is here is never changed.
+
+use crate::import::{facts, fight_id, screen_of};
+use crate::store::Page;
+use crate::track::by_screen;
+use crate::{BATTLE_PICTURE, Choice, INTERLINK, MATES, Outcome, Place, RESULT_PICTURE, Run, SIM, Why};
+use serde_json::{Value, json};
+use std::collections::HashSet;
+use std::io;
+
+/// Two clear times this near are the same one (the site has hundredths).
+const SAME_TIME_S: f64 = 0.02;
+/// A Holo Battle Sim win is sent at the latest this long after its screen.
+const SENT_WITHIN_S: f64 = 180.0;
+/// How much longer than its clear time a Sim run may have taken from its first level to its sending.
+const BETWEEN_LEVELS_S: f64 = 600.0;
+/// An Interlink fight whose bar was lost and found isn't older than this when it is.
+const A_FIGHT_S: f64 = 240.0;
+
+/// A run as the site has it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Theirs {
+    /// The site's own id of it.
+    pub site_id: String,
+    pub run: Run,
+    /// Which of its pictures the site has.
+    pub pictures: Vec<Page>,
+}
+
+/// The PC's local time, both ways: as digits (`20261027185320`), as ids have it.
+pub struct Clock<'a> {
+    pub digits: &'a dyn Fn(f64) -> String,
+    pub unix: &'a dyn Fn(&str) -> Option<f64>,
+}
+
+fn text(v: &Value) -> Option<String> {
+    v.as_str().map(str::trim).filter(|s| !s.is_empty()).map(str::to_string)
+}
+
+/// One run of the site's answer. None: not a kind the record has, or without what tells which run it is.
+/// How it ended is worked out by the record's own rules, from a summary in the shape the meter writes.
+pub fn read(v: &Value, clock: &Clock) -> Option<Theirs> {
+    let (site_id, theirs) = (text(&v["id"])?, text(&v["clientRunId"])?);
+    let sim = match v["kind"].as_str()? {
+        "interlink_run" => false,
+        "sim_run" => true,
+        _ => return None,
+    };
+    let sent = v["at"].as_f64().filter(|t| *t > 0.0);
+    let (id, at) = if sim {
+        // (`sim-<uid>-<unix>`: the second the older files have it under)
+        let at = theirs.rsplit('-').next().and_then(|t| t.parse::<u32>().ok()).map(f64::from).or(sent)?;
+        (format!("s{}", (clock.digits)(at)), at)
+    } else {
+        let id = fight_id(&theirs);
+        if !id.contains(|c: char| c.is_ascii_digit()) {
+            return None;
+        }
+        (id, sent?)
+    };
+    let list = |v: &Value| v.as_array().cloned().unwrap_or_default();
+    let (players, lineup) = (list(&v["players"]), list(&v["lineup"]));
+    let read = |k: &str| !v[k].is_null();
+    // (nothing of a result screen: then none was read)
+    let result = if ["cleared", "score", "stars", "timeS"].iter().any(|k| read(k)) || !players.is_empty() {
+        json!({ "cleared": v["cleared"], "time_s": v["timeS"], "rating_stars": v["stars"], "star_cap": v["starCap"], "score": v["score"], "ended_by_leader": v["endedByLeader"],
+            "players": players.iter().map(|p| json!({ "name": p["name"], "self": p["self"], "ai": p["ai"], "stat": p["stat"], "value": p["value"] })).collect::<Vec<_>>() })
+    } else {
+        Value::Null
+    };
+    let cards: Vec<Value> = players
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| ["avgDps", "breakValue", "damageTaken", "heal"].iter().any(|k| p[k].is_number()))
+        .map(|(n, p)| json!({ "player": n, "name": p["name"], "self": p["self"], "ai": p["ai"], "avg_dps": p["avgDps"], "break": p["breakValue"], "taken": p["damageTaken"], "heal": p["heal"] }))
+        .collect();
+    let boss = |b: &Value| json!({ "id": b["id"], "name": b["name"] });
+    let second = &v["second"];
+    let bosses = if text(&second["id"]).or(text(&second["name"])).is_some() { vec![boss(&v["boss"]), boss(second)] } else { vec![] };
+    let summary = json!({
+        "boss": v["boss"]["name"], "puppetId": v["boss"]["id"], "level": v["boss"]["level"], "cycle": v["week"], "result": result, "battle_data": { "players": cards },
+        "party": lineup.iter().map(|p| json!({ "name": p["name"], "self": p["self"], "ai": p["ai"], "aniimo": p["aniimo"], "cp": p["cp"] })).collect::<Vec<_>>(),
+        "meter": { "bosses": bosses, "time_limit_s": v["timeLimitS"] }, "team": v["team"],
+    });
+    let mut run = Run::new(id, if sim { SIM } else { INTERLINK }, at);
+    (run.earlier, run.from_site) = (true, true);
+    facts(&summary, &mut run);
+    if sim {
+        run.boss.name = text(&v["trial"]);
+        run.difficulty = text(&v["difficulty"]);
+        run.start_not_seen = true;
+        // (only wins are sent)
+        run.end(at, Outcome::Cleared, None);
+    } else {
+        run.damage = v["damage"].as_f64().filter(|d| *d > 0.0).map(|d| d as i64);
+        run.team_dps = v["teamDps"].as_f64().filter(|d| *d > 0.0).map(|d| d.round() as i64).or_else(|| run.damage.zip(run.time_s.filter(|t| *t > 1.0)).map(|(d, t)| (d as f64 / t).round() as i64));
+        run.start_not_seen = v["fromStart"].as_bool() == Some(false);
+        let (how, why) = screen_of(&summary, 180.0).map_or((Outcome::Unknown, Some(Why::NoResult)), |s| by_screen(&s, None));
+        if (how, why) == (Outcome::Cleared, None) {
+            run.left = Some(0.0);
+        }
+        run.end(at + run.time_s.unwrap_or(0.0), how, why);
+    }
+    let pictures = list(&v["pictures"]);
+    let has = |k: &str| pictures.iter().any(|p| p.as_str() == Some(k));
+    let pictures = [("result", Page::Result), ("battle", Page::Battle)].into_iter().filter(|(k, p)| has(k) && !(sim && *p == Page::Battle)).map(|(_, p)| p).collect();
+    Some(Theirs { site_id, run, pictures })
+}
+
+/// What the record has of a character: its runs, their pictures (`Page::stem`) and the runs that were deleted.
+pub struct Here {
+    pub runs: Vec<Run>,
+    pub gone: HashSet<String>,
+    pub pictures: HashSet<String>,
+    /// Since when the record sees runs itself (unix s). A deleted one is known by its id alone: from before, that is when
+    /// it ended (the older files' Sim wins), from then on when it began.
+    pub since: f64,
+}
+
+impl Here {
+    /// The folder has to be there: without it nobody can say what is missing.
+    pub fn read(place: &Place, uid: &str, since: f64) -> io::Result<Here> {
+        let mut here = Here { runs: place.load(uid, true)?.runs, gone: HashSet::new(), pictures: HashSet::new(), since };
+        for store in [place.main(), place.waiting()] {
+            here.gone.extend(store.load(uid)?.gone);
+            here.pictures.extend(store.pictures(uid).into_keys());
+        }
+        Ok(here)
+    }
+}
+
+/// The same Holo Battle Sim win, both by when it was over: the same second and the same clear time.
+pub fn same_sim(a: &Run, b: &Run) -> bool {
+    // (one id is one second of the PC's clock, also in the hour that comes twice in autumn)
+    let second = (a.at - b.at).abs() <= 1.0 || a.id == b.id;
+    a.kind == SIM && b.kind == SIM && second && a.time_s.zip(b.time_s).is_none_or(|(a, b)| near(a, b))
+}
+
+fn near(a: f64, b: f64) -> bool {
+    (a - b).abs() <= SAME_TIME_S + 1e-6
+}
+
+#[derive(Debug, PartialEq)]
+enum Which<'a> {
+    Here(&'a Run),
+    /// The player deleted it.
+    Deleted,
+    Missing,
+}
+
+fn which<'a>(theirs: &Run, here: &'a Here, clock: &Clock) -> Which<'a> {
+    if here.gone.contains(&theirs.id) {
+        return Which::Deleted;
+    }
+    // the times in the deleted ones' ids
+    let gone = |kind: char| here.gone.iter().filter_map(move |g| (clock.unix)(&g.strip_prefix(kind)?.chars().filter(char::is_ascii_digit).take(14).collect::<String>()));
+    let own = |kind: char| gone(kind).filter(|t| *t >= here.since);
+    if theirs.kind == INTERLINK {
+        if let Some(r) = here.runs.iter().find(|r| r.id == theirs.id) {
+            return Which::Here(r);
+        }
+        // its bar was lost and found: what was sent has the id of the attempt's last fight, begun in the middle
+        let within = |r: &&Run| r.kind == INTERLINK && !r.earlier && r.at <= theirs.at && r.ended.is_some_and(|e| theirs.at <= e);
+        if let Some(r) = here.runs.iter().find(within) {
+            return Which::Here(r);
+        }
+        let of_a_deleted_one = theirs.start_not_seen && own('i').any(|t| (0.0..=A_FIGHT_S).contains(&(theirs.at - t)));
+        return if of_a_deleted_one { Which::Deleted } else { Which::Missing };
+    }
+    if let Some(r) = here.runs.iter().find(|r| r.earlier && same_sim(r, theirs)) {
+        return Which::Here(r);
+    }
+    // a win the record saw itself ends a little before it is sent
+    let after = |r: &Run| theirs.at - r.ended.unwrap_or(f64::MIN);
+    let same_time = |r: &Run| r.time_s.zip(theirs.time_s).is_some_and(|(a, b)| near(a, b));
+    let seen = here.runs.iter().filter(|r| r.kind == SIM && !r.earlier && r.result == Some(Outcome::Cleared) && same_time(r) && (-5.0..SENT_WITHIN_S).contains(&after(r)));
+    if let Some(r) = seen.min_by(|a, b| after(a).abs().total_cmp(&after(b).abs())) {
+        return Which::Here(r);
+    }
+    let time = theirs.time_s.unwrap_or(0.0);
+    let deleted = gone('s').any(|t| (theirs.at - t).abs() <= 1.0) || own('s').any(|t| (time - 5.0..=time + BETWEEN_LEVELS_S).contains(&(theirs.at - t)));
+    if deleted { Which::Deleted } else { Which::Missing }
+}
+
+/// A picture that is missing here: the site's id of the run, the record's, and which of the two.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Picture {
+    pub site_id: String,
+    pub id: String,
+    pub page: Page,
+}
+
+/// What the site has and the record doesn't.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Missing {
+    /// How many runs the site has, of the kinds the player keeps.
+    pub all: usize,
+    pub runs: Vec<Run>,
+    /// Newest first.
+    pub pictures: Vec<Picture>,
+}
+
+impl Missing {
+    pub fn is_empty(&self) -> bool {
+        self.runs.is_empty() && self.pictures.is_empty()
+    }
+}
+
+pub fn missing(theirs: &[Theirs], here: &Here, choice: &Choice, clock: &Clock) -> Missing {
+    let mut out = Missing::default();
+    let mut pictures: Vec<(f64, Picture)> = vec![];
+    let mut wanted: HashSet<String> = HashSet::new();
+    let mut taken: HashSet<String> = here.runs.iter().map(|r| r.id.clone()).chain(here.gone.iter().cloned()).collect();
+    let part = |p: Page| if p == Page::Result { RESULT_PICTURE } else { BATTLE_PICTURE };
+    for t in theirs.iter().filter(|t| choice.records(&t.run.kind)) {
+        out.all += 1;
+        let (id, left_out) = match which(&t.run, here, clock) {
+            Which::Deleted => continue,
+            Which::Here(r) => (r.id.clone(), r.left_out.clone()),
+            Which::Missing => {
+                // (the same run twice in the answer: once)
+                if let Some(r) = out.runs.iter().find(|r| if t.run.kind == SIM { same_sim(r, &t.run) } else { r.id == t.run.id }) {
+                    (r.id.clone(), vec![])
+                } else {
+                    let mut run = t.run.clone();
+                    // two Sim wins of one second: an id is never given twice
+                    let mut n = 1;
+                    while !taken.insert(run.id.clone()) {
+                        run.id = format!("{}_{n}", t.run.id);
+                        n += 1;
+                    }
+                    let id = run.id.clone();
+                    out.runs.push(if choice.keeps(MATES) { run } else { run.without_mates() });
+                    (id, vec![])
+                }
+            }
+        };
+        for page in t.pictures.iter().copied().filter(|p| choice.keeps(part(*p)) && !left_out.iter().any(|l| l == part(*p))) {
+            let stem = page.stem(&id);
+            if !here.pictures.contains(&stem) && wanted.insert(stem) {
+                pictures.push((t.run.at, Picture { site_id: t.site_id.clone(), id: id.clone(), page }));
+            }
+        }
+    }
+    pictures.sort_by(|a, b| b.0.total_cmp(&a.0));
+    out.pictures = pictures.into_iter().map(|(_, p)| p).collect();
+    out
+}

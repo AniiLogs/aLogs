@@ -9,12 +9,14 @@
 //! - `place`: where the files are: aLogs' own folder or one the player chose, and what happens while that one is gone.
 //! - `track`: what counts as an attempt and how it ended.
 //! - `import`: runs aLogs already had files of, taken over once.
+//! - `from_site`: runs the player's account on the site has and this PC lacks.
 //! - `stats`: the numbers the tab shows, and the CSV.
 
 #[cfg(feature = "faults")]
 pub mod disk;
 #[cfg(not(feature = "faults"))]
 mod disk;
+pub mod from_site;
 pub mod import;
 pub mod place;
 pub mod run;

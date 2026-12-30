@@ -624,6 +624,8 @@ button.rh-sent::after { content: ""; position: absolute; inset: -9px; }  /* easi
 .rh-notice .row { flex: none; margin: 0; }
 .rh-folder { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); }
 .rh-folder > div { flex: 1 1 320px; min-width: 0; }
+.rh-coming { flex: 1 1 260px; min-width: 0; }
+.rh-coming p { margin: 0 0 6px; }
 .rh-folder > .row { flex: 0 1 auto; flex-wrap: wrap; }
 .rh-folder strong { display: block; font-size: 13px; overflow-wrap: anywhere; }
 .rh h3 + .toggle { border-top: 0; }
@@ -665,6 +667,7 @@ button.rh-shot { padding: 0; }
 .rh-more { display: block; margin: 12px auto 0; }
 .rh-none { margin-top: 12px; padding: 44px 24px; border: 1px dashed var(--line); border-radius: 16px; text-align: center; }
 .rh-none h3 { margin: 0 0 6px; font-size: 18px; }
+.rh-none .row { justify-content: center; }
 .rh-none p { max-width: 52ch; margin: 0 auto 14px; color: var(--muted); }
 button.rh-danger { border-color: var(--coral); background: var(--coral); color: #1c0a05; font-weight: 700; }
 @container (max-width: 800px) {   /* the window as it first opens (980 px) */

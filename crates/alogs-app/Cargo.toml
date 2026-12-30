@@ -26,6 +26,7 @@ url = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 base64 = "0.22"
+jpeg-encoder = "0.6"                                               # the small pictures of runs that come from the site (small_picture.rs), as the meter makes them
 wasapi = "0.26"                                                   # the game's own audio for audio cues (audio.rs)
 rustfft = "6"
 regex = "1"                                                       # scrubs private data out of "Send logs" reports

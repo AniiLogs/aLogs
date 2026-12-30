@@ -98,6 +98,9 @@ pub struct Run {
     /// Taken over from the files of an aLogs that had no Run History.
     #[serde(default, skip_serializing_if = "is_false")]
     pub earlier: bool,
+    /// It came from the player's account on the site (from_site.rs).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub from_site: bool,
     /// None: it isn't over.
     #[serde(default)]
     pub result: Option<Outcome>,
@@ -173,6 +176,7 @@ impl Run {
             at,
             start_not_seen: false,
             earlier: false,
+            from_site: false,
             result: None,
             why: None,
             ended: None,

@@ -43,6 +43,8 @@ mod plugins;
 mod sanctum;
 mod scale;
 mod site;
+mod site_runs;
+mod small_picture;
 mod update;
 mod watchdog;
 
@@ -1361,6 +1363,7 @@ fn main() {
             network::network_state,
             history::history_view, history::history_stamp, history::history_space, history::history_switch, history::history_delete, history::history_delete_all, history::history_delete_part, history::history_export, history::history_open_folder, history::history_copy,
             history::history_open_site, history::history_pick_folder, history::history_move, history::history_moving, history::history_move_stop, history::history_boss_picture,
+            history::site::history_site_look, history::site::history_site_get, history::site::history_site_at, history::site::history_site_stop, history::site::history_site_asked,
             plugins::plugins,
             plugin_host::plugin_hosting, plugin_host::plugin_open_folder, plugin_host::plugin_notes, plugin_host::plugin_update, plugin_host::plugin_check, plugin_host::plugin_state, plugin_host::plugin_viewing, plugin_host::plugin_command, plugin_host::plugin_save,
             elevated_session::elevation_state, elevated_session::elevate_helpers,

@@ -16,6 +16,10 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 
+/// The runs the player's account on the site has.
+#[path = "history_site.rs"]
+pub mod site;
+
 /// A folder that doesn't answer in this time is taken for gone.
 const ANSWERS: Duration = Duration::from_millis(2500);
 /// The website. Its pages open in the player's browser, never in here.
@@ -265,6 +269,7 @@ fn page_of(data: &Path, place: &Place, there: bool, settings: &Value, asked: Opt
         .map(|k| json!({ "id": k.id, "name": k.name, "read": k.state == State::Recorded, "on": choice.shows(k.id), "runs": of_kind(k.id) }))
         .collect();
     let (runs, earlier) = (loaded.runs.len(), loaded.runs.iter().filter(|r| r.earlier).count());
+    let from_site = loaded.runs.iter().filter(|r| r.from_site).count();
     let sent = uid.as_deref().map(|u| on_the_site(data, u, &loaded.runs)).unwrap_or_default();
     let list = stats::shown(loaded.runs, &choice, show_earlier(settings));
     let shown = list.len();
@@ -300,7 +305,7 @@ fn page_of(data: &Path, place: &Place, there: bool, settings: &Value, asked: Opt
     let parts: Vec<Value> = PARTS.iter().map(|p| json!({ "id": p, "on": choice.keeps(p) })).collect();
     Ok(json!({
         "on": choice.on, "paused": paused(settings), "show_earlier": show_earlier(settings), "kinds": kinds, "parts": parts, "uid": uid, "stamp": stamp,
-        "characters": uids, "runs": runs, "shown": shown, "earlier_runs": earlier, "newer": loaded.newer,
+        "characters": uids, "runs": runs, "shown": shown, "earlier_runs": earlier, "from_site": from_site, "newer": loaded.newer,
         "error": error, "folder": place.main().dir(), "chosen": place.is_chosen(), "there": there, "copies": copies(settings, place.main().dir()), "faces": faces, "page": page,
     }))
 }
@@ -355,6 +360,7 @@ pub fn history_view(app: AppHandle, uid: Option<String>, filter: Filter, limit: 
     let mut v = page_of(&crate::data_dir(), &place, there, &settings, uid.as_deref(), crate::accounts::playing(), &filter, limit)?;
     let named: Vec<Value> = v["characters"].as_array().into_iter().flatten().filter_map(Value::as_str).map(|u| json!({ "uid": u, "name": crate::accounts::name_of(u) })).collect();
     v["characters"] = json!(named);
+    v["site"] = site::state(&crate::data_dir(), &settings);
     Ok(v)
 }
 
