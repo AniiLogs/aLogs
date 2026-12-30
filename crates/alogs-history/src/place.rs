@@ -260,7 +260,9 @@ struct Mark {
 
 fn mark(dir: &Path) -> io::Result<Option<Mark>> {
     let text = match fs::read(dir.join(MARK)) {
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+        // (a drive that was away for a moment says so too: taken for a folder without a mark, it would get a new one, and
+        // who else uses it would be forgotten)
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return if names(dir)?.iter().any(|n| n.eq_ignore_ascii_case(MARK)) { Err(e) } else { Ok(None) },
         text => text?,
     };
     let v: Value = serde_json::from_slice(&text).unwrap_or_default();

@@ -139,7 +139,8 @@ Records and pictures go there together (`crates/alogs-history/src/place.rs`).
 - The chosen folder holds a small file, `alogs-run-history.json`, with an id made up when the folder was first used.
   Without it, or with another id, the folder counts as gone, so another drive under the same letter isn't taken for it.
   Picked again by the player, what is there now is used. (Not told apart: a whole copy of the folder, which has the
-  same id. The drive's serial number isn't used, because some network drives get a new one each time.)
+  same id. The drive's serial number isn't used, because some network drives get a new one each time.) A folder only
+  counts as one without a mark when its listing has none either: a drive that is away for a moment looks the same.
 - The same file lists which aLogs use the folder. One that another aLogs uses too is only ever copied: nothing is taken
   away there, and the tab says so before and after.
 - A folder that is empty or already holds records is used as it is; in any other, aLogs makes `aLogs Run History`.
