@@ -252,6 +252,7 @@
   "plugins.version": "版本 {version}",
   "plugins.details": "详情",
   "plugins.state.running": "运行中",
+  "plugins.state.not_running": "未运行",
   "plugins.state.waiting": "游戏运行时运行",
   "plugins.state.off": "已关闭：不读取也不发送任何内容",
   "plugins.install": "安装",

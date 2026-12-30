@@ -24,6 +24,9 @@ pub struct Plugin {
     /// it has a switch in the sidebar; one without (Aniimo Outings) is on whenever aLogs loads it, and only the button
     /// over the game pauses it
     pub sidebar: bool,
+    /// its page is the whole right side (Mirrorsea Studio): no switch, and the button leaves it alone, since it runs only
+    /// while the player has its page open and nothing on that page could turn it back on
+    pub full_page: bool,
 }
 
 /// Whether a plugins.json entry counts: a built-in one always; one of its own (`"updates": "approved"`) while aLogs has it
@@ -40,7 +43,8 @@ pub fn list() -> Vec<Plugin> {
         switch: p["switch"].as_str().unwrap_or_default().into(),
         default: p["default"].as_bool().unwrap_or(false),
         opt_in: p["opt_in"].as_bool().unwrap_or(false),
-        sidebar: p["sidebar"].as_bool().unwrap_or(true),
+        sidebar: p["sidebar"].as_bool().unwrap_or(true) && p["full_page"] != true,
+        full_page: p["full_page"] == true,
     };
     // a plug-in of its own whose aLogs side is kept here (Sanctum Helper) counts only while it is there and loaded
     let mut out: Vec<Plugin> = manifest()["plugins"].as_array().map(|a| a.iter().filter(|p| present(p)).map(entry).collect()).unwrap_or_default();
@@ -76,9 +80,10 @@ pub fn set_on(p: &Plugin, on: bool) -> Result<(), String> {
     }
 }
 
-/// Whether the button over the game switches it (button.controls.<id>, every plug-in unless the player says).
+/// Whether the button over the game switches it (button.controls.<id>, every plug-in unless the player says;
+/// never one with the whole page to itself).
 pub fn controlled(p: &Plugin, settings: &Value) -> bool {
-    settings.pointer(&format!("/button/controls/{}", p.id)).and_then(Value::as_bool).unwrap_or(true)
+    !p.full_page && settings.pointer(&format!("/button/controls/{}", p.id)).and_then(Value::as_bool).unwrap_or(true)
 }
 
 /// What it does, in aLogs' language (General Settings, the button over the game's list).

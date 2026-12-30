@@ -252,6 +252,7 @@
   "plugins.version": "Versi {version}",
   "plugins.details": "Detail",
   "plugins.state.running": "Berjalan",
+  "plugins.state.not_running": "Tidak berjalan",
   "plugins.state.waiting": "Berjalan selama game berjalan",
   "plugins.state.off": "Mati: tidak ada yang dibaca atau dikirim",
   "plugins.install": "Pasang",

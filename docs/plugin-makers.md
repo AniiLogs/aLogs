@@ -94,6 +94,11 @@ my-plugin\
 - `notices`: each notice kind you send (below). `button` and `record` are aLogs' own.
 - `min_alogs`: the oldest aLogs it works with.
 - `default`: whether its switch starts on; `opt_in: true` keeps it off until the player turns it on.
+- `full_page` (optional, `false` when missing; from the next aLogs after 0.1.49): `true` gives its page everything right of
+  the sidebar, with no name, description or edges around it. Only for a tool the player opens and works in: it needs
+  `"runs": "page"`, an `.html` page and `"default": true`, because its sidebar entry has no switch. A light is in its place,
+  green while it runs. If it opens an app that can outlive its program, say which in `hosted\app.json` (below). It is taken
+  out in General Settings › Plug-ins. An older aLogs ignores the field.
 - `sidebar` (optional, `true` when missing): `false` gives it no sidebar entry. Its switch is then on its row in General
   Settings › Plug-ins (the same list every plug-in is in, its version under its name), with a Details button that opens
   its `about` line, its state and its settings page (if it has one), in aLogs' own look; its page isn't shown. For a plug-in that works quietly and needs no more than on and off (Aniimo Outings is one).
@@ -130,6 +135,9 @@ The shared capture and the game's saved data are there only while the game runs,
 - `settings.json` there holds its settings. Its page changes them (below); re-read the file when it changes.
 - `hosted\status.json`: what it wants its page to show. Write it whole (to a `.tmp`, then rename) at least every few
   seconds, with `"time"` (milliseconds since 1970): one older than 5 s counts as not running.
+- `hosted\app.json` (optional, with `full_page`): `{"pid": 1234, "exe": "C:\\...\\app.exe"}`, the app it opened, and
+  `{"pid": 0}` when none is open. The light in the sidebar is green while that program runs, also after yours has stopped,
+  so leave the file there. Without it, the light is green while your program runs.
 - `hosted\cmd-*.json`: commands from its page, `{"command": "...", "from": "page", ...}`. Pick each up and delete it.
   `{"command": "quit"}` comes from aLogs itself: save and exit within 3 s, or it is ended.
 - **The game picture:** read aLogs' shared capture (`Local\aLogs.Capture.v2`, [shared-capture.md](shared-capture.md));

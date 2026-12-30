@@ -260,6 +260,7 @@
   "plugins.version": "Versión {version}",
   "plugins.details": "Detalles",
   "plugins.state.running": "En marcha",
+  "plugins.state.not_running": "No está en marcha",
   "plugins.state.waiting": "Funciona mientras el juego está abierto",
   "plugins.state.off": "Desactivado: no se lee ni se envía nada",
   "plugins.install": "Instalar",
