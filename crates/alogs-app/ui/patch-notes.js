@@ -1,6 +1,29 @@
 // Generated from CHANGELOG.md by `cargo xtask notes` - edit the changelog, not this file.
 window.PATCH_NOTES = [
  {
+  "version": "0.1.50",
+  "intro": "",
+  "sections": [
+   {
+    "heading": "New",
+    "items": [
+     "**Run History,** a page of its own in the sidebar: aLogs keeps your Interlink fights and Holo-Battle Sim runs on your PC, cleared or not, with the time, the numbers, your team and pictures of the results. It works without a sign-in and with the leaderboards off, and nothing in it is ever sent. Runs aLogs still has from before are added. Under **Options** you choose what is kept, and in which folder.",
+     "**Get your runs from AniiLogs:** Run History can copy your runs and their pictures from your AniiLogs account to your PC. It asks the first time you open the page; later you find it under **Options**.",
+     "**Your own order in the sidebar:** drag its entries to where you want them, in General Settings › Themes › Sidebar. The plug-ins on the Dashboard follow.",
+     "**Plug-ins that open an app of their own** can fill the whole page now, and a light in the sidebar shows whether that app is running."
+    ]
+   },
+   {
+    "heading": "Fixed",
+    "items": [
+     "**aLogs' settings no longer get lost:** if their file couldn't be read for a moment, the next change could replace all of it with that one setting. Now the file stays as it is.",
+     "**A setting changed twice in a row keeps the second choice:** while the first change was still being saved, the second was forgotten and the first came back.",
+     "**Interlink: the highlight \"Least Hits Taken\"** was read as \"Most Hits Taken\", its opposite. Now it's right in every language of the game."
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.1.49",
   "intro": "",
   "sections": [
@@ -114,33 +137,34 @@ window.PATCH_NOTES = [
     ]
    }
   ]
- },
- {
-  "version": "0.1.45",
-  "intro": "",
-  "sections": [
-   {
-    "heading": "New",
-    "items": [
-     "**Sanctum Helper's maps from your own game, at the press of a button:** Sanctum Helper › General has **Build maps**. It has Sanctum Helper read every Lost Sanctum and the island from the game installed on your PC, at full speed, and stops when it's done. A line under it says how far it is, and then what was built; the button is **Rebuild maps** from then on. Sanctum Helper also does this by itself, in the background, after a game update. Needs Sanctum Helper 1.0.24 or newer."
-    ]
-   },
-   {
-    "heading": "Improved",
-    "items": [
-     "**aLogs uses the whole window:** in a big window or full screen, the cards on every page sit side by side instead of in one narrow column, and text, buttons and pictures grow with the window.",
-     "**A Dashboard that shows every plug-in:** what each one does and whether it's on. Click one to open it.",
-     "**A shorter About page:** **Check for updates** and the last three patch notes come first. The long explanation of Windows 10's screen capture opens only when you want it.",
-     "**A plug-in's own page follows your theme,** if the plug-in supports it. It fills the window and has one scroll bar instead of two.",
-     "**Sanctum Helper leaves the sidebar when your aLogs doesn't have it,** instead of saying \"Not in this build\"."
-    ]
-   }
-  ]
  }
 ];
 // The same notes in aLogs' other languages (app/changelog/<language>.md), where translated.
 window.PATCH_NOTES_I18N = {
  "de-DE": [
+  {
+   "version": "0.1.50",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Neu",
+     "items": [
+      "**Durchlauf-Chronik,** eine eigene Seite in der Seitenleiste: aLogs bewahrt deine Interlink-Kämpfe und deine Durchläufe der Holo-Kampfsimulation auf deinem PC auf, geschafft oder nicht, mit der Zeit, den Werten, deinem Team und Bildern der Ergebnisse. Das geht ohne Anmeldung und auch mit ausgeschalteten Bestenlisten, und nichts davon wird je gesendet. Frühere Durchläufe, die aLogs noch hat, kommen dazu. Unter **Optionen** wählst du, was aufbewahrt wird und in welchem Ordner.",
+      "**Hol dir deine Durchläufe von AniiLogs:** Die Durchlauf-Chronik kann deine Durchläufe und ihre Bilder von deinem AniiLogs-Konto auf deinen PC kopieren. Sie fragt dich, wenn du die Seite zum ersten Mal öffnest; später findest du das unter **Optionen**.",
+      "**Deine eigene Reihenfolge in der Seitenleiste:** Zieh die Einträge dorthin, wo du sie haben willst, unter Allgemeine Einstellungen › Designs › Seitenleiste. Die Plug-ins in der Übersicht richten sich danach.",
+      "**Plug-ins, die eine eigene App öffnen,** können jetzt die ganze Seite ausfüllen, und ein Lämpchen in der Seitenleiste zeigt, ob diese App läuft."
+     ]
+    },
+    {
+     "heading": "Behoben",
+     "items": [
+      "**Die Einstellungen von aLogs gehen nicht mehr verloren:** Ließ sich ihre Datei einen Moment lang nicht lesen, konnte die nächste Änderung alles darin durch diese eine Einstellung ersetzen. Jetzt bleibt die Datei, wie sie ist.",
+      "**Änderst du eine Einstellung zweimal kurz hintereinander, bleibt die zweite Wahl:** Während die erste Änderung noch gespeichert wurde, ging die zweite verloren, und die erste kam zurück.",
+      "**Interlink: Das Highlight „Wenigste erlittene Treffer“** wurde als „Meiste erlittene Treffer“ gelesen, also als das Gegenteil. Jetzt stimmt es in jeder Sprache des Spiels."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.49",
    "intro": "",
@@ -255,31 +279,32 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.45",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Neu",
-     "items": [
-      "**Sanctum Helpers Karten aus deinem eigenen Spiel, per Knopfdruck:** Unter Sanctum Helper › Allgemein gibt es **Karten erstellen**. Damit liest Sanctum Helper jedes Verlorene Heiligtum und die Insel aus dem auf deinem PC installierten Spiel, mit voller Geschwindigkeit, und hört auf, wenn er fertig ist. Eine Zeile darunter zeigt, wie weit er ist, und danach, was erstellt wurde; die Schaltfläche heißt von da an **Karten neu erstellen**. Nach einem Spiel-Update macht Sanctum Helper das auch von selbst im Hintergrund. Benötigt Sanctum Helper 1.0.24 oder neuer."
-     ]
-    },
-    {
-     "heading": "Verbessert",
-     "items": [
-      "**aLogs nutzt das ganze Fenster:** In einem großen Fenster oder im Vollbild stehen die Karten auf jeder Seite nebeneinander statt in einer schmalen Spalte, und Text, Schaltflächen und Bilder wachsen mit dem Fenster.",
-      "**Eine Übersicht mit allen Plug-ins:** was jedes macht und ob es an ist. Klicke eines an, um es zu öffnen.",
-      "**Eine kürzere Info-Seite:** **Nach Updates suchen** und die letzten drei Patchnotes stehen zuerst. Die lange Erklärung zur Bildschirmaufnahme von Windows 10 öffnet sich nur, wenn du sie lesen willst.",
-      "**Die eigene Seite eines Plug-ins folgt deinem Design,** wenn das Plug-in es unterstützt. Sie füllt das Fenster und hat nur noch eine Bildlaufleiste statt zwei.",
-      "**Sanctum Helper verschwindet aus der Seitenleiste, wenn dein aLogs ihn nicht enthält,** statt „Nicht in diesem Build“ anzuzeigen."
-     ]
-    }
-   ]
   }
  ],
  "es-ES": [
+  {
+   "version": "0.1.50",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Novedades",
+     "items": [
+      "**Historial de partidas,** una página propia en la barra lateral: aLogs guarda en tu PC tus combates de Interconexión y tus partidas del Holosimulador de batalla, superados o no, con el tiempo, los números, tu equipo e imágenes de los resultados. Funciona sin iniciar sesión y con las clasificaciones desactivadas, y nada de lo que contiene se envía nunca. Se añaden las partidas anteriores que aLogs aún conserva. En **Opciones** eliges qué se guarda y en qué carpeta.",
+      "**Trae tus partidas de AniiLogs:** el Historial de partidas puede copiar tus partidas y sus imágenes de tu cuenta de AniiLogs a tu PC. Te lo pregunta la primera vez que abres la página; después lo encuentras en **Opciones**.",
+      "**Tu propio orden en la barra lateral:** arrastra sus entradas adonde quieras, en Ajustes generales › Temas › Barra lateral. Los plug-ins del Panel siguen el mismo orden.",
+      "**Los plug-ins que abren su propia aplicación** ahora pueden ocupar toda la página, y una luz en la barra lateral indica si esa aplicación está en marcha."
+     ]
+    },
+    {
+     "heading": "Correcciones",
+     "items": [
+      "**Los ajustes de aLogs ya no se pierden:** si su archivo no se podía leer por un momento, el siguiente cambio podía sustituir todo su contenido por ese único ajuste. Ahora el archivo se queda como está.",
+      "**Un ajuste cambiado dos veces seguidas conserva la segunda elección:** mientras el primer cambio aún se estaba guardando, el segundo se olvidaba y volvía el primero.",
+      "**Interconexión: el destacado «Menor cantidad de golpes recibidos»** se leía como «Mayor cantidad de golpes recibidos», justo lo contrario. Ahora se lee bien en todos los idiomas del juego."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.49",
    "intro": "",
@@ -394,31 +419,32 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.45",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Novedades",
-     "items": [
-      "**Los mapas de Sanctum Helper a partir de tu propio juego, con un botón:** en Sanctum Helper › General está **Crear mapas**. Hace que Sanctum Helper lea todos los Santuarios Perdidos y la isla del juego instalado en tu PC, a toda velocidad, y se detiene al terminar. Una línea debajo indica cuánto lleva y, después, qué se ha creado; a partir de entonces el botón es **Volver a crear mapas**. Sanctum Helper también lo hace por sí solo, en segundo plano, después de una actualización del juego. Requiere Sanctum Helper 1.0.24 o posterior."
-     ]
-    },
-    {
-     "heading": "Mejoras",
-     "items": [
-      "**aLogs aprovecha toda la ventana:** en una ventana grande o a pantalla completa, las tarjetas de cada página se colocan una al lado de otra en vez de en una sola columna estrecha, y el texto, los botones y las imágenes crecen con la ventana.",
-      "**Un Panel con todos los plug-ins:** qué hace cada uno y si está activado. Haz clic en uno para abrirlo.",
-      "**Una página Acerca de más corta:** **Buscar actualizaciones** y las tres últimas notas de la versión aparecen primero. La explicación larga sobre la captura de pantalla de Windows 10 solo se abre cuando quieres.",
-      "**La página propia de un plug-in sigue tu tema,** si el plug-in lo admite. Ocupa toda la ventana y tiene una sola barra de desplazamiento en vez de dos.",
-      "**Sanctum Helper desaparece de la barra lateral si tu aLogs no lo incluye,** en vez de mostrar «No incluido en esta versión»."
-     ]
-    }
-   ]
   }
  ],
  "fr-FR": [
+  {
+   "version": "0.1.50",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Nouveautés",
+     "items": [
+      "**Historique des parties,** une page à part entière dans la barre latérale : aLogs conserve sur votre PC vos combats du Nexus et vos parties du Simulateur de holo-combat, réussis ou non, avec le temps, les chiffres, votre équipe et des images des résultats. Cela fonctionne sans connexion à un compte et même avec les classements désactivés, et rien de ce qui s’y trouve n’est jamais envoyé. Les parties antérieures qu’aLogs a encore y sont ajoutées. Dans **Options**, vous choisissez ce qui est conservé, et dans quel dossier.",
+      "**Récupérez vos parties depuis AniiLogs :** l’Historique des parties peut copier vos parties et leurs images de votre compte AniiLogs sur votre PC. Il vous le propose à la première ouverture de la page ; ensuite, vous le trouverez dans **Options**.",
+      "**Votre propre ordre dans la barre latérale :** faites glisser ses entrées là où vous les voulez, dans Paramètres généraux › Thèmes › Barre latérale. Les plug-ins du Tableau de bord suivent le même ordre.",
+      "**Les plug-ins qui ouvrent leur propre application** peuvent désormais occuper toute la page, et un voyant dans la barre latérale indique si cette application est en cours d’exécution."
+     ]
+    },
+    {
+     "heading": "Corrections",
+     "items": [
+      "**Les paramètres d’aLogs ne se perdent plus :** si leur fichier était illisible pendant un instant, la modification suivante pouvait remplacer tout son contenu par ce seul réglage. Désormais, le fichier reste tel quel.",
+      "**Un réglage modifié deux fois de suite garde le second choix :** pendant que la première modification était encore en cours d’enregistrement, la seconde était oubliée et la première revenait.",
+      "**Nexus : le point fort « Moins de coups subis »** était lu comme « Plus de coups subis », son contraire. Il est désormais lu correctement dans toutes les langues du jeu."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.49",
    "intro": "",
@@ -533,31 +559,32 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.45",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Nouveautés",
-     "items": [
-      "**Les cartes de Sanctum Helper à partir de votre propre jeu, d'un simple bouton :** Sanctum Helper › Général propose **Créer les cartes**. Sanctum Helper lit alors chaque Sanctuaire perdu et l'île dans le jeu installé sur votre PC, à pleine vitesse, et s'arrête quand c'est fini. Une ligne en dessous indique où il en est, puis ce qui a été créé ; le bouton devient ensuite **Recréer les cartes**. Sanctum Helper le fait aussi tout seul, en arrière-plan, après une mise à jour du jeu. Nécessite Sanctum Helper 1.0.24 ou plus récent."
-     ]
-    },
-    {
-     "heading": "Améliorations",
-     "items": [
-      "**aLogs utilise toute la fenêtre :** dans une grande fenêtre ou en plein écran, les cartes de chaque page se placent côte à côte au lieu d'une seule colonne étroite, et le texte, les boutons et les images grandissent avec la fenêtre.",
-      "**Un Tableau de bord avec tous les plug-ins :** ce que fait chacun et s'il est activé. Cliquez sur l'un d'eux pour l'ouvrir.",
-      "**Une page À propos plus courte :** **Rechercher des mises à jour** et les trois dernières notes de version viennent en premier. La longue explication sur la capture d'écran de Windows 10 ne s'ouvre que si vous le voulez.",
-      "**La page propre à un plug-in suit votre thème,** si le plug-in le permet. Elle remplit la fenêtre et n'a plus qu'une barre de défilement au lieu de deux.",
-      "**Sanctum Helper quitte la barre latérale quand votre aLogs ne l'inclut pas,** au lieu d'afficher « Absent de cette version »."
-     ]
-    }
-   ]
   }
  ],
  "id-ID": [
+  {
+   "version": "0.1.50",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Baru",
+     "items": [
+      "**Riwayat Run,** halaman tersendiri di bilah samping: aLogs menyimpan pertarungan Interlink dan run Sim Tempur Holo milikmu di PC-mu, selesai atau tidak, lengkap dengan waktu, angka, timmu, dan gambar hasilnya. Halaman ini berfungsi tanpa masuk akun dan saat papan peringkat dimatikan, dan isinya tidak pernah dikirim. Run lama yang masih dimiliki aLogs ikut ditambahkan. Di **Opsi** kamu memilih apa yang disimpan, dan di folder mana.",
+      "**Ambil run kamu dari AniiLogs:** Riwayat Run bisa menyalin run kamu beserta gambarnya dari akun AniiLogs-mu ke PC-mu. Tawarannya muncul saat kamu pertama kali membuka halaman ini; setelah itu kamu bisa menemukannya di **Opsi**.",
+      "**Urutan bilah samping sesuai keinginanmu:** seret entrinya ke tempat yang kamu mau, di Pengaturan Umum › Tema › Bilah samping. Plug-in di Dasbor mengikuti urutan itu.",
+      "**Plug-in yang membuka aplikasinya sendiri** kini bisa memenuhi seluruh halaman, dan lampu di bilah samping menunjukkan apakah aplikasi itu sedang berjalan."
+     ]
+    },
+    {
+     "heading": "Perbaikan",
+     "items": [
+      "**Pengaturan aLogs tidak lagi hilang:** jika filenya sesaat tidak bisa dibaca, perubahan berikutnya sebelumnya bisa mengganti seluruh isinya dengan satu pengaturan itu saja. Sekarang file itu tetap seperti semula.",
+      "**Pengaturan yang diubah dua kali berturut-turut mempertahankan pilihan kedua:** sebelumnya, saat perubahan pertama masih disimpan, yang kedua terlupakan dan yang pertama kembali.",
+      "**Interlink: sorotan \"Pukulan yang Paling Sedikit Diterima\"** terbaca sebagai \"Pukulan yang Paling Banyak Diterima\", kebalikannya. Sekarang sudah benar di semua bahasa game."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.49",
    "intro": "",
@@ -672,31 +699,32 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.45",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Baru",
-     "items": [
-      "**Peta Sanctum Helper dari game-mu sendiri, cukup dengan satu tombol:** di Sanctum Helper › Umum ada **Buat peta**. Tombol ini membuat Sanctum Helper membaca setiap Suaka yang Hilang dan pulaunya dari game yang terpasang di PC-mu, dengan kecepatan penuh, lalu berhenti setelah selesai. Baris di bawahnya menunjukkan sudah sejauh mana, lalu apa saja yang dibuat; setelah itu tombolnya menjadi **Buat ulang peta**. Sanctum Helper juga melakukannya sendiri di latar belakang setelah game diperbarui. Memerlukan Sanctum Helper 1.0.24 atau yang lebih baru."
-     ]
-    },
-    {
-     "heading": "Peningkatan",
-     "items": [
-      "**aLogs memakai seluruh jendela:** di jendela besar atau layar penuh, kartu di setiap halaman tersusun berdampingan, bukan lagi dalam satu kolom sempit, dan teks, tombol serta gambar ikut membesar bersama jendela.",
-      "**Dasbor yang menampilkan semua plug-in:** apa fungsi masing-masing dan apakah sedang aktif. Klik salah satu untuk membukanya.",
-      "**Halaman Tentang yang lebih singkat:** **Periksa pembaruan** dan tiga catatan patch terakhir tampil lebih dulu. Penjelasan panjang tentang tangkapan layar Windows 10 hanya terbuka kalau kamu mau.",
-      "**Halaman milik plug-in mengikuti temamu,** jika plug-in itu mendukungnya. Halamannya memenuhi jendela dan hanya punya satu bilah gulir, bukan dua.",
-      "**Sanctum Helper hilang dari bilah samping kalau aLogs-mu tidak menyertakannya,** bukan lagi menampilkan “Tidak ada di build ini”."
-     ]
-    }
-   ]
   }
  ],
  "ja": [
+  {
+   "version": "0.1.50",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新機能",
+     "items": [
+      "**プレイ履歴：** サイドバーに専用のページができました。協力バトルとホログラフィ訓練のプレイを、クリアできてもできなくても、タイム、数値、チーム、リザルト画像と一緒に aLogs がこの PC に残します。ログインしていなくても、リーダーボードがオフでも使え、ここにあるものが送信されることは決してありません。aLogs に残っている以前のプレイも追加されます。何を残すか、どのフォルダーに保存するかは**オプション**で選べます。",
+      "**AniiLogs から自分のプレイを取得：** プレイ履歴で、AniiLogs アカウントにある自分のプレイとその画像を PC にコピーできます。初めてページを開いたときに確認が表示され、その後は**オプション**から行えます。",
+      "**サイドバーを好きな順番に：** 一般設定 › テーマ › サイドバーで、項目を好きな位置にドラッグできます。ダッシュボードのプラグインも同じ順番になります。",
+      "**専用のアプリを開くプラグイン**が、ページ全体を使って表示できるようになりました。そのアプリが起動中かどうかは、サイドバーのランプでわかります。"
+     ]
+    },
+    {
+     "heading": "修正",
+     "items": [
+      "**aLogs の設定が消えなくなりました：** 設定ファイルを一時的に読み込めなかったとき、次に設定を変更すると、ファイルの中身がすべてその1つの設定に置き換わることがありました。今後、ファイルはそのまま残ります。",
+      "**設定を続けて2回変更しても、2回目の選択が残ります：** これまでは、1回目の変更を保存している間に行った2回目の変更が失われ、1回目の内容に戻っていました。",
+      "**協力バトル：ハイライト「最少被撃回数」**が、正反対の「最大被撃回数」として読み取られていました。ゲームのどの言語でも正しく読み取られるようになりました。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.49",
    "intro": "",
@@ -811,31 +839,32 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.45",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "新機能",
-     "items": [
-      "**Sanctum Helper のマップを自分のゲームから、ボタンひとつで：**Sanctum Helper › 一般 に**マップを作成**があります。押すと、Sanctum Helper がPCにインストールされたゲームからすべてのまぼろし宮殿と島を全速力で読み取り、終わると止まります。その下の行に進み具合が表示され、完了後は作成された内容が表示されます。以降、ボタンは**マップを作り直す**になります。ゲームのアップデート後は、Sanctum Helper がバックグラウンドで自動的に同じことを行います。Sanctum Helper 1.0.24 以降が必要です。"
-     ]
-    },
-    {
-     "heading": "改善",
-     "items": [
-      "**aLogs がウィンドウ全体を使うように：**大きなウィンドウや全画面では、各ページのカードが狭い1列ではなく横に並び、文字、ボタン、画像もウィンドウに合わせて大きくなります。",
-      "**すべてのプラグインが見えるダッシュボード：**それぞれの役割と、オンかどうかが表示されます。クリックすると開きます。",
-      "**短くなった情報ページ：**「アップデートを確認」と最新3件のパッチノートが最初に表示されます。Windows 10 の画面キャプチャについての長い説明は、必要なときだけ開きます。",
-      "**プラグイン独自のページがテーマに合わせて表示：**プラグインが対応している場合に限ります。ページはウィンドウいっぱいに表示され、スクロールバーは2本から1本になりました。",
-      "**お使いの aLogs に Sanctum Helper が含まれていない場合、サイドバーに表示されなくなりました。**「このビルドには含まれていません」とは表示されません。"
-     ]
-    }
-   ]
   }
  ],
  "ko": [
+  {
+   "version": "0.1.50",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "새 기능",
+     "items": [
+      "**플레이 기록:** 사이드바에 전용 페이지가 생겼습니다. aLogs가 협동전과 홀로그램 훈련 플레이를 클리어 여부와 관계없이 시간, 수치, 내 팀, 결과 이미지와 함께 PC에 보관합니다. 로그인하지 않아도, 리더보드를 꺼 두어도 작동하며, 여기에 있는 것은 절대 전송되지 않습니다. aLogs에 남아 있는 이전 플레이도 추가됩니다. 무엇을 어느 폴더에 보관할지는 **옵션**에서 고릅니다.",
+      "**AniiLogs에서 내 플레이 가져오기:** 플레이 기록에서 AniiLogs 계정에 있는 내 플레이와 이미지를 PC로 복사할 수 있습니다. 페이지를 처음 열 때 물어보며, 나중에는 **옵션**에서 할 수 있습니다.",
+      "**사이드바를 원하는 순서로:** 일반 설정 › 테마 › 사이드바에서 항목을 원하는 자리로 끌어다 놓으세요. 대시보드의 플러그인도 같은 순서를 따릅니다.",
+      "**자체 앱을 여는 플러그인**이 이제 페이지 전체를 채울 수 있고, 그 앱이 실행 중인지 사이드바의 표시등으로 알 수 있습니다."
+     ]
+    },
+    {
+     "heading": "수정",
+     "items": [
+      "**aLogs의 설정이 더는 사라지지 않습니다:** 설정 파일을 잠시 읽지 못하면, 다음에 설정을 바꿀 때 파일 전체가 그 설정 하나로 바뀔 수 있었습니다. 이제 파일은 그대로 남습니다.",
+      "**설정을 연달아 두 번 바꾸면 두 번째 선택이 유지됩니다:** 전에는 첫 번째 변경이 저장되는 동안 다시 바꾸면 두 번째 선택이 사라지고 첫 번째 선택으로 돌아갔습니다.",
+      "**협동전: 하이라이트 \"피격 횟수 최소\"**가 정반대인 \"최대 피격 횟수\"로 읽혔습니다. 이제 게임의 모든 언어에서 올바르게 읽습니다."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.49",
    "intro": "",
@@ -950,31 +979,32 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.45",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "새 기능",
-     "items": [
-      "**버튼 하나로 내 게임에서 만드는 Sanctum Helper 지도:** Sanctum Helper › 일반에 **지도 만들기**가 있습니다. 누르면 Sanctum Helper가 PC에 설치된 게임에서 모든 소실된 지하 궁전과 섬을 최대 속도로 읽고, 끝나면 멈춥니다. 그 아래 줄에 진행 상황이 표시되고, 끝난 뒤에는 무엇을 만들었는지 표시됩니다. 그때부터 버튼은 **지도 다시 만들기**가 됩니다. 게임 업데이트 후에는 Sanctum Helper가 백그라운드에서 알아서 같은 작업을 합니다. Sanctum Helper 1.0.24 이상이 필요합니다."
-     ]
-    },
-    {
-     "heading": "개선",
-     "items": [
-      "**aLogs가 창 전체를 사용합니다:** 큰 창이나 전체 화면에서는 모든 페이지의 카드가 좁은 한 줄 대신 나란히 놓이고, 글자, 버튼, 그림도 창 크기에 맞춰 커집니다.",
-      "**모든 플러그인을 보여 주는 대시보드:** 각각 무엇을 하는지, 켜져 있는지 보여 줍니다. 클릭하면 열립니다.",
-      "**더 짧아진 정보 페이지:** **업데이트 확인**과 최근 패치 노트 3개가 먼저 나옵니다. Windows 10 화면 캡처에 대한 긴 설명은 원할 때만 열립니다.",
-      "**플러그인 자체 페이지가 내 테마를 따릅니다.** 플러그인이 지원하는 경우에 한합니다. 페이지가 창을 가득 채우고 스크롤 막대가 두 개에서 하나로 줄었습니다.",
-      "**aLogs에 Sanctum Helper가 없으면 사이드바에서 사라집니다.** 이제 “이 빌드에 포함되지 않음”이라고 표시하지 않습니다."
-     ]
-    }
-   ]
   }
  ],
  "pt-PT": [
+  {
+   "version": "0.1.50",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Novidades",
+     "items": [
+      "**Histórico de partidas,** uma página própria na barra lateral: o aLogs guarda no seu PC os seus combates de Interligação e as suas partidas do Simulador de Holobatalha, concluídos ou não, com o tempo, os números, a sua equipa e imagens dos resultados. Funciona sem iniciar sessão e com as classificações desativadas, e nada do que lá está é enviado, nunca. As partidas anteriores que o aLogs ainda tem são adicionadas. Em **Opções** escolhe o que é guardado e em que pasta.",
+      "**Obtenha as suas partidas do AniiLogs:** o Histórico de partidas pode copiar as suas partidas e as respetivas imagens da sua conta AniiLogs para o seu PC. Pergunta-lhe se o quer fazer da primeira vez que abrir a página; mais tarde, encontra essa possibilidade em **Opções**.",
+      "**A sua própria ordem na barra lateral:** arraste as entradas para onde quiser, em Definições gerais › Temas › Barra lateral. Os plug-ins no Painel seguem a mesma ordem.",
+      "**Os plug-ins que abrem uma aplicação própria** já podem ocupar a página inteira, e uma luz na barra lateral mostra se essa aplicação está em execução."
+     ]
+    },
+    {
+     "heading": "Correções",
+     "items": [
+      "**As definições do aLogs já não se perdem:** se, por um momento, não fosse possível ler o ficheiro onde estão guardadas, a alteração seguinte podia substituí-lo por completo, deixando lá só essa definição. Agora o ficheiro fica como está.",
+      "**Uma definição alterada duas vezes seguidas mantém a segunda escolha:** enquanto a primeira alteração ainda estava a ser guardada, a segunda era esquecida e a primeira voltava.",
+      "**Interligação: o destaque «Menor número de golpes sofridos»** era lido como «Maior número de golpes sofridos», o seu oposto. Agora está certo em todos os idiomas do jogo."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.49",
    "intro": "",
@@ -1089,31 +1119,32 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.45",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Novidades",
-     "items": [
-      "**Os mapas do Sanctum Helper a partir do seu próprio jogo, com um botão:** em Sanctum Helper › Geral há **Criar mapas**. Faz com que o Sanctum Helper leia todos os Santuários Perdidos e a ilha a partir do jogo instalado no seu PC, à velocidade máxima, e para quando termina. Uma linha por baixo indica em que ponto vai e, depois, o que foi criado; a partir daí o botão passa a ser **Criar mapas de novo**. O Sanctum Helper também o faz sozinho, em segundo plano, depois de uma atualização do jogo. Requer o Sanctum Helper 1.0.24 ou mais recente."
-     ]
-    },
-    {
-     "heading": "Melhorias",
-     "items": [
-      "**O aLogs usa a janela toda:** numa janela grande ou em ecrã inteiro, os cartões de cada página ficam lado a lado em vez de numa só coluna estreita, e o texto, os botões e as imagens crescem com a janela.",
-      "**Um Painel com todos os plug-ins:** o que cada um faz e se está ligado. Clique num para o abrir.",
-      "**Uma página Acerca de mais curta:** **Procurar atualizações** e as três últimas notas de atualização aparecem primeiro. A explicação longa sobre a captura de ecrã do Windows 10 só abre quando quiser.",
-      "**A página própria de um plug-in segue o seu tema,** se o plug-in o permitir. Ocupa a janela toda e tem uma só barra de deslocamento em vez de duas.",
-      "**O Sanctum Helper sai da barra lateral quando o seu aLogs não o inclui,** em vez de mostrar «Não incluído nesta versão»."
-     ]
-    }
-   ]
   }
  ],
  "ru-RU": [
+  {
+   "version": "0.1.50",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Новое",
+     "items": [
+      "**История забегов,** отдельная страница в боковой панели: aLogs сохраняет на вашем ПК ваши командные бои и забеги в Голосимуляторе боя, с победой или без, со временем, цифрами, вашей командой и картинками результатов. Она работает без входа в аккаунт и с выключенными таблицами лидеров, и ничего из неё никогда не отправляется. Прежние забеги, которые ещё сохранились у aLogs, тоже добавляются. В разделе **Настройки** на этой странице вы выбираете, что хранить и в какой папке.",
+      "**Загрузите свои забеги с AniiLogs:** История забегов может скопировать ваши забеги и их картинки из вашего аккаунта AniiLogs на ваш ПК. Она предложит это, когда вы впервые откроете страницу; позже это можно сделать там же, в разделе **Настройки**.",
+      "**Свой порядок в боковой панели:** перетащите её пункты на нужные места в разделе «Общие настройки › Темы › Боковая панель». Плагины на Панели встанут в том же порядке.",
+      "**Плагины, которые открывают собственное приложение,** теперь могут занимать всю страницу, а огонёк в боковой панели показывает, запущено ли это приложение."
+     ]
+    },
+    {
+     "heading": "Исправлено",
+     "items": [
+      "**Настройки aLogs больше не теряются:** если файл с ними в какой-то момент не удавалось прочитать, следующее изменение могло заменить всё его содержимое одной этой настройкой. Теперь файл остаётся как есть.",
+      "**Если изменить настройку два раза подряд, остаётся второй выбор:** пока первое изменение ещё сохранялось, второе терялось, а первое возвращалось.",
+      "**Командный бой: отметка «Минимальное число попаданий»** читалась как противоположная, «Максимальное число попаданий». Теперь она читается верно на всех языках игры."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.49",
    "intro": "",
@@ -1228,31 +1259,32 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.45",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Новое",
-     "items": [
-      "**Карты Sanctum Helper из вашей собственной игры, одной кнопкой:** в разделе «Sanctum Helper › Общие» появилась кнопка **Создать карты**. По ней Sanctum Helper читает каждое Забытое святилище и остров из игры, установленной на вашем ПК, на полной скорости, и останавливается, когда все готово. Строка под кнопкой показывает, сколько сделано, а затем что создано; после этого кнопка называется **Создать карты заново**. После обновления игры Sanctum Helper делает это и сам, в фоне. Нужен Sanctum Helper 1.0.24 или новее."
-     ]
-    },
-    {
-     "heading": "Улучшено",
-     "items": [
-      "**aLogs использует все окно:** в большом окне или на весь экран карточки на каждой странице стоят рядом, а не в одном узком столбце, а текст, кнопки и картинки растут вместе с окном.",
-      "**Панель со всеми плагинами:** что делает каждый и включен ли он. Нажмите на плагин, чтобы открыть его.",
-      "**Страница «О программе» стала короче:** сначала идут **Проверить обновления** и три последних списка изменений. Длинное объяснение про захват экрана в Windows 10 открывается, только если оно вам нужно.",
-      "**Собственная страница плагина следует вашей теме,** если плагин это поддерживает. Она занимает все окно, и полоса прокрутки теперь одна вместо двух.",
-      "**Sanctum Helper исчезает из боковой панели, если его нет в вашем aLogs,** а не показывает «Нет в этой сборке»."
-     ]
-    }
-   ]
   }
  ],
  "th-TH": [
+  {
+   "version": "0.1.50",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "ใหม่",
+     "items": [
+      "**ประวัติรอบการเล่น** หน้าแยกของตัวเองในแถบด้านข้าง: aLogs จะเก็บการต่อสู้อินเตอร์ลิงก์และรอบจำลองศึกโฮโลของคุณไว้ในพีซี ไม่ว่าจะเคลียร์ได้หรือไม่ พร้อมเวลา ตัวเลข ทีมของคุณ และรูปผลลัพธ์ ใช้ได้โดยไม่ต้องเข้าสู่ระบบและแม้ปิดกระดานจัดอันดับไว้ และสิ่งที่เก็บไว้ในนั้นจะไม่ถูกส่งไปที่ใดเลย รอบจากก่อนหน้านี้ที่ aLogs ยังมีอยู่จะถูกเพิ่มเข้ามาด้วย ที่ **ตัวเลือก** คุณเลือกได้ว่าจะเก็บอะไรและเก็บไว้ในโฟลเดอร์ใด",
+      "**ดึงรอบของคุณจาก AniiLogs:** ประวัติรอบการเล่นคัดลอกรอบของคุณพร้อมรูปภาพจากบัญชี AniiLogs ของคุณมาไว้ในพีซีได้ โดยจะถามเมื่อคุณเปิดหน้านี้ครั้งแรก หลังจากนั้นหาได้ที่ **ตัวเลือก**",
+      "**จัดลำดับแถบด้านข้างได้เอง:** ลากรายการไปไว้ตรงที่ต้องการได้ที่การตั้งค่าทั่วไป › ธีม › แถบด้านข้าง ปลั๊กอินบนแดชบอร์ดจะเรียงตามลำดับนี้ด้วย",
+      "**ปลั๊กอินที่เปิดแอปของตัวเอง** แสดงเต็มหน้าได้แล้ว และมีไฟในแถบด้านข้างบอกว่าแอปนั้นกำลังทำงานอยู่หรือไม่"
+     ]
+    },
+    {
+     "heading": "แก้ไข",
+     "items": [
+      "**การตั้งค่าของ aLogs จะไม่หายอีกต่อไป:** ก่อนหน้านี้ หากอ่านไฟล์การตั้งค่าไม่ได้ชั่วขณะ การเปลี่ยนครั้งถัดไปอาจทำให้ทั้งไฟล์เหลือเพียงการตั้งค่านั้นรายการเดียว ตอนนี้ไฟล์จะยังคงเหมือนเดิม",
+      "**เปลี่ยนการตั้งค่าเดิมสองครั้งติดกัน ค่าที่เลือกครั้งที่สองจะคงอยู่:** ก่อนหน้านี้ หากครั้งแรกยังบันทึกไม่เสร็จ ครั้งที่สองจะหายไปและค่าจากครั้งแรกจะกลับมา",
+      "**อินเตอร์ลิงก์: ไฮไลต์ \"รับการโจมตีน้อยสุด\"** เคยถูกอ่านเป็น \"รับการโจมตีสูงสุด\" ซึ่งตรงกันข้าม ตอนนี้อ่านได้ถูกต้องในทุกภาษาของเกมแล้ว"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.49",
    "intro": "",
@@ -1367,31 +1399,32 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.45",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "ใหม่",
-     "items": [
-      "**แผนที่ของ Sanctum Helper จากเกมของคุณเอง ด้วยปุ่มเดียว:** ใน Sanctum Helper › ทั่วไป มีปุ่ม **สร้างแผนที่** เมื่อกด Sanctum Helper จะอ่านปูชนียสถานที่สาบสูญทุกแห่งและเกาะจากเกมที่ติดตั้งใน PC ของคุณด้วยความเร็วเต็มที่ และหยุดเมื่อเสร็จ บรรทัดด้านล่างจะบอกว่าทำไปถึงไหนแล้ว และเมื่อเสร็จจะบอกว่าสร้างอะไรไว้ หลังจากนั้นปุ่มจะเป็น **สร้างแผนที่ใหม่** หลังเกมอัปเดต Sanctum Helper จะทำแบบเดียวกันเองในเบื้องหลังด้วย ต้องใช้ Sanctum Helper 1.0.24 ขึ้นไป"
-     ]
-    },
-    {
-     "heading": "ปรับปรุง",
-     "items": [
-      "**aLogs ใช้พื้นที่เต็มหน้าต่าง:** ในหน้าต่างขนาดใหญ่หรือเต็มหน้าจอ การ์ดในทุกหน้าจะเรียงข้างกันแทนที่จะอยู่ในคอลัมน์แคบ ๆ คอลัมน์เดียว และข้อความ ปุ่ม กับรูปภาพจะใหญ่ขึ้นตามหน้าต่าง",
-      "**แดชบอร์ดที่แสดงปลั๊กอินทุกตัว:** แต่ละตัวทำอะไรและเปิดอยู่หรือไม่ คลิกเพื่อเปิดดู",
-      "**หน้าเกี่ยวกับที่สั้นลง:** **ตรวจหาอัปเดต** และบันทึกแพตช์สามรายการล่าสุดอยู่ด้านบน คำอธิบายยาว ๆ เรื่องการจับภาพหน้าจอของ Windows 10 จะเปิดเมื่อคุณต้องการเท่านั้น",
-      "**หน้าของปลั๊กอินเองเปลี่ยนตามธีมของคุณ** หากปลั๊กอินรองรับ หน้านั้นจะเต็มหน้าต่างและมีแถบเลื่อนเพียงแถบเดียวแทนที่จะเป็นสองแถบ",
-      "**Sanctum Helper จะหายไปจากแถบด้านข้างเมื่อ aLogs ของคุณไม่มีมาด้วย** แทนที่จะแสดงว่า “ไม่มีในบิลด์นี้”"
-     ]
-    }
-   ]
   }
  ],
  "vi-VN": [
+  {
+   "version": "0.1.50",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Mới",
+     "items": [
+      "**Lịch Sử Lượt Chơi,** một trang riêng ở thanh bên: aLogs giữ các trận Liên Kết và lượt Mô Phỏng Chiến Đấu Holo của bạn trên PC, dù vượt qua hay không, kèm thời gian, số liệu, đội của bạn và ảnh kết quả. Trang này hoạt động cả khi bạn không đăng nhập và khi bảng xếp hạng đang tắt, và những gì trong đó không bao giờ được gửi đi. Các lượt trước đây mà aLogs vẫn còn giữ cũng được thêm vào. Trong **Tùy chọn**, bạn chọn những gì được giữ và giữ ở thư mục nào.",
+      "**Lấy các lượt của bạn từ AniiLogs:** Lịch Sử Lượt Chơi có thể sao chép các lượt của bạn cùng ảnh của chúng từ tài khoản AniiLogs về PC. Trang sẽ hỏi khi bạn mở lần đầu; sau đó bạn có thể tìm thấy tính năng này trong **Tùy chọn**.",
+      "**Thứ tự của riêng bạn ở thanh bên:** kéo các mục đến chỗ bạn muốn, trong Cài đặt chung › Chủ đề › Thanh bên. Các plug-in trên Bảng điều khiển cũng theo thứ tự đó.",
+      "**Các plug-in mở ứng dụng riêng** giờ có thể chiếm trọn trang, và một đèn báo ở thanh bên cho biết ứng dụng đó có đang chạy hay không."
+     ]
+    },
+    {
+     "heading": "Sửa lỗi",
+     "items": [
+      "**Cài đặt của aLogs không còn bị mất:** trước đây, nếu có lúc không đọc được tệp cài đặt, lần thay đổi tiếp theo có thể thay toàn bộ tệp bằng đúng một cài đặt đó. Giờ tệp được giữ nguyên.",
+      "**Đổi một cài đặt hai lần liên tiếp sẽ giữ lựa chọn thứ hai:** trước đây, khi thay đổi đầu còn đang được lưu, thay đổi thứ hai bị bỏ qua và lựa chọn đầu quay trở lại.",
+      "**Liên Kết: điểm nổi bật \"Trúng Đòn Ít Nhất\"** trước đây bị đọc thành \"Trúng Đòn Nhiều Nhất\", tức là ngược lại. Giờ thì đúng trong mọi ngôn ngữ của game."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.49",
    "intro": "",
@@ -1506,31 +1539,32 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.45",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Mới",
-     "items": [
-      "**Bản đồ của Sanctum Helper từ chính trò chơi của bạn, chỉ bằng một nút:** trong Sanctum Helper › Chung có nút **Tạo bản đồ**. Nút này để Sanctum Helper đọc mọi Thánh Điện Thất Lạc và hòn đảo từ trò chơi cài trên PC của bạn, ở tốc độ tối đa, và dừng khi xong. Dòng bên dưới cho biết đã làm đến đâu, rồi cho biết đã tạo những gì; từ đó nút trở thành **Tạo lại bản đồ**. Sau khi trò chơi cập nhật, Sanctum Helper cũng tự làm việc này ở chế độ nền. Cần Sanctum Helper 1.0.24 trở lên."
-     ]
-    },
-    {
-     "heading": "Cải thiện",
-     "items": [
-      "**aLogs dùng toàn bộ cửa sổ:** trong cửa sổ lớn hoặc toàn màn hình, các thẻ trên mọi trang nằm cạnh nhau thay vì trong một cột hẹp, và chữ, nút cùng hình ảnh lớn theo cửa sổ.",
-      "**Bảng điều khiển hiện mọi plug-in:** mỗi plug-in làm gì và có đang bật không. Nhấp vào một plug-in để mở.",
-      "**Trang Giới thiệu ngắn gọn hơn:** **Kiểm tra cập nhật** và ba ghi chú cập nhật gần nhất hiện lên đầu. Phần giải thích dài về chụp màn hình của Windows 10 chỉ mở khi bạn muốn.",
-      "**Trang riêng của plug-in theo giao diện của bạn,** nếu plug-in hỗ trợ. Trang lấp đầy cửa sổ và chỉ còn một thanh cuộn thay vì hai.",
-      "**Sanctum Helper rời khỏi thanh bên khi aLogs của bạn không có nó,** thay vì hiện “Không có trong bản này”."
-     ]
-    }
-   ]
   }
  ],
  "zh-CN": [
+  {
+   "version": "0.1.50",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新增",
+     "items": [
+      "**对局记录，**侧边栏中的独立页面：aLogs 会把你的全息协战战斗和全息训练对局保存在你的电脑上，无论是否通关，包括用时、数据、队伍和结算图片。无需登录，关闭排行榜时也能使用，其中的内容绝不会发送。aLogs 里还留有的早期对局也会添加进来。在**选项**中可以选择保存哪些内容，以及保存到哪个文件夹。",
+      "**从 AniiLogs 获取你的对局：** 对局记录可以把你 AniiLogs 账号中的对局及其图片复制到你的电脑上。第一次打开该页面时会询问你，之后可以在**选项**中找到。",
+      "**自定义侧边栏的顺序：** 在“常规设置 › 主题 › 侧边栏”中，把各项拖到你想要的位置。仪表盘上的插件也会按此顺序排列。",
+      "**会打开独立应用的插件**现在可以占满整个页面，侧边栏中的指示灯会显示该应用是否正在运行。"
+     ]
+    },
+    {
+     "heading": "修复",
+     "items": [
+      "**aLogs 的设置不再丢失：** 以前如果设置文件一时无法读取，下一次更改可能会让整个文件只剩下那一项设置。现在文件会保持原样。",
+      "**连续两次更改同一项设置时，会保留第二次的选择：** 以前如果第一次更改还在保存，第二次更改就会丢失，设置又变回第一次的选择。",
+      "**全息协战：亮点“被击中次数最少”**以前会被读成意思相反的“被击中次数最多”。现在无论游戏使用哪种语言，都能正确读取。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.49",
    "intro": "",
@@ -1645,31 +1679,32 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
+  }
+ ],
+ "zh-TW": [
   {
-   "version": "0.1.45",
+   "version": "0.1.50",
    "intro": "",
    "sections": [
     {
      "heading": "新增",
      "items": [
-      "**一键根据你自己的游戏生成 Sanctum Helper 的地图：**Sanctum Helper › 常规 中新增了**构建地图**。点击后，Sanctum Helper 会以全速从你电脑上安装的游戏中读取每一座失落地宫和岛屿，完成后停止。按钮下方的一行会显示进度，完成后显示构建了什么；此后按钮变为**重新构建地图**。游戏更新后，Sanctum Helper 也会在后台自动完成这件事。需要 Sanctum Helper 1.0.24 或更高版本。"
+      "**對局紀錄，**側邊欄中的獨立頁面：aLogs 會把你的全像協戰戰鬥和全像訓練對局保存在你的電腦上，無論是否通關，包括用時、數據、隊伍和結算圖片。不需登入，關閉排行榜時也能使用，其中的內容絕不會傳送。aLogs 裡還留有的早期對局也會加進來。在**選項**中可以選擇保存哪些內容，以及保存到哪個資料夾。",
+      "**從 AniiLogs 取得你的對局：** 對局紀錄可以把你 AniiLogs 帳號中的對局及其圖片複製到你的電腦上。第一次開啟該頁面時會詢問你，之後可以在**選項**中找到。",
+      "**自訂側邊欄的順序：** 在「一般設定 › 主題 › 側邊欄」中，把各項目拖曳到你想要的位置。儀表板上的外掛也會依此順序排列。",
+      "**會開啟獨立應用程式的外掛**現在可以占滿整個頁面，側邊欄中的指示燈會顯示該應用程式是否正在執行。"
      ]
     },
     {
-     "heading": "改进",
+     "heading": "修正",
      "items": [
-      "**aLogs 会用满整个窗口：**在大窗口或全屏下，每个页面的卡片会并排显示，不再挤在一列窄栏里，文字、按钮和图片也会随窗口变大。",
-      "**仪表盘显示所有插件：**每个插件的用途以及是否已开启。点击即可打开。",
-      "**更简短的关于页面：**“检查更新”和最近三次更新说明排在最前面。关于 Windows 10 屏幕捕获的长篇说明只在你想看时才展开。",
-      "**插件自己的页面会跟随你的主题，**前提是插件支持。页面会填满窗口，滚动条也从两个变为一个。",
-      "**如果你的 aLogs 不含 Sanctum Helper，它会从侧边栏中消失，**不再显示“此版本未包含”。"
+      "**aLogs 的設定不再遺失：** 以前如果設定檔一時無法讀取，下一次變更可能會讓整個檔案只剩下那一項設定。現在檔案會保持原樣。",
+      "**連續兩次變更同一項設定時，會保留第二次的選擇：** 以前如果第一次變更還在儲存，第二次變更就會遺失，設定又變回第一次的選擇。",
+      "**全像協戰：亮點「被擊中次數最少」**以前會被讀成意思相反的「被擊中次數最多」。現在無論遊戲使用哪種語言，都能正確讀取。"
      ]
     }
    ]
-  }
- ],
- "zh-TW": [
+  },
   {
    "version": "0.1.49",
    "intro": "",
@@ -1781,28 +1816,6 @@ window.PATCH_NOTES_I18N = {
      "items": [
       "**俄文、西班牙文和葡萄牙文的隊伍畫面 CP：** 12 月 24 日的遊戲更新在文字中加入了看不見的字元，aLogs 找不到這些語言中「CP:」對應的詞。",
       "**Interlink 和 Sanctum 首領的 BREAK：** aLogs 先前仍在使用第 2 賽季之前的條長。"
-     ]
-    }
-   ]
-  },
-  {
-   "version": "0.1.45",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "新增",
-     "items": [
-      "**一鍵根據你自己的遊戲建立 Sanctum Helper 的地圖：**Sanctum Helper › 一般 中新增了**建立地圖**。按下後，Sanctum Helper 會以全速從你電腦上安裝的遊戲讀取每一座失落地宮和島嶼，完成後停止。按鈕下方的一行會顯示進度，完成後顯示建立了什麼；此後按鈕變為**重新建立地圖**。遊戲更新後，Sanctum Helper 也會在背景自動完成這件事。需要 Sanctum Helper 1.0.24 或更新版本。"
-     ]
-    },
-    {
-     "heading": "改進",
-     "items": [
-      "**aLogs 會用滿整個視窗：**在大視窗或全螢幕下，每個頁面的卡片會並排顯示，不再擠在一欄窄欄裡，文字、按鈕和圖片也會隨視窗變大。",
-      "**儀表板顯示所有外掛：**每個外掛的用途以及是否已開啟。點擊即可開啟。",
-      "**更簡短的關於頁面：**「檢查更新」和最近三次更新說明排在最前面。關於 Windows 10 螢幕擷取的長篇說明只在你想看時才展開。",
-      "**外掛自己的頁面會跟隨你的主題，**前提是外掛支援。頁面會填滿視窗，捲軸也從兩條變為一條。",
-      "**如果你的 aLogs 不含 Sanctum Helper，它會從側邊欄中消失，**不再顯示「此版本未包含」。"
      ]
     }
    ]
