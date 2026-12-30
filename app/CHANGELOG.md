@@ -9,7 +9,7 @@ the English source, and the GitHub Release notes are English.
 
 ### New
 - **Run History,** a page of its own in the sidebar: aLogs keeps your Interlink fights and Holo-Battle Sim runs on your PC, cleared or not, with the time, the numbers, your team and pictures of the results. It works without a sign-in and with the leaderboards off, and nothing in it is ever sent. Runs aLogs still has from before are added. Under **Options** you choose what is kept, in which folder, and for how long (always, unless you choose a number of days).
-- **Get your runs from AniiLogs:** Run History can copy your runs and their pictures from your AniiLogs account to your PC. It asks the first time you open the page; later you find it under **Options**.
+- **Get your runs from AniiLogs:** Run History can copy your runs and their pictures from your AniiLogs account to your PC: all of them, or only those since the season began, of the last days or between two dates. It asks the first time you open the page; later you find it under **Options**.
 - **Your own order in the sidebar:** drag its entries to where you want them, in General Settings › Themes › Sidebar. The plug-ins on the Dashboard follow.
 - **Plug-ins that open an app of their own** can fill the whole page now, and a light in the sidebar shows whether that app is running.
 
