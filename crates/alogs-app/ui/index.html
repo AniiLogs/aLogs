@@ -9,6 +9,7 @@
     <script src="patch-notes.js" defer></script>
     <script src="combobox.js" defer></script>
     <script src="flow.js" defer></script>
+    <script src="nav-order.js" defer></script>
     <script src="perf-options.js" defer></script>
     <script src="perf.js" defer></script>
     <script src="app.js" defer></script>
@@ -493,6 +494,13 @@
           <h2 data-i18n="themes.custom.title">Custom colors</h2>
           <div class="theme-colors" data-theme-colors></div>
           <div class="row"><button type="button" data-theme-reset data-i18n="themes.custom.reset">Start again from Night</button></div>
+        </div>
+        <!-- the sidebar's entries, dragged into the player's own order (nav-order.js) -->
+        <div class="group">
+          <h2 data-i18n="themes.sidebar.title">Sidebar</h2>
+          <p class="hint" data-i18n="themes.sidebar.hint">Drag the entries into the order you want. The sidebar on the left changes with them.</p>
+          <div class="nav-order" role="list" data-nav-order></div>
+          <div class="row"><button type="button" data-nav-order-reset data-i18n="themes.sidebar.reset" disabled>Back to the usual order</button></div>
         </div>
       </div>
       <!-- General Settings › Account: who can see your profile and your online status, kept with your AniiLogs account
