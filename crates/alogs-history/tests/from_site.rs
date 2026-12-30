@@ -30,7 +30,7 @@ fn fight(stamp: &str, more: Value) -> Value {
         "players": [{ "name": "Ann", "self": true, "ai": false, "stat": "Damage dealt", "value": 900, "avgDps": 40, "breakValue": 3, "damageTaken": 2, "heal": 1 },
                     { "name": "Ben", "self": false, "ai": false, "stat": null, "value": null, "avgDps": null, "breakValue": null, "damageTaken": null, "heal": null }],
         "lineup": [{ "slot": 1, "name": "Ben", "self": false, "ai": false, "aniimo": "Rookey", "aniimoLevel": 60, "cp": 1234, "team": [] }],
-        "team": ["Rookey"], "pictures": ["result", "battle"], "link": "https://aniilogs.app/leaderboard/?mode=interlink&run=x" });
+        "team": ["Sherro", "Rookey"], "pictures": ["result", "battle"], "link": "https://aniilogs.app/leaderboard/?mode=interlink&run=x" });
     v.as_object_mut().unwrap().extend(more.as_object().cloned().unwrap_or_default());
     v
 }
@@ -67,6 +67,7 @@ fn a_run_of_the_site_is_told_by_the_records_own_rules() {
     assert_eq!((r.result, r.why, r.left, r.team_dps, r.boss_level, r.week.as_deref()), (Some(Outcome::Cleared), None, Some(0.0), Some(50_000), Some(75), Some("9001")));
     assert_eq!((r.party[0].me, r.party[0].dps, r.party[0].brk, r.party[1].dps, r.party[1].aniimo.as_deref(), r.party[1].cp), (true, Some(40), Some(3), None, Some("Rookey"), Some(1234)));
     assert!(r.partner.is_none() && r.boss.name.as_deref() == Some("Made-up Boss") && t.pictures == [Page::Result, Page::Battle]);
+    assert_eq!(r.team, ["Rookey"], "without their own lead");
     let how = |more: Value| { let r = read(&fight("20260101_080000", more), &clock()).unwrap().run; (r.result.unwrap(), r.why) };
     assert_eq!(how(json!({ "score": 20000, "timeS": 180.0 })), (Outcome::NotCleared, Some(Why::Time)), "the points say it was alive, whatever the site says");
     assert_eq!(how(json!({ "cleared": null, "score": 9000, "stars": 9 })), (Outcome::NotCleared, Some(Why::Early)));
@@ -167,4 +168,40 @@ fn deleted_while_the_folder_was_away_counts_as_deleted() {
     assert!(h.runs.is_empty() && h.gone.contains("i20260101_080000") && h.pictures.contains("i20260101_090000.battle"));
     assert!(missing(&all(&[fight("20260101_080000", json!({}))]), &h, &Choice::default(), &clock()).is_empty());
     std::fs::remove_dir_all(&data).unwrap();
+}
+
+#[test]
+fn what_an_earlier_run_lacks_is_added_and_nothing_else() {
+    let mut old = read(&fight("20260101_080000", json!({ "week": "4001", "players": [], "lineup": [], "starCap": null, "stars": 9, "score": 79_100, "timeS": 90.0 })), &clock()).unwrap().run;
+    (old.from_site, old.star_cap) = (false, None);
+    assert_eq!((old.score, old.star_cap, old.party.len()), (None, None, 0));
+    let mut full = old.clone();
+    (full.id, full.score, full.star_cap) = ("i20260101_090000".into(), Some(9_999), Some(40));
+    full.party = vec![alogs_history::run::Member { name: Some("Anna".into()), me: true, ..Default::default() }];
+    let mut seen = sim("s1", DAY + 5000.0 - 320.0 - 40.0, 320.0, false);
+    seen.team.clear();
+    let h = here(vec![old.clone(), full.clone(), sim("s20260101000140", DAY + 100.0, 321.45, true), seen]);
+    let known = json!({ "week": "4001", "stars": 9, "starCap": 20, "score": 9_100, "timeS": 91.0, "second": { "id": "2", "name": "Another" } });
+    let theirs = all(&[fight("20260101_080000", known.clone()), fight("20260101_090000", known.clone()), win(DAY + 100.0, 321.45), win(DAY + 5000.0, 320.0)]);
+    let m = missing(&theirs, &h, &Choice::default(), &clock());
+    assert!(m.runs.is_empty());
+    let [a, b, c] = &m.filled[..] else { panic!("{:?}", m.filled) }; // (the one the record saw itself is left alone)
+    let theirs_a = &theirs[0].run;
+    assert_eq!(*a, Run { score: Some(9_100), star_cap: Some(20), partner: theirs_a.partner.clone(), party: theirs_a.party.clone(), ..old.clone() });
+    assert_eq!(*b, Run { partner: theirs_a.partner.clone(), ..full.clone() });
+    assert_eq!((c.id.as_str(), c.team.as_slice(), c.from_site), ("s20260101000140", &["Rookey".to_string()][..], false));
+    // once, and no reason to ask
+    let again = missing(&theirs, &here(m.filled.clone()), &Choice::default(), &clock());
+    assert!(again.filled.is_empty());
+    let mut pictures = again;
+    pictures.pictures.clear();
+    pictures.runs.clear();
+    pictures.filled = m.filled.clone();
+    assert!(pictures.is_empty());
+    // points of other stars aren't its own, and team mates stay out where they are switched off
+    let other = missing(&all(&[fight("20260101_080000", json!({ "week": "4001", "stars": 10, "score": 10_100 }))]), &here(vec![old.clone()]), &Choice { without: vec!["mates".into()], ..Choice::default() }, &clock());
+    assert_eq!((other.filled[0].score, other.filled[0].party.len(), other.filled[0].mates_left_out), (None, 1, true));
+    let mut taken_out = old;
+    taken_out.mates_left_out = true;
+    assert!(missing(&theirs[..1], &here(vec![taken_out]), &Choice::default(), &clock()).filled[0].party.is_empty());
 }

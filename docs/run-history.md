@@ -62,6 +62,11 @@ Notes:
   the end of the clock, and 125 or less is none: time ran out, or ended early. That holds from week 4000 on in fights
   known to have one boss (a new season's middle fights go into `one_boss_in_the_middle` first). Points that weren't
   read, or lie between the two, change nothing.
+- **From week 4000 on only all of the stars are a clear**, whatever a file says. Where it wasn't written down how many
+  there were (aLogs does since the end of week 4000), the week's rule counts (`stars_there_were`): 15/30/15 for left, middle
+  and right before that week, where 15 were a clear for any boss, and 20/40/20 since.
+- Points that can't be right are left out (`Screen::points`): with one boss and stars missing, the thousands of the points
+  are the stars, so 74,399 with 14 stars is a misread 14,399.
 - A run the leader ended with full stars counts as cleared, like everywhere in aLogs, and says that the leader ended
   it. It is never a best time: the boss needn't have gone down.
 - Left in mid-fight means: the bar was seen until a few seconds before, and at the party's pace the boss couldn't have
@@ -252,8 +257,10 @@ options under "Earlier runs", and beside "What is kept" on the empty page.
 - **Which run is which is exact, never by likeness** (`alogs_history::from_site`): an Interlink run by its id, a Sim win by
   the second it was sent in and its clear time. One the record saw itself has another id: there it is the nearest that ended up
   to three minutes before, with the same clear time.
-- **A run that is here is never changed.** It only gets a picture it lacks, unless the player took that out. What was
-  deleted stays deleted. A Sim run the record saw itself and that was deleted since is told by when it began.
+- **Nothing a run here says is ever changed.** It gets a picture it lacks, unless the player took that out. One from older
+  files also gets what is empty in it and known there: a Sim run's team, how many stars there were, the second boss,
+  points, and the whole party where there is none (`filled`). That comes along with the rest, once, and is no reason to
+  ask. A run the record saw itself is left alone. What was deleted stays deleted. A Sim run the record saw itself and that was deleted since is told by when it began.
 - What is switched off (a kind, a picture, team mates) isn't fetched or kept, also when that is switched while they come.
 - New ones are earlier runs (`earlier`, and `from_site`), so they aren't in the attempts and the share of clears. How they
   ended is worked out by the same rules as for every run, not taken from the site.

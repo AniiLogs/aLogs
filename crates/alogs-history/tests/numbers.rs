@@ -208,3 +208,31 @@ fn the_page_filters_without_changing_what_is_best() {
     assert_eq!(before.rows.iter().filter(|r| r.best).map(|r| r.run.id.as_str()).collect::<Vec<_>>(), ["b"]);
     assert_eq!((before.totals.attempts, before.earlier.attempts, before.totals.share), (3, 1, Some(1.0)));
 }
+
+/// Files of an aLogs that didn't write down how many stars there were, and one that misread the points.
+#[test]
+fn an_earlier_run_goes_by_the_weeks_stars() {
+    let run = |week: &str, boss: &str, stars: i64, cap: Value, score: i64, time: f64, cleared: bool| {
+        let v = json!({ "boss": "Made-up Boss", "puppetId": boss, "uid": "1", "started": "2027-01-15 08:00:03", "bossrush": true, "cycle": week,
+            "result": { "rating_stars": stars, "star_cap": cap, "score": score, "time_s": time, "cleared": cleared, "players": [] } });
+        let r = alogs_history::import::earlier_interlink("20270115_080003_MadeupBoss", &v, "1", 180.0, unix).unwrap();
+        (r.result.unwrap(), r.why, r.star_cap, r.score)
+    };
+    let none = Value::Null;
+    use Outcome::*;
+    // the middle boss had 40, whatever was written down; one that isn't known goes by having more than a side has
+    assert_eq!(run("4000", "80000112", 26, none.clone(), 26_454, 95.0, true), (NotCleared, Some(Why::Early), Some(40), Some(26_454)));
+    assert_eq!(run("4000", "80000112", 20, none.clone(), 20_100, 95.0, true), (NotCleared, Some(Why::Early), Some(40), Some(20_100)));
+    assert_eq!(run("4009", "7", 26, none.clone(), 26_454, 95.0, true), (NotCleared, Some(Why::Early), Some(40), Some(26_454)));
+    assert_eq!(run("4000", "80000112", 40, none.clone(), 51_000, 95.0, true), (Cleared, None, Some(40), Some(51_000)));
+    assert_eq!(run("4000", "80000098", 20, none.clone(), 25_300, 95.0, true), (Cleared, None, Some(20), Some(25_300)));
+    assert_eq!(run("4000", "80000098", 14, none.clone(), 14_399, 180.0, false), (NotCleared, Some(Why::Time), Some(20), Some(14_399)));
+    // before that week 15 stars were a clear, of the middle one's 30 too
+    assert_eq!(run("3002", "80000105", 16, none.clone(), 900, 95.0, true), (Cleared, None, Some(30), Some(900)));
+    assert_eq!(run("3002", "80000104", 9, none.clone(), 900, 180.0, false), (NotCleared, Some(Why::Time), Some(15), Some(900)));
+    // points that can't be right are left out, where it is known how they go with the stars
+    assert_eq!(run("4000", "80000098", 14, json!(20), 74_399, 120.0, false), (NotCleared, Some(Why::Early), Some(20), None));
+    assert_eq!(run("4001", "80000114", 0, json!(40), 10_240, 120.0, false).3, None);
+    assert_eq!(run("4004", "80000122", 30, json!(40), 33_000, 120.0, false).3, Some(33_000), "two bosses");
+    assert_eq!(run("3002", "80000104", 9, json!(15), 74_399, 120.0, false).3, Some(74_399));
+}

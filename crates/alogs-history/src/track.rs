@@ -85,12 +85,45 @@ pub fn one_boss_in_the_middle(week: i64) -> bool {
     matches!(week, 4000..=4002 | 5000..=5002)
 }
 
+/// The boss in the middle, of the weeks whose runs can lack the number of stars there were: aLogs writes it down since the
+/// end of week 4000. Later weeks needn't go in here.
+const MIDDLE: &[(i64, &str)] = &[
+    (3000, "80000097"), (3001, "80000096"), (3002, "80000105"), (3003, "80000102"), (3005, "80000107"),
+    (4000, "80000112"), (4001, "80000114"), (4002, "80000111"), (4003, "80000120"), (4004, "80000122"), (4005, "80000124"),
+];
+
+/// How many stars the fight had, where that wasn't written down: 15/30/15 (left/middle/right) before week 4000 and 20/40/20
+/// since. In a week that isn't in the list only more stars than a side has can tell.
+pub fn stars_there_were(week: Option<i64>, boss: Option<&str>, stars: Option<i64>) -> Option<i64> {
+    let (week, stars) = (week?, stars?);
+    let side = if week < POINTS_FROM { 15 } else { 20 };
+    let middle = MIDDLE.iter().find(|(w, _)| *w == week).zip(boss).map(|((_, id), b)| *id == b);
+    match middle.or((stars > side).then_some(true))? {
+        true => Some(side * 2),
+        false => Some(side),
+    }
+}
+
+impl Screen {
+    /// One boss, in a week with today's points: only there it is known how points and stars go together.
+    fn one_boss(&self) -> bool {
+        let middle = |cap: i64, week: i64| cap == 40 && one_boss_in_the_middle(week);
+        !self.two_bosses && self.star_cap.zip(self.week).is_some_and(|(cap, week)| week >= POINTS_FROM && (cap == 20 || middle(cap, week)))
+    }
+
+    /// The points, unless they can't be right: up to the last star each star is a thousand, so with stars missing the
+    /// thousands are the stars. (A 1 read as a 7: 74,399 with 14 stars.)
+    pub fn points(&self) -> Option<i64> {
+        let short = self.stars.zip(self.star_cap).filter(|(stars, cap)| stars < cap && self.one_boss());
+        self.score.filter(|p| short.is_none_or(|(stars, _)| p / 1000 == stars))
+    }
+}
+
 /// Did the boss go down, by the game's own points? After the last star they rise with the health the boss still has, by
 /// 125 a star at most, and only its end gives another 125 a star (bossrush_grade_data). None: they can't say.
 fn down_by_points(s: &Screen) -> Option<bool> {
-    let (stars, cap, score, week) = (s.stars?, s.star_cap?, s.score?, s.week?);
-    let one_boss = !s.two_bosses && (cap == 20 || cap == 40 && one_boss_in_the_middle(week));
-    if stars != cap || week < POINTS_FROM || !one_boss {
+    let (stars, cap, score) = (s.stars?, s.star_cap?, s.score?);
+    if stars != cap || !s.one_boss() {
         return None;
     }
     let over = score - cap * 1000;
@@ -117,7 +150,9 @@ pub fn by_screen(s: &Screen, left: Option<f64>) -> (Outcome, Option<Why>) {
         }
         _ => {}
     }
-    if s.cleared {
+    // (since week 4000 only all of the stars are a clear, whatever an older aLogs wrote down)
+    let short = s.week.is_some_and(|w| w >= POINTS_FROM) && s.stars.zip(s.star_cap).is_some_and(|(stars, cap)| stars < cap);
+    if s.cleared && !short {
         return (Outcome::Cleared, s.ended_by_leader.then_some(Why::Leader));
     }
     let (Some(time), Some(stars), Some(cap)) = (s.time_s, s.stars, s.star_cap) else {

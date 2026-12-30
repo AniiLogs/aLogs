@@ -140,7 +140,8 @@ impl World<'_> {
             let _one = hold(&ONE); // (no folder is changed meanwhile)
             let Some(missing) = self.missing(uid, runs) else { return "folder" };
             let Some((place, _)) = self.place() else { return "folder" };
-            if !missing.runs.is_empty() && place.first().put_all(uid, &missing.runs).is_err() {
+            let write: Vec<Run> = missing.runs.iter().chain(&missing.filled).cloned().collect();
+            if !write.is_empty() && place.first().put_all(uid, &write).is_err() {
                 return "failed";
             }
             tell(&|p| p.runs += missing.runs.len());
@@ -465,7 +466,7 @@ mod tests {
     }
 
     fn sim(id: &str, at: f64, time: f64) -> Value {
-        json!({ "id": id, "clientRunId": format!("sim-{ANN}-{at}"), "kind": "sim_run", "at": at, "trial": "Made-up Training", "difficulty": "Hard", "timeS": time, "cleared": true, "pictures": ["result"], "link": format!("https://aniilogs.app/leaderboard/?mode=sim&run={id}") })
+        json!({ "id": id, "clientRunId": format!("sim-{ANN}-{at}"), "kind": "sim_run", "at": at, "trial": "Made-up Training", "difficulty": "Hard", "timeS": time, "cleared": true, "team": ["Rookey"], "pictures": ["result"], "link": format!("https://aniilogs.app/leaderboard/?mode=sim&run={id}") })
     }
 
     fn id_of(v: &Value) -> String {
@@ -478,7 +479,7 @@ mod tests {
 
     #[test]
     fn what_is_missing_comes_and_nothing_else_changes() {
-        let list = vec![fight(0), sim("s1", AT - 50.0, 300.0), fight(1), fight(2), sim("s2", AT - 4000.0, 200.5), sim("s3", AT - 4000.0, 210.0)];
+        let list = vec![fight(0), sim("s1", AT - 50.0, 300.0), fight(1), fight(2), sim("s2", AT - 4000.0, 200.5), sim("s3", AT - 4000.0, 210.0), sim("s0", AT - 9000.0, 150.0)];
         let pc = Pc::new("comes", one_player(list.clone()));
         // one is here, seen by the record itself; one was deleted
         let mut here = Run::new(id_of(&list[0]), INTERLINK, AT);
@@ -487,11 +488,18 @@ mod tests {
         store.put_all(ANN, &[here.clone(), Run::new(id_of(&list[2]), INTERLINK, AT - 600.0)]).unwrap();
         store.delete(ANN, &[id_of(&list[2])]).unwrap();
         store.put_picture(ANN, &here.id, Page::Battle, b"its own").unwrap();
+        // an older file's Sim win, which never said the team
+        let mut old = Run::new(id_of(&sim("s0", AT - 9000.0, 150.0)), SIM, AT - 9000.0);
+        (old.earlier, old.time_s) = (true, Some(150.0));
+        old.end(AT - 9000.0, Outcome::Cleared, None);
+        store.put(ANN, &old).unwrap();
         let before = pc.line(ANN, &here.id);
-        assert_eq!(pc.numbers(), Ok((6, 4, 6)));
+        assert_eq!(pc.numbers(), Ok((7, 4, 7)));
         let (how, p) = pc.bring(&|_| true);
-        assert_eq!((how, p.runs, p.pictures, p.done, p.of), ("done", 4, 6, 6, 6));
-        let runs = pc.runs(ANN);
+        assert_eq!((how, p.runs, p.pictures, p.done, p.of), ("done", 4, 7, 7, 7));
+        let mut runs = pc.runs(ANN);
+        let filled = runs.remove(runs.iter().position(|r| r.id == old.id).unwrap());
+        assert_eq!(filled, Run { team: vec!["Rookey".into()], ..old }, "only what was empty");
         assert_eq!((runs.len(), runs.iter().filter(|r| r.from_site && r.earlier).count()), (5, 4));
         assert_eq!(runs.iter().filter(|r| r.kind == SIM).map(|r| r.time_s.unwrap()).collect::<Vec<_>>(), [200.5, 210.0, 300.0], "two of one second stay two");
         assert_eq!(pc.line(ANN, &here.id), before, "byte for byte");
@@ -504,7 +512,7 @@ mod tests {
         assert_eq!(sent.values().filter(|l| l.is_some()).count(), 4, "{sent:?}"); // (the two of one second are one there)
         // again: nothing to do, and nothing done
         let file = std::fs::read(store.path(ANN).unwrap()).unwrap();
-        assert_eq!((pc.numbers(), pc.bring(&|_| true)), (Ok((6, 0, 0)), ("done", Progress::default())));
+        assert_eq!((pc.numbers(), pc.bring(&|_| true)), (Ok((7, 0, 0)), ("done", Progress::default())));
         assert_eq!(std::fs::read(store.path(ANN).unwrap()).unwrap(), file);
         assert!(pc.site.asked.lock().unwrap().iter().any(|a| a.contains("before")), "both pages");
         // the older files' takeover finds the site's Sim win again
@@ -589,9 +597,13 @@ mod tests {
         assert_eq!((pc.numbers(), pc.bring(&|_| true).0), (Err("folder"), "folder"), "nobody knows what is missing");
         assert!(!pc.data.join("history-waiting").exists() && !pc.data.join("history").exists());
         assert!(put(&away, &dir));
-        assert_eq!(pc.bring(&|_| true).0, "done");
         let there = Store::at(dir.clone());
+        let mut old = from_site::read(&fight(3), &CLOCK).unwrap().run;
+        (old.from_site, old.star_cap) = (false, None);
+        there.put(ANN, &old).unwrap();
+        assert_eq!(pc.bring(&|_| true).0, "done");
         assert_eq!((there.load(ANN).unwrap().runs.len(), there.pictures(ANN).len(), pc.place().waits()), (6, 12, false));
+        assert_eq!(there.load(ANN).unwrap().runs.iter().filter(|r| r.star_cap == Some(20)).count(), 6);
         // it goes away in the middle: what comes waits on this PC
         there.delete_all(ANN).unwrap();
         std::fs::remove_file(there.path(ANN).unwrap()).unwrap();

@@ -3,7 +3,7 @@
 //! nothing here goes there.
 //!
 //! Which run is which goes by its id, or by the very second and the clear time. Never by what is merely near: there are
-//! days with a run every few minutes. A run that is here is never changed.
+//! days with a run every few minutes. Nothing a run here says is ever changed; what an earlier one lacks can be added.
 
 use crate::import::{facts, fight_id, screen_of};
 use crate::store::Page;
@@ -82,10 +82,14 @@ pub fn read(v: &Value, clock: &Clock) -> Option<Theirs> {
     let boss = |b: &Value| json!({ "id": b["id"], "name": b["name"] });
     let second = &v["second"];
     let bosses = if text(&second["id"]).or(text(&second["name"])).is_some() { vec![boss(&v["boss"]), boss(second)] } else { vec![] };
+    // the party goes by the players' seats, so two of one name (bots) can be told apart too
+    let seat = |n: usize, p: &Value| players.get(n).filter(|q| lineup.len() == players.len() && q["name"] == p["name"]).map(|_| n);
+    // (an Interlink team begins with the player's own lead there; here it holds the others, and the lead is in the party)
+    let team: Vec<Value> = list(&v["team"]).into_iter().skip(usize::from(!sim)).collect();
     let summary = json!({
         "boss": v["boss"]["name"], "puppetId": v["boss"]["id"], "level": v["boss"]["level"], "cycle": v["week"], "result": result, "battle_data": { "players": cards },
-        "party": lineup.iter().map(|p| json!({ "name": p["name"], "self": p["self"], "ai": p["ai"], "aniimo": p["aniimo"], "cp": p["cp"] })).collect::<Vec<_>>(),
-        "meter": { "bosses": bosses, "time_limit_s": v["timeLimitS"] }, "team": v["team"],
+        "party": lineup.iter().enumerate().map(|(n, p)| json!({ "player": seat(n, p), "name": p["name"], "self": p["self"], "ai": p["ai"], "aniimo": p["aniimo"], "cp": p["cp"] })).collect::<Vec<_>>(),
+        "meter": { "bosses": bosses, "time_limit_s": v["timeLimitS"] }, "team": team,
     });
     let mut run = Run::new(id, if sim { SIM } else { INTERLINK }, at);
     (run.earlier, run.from_site) = (true, true);
@@ -145,6 +149,32 @@ fn near(a: f64, b: f64) -> bool {
     (a - b).abs() <= SAME_TIME_S + 1e-6
 }
 
+/// The run here with what it lacks and the site has. None: nothing. Only for runs of older files, which no meter goes on
+/// writing, and only what is empty: their old aLogs didn't write it down, or read points that can't be.
+fn filled(here: &Run, theirs: &Run, mates: bool) -> Option<Run> {
+    if !here.earlier {
+        return None;
+    }
+    let mut run = here.clone();
+    if run.kind == SIM && run.team.is_empty() {
+        run.team = theirs.team.clone();
+    }
+    run.star_cap = run.star_cap.or(theirs.star_cap);
+    if run.partner.is_none() {
+        run.partner = theirs.partner.clone();
+    }
+    if run.score.is_none() && run.stars == theirs.stars {
+        run.score = theirs.score;
+    }
+    if run.party.is_empty() && run.cards.is_empty() && !run.mates_left_out {
+        (run.party, run.cards) = (theirs.party.clone(), theirs.cards.clone());
+        if !mates {
+            run = run.without_mates();
+        }
+    }
+    (run != *here).then_some(run)
+}
+
 #[derive(Debug, PartialEq)]
 enum Which<'a> {
     Here(&'a Run),
@@ -201,6 +231,8 @@ pub struct Missing {
     /// How many runs the site has, of the kinds the player keeps.
     pub all: usize,
     pub runs: Vec<Run>,
+    /// Runs that are here, with what they lacked. They come along, and are no reason to ask.
+    pub filled: Vec<Run>,
     /// Newest first.
     pub pictures: Vec<Picture>,
 }
@@ -221,7 +253,10 @@ pub fn missing(theirs: &[Theirs], here: &Here, choice: &Choice, clock: &Clock) -
         out.all += 1;
         let (id, left_out) = match which(&t.run, here, clock) {
             Which::Deleted => continue,
-            Which::Here(r) => (r.id.clone(), r.left_out.clone()),
+            Which::Here(r) => {
+                out.filled.extend(filled(r, &t.run, choice.keeps(MATES)).filter(|f| !out.filled.iter().any(|o| o.id == f.id)));
+                (r.id.clone(), r.left_out.clone())
+            }
             Which::Missing => {
                 // (the same run twice in the answer: once)
                 if let Some(r) = out.runs.iter().find(|r| if t.run.kind == SIM { same_sim(r, &t.run) } else { r.id == t.run.id }) {

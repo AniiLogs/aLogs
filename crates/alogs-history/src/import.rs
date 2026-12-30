@@ -2,7 +2,7 @@
 //! the runs aLogs already had such files of, taken over once.
 
 use crate::run::{Boss, Member, Outcome, Run};
-use crate::track::{Screen, by_screen};
+use crate::track::{Screen, by_screen, stars_there_were};
 use crate::{INTERLINK, Place, SIM};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -29,15 +29,17 @@ pub fn fight_id(file: &str) -> String {
 /// The summary's result screen, None when none was read. `limit_s` counts where the summary has no clock of its own.
 pub fn screen_of(summary: &Value, limit_s: f64) -> Option<Screen> {
     let r = summary.get("result").filter(|r| r.is_object())?;
+    let (stars, week) = (whole(&r["rating_stars"]), week(summary).and_then(|w| w.parse().ok()));
+    let boss = text(&summary["puppetId"]).or_else(|| whole(&summary["puppetId"]).map(|i| i.to_string()));
     Some(Screen {
         cleared: r["cleared"].as_bool().unwrap_or(false),
         time_s: r["time_s"].as_f64(),
         limit_s: summary["meter"]["time_limit_s"].as_f64().filter(|l| *l > 0.0).unwrap_or(limit_s),
-        stars: whole(&r["rating_stars"]),
-        star_cap: whole(&r["star_cap"]),
+        stars,
+        star_cap: whole(&r["star_cap"]).or_else(|| stars_there_were(week, boss.as_deref(), stars)),
         ended_by_leader: r["ended_by_leader"].as_bool().unwrap_or(false),
         score: whole(&r["score"]),
-        week: week(summary).and_then(|w| w.parse().ok()),
+        week,
         two_bosses: summary["meter"]["bosses"].as_array().is_some_and(|b| b.len() > 1),
     })
 }
@@ -79,9 +81,11 @@ pub fn facts(summary: &Value, run: &mut Run) {
     if let (Some(d), Some(t)) = (run.damage, run.time_s.filter(|t| *t > 1.0)) {
         run.team_dps = Some((d as f64 / t).round() as i64);
     }
-    set(&mut run.score, whole(&result["score"]));
-    set(&mut run.stars, whole(&result["rating_stars"]));
-    set(&mut run.star_cap, whole(&result["star_cap"]));
+    if let Some(s) = screen_of(summary, 0.0) {
+        set(&mut run.score, s.points());
+        set(&mut run.stars, s.stars);
+        set(&mut run.star_cap, s.star_cap);
+    }
     set(&mut run.picture, text(&result["screenshot"]));
     let battle = &summary["battle_data"];
     set(&mut run.battle_picture, text(&battle["screenshot"]));

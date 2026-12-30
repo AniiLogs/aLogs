@@ -95,6 +95,7 @@ fn the_points_say_whether_the_boss_went_down() {
         (Screen { star_cap: Some(20), ..points(180.0, 40, 50_000) }, unclear),
         // without all the stars nothing changes
         (Screen { cleared: false, stars: Some(12), ..points(95.0, 20, 12_000) }, early),
+        (Screen { cleared: true, stars: Some(26), ..points(95.0, 40, 26_454) }, early),
     ] {
         assert_eq!(by_screen(&s, Some(0.05)), want, "{s:?}");
     }
