@@ -91,13 +91,15 @@ fn the_players_own_runs_only_come_in() {
     let lines = |code: &str, word: &str| code.lines().filter(|l| l.contains(word)).map(|l| l.trim().to_string()).collect::<Vec<_>>();
     assert_eq!(lines(&asks, "ureq::"), [
         "agent: ureq::Agent,",
-        "let agent = ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(10)).timeout(Duration::from_secs(30)).redirect_auth_headers(ureq::RedirectAuthHeaders::Never).build();",
+        "let agent = ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(10)).max_idle_connections_per_host(4).redirect_auth_headers(ureq::RedirectAuthHeaders::Never).build();",
         "Err(ureq::Error::Status(code, _)) => Err(match code {",
     ]);
-    assert_eq!(lines(&asks, "agent."), ["let mut request = self.agent.get(&format!(\"{}/leaderboard/{path}\", self.url)).set(\"authorization\", &format!(\"Bearer {}\", self.token)).set(\"user-agent\", concat!(\"aLogs/\", env!(\"CARGO_PKG_VERSION\")));"]);
-    assert_eq!(lines(&asks, "site.get("), [
-        "let page: Value = serde_json::from_slice(&site.get(\"characters/runs\", &query)?).map_err(|_| Fault::Away)?;",
-        "site.get(&format!(\"submissions/{id}/evidence\"), if battle { &[(\"shot\", \"battle\")] } else { &[] })",
+    assert_eq!(lines(&asks, "agent."), ["let mut request = self.agent.get(&format!(\"{}/leaderboard/{path}\", self.url)).set(\"authorization\", &format!(\"Bearer {}\", self.token)).set(\"user-agent\", concat!(\"aLogs/\", env!(\"CARGO_PKG_VERSION\"))).timeout(most);"]);
+    assert_eq!(lines(&asks, "ask_site"), [
+        "fn ask_site(&self, path: &str, query: &[(&str, &str)], go: &dyn Fn() -> bool) -> Result<Vec<u8>, Fault>;",
+        "fn ask_site(&self, path: &str, query: &[(&str, &str)], go: &dyn Fn() -> bool) -> Result<Vec<u8>, Fault> {",
+        "let page: Value = serde_json::from_slice(&site.ask_site(\"characters/runs\", &query, go)?).map_err(|_| Fault::Away)?;",
+        "site.ask_site(&format!(\"submissions/{id}/evidence\"), if battle { &[(\"shot\", \"battle\")] } else { &[] }, go)",
     ]);
     for word in ["alogs_history", "history", "send(", "send_", ".post", ".put(", ".patch", ".delete(", ".request(", "log::", "app_log", "println"] {
         assert!(!asks.contains(word), "site_runs.rs: {word}");
@@ -105,6 +107,7 @@ fn the_players_own_runs_only_come_in() {
     assert!(!code("alogs-app/src/small_picture.rs").contains("ureq"));
     let mut used = vec![];
     for own in OWN.iter().filter(|f| f.ends_with(".rs")) {
+        assert!(!code(own).contains("ask_site"), "{own}: only site_runs.rs asks the site anything");
         used.extend(lines(&code(own), "site_runs").into_iter().map(|l| (*own, l)));
     }
     let own = "alogs-app/src/history_site.rs";
@@ -112,10 +115,10 @@ fn the_players_own_runs_only_come_in() {
         "use crate::site_runs::{self, Fault, Site};",
         "match self.asked(|| site_runs::all(&*site, uid, self.go)) {",
         "if site_runs::note(self.data, uid, runs).is_ok() || !(self.go)() {",
-        "let small = match self.asked(|| site_runs::picture(site, &p.site_id, p.page == Page::Battle)) {",
-        "let who = if !site_runs::signed_in(data).is_empty() { \"ok\" } else if accounts.sign_ins.is_empty() { \"signed_out\" } else { \"not_chosen\" };",
+        "let small = match self.asked(|| site_runs::picture(site, &p.site_id, p.page == Page::Battle, self.go)) {",
+        "let who = if !site_runs::signed_in(data).is_empty() { \"ok\" } else if accounts.sign_ins.is_empty() { \"signed_out\" } else if accounts.characters.is_empty() { \"no_character\" } else { \"not_chosen\" };",
         "let site = |uid: &str| settings_now().ok().and_then(|s| site_runs::of(uid, &crate::data_dir(), &s)).map(|a| Box::new(a) as Box<dyn Site>);",
-        "act(&World { data: &data, settings: &settings_now, site: &site, who: site_runs::signed_in(&data), go, waits, not_to_be_had: &NOT_TO_BE_HAD })",
+        "act(&World { data: &data, settings: &settings_now, site: &site, who: site_runs::signed_in(&data), as_of, go, waits, not_to_be_had: &NOT_TO_BE_HAD })",
     ];
     assert_eq!(used, want.map(|l| (own, l.to_string())));
     // it asks through these alone, never the site itself: none of these is a request

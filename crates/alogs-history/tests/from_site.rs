@@ -45,7 +45,7 @@ fn all(list: &[Value]) -> Vec<Theirs> {
 }
 
 fn here(runs: Vec<Run>) -> Here {
-    Here { runs, gone: HashSet::new(), pictures: HashSet::new(), since: f64::INFINITY }
+    Here { runs, gone: HashSet::new(), gone_at: Default::default(), pictures: HashSet::new(), since: f64::INFINITY }
 }
 
 fn ids(m: &Missing) -> Vec<&str> {
@@ -219,4 +219,51 @@ fn a_deleted_run_of_a_record_older_than_its_note_stays_deleted() {
     assert_eq!((h.since, h.runs.len()), (DAY + 3600.0, 1));
     assert!(missing(&all(&[win(DAY + 7200.0 + 340.0, 310.0)]), &h, &Choice::default(), &clock()).runs.is_empty());
     let _ = std::fs::remove_dir_all(data);
+}
+
+/// The PC was in another time zone when the older files were read, or is in another one now.
+#[test]
+fn a_changed_time_zone_neither_doubles_a_win_nor_brings_a_deleted_one_back() {
+    let theirs = [win(DAY + 7200.0, 310.0), win(DAY + 9000.0, 205.5)];
+    let h = here(vec![sim("s20251231230000", DAY - 3600.0, 310.0, true)]);
+    assert_eq!(missing(&all(&theirs), &h, &Choice::default(), &clock()).runs.len(), 1, "three hours off, the same clear time");
+    let data = std::env::temp_dir().join(format!("alogs-from-site-zone-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&data);
+    let place = Place::new(&data, None);
+    // an own win under an id of the old zone, one of older files read there, and a run left for later and won after an hour
+    let own = sim("s20251231200000", DAY + 9000.0 - 260.0, 205.5, false);
+    let mut later = sim("s20260101090000", DAY + 20_000.0, 400.0, false);
+    later.end(DAY + 23_600.0, Outcome::Cleared, None);
+    place.first().put_all("100", &[own.clone(), later.clone(), h.runs[0].clone(), sim("s20260102000000", DAY + 86_400.0, 1.0, false)]).unwrap();
+    place.delete("100", &[own.id, later.id, h.runs[0].id.clone()], true).unwrap();
+    let h = Here::read(&place, "100", f64::INFINITY).unwrap();
+    assert_eq!((h.runs.len(), h.gone.len(), h.gone_at.len()), (1, 3, 3));
+    assert!(missing(&all(&[theirs[0].clone(), theirs[1].clone(), win(DAY + 23_610.0, 400.0)]), &h, &Choice::default(), &clock()).runs.is_empty());
+    // (written anew, the file still knows it)
+    place.delete("100", &["s20260102000000".into()], true).unwrap();
+    assert_eq!(Here::read(&place, "100", f64::INFINITY).unwrap().gone_at.len(), 4);
+    let _ = std::fs::remove_dir_all(data);
+}
+
+/// Deleted by an aLogs that only kept the id: its first level was seen 140 s before the win was sent.
+#[test]
+fn a_deleted_win_whose_beginning_wasnt_seen_stays_deleted() {
+    let mut h = here(vec![]);
+    (h.gone, h.since) = (HashSet::from(["s20260101020000".to_string()]), DAY);
+    assert!(missing(&all(&[win(DAY + 7340.0, 300.0)]), &h, &Choice::default(), &clock()).runs.is_empty());
+    assert_eq!(missing(&all(&[win(DAY + 7190.0, 300.0)]), &h, &Choice::default(), &clock()).runs.len(), 1, "that one was over before");
+}
+
+/// A folder that drops out while it is read has no empty record.
+#[test]
+fn a_folder_that_isnt_there_is_never_an_empty_one() {
+    let dir = std::env::temp_dir().join(format!("alogs-from-site-away-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let place = Place::new(&dir.join("data"), Some(&dir.join("chosen")));
+    assert!(Here::read(&place, "100", 0.0).is_err());
+    alogs_history::place::prepare(&dir.join("chosen"), "here").unwrap();
+    assert!(Here::read(&place, "100", 0.0).unwrap().runs.is_empty());
+    std::fs::remove_file(dir.join("chosen").join(alogs_history::place::MARK)).unwrap();
+    assert!(Here::read(&place, "100", 0.0).is_err());
+    let _ = std::fs::remove_dir_all(dir);
 }

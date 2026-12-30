@@ -8,7 +8,7 @@
 use alogs_protocol::accounts::Accounts;
 use serde_json::{json, Value};
 use std::io::Read;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 const API: &str = "https://aniilogs.app/api";
@@ -32,26 +32,31 @@ pub enum Fault {
     Busy,
     /// It can't be reached, or what answers isn't it.
     Away,
+    /// The game account has another sign-in now, or none: it wasn't asked.
+    NotItsOwn,
 }
 
 /// The site; the tests' stands in for it.
 pub trait Site: Send + Sync {
-    fn get(&self, path: &str, query: &[(&str, &str)]) -> Result<Vec<u8>, Fault>;
+    fn ask_site(&self, path: &str, query: &[(&str, &str)], go: &dyn Fn() -> bool) -> Result<Vec<u8>, Fault>;
 }
 
 pub struct Api {
     agent: ureq::Agent,
     url: String,
     token: String,
+    /// Whose sign-in it is, to look again before every request.
+    uid: String,
+    data: PathBuf,
 }
 
 /// The site with this game account's own sign-in. None: it has none, or nothing is to be sent for it.
 pub fn of(uid: &str, data: &Path, settings: &Value) -> Option<Api> {
     let (_, sign_in) = Accounts::load(data).sign_in_of(uid).map(|(id, s)| (id.to_string(), s.clone()))?;
     let own = settings["leaderboard"]["api_url"].as_str().map(|u| u.trim().trim_end_matches('/')).filter(|u| u.starts_with("https://") && *u != AS_DELIVERED);
-    // (one connection for all of it; a sign-in never goes along to another address)
-    let agent = ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(10)).timeout(Duration::from_secs(30)).redirect_auth_headers(ureq::RedirectAuthHeaders::Never).build();
-    Some(Api { agent, url: own.unwrap_or(API).to_string(), token: sign_in.token })
+    // (connections are used again; a sign-in never goes along to another address)
+    let agent = ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(10)).max_idle_connections_per_host(4).redirect_auth_headers(ureq::RedirectAuthHeaders::Never).build();
+    Some(Api { agent, url: own.unwrap_or(API).to_string(), token: sign_in.token, uid: uid.to_string(), data: data.to_path_buf() })
 }
 
 /// The game accounts with a sign-in of their own.
@@ -61,19 +66,33 @@ pub fn signed_in(data: &Path) -> Vec<String> {
 }
 
 impl Site for Api {
-    fn get(&self, path: &str, query: &[(&str, &str)]) -> Result<Vec<u8>, Fault> {
-        let mut request = self.agent.get(&format!("{}/leaderboard/{path}", self.url)).set("authorization", &format!("Bearer {}", self.token)).set("user-agent", concat!("aLogs/", env!("CARGO_PKG_VERSION")));
+    fn ask_site(&self, path: &str, query: &[(&str, &str)], go: &dyn Fn() -> bool) -> Result<Vec<u8>, Fault> {
+        // (signed out, switched off or given another sign-in meanwhile: this one is never sent again)
+        let accounts = Accounts::read(&self.data).ok_or(Fault::Away)?;
+        if accounts.sign_in_of(&self.uid).is_none_or(|(_, s)| s.token != self.token) {
+            return Err(Fault::NotItsOwn);
+        }
+        // (for the whole answer: a picture may take its time on a slow line. ureq has no other limit that also holds for a
+        // connection used again)
+        let most = Duration::from_secs(if path.starts_with("submissions/") { 120 } else { 30 });
+        let mut request = self.agent.get(&format!("{}/leaderboard/{path}", self.url)).set("authorization", &format!("Bearer {}", self.token)).set("user-agent", concat!("aLogs/", env!("CARGO_PKG_VERSION"))).timeout(most);
         for (k, v) in query {
             request = request.query(k, v);
         }
         match request.call() {
             Ok(answer) => {
-                let mut bytes = vec![];
-                answer.into_reader().take(MOST + 1).read_to_end(&mut bytes).map_err(|_| Fault::Away)?;
+                let (mut bytes, mut piece, mut from) = (vec![], vec![0; 1 << 15], answer.into_reader().take(MOST + 1));
+                loop {
+                    match from.read(&mut piece).map_err(|_| Fault::Away)? {
+                        0 => break,
+                        _ if !go() => return Err(Fault::Away),
+                        n => bytes.extend_from_slice(&piece[..n]),
+                    }
+                }
                 if bytes.len() as u64 > MOST { Err(Fault::None) } else { Ok(bytes) }
             }
             Err(ureq::Error::Status(code, _)) => Err(match code {
-                401 | 403 => Fault::SignIn,
+                401 => Fault::SignIn,
                 400 | 404 | 410 => Fault::None,
                 429 | 500.. => Fault::Busy,
                 _ => Fault::Away,
@@ -98,11 +117,11 @@ pub fn all(site: &dyn Site, uid: &str, go: &dyn Fn() -> bool) -> Result<Vec<Valu
         }
         let mut query = vec![("uid", uid)];
         query.extend(before.as_deref().map(|b| ("before", b)));
-        let page: Value = serde_json::from_slice(&site.get("characters/runs", &query)?).map_err(|_| Fault::Away)?;
+        let page: Value = serde_json::from_slice(&site.ask_site("characters/runs", &query, go)?).map_err(|_| Fault::Away)?;
         let runs = page["runs"].as_array().ok_or(Fault::Away)?; // (not the site: a sign-in page of some hotel's network)
         out.extend(runs.iter().filter(|r| r["id"].as_str().is_some_and(plain)).cloned());
         let next = page["next"].as_str().filter(|n| !n.is_empty()).map(str::to_string);
-        if next.is_none() || next == before {
+        if next.is_none() || next == before || runs.is_empty() {
             return Ok(out);
         }
         before = next;
@@ -111,11 +130,11 @@ pub fn all(site: &dyn Site, uid: &str, go: &dyn Fn() -> bool) -> Result<Vec<Valu
 }
 
 /// A run's picture: its result, or Battle Data (`battle`).
-pub fn picture(site: &dyn Site, id: &str, battle: bool) -> Result<Vec<u8>, Fault> {
+pub fn picture(site: &dyn Site, id: &str, battle: bool, go: &dyn Fn() -> bool) -> Result<Vec<u8>, Fault> {
     if !plain(id) {
         return Err(Fault::None);
     }
-    site.get(&format!("submissions/{id}/evidence"), if battle { &[("shot", "battle")] } else { &[] })
+    site.ask_site(&format!("submissions/{id}/evidence"), if battle { &[("shot", "battle")] } else { &[] }, go)
 }
 
 /// Puts these runs of the site into the list of those that open there: each once, by when they were, the newest last.
@@ -132,7 +151,10 @@ pub fn note(data: &Path, uid: &str, runs: &[Value]) -> std::io::Result<()> {
     let mut known: std::collections::HashMap<_, usize> = list.iter().enumerate().map(|(n, r)| (key(r), n)).collect();
     let before = list.clone();
     for r in runs.iter().filter(|r| r["clientRunId"].is_string() && matches!(r["kind"].as_str(), Some("interlink_run" | "sim_run"))) {
-        let new = json!({ "kind": r["kind"], "clientRunId": r["clientRunId"], "gameUid": uid, "at": r["at"], "link": r["link"] });
+        let mut new = json!({ "kind": r["kind"], "clientRunId": r["clientRunId"], "gameUid": uid, "at": r["at"], "link": r["link"] });
+        if r["kind"] == "sim_run" && r["timeS"].is_number() {
+            new["timeS"] = r["timeS"].clone(); // (which win it is: they can be minutes apart)
+        }
         match known.get(&key(&new)) {
             Some(&n) if list[n]["link"].is_null() => list[n]["link"] = new["link"].clone(),
             Some(_) => {}
@@ -158,7 +180,7 @@ mod tests {
 
     struct Pages(Vec<Value>, Mutex<Vec<String>>);
     impl Site for Pages {
-        fn get(&self, path: &str, query: &[(&str, &str)]) -> Result<Vec<u8>, Fault> {
+        fn ask_site(&self, path: &str, query: &[(&str, &str)], _: &dyn Fn() -> bool) -> Result<Vec<u8>, Fault> {
             self.1.lock().unwrap().push(format!("{path} {query:?}"));
             let n = query.iter().find(|(k, _)| *k == "before").map_or(0, |(_, v)| v.trim_start_matches('p').parse().unwrap());
             self.0.get(n).map(|v| v.to_string().into_bytes()).ok_or(Fault::None)
@@ -174,8 +196,8 @@ mod tests {
         assert_eq!(all(&circle, "100", &|| true).unwrap().len(), 0);
         assert_eq!(all(&Pages(vec![json!({ "hello": 1 })], Mutex::default()), "100", &|| true), Err(Fault::Away));
         assert_eq!(all(&site, "100", &|| false), Err(Fault::Away));
-        assert_eq!(picture(&circle, "a/../b", false), Err(Fault::None));
-        let _ = picture(&circle, "a-1", true);
+        assert_eq!(picture(&circle, "a/../b", false, &|| true), Err(Fault::None));
+        let _ = picture(&circle, "a-1", true, &|| true);
         assert_eq!(circle.1.lock().unwrap().last().unwrap(), r#"submissions/a-1/evidence [("shot", "battle")]"#);
     }
 
@@ -213,6 +235,12 @@ mod tests {
         assert_eq!(of("200", json!({})), Some(("alb_two".into(), API.into())));
         assert_eq!(of("100", json!({ "leaderboard": { "api_url": AS_DELIVERED } })), Some(("alb_one".into(), API.into())));
         assert_eq!(of("100", json!({ "leaderboard": { "api_url": "https://mine.example/api/" } })).unwrap().1, "https://mine.example/api");
+        // switched off, signed out or with another sign-in since: it is never sent again (nothing is asked, so no network)
+        let kept = super::of("200", &d, &json!({ "leaderboard": { "api_url": "https://mine.example/api" } })).unwrap();
+        for now in [json!({ "sign_in": "2", "off": true }), json!({}), json!({ "sign_in": "1" })] {
+            std::fs::write(d.join("accounts.json"), json!({ "sign_ins": { "1": { "token": "alb_one" }, "2": { "token": "alb_two" } }, "characters": { "200": now } }).to_string()).unwrap();
+            assert_eq!(kept.ask_site("characters/runs", &[], &|| true), Err(Fault::NotItsOwn));
+        }
         assert!(of("300", json!({})).is_none() && of("400", json!({})).is_none() && of("500", json!({})).is_none());
         let _ = std::fs::remove_dir_all(d);
     }

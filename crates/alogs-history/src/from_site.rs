@@ -6,11 +6,11 @@
 //! days with a run every few minutes. Nothing a run here says is ever changed; what an earlier one lacks can be added.
 
 use crate::import::{facts, fight_id, screen_of};
-use crate::store::Page;
+use crate::store::{Gone, Page};
 use crate::track::by_screen;
 use crate::{BATTLE_PICTURE, Choice, INTERLINK, MATES, Outcome, Place, RESULT_PICTURE, Run, SIM, Why};
 use serde_json::{Value, json};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::io;
 
 /// Two clear times this near are the same one (the site has hundredths).
@@ -58,7 +58,8 @@ pub fn read(v: &Value, clock: &Clock) -> Option<Theirs> {
         (format!("s{}", (clock.digits)(at)), at)
     } else {
         let id = fight_id(&theirs);
-        if !id.contains(|c: char| c.is_ascii_digit()) {
+        // (longer than an id can be here: made up)
+        if !id.contains(|c: char| c.is_ascii_digit()) || id.len() > 80 {
             return None;
         }
         (id, sent?)
@@ -120,23 +121,26 @@ pub fn read(v: &Value, clock: &Clock) -> Option<Theirs> {
 pub struct Here {
     pub runs: Vec<Run>,
     pub gone: HashSet<String>,
+    /// When the deleted ones were, where that was written down.
+    pub gone_at: HashMap<String, Gone>,
     pub pictures: HashSet<String>,
-    /// Since when the record sees runs itself (unix s). A deleted one is known by its id alone: from before, that is when
-    /// it ended (the older files' Sim wins), from then on when it began.
+    /// Since when the record sees runs itself (unix s). A deleted one of which only the id is left: from before, that is
+    /// when it ended (the older files' Sim wins), from then on when it began.
     pub since: f64,
 }
 
 impl Here {
     /// The folder has to be there: without it nobody can say what is missing.
     pub fn read(place: &Place, uid: &str, since: f64) -> io::Result<Here> {
-        let mut here = Here { runs: vec![], gone: HashSet::new(), pictures: HashSet::new(), since };
+        let mut here = Here { runs: vec![], gone: HashSet::new(), gone_at: HashMap::new(), pictures: HashSet::new(), since };
         // (what waits first: carried to the folder in between it is seen twice, the other way round not at all)
         for store in [place.waiting(), place.main()] {
-            let l = store.load(uid)?;
+            let (l, pictures) = place.read_surely(store, uid)?;
             let more: Vec<Run> = l.runs.into_iter().filter(|r| !here.runs.iter().any(|h| h.id == r.id)).collect();
             here.runs.extend(more);
             here.gone.extend(l.gone);
-            here.pictures.extend(store.pictures(uid).into_keys());
+            here.gone_at.extend(l.gone_at);
+            here.pictures.extend(pictures.into_keys());
         }
         here.runs.retain(|r| !here.gone.contains(&r.id));
         here.runs.sort_by(|a, b| a.at.total_cmp(&b.at));
@@ -153,13 +157,38 @@ pub fn same_sim(a: &Run, b: &Run) -> bool {
     a.kind == SIM && b.kind == SIM && second && a.time_s.zip(b.time_s).is_none_or(|(a, b)| near(a, b))
 }
 
+/// An older file's win, read when the PC was in another time zone: whole quarter hours off, with the same clear time.
+fn same_elsewhere(a: &Run, b: &Run) -> bool {
+    let apart = (a.at - b.at).abs();
+    let quarters = apart % 900.0;
+    a.kind == SIM && b.kind == SIM && apart <= 26.0 * 3600.0 && quarters.min(900.0 - quarters) <= 1.0 && a.time_s.zip(b.time_s).is_some_and(|(a, b)| near(a, b))
+}
+
+/// Is this the player's own record of a Sim win the site has? One of an older file has the time it was over, one the
+/// record saw itself ends a little before it is sent.
+pub fn the_win(own: &Run, site: &Run) -> bool {
+    if own.kind != SIM || site.kind != SIM || own.from_site {
+        return false;
+    }
+    if own.earlier {
+        return same_sim(own, site) || same_elsewhere(own, site);
+    }
+    let same_time = own.time_s.zip(site.time_s).is_some_and(|(a, b)| near(a, b));
+    own.result == Some(Outcome::Cleared) && same_time && (-5.0..SENT_WITHIN_S).contains(&after(own, site))
+}
+
+/// How long after the own win's end the site's was sent.
+fn after(own: &Run, site: &Run) -> f64 {
+    site.at - own.ended.unwrap_or(f64::MIN)
+}
+
 fn near(a: f64, b: f64) -> bool {
     (a - b).abs() <= SAME_TIME_S + 1e-6
 }
 
 /// The run here with what it lacks and the site has. None: nothing. Only for runs of older files, which no meter goes on
 /// writing, and only what is empty: their old aLogs didn't write it down, or read points that can't be.
-fn filled(here: &Run, theirs: &Run, mates: bool) -> Option<Run> {
+pub fn filled(here: &Run, theirs: &Run, mates: bool) -> Option<Run> {
     if !here.earlier {
         return None;
     }
@@ -195,8 +224,14 @@ fn which<'a>(theirs: &Run, here: &'a Here, clock: &Clock) -> Which<'a> {
     if here.gone.contains(&theirs.id) {
         return Which::Deleted;
     }
-    // the times in the deleted ones' ids
-    let gone = |kind: char| here.gone.iter().filter_map(move |g| (clock.unix)(&g.strip_prefix(kind)?.chars().filter(char::is_ascii_digit).take(14).collect::<String>()));
+    // what was written down of the deleted ones, and the times in the others' ids
+    let noted = here.gone_at.iter().map(|(id, g)| {
+        let mut r = Run::new(id.clone(), if id.starts_with('s') { SIM } else { INTERLINK }, g.at);
+        (r.earlier, r.time_s) = (g.earlier, g.time_s);
+        (r.result, r.ended) = (Some(Outcome::Cleared), g.ended);
+        r
+    });
+    let gone = |kind: char| here.gone.iter().filter(|g| !here.gone_at.contains_key(*g)).filter_map(move |g| (clock.unix)(&g.strip_prefix(kind)?.chars().filter(char::is_ascii_digit).take(14).collect::<String>()));
     let own = |kind: char| gone(kind).filter(|t| *t >= here.since);
     if theirs.kind == INTERLINK {
         if let Some(r) = here.runs.iter().find(|r| r.id == theirs.id) {
@@ -207,21 +242,23 @@ fn which<'a>(theirs: &Run, here: &'a Here, clock: &Clock) -> Which<'a> {
         if let Some(r) = here.runs.iter().find(within) {
             return Which::Here(r);
         }
+        if noted.into_iter().any(|r| within(&&r)) {
+            return Which::Deleted;
+        }
         let of_a_deleted_one = theirs.start_not_seen && own('i').any(|t| (0.0..=A_FIGHT_S).contains(&(theirs.at - t)));
         return if of_a_deleted_one { Which::Deleted } else { Which::Missing };
     }
     if let Some(r) = here.runs.iter().find(|r| r.earlier && same_sim(r, theirs)) {
         return Which::Here(r);
     }
-    // a win the record saw itself ends a little before it is sent
-    let after = |r: &Run| theirs.at - r.ended.unwrap_or(f64::MIN);
-    let same_time = |r: &Run| r.time_s.zip(theirs.time_s).is_some_and(|(a, b)| near(a, b));
-    let seen = here.runs.iter().filter(|r| r.kind == SIM && !r.earlier && r.result == Some(Outcome::Cleared) && same_time(r) && (-5.0..SENT_WITHIN_S).contains(&after(r)));
-    if let Some(r) = seen.min_by(|a, b| after(a).abs().total_cmp(&after(b).abs())) {
+    if let Some(r) = here.runs.iter().filter(|r| the_win(r, theirs)).min_by(|a, b| after(a, theirs).abs().total_cmp(&after(b, theirs).abs())) {
         return Which::Here(r);
     }
+    // (a run of the player's own that began while the win was going on can only be that win)
     let time = theirs.time_s.unwrap_or(0.0);
-    let deleted = gone('s').any(|t| (theirs.at - t).abs() <= 1.0) || own('s').any(|t| (time - 5.0..=time + BETWEEN_LEVELS_S).contains(&(theirs.at - t)));
+    let deleted = noted.into_iter().any(|r| the_win(&r, theirs))
+        || gone('s').any(|t| (theirs.at - t).abs() <= 1.0)
+        || own('s').any(|t| (-5.0..=time + BETWEEN_LEVELS_S).contains(&(theirs.at - t)));
     if deleted { Which::Deleted } else { Which::Missing }
 }
 
