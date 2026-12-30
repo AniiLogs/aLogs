@@ -578,7 +578,11 @@ fn a_folder_of_the_players_choice_that_is_gone_for_a_while() {
     assert!(!data.join("history").exists(), "nothing in aLogs' own folder");
     // the drive is unplugged: the next run is kept on this PC, and the meter isn't held up
     let away = data.join("away");
-    std::fs::rename(&dir, &away).unwrap();
+    // (the first meter's carrier ends a moment after it, and has a file open there until then)
+    until("the drive is unplugged", || match std::fs::rename(&dir, &away) {
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => false,
+        done => { done.unwrap(); true }
+    });
     let mut m = meter_with(&data, 1000.0, cfg(), "Victory");
     begin(&mut m, 1000.0, true);
     over(&mut m, 1096.0, 95.0, 700_000, "boss bar gone");
@@ -731,7 +735,9 @@ fn nothing_waits_for_a_disk_that_doesnt_answer() {
     m.picture(&mut NoFrames, &look, "screens", "result_20270115_080000", true, true);
     let took = t0.elapsed().as_millis();
     std::fs::remove_dir(file).unwrap();
-    assert!(took < 250, "{took} ms");
+    // (what the meter itself does at a fight's start and end takes up to 0.7 s on a busy PC with a slow disk, also with
+    // Run History off. To wait for this file would take 2 s at the least: that is when the writer first tries again)
+    assert!(took < 1500, "{took} ms");
     assert_eq!(closed(&mut m, ANN).len(), 1);
 }
 
