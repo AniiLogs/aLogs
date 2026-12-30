@@ -370,7 +370,7 @@ window.alogsI18n.ready.then(() => {
     const go = (take) => move(to.dir, take), no = t("history.cancel");
     const folder = el("p", { class: "rh-path" }, to.dir);
     const joins = to.holds ? el("p", {}, tn("history.move.joins", to.holds)) : null;
-    if (!to.there) return ask(t("history.folder.pick"), [folder, el("p", {}, t("history.move.away", { folder: to.from })), joins], [t("history.move.use"), () => go(false), true], { no });
+    if (!to.there) return ask(t("history.folder.pick"), [folder, to.dir === to.from ? null : el("p", {}, t("history.move.away", { folder: to.from })), joins], [t("history.move.use"), () => go(false), true], { no });
     if (!to.runs) return go(true);
     ask(t("history.move.title"), [folder, el("p", {}, tn("history.move.what", to.runs)), to.shared ? el("p", {}, t("history.move.shared.what")) : null, joins], [t("history.move.yes"), () => go(true), true], { no, other: [t("history.move.leave"), () => go(false)] });
   }
