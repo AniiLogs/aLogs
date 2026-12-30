@@ -734,6 +734,26 @@ fn a_later_start_deletes_what_was_deleted_during_a_broken_off_move() {
     assert_eq!(ids(&to), ["b1"]);
 }
 
+/// The meter read the page again during the move, and wrote it where the run was still. Never the other way round.
+#[test]
+fn a_move_takes_the_later_look_at_a_page() {
+    let d = folder("later-look");
+    let (from, to) = (filled(&d.join("old")), Store::at(d.join("new")));
+    let mut copied = place::copy(&from, &to, |_, _| true).unwrap();
+    let look = |s: &Store, jpeg: &[u8]| {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        s.write_picture(UID, "a1", Page::Result, jpeg).unwrap();
+    };
+    let of = |s: &Store| fs::read(s.picture(UID, "a1", Page::Result).unwrap()).unwrap();
+    look(&from, b"read again");
+    place::bring_late(&from, &to, Some(&copied)).unwrap();
+    assert_eq!(of(&to), b"read again");
+    look(&to, b"and once more");
+    place::bring_late(&from, &to, Some(&copied)).unwrap();
+    assert_eq!(of(&to), b"and once more");
+    assert!(!place::remove_copied(&from, &to, &mut copied).unwrap(), "the two differ");
+}
+
 /// Whoever deletes a folder deletes the ones in it.
 #[test]
 fn a_folder_with_another_record_in_it_is_known() {

@@ -593,7 +593,7 @@ pub fn copy(from: &Store, to: &Store, mut go: impl FnMut(usize, usize) -> bool) 
     }
     for (uid, stems) in &pictures {
         for stem in stems {
-            picture_over(from, to, uid, stem)?;
+            picture_over(from, to, uid, stem, false)?;
             step(&mut done)?;
         }
     }
@@ -608,11 +608,16 @@ fn picture_in(store: &Store, uid: &str, stem: &str) -> PathBuf {
     store.dir().join(PICTURES).join(uid).join(format!("{stem}.jpg"))
 }
 
-/// One picture, read again from the other folder and compared. One that is there already stays.
-fn picture_over(from: &Store, to: &Store, uid: &str, stem: &str) -> io::Result<()> {
+/// One picture, read again from the other folder and compared. One that is there already stays, unless `newer` and the
+/// other folder's was written after it: the meter has read the page again meanwhile.
+fn picture_over(from: &Store, to: &Store, uid: &str, stem: &str, newer: bool) -> io::Result<()> {
     let (id, page) = (run_of_stem(stem), page_of(stem));
-    if to.picture(uid, id, page).is_some() {
-        return Ok(());
+    if let Some(have) = to.picture(uid, id, page) {
+        let written = |p: &Path| fs::metadata(p).and_then(|m| m.modified());
+        let theirs = picture_in(from, uid, stem);
+        if !newer || !matches!((written(&theirs), written(&have)), (Ok(a), Ok(b)) if a > b) || fs::read(&theirs)? == fs::read(&have)? {
+            return Ok(());
+        }
     }
     let jpeg = match fs::read(picture_in(from, uid, stem)) {
         // deleted meanwhile with its run, if the folder still answers and says so
@@ -685,7 +690,7 @@ fn late_lines(from: &Store, to: &Store, copied: Option<&Copied>, until: Option<f
                 let taken_out = had.runs.iter().any(|r| r.id == id && r.left_out.iter().any(|p| p == part));
                 let comes = (copied.is_some() || !taken_out) && !had.gone.contains(&id);
                 if comes && l.runs.iter().any(|r| r.id == id && in_time(r, until)) {
-                    picture_over(from, to, &uid, &stem)?;
+                    picture_over(from, to, &uid, &stem, copied.is_some())?;
                 }
             }
             Ok(())
