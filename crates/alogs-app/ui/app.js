@@ -838,7 +838,7 @@ window.alogsI18n.ready.then(() => {
     pluginPresence();
   }
   // Dashboard: a tile for each plug-in of the sidebar, on or off as its switch there; a click opens its page
-  const TILE = ".nav-switch, .nav-light";   // what a plug-in's sidebar entry has
+  const TILE = "[data-nav-switch], [data-nav-light]";   // what a plug-in's sidebar entry has
   function plugTiles() {
     $("[data-home-plugins]").replaceChildren(...$$(".nav button[data-page]").filter((row) => !row.hidden && $(TILE, row)).map((row) => {
       const p = pluginList.find((x) => navPage(x) === row.dataset.page) || {};
