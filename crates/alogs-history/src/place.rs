@@ -86,9 +86,10 @@ impl Place {
         self.chosen.is_some()
     }
 
-    /// Where a new line is written at once: never the player's folder.
+    /// Where a new line is written at once: never the player's folder. Back in aLogs' own one, what still waits goes there
+    /// before anything newer does: a later state of a run mustn't be overtaken by an earlier one.
     pub fn first(&self) -> &Store {
-        if self.is_chosen() { &self.waiting } else { &self.home }
+        if self.is_chosen() || self.waits() { &self.waiting } else { &self.home }
     }
 
     pub fn waiting(&self) -> &Store {

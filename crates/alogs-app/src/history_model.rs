@@ -1241,3 +1241,27 @@ fn random_orders_of_events_never_lose_a_run() {
     println!("{:?}", SEEN.lock().unwrap_or_else(|e| e.into_inner()));
     assert!(found.is_empty(), "{}", found.join("\n\n"));
 }
+
+/// Orders the search found, each the shortest one: what was wrong is said with it.
+#[test]
+fn orders_that_once_failed() {
+    use Event::{Move, Now, Quiet};
+    let to = |to: Pick, take: bool, first: Option<Do>, faults: &[(u64, What)]| Move { to, name: Name::Plain, take, late: false, first, faults: faults.iter().map(|(at, what)| Fault { at: *at, what: what.clone() }).collect() };
+    let run = |pictures: u64| Do::Record { uid: 0, pictures, open: false };
+    let late = |e: Event| match e {
+        Move { to, name, take, first, faults, .. } => Move { to, name, take, late: true, first, faults },
+        e => e,
+    };
+    let all: [(&str, Vec<Event>); 1] = [
+        (
+            "back in aLogs' own folder an older state that still waited came after a later one, and won",
+            vec![to(Pick::Stick(0), true, None, &[]), to(Pick::Own, true, Some(run(3)), &[(32, What::Full(None))]), Now(Do::Correct { how: 1, pictures: 1 })],
+        ),
+    ];
+    for (n, (what, order)) in all.into_iter().enumerate() {
+        let strict = n == 3;
+        if let Err((n, why)) = play(1, &order, strict) {
+            panic!("{what}: {why} (event {n})");
+        }
+    }
+}

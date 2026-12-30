@@ -344,7 +344,8 @@ impl Worker {
             Job::Put(uid, runs) => store.put_all(uid, runs),
             Job::Delete(uid, id) => place.delete(uid, std::slice::from_ref(id), !place.is_chosen()),
             Job::Picture(uid, id, page, look) => match small(look) {
-                Some(jpeg) if place.is_chosen() => store.write_picture(uid, id, *page, &jpeg),
+                // (its run can have gone ahead)
+                Some(jpeg) if store == place.waiting() => store.write_picture(uid, id, *page, &jpeg),
                 Some(jpeg) => store.put_picture(uid, id, *page, &jpeg),
                 None => Ok(()),
             },
@@ -371,7 +372,7 @@ impl Worker {
                 store.take_over(uid, &runs, *now)?;
                 place.note_taken_over(uid)
             }
-            Job::Tidy(uid) => if place.is_chosen() { Ok(()) } else { store.tidy(uid) }, // (else the carrier's)
+            Job::Tidy(uid) => if place.is_chosen() { Ok(()) } else { place.main().tidy(uid) }, // (else the carrier's)
             Job::Said(tx) => {
                 let _ = tx.send(());
                 Ok(())

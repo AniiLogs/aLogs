@@ -134,7 +134,8 @@ Records and pictures go there together (`crates/alogs-history/src/place.rs`).
 - A run is always written to the PC first, into `<data folder>/history-waiting`. A thread of its own then carries it
   to the chosen folder, compares it there, and only then removes it from the waiting place. A folder that is slow, full
   or gone therefore never holds up the meter and never costs a run: it waits, the tab says so, and it joins the rest
-  when the folder is back. A Holo Battle Sim run that is open in such a folder is asked for until it answers.
+  when the folder is back. Back in aLogs' own folder, whatever still waits goes there before anything newer does. A Holo
+  Battle Sim run that is open in such a folder is asked for until it answers.
 - The chosen folder holds a small file, `alogs-run-history.json`, with an id made up when the folder was first used.
   Without it, or with another id, the folder counts as gone, so another drive under the same letter isn't taken for it.
   Picked again by the player, what is there now is used. (Not told apart: a whole copy of the folder, which has the
@@ -177,7 +178,8 @@ Records and pictures go there together (`crates/alogs-history/src/place.rs`).
 - Deleting while the folder is away is noted on the PC and done when it is back.
 
 `crates/alogs-app/src/history_model.rs` tests all this with random orders of events against a plain list of runs, where
-every single file operation can be the one at which a drive goes away, is full or refuses, or aLogs is closed. After a change to any of it, search longer than the normal test run does:
+every single file operation can be the one at which a drive goes away, is full or refuses, or aLogs is closed. Orders that
+once failed are kept there. After a change to any of it, search longer than the normal test run does:
 `ALOGS_HISTORY_ORDERS=5000 cargo test -p alogs-app random_orders -- --nocapture` (`ALOGS_HISTORY_SEED`: where to begin).
 
 ## The tab

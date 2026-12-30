@@ -689,3 +689,19 @@ fn a_broken_mark_never_says_that_nobody_else_is_there() {
         assert!(!place::prepare(&d, "here").unwrap().is_empty() && place::shared(&d, "here").unwrap());
     }
 }
+
+/// Back in aLogs' own folder while a run still waits (the disk was full for a moment): what is known of it later goes
+/// behind it, so that the waiting line, carried last, isn't an older state that wins.
+#[test]
+fn back_home_a_later_state_isnt_overtaken_by_one_that_still_waits() {
+    let (data, _, p) = chosen("back-home");
+    let full = Run { score: Some(5), stars: Some(20), ..over("i1", 10.0) };
+    p.first().put(UID, &over("i1", 10.0)).unwrap();
+    let home = Place::new(&data, None);
+    home.first().put(UID, &full).unwrap();
+    assert_eq!(home.load(UID, true).unwrap().runs[0].score, Some(5));
+    home.carry().unwrap();
+    assert_eq!((home.main().load(UID).unwrap().runs[0].score, home.waits()), (Some(5), false));
+    home.first().put(UID, &over("i2", 20.0)).unwrap();
+    assert_eq!((ids(home.main()).len(), home.waits()), (2, false), "with nothing on its way it is written there at once");
+}
