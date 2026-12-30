@@ -79,16 +79,23 @@ window.alogsI18n.ready.then(() => {
     }
     return stored;
   }
-  async function saveChanges() {
+  // One save after the other. A setting changed again while a save is under way (it takes a moment) stays on the list for
+  // the next one: it was forgotten before, and the first choice came back.
+  let saving = Promise.resolve();
+  const saveChanges = () => (saving = saving.catch(() => {}).then(saveNow));
+  async function saveNow() {
     const fresh = merge(DEFAULTS, migrateStored(await invoke("get_settings")));
-    for (const path of changed) {
+    const put = (path) => {
       const keys = path.split(".");
       const last = keys.pop();
-      keys.reduce((value, key) => (value[key] ??= {}), fresh)[last] = get(path);
-    }
+      keys.reduce((value, key) => (value[key] ??= {}), fresh)[last] = structuredClone(get(path));
+    };
+    const sent = new Map();
+    for (const path of changed) { put(path); sent.set(path, JSON.stringify(get(path))); }
     window.alogsPerf?.apply(fresh);               // each Performance option's own setting: the choice, or its default with the main switch off
     await invoke("save_settings", { settings: fresh });
-    changed.clear();
+    for (const [path, value] of sent) if (JSON.stringify(get(path)) === value) changed.delete(path);
+    changed.forEach(put);
     settings = fresh;
   }
 
@@ -1208,6 +1215,7 @@ window.alogsI18n.ready.then(() => {
       else if (input.type === "radio") input.checked = input.value === String(value);
       else input.value = value ?? "";
     }
+    window.alogsNavOrder.fill(get("app.nav_order"));
     backdropPreview();
     noticeFill();
     tokenHint();
@@ -1941,6 +1949,8 @@ window.alogsI18n.ready.then(() => {
     });
   }
   for (const input of $$("[data-k]")) bindSetting(input);
+  // the sidebar's own order (nav-order.js); the Dashboard's plug-in tiles come in the same one
+  window.alogsNavOrder.bind({ save: (order) => { set("app.nav_order", order); scheduleSave(); }, moved: plugTiles });
   // a desktop token pasted instead of signing in: for the game account being played, like a sign-in; never shown again
   $("[data-token-field]").addEventListener("change", async (event) => {
     const value = event.target.value.trim();
