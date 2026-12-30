@@ -590,7 +590,7 @@ fn remove_empty(dir: &Path) {
 /// Copies what came to the old folder after the copy, and says how many runs that were. The new one is in use since: what
 /// was deleted there stays deleted. In the move itself (`copied`) the later state of a run counts, every picture that is
 /// missing there comes along, and what was deleted or taken out in the old folder meanwhile goes in the new one too.
-/// Later only the pictures of the runs that came now do: others can have been taken out of their runs since.
+/// Later those stay away that were taken out of their runs since.
 pub fn bring_late(from: &Store, to: &Store, copied: Option<&Copied>) -> io::Result<usize> {
     late_lines(from, to, copied, None).map(|l| l.0)
 }
@@ -617,7 +617,10 @@ fn late_lines(from: &Store, to: &Store, copied: Option<&Copied>, until: Option<f
             let l = from.load_there(&uid)?;
             for stem in from.stems(&uid)? {
                 let id = run_of_stem(&stem).to_string();
-                let comes = (copied.is_some() || !known.contains(&id)) && !had.gone.contains(&id);
+                // (a run can have gone ahead of it, in a move that was broken off at its end)
+                let part = if page_of(&stem) == Page::Battle { crate::BATTLE_PICTURE } else { crate::RESULT_PICTURE };
+                let taken_out = had.runs.iter().any(|r| r.id == id && r.left_out.iter().any(|p| p == part));
+                let comes = (copied.is_some() || !taken_out) && !had.gone.contains(&id);
                 if comes && l.runs.iter().any(|r| r.id == id && in_time(r, until)) {
                     picture_over(from, to, &uid, &stem)?;
                 }

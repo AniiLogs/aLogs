@@ -705,3 +705,16 @@ fn back_home_a_later_state_isnt_overtaken_by_one_that_still_waits() {
     home.first().put(UID, &over("i2", 20.0)).unwrap();
     assert_eq!((ids(home.main()).len(), home.waits()), (2, false), "with nothing on its way it is written there at once");
 }
+
+/// A move broke off at its end: the run was in the new folder already, a picture of it wasn't.
+#[test]
+fn a_later_start_fetches_the_picture_of_a_run_that_went_ahead() {
+    let d = folder("picture-behind");
+    let (from, to) = (filled(&d.join("old")), Store::at(d.join("new")));
+    to.put_all(UID, &[over("a1", 10.0), over("b1", 20.0)]).unwrap();
+    to.put_picture(UID, "a1", Page::Battle, b"second page").unwrap();
+    to.drop_part(UID, alogs_history::BATTLE_PICTURE).unwrap();
+    assert_eq!(place::bring_late(&from, &to, None).unwrap(), 1, "the other character's run");
+    assert_eq!(fs::read(to.picture(UID, "a1", Page::Result).unwrap()).unwrap(), b"first page");
+    assert!(to.picture(UID, "a1", Page::Battle).is_none(), "what was taken out stays out");
+}

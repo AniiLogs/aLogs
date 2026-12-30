@@ -1252,10 +1252,14 @@ fn orders_that_once_failed() {
         Move { to, name, take, first, faults, .. } => Move { to, name, take, late: true, first, faults },
         e => e,
     };
-    let all: [(&str, Vec<Event>); 1] = [
+    let all: [(&str, Vec<Event>); 2] = [
         (
             "back in aLogs' own folder an older state that still waited came after a later one, and won",
             vec![to(Pick::Stick(0), true, None, &[]), to(Pick::Own, true, Some(run(3)), &[(32, What::Full(None))]), Now(Do::Correct { how: 1, pictures: 1 })],
+        ),
+        (
+            "a picture that came at the end of a move into a full folder, which had the run already, was never fetched",
+            vec![to(Pick::Stick(0), true, None, &[]), Now(run(0)), Quiet, to(Pick::Own, false, None, &[]), to(Pick::Stick(0), true, Some(Do::Correct { how: 4, pictures: 3 }), &[(32, What::Full(Some(0)))])],
         ),
     ];
     for (n, (what, order)) in all.into_iter().enumerate() {
