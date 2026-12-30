@@ -735,8 +735,10 @@ fn change_folder(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Res
         leave();
         return Ok("shared");
     }
-    let safe = late.is_ok() && others.is_ok() && old.there();
+    let mut safe = late.is_ok() && others.is_ok() && old.there();
     if !none && !(safe && place::remove_copied(from, &to).unwrap_or(false)) {
+        // (what kept it from being emptied can be a run that came at the last moment: a copy has nothing that is only there)
+        safe = safe && place::bring_late(from, &to, Some(&before)).is_ok() && old.there();
         let _ = save(json!({ "old": with(Some(left(true, if safe { Copy::Whole } else { Copy::Missing }))) }));
         leave();
         return Ok("left");
