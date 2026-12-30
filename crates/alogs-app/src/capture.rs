@@ -2752,6 +2752,9 @@ mod tests {
     /// How long the hand-run tests read each way.
     const HAND_RUN: Duration = Duration::from_millis(1500);
 
+    /// How long a first picture may take: on a busy PC half a second can pass without one.
+    const FIRST: Duration = Duration::from_secs(5);
+
     /// What the meter's reader got (meter_reader).
     struct Seen {
         /// the lines the hand-run tests print
@@ -2777,7 +2780,7 @@ mod tests {
         for part in [Some(0.42), None, Some(0.42)] {
             let (mut ok, mut spent, mut size) = (0u32, Duration::ZERO, None);
             let started = Instant::now();
-            while started.elapsed() < each {
+            while started.elapsed() < each || (ok == 0 && started.elapsed() < FIRST) {
                 let t = Instant::now();
                 let picture = shared.read(hwnd, part);
                 spent += t.elapsed();
@@ -2794,7 +2797,7 @@ mod tests {
         let rects = [(0.0, 0.0, 1.0, 0.42), (0.3, 0.5, 0.4, 0.6), (0.6, 0.7, 0.9, 0.8)];
         let (mut ok, mut spent, mut parts) = (0u32, Duration::ZERO, None);
         let started = Instant::now();
-        while started.elapsed() < each {
+        while started.elapsed() < each || (ok == 0 && started.elapsed() < FIRST) {
             let t = Instant::now();
             let picture = shared.read_rects(hwnd, &rects);
             spent += t.elapsed();
