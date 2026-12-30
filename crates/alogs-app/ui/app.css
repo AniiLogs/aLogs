@@ -10,13 +10,13 @@ html, body { height: 100%; margin: 0; }
 /* only the page area scrolls: something that slips out of it mustn't give the whole window a second scrollbar */
 html, body { overflow: hidden; }
 body {
-  display: grid; grid-template-columns: 220px 1fr;
+  display: grid; grid-template-columns: 220px 1fr; grid-template-rows: minmax(0, 1fr);
   background: radial-gradient(circle at 80% -10%, var(--bg-2), var(--bg) 55%);
   color: var(--text); font: 14px/1.5 "Segoe UI", system-ui, sans-serif;
 }
 button, input, select { font: inherit; }
 
-.nav { display: flex; flex-direction: column; gap: 2px; padding: 18px 12px; border-right: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 70%, transparent); }
+.nav { display: flex; flex-direction: column; gap: 2px; padding: 18px 12px; overflow-y: auto; border-right: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 70%, transparent); }
 .brand { display: flex; align-items: center; gap: 8px; margin: 0 8px 18px; font-size: 18px; font-weight: 700; }
 .brand .mark { width: 34px; height: 34px; flex: none; }
 .nav button { padding: 9px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); text-align: left; cursor: pointer; }

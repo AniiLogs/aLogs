@@ -651,6 +651,11 @@ pub fn install_go(app: AppHandle, desktop: bool, autostart: bool) {
         let run_key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
         // set before the installer opens aLogs, so aLogs starts with it on (Settings shows it switched on); not saved,
         // Windows isn't told either, so that the two agree
+        // (this makes the settings file, and aLogs' first start would no longer take it for a new install: what it does
+        // then is done here)
+        if autostart && super::is_new_install(&super::data_dir()) {
+            let _ = super::write_setting("/leaderboard/automation", json!(true));
+        }
         if autostart && super::write_setting("/app/start_with_windows", json!(true)).is_ok() {
             let _ = std::process::Command::new("reg")
                 .args(["add", run_key, "/v", super::APP_DIR, "/t", "REG_SZ", "/d"])

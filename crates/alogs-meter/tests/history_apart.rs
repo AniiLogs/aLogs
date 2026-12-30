@@ -55,8 +55,8 @@ const HOOKS: &[(&str, &str)] = &[
     ("alogs-app/src/main.rs", "history::keep_own(&mut settings, &old);"),
     ("alogs-app/src/main.rs", "history::start(app.handle().clone());"),
     ("alogs-app/src/main.rs", "if let Some(own) = settings.get_mut(\"history\").and_then(Value::as_object_mut) {"),
-    ("alogs-app/src/overlay_button.rs", "crate::history::alogs_off(!any); // (last: the player's own record has no switch the button knows)"),
-    ("alogs-app/src/overlay_button.rs", "crate::history::button_looked(&settings, any || ours.is_empty(), by_button);"),
+    ("alogs-app/src/overlay_button.rs", "crate::history::alogs_off(!any && !any_plugin_on(&crate::read_settings())); // (last: the player's own record has no switch the button knows)"),
+    ("alogs-app/src/overlay_button.rs", "crate::history::button_looked(&settings, any || ours.is_empty() || any_plugin_on(&settings), by_button);"),
     ("alogs-app/ui/index.html", "<script src=\"history.js\" defer></script>"),
     ("alogs-app/ui/index.html", "<button type=\"button\" data-page=\"history\" data-i18n=\"nav.history\">Run History</button>"),
     ("alogs-app/ui/index.html", "<!-- Run History: the player's own local record (history.js, history.rs; docs/run-history.md) -->"),
@@ -129,6 +129,9 @@ fn the_players_own_runs_only_come_in() {
     ]);
 }
 
+/// The patch notes as `cargo xtask notes` writes them: only text, which may tell of the record.
+const NOTES: &str = "alogs-app/ui/patch-notes.js";
+
 fn names_it(line: &str) -> bool {
     let l = line.to_lowercase();
     ["alogs_history", "alogs-history", "history::", "history_", "_history", ".history", "\"history", "/history", "history/", "mod history", "history:", "run history", "history.js", "data-history", "=\"history", "history,", "history }", "history.", "history as", "'history", "`history", "rh-"].iter().any(|w| l.contains(w))
@@ -150,6 +153,11 @@ fn only_the_hooks_name_the_record() {
     for f in files {
         let rel = f.strip_prefix(crates()).unwrap().to_string_lossy().replace('\\', "/");
         if OWN.contains(&rel.as_str()) {
+            continue;
+        }
+        if rel == NOTES {
+            let text = std::fs::read_to_string(&f).unwrap();
+            assert!(["invoke(", "fetch(", "XMLHttpRequest", "import("].iter().all(|w| !text.contains(w)), "{NOTES} is only text");
             continue;
         }
         for (n, line) in std::fs::read_to_string(&f).unwrap().lines().enumerate().filter(|(_, l)| names_it(l)) {

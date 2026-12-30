@@ -530,7 +530,7 @@ pub fn master_toggle() {
         None => refresh(),
     }
     if any || now.contains(&true) { // (it did something)
-        crate::history::alogs_off(!any); // (last: the player's own record has no switch the button knows)
+        crate::history::alogs_off(!any && !any_plugin_on(&crate::read_settings())); // (last: the player's own record has no switch the button knows)
     }
     if let Some(app) = APP.get() {
         // the app's switches follow (the sidebar's, each plug-in's page)
@@ -620,6 +620,13 @@ fn any_on(now: &[bool], kinds: &[Kind]) -> bool {
     now.iter().zip(kinds).any(|(&on, k)| on && (!seen || *k != Kind::Always))
 }
 
+/// Is any plug-in with a switch on, also one the player took off the button? That one stays on through a press.
+fn any_plugin_on(settings: &Value) -> bool {
+    let all: Vec<crate::plugins::Plugin> = crate::plugins::list().into_iter().filter(|p| !p.full_page).collect();
+    let now: Vec<bool> = all.iter().map(|p| crate::plugins::is_on(p, settings)).collect();
+    any_on(&now, &all.iter().map(Kind::of).collect::<Vec<_>>())
+}
+
 /// What a press of the button turns on, for the plug-ins it controls: with any of them on, all off, remembering which
 /// were on; with all off, the remembered ones back on. Nothing remembered (they were turned off one by one): the ones
 /// that aren't opt-in. One the button turned off itself stays remembered when another was turned on by hand before the
@@ -692,7 +699,7 @@ pub fn refresh() {
     let any = any_on(&now, &ours.iter().map(Kind::of).collect::<Vec<_>>());
     let by_button = STATE.lock().unwrap().get_or_insert_with(load).resume.is_some();
     // (a button that controls nothing any more turns nothing off either)
-    crate::history::button_looked(&settings, any || ours.is_empty(), by_button);
+    crate::history::button_looked(&settings, any || ours.is_empty() || any_plugin_on(&settings), by_button);
     if ANY_ON.swap(any, Ordering::SeqCst) != any {
         changed();
     }

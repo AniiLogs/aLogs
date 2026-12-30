@@ -491,6 +491,34 @@ fn settings_that_cant_be_read_change_nothing() {
     m.history_close();
 }
 
+/// The sender too: settings another program holds never read as "leaderboards off", and they are read again as soon as they
+/// can be, although the file hasn't changed since.
+#[test]
+fn the_leaderboards_stay_on_while_the_settings_cant_be_read() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let (url, _) = site(None);
+    let data = folder("acc-held", &url, &both());
+    let file = data.join("settings.json");
+    let on = |s: &Submitter| s.account_of(ANN).is_some_and(|a| a.submit);
+    let s = Submitter::new(data.clone());
+    s.set_player(Some(ANN));
+    assert!(on(&s) && s.config.lock().unwrap().is_some());
+    std::thread::sleep(Duration::from_millis(20));
+    std::fs::write(&file, format!(r#"{{"leaderboard": {{"submit": false, "api_url": "{url}"}}}}"#)).unwrap();
+    let held = std::fs::OpenOptions::new().read(true).share_mode(0).open(&file).unwrap();
+    s.refresh();
+    assert!(on(&s) && s.config.lock().unwrap().is_some(), "what was read before holds");
+    drop(held);
+    s.refresh();
+    assert!(!on(&s) && s.config.lock().unwrap().is_none(), "read again: they are off");
+    // a file that is gone is a first start, and one that is broken says nothing
+    std::fs::write(&file, "{\"leaderboard\": {\"sub").unwrap();
+    s.refresh();
+    assert!(!on(&s));
+    std::fs::remove_file(&file).unwrap();
+    assert!(!on(&s));
+}
+
 /// With the record switched off as well, or the game started again, what was read for it alone still doesn't go: only once
 /// the DPS meter or the leaderboards are on again.
 #[test]

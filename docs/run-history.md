@@ -34,8 +34,9 @@ The name shown to players is written in one place only (`alogs_history::NAME`); 
   One that was read before and that the player confirms meanwhile (a new name, Link character) does go, with its proof. (What was queued before still goes, as while the meter rests.)
 - **"aLogs off" stops it too.** While the button over the game has aLogs off, nothing is recorded, whatever the
   switches in the tab say; a run going on at that moment ends as unknown. "aLogs on" brings it back as it was, and so
-  does turning on by hand any of the plug-ins the button controls. A plug-in turned off by its own switch is not "aLogs
-  off". The tab and its options say in one line that aLogs is off.
+  does turning on by hand any plug-in with a switch. A plug-in turned off by its own switch is not "aLogs off", and
+  neither is a press while a plug-in the button doesn't control is still on. The tab and its options say in one line that
+  aLogs is off.
 
 ## What counts
 

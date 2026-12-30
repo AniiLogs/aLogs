@@ -331,6 +331,11 @@ fn get<'a>(r: &'a Row, k: &str) -> &'a str {
 }
 
 impl Meter {
+    /// The DPS meter's own switch as last known (not whether this process rests: others may keep it reading).
+    pub fn dps_on(&self) -> bool {
+        !self.known_off.unwrap_or(false)
+    }
+
     pub fn new(env: Env, args: Args, ocr: Box<dyn Reader>, events: Option<Receiver<Event>>) -> Meter {
         let catalog = boss::load_catalog(&env.res, None).unwrap_or_default();
         let grades = boss::load_grades(&env.res, None).unwrap_or_default();

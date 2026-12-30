@@ -441,7 +441,7 @@ fn write_status(m: &Meter, sub: Option<&Submitter>, live: &Live, t: f64) {
         ("homeland", Value::Bool(m.homeland_rest)),
         // Sanctum Helper hands its notices over while the overlay's windows are up
         ("notices", Value::Bool(alogs_meter::overlay::TAKES_NOTICES.load(std::sync::atomic::Ordering::SeqCst))),
-        ("plugins", plugin_status(m, !m.capture_off)),
+        ("plugins", plugin_status(m, m.dps_on())),
         ("frame", if m.frame_size.0 > 0 { Value::List(vec![Value::Int(m.frame_size.0 as i64), Value::Int(m.frame_size.1 as i64)]) } else { Value::None }),
         ("boss_bar", Value::Bool(m.bar.is_some())),
         ("fight", fight),

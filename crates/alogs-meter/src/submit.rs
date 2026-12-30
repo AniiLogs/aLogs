@@ -475,6 +475,8 @@ pub struct Submitter {
     pub config: Mutex<Option<Account>>,
     accounts: Mutex<Accounts>,
     stamps: Mutex<[Option<std::time::SystemTime>; 2]>,
+    /// The settings as they were last read whole.
+    whole: Mutex<Value>,
     /// The sign-in of the game account being played changed (signed in, out, or another one picked).
     account_changed: AtomicBool,
     /// Queue files whose game account has no sign-in here: they wait for one and hold nothing else up.
@@ -526,6 +528,7 @@ impl Submitter {
             account: Mutex::new(None),
             config: Mutex::new(None),
             stamps: Mutex::new(Self::stamps_of(&data)),
+            whole: Mutex::new(settings::load(&data)),
             accounts: Mutex::new(Accounts::load(&data)),
             account_changed: AtomicBool::new(false),
             held: Mutex::new(Default::default()),
@@ -712,7 +715,22 @@ impl Submitter {
 
     /// The sign-in a game account's records go with: its own, or none.
     pub fn account_of(&self, uid: &str) -> Option<Account> {
-        account_from(&settings::load(&self.data), &self.accounts.lock().unwrap(), uid)
+        let settings = self.settings_now();
+        account_from(&settings, &self.accounts.lock().unwrap(), uid)
+    }
+
+    /// The settings. Caught unreadable, what was read before holds (never the defaults: they say leaderboards off), and
+    /// the next refresh reads them again.
+    fn settings_now(&self) -> Value {
+        if let Some(settings) = settings::load_whole(&self.data) {
+            *self.whole.lock().unwrap() = settings.clone();
+            return settings;
+        }
+        if !settings::settings_file(&self.data).exists() {
+            return settings::defaults();
+        }
+        self.stamps.lock().unwrap()[0] = None;
+        self.whole.lock().unwrap().clone()
     }
 
     /// Whether the sign-in of the game account being played changed since the last call.

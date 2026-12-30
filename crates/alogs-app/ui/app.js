@@ -3413,7 +3413,13 @@ window.alogsI18n.ready.then(() => {
     });
     setInterval(() => loadReleases(version), 6 * 3600 * 1000);
     try {
-      const stored = await invoke("get_settings");
+      let stored;
+      for (let look = 1; stored === undefined; look++) {   // (another program may hold the file for a moment)
+        try { stored = await invoke("get_settings"); } catch (error) {
+          if (look >= 10) throw error;
+          await new Promise((done) => setTimeout(done, 1000));
+        }
+      }
       migrateStored(stored);
       const overlay = stored?.overlay;                    // settings from before 0.1.28: hide_from_capture, the opposite
       if (overlay && overlay.in_recordings === undefined && overlay.hide_from_capture !== undefined) overlay.in_recordings = !overlay.hide_from_capture;
