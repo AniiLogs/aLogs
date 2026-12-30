@@ -814,6 +814,9 @@ fn late_lines(from: &Store, to: &Store, copied: Option<&Copied>, until: Option<f
             let ids: Vec<String> = late.gone.iter().filter(|g| !have.gone.contains(*g)).cloned().collect();
             if !ids.is_empty() {
                 to.delete(&uid, &ids)?;
+                // (and when they were, which only the old folder knows: the site's version of a Sim win is told by that)
+                let _held = to.lock()?;
+                to.rewrite_held(&uid, |l| add_gone(l, &late, |id| ids.iter().any(|i| i == id)), |_| None)?;
             }
         }
         seen.insert(uid, late.lines.into_iter().collect());

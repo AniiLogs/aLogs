@@ -203,6 +203,7 @@
   "history.set.delete.what": "Lượt đã xóa sẽ mất vĩnh viễn, cùng với ảnh.",
   "history.set.old": "Giữ các lượt trong bao lâu",
   "history.set.old.what": "Lượt cũ hơn sẽ tự động bị xóa vĩnh viễn, cùng với ảnh. Các lượt của bạn trên trang web vẫn còn ở đó.",
+  "history.set.old.shared": "Một aLogs khác cũng dùng thư mục này, nên ở đây không có gì tự động bị xóa.",
   "history.set.old.always": "Luôn luôn",
   "history.set.old.ask": "Chỉ giữ các lượt trong {days}?",
   "history.set.old.ask.what": "Số lượt cũ hơn: {n}. Chúng bị xóa vĩnh viễn ngay bây giờ, cùng với ảnh, và từ nay mỗi lượt cũng vậy khi đủ thời gian đó."

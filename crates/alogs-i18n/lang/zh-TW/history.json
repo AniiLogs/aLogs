@@ -203,6 +203,7 @@
   "history.set.delete.what": "刪除的對局會連同圖片一起永久消失。",
   "history.set.old": "對局保留多久",
   "history.set.old.what": "更早的對局會連同圖片一起自動永久刪除。你在網站上的對局會留在那裡。",
+  "history.set.old.shared": "另一個 aLogs 也在使用此資料夾，因此這裡不會自動刪除任何內容。",
   "history.set.old.always": "一律保留",
   "history.set.old.ask": "只保留 {days} 內的對局？",
   "history.set.old.ask.what": "更早的對局：{n} 場。現在會連同圖片一起永久刪除，今後每場對局超過這個時間後也會刪除。"

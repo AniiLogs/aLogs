@@ -310,7 +310,7 @@ fn page_of(data: &Path, place: &Place, there: bool, settings: &Value, asked: Opt
     let page = json!({ "totals": list.totals, "earlier": list.earlier, "bosses": list.bosses, "rows": rows });
     let parts: Vec<Value> = PARTS.iter().map(|p| json!({ "id": p, "on": choice.keeps(p) })).collect();
     Ok(json!({
-        "on": choice.on, "paused": paused(settings), "show_earlier": show_earlier(settings), "keep_days": keep_days(settings).unwrap_or(0.0), "kinds": kinds, "parts": parts, "uid": uid, "stamp": stamp,
+        "on": choice.on, "paused": paused(settings), "show_earlier": show_earlier(settings), "keep_days": keep_days(settings).unwrap_or(0.0), "shared": there && others(place, settings), "kinds": kinds, "parts": parts, "uid": uid, "stamp": stamp,
         "characters": uids, "runs": runs, "shown": shown, "earlier_runs": earlier, "from_site": from_site, "newer": loaded.newer,
         "error": error, "folder": place.main().dir(), "chosen": place.is_chosen(), "there": there, "copies": copies(settings, place.main().dir()), "faces": faces, "page": page,
     }))
@@ -504,11 +504,18 @@ pub fn history_older(days: f64) -> Result<usize, String> {
 #[tauri::command(async)]
 pub fn history_keep_days(days: f64) -> Result<(), String> {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
-    if days >= 1.0 {
-        usable(&settings_now()?)?;
+    let settings = settings_now()?;
+    if days >= 1.0 && others(&usable(&settings)?, &settings) {
+        return Err(alogs_i18n::t("history.set.old.shared"));
     }
-    save_own(json!({ "keep_days": days, "keep_looked": now() }))?;
+    save_own(json!({ "keep_days": days, "keep_looked": now(), "keep_wait": 0 }))?;
     drop_older(&crate::data_dir(), &settings_now()?)
+}
+
+/// Does another aLogs keep its runs in the folder too, or could it? Nothing is deleted there by itself: its player was never
+/// asked.
+fn others(place: &Place, settings: &Value) -> bool {
+    place.is_chosen() && place::shared(place.main().dir(), here(settings)).unwrap_or(true)
 }
 
 fn drop_older(data: &Path, settings: &Value) -> Result<(), String> {
@@ -517,20 +524,28 @@ fn drop_older(data: &Path, settings: &Value) -> Result<(), String> {
     if !reach(&place) {
         return Err(away(&place));
     }
+    if others(&place, settings) {
+        return Err(alogs_i18n::t("history.set.old.shared"));
+    }
     let _edits = EDITS.lock().unwrap_or_else(|e| e.into_inner());
     place.drop_older(before).map(drop).map_err(|e| e.to_string())
 }
 
 /// How often it is looked for runs that have become too old.
 const OLDER_EVERY: Duration = Duration::from_secs(3600);
-/// A clock that has jumped further than this since the last look may be wrong: nothing goes before the next one.
-const JUMP_S: f64 = 40.0 * DAY_S;
+/// A clock that has gone back since the last look, or further ahead than this, may be wrong. The PC was off for a while, most
+/// times: then what is too old goes a little later.
+const JUMP_S: f64 = 3.0 * DAY_S;
+/// For so long nothing goes then: time to set the clock right, which counts as a jump too.
+const WAIT_S: f64 = 2.0 * DAY_S;
 
-/// Is it time to take out what is too old? `Some(false)`: not yet, the clock is only noted.
-fn older_due(settings: &Value, now: f64) -> Option<bool> {
+/// Is it time to take out what is too old? With what is to be noted. None: runs are kept always.
+fn older_due(settings: &Value, now: f64) -> Option<(bool, Value)> {
     keep_days(settings)?;
-    let looked = settings["history"]["keep_looked"].as_f64().unwrap_or(0.0);
-    Some((0.0..JUMP_S).contains(&(now - looked)))
+    let of = |key: &str| settings["history"][key].as_f64().unwrap_or(0.0);
+    let jumped = !(0.0..JUMP_S).contains(&(now - of("keep_looked")));
+    let wait = if jumped { now + WAIT_S } else { of("keep_wait") };
+    Some((now >= wait, json!({ "keep_looked": now, "keep_wait": wait })))
 }
 
 /// While aLogs runs.
@@ -538,8 +553,8 @@ fn drop_older_now_and_then() -> ! {
     loop {
         {
             let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
-            if let Some((settings, due)) = settings_now().ok().and_then(|s| older_due(&s, now()).map(|due| (s, due))) {
-                if save("/history/keep_looked", json!(now())).is_ok() && due {
+            if let Some((settings, (due, noted))) = settings_now().ok().and_then(|s| older_due(&s, now()).map(|due| (s, due))) {
+                if save_own(noted).is_ok() && due {
                     let _ = drop_older(&crate::data_dir(), &settings);
                 }
             }
@@ -766,6 +781,7 @@ fn change_folder(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Res
 fn move_while(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Result<Value, String>, save: &dyn Fn(Value) -> Result<(), String>, hears: Duration, go: &dyn Fn(usize, usize) -> bool) -> Result<&'static str, String> {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let before = settings()?;
+    let before_all = before.clone();
     let old = place_in(data, &before);
     let (to, own) = (Store::at(dir.to_path_buf()), Store::new(data));
     let home = dir == own.dir();
@@ -821,7 +837,12 @@ fn move_while(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Result
     let with = |l: Option<Left>| json!(earlier.iter().cloned().chain(l).collect::<Vec<_>>());
     let change = |old: Value| {
         let dir = if home { json!("") } else { json!(dir) };
-        save(json!({ "dir": dir, "dir_id": id, "here": who, "old": old }))
+        let mut own = json!({ "dir": dir, "dir_id": id, "here": who, "old": old });
+        // (what is there already was never asked about: how long runs are kept is chosen anew, with their number)
+        if !new && keep_days(&before_all).is_some() {
+            own["keep_days"] = json!(0);
+        }
+        save(own)
     };
     // the folder that isn't used any more, and stays
     let leave = || if old.is_chosen() && there { let _ = place::leave(old.main().dir(), &who); };
@@ -1179,10 +1200,47 @@ mod tests {
 
     #[test]
     fn a_clock_that_jumped_deletes_nothing_at_once() {
-        let of = |looked: Value| older_due(&json!({ "history": { "keep_days": 30, "keep_looked": looked } }), 1e9);
-        assert_eq!([of(json!(1e9 - 3600.0)), of(json!(1e9 - 20.0 * DAY_S))], [Some(true); 2]);
-        assert_eq!([of(json!(null)), of(json!(1e9 + 60.0)), of(json!(1e9 - 400.0 * DAY_S))], [Some(false); 3]);
+        let of = |looked: Value| older_due(&json!({ "history": { "keep_days": 30, "keep_looked": looked } }), 1e9).unwrap().0;
+        assert_eq!([of(json!(1e9 - 3600.0)), of(json!(1e9 - 2.0 * DAY_S))], [true; 2]);
+        assert_eq!([of(json!(null)), of(json!(1e9 + 60.0)), of(json!(1e9 - 30.0 * DAY_S)), of(json!(1e9 - 400.0 * DAY_S))], [false; 4]);
         assert_eq!(older_due(&json!({ "history": { "keep_looked": 1e9 } }), 1e9), None);
+        // a clock a year ahead for a day, set right then: nothing goes while it is wrong, nor for two days after
+        let mut s = json!({ "history": { "keep_days": 30, "keep_looked": 1e9 } });
+        let mut look = |at: f64| {
+            let (due, noted) = older_due(&s, at).unwrap();
+            s["history"].as_object_mut().unwrap().extend(noted.as_object().unwrap().clone());
+            due
+        };
+        let wrong = 1e9 + 365.0 * DAY_S;
+        assert!((0..24).all(|h| !look(wrong + f64::from(h) * 3600.0)));
+        let right = 1e9 + DAY_S;
+        assert!((0..47).all(|h| !look(right + f64::from(h) * 3600.0)));
+        assert!(look(right + 48.0 * 3600.0) && look(right + 49.0 * 3600.0));
+    }
+
+    /// The folder's other runs were never asked about: another aLogs' ones, and those that lay there before.
+    #[test]
+    fn runs_nobody_was_asked_about_dont_go_by_themselves() {
+        let (d, p) = filled("keep-others");
+        let settings = Mutex::new(json!({ "history": { "keep_days": 30 } }));
+        let now_ = || settings.lock().unwrap().clone();
+        let go = |dir: &Path, take: bool| change_folder(&d, dir, take, &|| Ok(now_()), &told(&settings), Duration::ZERO).unwrap();
+        // an empty folder: it holds for that one as well
+        go(&d.join("empty"), true);
+        assert_eq!((keep_days(&now_()), place_in(&d, &now_()).characters(true).len()), (Some(30.0), p.characters(true).len().max(2)));
+        // another aLogs begins to use it
+        place::prepare(&d.join("empty"), "another").unwrap();
+        assert!(drop_older(&d, &now_()).is_err());
+        assert_eq!(place_in(&d, &now_()).load("100", true).unwrap().runs.len(), 3);
+        // one with runs in it: chosen anew there
+        let archive = d.join("archive");
+        std::fs::create_dir_all(&archive).unwrap();
+        Store::at(archive.clone()).put("100", &run("i7", INTERLINK, 700.0, true)).unwrap();
+        go(&archive, false);
+        assert_eq!(keep_days(&now_()), None);
+        drop_older(&d, &now_()).unwrap();
+        assert_eq!(place_in(&d, &now_()).load("100", true).unwrap().runs.len(), 1);
+        let _ = std::fs::remove_dir_all(d);
     }
 
     fn filled(name: &str) -> (PathBuf, Place) {

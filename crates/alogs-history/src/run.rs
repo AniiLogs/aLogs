@@ -206,9 +206,9 @@ impl Run {
         }
     }
 
-    /// Is it over since before this time? (One without an end goes by its beginning.)
+    /// Is it over since before this time? One that isn't over is never too old: a Holo Battle Sim run can go on days later.
     pub fn older_than(&self, before: f64) -> bool {
-        self.ended.unwrap_or(self.at).max(self.at) < before
+        self.result.is_some() && self.ended.unwrap_or(self.at).max(self.at) < before
     }
 
     /// Leaves everybody else out of it.

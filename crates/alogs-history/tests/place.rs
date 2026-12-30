@@ -575,6 +575,9 @@ fn what_was_deleted_stays_deleted_after_a_move() {
     to.put(UID, &over("s50", 5.0)).unwrap(); // (the meter's next word about it)
     assert_eq!(ids(&to), ["a1", "b1"]);
     assert!(to.picture(UID, "i60", Page::Result).is_none());
+    // when they were goes along: the site's version of them is told by that
+    let noted = |s: &Store| fs::read_to_string(s.path(UID).unwrap()).unwrap().lines().filter(|l| l.contains("gone") && l.contains("ended")).count();
+    assert_eq!((noted(&from), noted(&to)), (2, 2));
 }
 
 /// Back to a folder that still has the copy of before: what was deleted or taken out since stays so.
@@ -921,8 +924,14 @@ fn what_is_too_old_goes_with_its_pictures_and_isnt_noted_as_deleted() {
     p.first().put(UID, &over("i5", 30.0)).unwrap();
     p.first().write_picture(UID, "i1", Page::Battle, b"p").unwrap();
     fs::write(dir.join("notes.txt"), "mine").unwrap();
-    assert_eq!(p.drop_older(100.0).unwrap(), 3);
-    assert_eq!(known(&p), ["i2", "i3"]);
+    // won while the folder was away: what the folder says of it is older than it was
+    p.main().put(UID, &run("s6", 15.0)).unwrap();
+    p.first().put(UID, &over("s6", 150.0)).unwrap();
+    p.first().write_picture(UID, "s6", Page::Result, b"p").unwrap();
+    assert_eq!(p.drop_older(100.0).unwrap(), 2);
+    assert_eq!(known(&p), ["i4", "i2", "s6", "i3"], "one that isn't over stays, however old");
+    p.carry().unwrap();
+    assert!(p.main().picture(UID, "s6", Page::Result).is_some());
     assert!(p.main().picture(UID, "i1", Page::Result).is_none() && p.main().picture(UID, "i2", Page::Result).is_some());
     assert!(!p.waits() && p.waiting().pictures(UID).is_empty() && dir.join("notes.txt").exists());
     assert!(!fs::read_to_string(p.main().path(UID).unwrap()).unwrap().contains("gone"));

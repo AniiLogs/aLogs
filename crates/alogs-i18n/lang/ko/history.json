@@ -203,6 +203,7 @@
   "history.set.delete.what": "삭제한 플레이는 이미지와 함께 영구히 사라집니다.",
   "history.set.old": "플레이 보관 기간",
   "history.set.old.what": "이보다 오래된 플레이는 이미지와 함께 자동으로 영구 삭제됩니다. 사이트에 있는 플레이는 그대로 남습니다.",
+  "history.set.old.shared": "다른 aLogs도 이 폴더를 사용하므로 여기서는 자동으로 삭제되지 않습니다.",
   "history.set.old.always": "항상",
   "history.set.old.ask": "플레이를 {days}만 보관할까요?",
   "history.set.old.ask.what": "이보다 오래된 플레이: {n}개. 지금 이미지와 함께 영구 삭제되며, 앞으로도 이 기간이 지난 플레이는 삭제됩니다."

@@ -315,8 +315,8 @@ window.alogsI18n.ready.then(() => {
   const nothing = (title, what, action) => el("div", { class: "rh-none" }, el("h3", {}, title), el("p", {}, what), action);
   const go = (to) => { options = to; draw(); if (to) { void weigh(); void askSite(); } root.closest("main").scrollTop = 0; };
   const mark = (r) => el("span", { class: `rh-result is-${resultOf(r)}` }, el("i", { "aria-hidden": "true" }, RESULT[resultOf(r)]?.[0] || "?"), RESULT[resultOf(r)]?.[1] || r.result);
-  function select(name, label, choices, now, onchange) {
-    const box = el("select", { class: "rh-select", "data-rh": name, "aria-label": label, onchange: () => onchange(box.value) },
+  function select(name, label, choices, now, onchange, disabled = false) {
+    const box = el("select", { disabled, class: "rh-select", "data-rh": name, "aria-label": label, onchange: () => onchange(box.value) },
       choices.map(([value, text]) => el("option", { value }, text)));
     box.value = now || "";
     return box;
@@ -549,8 +549,8 @@ window.alogsI18n.ready.then(() => {
         siteBox(),
         toggle("earlier", t("history.set.earlier.show"), view.show_earlier ? t("history.set.earlier.shown") : t("history.set.earlier.hidden"), view.show_earlier, (on) => flip("earlier", on))),
       group(t("history.set.delete"), el("p", {}, t("history.set.delete.what")),
-        el("div", { class: "rh-folder" }, el("div", {}, el("strong", {}, t("history.set.old")), el("small", {}, t("history.set.old.what"))),
-          el("div", { class: "row" }, select("keep-days", t("history.set.old"), [["", t("history.set.old.always")], ...[...new Set([...DAYS, view.keep_days])].filter(Boolean).sort((a, b) => a - b).map((n) => [String(n), days.format(n)])], view.keep_days ? String(view.keep_days) : "", (v) => keepFor(Number(v))))),
+        el("div", { class: "rh-folder" }, el("div", {}, el("strong", {}, t("history.set.old")), el("small", {}, t(view.shared ? "history.set.old.shared" : "history.set.old.what"))),
+          el("div", { class: "row" }, select("keep-days", t("history.set.old"), [["", t("history.set.old.always")], ...[...new Set([...DAYS, view.keep_days])].filter(Boolean).sort((a, b) => a - b).map((n) => [String(n), days.format(n)])], view.keep_days ? String(view.keep_days) : "", (v) => keepFor(Number(v)), view.shared && !view.keep_days))),
         el("div", { class: "row" }, view.uid ? button(t("history.wipe.character", { name }), () => askWipe(true), { disabled: !view.runs || !view.there, "data-rh": "wipe-one" }) : null, button(t("history.wipe.all"), () => askWipe(false), { disabled: !view.characters.length || !view.there, "data-rh": "wipe-all" }))),
     ];
   }
