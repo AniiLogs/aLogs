@@ -262,11 +262,22 @@ struct Mark {
     used_by: Vec<String>,
 }
 
+/// Does the folder's own listing show a mark? An error when the folder isn't found.
+fn has_mark(dir: &Path) -> io::Result<bool> {
+    for e in fs::read_dir(dir)? {
+        if e?.file_name().to_str().is_some_and(|n| n.eq_ignore_ascii_case(MARK)) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// None: the folder is there and has no mark.
 fn mark(dir: &Path) -> io::Result<Option<Mark>> {
     let text = match fs::read(dir.join(MARK)) {
         // (a drive that was away for a moment says so too: taken for a folder without a mark, it would get a new one, and
-        // who else uses it would be forgotten)
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return if names(dir)?.iter().any(|n| n.eq_ignore_ascii_case(MARK)) { Err(e) } else { Ok(None) },
+        // who else uses it would be forgotten. So the folder itself has to answer that it has none)
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return if has_mark(dir)? { Err(e) } else { Ok(None) },
         text => text?,
     };
     let v: Value = serde_json::from_slice(&text).unwrap_or_default();
@@ -318,9 +329,13 @@ pub fn shared(dir: &Path, who: &str) -> io::Result<bool> {
     Ok(mark(dir)?.is_some_and(|m| m.used_by.iter().any(|u| u != who)))
 }
 
-/// The id a folder has in its mark. None: it has no mark, like aLogs' own folder and one that was moved out of.
+/// The id a folder has in its mark. None: it has no mark, like aLogs' own folder and one that was moved out of, or it isn't
+/// there.
 pub fn id_of(dir: &Path) -> io::Result<Option<String>> {
-    Ok(mark(dir)?.map(|m| m.id))
+    match mark(dir) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+        m => Ok(m?.map(|m| m.id)),
+    }
 }
 
 /// `who` doesn't use the folder any more. What is in it stays.

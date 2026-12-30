@@ -1265,7 +1265,7 @@ fn orders_that_once_failed() {
         Move { to, name, take, first, faults, .. } => Move { to, name, take, late: true, first, faults },
         e => e,
     };
-    let all: [(&str, Vec<Event>); 7] = [
+    let all: [(&str, Vec<Event>); 6] = [
         (
             "back in aLogs' own folder an older state that still waited came after a later one, and won",
             vec![to(Pick::Stick(0), true, None, &[]), to(Pick::Own, true, Some(run(3)), &[(32, What::Full(None))]), Now(Do::Correct { how: 1, pictures: 1 })],
@@ -1290,10 +1290,6 @@ fn orders_that_once_failed() {
             "an old folder with another one in it, whose runs were left there, was called a copy that can be deleted",
             vec![to(Pick::Stick(1), true, None, &[]), to(Pick::Inside(2), true, Some(run(1)), &[]), to(Pick::Stick(4), false, None, &[]), to(Pick::Stick(2), true, None, &[]), to(Pick::Own, true, None, &[(5, What::Full(Some(2)))])],
         ),
-        (
-            "a folder whose mark couldn't be found for a moment got a new one, and the runs of another aLogs there were taken out",
-            vec![to(Pick::Stick(4), false, None, &[(5, What::Blink { gone: true, calls: 1 })]), to(Pick::Stick(1), true, None, &[])],
-        ),
     ];
     for (n, (what, order)) in all.into_iter().enumerate() {
         let strict = n == 3;
@@ -1301,4 +1297,36 @@ fn orders_that_once_failed() {
             panic!("{what}: {why} (event {n})");
         }
     }
+}
+
+/// The same with a fault that is tried at each file operation of the first few: where it did harm shifts with the code.
+#[test]
+fn orders_that_once_failed_somewhere() {
+    use Event::Move;
+    type At = fn(u64) -> Vec<Event>;
+    fn to(to: Pick, take: bool, faults: Vec<Fault>) -> Event {
+        Move { to, name: Name::Plain, take, late: false, first: None, faults }
+    }
+    let all: Vec<(&str, At)> = vec![
+        ("a folder whose mark couldn't be found for a moment got a new one, and the runs of another aLogs there were taken out", |at| {
+            vec![to(Pick::Stick(OTHERS), false, vec![Fault { at, what: What::Blink { gone: true, calls: 1 } }]), to(Pick::Stick(1), true, vec![])]
+        }),
+        ("a folder whose mark and listing couldn't be found for a moment got a new mark, and the runs of another aLogs there were taken out", |at| {
+            vec![to(Pick::Stick(OTHERS), false, vec![Fault { at, what: What::Blink { gone: true, calls: 2 } }]), to(Pick::Stick(1), true, vec![])]
+        }),
+    ];
+    let jobs: Vec<(&str, u64, Vec<Event>)> = all.into_iter().flat_map(|(what, order)| (1..=24).map(move |at| (what, at, order(at)))).collect();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let failed: Mutex<Vec<String>> = Mutex::new(vec![]);
+    let look = || {
+        while let Some((what, at, order)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
+            // (seed 1: the older record has no mark)
+            if let Err((n, why)) = play(1, order, false) {
+                failed.lock().unwrap().push(format!("{what} (at {at}): {why} (event {n})"));
+            }
+        }
+    };
+    std::thread::scope(|s| (0..4).for_each(|_| { s.spawn(look); }));
+    let failed = failed.into_inner().unwrap();
+    assert!(failed.is_empty(), "{}", failed.join("\n"));
 }

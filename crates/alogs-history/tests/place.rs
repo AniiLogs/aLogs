@@ -745,3 +745,12 @@ fn a_folder_with_another_record_in_it_is_known() {
     filled(&d.join("games").join(place::INSIDE));
     assert!(place::holds_another(&d));
 }
+
+/// "Not there" is never taken for "nobody uses it".
+#[test]
+fn a_folder_that_isnt_there_says_nothing_of_who_uses_it() {
+    let gone = folder("no-answer").join("gone");
+    assert!(place::shared(&gone, "me").is_err());
+    assert!(place::leave(&gone, "me").is_err() && !gone.exists());
+    assert_eq!(place::id_of(&gone).unwrap(), None, "but aLogs' own folder may be gone after a move");
+}
