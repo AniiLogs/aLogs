@@ -282,6 +282,12 @@ options under "Earlier runs", and beside "What is kept" on the empty page.
 - **The player's own record of a run always counts before the site's** (`RANK` in `place.rs`), also when two folders join
   and when older files are taken over after the site's runs were got; the site's version only fills what is missing. A
   move to another folder takes along what was deleted.
+- **Which of them** is the player's choice (`alogs_history::range`): all, since the newest season began, the last 30 or 7 days,
+  or picked days, both whole, by this PC's calendar (a day can have 23 or 25 hours). It goes by the time the site has of a
+  run, and holds for runs, for pictures and for what is filled in. Which run is which is still told among all of them. The
+  numbers follow the choice from the answer there is, without another request. It isn't saved. Days that make no time
+  (none, or the last before the first) get nothing, never everything. **After a game update that begins a season** it goes
+  into `SEASONS`, newest first.
 - **Which run is which is exact, never by likeness** (`alogs_history::from_site`): an Interlink run by its id, a Sim win by
   the second it was sent in and its clear time. One the record saw itself has another id: there it is the nearest that ended up
   to three minutes before, with the same clear time.

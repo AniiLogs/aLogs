@@ -6,6 +6,7 @@
 use super::*;
 use crate::site_runs::{self, Fault, Site};
 use alogs_history::from_site::{self, Clock, Here, Missing, Picture, Theirs};
+use alogs_history::range::{self, Range};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
@@ -40,8 +41,8 @@ pub struct Progress {
 
 static NOW: Mutex<Option<Progress>> = Mutex::new(None);
 static STOP: AtomicBool = AtomicBool::new(false);
-/// What the site said, when, and by which sign-ins (`sign_ins`).
-static SAID: Mutex<Option<(Instant, String, Said)>> = Mutex::new(None);
+/// What the site said, when, by which sign-ins (`sign_ins`), and what kept it from saying so of everybody.
+static SAID: Mutex<Option<(Instant, String, Said, Option<&'static str>)>> = Mutex::new(None);
 /// Pictures the site doesn't have after all, or that aren't any: not counted as missing until aLogs starts again.
 static NOT_TO_BE_HAD: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
 
@@ -79,6 +80,39 @@ const CLOCK: Clock = Clock { digits: &digits, unix: &unix };
 
 fn word(f: Fault) -> &'static str {
     if f == Fault::SignIn { "refused" } else { "away" }
+}
+
+/// The time the player chose, as the page has it: `all`, `season`, `days` (`n` of them) or `dates` (one may be empty).
+#[derive(serde::Deserialize)]
+pub struct Chosen {
+    kind: String,
+    #[serde(default)]
+    n: u32,
+    #[serde(default)]
+    from: String,
+    #[serde(default)]
+    to: String,
+}
+
+impl Chosen {
+    /// None: it is no time at all, and nothing is wanted.
+    fn range(&self, now: f64) -> Option<Range> {
+        match self.kind.as_str() {
+            "all" => Some(Range::ALL),
+            "season" => Some(Range { from: range::season(now).since, ..Range::ALL }),
+            "days" if self.n > 0 => Some(Range::days(self.n, now)),
+            "dates" => Range::dates(&self.from, &self.to, &CLOCK),
+            _ => None,
+        }
+    }
+}
+
+/// What is missing here of the time that was chosen, how many runs the site has of it, and how many of those are older than
+/// runs are kept (they aren't got).
+struct Lacks {
+    missing: Missing,
+    there: usize,
+    old: usize,
 }
 
 impl World<'_> {
@@ -125,7 +159,7 @@ impl World<'_> {
         reach(&place).then(|| (place, choice(&settings)))
     }
 
-    fn missing(&self, uid: &str, said: &[Value]) -> Option<Missing> {
+    fn missing(&self, uid: &str, said: &[Value], range: Range) -> Option<Lacks> {
         let (place, choice) = self.place()?;
         let kept_since = kept_since(&(self.settings)().ok()?).unwrap_or(f64::NEG_INFINITY);
         // (noted when the older files were taken over: from then on the record saw runs itself)
@@ -133,16 +167,18 @@ impl World<'_> {
         let since = noted.and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(f64::INFINITY, |d| d.as_secs_f64());
         let who = uid.to_string();
         let here = within(ANSWERS * 4, move || Here::read(&place, &who, since).ok())??;
-        let (old, theirs): (Vec<Theirs>, Vec<Theirs>) = said.iter().filter_map(|v| from_site::read(v, &CLOCK)).partition(|t| t.run.older_than(kept_since));
-        let mut m = from_site::missing(&theirs, &here, &choice, &CLOCK);
-        m.all += old.iter().filter(|t| choice.records(&t.run.kind)).count(); // (the site has them all the same)
+        let theirs: Vec<Theirs> = said.iter().filter_map(|v| from_site::read(v, &CLOCK)).collect();
+        let old = |r: &Run| r.older_than(kept_since);
+        let of_it = || theirs.iter().map(|t| &t.run).filter(|r| choice.records(&r.kind) && range.has(r.at));
+        let (there, too_old) = (of_it().count(), of_it().filter(|r| old(r)).count());
+        let mut m = from_site::missing_of(&theirs, &here, &choice, &CLOCK, &|r| range.has(r.at) && !old(r));
         let not = hold(self.not_to_be_had);
         m.pictures.retain(|p| !not.contains(&name(uid, p)));
-        Some(m)
+        Some(Lacks { missing: m, there, old: too_old })
     }
 
     /// Runs first, all at once, then their pictures, the newest first. `tell` hears how far it is.
-    fn bring(&self, said: &Said, tell: &(dyn Fn(&dyn Fn(&mut Progress)) + Sync)) -> &'static str {
+    fn bring(&self, said: &Said, range: Range, tell: &(dyn Fn(&dyn Fn(&mut Progress)) + Sync)) -> &'static str {
         let mut pictures: Vec<(&str, Picture)> = vec![];
         let Some(folder) = self.place().map(|(p, _)| p.main().dir().to_path_buf()) else { return "folder" };
         // (signed out or switched off since the site was asked: nothing of it is written)
@@ -152,7 +188,7 @@ impl World<'_> {
                 return "stopped";
             }
             let (_one, _edits) = (hold(&ONE), hold(&EDITS)); // (no folder is changed and nothing deleted meanwhile)
-            let Some(missing) = self.missing(uid, runs) else { return "folder" };
+            let Some(Lacks { missing, .. }) = self.missing(uid, runs, range) else { return "folder" };
             let Some((place, _)) = self.place() else { return "folder" };
             let write: Vec<Run> = missing.runs.iter().chain(&missing.filled).cloned().collect();
             if !write.is_empty() && place.first().put_all(uid, &write).is_err() {
@@ -304,7 +340,7 @@ pub(super) fn sign_ins(data: &Path) -> String {
 pub(super) fn state(data: &Path, settings: &Value) -> Value {
     let accounts = alogs_protocol::accounts::Accounts::load(data);
     let who = if !site_runs::signed_in(data).is_empty() { "ok" } else if accounts.sign_ins.is_empty() { "signed_out" } else if accounts.characters.is_empty() { "no_character" } else { "not_chosen" };
-    json!({ "asked": settings["history"]["site_asked"].as_bool().unwrap_or(false), "who": who, "sign_ins": sign_ins(data), "now": hold(&NOW).clone().unwrap_or_default() })
+    json!({ "asked": settings["history"]["site_asked"].as_bool().unwrap_or(false), "who": who, "sign_ins": sign_ins(data), "season": range::season(now()).n, "now": hold(&NOW).clone().unwrap_or_default() })
 }
 
 /// With the real site, folder and settings.
@@ -315,8 +351,9 @@ fn with_world<T>(go: &(dyn Fn() -> bool + Sync), waits: &[Duration], act: impl F
     act(&World { data: &data, settings: &settings_now, site: &site, who: site_runs::signed_in(&data), as_of, go, waits, not_to_be_had: &NOT_TO_BE_HAD })
 }
 
-/// The site's answer, asked now unless it was a moment ago with the same sign-ins and said something of everybody.
-fn said(w: &World) -> Result<(Said, Option<&'static str>), &'static str> {
+/// The site's answer, asked now unless it was a moment ago with the same sign-ins and said something of everybody. `kept`:
+/// the one there is will do (another time was chosen, and nobody asks the site for that).
+fn said(w: &World, kept: bool) -> Result<(Said, Option<&'static str>), &'static str> {
     // (nobody asks a second time meanwhile, and who waits for the answer can still be stopped)
     let mut last = loop {
         match SAID.try_lock() {
@@ -326,45 +363,48 @@ fn said(w: &World) -> Result<(Said, Option<&'static str>), &'static str> {
             Err(_) => return Err("stopped"),
         }
     };
-    if let Some((_, _, said)) = last.as_ref().filter(|(at, as_of, _)| *as_of == w.as_of && at.elapsed() < FRESH) {
-        return Ok((said.clone(), None));
+    if let Some((_, _, said, fault)) = last.as_ref().filter(|(at, as_of, _, fault)| *as_of == w.as_of && (kept || (fault.is_none() && at.elapsed() < FRESH))) {
+        return Ok((said.clone(), *fault));
     }
     let (said, fault) = w.said()?;
-    *last = fault.is_none().then(|| (Instant::now(), w.as_of.clone(), said.clone()));
+    *last = Some((Instant::now(), w.as_of.clone(), said.clone(), fault));
     Ok((said, fault))
 }
 
-/// What the site has and this PC lacks: `state` "ok" with the three numbers, or why it can't be said. `also`: why it can't
-/// of one of the other characters.
+/// What the site has and this PC lacks: `state` "ok" with the numbers, or why it can't be said. `all` is everything the site
+/// has, the others are of the chosen time. `also`: why it can't be said of one of the other characters.
 #[tauri::command(async)]
-pub fn history_site_look() -> Result<Value, String> {
+pub fn history_site_look(range: Chosen, kept: bool) -> Result<Value, String> {
     earlier_runs_wait(EARLIER_MOST); // (what this PC has files of isn't missing)
     if !choice(&settings_now()?).records_any() {
         return Ok(json!({ "state": "off" }));
     }
+    let Some(range) = range.range(now()) else { return Ok(json!({ "state": "ok", "all": 0, "there": 0, "old": 0, "runs": 0, "pictures": 0 })) };
     Ok(with_world(&|| true, &[], |w| {
         if w.place().is_none() {
             return json!({ "state": "folder" });
         }
-        let (said, also) = match said(w) {
+        let (said, also) = match said(w, kept) {
             Ok(said) => said,
             Err(why) => return json!({ "state": why }),
         };
-        let (mut all, mut runs, mut pictures) = (0, 0, 0);
+        let (mut all, mut there, mut old, mut runs, mut pictures) = (0, 0, 0, 0, 0);
         for (uid, list) in &said {
-            let Some(m) = w.missing(uid, list) else { return json!({ "state": "folder" }) };
-            (all, runs, pictures) = (all + m.all, runs + m.runs.len(), pictures + m.pictures.len());
+            let Some(l) = w.missing(uid, list, range) else { return json!({ "state": "folder" }) };
+            (all, there, old) = (all + l.missing.all, there + l.there, old + l.old);
+            (runs, pictures) = (runs + l.missing.runs.len(), pictures + l.missing.pictures.len());
         }
-        json!({ "state": "ok", "all": all, "runs": runs, "pictures": pictures, "also": also })
+        json!({ "state": "ok", "all": all, "there": there, "old": old, "runs": runs, "pictures": pictures, "also": also })
     }))
 }
 
-/// Begins to get what is missing, on a thread of its own; how far it is says `history_site_at`.
+/// Begins to get what is missing of the chosen time, on a thread of its own; how far it is says `history_site_at`.
 #[tauri::command(async)]
-pub fn history_site_get() -> Result<(), String> {
+pub fn history_site_get(range: Chosen) -> Result<(), String> {
     if !choice(&settings_now()?).records_any() {
         return Ok(());
     }
+    let Some(range) = range.range(now()) else { return Ok(()) };
     {
         let mut now = hold(&NOW);
         if now.as_ref().is_some_and(|n| n.busy) {
@@ -373,14 +413,14 @@ pub fn history_site_get() -> Result<(), String> {
         STOP.store(false, Ordering::SeqCst);
         *now = Some(Progress { busy: true, ..Progress::default() });
     }
-    std::thread::spawn(|| {
+    std::thread::spawn(move || {
         quietly();
         let tell = |change: &dyn Fn(&mut Progress)| change(hold(&NOW).get_or_insert_with(Progress::default));
         // (whatever goes wrong in there, the page isn't left waiting)
         let how = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             earlier_runs_wait(EARLIER_MOST);
-            with_world(&|| !STOP.load(Ordering::SeqCst), &AGAIN, |w| match said(w) {
-                Ok((said, also)) => match w.bring(&said, &tell) {
+            with_world(&|| !STOP.load(Ordering::SeqCst), &AGAIN, |w| match said(w, false) {
+                Ok((said, also)) => match w.bring(&said, range, &tell) {
                     "done" => also.unwrap_or("done"),
                     how => how,
                 },
@@ -500,20 +540,31 @@ mod tests {
         }
 
         fn numbers(&self) -> Result<(usize, usize, usize), &'static str> {
+            self.numbers_of(Range::ALL).map(|n| (n[0], n[1], n[2]))
+        }
+
+        /// All there are, runs and pictures that are missing, how many there are in that time, and how many too old.
+        fn numbers_of(&self, range: Range) -> Result<[usize; 5], &'static str> {
             self.world(&|| true, |w| {
-                let mut n = (0, 0, 0);
+                let mut n = [0; 5];
                 for (uid, list) in w.said()?.0 {
-                    let m = w.missing(&uid, &list).ok_or("folder")?;
-                    n = (n.0 + m.all, n.1 + m.runs.len(), n.2 + m.pictures.len());
+                    let l = w.missing(&uid, &list, range).ok_or("folder")?;
+                    for (sum, m) in n.iter_mut().zip([l.missing.all, l.missing.runs.len(), l.missing.pictures.len(), l.there, l.old]) {
+                        *sum += m;
+                    }
                 }
                 Ok(n)
             })
         }
 
         fn bring(&self, go: &(dyn Fn(&Progress) -> bool + Sync)) -> (&'static str, Progress) {
+            self.bring_of(Range::ALL, go)
+        }
+
+        fn bring_of(&self, range: Range, go: &(dyn Fn(&Progress) -> bool + Sync)) -> (&'static str, Progress) {
             let p = Mutex::new(Progress::default());
             let how = self.world(&|| go(&p.lock().unwrap()), |w| match w.said() {
-                Ok((said, _)) => w.bring(&said, &|change| change(&mut p.lock().unwrap())),
+                Ok((said, _)) => w.bring(&said, range, &|change| change(&mut p.lock().unwrap())),
                 Err(why) => why,
             });
             (how, p.into_inner().unwrap())
@@ -672,11 +723,68 @@ mod tests {
     }
 
     #[test]
+    fn only_the_chosen_time_is_got_and_the_rest_later() {
+        let pc = Pc::new("range", one_player((0..8).map(fight).collect()));
+        let at = |n: f64| AT - n * 600.0;
+        let some = Range { from: at(4.0), to: at(1.0) }; // (the first one is in it, the last isn't)
+        assert_eq!(pc.numbers_of(some), Ok([8, 3, 6, 3, 0]));
+        // stopped in it, and gone on with
+        let (how, p) = pc.bring_of(some, &|p| p.pictures < 1);
+        assert!(how == "stopped" && p.runs == 3 && p.of == 6, "{how} {p:?}");
+        assert_eq!(pc.numbers_of(some).unwrap()[..2], [8, 0]);
+        assert_eq!(pc.bring_of(some, &|_| true).0, "done");
+        assert_eq!((pc.numbers_of(some), pc.runs(ANN).len()), (Ok([8, 0, 0, 3, 0]), 3));
+        // a time with nothing in it; then the rest
+        assert_eq!((pc.numbers_of(Range { from: AT + 1.0, ..Range::ALL }), pc.bring_of(Range { from: AT + 1.0, ..Range::ALL }, &|_| true).1), (Ok([8, 0, 0, 0, 0]), Progress::default()));
+        assert_eq!((pc.numbers(), pc.bring(&|_| true).1.runs, pc.numbers()), (Ok((8, 5, 10)), 5, Ok((8, 0, 0))));
+    }
+
+    #[test]
+    fn what_an_earlier_run_lacks_comes_with_its_own_time_only() {
+        let pc = Pc::new("range-filled", one_player(vec![sim("s0", AT, 300.0), sim("s1", AT - 9000.0, 200.0)]));
+        let mut here: Vec<Run> = [(AT, 300.0), (AT - 9000.0, 200.0)].map(|(at, time)| { let mut r = Run::new(format!("s{}", digits(at)), SIM, at); (r.earlier, r.time_s) = (true, Some(time)); r.end(at, Outcome::Cleared, None); r }).into();
+        here.reverse();
+        pc.place().first().put_all(ANN, &here).unwrap();
+        assert_eq!(pc.bring_of(Range { from: AT - 60.0, ..Range::ALL }, &|_| true).1, Progress { done: 1, of: 1, pictures: 1, ..Progress::default() });
+        assert_eq!(pc.runs(ANN).iter().filter(|r| !r.team.is_empty()).count(), 1);
+    }
+
+    #[test]
+    fn the_time_the_page_sends() {
+        let of = |v: Value| serde_json::from_value::<Chosen>(v).unwrap().range(AT);
+        assert_eq!(of(json!({ "kind": "all" })), Some(Range::ALL));
+        assert_eq!(of(json!({ "kind": "season" })).unwrap().from, 1_796_868_000.0);
+        assert_eq!(of(json!({ "kind": "days", "n": 7 })), Some(Range { from: AT - 604_800.0, to: f64::INFINITY }));
+        for nothing in [json!({ "kind": "days" }), json!({ "kind": "" }), json!({ "kind": "dates" }), json!({ "kind": "dates", "from": "2026-12-20", "to": "2026-12-19" }), json!({ "kind": "dates", "from": "yesterday" })] {
+            assert_eq!(of(nothing), None);
+        }
+        let day = of(json!({ "kind": "dates", "from": "2026-12-20", "to": "2026-12-20" })).unwrap();
+        assert_eq!((digits(day.from), digits(day.to)), ("20261220000000".into(), "20261221000000".into()));
+    }
+
+    /// Another time chosen is worked out from the answer there is, however old, also when one character was refused.
+    #[test]
+    fn choosing_another_time_never_asks_the_site() {
+        let mut site = one_player(vec![fight(0)]);
+        site.runs.insert(BEN.into(), vec![fight(20)]);
+        let pc = Pc::new("range-asks", site);
+        *pc.site.refused.lock().unwrap() = Some(BEN.into());
+        let ask = |kept: bool| pc.world(&|| true, |w| said(w, kept).map(|(s, also)| (s.len(), also)));
+        let asked = || pc.site.asked.lock().unwrap().len();
+        *hold(&SAID) = None;
+        assert_eq!((ask(true), ask(true), ask(true), asked()), (Ok((1, Some("refused"))), Ok((1, Some("refused"))), Ok((1, Some("refused"))), 2));
+        assert_eq!((ask(false).is_ok(), asked()), (true, 4), "but the site is asked again of the one it refused");
+        *hold(&SAID) = None;
+    }
+
+    #[test]
     fn runs_older_than_they_are_kept_arent_got() {
         let pc = Pc::new("too-old", one_player(vec![fight(0), fight(1)]));
         assert_eq!(pc.numbers().unwrap().1, 2);
         *pc.settings.lock().unwrap() = json!({ "history": { "keep_days": 1 } });
-        assert_eq!(pc.numbers().unwrap(), (2, 0, 0));
+        assert_eq!(pc.numbers_of(Range::ALL).unwrap(), [2, 0, 0, 2, 2]);
+        assert_eq!(pc.numbers_of(Range { from: AT - 60.0, ..Range::ALL }).unwrap(), [2, 0, 0, 1, 1]);
+        assert_eq!(pc.bring(&|_| true).1, Progress::default());
     }
 
     #[test]

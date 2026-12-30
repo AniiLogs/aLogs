@@ -10,6 +10,7 @@
 //! - `track`: what counts as an attempt and how it ended.
 //! - `import`: runs aLogs already had files of, taken over once.
 //! - `from_site`: runs the player's account on the site has and this PC lacks.
+//! - `range`: which of those to get, by time, and the game's seasons.
 //! - `stats`: the numbers the tab shows, and the CSV.
 
 #[cfg(feature = "faults")]
@@ -19,6 +20,7 @@ mod disk;
 pub mod from_site;
 pub mod import;
 pub mod place;
+pub mod range;
 pub mod run;
 pub mod stats;
 pub mod store;
