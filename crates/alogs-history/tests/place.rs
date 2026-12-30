@@ -733,3 +733,15 @@ fn a_later_start_deletes_what_was_deleted_during_a_broken_off_move() {
     place::bring_late_and_deleted(&from, &to).unwrap();
     assert_eq!(ids(&to), ["b1"]);
 }
+
+/// Whoever deletes a folder deletes the ones in it.
+#[test]
+fn a_folder_with_another_record_in_it_is_known() {
+    let d = folder("another-inside");
+    filled(&d);
+    assert!(!place::holds_another(&d), "its own pictures are none");
+    fs::create_dir_all(d.join("games").join("empty")).unwrap();
+    assert!(!place::holds_another(&d));
+    filled(&d.join("games").join(place::INSIDE));
+    assert!(place::holds_another(&d));
+}

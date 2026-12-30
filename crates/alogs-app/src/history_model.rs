@@ -1252,7 +1252,7 @@ fn orders_that_once_failed() {
         Move { to, name, take, first, faults, .. } => Move { to, name, take, late: true, first, faults },
         e => e,
     };
-    let all: [(&str, Vec<Event>); 5] = [
+    let all: [(&str, Vec<Event>); 6] = [
         (
             "back in aLogs' own folder an older state that still waited came after a later one, and won",
             vec![to(Pick::Stick(0), true, None, &[]), to(Pick::Own, true, Some(run(3)), &[(32, What::Full(None))]), Now(Do::Correct { how: 1, pictures: 1 })],
@@ -1272,6 +1272,10 @@ fn orders_that_once_failed() {
         (
             "a run deleted while a move copied it was back after aLogs was closed before the move's end",
             vec![to(Pick::Stick(2), true, None, &[]), to(Pick::Inside(1), true, None, &[(94, What::Meanwhile(Do::Delete(1))), (103, What::Closed)])],
+        ),
+        (
+            "an old folder with another one in it, whose runs were left there, was called a copy that can be deleted",
+            vec![to(Pick::Stick(1), true, None, &[]), to(Pick::Inside(2), true, Some(run(1)), &[]), to(Pick::Stick(4), false, None, &[]), to(Pick::Stick(2), true, None, &[]), to(Pick::Own, true, None, &[(5, What::Full(Some(2)))])],
         ),
     ];
     for (n, (what, order)) in all.into_iter().enumerate() {

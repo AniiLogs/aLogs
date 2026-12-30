@@ -229,6 +229,20 @@ pub fn holds_records(dir: &Path) -> io::Result<bool> {
     Ok(dir.join(MARK).try_exists()? || !Store::at(dir.to_path_buf()).try_characters()?.is_empty())
 }
 
+/// Is there another folder with records inside this one, or can't that be said? Who deletes this one takes it along.
+pub fn holds_another(dir: &Path) -> bool {
+    fn deeper(dir: &Path, levels: u8) -> io::Result<bool> {
+        for e in entries(dir)? {
+            let inner = e.path();
+            if e.file_type()?.is_dir() && (holds_records(&inner)? || (levels > 0 && deeper(&inner, levels - 1)?)) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+    deeper(dir, 2).unwrap_or(true)
+}
+
 /// The folder to use for the one the player picked: itself when it is empty or holds records, else one inside it.
 pub fn folder_for(picked: &Path) -> io::Result<PathBuf> {
     let own = |n: &String| n.starts_with('.') || n.eq_ignore_ascii_case("desktop.ini");

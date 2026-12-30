@@ -739,7 +739,7 @@ fn change_folder(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Res
     if !none && !(safe && place::remove_copied(from, &to).unwrap_or(false)) {
         // (what kept it from being emptied can be a run that came at the last moment: a copy has nothing that is only there)
         safe = safe && place::bring_late(from, &to, Some(&before)).is_ok() && old.there();
-        let _ = save(json!({ "old": with(Some(left(true, if safe { Copy::Whole } else { Copy::Missing }))) }));
+        let _ = save(json!({ "old": with(Some(left(true, if !safe { Copy::Missing } else if place::holds_another(from.dir()) { Copy::None } else { Copy::Whole }))) }));
         leave();
         return Ok("left");
     }
@@ -812,9 +812,9 @@ fn joined(settings: &Value, now: &Place) -> Vec<Left> {
         if within(ANSWERS, move || copy_is_gone(&dir)) == Some(true) {
             l.copy = Copy::None;
         }
-        // (nor is it a copy any more once another aLogs keeps its runs there)
+        // (nor is it only a copy once another aLogs keeps its runs there, or with a folder in it that has some too)
         let (dir, who) = (l.dir.clone(), here(settings).to_string());
-        if within(ANSWERS, move || place::shared(&dir, &who).unwrap_or(false)) == Some(true) {
+        if within(ANSWERS, move || place::shared(&dir, &who).unwrap_or(false) || (dir.is_dir() && place::holds_another(&dir))) == Some(true) {
             l.copy = Copy::None;
         }
     }
