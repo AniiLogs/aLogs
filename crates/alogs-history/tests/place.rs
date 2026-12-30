@@ -767,6 +767,21 @@ fn a_picture_that_waits_alone_doesnt_overtake_a_later_one() {
     assert!(p.first() == p.main(), "nothing waits any more");
 }
 
+/// The run went ahead to the new folder, its pictures are only in the old one still, and the player takes that part out.
+#[test]
+fn a_part_that_was_taken_out_doesnt_come_back_with_a_picture_left_behind() {
+    let d = folder("picture-left-behind");
+    let (from, to) = (filled(&d.join("old")), Store::at(d.join("new")));
+    from.write_picture(UID, "a1", Page::Battle, b"second page").unwrap();
+    to.put_all(UID, &[over("a1", 10.0), over("b1", 20.0), run("open", 30.0)]).unwrap();
+    to.drop_part(UID, alogs_history::BATTLE_PICTURE).unwrap();
+    place::bring_late(&from, &to, None).unwrap();
+    assert!(to.picture(UID, "a1", Page::Battle).is_none());
+    assert!(to.picture(UID, "a1", Page::Result).is_some(), "the other page wasn't taken out");
+    let noted = |id: &str| !to.load(UID).unwrap().runs.iter().find(|r| r.id == id).unwrap().left_out.is_empty();
+    assert!(noted("b1") && !noted("open"), "the picture of a run going on is yet to come");
+}
+
 /// Whoever deletes a folder deletes the ones in it.
 #[test]
 fn a_folder_with_another_record_in_it_is_known() {

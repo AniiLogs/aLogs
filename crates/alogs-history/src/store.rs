@@ -297,9 +297,11 @@ impl Store {
             _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "not a part")),
         };
         let stems: Vec<String> = self.pictures(uid).into_keys().filter(|s| page_of(s) == page).collect();
-        if self.load(uid)?.runs.iter().any(|r| stems.contains(&page.stem(&r.id))) {
-            // (noted, so that an older copy of the record doesn't bring them back)
-            self.rewrite_each(uid, |_| {}, |r| stems.contains(&page.stem(&r.id)).then(|| r.clone().without(part)))?;
+        // (noted, so that an older copy of the record doesn't bring them back: also with a run whose picture is only there.
+        // One that is still going on gets its picture yet)
+        let note = |r: &Run| (r.ended.is_some() || stems.contains(&page.stem(&r.id))) && !r.left_out.iter().any(|p| p == part);
+        if self.load(uid)?.runs.iter().any(note) {
+            self.rewrite_each(uid, |_| {}, |r| note(r).then(|| r.clone().without(part)))?;
         }
         let _held = self.lock()?;
         for stem in stems {
