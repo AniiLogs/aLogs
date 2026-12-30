@@ -176,6 +176,10 @@ Records and pictures go there together (`crates/alogs-history/src/place.rs`).
   once in its log. A byte order mark at the start of the file is no fault.
 - Deleting while the folder is away is noted on the PC and done when it is back.
 
+`crates/alogs-app/src/history_model.rs` tests all this with random orders of events against a plain list of runs, where
+every single file operation can be the one at which a drive goes away, is full or refuses, or aLogs is closed. After a change to any of it, search longer than the normal test run does:
+`ALOGS_HISTORY_ORDERS=5000 cargo test -p alogs-app random_orders -- --nocapture` (`ALOGS_HISTORY_SEED`: where to begin).
+
 ## The tab
 
 A logbook: a tab per kind, four totals, filters, and one list by day, newest first. A run opens in place, with its

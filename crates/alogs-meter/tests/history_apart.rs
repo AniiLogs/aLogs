@@ -19,7 +19,7 @@ fn files_of(dir: &Path, kinds: &[&str], out: &mut Vec<PathBuf>) {
 }
 
 /// The record's own code outside its crate: the meter's side, and the app's page of it.
-const OWN: &[&str] = &["alogs-meter/src/history.rs", "alogs-app/src/history.rs", "alogs-app/ui/history.js"];
+const OWN: &[&str] = &["alogs-meter/src/history.rs", "alogs-app/src/history.rs", "alogs-app/src/history_model.rs", "alogs-app/ui/history.js"];
 
 /// Every line outside the record's own code that may name it. They only tell it something (nothing comes back but
 /// "is it on"). A new line here is a new way to the record: it must not be in code that sends.
