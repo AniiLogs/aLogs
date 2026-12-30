@@ -73,8 +73,11 @@ enum What {
     Locked(usize),
     Gone(usize),
     Back(usize),
-    /// This one operation fails, on a drive: it isn't there for a moment, or can't be read.
-    Blink { gone: bool },
+    /// The drive asked next refuses so many operations in a row, then all is well: it isn't there for a moment, or can't
+    /// be read.
+    Blink { gone: bool, calls: u64 },
+    /// The player presses "Stop".
+    Stop,
     /// The settings can't be read (or saved) from here on.
     NoSettings,
     Meanwhile(Do),
@@ -148,8 +151,9 @@ fn faults(r: &mut Rng) -> Vec<Fault> {
             // (as likely among the first few as among all)
             let most = [12, 50, 120, TICKS][r.below(4) as usize];
             let stick = r.below(STICKS as u64) as usize;
-            let what = match r.below(16) {
-                14 | 15 => What::Blink { gone: r.one_in(2) },
+            let what = match r.below(19) {
+                14..=16 => What::Blink { gone: !r.one_in(3), calls: 1 + r.below(8) },
+                17 | 18 => What::Stop,
                 0..=2 => What::Closed,
                 3 | 4 => What::Full(if r.one_in(3) { None } else { Some(stick) }),
                 5 => What::Locked(stick),
@@ -254,6 +258,9 @@ struct State {
     /// aLogs' own folder was left, and whether its runs went along.
     home_followed: bool,
     during: Option<bool>,
+    stop: bool,
+    /// The drive that refuses right now, how, and how often still.
+    blink: Option<(Option<usize>, io::ErrorKind, u64)>,
     // the hook's
     armed: bool,
     tick: u64,
@@ -352,6 +359,8 @@ impl World {
             unread: false,
             home_followed: true,
             during: None,
+            stop: false,
+            blink: None,
             armed: false,
             tick: 0,
             faults: vec![],
@@ -460,13 +469,12 @@ impl World {
         // (only the move itself is counted: other threads just ask whether a folder answers)
         if std::thread::current().id() == self.thread && !s.inside {
             s.tick += 1;
-            let mut blink = None;
             loop {
                 let (tick, free) = (s.tick, s.held == 0);
                 // (what others do needs the lock the move may hold: they come after it, as in life)
                 let Some(n) = s.faults.iter().position(|f| f.at <= tick && (free || !matches!(f.what, What::Meanwhile(_)))) else { break };
                 let what = s.faults.remove(n).what;
-                seen(&format!("fault {}", format!("{what:?}").split('(').next().unwrap()));
+                seen(&format!("fault {}", format!("{what:?}").split(['(', ' ']).next().unwrap()));
                 match what {
                     What::Closed => {
                         s.faults.clear();
@@ -477,7 +485,8 @@ impl World {
                     What::Full(None) => s.home_full = true,
                     What::Locked(i) => s.locked[i] = true,
                     What::NoSettings => s.unread = true,
-                    What::Blink { gone } => blink = Some(if gone { io::ErrorKind::NotFound } else { io::ErrorKind::PermissionDenied }),
+                    What::Blink { gone, calls } => s.blink = Some((None, if gone { io::ErrorKind::NotFound } else { io::ErrorKind::PermissionDenied }, calls)),
+                    What::Stop => s.stop = true,
                     What::Gone(i) => s.gone[i] = true,
                     What::Back(i) => {
                         drop(s);
@@ -495,10 +504,12 @@ impl World {
             }
             drop(s);
             self.take_away();
-            if let Some(kind) = blink.filter(|_| self.drive(path).is_some()) {
-                return Err(io::Error::new(kind, "the test's drive blinks"));
-            }
             s = self.s();
+        }
+        // (also for the threads that only ask whether a folder answers: the move waits for them)
+        if let Some((drive, kind, calls)) = s.blink.filter(|b| !s.inside && self.drive(path).is_some_and(|i| b.0.is_none_or(|d| d == i))) {
+            s.blink = (calls > 1).then_some((drive.or(self.drive(path)), kind, calls - 1));
+            return Err(io::Error::new(kind, "the test's drive blinks"));
         }
         let changes = !matches!(what, "read" | "look" | "list");
         let grows = matches!(what, "create" | "write" | "make folder");
@@ -762,11 +773,13 @@ impl World {
             let mut s = self.s();
             (s.armed, s.tick, s.held, s.inside) = (true, 0, 0, false);
             s.faults = faults.to_vec();
+            (s.stop, s.blink) = (false, None);
         }
         let done = catch_unwind(AssertUnwindSafe(what));
         {
             let mut s = self.s();
             s.faults.clear();
+            s.blink = None;
             (s.armed, s.inside, s.unread, s.home_full) = (false, false, false, false);
             (s.full, s.locked) = ([false; STICKS], [false; STICKS]);
         }
@@ -918,7 +931,7 @@ impl World {
         };
         let there_before = runs_in(&key);
         self.s().during = Some(take);
-        let how = self.with(faults, || change_folder(&self.data(), &dir, take, &|| self.settings(), &|own| self.save(own, late, first), Duration::ZERO));
+        let how = self.with(faults, || move_while(&self.data(), &dir, take, &|| self.settings(), &|own| self.save(own, late, first), Duration::ZERO, &|_, _| !self.s().stop));
         self.s().during = None;
         let after = self.s().settings.clone();
         let at = |v: &Value| (v["history"]["dir"].as_str().unwrap_or("").to_string(), v["history"]["dir_id"].as_str().unwrap_or("").to_string());
@@ -1279,7 +1292,7 @@ fn orders_that_once_failed() {
         ),
         (
             "a folder whose mark couldn't be found for a moment got a new one, and the runs of another aLogs there were taken out",
-            vec![to(Pick::Stick(4), false, None, &[(5, What::Blink { gone: true })]), to(Pick::Stick(1), true, None, &[])],
+            vec![to(Pick::Stick(4), false, None, &[(5, What::Blink { gone: true, calls: 1 })]), to(Pick::Stick(1), true, None, &[])],
         ),
     ];
     for (n, (what, order)) in all.into_iter().enumerate() {

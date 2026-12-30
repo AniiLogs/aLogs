@@ -641,6 +641,17 @@ pub fn history_move(dir: PathBuf, take: bool) -> Result<&'static str, String> {
 
 /// (`settings`, and `save` for some of the `history` part: the settings file, or a test's)
 fn change_folder(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Result<Value, String>, save: &dyn Fn(Value) -> Result<(), String>, hears: Duration) -> Result<&'static str, String> {
+    let go = |done, of| {
+        moving(|m| m.as_mut().is_none_or(|m| {
+            (m.done, m.of) = (done, of);
+            !m.stop
+        }))
+    };
+    move_while(data, dir, take, settings, save, hears, &go)
+}
+
+/// (`go` hears how far the copy is, and says whether to go on)
+fn move_while(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Result<Value, String>, save: &dyn Fn(Value) -> Result<(), String>, hears: Duration, go: &dyn Fn(usize, usize) -> bool) -> Result<&'static str, String> {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let before = settings()?;
     let old = place_in(data, &before);
@@ -712,12 +723,7 @@ fn change_folder(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Res
     let _ = old.carry();
     let from = old.main();
     let mut before = place::Copied::new();
-    let copied = place::copy(from, &to, |done, of| {
-        moving(|m| m.as_mut().is_none_or(|m| {
-            (m.done, m.of) = (done, of);
-            !m.stop
-        }))
-    });
+    let copied = place::copy(from, &to, go);
     let gone = || std::io::Error::new(std::io::ErrorKind::NotFound, "the old folder doesn't answer any more");
     if let Err(e) = copied.and_then(|c| { before = c; if old.there() { Ok(()) } else { Err(gone()) } }) {
         undo();
