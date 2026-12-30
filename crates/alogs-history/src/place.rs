@@ -13,11 +13,11 @@
 //! byte for byte, and after it is proven that the two are different places (`apart`): one folder can have many names.
 //! Whatever can't be proven stays there. A later start only copies what came late (`bring_late`).
 
+use crate::disk as fs;
 use crate::run::Run;
 use crate::store::{Loaded, PICTURES, Page, Store, entries, line, page_of, run_of, run_of_stem};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
-use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::channel;
@@ -183,7 +183,7 @@ impl Place {
             }
         }
         for uid in pictures {
-            for stem in from.pictures(&uid).into_keys() {
+            for stem in from.stems(&uid).unwrap_or_default() {
                 let (id, page) = (run_of_stem(&stem), page_of(&stem));
                 if from.load(&uid)?.runs.iter().any(|r| r.id == id) {
                     continue; // (its run first)
@@ -516,7 +516,7 @@ pub fn copy(from: &Store, to: &Store, mut go: impl FnMut(usize, usize) -> bool) 
     let uids = from.try_characters()?;
     let mut pictures: Vec<(String, Vec<String>)> = vec![];
     for u in &uids {
-        pictures.push((u.clone(), from.try_pictures(u)?.into_keys().collect()));
+        pictures.push((u.clone(), from.stems(u)?));
     }
     let all = uids.len() + pictures.iter().map(|p| p.1.len()).sum::<usize>();
     let mut done = 0;
@@ -614,7 +614,7 @@ fn late_lines(from: &Store, to: &Store, copied: Option<&Copied>, until: Option<f
         let known: HashSet<&String> = had.runs.iter().map(|r| &r.id).collect();
         let pictures = || -> io::Result<()> {
             let l = from.load_there(&uid)?;
-            for stem in from.try_pictures(&uid)?.into_keys() {
+            for stem in from.stems(&uid)? {
                 let id = run_of_stem(&stem).to_string();
                 let comes = (copied.is_some() || !known.contains(&id)) && !had.gone.contains(&id);
                 if comes && l.runs.iter().any(|r| r.id == id && in_time(r, until)) {
@@ -657,7 +657,7 @@ pub fn remove_copied(from: &Store, to: &Store) -> io::Result<bool> {
         // (as the file has it: a run going on can have a newer line there by now, after this one)
         let have = fs::read(to.path(&uid).expect("a character's file"))?;
         let have: HashSet<&[u8]> = have.split(|b| *b == b'\n').collect();
-        let stems: Vec<String> = from.try_pictures(&uid)?.into_keys().collect();
+        let stems = from.stems(&uid)?;
         let same = |stem: &String| -> io::Result<bool> {
             let there = picture_in(to, &uid, stem);
             Ok(there.try_exists()? && fs::read(picture_in(from, &uid, stem))? == fs::read(there)?)

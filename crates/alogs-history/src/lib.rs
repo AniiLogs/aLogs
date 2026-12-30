@@ -11,6 +11,10 @@
 //! - `import`: runs aLogs already had files of, taken over once.
 //! - `stats`: the numbers the tab shows, and the CSV.
 
+#[cfg(feature = "faults")]
+pub mod disk;
+#[cfg(not(feature = "faults"))]
+mod disk;
 pub mod import;
 pub mod place;
 pub mod run;

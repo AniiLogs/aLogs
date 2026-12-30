@@ -10,11 +10,11 @@
 //! A run can have small pictures, `history/pictures/<UID>/<run>.jpg` of its result and `<run>.battle.jpg` of its Battle
 //! Data page; they go with their run.
 
+use crate::disk::{self as fs, File, OpenOptions};
 use crate::run::Run;
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
-use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
@@ -241,6 +241,13 @@ impl Store {
             Some(stem)
         };
         Ok(entries(&dir)?.iter().filter_map(|e| Some((named(e)?, e.metadata().ok()?.len()))).collect())
+    }
+
+    /// Their names in a fixed order: whatever breaks something off meets the same picture every time.
+    pub(crate) fn stems(&self, uid: &str) -> io::Result<Vec<String>> {
+        let mut all: Vec<String> = self.try_pictures(uid)?.into_keys().collect();
+        all.sort();
+        Ok(all)
     }
 
     /// How much room all of it takes, and what of.
