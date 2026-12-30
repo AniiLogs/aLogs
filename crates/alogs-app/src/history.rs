@@ -752,7 +752,7 @@ fn move_while(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Result
         return Ok("shared");
     }
     let mut safe = late.is_ok() && others.is_ok() && old.there();
-    if !none && !(safe && place::remove_copied(from, &to).unwrap_or(false)) {
+    if !none && !(safe && place::remove_copied(from, &to, &mut before).unwrap_or(false)) {
         // (what kept it from being emptied can be a run that came at the last moment: a copy has nothing that is only there)
         safe = safe && place::bring_late(from, &to, Some(&before)).is_ok() && old.there();
         let _ = save(json!({ "old": with(Some(left(true, if !safe { Copy::Missing } else if place::holds_another(from.dir()) { Copy::None } else { Copy::Whole }))) }));
@@ -1678,6 +1678,34 @@ mod tests {
                 let _ = std::fs::remove_dir_all(d);
             }
         }
+    }
+
+    /// Two characters, one of whom can't be proven whole in the new folder (it knows more of a run there): the other one's
+    /// files are gone by then, and that is no folder that went away.
+    #[test]
+    fn a_folder_with_two_characters_that_stays_is_a_copy_and_not_missing() {
+        let (d, p) = filled("two-stay");
+        let new = d.join("new");
+        let of = p.main().characters();
+        assert_eq!(of.len(), 2);
+        let mut more = p.main().load(&of[1]).unwrap().runs[0].clone();
+        more.team_dps = Some(77);
+        (more.damage, more.stars) = (Some(7), Some(9));
+        Store::at(new.clone()).put(&of[1], &more).unwrap();
+        let settings = Mutex::new(json!({}));
+        let now = || settings.lock().unwrap().clone();
+        // (what a meter writes at the last moment comes along without another start)
+        let write = told(&settings);
+        let late = |own: Value| {
+            if own.get("dir").is_some() {
+                p.main().put(&of[1], &run("late", INTERLINK, 990.0, true)).unwrap();
+            }
+            write(own)
+        };
+        assert_eq!(change_folder(&d, &new, true, &|| Ok(now()), &late, Duration::ZERO), Ok("left"));
+        assert_eq!(copies(&now(), &new), json!([{ "folder": d.join("history"), "missing": false }]));
+        assert!(Store::at(new).load(&of[1]).unwrap().runs.iter().any(|r| r.id == "late"));
+        let _ = std::fs::remove_dir_all(d);
     }
 }
 

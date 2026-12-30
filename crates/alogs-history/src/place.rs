@@ -702,8 +702,9 @@ fn late_lines(from: &Store, to: &Store, copied: Option<&Copied>, until: Option<f
 
 /// Takes the files out of the old folder that the new one has byte for byte: of a character all or none, so that what
 /// stays can still be used. True: no record is left there. Only for the move that has just copied them, never later:
-/// a file can be there for a reason by then. An error when the two aren't proven to be different places.
-pub fn remove_copied(from: &Store, to: &Store) -> io::Result<bool> {
+/// a file can be there for a reason by then. An error when the two aren't proven to be different places. Whose files are gone
+/// leaves `copied`: `bring_late` doesn't look for them any more then.
+pub fn remove_copied(from: &Store, to: &Store, copied_of: &mut Copied) -> io::Result<bool> {
     apart(from.dir(), to.dir())?;
     let mut all = true;
     for uid in from.try_characters()? {
@@ -733,6 +734,7 @@ pub fn remove_copied(from: &Store, to: &Store) -> io::Result<bool> {
             fs::remove_file(picture_in(from, &uid, stem))?;
         }
         fs::remove_file(from.path(&uid).expect("a character's file"))?;
+        copied_of.remove(&uid);
         let _ = fs::remove_dir(old);
     }
     if all {

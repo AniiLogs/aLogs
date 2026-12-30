@@ -612,15 +612,15 @@ fn a_folder_chosen_in_the_middle_of_a_fight() {
     assert_eq!(old.load(ANN).unwrap().runs.len(), 1);
     place::prepare(&dir, "here").unwrap();
     let there = Store::at(dir.clone());
-    let deleted = place::copy(&old, &there, |_, _| true).unwrap();
+    let mut copied = place::copy(&old, &there, |_, _| true).unwrap();
     if let Value::Dict(d) = &mut m.args.cfg {
         d.insert("history".into(), dict([("enabled", Value::Bool(true)), ("dir", Value::Str(dir.to_string_lossy().into_owned()))]));
     }
     over(&mut m, 96.0, 95.0, 700_000, "boss bar gone");
     result_of_two(&mut m, 99.0);
     m.history.wait_for_the_disk();
-    place::bring_late(&old, &there, Some(&deleted)).unwrap();
-    assert!(place::remove_copied(&old, &there).unwrap());
+    place::bring_late(&old, &there, Some(&copied)).unwrap();
+    assert!(place::remove_copied(&old, &there, &mut copied).unwrap());
     m.history_close();
     until("one run, whole", || { let r = there.load(ANN).unwrap().runs; r.len() == 1 && r[0].score == Some(4321) });
     assert!(!data.join("history").exists());

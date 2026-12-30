@@ -131,7 +131,7 @@ fn moving_copies_compares_and_only_then_removes() {
     // a run that came between the copy and the end
     from.put(UID, &over("late", 30.0)).unwrap();
     assert_eq!(place::bring_late(&from, &to, Some(&Default::default())).unwrap(), 1);
-    assert!(place::remove_copied(&from, &to).unwrap());
+    assert!(place::remove_copied(&from, &to, &mut place::Copied::new()).unwrap());
     assert_eq!(ids(&to), ["a1", "b1", "late"]);
     assert_eq!((to.pictures(UID).len(), to.load("100000002").unwrap().runs.len()), (2, 1));
     assert_eq!(fs::read_dir(d.join("old")).unwrap().flatten().map(|e| e.file_name()).collect::<Vec<_>>(), ["mine.txt"], "somebody else's file stays");
@@ -152,7 +152,7 @@ fn an_old_folder_that_goes_away_ends_the_move() {
             true
         });
         assert_eq!(pulled.unwrap_err().kind(), std::io::ErrorKind::NotFound, "step {at}");
-        assert!(place::remove_copied(&from, &to).is_err() && place::copy(&Store::at(d.join("away")), &to, |_, _| true).is_ok());
+        assert!(place::remove_copied(&from, &to, &mut place::Copied::new()).is_err() && place::copy(&Store::at(d.join("away")), &to, |_, _| true).is_ok());
     }
     // there, but one of its files isn't: the same
     let d = folder("goes-away");
@@ -244,7 +244,7 @@ fn what_cant_be_proven_stays_in_the_old_folder() {
         before(&from, &to);
         place::copy(&from, &to, |_, _| true).unwrap();
         after(&from, &to);
-        (place::remove_copied(&from, &to).unwrap(), from)
+        (place::remove_copied(&from, &to, &mut place::Copied::new()).unwrap(), from)
     };
     let nothing = |_: &Store, _: &Store| {};
     let (all, from) = moved("proven", &nothing, &nothing);
@@ -286,7 +286,7 @@ fn a_folder_with_a_history_keeps_all_of_it() {
     to.put_all(UID, &[b, over("other", 40.0)]).unwrap();
     place::copy(&from, &to, |_, _| true).unwrap();
     // (of b1 the new folder has more: the old state isn't in it, so the old file stays)
-    assert!(!place::remove_copied(&from, &to).unwrap() && ids(&from).len() == 2);
+    assert!(!place::remove_copied(&from, &to, &mut place::Copied::new()).unwrap() && ids(&from).len() == 2);
     assert_eq!(ids(&to), ["a1", "b1", "other"], "moving never loses a run to an old deletion");
     assert_eq!(to.load(UID).unwrap().runs[1].score, Some(5));
 }
@@ -299,7 +299,7 @@ fn a_folder_that_refuses_costs_nothing() {
     fs::write(d.join("new"), "x").unwrap();
     let to = Store::at(d.join("new"));
     assert!(place::prepare(to.dir(), "here").is_err());
-    assert!(place::copy(&from, &to, |_, _| true).is_err() && place::remove_copied(&from, &to).is_err());
+    assert!(place::copy(&from, &to, |_, _| true).is_err() && place::remove_copied(&from, &to, &mut place::Copied::new()).is_err());
     assert_eq!((ids(&from).len(), from.pictures(UID).len()), (2, 2));
 }
 
@@ -367,7 +367,7 @@ fn somebody_elses_files_are_never_touched() {
     from.delete(UID, &["b1".into()]).unwrap();
     place::prepare(to.dir(), "here").unwrap();
     place::copy(&from, &to, |_, _| true).unwrap();
-    assert!(place::remove_copied(&from, &to).unwrap());
+    assert!(place::remove_copied(&from, &to, &mut place::Copied::new()).unwrap());
     assert_eq!((ids(&to), to.characters().len()), (vec!["a1".to_string()], 2));
     assert_eq!(fs::read_to_string(dir.join("20261229.jsonl")).unwrap(), log);
     assert!(dir.join("events.jsonl").is_file() && dir.join("pictures").join(UID).join("my photo.jpg").is_file());
@@ -477,7 +477,7 @@ fn nothing_is_taken_away_from_the_same_folder_under_another_name() {
     let to = Store::at(link("other name", from.dir()));
     let whole = |s: &Store| assert_eq!((ids(s).len(), s.pictures(UID).len(), s.characters().len(), s.dir().join(MARK).is_file()), (2, 2, 2, true));
     place::copy(&from, &to, |_, _| true).unwrap(); // (all of it "is there already")
-    let e = place::remove_copied(&from, &to).unwrap_err();
+    let e = place::remove_copied(&from, &to, &mut place::Copied::new()).unwrap_err();
     assert!(place::is_same(&e), "{e}");
     whole(&from);
     // another folder, but its pictures are kept in the first one's
@@ -485,14 +485,14 @@ fn nothing_is_taken_away_from_the_same_folder_under_another_name() {
     place::prepare(half.dir(), "here").unwrap();
     link(r"half\pictures", &from.dir().join("pictures"));
     place::copy(&from, &half, |_, _| true).unwrap();
-    assert!(place::remove_copied(&from, &half).is_err());
+    assert!(place::remove_copied(&from, &half, &mut place::Copied::new()).is_err());
     whole(&from);
     // nobody can say: nothing goes either
     let gone = Store::at(d.join("nowhere"));
     assert!(place::apart(from.dir(), gone.dir()).is_err_and(|e| !place::is_same(&e)));
     assert!(place::another(from.dir(), gone.dir()).is_err_and(|e| !place::is_same(&e)));
     assert!(place::another(from.dir(), to.dir()).is_err_and(|e| place::is_same(&e)));
-    assert!(place::remove_copied(&from, &gone).is_err());
+    assert!(place::remove_copied(&from, &gone, &mut place::Copied::new()).is_err());
     whole(&from);
     assert!(fs::read_dir(from.dir()).unwrap().flatten().all(|e| !e.file_name().to_string_lossy().ends_with(".tmp")));
     // (a link goes without what it leads to)
@@ -556,7 +556,7 @@ fn a_picture_that_comes_late_goes_along() {
     assert_eq!(to.pictures(UID).len(), 3);
     from.put_picture(UID, "b1", Page::Result, b"late").unwrap();
     assert_eq!(place::bring_late(&from, &to, Some(&Default::default())).unwrap(), 0);
-    assert!(place::remove_copied(&from, &to).unwrap() && !from.dir().exists());
+    assert!(place::remove_copied(&from, &to, &mut place::Copied::new()).unwrap() && !from.dir().exists());
     assert_eq!(fs::read(to.picture(UID, "b1", Page::Result).unwrap()).unwrap(), b"late");
 }
 
@@ -600,7 +600,7 @@ fn an_older_copy_brings_nothing_back() {
     assert_eq!(ids(&a), ["b1", "c1"]);
     assert_eq!(a.pictures(UID).into_keys().collect::<Vec<_>>(), ["c1"]);
     assert!(!fs::read_to_string(a.path(UID).unwrap()).unwrap().contains("Somebody"));
-    assert!(place::remove_copied(&b, &a).unwrap(), "and all of it is there");
+    assert!(place::remove_copied(&b, &a, &mut place::Copied::new()).unwrap(), "and all of it is there");
 }
 
 /// The older copy knows more of a run than the folder in use: what was taken out is noted there all the same, for a
