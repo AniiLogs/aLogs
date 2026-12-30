@@ -575,6 +575,9 @@ fn what_was_deleted_stays_deleted_after_a_move() {
     to.put(UID, &over("s50", 5.0)).unwrap(); // (the meter's next word about it)
     assert_eq!(ids(&to), ["a1", "b1"]);
     assert!(to.picture(UID, "i60", Page::Result).is_none());
+    // when they were goes along: the site's version of them is told by that
+    let noted = |s: &Store| fs::read_to_string(s.path(UID).unwrap()).unwrap().lines().filter(|l| l.contains("gone") && l.contains("ended")).count();
+    assert_eq!((noted(&from), noted(&to)), (2, 2));
 }
 
 /// Back to a folder that still has the copy of before: what was deleted or taken out since stays so.
@@ -940,9 +943,16 @@ fn what_is_too_old_goes_with_its_pictures_and_isnt_noted_as_deleted() {
     p.first().put(UID, &over("i5", 30.0)).unwrap();
     p.first().write_picture(UID, "i1", Page::Battle, b"p").unwrap();
     fs::write(dir.join("notes.txt"), "mine").unwrap();
-    assert_eq!(p.older(100.0).unwrap(), 4, "what the player is asked about is what goes");
-    assert_eq!(p.drop_older(100.0).unwrap(), 4);
-    assert_eq!(known(&p), ["i2", "i3", "s6"], "what may still go on stays");
+    // over while the folder was away: what the folder says of them is older than they are, or doesn't know that they are over
+    let sim_over = |id: &str, at: f64, end: f64| { let mut r = Run::new(id.into(), SIM, at); r.end(end, Outcome::Cleared, None); r };
+    p.main().put_all(UID, &[Run::new("s8".into(), SIM, 15.0), Run::new("s9".into(), SIM, 16.0)]).unwrap();
+    p.first().put_all(UID, &[sim_over("s8", 15.0, 150.0), sim_over("s9", 16.0, 90.0)]).unwrap();
+    p.first().write_picture(UID, "s8", Page::Result, b"p").unwrap();
+    assert_eq!(p.older(100.0).unwrap(), 5, "what the player is asked about is what goes");
+    assert_eq!(p.drop_older(100.0).unwrap(), 5);
+    assert_eq!(known(&p), ["s8", "s6", "i2", "i3"], "what may still go on stays, however old");
+    p.carry().unwrap();
+    assert!(p.main().picture(UID, "s8", Page::Result).is_some());
     assert!(p.main().picture(UID, "i1", Page::Result).is_none() && p.main().picture(UID, "i2", Page::Result).is_some());
     assert!(!p.waits() && p.waiting().pictures(UID).is_empty() && dir.join("notes.txt").exists());
     assert!(!fs::read_to_string(p.main().path(UID).unwrap()).unwrap().contains("gone"));

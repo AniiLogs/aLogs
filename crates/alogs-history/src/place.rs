@@ -52,6 +52,16 @@ pub struct Place {
     taken_over: PathBuf,
 }
 
+/// What the folder has and what waits for it, which counts first.
+fn together(mut l: Loaded, late: Loaded) -> Loaded {
+    l.runs.retain(|r| !late.gone.contains(&r.id) && !late.runs.iter().any(|n| n.id == r.id));
+    l.runs.extend(late.runs.into_iter().filter(|r| !l.gone.contains(&r.id)));
+    l.runs.sort_by(|a, b| a.at.total_cmp(&b.at));
+    l.newer += late.newer;
+    l.taken_over |= late.taken_over;
+    l
+}
+
 impl Place {
     /// `chosen`: the player's folder, None for aLogs' own.
     pub fn new(data: &Path, chosen: Option<&Path>) -> Place {
@@ -108,13 +118,7 @@ impl Place {
     pub fn load(&self, uid: &str, there: bool) -> io::Result<Loaded> {
         // (what waits first: carried in between it is in both then, the other way round in neither)
         let late = self.waiting.load(uid)?;
-        let mut l = if there { self.main().load(uid)? } else { Loaded::default() };
-        l.runs.retain(|r| !late.gone.contains(&r.id) && !late.runs.iter().any(|n| n.id == r.id));
-        l.runs.extend(late.runs.into_iter().filter(|r| !l.gone.contains(&r.id)));
-        l.runs.sort_by(|a, b| a.at.total_cmp(&b.at));
-        l.newer += late.newer;
-        l.taken_over |= late.taken_over;
-        Ok(l)
+        Ok(together(if there { self.main().load(uid)? } else { Loaded::default() }, late))
     }
 
     /// A character's record and its pictures in one of the two folders, for who mustn't take "gone for a moment" for "there is
@@ -169,30 +173,45 @@ impl Place {
         self.note_taken_over(uid)
     }
 
-    /// How many runs `drop_older` would take out. An error, never a smaller number, when the folder drops out meanwhile.
-    pub fn older(&self, before: f64) -> io::Result<usize> {
+    /// The runs from before this time, by what the folder and what waits for it say together: (UID, id). An error, never fewer,
+    /// when the folder drops out meanwhile.
+    fn too_old(&self, before: f64) -> io::Result<Vec<(String, Vec<String>)>> {
         let mut uids = self.waiting.try_characters()?;
         uids.extend(if self.is_chosen() { self.main().characters_there()? } else { self.main().try_characters()? });
-        let mut n = HashSet::new();
-        for uid in uids {
-            for store in [&self.waiting, self.main()] {
-                let runs = self.read_surely(store, &uid)?.0.runs;
-                n.extend(runs.into_iter().filter(|r| r.older_than(before)).map(|r| (uid.clone(), r.id)));
-            }
-        }
-        Ok(n.len())
+        uids.sort();
+        uids.dedup();
+        let of = |uid: String| -> io::Result<_> {
+            let late = self.read_surely(&self.waiting, &uid)?.0;
+            let runs = together(self.read_surely(self.main(), &uid)?.0, late).runs;
+            Ok((uid, runs.into_iter().filter(|r| r.older_than(before)).map(|r| r.id).collect()))
+        };
+        uids.into_iter().map(of).collect()
+    }
+
+    /// How many runs `drop_older` would take out.
+    pub fn older(&self, before: f64) -> io::Result<usize> {
+        Ok(self.too_old(before)?.iter().map(|(_, ids)| ids.len()).sum())
     }
 
     /// Takes out every run from before this time. The folder has to be there. The answer: how many.
     pub fn drop_older(&self, before: f64) -> io::Result<usize> {
-        let mut n = HashSet::new();
-        for uid in self.characters(true) {
-            for store in [&self.waiting, self.main()] {
-                self.waiting.delete_pictures(&uid, &store.older(&uid, before)?)?; // (one may still wait whose run has gone ahead)
-                n.extend(store.drop_older(&uid, before)?.into_iter().map(|id| (uid.clone(), id)));
+        let mut n = 0;
+        for (uid, ids) in self.too_old(before)? {
+            if ids.is_empty() {
+                continue;
             }
+            // (the pictures first: broken off in between, the next look finds the runs again and goes on. One may still wait
+            // whose run has gone ahead)
+            for store in [&self.waiting, self.main()] {
+                store.delete_pictures(&uid, &ids)?;
+            }
+            // (what waits last: it says more about a run than the folder)
+            for store in [self.main(), &self.waiting] {
+                store.drop_runs(&uid, &ids)?;
+            }
+            n += ids.len();
         }
-        Ok(n.len())
+        Ok(n)
     }
 
     /// Takes a part out of every run there is. The folder has to be there.
@@ -827,6 +846,9 @@ fn late_lines(from: &Store, to: &Store, copied: Option<&Copied>, until: Option<f
             let ids: Vec<String> = late.gone.iter().filter(|g| !have.gone.contains(*g)).cloned().collect();
             if !ids.is_empty() {
                 to.delete(&uid, &ids)?;
+                // (and when they were, which only the old folder knows: the site's version of a Sim win is told by that)
+                let _held = to.lock()?;
+                to.rewrite_held(&uid, |l| add_gone(l, &late, |id| ids.iter().any(|i| i == id)), |_| None)?;
             }
         }
         seen.insert(uid, late.lines.into_iter().collect());

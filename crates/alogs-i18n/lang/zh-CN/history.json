@@ -203,8 +203,8 @@
   "history.set.delete.what": "删除的对局会连同图片一起永久消失。",
   "history.set.old": "对局保留多久",
   "history.set.old.what": "更早的对局会连同图片一起自动永久删除。你在网站上的对局会留在那里。",
+  "history.set.old.shared": "另一个 aLogs 也在使用此文件夹，因此这里不会自动删除任何内容。",
   "history.set.old.always": "始终保留",
   "history.set.old.ask": "只保留 {days} 内的对局？",
-  "history.set.old.ask.what": "更早的对局：{n} 场。现在会连同图片一起永久删除，今后每场对局超过这个时间后也会删除。",
-  "history.set.old.shared": "另一个 aLogs 也在使用此文件夹，因此其中的内容不会自动删除。"
+  "history.set.old.ask.what": "更早的对局：{n} 场。现在会连同图片一起永久删除，今后每场对局超过这个时间后也会删除。"
 }

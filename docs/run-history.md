@@ -109,10 +109,11 @@ Notes:
 - **Nothing is deleted by itself unless the player asks for it.** With "How long runs are kept" (`keep_days`, always by
   default) runs that were over longer ago go for good, with their pictures, of every character: at once when it is chosen
   (asked first, with their number), then once an hour while aLogs runs. They aren't noted as deleted, and older ones
-  aren't got from the site either. `keep_looked` holds the last look: after a jump of the PC's clock (back, or by more
-  than half the days chosen, 40 at the most) nothing goes before the next one. What nobody was asked about doesn't go:
-  going to a folder that held runs already sets it back to always, and so does another aLogs that comes to use the folder;
-  as long as one does, no number of days can be chosen there.
+  aren't got from the site either. What nobody was asked about stays: a Holo Battle Sim run that isn't over, everything
+  in a folder that another aLogs uses too (no number of days can be chosen there), and what lies in a folder that is
+  picked: with runs in it, the option goes back to always. The PC's clock can be wrong: after a jump (back, or more than
+  three days ahead) it is only believed two days later, and ages count from the look before the jump until then
+  (`keep_looked`, `keep_wait`, `keep_sure`).
 - A run an older aLogs took over from its files is seen by today's rules each time it is read (`track::by_todays_rules`);
   its lines stay as they are.
 - Only a UID (digits) is a character. Older files have the word None where it wasn't known: those runs aren't taken over.
@@ -139,8 +140,8 @@ whether late runs are still to be copied from it (and up to when, if another aLo
 should know of a copy there; `paused`, which
 the button over the game sets and takes away (missing: the first look at the button settles it); and `show_earlier` (on
 unless it says `false`), and `site_asked` (the question about the site's runs was answered), and
-`keep_days` and `keep_looked` (above). A new kind is one entry in `alogs_history::KINDS`. The meter reads only keys that
-`alogs-protocol`'s defaults have, so a new one that it needs goes there too. "Send logs" leaves the folders out, and the
+`keep_days`, `keep_looked`, `keep_wait` and `keep_sure` (above). A new kind is one entry in `alogs_history::KINDS`. The
+meter reads only keys that `alogs-protocol`'s defaults have, so a new one that it needs goes there too. "Send logs" leaves the folders out, and the
 meter's log has nothing of `history` at all.
 
 ### A folder of the player's choice

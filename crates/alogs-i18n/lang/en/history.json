@@ -217,8 +217,8 @@
   "history.set.delete.what": "A deleted run is gone for good, with its picture.",
   "history.set.old": "How long runs are kept",
   "history.set.old.what": "Older ones are deleted for good by themselves, with their pictures. Your runs on the site stay there.",
+  "history.set.old.shared": "Another aLogs uses this folder too, so nothing here is deleted by itself.",
   "history.set.old.always": "Always",
   "history.set.old.ask": "Keep runs for {days} only?",
-  "history.set.old.ask.what": "Runs older than that: {n}. They are deleted for good now, with their pictures, and from now on every run once it is that old.",
-  "history.set.old.shared": "Another aLogs uses this folder too, so nothing in it is deleted by itself."
+  "history.set.old.ask.what": "Runs older than that: {n}. They are deleted for good now, with their pictures, and from now on every run once it is that old."
 }

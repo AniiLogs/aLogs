@@ -217,8 +217,8 @@
   "history.set.delete.what": "Ein gelöschter Durchlauf ist endgültig weg, samt Bild.",
   "history.set.old": "Wie lange Durchläufe behalten werden",
   "history.set.old.what": "Ältere werden von selbst endgültig gelöscht, samt Bildern. Deine Durchläufe auf der Website bleiben dort.",
+  "history.set.old.shared": "Ein anderes aLogs nutzt diesen Ordner auch, deshalb wird hier nichts von selbst gelöscht.",
   "history.set.old.always": "Immer",
   "history.set.old.ask": "Durchläufe nur {days} behalten?",
-  "history.set.old.ask.what": "Ältere Durchläufe: {n}. Sie werden jetzt endgültig gelöscht, samt Bildern, und künftig jeder Durchlauf, sobald er so alt ist.",
-  "history.set.old.shared": "Ein anderes aLogs nutzt diesen Ordner ebenfalls. Deshalb wird darin nichts von selbst gelöscht."
+  "history.set.old.ask.what": "Ältere Durchläufe: {n}. Sie werden jetzt endgültig gelöscht, samt Bildern, und künftig jeder Durchlauf, sobald er so alt ist."
 }
