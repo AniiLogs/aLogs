@@ -664,8 +664,11 @@ pub fn settle_full_pages() {
     for p in crate::plugins::list().iter().filter(|p| p.full_page && !crate::plugins::is_on(p, &settings)) {
         let resume = STATE.lock().unwrap().get_or_insert_with(load).resume.clone();
         for (setting, on) in settle_full(p, &settings, resume.as_ref()) {
+            // (not saved: the next one stays too, or a plug-in the player had off would run again)
+            if crate::write_setting(&setting, Value::Bool(on)).is_err() {
+                break;
+            }
             crate::app_log(&format!("plug-ins: {} has no switch any more: {setting} is {on} now", p.id));
-            crate::write_setting(&setting, Value::Bool(on));
         }
     }
 }
