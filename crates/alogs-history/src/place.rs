@@ -15,7 +15,7 @@
 
 use crate::disk as fs;
 use crate::run::Run;
-use crate::store::{Loaded, PICTURES, Page, Store, entries, line, page_of, run_of, run_of_stem};
+use crate::store::{Loaded, PICTURES, Page, Store, entries, is_file, line, page_of, run_of, run_of_stem};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::io::{self, Write};
@@ -66,7 +66,7 @@ impl Place {
 
     /// Were this character's earlier runs taken over already?
     pub fn taken_over(&self, uid: &str) -> bool {
-        self.home.path(uid).is_some() && self.taken_over.join(uid).is_file()
+        self.home.path(uid).is_some() && is_file(&self.taken_over.join(uid))
     }
 
     pub fn note_taken_over(&self, uid: &str) -> io::Result<()> {
@@ -87,9 +87,11 @@ impl Place {
     }
 
     /// Where a new line is written at once: never the player's folder. Back in aLogs' own one, what still waits goes there
-    /// before anything newer does: a later state of a run mustn't be overtaken by an earlier one.
+    /// before anything newer does: a later state of a run mustn't be overtaken by an earlier one, nor its picture, which can
+    /// wait on its own.
     pub fn first(&self) -> &Store {
-        if self.is_chosen() || self.waits() { &self.waiting } else { &self.home }
+        let pictures = || names(&self.waiting.dir().join(PICTURES)).is_ok_and(|p| !p.is_empty());
+        if self.is_chosen() || self.waits() || pictures() { &self.waiting } else { &self.home }
     }
 
     pub fn waiting(&self) -> &Store {
@@ -128,7 +130,7 @@ impl Place {
             self.main().delete(uid, ids)?;
         }
         // (noted there only when it has something of this character, or has to tell the folder later)
-        if !there || self.waiting.path(uid).is_some_and(|p| p.is_file()) {
+        if !there || self.waiting.path(uid).is_some_and(|p| is_file(&p)) {
             self.waiting.delete(uid, ids)?;
         }
         Ok(())
@@ -137,7 +139,7 @@ impl Place {
     /// Deletes everything a character has. The folder has to be there.
     pub fn delete_all(&self, uid: &str) -> io::Result<()> {
         self.main().delete_all(uid)?;
-        if self.waiting.path(uid).is_some_and(|p| p.is_file()) {
+        if self.waiting.path(uid).is_some_and(|p| is_file(&p)) {
             self.waiting.delete_all(uid)?;
         }
         self.note_taken_over(uid)
@@ -162,6 +164,11 @@ impl Place {
         !self.waiting.characters().is_empty()
     }
 
+    /// A move can have emptied the folder since `carry` began: what was brought to it then goes on waiting, for the new one.
+    fn still_there(&self) -> io::Result<()> {
+        if self.there() { Ok(()) } else { Err(io::Error::new(io::ErrorKind::NotFound, "the folder isn't in use any more")) }
+    }
+
     /// Carries what waits to the folder, and takes away only what has arrived. An error: it is gone, full or refuses;
     /// everything is as it was.
     pub fn carry(&self) -> io::Result<()> {
@@ -176,6 +183,7 @@ impl Place {
         }
         for uid in uids {
             let l = join(to, &uid, from, Join::Late, None)?;
+            self.still_there()?;
             // a line written meanwhile stays: only the ones just carried go
             let _held = from.lock()?;
             let now = from.load(&uid)?;
@@ -196,6 +204,7 @@ impl Place {
                 let l = to.load(&uid)?;
                 if l.runs.iter().any(|r| r.id == id) {
                     to.write_picture(&uid, id, page, &jpeg)?;
+                    self.still_there()?;
                 } else if !l.gone.contains(id) {
                     continue; // (its run is in the folder used before: the only copy of it stays)
                 }
@@ -209,6 +218,10 @@ impl Place {
         }
         Ok(())
     }
+}
+
+fn is_dir(p: &Path) -> bool {
+    fs::metadata(p).is_ok_and(|m| m.is_dir())
 }
 
 fn names(dir: &Path) -> io::Result<Vec<String>> {
@@ -226,21 +239,28 @@ fn refused(why: &str) -> io::Error {
 
 /// Does this folder hold records already? An error when that can't be said: nobody may take it for an empty one then.
 pub fn holds_records(dir: &Path) -> io::Result<bool> {
-    Ok(dir.join(MARK).try_exists()? || !Store::at(dir.to_path_buf()).try_characters()?.is_empty())
+    Ok(fs::exists(dir.join(MARK))? || !Store::at(dir.to_path_buf()).try_characters()?.is_empty())
 }
 
-/// Is there another folder with records inside this one, or can't that be said? Who deletes this one takes it along.
+/// The same of a folder that has just been made or has just answered: "not found" is a drive that is away for a moment then,
+/// and an error. Taken for an empty folder, `undo_copy` would delete what it held before.
+pub fn holds_records_now(dir: &Path) -> io::Result<bool> {
+    Ok(has_mark(dir)? || !Store::at(dir.to_path_buf()).characters_there()?.is_empty())
+}
+
+/// Is there another folder with records inside this one, or can't that be said (also: folders more than three deep, where
+/// nobody looks)? Who deletes this one takes it along.
 pub fn holds_another(dir: &Path) -> bool {
     fn deeper(dir: &Path, levels: u8) -> io::Result<bool> {
         for e in entries(dir)? {
             let inner = e.path();
-            if e.file_type()?.is_dir() && (holds_records(&inner)? || (levels > 0 && deeper(&inner, levels - 1)?)) {
+            if e.file_type()?.is_dir() && (levels == 0 || holds_records(&inner)? || deeper(&inner, levels - 1)?) {
                 return Ok(true);
             }
         }
         Ok(false)
     }
-    deeper(dir, 2).unwrap_or(true)
+    deeper(dir, 3).unwrap_or(true)
 }
 
 /// The folder to use for the one the player picked: itself when it is empty or holds records, else one inside it.
@@ -256,29 +276,42 @@ struct Mark {
     id: String,
     /// The ids of the aLogs (one per PC and Windows user) that keep their runs there.
     used_by: Vec<String>,
+    /// How often an aLogs began to use it: more than before means that somebody did since, also when they have left again.
+    uses: u64,
 }
 
+/// Does the folder's own listing show a mark? An error when the folder isn't found.
+fn has_mark(dir: &Path) -> io::Result<bool> {
+    for e in fs::read_dir(dir)? {
+        if e?.file_name().to_str().is_some_and(|n| n.eq_ignore_ascii_case(MARK)) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// None: the folder is there and has no mark.
 fn mark(dir: &Path) -> io::Result<Option<Mark>> {
     let text = match fs::read(dir.join(MARK)) {
         // (a drive that was away for a moment says so too: taken for a folder without a mark, it would get a new one, and
-        // who else uses it would be forgotten)
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return if names(dir)?.iter().any(|n| n.eq_ignore_ascii_case(MARK)) { Err(e) } else { Ok(None) },
+        // who else uses it would be forgotten. So the folder itself has to answer that it has none)
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return if has_mark(dir)? { Err(e) } else { Ok(None) },
         text => text?,
     };
     let v: Value = serde_json::from_slice(&text).unwrap_or_default();
     let id = v["id"].as_str().unwrap_or("").to_string();
     if id.is_empty() {
         // (not whole: nobody knows any more who used the folder, so it is never taken for this aLogs' alone)
-        return Ok(Some(Mark { id, used_by: vec!["unknown".into()] }));
+        return Ok(Some(Mark { id, used_by: vec!["unknown".into()], uses: u64::MAX }));
     }
     let used_by = v["used_by"].as_array().into_iter().flatten().filter_map(|u| u.as_str().map(str::to_string)).collect();
-    Ok(Some(Mark { id, used_by }))
+    Ok(Some(Mark { id, used_by, uses: v["uses"].as_u64().unwrap_or(0) }))
 }
 
 fn write_mark(dir: &Path, m: &Mark) -> io::Result<()> {
     let tmp = dir.join(format!("{MARK}.tmp"));
     let mut f = fs::File::create(&tmp)?;
-    f.write_all(line(json!({"what": "Run History of aLogs. The folder is only used while this file is in it.", "id": m.id, "used_by": m.used_by})).as_bytes())?;
+    f.write_all(line(json!({"what": "Run History of aLogs. The folder is only used while this file is in it.", "id": m.id, "used_by": m.used_by, "uses": m.uses})).as_bytes())?;
     f.sync_all()?;
     drop(f);
     fs::rename(&tmp, dir.join(MARK))
@@ -304,6 +337,7 @@ pub fn prepare(dir: &Path, who: &str) -> io::Result<String> {
     }
     if !m.used_by.iter().any(|u| u == who) {
         m.used_by.push(who.into());
+        m.uses = m.uses.saturating_add(1);
     }
     write_mark(dir, &m)?;
     Ok(m.id)
@@ -314,9 +348,18 @@ pub fn shared(dir: &Path, who: &str) -> io::Result<bool> {
     Ok(mark(dir)?.is_some_and(|m| m.used_by.iter().any(|u| u != who)))
 }
 
-/// The id a folder has in its mark. None: it has no mark, like aLogs' own folder and one that was moved out of.
+/// How often an aLogs has begun to use this folder. An error when the folder isn't found.
+pub fn uses(dir: &Path) -> io::Result<u64> {
+    Ok(mark(dir)?.map_or(0, |m| m.uses))
+}
+
+/// The id a folder has in its mark. None: it has no mark, like aLogs' own folder and one that was moved out of, or it isn't
+/// there.
 pub fn id_of(dir: &Path) -> io::Result<Option<String>> {
-    Ok(mark(dir)?.map(|m| m.id))
+    match mark(dir) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+        m => Ok(m?.map(|m| m.id)),
+    }
 }
 
 /// `who` doesn't use the folder any more. What is in it stays.
@@ -552,7 +595,7 @@ pub fn copy(from: &Store, to: &Store, mut go: impl FnMut(usize, usize) -> bool) 
     }
     for (uid, stems) in &pictures {
         for stem in stems {
-            picture_over(from, to, uid, stem)?;
+            picture_over(from, to, uid, stem, false)?;
             step(&mut done)?;
         }
     }
@@ -567,11 +610,16 @@ fn picture_in(store: &Store, uid: &str, stem: &str) -> PathBuf {
     store.dir().join(PICTURES).join(uid).join(format!("{stem}.jpg"))
 }
 
-/// One picture, read again from the other folder and compared. One that is there already stays.
-fn picture_over(from: &Store, to: &Store, uid: &str, stem: &str) -> io::Result<()> {
+/// One picture, read again from the other folder and compared. One that is there already stays, unless `newer` and the
+/// other folder's was written after it: the meter has read the page again meanwhile.
+fn picture_over(from: &Store, to: &Store, uid: &str, stem: &str, newer: bool) -> io::Result<()> {
     let (id, page) = (run_of_stem(stem), page_of(stem));
-    if to.picture(uid, id, page).is_some() {
-        return Ok(());
+    if let Some(have) = to.picture(uid, id, page) {
+        let written = |p: &Path| fs::metadata(p).and_then(|m| m.modified());
+        let theirs = picture_in(from, uid, stem);
+        if !newer || !matches!((written(&theirs), written(&have)), (Ok(a), Ok(b)) if a > b) || fs::read(&theirs)? == fs::read(&have)? {
+            return Ok(());
+        }
     }
     let jpeg = match fs::read(picture_in(from, uid, stem)) {
         // deleted meanwhile with its run, if the folder still answers and says so
@@ -644,7 +692,7 @@ fn late_lines(from: &Store, to: &Store, copied: Option<&Copied>, until: Option<f
                 let taken_out = had.runs.iter().any(|r| r.id == id && r.left_out.iter().any(|p| p == part));
                 let comes = (copied.is_some() || !taken_out) && !had.gone.contains(&id);
                 if comes && l.runs.iter().any(|r| r.id == id && in_time(r, until)) {
-                    picture_over(from, to, &uid, &stem)?;
+                    picture_over(from, to, &uid, &stem, copied.is_some())?;
                 }
             }
             Ok(())
@@ -669,13 +717,14 @@ fn late_lines(from: &Store, to: &Store, copied: Option<&Copied>, until: Option<f
 
 /// Takes the files out of the old folder that the new one has byte for byte: of a character all or none, so that what
 /// stays can still be used. True: no record is left there. Only for the move that has just copied them, never later:
-/// a file can be there for a reason by then. An error when the two aren't proven to be different places.
-pub fn remove_copied(from: &Store, to: &Store) -> io::Result<bool> {
+/// a file can be there for a reason by then. An error when the two aren't proven to be different places. Whose files are gone
+/// leaves `copied`: `bring_late` doesn't look for them any more then.
+pub fn remove_copied(from: &Store, to: &Store, copied_of: &mut Copied) -> io::Result<bool> {
     apart(from.dir(), to.dir())?;
     let mut all = true;
     for uid in from.try_characters()? {
         let (old, new) = (from.dir().join(PICTURES).join(&uid), to.dir().join(PICTURES).join(&uid));
-        if old.is_dir() && new.is_dir() {
+        if is_dir(&old) && is_dir(&new) {
             apart(&old, &new)?; // (a folder in it can lead elsewhere)
         }
         let _held = from.lock()?;
@@ -686,7 +735,7 @@ pub fn remove_copied(from: &Store, to: &Store) -> io::Result<bool> {
         let stems = from.stems(&uid)?;
         let same = |stem: &String| -> io::Result<bool> {
             let there = picture_in(to, &uid, stem);
-            Ok(there.try_exists()? && fs::read(picture_in(from, &uid, stem))? == fs::read(there)?)
+            Ok(fs::exists(&there)? && fs::read(picture_in(from, &uid, stem))? == fs::read(there)?)
         };
         let mut copied = l.torn == 0 && l.lines.iter().all(|t| have.contains(t.as_bytes()));
         for stem in &stems {
@@ -700,9 +749,22 @@ pub fn remove_copied(from: &Store, to: &Store) -> io::Result<bool> {
             fs::remove_file(picture_in(from, &uid, stem))?;
         }
         fs::remove_file(from.path(&uid).expect("a character's file"))?;
+        copied_of.remove(&uid);
         let _ = fs::remove_dir(old);
     }
     if all {
+        // the mark first, and only then the last look: who brings a run just now either is seen here, or finds no mark
+        // afterwards and keeps it (`carry`)
+        let mark = mark(from.dir())?;
+        if mark.is_some() {
+            fs::remove_file(from.dir().join(MARK))?;
+        }
+        if !from.characters_there().is_ok_and(|c| c.is_empty()) {
+            if let Some(m) = mark {
+                write_mark(from.dir(), &m)?;
+            }
+            return Ok(false);
+        }
         remove_empty(from.dir());
     }
     Ok(all)
