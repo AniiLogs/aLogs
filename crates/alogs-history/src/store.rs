@@ -118,8 +118,17 @@ impl Store {
 
     /// The same for who must not take "can't be read" for "there is none".
     pub fn try_characters(&self) -> io::Result<Vec<String>> {
+        self.ours_of(self.files()?)
+    }
+
+    /// The same of a folder that has to be there: a drive that is away for a moment is never an empty one.
+    pub(crate) fn characters_there(&self) -> io::Result<Vec<String>> {
+        self.ours_of(self.files_of(fs::read_dir(&self.dir)?.collect::<io::Result<_>>()?)?)
+    }
+
+    fn ours_of(&self, files: Vec<String>) -> io::Result<Vec<String>> {
         let mut out = vec![];
-        for u in self.files()? {
+        for u in files {
             if ours(&self.file(&u)?)? {
                 out.push(u);
             }
@@ -128,8 +137,12 @@ impl Store {
     }
 
     fn files(&self) -> io::Result<Vec<String>> {
+        self.files_of(entries(&self.dir)?)
+    }
+
+    fn files_of(&self, entries: Vec<fs::DirEntry>) -> io::Result<Vec<String>> {
         let mut out = vec![];
-        for e in entries(&self.dir)? {
+        for e in entries {
             if let Some(u) = e.file_name().to_str().and_then(|n| n.strip_suffix(".jsonl"))
                 && self.path(u).is_some()
                 && e.file_type()?.is_file()
@@ -198,7 +211,7 @@ impl Store {
 
     /// A run's small picture, None without one.
     pub fn picture(&self, uid: &str, id: &str, page: Page) -> Option<PathBuf> {
-        self.picture_path(uid, id, page).filter(|p| p.is_file())
+        self.picture_path(uid, id, page).filter(|p| is_file(p))
     }
 
     /// Keeps it (a JPEG) with its run, in place of an earlier one. A run that isn't in the record gets none.
@@ -284,9 +297,11 @@ impl Store {
             _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "not a part")),
         };
         let stems: Vec<String> = self.pictures(uid).into_keys().filter(|s| page_of(s) == page).collect();
-        if self.load(uid)?.runs.iter().any(|r| stems.contains(&page.stem(&r.id))) {
-            // (noted, so that an older copy of the record doesn't bring them back)
-            self.rewrite_each(uid, |_| {}, |r| stems.contains(&page.stem(&r.id)).then(|| r.clone().without(part)))?;
+        // (noted, so that an older copy of the record doesn't bring them back: also with a run whose picture is only there.
+        // One that is still going on gets its picture yet)
+        let note = |r: &Run| (r.ended.is_some() || stems.contains(&page.stem(&r.id))) && !r.left_out.iter().any(|p| p == part);
+        if self.load(uid)?.runs.iter().any(note) {
+            self.rewrite_each(uid, |_| {}, |r| note(r).then(|| r.clone().without(part)))?;
         }
         let _held = self.lock()?;
         for stem in stems {
@@ -430,6 +445,10 @@ impl Store {
         drop(f);
         fs::rename(&tmp, &path)
     }
+}
+
+pub(crate) fn is_file(p: &Path) -> bool {
+    fs::metadata(p).is_ok_and(|m| m.is_file())
 }
 
 /// What is in a folder. One that isn't there has nothing; one that can't be read is an error.
