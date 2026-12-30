@@ -8,13 +8,18 @@ use crate::payloads;
 use crate::results::{local, rel};
 use crate::results_parse::{
     SIM_CARD_MARGIN, SIM_CARD_SCORE, SIM_GIZMO_PITCH, SIM_GIZMO_X, SIM_GIZMOS, SIM_LOW, parse_sim, parse_sim_team, sim_badge_counts,
-    sim_card_boxes, sim_card_names, sim_team_crops,
+    sim_card_boxes, sim_card_names, sim_team_crops, sim_won,
 };
 use alogs_pil::Image;
 use alogs_pyval::{Dict, Value};
 use alogs_reader::prep;
 use indexmap::IndexMap;
 use std::path::PathBuf;
+
+/// Seconds after the first look at the end screen when all of it is in: its pictures, the coins, the shares.
+const SIM_SETTLED: f64 = 1.5;
+/// How long it may say neither win nor loss (something over it) before it is left alone.
+const SIM_UNTOLD_WAIT: f64 = 4.0;
 
 #[derive(Default)]
 pub struct SimState {
@@ -273,7 +278,9 @@ impl Meter {
         out
     }
 
-    /// Holo-Battle Sim's end screen: "Victory" with "Battle time 00:05:25 Earth Training - Hard" under it.
+    /// Holo-Battle Sim's end screen: "Victory" with "Battle time 00:05:25 Earth Training - Hard" under it. Whether it is a win
+    /// is said by what the game draws on it (`sim_won`) and by its title: one of them is enough, and they may not disagree. A
+    /// run is never a win because its title wasn't read (two lost runs went out as wins that way in Dec 2026).
     pub fn sim_result(&mut self, frames: &mut dyn Frames, out: &mut dyn Out, im: &Image, now: f64, u: f64, ux: f64, h: f64) {
         if now - self.sim.seen < 30.0 {
             return;
@@ -297,28 +304,41 @@ impl Meter {
         let names = self.icon_names();
         let team = parse_sim_team(&t, &names, &[]);
         self.sim.species_team = None;
-        let n_team = team.get("team").as_list().map_or(0, Vec::len);
-        let won = regex::Regex::new(r"victo|v[il1]\W?[c<(]?t?ory").unwrap().is_match(&title) || (!title.contains("defe") && n_team >= 3);
-        let filled = |k: &str| get(k).is_some_and(|v| !v.is_empty());
-        if won && !((filled("coins") || filled("coinsL")) && filled("share")) {
-            let first = match self.sim.first {
-                Some(f) if now - f <= 30.0 => f,
-                _ => {
-                    self.sim.first = Some(now);
-                    now
-                }
-            };
-            if now - first < 1.5 {
-                return;
+        // the first look at this end screen (one left up is read anew every 30 s)
+        let first = self.sim.first.filter(|f| now - f <= 30.0).unwrap_or(now);
+        self.sim.first = Some(first);
+        let drawn = sim_won(im, u, ux, h);
+        let read = if title.contains("defe") {
+            Some(false)
+        } else {
+            regex::Regex::new(r"victo|v[il1]\W?[c<(]?t?ory").unwrap().is_match(&title).then_some(true)
+        };
+        let told = match (drawn, read) {
+            (_, Some(false)) => Some(false),
+            // the title says otherwise, or the screen may still be fading in: a loss by its look alone has to hold
+            (Some(false), Some(true)) => None,
+            (Some(false), None) if now - first < SIM_SETTLED => None,
+            _ => drawn.or(read),
+        };
+        let Some(won) = told else {
+            if now - first >= SIM_UNTOLD_WAIT {
+                self.sim.seen = now;
+                log::warn!(target: "meter", "Holo-Battle Sim: the end screen says neither win nor loss (title {}): not recorded",
+                    get("title").map_or("None".into(), alogs_pyval::str_repr));
+                self.sim_release("the end screen says neither win nor loss");
             }
+            return;
+        };
+        let filled = |k: &str| get(k).is_some_and(|v| !v.is_empty());
+        if won && now - first < SIM_SETTLED && !((filled("coins") || filled("coinsL")) && filled("share")) {
+            return;
         }
         self.sim.seen = now;
-        log::info!(target: "meter", "Holo-Battle Sim: {} ({}), {} - {}, battle time {} s", if won { "victory" } else { "not a victory" },
+        let bar = drawn.map_or("not told", |w| if w { "gold" } else { "grey" });
+        log::info!(target: "meter", "Holo-Battle Sim: {} (title {}, bar {bar}), {} - {}, battle time {} s", if won { "victory" } else { "not a victory" },
             get("title").map_or("None".into(), alogs_pyval::str_repr), sim.get("trial").py_str(), sim.get("difficulty").py_str(), sim.get("time_s").py_str());
         if !won {
-            if title.contains("defe") {
-                self.history_sim_over(&sim, false);
-            }
+            self.history_sim_over(&sim, false);
             self.sim_release("not a victory");
             return;
         }
