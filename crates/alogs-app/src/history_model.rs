@@ -225,6 +225,8 @@ struct Known {
     sure: [bool; 2],
     /// They stayed behind in a folder that was left without its runs.
     behind: [bool; 2],
+    /// The folder chosen without the runs has an older one.
+    old_look: [bool; 2],
     /// So did its last state: an older copy of the run was in the folder that was chosen without them.
     older: bool,
     deleted: bool,
@@ -417,7 +419,7 @@ impl World {
                 older.write_picture(UIDS[uid], &id, page, &jpeg).unwrap();
                 pictures[p].push(jpeg);
             }
-            self.s().runs.insert(id, Known { uid, states: vec![run], grows: true, pictures, sure: [true; 2], behind: [false; 2], older: false, deleted: false, stays_deleted: false, expected: false, theirs: None, unseen: false });
+            self.s().runs.insert(id, Known { uid, states: vec![run], grows: true, pictures, sure: [true; 2], behind: [false; 2], old_look: [false; 2], older: false, deleted: false, stays_deleted: false, expected: false, theirs: None, unseen: false });
         }
         if r.one_in(2) {
             // (used by this aLogs before, or copied from a PC of before)
@@ -621,7 +623,7 @@ impl World {
                     let home = s.settings["history"]["dir"].as_str().unwrap_or("").is_empty();
                     let expected = place.is_chosen() || home || s.home_followed;
                     let late = place != place_in(&self.data(), &s.settings);
-                    s.runs.insert(id.clone(), Known { uid: *uid, states: vec![run], grows: true, pictures: [vec![], vec![]], sure: [true; 2], behind: [false; 2], older: false, deleted: false, stays_deleted: false, expected, theirs: None, unseen: late });
+                    s.runs.insert(id.clone(), Known { uid: *uid, states: vec![run], grows: true, pictures: [vec![], vec![]], sure: [true; 2], behind: [false; 2], old_look: [false; 2], older: false, deleted: false, stays_deleted: false, expected, theirs: None, unseen: late });
                     s.last = Some(id.clone());
                 }
                 self.picture(&place, *uid, &id, *pictures);
@@ -734,7 +736,7 @@ impl World {
                 let k = s.runs.get_mut(id).unwrap();
                 k.pictures[p].push(jpeg);
                 k.behind[p] = false;
-                k.sure[p] = sure;
+                (k.sure[p], k.old_look[p]) = (sure, false);
             }
         }
     }
@@ -752,7 +754,7 @@ impl World {
         let mut s = self.s();
         // (beginning in the middle of a move is a race that nobody can win: then it only has to be somewhere)
         let theirs = if s.during.is_none() { Some(i) } else { None };
-        s.runs.insert(id, Known { uid: 0, states: vec![run], grows: true, pictures: [vec![], vec![]], sure: [true; 2], behind: [false; 2], older: false, deleted: false, stays_deleted: false, expected: false, theirs, unseen: true });
+        s.runs.insert(id, Known { uid: 0, states: vec![run], grows: true, pictures: [vec![], vec![]], sure: [true; 2], behind: [false; 2], old_look: [false; 2], older: false, deleted: false, stays_deleted: false, expected: false, theirs, unseen: true });
     }
 
     fn settings(&self) -> Result<Value, String> {
@@ -891,7 +893,7 @@ impl World {
                 std::fs::create_dir_all(&dir).unwrap();
                 place::prepare(&dir, "x").and_then(|_| place::leave(&dir, "x")).unwrap();
                 Store::at(dir).put(UIDS[0], &run).unwrap();
-                self.s().runs.insert(id, Known { uid: 0, states: vec![run], grows: true, pictures: [vec![], vec![]], sure: [true; 2], behind: [false; 2], older: false, deleted: false, stays_deleted: false, expected: false, theirs: None, unseen: false });
+                self.s().runs.insert(id, Known { uid: 0, states: vec![run], grows: true, pictures: [vec![], vec![]], sure: [true; 2], behind: [false; 2], old_look: [false; 2], older: false, deleted: false, stays_deleted: false, expected: false, theirs: None, unseen: false });
             }
             Event::Back(i) => self.first_back(*i),
             Event::Start(faults) => {
@@ -1042,7 +1044,10 @@ impl World {
                     k.older = !has_last(&key) && !has_last("data/history-waiting");
                     for p in 0..2 {
                         let name = picture_name(k.uid, id, p);
-                        k.behind[p] = ![format!("{key}/{name}"), format!("data/history-waiting/{name}")].iter().any(|n| all.contains_key(n));
+                        let here: Vec<&Vec<u8>> = [format!("{key}/{name}"), format!("data/history-waiting/{name}")].iter().filter_map(|n| all.get(n)).collect();
+                        k.behind[p] = here.is_empty();
+                        // (it has an older look at that page: that one counts from now on, as with `older`)
+                        k.old_look[p] = !here.iter().any(|b| Some(*b) == k.pictures[p].last());
                     }
                 }
             }
@@ -1084,7 +1089,7 @@ impl World {
             for (p, page) in PAGES.into_iter().enumerate().filter(|(p, _)| !k.pictures[*p].is_empty() && !k.behind[*p]) {
                 let got = [place.waiting(), place.main()].iter().find_map(|s| s.picture(UIDS[k.uid], id, page)).and_then(|f| std::fs::read(f).ok());
                 must!(got.is_some(), "the picture {p} of {id} isn't in the folder in use, though everything answers");
-                must!(!k.sure[p] || got.as_ref() == k.pictures[p].last(), "the picture {p} of {id} in the folder in use is an older one");
+                must!(!k.sure[p] || k.old_look[p] || got.as_ref() == k.pictures[p].last(), "the picture {p} of {id} in the folder in use is an older one");
             }
         }
         must!(!place.waits(), "runs still wait, though everything answers");
