@@ -580,8 +580,24 @@ fn failed(e: std::io::Error) -> String {
     alogs_i18n::tf("history.move.failed", &[("error", &e)])
 }
 
+/// `place::overlap`, for as long as the folder in use answers. One on a network drive that hangs is asked once, and then
+/// compared by its name: nothing is taken out of it then.
+fn overlaps(there: bool) -> impl Fn(&Path, &Path) -> bool {
+    let hangs = std::cell::Cell::new(false);
+    move |a, b| {
+        if there {
+            return place::overlap(a, b);
+        }
+        let (x, y) = (a.to_path_buf(), b.to_path_buf());
+        let answer = if hangs.get() { None } else { within(ANSWERS, move || place::overlap(&x, &y)) };
+        hangs.set(answer.is_none());
+        answer.unwrap_or_else(|| place::overlap_by_name(a, b))
+    }
+}
+
 fn what_of(old: &Place, there: bool, picked: &Path, data: &Path, who: &str) -> std::io::Result<Value> {
-    let same = |a: &Path, b: &Path| place::overlap(a, b) && a.components().count() == b.components().count();
+    let overlap = overlaps(there);
+    let same = |a: &Path, b: &Path| overlap(a, b) && a.components().count() == b.components().count();
     let home = Store::new(data);
     // (the folder of aLogs' own files stands for the one in it, which is gone once all of it was moved away)
     let picked = if same(picked, data) { home.dir() } else { picked };
@@ -592,9 +608,9 @@ fn what_of(old: &Place, there: bool, picked: &Path, data: &Path, who: &str) -> s
     if there && (again || is_dir(&dir) && place::another(&dir, now).is_err_and(|e| place::is_same(&e))) {
         return Ok(json!({ "dir": now, "same": true }));
     }
-    // aLogs' own folder is always a choice, also from inside; any other one mustn't lie in the record's or around it
+    // aLogs' own folder is always a choice, also from inside; any other one mustn't lie in the record's or around it.
     let dir = if same(picked, home.dir()) { home.dir().to_path_buf() } else { dir };
-    let inside = (place::overlap(&dir, now) && !again) || (dir != home.dir() && place::overlap(&dir, data));
+    let inside = (overlap(&dir, now) && !again) || (dir != home.dir() && overlap(&dir, data));
     let runs = |s: &Store| s.characters().iter().filter_map(|u| s.load(u).ok()).map(|l| l.runs.len()).sum::<usize>();
     Ok(json!({ "dir": dir, "from": now, "same": false, "inside": inside, "there": there, "holds": runs(&Store::at(dir.clone())), "has": place::holds_records(&dir)?, "runs": if there { runs(old.main()) } else { 0 },
         "shared": there && old.is_chosen() && place::shared(now, who)? }))
@@ -661,7 +677,7 @@ fn move_while(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Result
     let there = reach(&old);
     // (the same path, where something else is now: that is used from now on)
     let again = !there && dir == old.main().dir();
-    if place::overlap(old.main().dir(), dir) && !again {
+    if overlaps(there)(old.main().dir(), dir) && !again {
         return Err(alogs_i18n::t("history.move.inside"));
     }
     if take && !there {
@@ -1822,6 +1838,28 @@ mod tests {
             let has = |s: &Store| s.load("100").unwrap().runs.iter().any(|r| r.id == "late");
             assert!(has(&new) || has(p.waiting()), "before the mark: {before_the_mark}");
             let _ = std::fs::remove_dir_all(d);
+        }
+    }
+
+    /// The chosen folder is on a network drive that hangs. Another one can be picked all the same, soon.
+    #[test]
+    fn leaving_a_folder_that_hangs_doesnt_wait_for_it() {
+        let (d, p) = filled("leave-hanging");
+        let (old, new) = (dir("hanging"), dir("instead"));
+        let id = place::prepare(&old, "me").unwrap();
+        place::copy(p.main(), &Store::at(old.clone()), |_, _| true).unwrap();
+        let settings = Mutex::new(json!({ "history": { "here": "me", "dir": old, "dir_id": id } }));
+        let now = || settings.lock().unwrap().clone();
+        fs::watch(&old, std::sync::Arc::new(|_, _| { std::thread::sleep(Duration::from_secs(60)); Ok(()) }));
+        let t0 = Instant::now();
+        let picked = what_of(&place_in(&d, &now()), false, &new, &d, "me").unwrap();
+        assert_eq!((&picked["inside"], &picked["dir"]), (&json!(false), &json!(new)));
+        assert_eq!(change_folder(&d, &new, false, &|| Ok(now()), &told(&settings), Duration::ZERO), Ok("moved"));
+        assert!(t0.elapsed() < Duration::from_secs(20), "{:?}", t0.elapsed());
+        assert_eq!(place_in(&d, &now()).main().dir(), new);
+        fs::unwatch(&old);
+        for x in [d, old, new] {
+            let _ = std::fs::remove_dir_all(x);
         }
     }
 }
