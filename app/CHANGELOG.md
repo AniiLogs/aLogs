@@ -5,6 +5,19 @@ changed for them, not how it was done. Group under the headings that apply: **Ne
 The same sections in the app's other languages are in `changelog/<language>.md` (docs/languages.md); this file stays
 the English source, and the GitHub Release notes are English.
 
+## 0.1.50
+
+### New
+- **Run History,** a page of its own in the sidebar: aLogs keeps a record of your Interlink fights and Holo-Battle Sim runs on your PC, cleared or not, with the time, the numbers, the team and pictures of the results. It works without a sign-in and with the leaderboards off, and nothing in it is ever sent. Runs from before are added as earlier runs. Under **Options** you choose what is kept, and in which folder.
+- **Get your runs from AniiLogs:** Run History can copy your runs and their pictures from your AniiLogs account to your PC, for example to a new one. It asks when you open the page, and later you find it under **Options**.
+- **Your own order in the sidebar:** drag its entries to where you want them, in General Settings › Themes › Sidebar. The plug-ins on the Dashboard follow it.
+- **Plug-ins that open an app of their own** can fill the whole page now, and a light in the sidebar shows whether their app is running.
+
+### Fixed
+- **Your settings can't get lost any more:** if aLogs couldn't read its settings file for a moment, the next change could replace all of it with that one setting. Now the file stays as it is until it can be read.
+- **A setting changed twice in a row keeps the second choice:** while the first change was still being saved, the second one was forgotten and the first came back.
+- **Interlink: the highlight "Least Hits Taken"** was read as "Most Hits Taken", its opposite. Now it's right in every language of the game.
+
 ## 0.1.49
 
 ### New
