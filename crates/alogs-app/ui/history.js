@@ -124,7 +124,8 @@ window.alogsI18n.ready.then(() => {
     drawnAt = Date.now();
     if (view.site.now.busy) void follow();
     for (const [name, file] of Object.entries(view.faces)) if (file && faces.get(name) !== null) faces.set(name, file);
-    draw();
+    if (listOpen()) due = true;
+    else draw();
     void dress();
     void askSite();
   }
@@ -264,6 +265,7 @@ window.alogsI18n.ready.then(() => {
   const canGet = () => !coming?.busy && !reckoning && !noRange() && (theirs?.state === "away" || (theirs?.state === "ok" && (range.kind === "all" || theirs.runs + theirs.pictures > 0)));
   // Which runs to get: one row of buttons, and two days to pick. The page around it isn't drawn anew for a choice.
   function chooser() {
+    if (range.from === "?" || range.to === "?") range = { ...range, from: "", to: "" }; // (its fields are empty now)
     const box = el("div", { class: "rh-range" });
     const names = [["all", t("history.range.all"), {}], ["season", t("history.range.season", { n: view.site.season }), {}], ["days30", t("history.range.days", { n: 30 }), { n: 30 }], ["days7", t("history.range.days", { n: 7 }), { n: 7 }], ["dates", t("history.range.dates"), {}]];
     const now = () => (range.kind === "days" ? `days${range.n}` : range.kind);
@@ -540,7 +542,7 @@ window.alogsI18n.ready.then(() => {
     try { now = await invoke("history_space"); } catch {}
     if (mine !== weighed) return; // (a later look counts)
     space = now;
-    if (options) draw();
+    if (options) busy() ? due = true : draw();
   }
   const PART = { result_picture: [t("history.part.result_picture"), t("history.part.result_picture.what")], battle_picture: [t("history.part.battle_picture"), t("history.part.battle_picture.what")],
     mates: [t("history.part.mates"), t("history.part.mates.what")] };
@@ -664,5 +666,5 @@ window.alogsI18n.ready.then(() => {
     if (focused) [...root.querySelectorAll("[data-rh]")].find((x) => x.dataset.rh === focused)?.focus({ preventScroll: true });
   }
   // opened from the left menu: the list, with what came since as "New"
-  document.querySelector('[data-page="history"]').addEventListener("click", () => { options = false; void load(); });
+  document.querySelector('[data-page="history"]').addEventListener("click", () => { options = false; chooseAll(); void load(); });
 });

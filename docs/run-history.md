@@ -106,16 +106,17 @@ Notes:
 - A line of a newer version than the program knows is kept as it is and not shown.
 - Deleting a run rewrites the file without it (a new file, then a rename), so it is really gone; its id stays noted, so
   that a late word about it or the earlier files don't bring it back.
-- **Nothing is deleted by itself unless the player asks for it.** With "How long runs are kept" (`keep_days`, always by
-  default) runs that were over longer ago go for good, with their pictures, of every character: at once when it is chosen
-  (asked first, with their number), then once an hour while aLogs runs. They aren't noted as deleted, and older ones
-  aren't got from the site either. What nobody was asked about stays: a Holo Battle Sim run that isn't over, everything
-  in a folder that another aLogs uses too (no number of days can be chosen there), and what lies in a folder that is
-  picked: with runs in it, the option goes back to always. The PC's clock can be wrong: after a jump (back, or more than
-  three days ahead) it is only believed two days later, and ages count from the look before the jump until then
-  (`keep_looked`, `keep_wait`, `keep_sure`). While aLogs runs, a clock that is set ahead is told from a PC that slept by
-  Windows' own count of how long it has been running, so it can be set wrong several times in a row. Not covered: set
-  ahead twice within two days with aLogs closed in between. A run's age goes by the date it was recorded with, also when
+- **Nothing is deleted by itself unless the player asks for it.** With "How long runs are kept" (`keep_days`, always
+  by default) runs that were over longer ago go for good, with their pictures, of every character: at once when it is
+  chosen (asked first, with their number), then five minutes after aLogs' start and once an hour. They aren't noted as
+  deleted, and older ones aren't got from the site either. What nobody was asked about stays: a Holo Battle Sim run
+  that isn't over, everything in a folder that another aLogs uses too (no number of days can be chosen there), and
+  what lies in a folder that is picked: with runs in it, the option goes back to always. The PC's clock can be wrong:
+  after a jump (more than a day back or three days ahead) it is only believed two days later, and ages count from the
+  look before the jump until then (`keep_looked`, `keep_wait`, `keep_sure`). While aLogs runs, a clock that is set
+  ahead (by more than a day) is told from a PC that slept by Windows' own count of how long it has been running, so it
+  can be set wrong several times in a row. Not covered: set ahead twice within two days with aLogs closed in between,
+  and a clock that stays wrong for longer than two days. A run's age goes by the date it was recorded with, also when
   the clock was behind that day.
 - A run an older aLogs took over from its files is seen by today's rules each time it is read (`track::by_todays_rules`);
   its lines stay as they are.

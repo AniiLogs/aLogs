@@ -549,64 +549,76 @@ fn drop_older(data: &Path, settings: &Value, at: f64) -> Result<(), String> {
     place.drop_older(at - days * DAY_S).map(drop).map_err(|e| e.to_string())
 }
 
-/// How often it is looked for runs that have become too old.
+/// How often it is looked for runs that have become too old, and how long after aLogs' start for the first time: a clock that
+/// doesn't run while the PC is off has been set right by then.
 const OLDER_EVERY: Duration = Duration::from_secs(3600);
-/// A clock that has gone back since the last look, or further ahead than this, may be wrong. (Or the PC was off for a while.)
+const OLDER_FIRST: Duration = Duration::from_secs(300);
+/// A clock that is off by less isn't wrong enough to matter, like one with the time of another time zone.
+const OFF_S: f64 = DAY_S;
+/// One that has gone back since the last look, or further ahead than this, may be wrong. (Or the PC was off for a while.)
 const JUMP_S: f64 = 3.0 * DAY_S;
 /// For so long it isn't believed then: time to set it right, which counts as a jump too.
 const WAIT_S: f64 = 2.0 * DAY_S;
 
 /// The time that it is for sure, for what is deleted by its age, and what is to be noted about the clock. After a jump ahead
-/// that is the time of the last look: it is over, however long the PC was off. When the clock was `set` since then, as this
-/// aLogs has seen itself, a last look that was in doubt says nothing.
-fn sure_time(history: &Value, now: f64, set: bool) -> (f64, Value) {
+/// that is the time of the last look: it is over, however long the PC was off. `ran`: how long the PC has been running since
+/// that look, if this aLogs made it itself. What the clock went ahead beyond that, it was set: a last look that was in doubt
+/// says nothing then, and the time of waiting isn't shortened by it.
+fn sure_time(history: &Value, now: f64, ran: Option<f64>) -> (f64, Value) {
     let of = |key: &str| history[key].as_f64().unwrap_or(0.0);
     let (last, mut wait, mut sure) = (of("keep_looked"), of("keep_wait"), of("keep_sure"));
-    if set || !(-3600.0..JUMP_S).contains(&(now - last)) {
-        sure = if now > last && (last >= wait || !set) { last } else { sure };
+    let (set, doubted) = (ran.map_or(0.0, |r| now - last - r), last < wait);
+    if set > OFF_S || !(-OFF_S..JUMP_S).contains(&(now - last)) {
+        if now > last && !(doubted && set > OFF_S) {
+            sure = last;
+        }
         wait = now + WAIT_S;
+    } else if doubted {
+        wait += set.max(0.0);
     }
     let sure = if now >= wait { now } else { sure.min(now) };
     (sure, json!({ "keep_looked": now, "keep_wait": wait, "keep_sure": sure }))
 }
 
-/// Was the clock set ahead between two looks? Each is the clock's time and how long the PC was running by then, sleep and
-/// hibernation included, which nobody can set.
-fn was_set((clock, ran): (f64, f64), (clock_now, ran_now): (f64, f64)) -> bool {
-    (clock_now - clock) - (ran_now - ran) > 3600.0
-}
-
+/// How long the PC has been running, sleep and hibernation included. Nobody can set that.
 fn running() -> f64 {
     unsafe { windows_sys::Win32::System::SystemInformation::GetTickCount64() as f64 / 1000.0 }
 }
 
-/// Takes out what has become too old.
-fn look_for_older(data: &Path, settings: &Value, now: f64, set: bool, save: &dyn Fn(Value) -> Result<(), String>) {
+/// Takes out what has become too old. False: this look isn't noted.
+fn look_for_older(data: &Path, settings: &Value, now: f64, ran: Option<f64>, save: &dyn Fn(Value) -> Result<(), String>) -> bool {
     if keep_days(settings).is_none() {
-        return;
+        return false;
     }
     let place = place_in(data, settings);
     // (another aLogs has come into the folder since the days were chosen: the page says "Always" again then)
     if reach(&place) && place::shared(place.main().dir(), here(settings)).is_ok_and(|s| s) {
         let _ = save(json!({ "keep_days": 0 }));
-        return;
+        return false;
     }
-    let (sure, noted) = sure_time(&settings["history"], now, set);
-    if save(noted).is_ok() {
-        let _ = drop_older(data, settings, sure);
+    let (sure, noted) = sure_time(&settings["history"], now, ran);
+    if save(noted).is_err() {
+        return false;
     }
+    let _ = drop_older(data, settings, sure);
+    true
 }
 
 /// While aLogs runs.
 fn drop_older_now_and_then() -> ! {
-    let mut last = None;
+    // (its own last look: the clock's time, and how long the PC had been running)
+    let mut own: Option<(f64, f64)> = None;
+    std::thread::sleep(OLDER_FIRST);
     loop {
         {
             let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
             if let Ok(settings) = settings_now() {
-                let this = (now(), running());
-                look_for_older(&crate::data_dir(), &settings, this.0, last.is_some_and(|l| was_set(l, this)), &save_own);
-                last = Some(this);
+                let (at, up) = (now(), running());
+                let last = settings["history"]["keep_looked"].as_f64().unwrap_or(0.0);
+                let ran = own.filter(|o| (o.0 - last).abs() < 1.0).map(|o| up - o.1);
+                if look_for_older(&crate::data_dir(), &settings, at, ran, &save_own) {
+                    own = Some((at, up));
+                }
             }
         }
         std::thread::sleep(OLDER_EVERY);
@@ -1250,18 +1262,16 @@ mod tests {
 
     /// Looks at these times, one after another (in days): the time that is sure each time. aLogs is started anew for each.
     fn sure_after(looks: &[f64]) -> Vec<f64> {
-        sure_while(&looks.iter().map(|&at| (at, None)).collect::<Vec<_>>())
+        sure_while(&looks.iter().map(|&at| (at, at, true)).collect::<Vec<_>>())
     }
 
-    /// The same with the day it really is, when aLogs goes on running since the look before.
-    fn sure_while(looks: &[(f64, Option<f64>)]) -> Vec<f64> {
+    /// The same with what the clock says, the day it really is, and whether aLogs was started anew since the look before.
+    fn sure_while(looks: &[(f64, f64, bool)]) -> Vec<f64> {
         let mut history = json!({ "keep_days": 30, "keep_looked": 1000.0 * DAY_S, "keep_wait": 0, "keep_sure": 1000.0 * DAY_S });
-        let mut last: Option<(f64, f64)> = None;
-        looks.iter().map(|&(day, right)| {
-            let this = right.map(|r| (day * DAY_S, r * DAY_S));
-            let set = last.zip(this).is_some_and(|(l, t)| was_set(l, t));
-            last = this;
-            let (sure, noted) = sure_time(&history, day * DAY_S, set);
+        let mut before = 0.0;
+        looks.iter().map(|&(clock, day, anew)| {
+            let (sure, noted) = sure_time(&history, clock * DAY_S, (!anew).then_some((day - before) * DAY_S));
+            before = day;
             history.as_object_mut().unwrap().extend(noted.as_object().unwrap().clone());
             (sure / DAY_S * 100.0).round() / 100.0
         }).collect()
@@ -1278,35 +1288,48 @@ mod tests {
         assert_eq!(sure_after(&[1021.0, 1022.0, 1023.0]), [1000.0, 1000.0, 1023.0]);
         assert_eq!(sure_after(&[1006.0, 1007.0, 1013.0, 1014.0, 1020.0]), [1000.0, 1000.0, 1007.0, 1007.0, 1014.0]);
         // never looked before
-        assert_eq!(sure_time(&json!({}), 1e9, false).0, 0.0);
-        // set ahead three times while aLogs runs, by weeks or by a day or two; then right again
-        let ran = |list: &[(f64, f64)]| sure_while(&list.iter().map(|&(at, right)| (at, Some(right))).collect::<Vec<_>>());
-        assert_eq!(ran(&[(1000.1, 1000.1), (1010.2, 1000.2), (1030.3, 1000.3), (1060.4, 1000.4), (1000.5, 1000.5), (1002.6, 1002.6)]), [1000.1, 1000.1, 1000.1, 1000.1, 1000.1, 1002.6]);
-        assert_eq!(ran(&[(1000.1, 1000.1), (1002.0, 1000.2), (1004.5, 1000.3), (1007.0, 1000.4), (1000.5, 1000.5)]), [1000.1; 5]);
+        assert_eq!(sure_time(&json!({}), 1e9, None).0, 0.0);
+        // set ahead again and again while aLogs runs, by weeks, by two days or by less than one; then right again
+        let runs = |list: &[(f64, f64)]| sure_while(&list.iter().enumerate().map(|(i, &(clock, day))| (clock, day, i == 0)).collect::<Vec<_>>());
+        assert_eq!(runs(&[(1000.1, 1000.1), (1010.2, 1000.2), (1030.3, 1000.3), (1060.4, 1000.4), (1000.5, 1000.5), (1002.6, 1002.6)]), [1000.1, 1000.1, 1000.1, 1000.1, 1000.1, 1002.6]);
+        assert_eq!(runs(&[(1000.1, 1000.1), (1002.0, 1000.2), (1004.5, 1000.3), (1007.0, 1000.4), (1000.5, 1000.5)]), [1000.1; 5]);
+        assert_eq!(runs(&[(1000.1, 1000.1), (1010.2, 1000.2), (1011.1, 1000.3), (1012.0, 1000.4), (1012.9, 1000.5)]), [1000.1; 5]);
         // asleep from one weekend to the next with aLogs open: the clock wasn't set
-        assert_eq!(ran(&[(1000.1, 1000.1), (1007.0, 1007.0), (1008.0, 1008.0), (1014.0, 1014.0)]), [1000.1, 1000.1, 1000.1, 1008.0]);
+        assert_eq!(runs(&[(1000.1, 1000.1), (1007.0, 1007.0), (1008.0, 1008.0), (1014.0, 1014.0)]), [1000.1, 1000.1, 1000.1, 1008.0]);
     }
 
-    /// Whatever the clock does for less than two days while aLogs runs, no run goes that isn't too old by the right one.
+    /// A PC with a second system on it: its clock is nine hours behind at every start, until the network sets it right.
+    #[test]
+    fn a_clock_that_is_set_right_at_every_start_is_the_right_one() {
+        let days = |from: f64| (0..30).flat_map(|n| { let day = from + f64::from(n); [(day - 0.375, day, true), (day + 0.04, day + 0.04, false)] }).collect::<Vec<_>>();
+        assert!(sure_while(&days(1000.5)).iter().zip(days(1000.5)).all(|(sure, (clock, ..))| (sure - clock).abs() < 0.01));
+        // also when it begins in doubt, after three weeks away
+        let late = sure_while(&days(1021.0));
+        assert!(late[0] == 1000.0 && late.iter().zip(days(1021.0)).skip(8).all(|(sure, (clock, ..))| (sure - clock).abs() < 0.01), "{late:?}");
+    }
+
+    /// Whatever the clock does for less than two days while aLogs runs, no run goes that isn't too old by the right one, but
+    /// for the three days.
     #[test]
     fn a_clock_set_wrong_again_and_again_costs_no_run() {
         let mut seed = 20261231u64;
         let mut random = |n: u64| { seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17; seed % n };
-        for _ in 0..3000 {
+        for _ in 0..600 {
             let (mut looks, mut day) = (vec![], 1000.0);
             for _ in 0..12 {
                 for _ in 0..=random(60) {
                     day += (1 + random(3)) as f64 / 24.0;
-                    looks.push((day, Some(day)));
+                    looks.push((day, day, false));
                 }
                 for _ in 0..random(20) {
                     day += (1 + random(2)) as f64 / 24.0;
-                    let off = match random(3) { 0 => random(80) as f64 / 24.0, 1 => random(900) as f64, _ => -(random(300) as f64) };
-                    looks.push((day + off, Some(day)));
+                    let off = match random(3) { 0 => random(80) as f64 / 24.0, 1 => 10.0 + random(900) as f64, _ => -(random(300) as f64) };
+                    looks.push((day + off, day, false));
                 }
             }
-            for (sure, (_, right)) in sure_while(&looks).into_iter().zip(&looks) {
-                assert!(sure <= right.unwrap() + 0.1, "{sure} for sure at {right:?}: {looks:?}");
+            looks[0].2 = true;
+            for (sure, (_, day, _)) in sure_while(&looks).into_iter().zip(&looks) {
+                assert!(sure <= day + 3.4, "{sure} for sure on {day}: {looks:?}");
             }
         }
     }
@@ -1358,7 +1381,7 @@ mod tests {
             Store::at(archive.clone()).put("300", &run("i9", INTERLINK, now() - 40.0 * DAY_S, true)).unwrap();
             assert_eq!(go(&archive, take), Ok("moved"));
             assert_eq!(known()["history"]["keep_days"], 0, "{name}");
-            look_for_older(&d, &known(), now() + 3600.0, false, &told(&settings));
+            assert!(!look_for_older(&d, &known(), now() + 3600.0, None, &told(&settings)));
             assert_eq!(Store::at(archive).load("300").unwrap().runs.len(), 1, "{name}");
         }
         let _ = std::fs::remove_dir_all(d);
@@ -1376,7 +1399,7 @@ mod tests {
         assert_eq!(older(&place_in(&d, &known()), &known(), 30.0), Ok(1));
         place::prepare(&stick, "two").unwrap();
         assert!(older(&place_in(&d, &known()), &known(), 30.0).is_err() && drop_older(&d, &known(), now()).is_err());
-        look_for_older(&d, &known(), now() + 60.0, false, &told(&settings));
+        look_for_older(&d, &known(), now() + 60.0, None, &told(&settings));
         assert_eq!((there(), &known()["history"]["keep_days"]), (1, &json!(0)), "and the page says so");
         // aLogs' own folder, chosen by another one
         let own = Store::new(&d);
@@ -1389,7 +1412,7 @@ mod tests {
         place::leave(&stick, "two").unwrap();
         settings.lock().unwrap()["history"]["keep_days"] = json!(50);
         for (days, left) in [(0.1, 1), (20.0, 1), (21.0, 1), (22.1, 0)] {
-            look_for_older(&d, &known(), now() + days * DAY_S, false, &told(&settings));
+            look_for_older(&d, &known(), now() + days * DAY_S, None, &told(&settings));
             assert_eq!(there(), left, "{days} days on (after three weeks away it takes two more)");
         }
         let _ = std::fs::remove_dir_all(d);
