@@ -541,7 +541,7 @@ pub fn copy(from: &Store, to: &Store, mut go: impl FnMut(usize, usize) -> bool) 
         }
     }
     // the pictures can take minutes, and runs go on meanwhile
-    for (uid, lines) in late_lines(from, to, Some(&copied), None)?.1 {
+    for (uid, lines) in late_lines(from, to, Some(&copied), None, true)?.1 {
         copied.entry(uid).or_default().extend(lines);
     }
     Ok(copied)
@@ -592,17 +592,23 @@ fn remove_empty(dir: &Path) {
 /// missing there comes along, and what was deleted or taken out in the old folder meanwhile goes in the new one too.
 /// Later those stay away that were taken out of their runs since.
 pub fn bring_late(from: &Store, to: &Store, copied: Option<&Copied>) -> io::Result<usize> {
-    late_lines(from, to, copied, None).map(|l| l.0)
+    late_lines(from, to, copied, None, copied.is_some()).map(|l| l.0)
+}
+
+/// `bring_late` at a later start, after a move that broke off before its end: what was deleted in the old folder while
+/// it was copied goes in the new one too, as the move would have done it.
+pub fn bring_late_and_deleted(from: &Store, to: &Store) -> io::Result<usize> {
+    late_lines(from, to, None, None, true).map(|l| l.0)
 }
 
 /// `bring_late` for a folder that another aLogs goes on using: only runs that began before `until`, when this one left
 /// it, and are over.
 pub fn bring_late_until(from: &Store, to: &Store, until: f64) -> io::Result<usize> {
-    late_lines(from, to, None, Some(until)).map(|l| l.0)
+    late_lines(from, to, None, Some(until), false).map(|l| l.0)
 }
 
-/// `bring_late`, and the lines the old folder had.
-fn late_lines(from: &Store, to: &Store, copied: Option<&Copied>, until: Option<f64>) -> io::Result<(usize, Copied)> {
+/// `bring_late`, and the lines the old folder had. `deleted`: what was deleted there goes in the new one too.
+fn late_lines(from: &Store, to: &Store, copied: Option<&Copied>, until: Option<f64>, deleted: bool) -> io::Result<(usize, Copied)> {
     let mut seen = Copied::new();
     let mut came = 0;
     let uids = from.try_characters()?;
@@ -634,7 +640,7 @@ fn late_lines(from: &Store, to: &Store, copied: Option<&Copied>, until: Option<f
         pictures()?;
         let have = to.load(&uid)?;
         came += late.runs.iter().filter(|r| !known.contains(&r.id) && have.runs.iter().any(|h| h.id == r.id)).count();
-        if copied.is_some() {
+        if deleted {
             let ids: Vec<String> = late.gone.iter().filter(|g| !have.gone.contains(*g)).cloned().collect();
             if !ids.is_empty() {
                 to.delete(&uid, &ids)?;

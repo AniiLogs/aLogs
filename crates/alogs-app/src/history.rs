@@ -797,7 +797,7 @@ fn joined(settings: &Value, now: &Place) -> Vec<Left> {
     let mut all = lefts(settings);
     for l in all.iter_mut().filter(|l| l.late) {
         // (None: it can't be reached, so later)
-        if let Some(came) = late_runs(l, now) {
+        if let Some(came) = late_runs(l, now, here(settings)) {
             let (dir, who) = (l.dir.clone(), here(settings).to_string());
             let others = within(ANSWERS, move || place::shared(&dir, &who).unwrap_or(true)) != Some(false);
             l.late = false;
@@ -822,7 +822,7 @@ fn joined(settings: &Value, now: &Place) -> Vec<Left> {
     all
 }
 
-fn late_runs(l: &Left, now: &Place) -> Option<usize> {
+fn late_runs(l: &Left, now: &Place, who: &str) -> Option<usize> {
     // (something else can be under that path by now, another stick for one: only the folder that was moved counts)
     let is = |dir: &Path| { let dir = dir.to_path_buf(); within(ANSWERS, move || place::id_of(&dir).ok().map(Option::unwrap_or_default))? };
     let id = is(&l.dir)?;
@@ -833,7 +833,14 @@ fn late_runs(l: &Left, now: &Place) -> Option<usize> {
         return (l.copy != Copy::Missing).then_some(0); // (then nothing says that all of it is here)
     }
     let old = Store::at(l.dir.clone());
-    let came = l.until.map_or_else(|| place::bring_late(&old, now.main(), None), |t| place::bring_late_until(&old, now.main(), t)).ok()?;
+    // (the move broke off before its end: what was deleted meanwhile is deleted. Never what another aLogs deleted)
+    let broken_off = l.copy == Copy::Missing && place::shared(&l.dir, who).is_ok_and(|s| !s);
+    let came = match l.until {
+        Some(t) => place::bring_late_until(&old, now.main(), t),
+        None if broken_off => place::bring_late_and_deleted(&old, now.main()),
+        None => place::bring_late(&old, now.main(), None),
+    };
+    let came = came.ok()?;
     (is(&l.dir)? == id).then_some(came) // (one that went away reads as an empty one)
 }
 

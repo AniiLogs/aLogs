@@ -159,7 +159,8 @@ Records and pictures go there together (`crates/alogs-history/src/place.rs`).
   late runs were copied, the line says that runs may be there that are nowhere else, and to keep it.
 - **A later start removes nothing.** It only copies runs that came to the old folder late, once, and only if that folder
   still has the id it had. While it can't be reached it is remembered, also over further moves, but
-  not once the player goes to a folder without the runs. What was deleted in the new folder stays deleted.
+  not once the player goes to a folder without the runs. What was deleted in the new folder stays deleted. If aLogs was
+  closed before the move's end, the start also deletes what was deleted in the old folder while it was copied.
 - **What the player deleted or took out in the folder in use is their latest word.** Moving to a folder that still has an
   older copy takes it along: deleted runs, team mates and pictures don't come back from there. A run notes which of its
   parts were taken out (`mates_left_out`, `left_out`). The other way round, a run that is in the folder in use stays,

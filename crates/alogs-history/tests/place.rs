@@ -718,3 +718,18 @@ fn a_later_start_fetches_the_picture_of_a_run_that_went_ahead() {
     assert_eq!(fs::read(to.picture(UID, "a1", Page::Result).unwrap()).unwrap(), b"first page");
     assert!(to.picture(UID, "a1", Page::Battle).is_none(), "what was taken out stays out");
 }
+
+/// A run was deleted while a move copied it, and aLogs was closed before the move's end.
+#[test]
+fn a_later_start_deletes_what_was_deleted_during_a_broken_off_move() {
+    let d = folder("deleted-in-a-broken-off-move");
+    let (from, to) = (Store::at(d.join("old")), Store::at(d.join("new")));
+    for s in [&from, &to] {
+        s.put_all(UID, &[over("a1", 10.0), over("b1", 20.0)]).unwrap();
+    }
+    from.delete(UID, &["a1".into()]).unwrap();
+    place::bring_late(&from, &to, None).unwrap();
+    assert_eq!(ids(&to).len(), 2, "after a move that ended, the new folder has the last word");
+    place::bring_late_and_deleted(&from, &to).unwrap();
+    assert_eq!(ids(&to), ["b1"]);
+}
