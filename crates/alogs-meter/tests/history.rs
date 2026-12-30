@@ -4,7 +4,7 @@
 use alogs_gamelog::Event;
 use alogs_history::run::{Outcome, Run, Why};
 use alogs_history::store::Page;
-use alogs_history::{INTERLINK, Place, SIM, Store, place};
+use alogs_history::{INTERLINK, Place, SIM, Store, import, place};
 use alogs_meter::env::Env;
 use alogs_meter::meter::{Args, Frames, Meter, Out};
 use alogs_pil::{Image, Mode};
@@ -898,4 +898,97 @@ fn earlier_runs_arent_taken_over_again_into_another_folder() {
     m.history.wait_for_the_disk();
     m.history_close();
     assert!(Place::new(&data, Some(&dir)).load(ANN, true).unwrap().runs.is_empty());
+}
+
+/// Files of two characters and somebody else's fight, as an aLogs without a record left them.
+fn older_files(data: &Path) {
+    std::fs::create_dir_all(data.join("logs/fights")).unwrap();
+    let fight = |stamp: &str, started: &str, uid: &str, bossrush: bool| {
+        let text = format!(r#"{{"boss": "Made-up Boss", "puppetId": "1", "uid": "{uid}", "started": "{started}", "bossrush": {bossrush}, "meter": {{"seconds": 90.0}},
+            "result": {{"rating_stars": 20, "star_cap": 20, "time_s": 90, "cleared": true, "players": []}}}}"#);
+        std::fs::write(data.join(format!("logs/fights/{stamp}_MadeupBoss.json")), text).unwrap();
+    };
+    fight("20260101_080000", "2026-01-01 08:00:00", ANN, true);
+    fight("20260102_080000", "2026-01-02 08:00:00", ANN, true);
+    fight("20260103_080000", "2026-01-03 08:00:00", "900000009", true);
+    fight("20260104_080000", "2026-01-04 08:00:00", "900000008", false);
+    std::fs::write(data.join("logs/fights/20260105_080000_Torn.json"), "{").unwrap();
+    std::fs::write(data.join("logs/sim_runs.csv"), format!("time,uid,trial,difficulty,seconds,picture\n2026-01-01 09:00:00,{ANN},Made-up Training,Hard,300,\n")).unwrap();
+}
+
+fn have(data: &Path, uid: &str) -> Vec<String> {
+    let mut ids: Vec<String> = Store::new(data).load(uid).unwrap().runs.into_iter().map(|r| r.id).collect();
+    ids.sort();
+    ids
+}
+
+/// The meter's program as aLogs starts it for this (`history.rs` of alogs-app).
+fn earlier_runs_program(data: &Path) -> std::process::Child {
+    std::process::Command::new(env!("CARGO_BIN_EXE_alogs-meter")).arg("--earlier-runs").env("ALOGS_DATA", data).spawn().unwrap()
+}
+
+#[test]
+fn earlier_runs_come_without_the_game() {
+    let data = folder("without-the-game");
+    older_files(&data);
+    let go = || earlier_runs_program(&data).wait().unwrap().code();
+    assert_eq!(go(), Some(2), "the settings can't be read: nothing");
+    let set = |text: &str| std::fs::write(data.join("settings.json"), text).unwrap();
+    for off in [r#"{"history": {"enabled": false}}"#, r#"{"history": {"paused": true}}"#, r#"{"history": {"off": ["interlink", "holo_sim"]}}"#] {
+        set(off);
+        assert_eq!((go(), Store::new(&data).characters().len()), (Some(1), 0), "{off}");
+    }
+    set(r#"{"history": {"enabled": true}}"#);
+    let place = Place::new(&data, None);
+    assert_eq!(import::still_to_take_over(&data, &place), [ANN, "900000009"]);
+    assert_eq!(go(), Some(0));
+    assert_eq!((have(&data, ANN), have(&data, "900000009")), (vec!["i20260101_080000".into(), "i20260102_080000".into(), "s20260101090000".into()], vec!["i20260103_080000".to_string()]));
+    assert!(!data.join("logs/meter.log").exists() && !data.join("status.json").exists(), "it does nothing else");
+    // again: nothing doubled, and nothing deleted comes back
+    Store::new(&data).delete(ANN, &["i20260101_080000".into()]).unwrap();
+    let file = std::fs::read(Store::new(&data).path(ANN).unwrap()).unwrap();
+    assert!(import::still_to_take_over(&data, &place).is_empty());
+    assert_eq!(go(), Some(0));
+    assert_eq!(std::fs::read(Store::new(&data).path(ANN).unwrap()).unwrap(), file);
+    // files of a character that comes later (its record was off then) are found, the ones looked at before aren't read
+    std::fs::write(data.join("logs/fights/20260103_080000_MadeupBoss.json"), std::fs::read_to_string(data.join("logs/fights/20260103_080000_MadeupBoss.json")).unwrap().replace("900000009", "900000007")).unwrap();
+    assert_eq!(import::still_to_take_over(&data, &place), ["900000007"]);
+}
+
+/// The game was there already as aLogs started: its meter does the same at the same moment.
+#[test]
+fn earlier_runs_come_once_with_a_meter_at_work() {
+    for round in 0..6 {
+        let data = folder(&format!("both-at-once-{round}"));
+        older_files(&data);
+        std::fs::write(data.join("settings.json"), r#"{"history": {"enabled": true}}"#).unwrap();
+        let (mut one, mut two) = (earlier_runs_program(&data), earlier_runs_program(&data));
+        std::thread::sleep(std::time::Duration::from_millis(round * 15));
+        let mut m = meter(&data);
+        begin(&mut m, 0.0, true);
+        assert_eq!((one.wait().unwrap().code(), two.wait().unwrap().code()), (Some(0), Some(0)));
+        let runs = closed(&mut m, ANN);
+        assert_eq!(runs.len(), 4, "three from before and the one going on");
+        assert_eq!(runs.iter().filter(|r| r.earlier).count(), 3);
+        assert_eq!(have(&data, "900000009").len(), 1);
+    }
+}
+
+/// The player's folder is away: nobody knows whether it was done there, so it is asked again.
+#[test]
+fn earlier_runs_wait_for_a_folder_that_is_away() {
+    let data = folder("earlier-away");
+    older_files(&data);
+    let (dir, away) = (folder("earlier-away-chosen"), folder("earlier-away-gone"));
+    let id = place::prepare(&dir, "here").unwrap();
+    std::fs::write(data.join("settings.json"), serde_json::json!({ "history": { "dir": dir, "dir_id": id } }).to_string()).unwrap();
+    std::fs::remove_dir_all(&away).unwrap();
+    std::fs::rename(&dir, &away).unwrap();
+    let go = || earlier_runs_program(&data).wait().unwrap().code();
+    let place = Place::new(&data, Some(&dir)).marked(Some(&id));
+    assert_eq!((go(), import::still_to_take_over(&data, &place).len(), place.waits()), (Some(1), 2, false));
+    std::fs::rename(&away, &dir).unwrap();
+    assert_eq!((go(), import::still_to_take_over(&data, &place).len()), (Some(0), 0));
+    place.carry().unwrap();
+    assert_eq!(Store::at(dir).load(ANN).unwrap().runs.len(), 3);
 }

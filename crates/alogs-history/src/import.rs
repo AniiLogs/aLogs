@@ -3,9 +3,10 @@
 
 use crate::run::{Boss, Member, Outcome, Run};
 use crate::track::{Screen, by_screen};
-use crate::{INTERLINK, SIM};
+use crate::{INTERLINK, Place, SIM};
 use serde_json::Value;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 fn text(v: &Value) -> Option<String> {
     v.as_str().map(str::trim).filter(|s| !s.is_empty() && *s != "None").map(str::to_string)
@@ -152,11 +153,14 @@ fn members(summary: &Value) -> (Vec<Member>, Vec<Member>) {
     (out, cards)
 }
 
+fn whose(summary: &Value) -> Option<String> {
+    text(&summary["uid"]).or_else(|| whole(&summary["uid"]).map(|i| i.to_string()))
+}
+
 /// An Interlink run from its summary file, for the character `uid`; `unix` reads the PC's local time. None for
 /// another character's, or a fight elsewhere.
 pub fn earlier_interlink(file: &str, summary: &Value, uid: &str, limit_s: f64, unix: impl Fn(&str) -> Option<f64>) -> Option<Run> {
-    let whose = text(&summary["uid"]).or_else(|| whole(&summary["uid"]).map(|i| i.to_string()))?;
-    if whose != uid || summary["bossrush"].as_bool() != Some(true) {
+    if whose(summary)? != uid || summary["bossrush"].as_bool() != Some(true) {
         return None;
     }
     let at = unix(summary["started"].as_str()?)?;
@@ -170,6 +174,42 @@ pub fn earlier_interlink(file: &str, summary: &Value, uid: &str, limit_s: f64, u
     run.start_not_seen = summary["meter"]["tracked_from_start"].as_bool() == Some(false);
     run.end(at + run.time_s.unwrap_or(0.0), result, why);
     Some(run)
+}
+
+/// Written when a look has taken over everything there was: files from before it are never read for that again.
+fn all_looked_at(data: &Path) -> PathBuf {
+    data.join("history-earlier-runs")
+}
+
+/// The characters that have files of earlier runs which weren't taken over yet.
+pub fn still_to_take_over(data: &Path, place: &Place) -> Vec<String> {
+    let changed = |p: &Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
+    let done = changed(&all_looked_at(data));
+    let newer = |p: &Path| done.is_none_or(|d| changed(p).is_none_or(|c| c >= d));
+    let logs = data.join("logs");
+    let mut out: Vec<String> = vec![];
+    for e in std::fs::read_dir(logs.join("fights")).into_iter().flatten().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "json")) {
+        if !newer(&e.path()) {
+            continue;
+        }
+        let Some(v) = std::fs::read(e.path()).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) else { continue };
+        if v["bossrush"].as_bool() == Some(true) {
+            out.extend(whose(&v));
+        }
+    }
+    let sim = logs.join("sim_runs.csv");
+    if newer(&sim) && let Ok(mut rd) = csv::ReaderBuilder::new().flexible(true).from_path(sim) {
+        out.extend(rd.records().flatten().filter_map(|row| row.get(1).map(|u| u.trim().to_string())));
+    }
+    out.sort();
+    out.dedup();
+    out.retain(|u| place.main().path(u).is_some() && !place.taken_over(u));
+    out
+}
+
+/// Everything there was at `since` is taken over.
+pub fn note_all_taken_over(data: &Path, since: SystemTime) -> std::io::Result<()> {
+    std::fs::File::create(all_looked_at(data))?.set_modified(since)
 }
 
 /// Every earlier run of a character aLogs has files of, oldest first. Files that can't be read are left out.

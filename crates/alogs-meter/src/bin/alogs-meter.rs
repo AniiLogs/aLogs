@@ -505,6 +505,10 @@ fn main() {
         let Some(data) = arg(&argv, "--data").map(PathBuf::from).filter(|_| app_pid != 0) else { std::process::exit(2) };
         std::process::exit(alogs_meter::elevated::run_broker(app_pid, &data, arg(&argv, "--localappdata").as_deref()));
     }
+    // the runs of older files, for the player's own record: aLogs asks for it as it starts, the game needn't be there
+    if argv.iter().any(|a| a == "--earlier-runs") {
+        std::process::exit(alogs_meter::history::earlier_runs(&settings::data_dir(true, std::path::Path::new(""))));
+    }
     let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(PathBuf::from)).unwrap_or_default();
     let res = arg(&argv, "--res").map(PathBuf::from).unwrap_or_else(|| exe_dir.clone());
     let data = settings::data_dir(true, &exe_dir);
@@ -525,7 +529,7 @@ fn main() {
     });
     alogs_meter::language::set_player_log(&player_log);   // where the game's own text is, for game names
     let args = Args {
-        duration: arg(&argv, "--duration").and_then(|v| v.parse().ok()).unwrap_or(180.0),
+        duration: arg(&argv, "--duration").and_then(|v| v.parse().ok()).unwrap_or(alogs_meter::history::DURATION_S),
         level: arg(&argv, "--level").and_then(|v| v.parse().ok()),
         boss_id: arg(&argv, "--boss-id"),
         replay: false,

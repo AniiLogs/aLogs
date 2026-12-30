@@ -336,6 +336,9 @@ fn carry(place: &Place) {
 /// Everything the page shows. Read fresh each time: the file is the meter's.
 #[tauri::command(async)]
 pub fn history_view(app: AppHandle, uid: Option<String>, filter: Filter, limit: usize) -> Result<Value, String> {
+    // (never "nothing yet" while the runs of older files are on their way)
+    earlier_runs(&app, false);
+    earlier_runs_wait(EARLIER_WAIT);
     let settings = settings_now()?;
     let place = place_of(&settings);
     let there = reach(&place);
@@ -403,7 +406,15 @@ fn save_own(own: Value) -> Result<(), String> {
 
 /// The page's switches: a kind's, a part's, `earlier` for the earlier runs, or all of it without a name.
 #[tauri::command(async)]
-pub fn history_switch(what: Option<String>, on: bool) -> Result<(), String> {
+pub fn history_switch(app: AppHandle, what: Option<String>, on: bool) -> Result<(), String> {
+    switch(what.clone(), on)?;
+    if what.is_none() && on {
+        earlier_runs(&app, true); // (off, nothing was taken over)
+    }
+    Ok(())
+}
+
+fn switch(what: Option<String>, on: bool) -> Result<(), String> {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let choice = choice(&settings_now()?);
     let with = |mut list: Vec<String>, id: &str| {
@@ -864,9 +875,74 @@ pub fn history_copy(folder: PathBuf, open: bool) -> Result<(), String> {
     save_own(json!({ "old": all }))
 }
 
-/// At the app's start: what waited joins the rest, and so does what came to the old folder after a move.
-pub fn start() {
+/// The runs aLogs has older files of are taken over by the meter's program in a way of its own (`--earlier-runs`:
+/// alogs-meter's history.rs), so that they are there without the game. How it stands: is one at work, and when the last
+/// one began.
+static EARLIER: Mutex<(bool, Option<Instant>)> = Mutex::new((false, None));
+/// The page waits this long for it (500 runs take under a second).
+const EARLIER_WAIT: Duration = Duration::from_secs(4);
+/// What couldn't be done (a folder that is away) is tried again this often while the page is looked at.
+const EARLIER_AGAIN: Duration = Duration::from_secs(60);
+/// No look takes this long: then something is wrong with it.
+const EARLIER_MOST: Duration = Duration::from_secs(120);
+
+fn earlier() -> std::sync::MutexGuard<'static, (bool, Option<Instant>)> {
+    EARLIER.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Has them taken over when there is something to do, on a thread of its own. `now`: also right after the last try.
+fn earlier_runs(app: &AppHandle, now: bool) {
+    {
+        let mut at = earlier();
+        if at.0 || (!now && at.1.is_some_and(|t| t.elapsed() < EARLIER_AGAIN)) {
+            return;
+        }
+        *at = (true, Some(Instant::now()));
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        if let Some(cmd) = to_do(&crate::data_dir()).then(|| crate::meter_command(&app)).flatten() {
+            let _one = ONE.lock().unwrap_or_else(|e| e.into_inner()); // (no folder is changed meanwhile)
+            take_over(cmd, &crate::data_dir());
+        }
+        earlier().0 = false;
+    });
+}
+
+fn earlier_runs_wait(most: Duration) {
+    let t0 = Instant::now();
+    while earlier().0 && t0.elapsed() < most {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+fn to_do(data: &Path) -> bool {
+    settings_now().is_ok_and(|s| choice(&s).records_any() && !paused(&s) && !alogs_history::import::still_to_take_over(data, &place_in(data, &s)).is_empty())
+}
+
+/// Runs the meter's program for it and waits for its end.
+fn take_over(mut cmd: std::process::Command, data: &Path) {
+    use std::os::windows::process::CommandExt;
+    use windows_sys::Win32::System::Threading::BELOW_NORMAL_PRIORITY_CLASS;
+    cmd.arg("--earlier-runs").env("ALOGS_DATA", data).creation_flags(crate::NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS);
+    let Ok(mut child) = cmd.spawn() else { return };
+    let t0 = Instant::now();
+    while matches!(child.try_wait(), Ok(None)) {
+        if t0.elapsed() > EARLIER_MOST {
+            let _ = child.kill();
+            let _ = child.wait();
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// At the app's start: the runs of older files are taken over, what waited joins the rest, and so does what came to the
+/// old folder after a move.
+pub fn start(app: AppHandle) {
+    earlier_runs(&app, true);
     std::thread::spawn(|| {
+        earlier_runs_wait(EARLIER_MOST);
         // (settings that can't be read say nothing of the folder: nothing is carried then)
         let Ok(settings) = settings_now() else { return };
         let place = place_of(&settings);

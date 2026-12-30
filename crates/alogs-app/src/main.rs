@@ -1379,7 +1379,7 @@ fn main() {
         .setup(move |app| {
             app_log(&format!("window: aLogs started{}", if minimized { " (in the tray)" } else { "" }));
             watchdog::start(app.handle().clone());
-            history::start();
+            history::start(app.handle().clone());
             if is_new_install(&data_dir()) {
                 write_setting("/leaderboard/automation", json!(true));
             }

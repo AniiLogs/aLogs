@@ -29,6 +29,8 @@ const DETAILS_S: f64 = 600.0;
 const PICTURE_WIDTH: usize = 960;
 const PICTURE_QUALITY: u8 = 70;
 
+/// How long a boss may take where nothing else says it (the meter's `--duration`).
+pub const DURATION_S: f64 = 180.0;
 /// A share of the boss's health: less than this off a full bar is the reading's own play, not a hit.
 const A_HIT: f64 = 0.0012;
 /// The meter closing waits this long for the last lines.
@@ -350,28 +352,7 @@ impl Worker {
                 None => Ok(()),
             },
             Job::Place(_) => Ok(()),
-            Job::TakeOver(uid, now, choice) => {
-                // (once, whatever folder is in use: in another one they would be doubled, and deleted ones back)
-                if place.taken_over(uid) {
-                    return Ok(());
-                }
-                let (kept, all) = self.load(uid)?;
-                if kept.taken_over {
-                    return place.note_taken_over(uid);
-                }
-                if !all {
-                    return Ok(()); // (with the folder gone nobody knows whether it was done: the next start asks again)
-                }
-                // from before the record began only: a run it saw itself isn't taken from the older files as well
-                let first = kept.runs.iter().filter(|r| !r.earlier).map(|r| r.at).fold(*now, f64::min);
-                let mut runs = import::earlier_runs(&self.data, uid, self.limit_s, unix, whose_cards);
-                runs.retain(|r| r.at < first && choice.records(&r.kind));
-                if !choice.keeps(MATES) {
-                    runs = runs.into_iter().map(Run::without_mates).collect();
-                }
-                store.take_over(uid, &runs, *now)?;
-                place.note_taken_over(uid)
-            }
+            Job::TakeOver(uid, now, choice) => self.take_over(uid, *now, choice),
             Job::Tidy(uid) => if place.is_chosen() { Ok(()) } else { place.main().tidy(uid) }, // (else the carrier's)
             Job::Said(tx) => {
                 let _ = tx.send(());
@@ -379,6 +360,54 @@ impl Worker {
             }
         }
     }
+
+    /// Runs of older files, once a character, whatever folder is in use: in another one they would be doubled, and
+    /// deleted ones back.
+    fn take_over(&self, uid: &str, now: f64, choice: &Choice) -> io::Result<()> {
+        let place = &self.place;
+        if place.taken_over(uid) {
+            return Ok(());
+        }
+        let (kept, all) = self.load(uid)?;
+        if kept.taken_over {
+            return place.note_taken_over(uid);
+        }
+        if !all {
+            return Ok(()); // (with the folder gone nobody knows whether it was done: the next start asks again)
+        }
+        // from before the record began only: a run it saw itself isn't taken from the older files as well
+        let first = kept.runs.iter().filter(|r| !r.earlier).map(|r| r.at).fold(now, f64::min);
+        let mut runs = import::earlier_runs(&self.data, uid, self.limit_s, unix, whose_cards);
+        runs.retain(|r| r.at < first && choice.records(&r.kind));
+        if !choice.keeps(MATES) {
+            runs = runs.into_iter().map(Run::without_mates).collect();
+        }
+        place.first().take_over(uid, &runs, now)?;
+        place.note_taken_over(uid)
+    }
+}
+
+/// `alogs-meter --earlier-runs`: aLogs has this done as it starts, so that the runs of older files are there before the
+/// game is. The same takeover as the meter's own, for every character that has such files, and nothing else: no window,
+/// no capture, no log, nothing sent. Both at once is fine: a run has the same id either way. Its exit code: 0 when
+/// nothing is left to do, 1 when something is (a folder that is away), 2 when the settings can't be read.
+pub fn earlier_runs(data: &Path) -> i32 {
+    let (since, Some(cfg)) = (std::time::SystemTime::now(), alogs_protocol::settings::load_whole(data)) else { return 2 };
+    let choice = choice(&cfg);
+    if !choice.records_any() {
+        return 1;
+    }
+    let place = place(data, &folder(&cfg));
+    let who = import::still_to_take_over(data, &place);
+    // (what is written here waits for the player's own folder, as always: the app carries it)
+    let w = Worker { carry: channel().0, unanswered: None, place, data: data.to_path_buf(), limit_s: DURATION_S };
+    let now = since.duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64());
+    for uid in &who {
+        if w.take_over(uid, now, &choice).is_err() || !w.place.taken_over(uid) {
+            return 1;
+        }
+    }
+    i32::from(import::note_all_taken_over(data, since).is_err())
 }
 
 impl History {

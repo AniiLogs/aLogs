@@ -226,6 +226,10 @@ their own behind "Options": the switch, the folder, the kinds, and the parts of 
 
 ## Earlier runs
 
+aLogs has it done as it starts, without the game, for every character it has files of (`alogs-meter --earlier-runs`: the
+meter's own takeover and nothing else of it; `history-earlier-runs` notes when, so that no old file is read twice). The
+meter does the same for the character that plays, also at the same moment: a run has the same id either way.
+
 The first time, runs aLogs already has files of are taken over once and marked as earlier ones. Unfinished attempts
 weren't always written down then, so the tab says that their number may be incomplete, and shares of clears leave them
 out. Only runs from before the record began are taken over, of the kinds that are switched on; they have no small picture.
