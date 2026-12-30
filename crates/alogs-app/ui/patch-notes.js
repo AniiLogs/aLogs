@@ -7,7 +7,7 @@ window.PATCH_NOTES = [
    {
     "heading": "New",
     "items": [
-     "**Run History,** a page of its own in the sidebar: aLogs keeps your Interlink fights and Holo-Battle Sim runs on your PC, cleared or not, with the time, the numbers, your team and pictures of the results. It works without a sign-in and with the leaderboards off, and nothing in it is ever sent. Runs aLogs still has from before are added. Under **Options** you choose what is kept, and in which folder.",
+     "**Run History,** a page of its own in the sidebar: aLogs keeps your Interlink fights and Holo-Battle Sim runs on your PC, cleared or not, with the time, the numbers, your team and pictures of the results. It works without a sign-in and with the leaderboards off, and nothing in it is ever sent. Runs aLogs still has from before are added. Under **Options** you choose what is kept, in which folder, and for how long (always, unless you choose a number of days).",
      "**Get your runs from AniiLogs:** Run History can copy your runs and their pictures from your AniiLogs account to your PC. It asks the first time you open the page; later you find it under **Options**.",
      "**Your own order in the sidebar:** drag its entries to where you want them, in General Settings › Themes › Sidebar. The plug-ins on the Dashboard follow.",
      "**Plug-ins that open an app of their own** can fill the whole page now, and a light in the sidebar shows whether that app is running."
@@ -149,7 +149,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Neu",
      "items": [
-      "**Durchlauf-Chronik,** eine eigene Seite in der Seitenleiste: aLogs bewahrt deine Interlink-Kämpfe und deine Durchläufe der Holo-Kampfsimulation auf deinem PC auf, geschafft oder nicht, mit der Zeit, den Werten, deinem Team und Bildern der Ergebnisse. Das geht ohne Anmeldung und auch mit ausgeschalteten Bestenlisten, und nichts davon wird je gesendet. Frühere Durchläufe, die aLogs noch hat, kommen dazu. Unter **Optionen** wählst du, was aufbewahrt wird und in welchem Ordner.",
+      "**Durchlauf-Chronik,** eine eigene Seite in der Seitenleiste: aLogs bewahrt deine Interlink-Kämpfe und deine Durchläufe der Holo-Kampfsimulation auf deinem PC auf, geschafft oder nicht, mit der Zeit, den Werten, deinem Team und Bildern der Ergebnisse. Das geht ohne Anmeldung und auch mit ausgeschalteten Bestenlisten, und nichts davon wird je gesendet. Frühere Durchläufe, die aLogs noch hat, kommen dazu. Unter **Optionen** wählst du, was aufbewahrt wird, in welchem Ordner und wie lange (immer, solange du keine Anzahl Tage wählst).",
       "**Hol dir deine Durchläufe von AniiLogs:** Die Durchlauf-Chronik kann deine Durchläufe und ihre Bilder von deinem AniiLogs-Konto auf deinen PC kopieren. Sie fragt dich, wenn du die Seite zum ersten Mal öffnest; später findest du das unter **Optionen**.",
       "**Deine eigene Reihenfolge in der Seitenleiste:** Zieh die Einträge dorthin, wo du sie haben willst, unter Allgemeine Einstellungen › Designs › Seitenleiste. Die Plug-ins in der Übersicht richten sich danach.",
       "**Plug-ins, die eine eigene App öffnen,** können jetzt die ganze Seite ausfüllen, und ein Lämpchen in der Seitenleiste zeigt, ob diese App läuft."
@@ -289,7 +289,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Novedades",
      "items": [
-      "**Historial de partidas,** una página propia en la barra lateral: aLogs guarda en tu PC tus combates de Interconexión y tus partidas del Holosimulador de batalla, superados o no, con el tiempo, los números, tu equipo e imágenes de los resultados. Funciona sin iniciar sesión y con las clasificaciones desactivadas, y nada de lo que contiene se envía nunca. Se añaden las partidas anteriores que aLogs aún conserva. En **Opciones** eliges qué se guarda y en qué carpeta.",
+      "**Historial de partidas,** una página propia en la barra lateral: aLogs guarda en tu PC tus combates de Interconexión y tus partidas del Holosimulador de batalla, superados o no, con el tiempo, los números, tu equipo e imágenes de los resultados. Funciona sin iniciar sesión y con las clasificaciones desactivadas, y nada de lo que contiene se envía nunca. Se añaden las partidas anteriores que aLogs aún conserva. En **Opciones** eliges qué se guarda, en qué carpeta y durante cuánto tiempo (siempre, salvo que elijas un número de días).",
       "**Trae tus partidas de AniiLogs:** el Historial de partidas puede copiar tus partidas y sus imágenes de tu cuenta de AniiLogs a tu PC. Te lo pregunta la primera vez que abres la página; después lo encuentras en **Opciones**.",
       "**Tu propio orden en la barra lateral:** arrastra sus entradas adonde quieras, en Ajustes generales › Temas › Barra lateral. Los plug-ins del Panel siguen el mismo orden.",
       "**Los plug-ins que abren su propia aplicación** ahora pueden ocupar toda la página, y una luz en la barra lateral indica si esa aplicación está en marcha."
@@ -429,7 +429,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Nouveautés",
      "items": [
-      "**Historique des parties,** une page à part entière dans la barre latérale : aLogs conserve sur votre PC vos combats du Nexus et vos parties du Simulateur de holo-combat, réussis ou non, avec le temps, les chiffres, votre équipe et des images des résultats. Cela fonctionne sans connexion à un compte et même avec les classements désactivés, et rien de ce qui s’y trouve n’est jamais envoyé. Les parties antérieures qu’aLogs a encore y sont ajoutées. Dans **Options**, vous choisissez ce qui est conservé, et dans quel dossier.",
+      "**Historique des parties,** une page à part entière dans la barre latérale : aLogs conserve sur votre PC vos combats du Nexus et vos parties du Simulateur de holo-combat, réussis ou non, avec le temps, les chiffres, votre équipe et des images des résultats. Cela fonctionne sans connexion à un compte et même avec les classements désactivés, et rien de ce qui s’y trouve n’est jamais envoyé. Les parties antérieures qu’aLogs a encore y sont ajoutées. Dans **Options**, vous choisissez ce qui est conservé, dans quel dossier et pendant combien de temps (toujours, sauf si vous choisissez un nombre de jours).",
       "**Récupérez vos parties depuis AniiLogs :** l’Historique des parties peut copier vos parties et leurs images de votre compte AniiLogs sur votre PC. Il vous le propose à la première ouverture de la page ; ensuite, vous le trouverez dans **Options**.",
       "**Votre propre ordre dans la barre latérale :** faites glisser ses entrées là où vous les voulez, dans Paramètres généraux › Thèmes › Barre latérale. Les plug-ins du Tableau de bord suivent le même ordre.",
       "**Les plug-ins qui ouvrent leur propre application** peuvent désormais occuper toute la page, et un voyant dans la barre latérale indique si cette application est en cours d’exécution."
@@ -569,7 +569,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Baru",
      "items": [
-      "**Riwayat Run,** halaman tersendiri di bilah samping: aLogs menyimpan pertarungan Interlink dan run Sim Tempur Holo milikmu di PC-mu, selesai atau tidak, lengkap dengan waktu, angka, timmu, dan gambar hasilnya. Halaman ini berfungsi tanpa masuk akun dan saat papan peringkat dimatikan, dan isinya tidak pernah dikirim. Run lama yang masih dimiliki aLogs ikut ditambahkan. Di **Opsi** kamu memilih apa yang disimpan, dan di folder mana.",
+      "**Riwayat Run,** halaman tersendiri di bilah samping: aLogs menyimpan pertarungan Interlink dan run Sim Tempur Holo milikmu di PC-mu, selesai atau tidak, lengkap dengan waktu, angka, timmu, dan gambar hasilnya. Halaman ini berfungsi tanpa masuk akun dan saat papan peringkat dimatikan, dan isinya tidak pernah dikirim. Run lama yang masih dimiliki aLogs ikut ditambahkan. Di **Opsi** kamu memilih apa yang disimpan, di folder mana, dan berapa lama (selalu, kecuali kamu memilih jumlah hari).",
       "**Ambil run kamu dari AniiLogs:** Riwayat Run bisa menyalin run kamu beserta gambarnya dari akun AniiLogs-mu ke PC-mu. Tawarannya muncul saat kamu pertama kali membuka halaman ini; setelah itu kamu bisa menemukannya di **Opsi**.",
       "**Urutan bilah samping sesuai keinginanmu:** seret entrinya ke tempat yang kamu mau, di Pengaturan Umum › Tema › Bilah samping. Plug-in di Dasbor mengikuti urutan itu.",
       "**Plug-in yang membuka aplikasinya sendiri** kini bisa memenuhi seluruh halaman, dan lampu di bilah samping menunjukkan apakah aplikasi itu sedang berjalan."
@@ -709,7 +709,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "新機能",
      "items": [
-      "**プレイ履歴：** サイドバーに専用のページができました。協力バトルとホログラフィ訓練のプレイを、クリアできてもできなくても、タイム、数値、チーム、リザルト画像と一緒に aLogs がこの PC に残します。ログインしていなくても、リーダーボードがオフでも使え、ここにあるものが送信されることは決してありません。aLogs に残っている以前のプレイも追加されます。何を残すか、どのフォルダーに保存するかは**オプション**で選べます。",
+      "**プレイ履歴：** サイドバーに専用のページができました。協力バトルとホログラフィ訓練のプレイを、クリアできてもできなくても、タイム、数値、チーム、リザルト画像と一緒に aLogs がこの PC に残します。ログインしていなくても、リーダーボードがオフでも使え、ここにあるものが送信されることは決してありません。aLogs に残っている以前のプレイも追加されます。何を残すか、どのフォルダーに保存するか、どのくらいの期間残すか（日数を選ばなければずっと）は**オプション**で選べます。",
       "**AniiLogs から自分のプレイを取得：** プレイ履歴で、AniiLogs アカウントにある自分のプレイとその画像を PC にコピーできます。初めてページを開いたときに確認が表示され、その後は**オプション**から行えます。",
       "**サイドバーを好きな順番に：** 一般設定 › テーマ › サイドバーで、項目を好きな位置にドラッグできます。ダッシュボードのプラグインも同じ順番になります。",
       "**専用のアプリを開くプラグイン**が、ページ全体を使って表示できるようになりました。そのアプリが起動中かどうかは、サイドバーのランプでわかります。"
@@ -849,7 +849,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "새 기능",
      "items": [
-      "**플레이 기록:** 사이드바에 전용 페이지가 생겼습니다. aLogs가 협동전과 홀로그램 훈련 플레이를 클리어 여부와 관계없이 시간, 수치, 내 팀, 결과 이미지와 함께 PC에 보관합니다. 로그인하지 않아도, 리더보드를 꺼 두어도 작동하며, 여기에 있는 것은 절대 전송되지 않습니다. aLogs에 남아 있는 이전 플레이도 추가됩니다. 무엇을 어느 폴더에 보관할지는 **옵션**에서 고릅니다.",
+      "**플레이 기록:** 사이드바에 전용 페이지가 생겼습니다. aLogs가 협동전과 홀로그램 훈련 플레이를 클리어 여부와 관계없이 시간, 수치, 내 팀, 결과 이미지와 함께 PC에 보관합니다. 로그인하지 않아도, 리더보드를 꺼 두어도 작동하며, 여기에 있는 것은 절대 전송되지 않습니다. aLogs에 남아 있는 이전 플레이도 추가됩니다. 무엇을 어느 폴더에 얼마 동안 보관할지는(일수를 고르지 않으면 항상 보관) **옵션**에서 고릅니다.",
       "**AniiLogs에서 내 플레이 가져오기:** 플레이 기록에서 AniiLogs 계정에 있는 내 플레이와 이미지를 PC로 복사할 수 있습니다. 페이지를 처음 열 때 물어보며, 나중에는 **옵션**에서 할 수 있습니다.",
       "**사이드바를 원하는 순서로:** 일반 설정 › 테마 › 사이드바에서 항목을 원하는 자리로 끌어다 놓으세요. 대시보드의 플러그인도 같은 순서를 따릅니다.",
       "**자체 앱을 여는 플러그인**이 이제 페이지 전체를 채울 수 있고, 그 앱이 실행 중인지 사이드바의 표시등으로 알 수 있습니다."
@@ -989,7 +989,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Novidades",
      "items": [
-      "**Histórico de partidas,** uma página própria na barra lateral: o aLogs guarda no seu PC os seus combates de Interligação e as suas partidas do Simulador de Holobatalha, concluídos ou não, com o tempo, os números, a sua equipa e imagens dos resultados. Funciona sem iniciar sessão e com as classificações desativadas, e nada do que lá está é enviado, nunca. As partidas anteriores que o aLogs ainda tem são adicionadas. Em **Opções** escolhe o que é guardado e em que pasta.",
+      "**Histórico de partidas,** uma página própria na barra lateral: o aLogs guarda no seu PC os seus combates de Interligação e as suas partidas do Simulador de Holobatalha, concluídos ou não, com o tempo, os números, a sua equipa e imagens dos resultados. Funciona sem iniciar sessão e com as classificações desativadas, e nada do que lá está é enviado, nunca. As partidas anteriores que o aLogs ainda tem são adicionadas. Em **Opções** escolhe o que é guardado, em que pasta e durante quanto tempo (sempre, a não ser que escolha um número de dias).",
       "**Obtenha as suas partidas do AniiLogs:** o Histórico de partidas pode copiar as suas partidas e as respetivas imagens da sua conta AniiLogs para o seu PC. Pergunta-lhe se o quer fazer da primeira vez que abrir a página; mais tarde, encontra essa possibilidade em **Opções**.",
       "**A sua própria ordem na barra lateral:** arraste as entradas para onde quiser, em Definições gerais › Temas › Barra lateral. Os plug-ins no Painel seguem a mesma ordem.",
       "**Os plug-ins que abrem uma aplicação própria** já podem ocupar a página inteira, e uma luz na barra lateral mostra se essa aplicação está em execução."
@@ -1129,7 +1129,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Новое",
      "items": [
-      "**История забегов,** отдельная страница в боковой панели: aLogs сохраняет на вашем ПК ваши командные бои и забеги в Голосимуляторе боя, с победой или без, со временем, цифрами, вашей командой и картинками результатов. Она работает без входа в аккаунт и с выключенными таблицами лидеров, и ничего из неё никогда не отправляется. Прежние забеги, которые ещё сохранились у aLogs, тоже добавляются. В разделе **Настройки** на этой странице вы выбираете, что хранить и в какой папке.",
+      "**История забегов,** отдельная страница в боковой панели: aLogs сохраняет на вашем ПК ваши командные бои и забеги в Голосимуляторе боя, с победой или без, со временем, цифрами, вашей командой и картинками результатов. Она работает без входа в аккаунт и с выключенными таблицами лидеров, и ничего из неё никогда не отправляется. Прежние забеги, которые ещё сохранились у aLogs, тоже добавляются. В разделе **Настройки** на этой странице вы выбираете, что хранить, в какой папке и как долго (всегда, если не выбрать число дней).",
       "**Загрузите свои забеги с AniiLogs:** История забегов может скопировать ваши забеги и их картинки из вашего аккаунта AniiLogs на ваш ПК. Она предложит это, когда вы впервые откроете страницу; позже это можно сделать там же, в разделе **Настройки**.",
       "**Свой порядок в боковой панели:** перетащите её пункты на нужные места в разделе «Общие настройки › Темы › Боковая панель». Плагины на Панели встанут в том же порядке.",
       "**Плагины, которые открывают собственное приложение,** теперь могут занимать всю страницу, а огонёк в боковой панели показывает, запущено ли это приложение."
@@ -1269,7 +1269,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "ใหม่",
      "items": [
-      "**ประวัติรอบการเล่น** หน้าแยกของตัวเองในแถบด้านข้าง: aLogs จะเก็บการต่อสู้อินเตอร์ลิงก์และรอบจำลองศึกโฮโลของคุณไว้ในพีซี ไม่ว่าจะเคลียร์ได้หรือไม่ พร้อมเวลา ตัวเลข ทีมของคุณ และรูปผลลัพธ์ ใช้ได้โดยไม่ต้องเข้าสู่ระบบและแม้ปิดกระดานจัดอันดับไว้ และสิ่งที่เก็บไว้ในนั้นจะไม่ถูกส่งไปที่ใดเลย รอบจากก่อนหน้านี้ที่ aLogs ยังมีอยู่จะถูกเพิ่มเข้ามาด้วย ที่ **ตัวเลือก** คุณเลือกได้ว่าจะเก็บอะไรและเก็บไว้ในโฟลเดอร์ใด",
+      "**ประวัติรอบการเล่น** หน้าแยกของตัวเองในแถบด้านข้าง: aLogs จะเก็บการต่อสู้อินเตอร์ลิงก์และรอบจำลองศึกโฮโลของคุณไว้ในพีซี ไม่ว่าจะเคลียร์ได้หรือไม่ พร้อมเวลา ตัวเลข ทีมของคุณ และรูปผลลัพธ์ ใช้ได้โดยไม่ต้องเข้าสู่ระบบและแม้ปิดกระดานจัดอันดับไว้ และสิ่งที่เก็บไว้ในนั้นจะไม่ถูกส่งไปที่ใดเลย รอบจากก่อนหน้านี้ที่ aLogs ยังมีอยู่จะถูกเพิ่มเข้ามาด้วย ที่ **ตัวเลือก** คุณเลือกได้ว่าจะเก็บอะไร เก็บไว้ในโฟลเดอร์ใด และเก็บไว้นานเท่าไร (ตลอดไป เว้นแต่คุณจะเลือกจำนวนวัน)",
       "**ดึงรอบของคุณจาก AniiLogs:** ประวัติรอบการเล่นคัดลอกรอบของคุณพร้อมรูปภาพจากบัญชี AniiLogs ของคุณมาไว้ในพีซีได้ โดยจะถามเมื่อคุณเปิดหน้านี้ครั้งแรก หลังจากนั้นหาได้ที่ **ตัวเลือก**",
       "**จัดลำดับแถบด้านข้างได้เอง:** ลากรายการไปไว้ตรงที่ต้องการได้ที่การตั้งค่าทั่วไป › ธีม › แถบด้านข้าง ปลั๊กอินบนแดชบอร์ดจะเรียงตามลำดับนี้ด้วย",
       "**ปลั๊กอินที่เปิดแอปของตัวเอง** แสดงเต็มหน้าได้แล้ว และมีไฟในแถบด้านข้างบอกว่าแอปนั้นกำลังทำงานอยู่หรือไม่"
@@ -1409,7 +1409,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Mới",
      "items": [
-      "**Lịch Sử Lượt Chơi,** một trang riêng ở thanh bên: aLogs giữ các trận Liên Kết và lượt Mô Phỏng Chiến Đấu Holo của bạn trên PC, dù vượt qua hay không, kèm thời gian, số liệu, đội của bạn và ảnh kết quả. Trang này hoạt động cả khi bạn không đăng nhập và khi bảng xếp hạng đang tắt, và những gì trong đó không bao giờ được gửi đi. Các lượt trước đây mà aLogs vẫn còn giữ cũng được thêm vào. Trong **Tùy chọn**, bạn chọn những gì được giữ và giữ ở thư mục nào.",
+      "**Lịch Sử Lượt Chơi,** một trang riêng ở thanh bên: aLogs giữ các trận Liên Kết và lượt Mô Phỏng Chiến Đấu Holo của bạn trên PC, dù vượt qua hay không, kèm thời gian, số liệu, đội của bạn và ảnh kết quả. Trang này hoạt động cả khi bạn không đăng nhập và khi bảng xếp hạng đang tắt, và những gì trong đó không bao giờ được gửi đi. Các lượt trước đây mà aLogs vẫn còn giữ cũng được thêm vào. Trong **Tùy chọn**, bạn chọn những gì được giữ, giữ ở thư mục nào và giữ trong bao lâu (luôn luôn, trừ khi bạn chọn số ngày).",
       "**Lấy các lượt của bạn từ AniiLogs:** Lịch Sử Lượt Chơi có thể sao chép các lượt của bạn cùng ảnh của chúng từ tài khoản AniiLogs về PC. Trang sẽ hỏi khi bạn mở lần đầu; sau đó bạn có thể tìm thấy tính năng này trong **Tùy chọn**.",
       "**Thứ tự của riêng bạn ở thanh bên:** kéo các mục đến chỗ bạn muốn, trong Cài đặt chung › Chủ đề › Thanh bên. Các plug-in trên Bảng điều khiển cũng theo thứ tự đó.",
       "**Các plug-in mở ứng dụng riêng** giờ có thể chiếm trọn trang, và một đèn báo ở thanh bên cho biết ứng dụng đó có đang chạy hay không."
@@ -1549,7 +1549,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "新增",
      "items": [
-      "**对局记录，**侧边栏中的独立页面：aLogs 会把你的全息协战战斗和全息训练对局保存在你的电脑上，无论是否通关，包括用时、数据、队伍和结算图片。无需登录，关闭排行榜时也能使用，其中的内容绝不会发送。aLogs 里还留有的早期对局也会添加进来。在**选项**中可以选择保存哪些内容，以及保存到哪个文件夹。",
+      "**对局记录，**侧边栏中的独立页面：aLogs 会把你的全息协战战斗和全息训练对局保存在你的电脑上，无论是否通关，包括用时、数据、队伍和结算图片。无需登录，关闭排行榜时也能使用，其中的内容绝不会发送。aLogs 里还留有的早期对局也会添加进来。在**选项**中可以选择保存哪些内容、保存到哪个文件夹，以及保留多久（不选择天数就始终保留）。",
       "**从 AniiLogs 获取你的对局：** 对局记录可以把你 AniiLogs 账号中的对局及其图片复制到你的电脑上。第一次打开该页面时会询问你，之后可以在**选项**中找到。",
       "**自定义侧边栏的顺序：** 在“常规设置 › 主题 › 侧边栏”中，把各项拖到你想要的位置。仪表盘上的插件也会按此顺序排列。",
       "**会打开独立应用的插件**现在可以占满整个页面，侧边栏中的指示灯会显示该应用是否正在运行。"
@@ -1689,7 +1689,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "新增",
      "items": [
-      "**對局紀錄，**側邊欄中的獨立頁面：aLogs 會把你的全像協戰戰鬥和全像訓練對局保存在你的電腦上，無論是否通關，包括用時、數據、隊伍和結算圖片。不需登入，關閉排行榜時也能使用，其中的內容絕不會傳送。aLogs 裡還留有的早期對局也會加進來。在**選項**中可以選擇保存哪些內容，以及保存到哪個資料夾。",
+      "**對局紀錄，**側邊欄中的獨立頁面：aLogs 會把你的全像協戰戰鬥和全像訓練對局保存在你的電腦上，無論是否通關，包括用時、數據、隊伍和結算圖片。不需登入，關閉排行榜時也能使用，其中的內容絕不會傳送。aLogs 裡還留有的早期對局也會加進來。在**選項**中可以選擇保存哪些內容、保存到哪個資料夾，以及保留多久（不選擇天數就一律保留）。",
       "**從 AniiLogs 取得你的對局：** 對局紀錄可以把你 AniiLogs 帳號中的對局及其圖片複製到你的電腦上。第一次開啟該頁面時會詢問你，之後可以在**選項**中找到。",
       "**自訂側邊欄的順序：** 在「一般設定 › 主題 › 側邊欄」中，把各項目拖曳到你想要的位置。儀表板上的外掛也會依此順序排列。",
       "**會開啟獨立應用程式的外掛**現在可以占滿整個頁面，側邊欄中的指示燈會顯示該應用程式是否正在執行。"

@@ -3,7 +3,7 @@
 ## 0.1.50
 
 ### Mới
-- **Lịch Sử Lượt Chơi,** một trang riêng ở thanh bên: aLogs giữ các trận Liên Kết và lượt Mô Phỏng Chiến Đấu Holo của bạn trên PC, dù vượt qua hay không, kèm thời gian, số liệu, đội của bạn và ảnh kết quả. Trang này hoạt động cả khi bạn không đăng nhập và khi bảng xếp hạng đang tắt, và những gì trong đó không bao giờ được gửi đi. Các lượt trước đây mà aLogs vẫn còn giữ cũng được thêm vào. Trong **Tùy chọn**, bạn chọn những gì được giữ và giữ ở thư mục nào.
+- **Lịch Sử Lượt Chơi,** một trang riêng ở thanh bên: aLogs giữ các trận Liên Kết và lượt Mô Phỏng Chiến Đấu Holo của bạn trên PC, dù vượt qua hay không, kèm thời gian, số liệu, đội của bạn và ảnh kết quả. Trang này hoạt động cả khi bạn không đăng nhập và khi bảng xếp hạng đang tắt, và những gì trong đó không bao giờ được gửi đi. Các lượt trước đây mà aLogs vẫn còn giữ cũng được thêm vào. Trong **Tùy chọn**, bạn chọn những gì được giữ, giữ ở thư mục nào và giữ trong bao lâu (luôn luôn, trừ khi bạn chọn số ngày).
 - **Lấy các lượt của bạn từ AniiLogs:** Lịch Sử Lượt Chơi có thể sao chép các lượt của bạn cùng ảnh của chúng từ tài khoản AniiLogs về PC. Trang sẽ hỏi khi bạn mở lần đầu; sau đó bạn có thể tìm thấy tính năng này trong **Tùy chọn**.
 - **Thứ tự của riêng bạn ở thanh bên:** kéo các mục đến chỗ bạn muốn, trong Cài đặt chung › Chủ đề › Thanh bên. Các plug-in trên Bảng điều khiển cũng theo thứ tự đó.
 - **Các plug-in mở ứng dụng riêng** giờ có thể chiếm trọn trang, và một đèn báo ở thanh bên cho biết ứng dụng đó có đang chạy hay không.
