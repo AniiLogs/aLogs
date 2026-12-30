@@ -113,7 +113,10 @@ Notes:
   in a folder that another aLogs uses too (no number of days can be chosen there), and what lies in a folder that is
   picked: with runs in it, the option goes back to always. The PC's clock can be wrong: after a jump (back, or more than
   three days ahead) it is only believed two days later, and ages count from the look before the jump until then
-  (`keep_looked`, `keep_wait`, `keep_sure`).
+  (`keep_looked`, `keep_wait`, `keep_sure`). While aLogs runs, a clock that is set ahead is told from a PC that slept by
+  Windows' own count of how long it has been running, so it can be set wrong several times in a row. Not covered: set
+  ahead twice within two days with aLogs closed in between. A run's age goes by the date it was recorded with, also when
+  the clock was behind that day.
 - A run an older aLogs took over from its files is seen by today's rules each time it is read (`track::by_todays_rules`);
   its lines stay as they are.
 - Only a UID (digits) is a character. Older files have the word None where it wasn't known: those runs aren't taken over.

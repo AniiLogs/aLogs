@@ -379,7 +379,10 @@ impl Store {
 
     pub(crate) fn delete_pictures(&self, uid: &str, ids: &[String]) -> io::Result<()> {
         for p in ids.iter().flat_map(|id| [Page::Result, Page::Battle].map(|page| self.picture(uid, id, page))).flatten() {
-            fs::remove_file(p)?;
+            match fs::remove_file(p) {
+                Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e), // (swept or carried meanwhile: gone too)
+                _ => {}
+            }
         }
         Ok(())
     }

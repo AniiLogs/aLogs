@@ -228,7 +228,7 @@
   "history.set.delete.what": "Uma partida eliminada desaparece para sempre, com a respetiva imagem.",
   "history.set.old": "Durante quanto tempo as partidas são guardadas",
   "history.set.old.what": "As mais antigas são eliminadas para sempre automaticamente, com as respetivas imagens. As suas partidas no site ficam lá.",
-  "history.set.old.shared": "Outro aLogs também usa esta pasta, por isso nada aqui é eliminado automaticamente.",
+  "history.set.old.shared": "Outro aLogs também usa esta pasta, ou já a usou, por isso nada aqui é eliminado automaticamente.",
   "history.set.old.always": "Sempre",
   "history.set.old.ask": "Guardar as partidas apenas {days}?",
   "history.set.old.ask.what": "Partidas mais antigas: {n}. São agora eliminadas para sempre, com as respetivas imagens, e daqui em diante cada partida assim que tiver essa idade."

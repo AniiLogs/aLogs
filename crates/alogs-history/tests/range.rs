@@ -37,7 +37,7 @@ fn both_days_are_in_it_from_their_first_moment_to_their_last() {
 fn one_side_can_stay_open_but_nothing_is_never_everything() {
     assert_eq!(dates("2026-12-10", "", &plain).unwrap().to, f64::INFINITY);
     assert_eq!(dates("", "2026-12-10", &plain).unwrap().from, f64::NEG_INFINITY);
-    for (from, to) in [("", ""), ("2026-12-11", "2026-12-10"), ("2026-02-30", ""), ("", "2026-02-30"), ("", "2026-13-01"), ("10.12.2026", ""), ("2026-12-1é", ""), ("2026-1é-1", "")] {
+    for (from, to) in [("", ""), ("2026-12-11", "2026-12-10"), ("2026-02-30", ""), ("", "2026-02-30"), ("", "2026-13-01"), ("10.12.2026", ""), ("2026-12-1é", ""), ("2026-1é-1", ""), ("?", "2026-12-10"), ("2026-12-10", "?")] {
         assert_eq!(dates(from, to, &plain), None, "{from} {to}");
     }
 }

@@ -214,7 +214,7 @@
   "history.set.delete.what": "削除したプレイは画像とともに完全に消え、元に戻せません。",
   "history.set.old": "プレイを残す期間",
   "history.set.old.what": "これより古いものは、画像とともに自動で完全に削除されます。サイト上のプレイはそのまま残ります。",
-  "history.set.old.shared": "別のaLogsもこのフォルダーを使っているため、ここでは自動削除は行われません。",
+  "history.set.old.shared": "別のaLogsもこのフォルダーを使っている、または以前使っていたため、ここでは自動削除は行われません。",
   "history.set.old.always": "ずっと",
   "history.set.old.ask": "プレイを{days}だけ残しますか？",
   "history.set.old.ask.what": "それより古いプレイ：{n}件。画像とともに今すぐ完全に削除され、今後もこの期間を過ぎたプレイは削除されます。"

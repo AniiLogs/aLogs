@@ -794,6 +794,7 @@ mod tests {
         let id = place::prepare(&dir, "here").unwrap();
         *pc.settings.lock().unwrap() = json!({ "history": { "dir": dir, "dir_id": id, "here": "here" } });
         let (how, p) = pc.bring(&|p| {
+            let _one = hold(&ONE); // (as when the player chooses the days: no picture is being kept at that moment)
             if p.pictures == 3 && keep_days(&pc.settings.lock().unwrap()).is_none() {
                 pc.settings.lock().unwrap()["history"]["keep_days"] = json!(1);
                 pc.place().drop_older(f64::INFINITY).unwrap();

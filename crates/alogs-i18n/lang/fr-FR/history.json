@@ -228,7 +228,7 @@
   "history.set.delete.what": "Une partie supprimée l’est définitivement, avec son image.",
   "history.set.old": "Durée de conservation des parties",
   "history.set.old.what": "Les plus anciennes sont supprimées définitivement d’elles-mêmes, avec leurs images. Vos parties sur le site y restent.",
-  "history.set.old.shared": "Un autre aLogs utilise aussi ce dossier, donc rien n’y est supprimé tout seul.",
+  "history.set.old.shared": "Un autre aLogs utilise aussi ce dossier, ou l’a utilisé avant, donc rien n’y est supprimé tout seul.",
   "history.set.old.always": "Toujours",
   "history.set.old.ask": "Ne conserver les parties que {days} ?",
   "history.set.old.ask.what": "Parties plus anciennes : {n}. Elles sont supprimées définitivement maintenant, avec leurs images, puis chaque partie dès qu’elle atteint cet âge."

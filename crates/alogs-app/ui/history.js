@@ -233,6 +233,7 @@ window.alogsI18n.ready.then(() => {
     if ((view.site.asked || answered) && !options && view.runs) return; // (nothing here would show it)
     askedAt = Date.now();
     if (!(await look(false))) return; // (another time was chosen meanwhile)
+    showRange(); // (for a question the player has opened meanwhile)
     if (options || !view.runs) busy() ? due = true : draw(); // (both say what there is to get)
     offer();
   }
@@ -249,10 +250,18 @@ window.alogsI18n.ready.then(() => {
   }
   // something was switched, deleted or moved: other things are missing now
   const askAnew = () => { theirs = whole = null; askedAt = 0; };
-  const chooseAll = () => { if (range.kind === "all") return; range = ALL; theirs = whole; if (!whole) askedAt = 0; };
+  function chooseAll() {
+    if (range.kind === "all") return;
+    looks++; // (an answer about the other time that is still on its way doesn't count)
+    reckoning = false;
+    range = ALL;
+    theirs = whole;
+    if (!whole) askedAt = 0;
+  }
   // why the time chosen is none, or ""
-  const noRange = () => (range.kind !== "dates" ? "" : !range.from && !range.to ? t("history.range.pick") : range.from && range.to && range.from > range.to ? t("history.range.turned") : "");
-  const canGet = () => theirs?.state === "ok" && !coming?.busy && !reckoning && !noRange() && (range.kind === "all" || theirs.runs + theirs.pictures > 0);
+  const noRange = () => (range.kind !== "dates" ? "" : range.from === "?" || range.to === "?" || (!range.from && !range.to) ? t("history.range.pick") : range.from && range.to && range.from > range.to ? t("history.range.turned") : "");
+  // (while the site can't be reached it is there to try again)
+  const canGet = () => !coming?.busy && !reckoning && !noRange() && (theirs?.state === "away" || (theirs?.state === "ok" && (range.kind === "all" || theirs.runs + theirs.pictures > 0)));
   // Which runs to get: one row of buttons, and two days to pick. The page around it isn't drawn anew for a choice.
   function chooser() {
     const box = el("div", { class: "rh-range" });
@@ -261,14 +270,23 @@ window.alogsI18n.ready.then(() => {
     const choose = async (to) => {
       range = to;
       const none = Boolean(noRange());
-      if (none) { looks++; reckoning = false; }
+      if (none) looks++;
+      reckoning = !none; // (the numbers there are belong to the time of before)
       showRange();
       if (!none && (await look(true))) showRange();
     };
     const buttons = names.map(([id, name, more]) => el("button", { type: "button", "aria-pressed": String(now() === id), "data-rh": `range-${id}`, onclick: () => { if (now() !== id) { void choose({ ...ALL, ...more, kind: id.replace(/\d+$/, "") }); mark(); } } }, name));
+    // (A day that isn't one, 31 February or half typed, has no value either, and an empty field tells nobody when it is
+    // typed into. It mustn't pass for "no day", which is open to that side.)
+    const take = () => {
+      if (range.kind !== "dates") return;
+      const to = { ...range };
+      for (const i of box.querySelectorAll(".rh-dates input")) to[i.name] = i.validity.badInput ? "?" : i.value;
+      if (to.from !== range.from || to.to !== range.to) void choose(to);
+    };
     const day = (key) => {
-      const input = el("input", { type: "date", "data-rh": `range-${key}`, onchange: () => void choose({ ...range, [key]: input.value }) });
-      input.value = range[key];
+      const input = el("input", { type: "date", name: key, "data-rh": `range-${key}`, onchange: take, onkeyup: take, onblur: take });
+      input.value = range[key].replace("?", "");
       return el("label", {}, t(`history.range.${key}`), input);
     };
     const mark = () => {
@@ -286,6 +304,7 @@ window.alogsI18n.ready.then(() => {
   }
   function missingLine() {
     if (noRange()) return noRange();
+    if (reckoning && theirs) return "…";
     if (theirs?.state !== "ok") return theirs ? t(`history.site.${theirs.state === "refused" ? "refused" : "away"}`) : t("history.site.asking");
     const all = range.kind === "all", some = theirs.runs || theirs.pictures;
     return [all ? tn("history.site.has", theirs.all) : "", theirs.runs ? tn("history.site.missing", theirs.runs) : "", theirs.pictures ? tn("history.site.pictures", theirs.pictures) : "",
@@ -294,15 +313,22 @@ window.alogsI18n.ready.then(() => {
   const covered = () => [...document.querySelectorAll(".modal")].some((m) => m.checkVisibility());
   // the question that comes by itself, once: whatever the answer, it isn't asked again
   function offer() {
-    if (!view || view.site.asked || answered || !siteReady() || theirs?.state !== "ok" || !(theirs.runs || theirs.pictures) || coming?.busy || !isOpen() || document.hidden || covered() || busy()) return;
+    if (!view || range.kind !== "all" || view.site.asked || answered || !siteReady() || theirs?.state !== "ok" || !(theirs.runs || theirs.pictures) || coming?.busy || !isOpen() || document.hidden || covered() || busy()) return;
     askForThem(true);
   }
   const answer = () => { if (view.site.asked || answered) return; answered = true; void invoke("history_site_asked").catch(() => {}); };
   function askForThem(unasked) {
     chooseAll();
     let chosen = range;
+    const closed = () => {
+      chosen = range;
+      chooseAll();
+      answer();
+      if (options || !view.runs) draw(); // (the page under it shows the numbers too: of all runs again)
+      if (!theirs) void askSite();
+    };
     ask(t("history.site.ask"), [chooser(), el("p", { "data-site": "line", role: "status" }, missingLine()), el("p", { class: "hint" }, t("history.site.note"))], [t("history.site.get"), () => getTheirs(chosen), true, { "data-site": "get" }],
-      { no: t("history.site.not_now"), closed: () => { chosen = range; chooseAll(); answer(); }, unasked });
+      { no: t("history.site.not_now"), closed, unasked });
   }
   async function getTheirs(of) {
     if (starting || sheet) return; // (clicked twice)
@@ -365,7 +391,7 @@ window.alogsI18n.ready.then(() => {
     const who = view.site.who;
     const text = who !== "ok" ? t({ signed_out: "history.site.signed_out", no_character: "accounts.none" }[who] || "history.site.not_chosen") : !view.on ? t("history.set.keep.off") : !someKind() ? t("history.all_off.what") : view.paused ? t("history.paused.notice") : coming?.busy ? t("history.site.getting") : !view.there ? t("history.folder.away.only", { folder: view.folder })
       : theirs && !["ok", "refused", "away"].includes(theirs.state) ? "" : missingLine();
-    const ready = siteReady(), choice = ready && theirs?.state === "ok" && !coming?.busy;
+    const ready = siteReady(), choice = ready && ["ok", "away"].includes(theirs?.state) && !coming?.busy;
     return el("div", { class: "rh-folder" }, el("strong", {}, t("history.site.mine")), choice ? chooser() : null, el("div", {}, el("small", { role: "status", ...(ready && !coming?.busy ? { "data-site": "line" } : {}) }, text)), ready ? el("div", { class: "row" }, getButton()) : null);
   }
 
