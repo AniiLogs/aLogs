@@ -724,6 +724,7 @@ impl Meter {
         self.stages_sync();
         if let Some(line) = self.stages.read(text, now) {
             log::info!(target: "meter", "{line}");
+            self.history_sim_level();
         }
         self.stages_save(false);
     }

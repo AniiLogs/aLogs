@@ -306,7 +306,7 @@
   "accounts.unnamed_sign_in": "Аккаунт Discord {n}",
   "accounts.remove": "Убрать",
   "accounts.remove.confirm": "Нажмите ещё раз, чтобы убрать",
-  "accounts.removed": "Убрано с этого ПК. Рекорды на сайте остаются.",
+  "accounts.removed": "Убрано с этого ПК. Рекорды на сайте остаются. Забеги в разделе «История забегов» остаются, пока вы не удалите их там.",
   "accounts.sign_out_all": "Выйти из всех аккаунтов",
   "accounts.sign_out_all.confirm": "Нажмите ещё раз, чтобы выйти из всех",
   "accounts.signed_out_all": "На этом ПК выполнен выход из всех аккаунтов.",

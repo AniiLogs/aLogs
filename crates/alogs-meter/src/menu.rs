@@ -4,7 +4,7 @@
 
 use crate::meter::Meter;
 use crate::screens::Heads;
-use crate::team::{character_verified, known_characters, remember_character};
+use crate::team::{character_verified, known_characters, remember};
 use alogs_pil::ops::{expand, invert};
 use alogs_pil::{Filter, Image, Mode};
 use alogs_pyval::{Dict, Value};
@@ -563,7 +563,7 @@ impl Meter {
 
     /// The proof the site keeps, in logs/characters: the top of the menu, or the Profile screen's left column.
     pub fn proof_crop(&self, im: &Image, u: f64, ux: f64, h: f64, place: &str, suffix: &str) -> Option<PathBuf> {
-        if u == 0.0 {
+        if u == 0.0 || self.kept_to_itself() {
             return None;
         }
         let d = self.env.data.join("logs").join("characters");
@@ -573,17 +573,23 @@ impl Meter {
         save_proof(&pic, &d.join(format!("{}{suffix}", self.uid.clone().unwrap_or_else(|| "None".into()))))
     }
 
+    /// `force`: the player has just said so. That goes out in any case: it was read before anything was kept to itself.
     pub fn prove_name(&mut self, name: &str, place: &str, proof: Option<PathBuf>, force: bool) {
         let uid = self.uid.clone().unwrap_or_default();
         self.menu.proven = Some((uid.clone(), name.to_string()));
         log::info!(target: "meter", "game {place}: {name} with UID {uid} - this is your character");
         self.character_name = Some(name.to_string());
-        remember_character(&self.env.data, Some(&uid), Some(name), true);
+        remember(&self.env.data, Some(&uid), Some(name), true, self.kept_to_itself() && !force);
+        if force {
+            self.name_confirmed(name);
+        }
         if let Some(s) = &self.submitter {
             if force {
                 s.forget_linked();
+                s.link_confirmed(&uid, name, proof.as_deref());
+            } else {
+                s.link_character(&uid, name, proof.as_deref());
             }
-            s.link_character(&uid, name, proof.as_deref());
         }
     }
 
@@ -591,6 +597,9 @@ impl Meter {
     /// player said no to it before.
     #[allow(clippy::too_many_arguments)]
     fn rename_read(&mut self, uid: &str, name: &str, old: &str, im: Option<&Image>, u: f64, ux: f64, h: f64, place: &str) {
+        if self.kept_to_itself() {
+            return;
+        }
         let same = self.menu.rename.as_ref().is_some_and(|r| r.uid == uid && r.name == name);
         if !same {
             self.menu.rename = Some(Rename { uid: uid.into(), name: name.into(), old: old.into(), reads: 0, proof: None });
@@ -717,6 +726,9 @@ impl Meter {
 
     /// One Profile screen read while Link character waits: found once LINK_READS reads in a row agree.
     fn link_read(&mut self, name: &str, im: Option<&Image>, u: f64, ux: f64, h: f64) {
+        if self.kept_to_itself() {
+            return; // (as while the meter rests: the request times out. One found before can still be confirmed)
+        }
         let Some(link) = self.menu.link.as_mut() else { return };
         link.reads.push(name.to_string());
         if link.reads.len() > LINK_READS {
@@ -731,6 +743,15 @@ impl Meter {
             link.proof = proof;
             log::info!(target: "meter", "link character: read {} with UID {} - waiting for the player to confirm", alogs_pyval::str_repr(name), self.uid.clone().unwrap_or_default());
         }
+    }
+}
+
+impl MenuState {
+    /// What was sent, or would have been, counts as not sent: it goes with the next look at it.
+    pub fn send_again(&mut self) {
+        (self.proven, self.stats_sent, self.level_sent) = (None, None, None);
+        self.sighted.clear();
+        self.marks.send_again();
     }
 }
 

@@ -10,6 +10,7 @@ alogs-pil = { path = "../alogs-pil" }
 alogs-reader = { path = "../alogs-reader" }
 alogs-gamedata = { path = "../alogs-gamedata" }
 alogs-gamelog = { path = "../alogs-gamelog" }
+alogs-history = { path = "../alogs-history" }                   # Run History, the local record (never used by what sends)
 alogs-protocol = { path = "../alogs-protocol" }
 alogs-pyval = { path = "../alogs-pyval" }
 alogs-capture = { path = "../alogs-capture" }

@@ -529,6 +529,9 @@ pub fn master_toggle() {
         Some(on) => set_capture(on),
         None => refresh(),
     }
+    if any || now.contains(&true) { // (it did something)
+        crate::history::alogs_off(!any); // (last: the player's own record has no switch the button knows)
+    }
     if let Some(app) = APP.get() {
         // the app's switches follow (the sidebar's, each plug-in's page)
         let all = crate::read_settings();
@@ -684,6 +687,9 @@ pub fn refresh() {
     let ours: Vec<crate::plugins::Plugin> = crate::plugins::list().into_iter().filter(|p| crate::plugins::controlled(p, &settings)).collect();
     let now: Vec<bool> = ours.iter().map(|p| crate::plugins::is_on(p, &settings)).collect();
     let any = any_on(&now, &ours.iter().map(Kind::of).collect::<Vec<_>>());
+    let by_button = STATE.lock().unwrap().get_or_insert_with(load).resume.is_some();
+    // (a button that controls nothing any more turns nothing off either)
+    crate::history::button_looked(&settings, any || ours.is_empty(), by_button);
     if ANY_ON.swap(any, Ordering::SeqCst) != any {
         changed();
     }

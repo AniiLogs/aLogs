@@ -284,7 +284,7 @@
   "accounts.unnamed_sign_in": "Akun Discord {n}",
   "accounts.remove": "Hapus",
   "accounts.remove.confirm": "Klik lagi untuk menghapus",
-  "accounts.removed": "Dihapus dari PC ini. Rekornya di situs web tetap ada.",
+  "accounts.removed": "Dihapus dari PC ini. Rekornya di situs web tetap ada. Run-nya di “Riwayat Run” tetap ada sampai kamu menghapusnya di sana.",
   "accounts.sign_out_all": "Keluarkan semua orang",
   "accounts.sign_out_all.confirm": "Klik lagi untuk mengeluarkan semua orang",
   "accounts.signed_out_all": "Semua orang sudah keluar di PC ini.",

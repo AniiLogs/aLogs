@@ -100,6 +100,11 @@ fn name_in(names: &Value, uid: &str) -> Value {
     one.as_str().or_else(|| one["name"].as_str()).map_or(Value::Null, |n| json!(n))
 }
 
+/// A game account's name as the screen showed it.
+pub fn name_of(uid: &str) -> Option<String> {
+    name_in(&names(&crate::data_dir()), uid).as_str().map(str::to_string)
+}
+
 /// What the page shows: no tokens in it.
 fn view_of(data: &Path, playing: Option<&str>) -> Value {
     let accounts = Accounts::load(data);

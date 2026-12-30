@@ -63,12 +63,15 @@ version = "0.1.49"
 dependencies = [
  "alogs-capture",
  "alogs-gamelog",
+ "alogs-history",
  "alogs-i18n",
  "alogs-pil",
  "alogs-plugins",
  "alogs-protocol",
  "backtrace",
  "base64 0.22.1",
+ "chrono",
+ "jpeg-encoder",
  "minisign",
  "minisign-verify",
  "regex",
@@ -125,6 +128,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "alogs-history"
+version = "0.1.49"
+dependencies = [
+ "csv",
+ "log",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "alogs-i18n"
 version = "0.1.49"
 dependencies = [
@@ -140,6 +153,7 @@ dependencies = [
  "alogs-capture",
  "alogs-gamedata",
  "alogs-gamelog",
+ "alogs-history",
  "alogs-i18n",
  "alogs-pcstats",
  "alogs-pil",

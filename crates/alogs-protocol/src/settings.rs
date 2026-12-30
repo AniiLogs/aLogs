@@ -56,6 +56,7 @@ const DEFAULTS_JSON: &str = r#"{
                  "copy_link": false},
  "notifications": {"place": "top-right", "comes": "fade", "goes": "fade", "moves": 0.3, "stays": 3.5, "locked": true, "button": true},
  "network": {"overlay_ping": true},
+ "history": {"enabled": true, "off": [], "without": [], "dir": "", "dir_id": "", "paused": false, "site_asked": false},
  "user_set": []
 }"#;
 
@@ -144,6 +145,11 @@ fn migrate_leaderboard_notices(stored: &mut Dict) {
     stored.insert("notifications".into(), Value::Dict(notes));
 }
 
+/// Without the byte order mark some editors put first.
+fn unmarked(text: &str) -> &str {
+    text.trim_start_matches('\u{feff}')
+}
+
 /// `load()` from a settings.json's text (`None`: missing or unreadable). Settings from before 0.1.28 and from B9 are
 /// brought up to date.
 pub fn load_from(text: Option<&str>) -> Value {
@@ -172,6 +178,14 @@ pub fn load_from(text: Option<&str>) -> Value {
 pub fn load(data: &Path) -> Value {
     let text = std::fs::read(settings_file(data)).ok().map(|b| String::from_utf8_lossy(&b).into_owned());
     load_from(text.as_deref())
+}
+
+/// `load()` for somebody who has settings already: None when the file can't be read now, or isn't whole.
+pub fn load_whole(data: &Path) -> Option<Value> {
+    let text = std::fs::read(settings_file(data)).ok()?;
+    let text = String::from_utf8_lossy(&text);
+    Value::json_loads(unmarked(&text))?.as_dict()?;
+    Some(load_from(Some(&text)))
 }
 
 /// settings.json's text as `save()` writes it.

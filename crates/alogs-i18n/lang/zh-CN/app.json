@@ -284,7 +284,7 @@
   "accounts.unnamed_sign_in": "Discord 账号 {n}",
   "accounts.remove": "移除",
   "accounts.remove.confirm": "再次点击以移除",
-  "accounts.removed": "已从这台电脑移除。网站上的记录会保留。",
+  "accounts.removed": "已从这台电脑移除。网站上的记录会保留。“对局记录”中的对局会保留，直到你在那里删除。",
   "accounts.sign_out_all": "让所有人退出登录",
   "accounts.sign_out_all.confirm": "再次点击让所有人退出登录",
   "accounts.signed_out_all": "这台电脑上的所有人都已退出登录。",

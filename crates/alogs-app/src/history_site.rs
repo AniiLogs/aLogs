@@ -1,0 +1,695 @@
+//! Bringing the runs of the player's own AniiLogs account into the record (docs/run-history.md, "From AniiLogs").
+//! `site_runs.rs` asks the site and hands over what it answers; what that means, and what is missing here, is
+//! `alogs_history::from_site`'s; this puts it into the record. One way only: nothing of the record goes there, not even
+//! how many runs it has.
+
+use super::*;
+use crate::site_runs::{self, Fault, Site};
+use alogs_history::from_site::{self, Clock, Here, Missing, Picture, Theirs};
+use std::collections::BTreeSet;
+use std::sync::Arc;
+use std::sync::atomic::AtomicUsize;
+
+/// What was asked is good for this long.
+const FRESH: Duration = Duration::from_secs(600);
+/// Pictures at a time.
+const AT_ONCE: usize = 4;
+/// The meter's small pictures: the same size and quality.
+const WIDTH: u32 = 960;
+const QUALITY: u8 = 70;
+/// The waits before a request is tried again.
+const AGAIN: [Duration; 3] = [Duration::from_secs(1), Duration::from_secs(4), Duration::from_secs(15)];
+/// After so many that the site is too busy for, one after another, it is enough for now.
+const TOO_BUSY: usize = 8;
+/// What waits for the player's own folder goes there this often meanwhile.
+const CARRY_EVERY: Duration = Duration::from_secs(5);
+
+/// How it stands, for the page.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize)]
+pub struct Progress {
+    pub busy: bool,
+    /// Pictures: how many are through, of how many.
+    pub done: usize,
+    pub of: usize,
+    /// Added so far.
+    pub runs: usize,
+    pub pictures: usize,
+    /// How the last one ended: "done", "stopped", "away", "refused", "folder", "failed".
+    pub how: &'static str,
+}
+
+static NOW: Mutex<Option<Progress>> = Mutex::new(None);
+static STOP: AtomicBool = AtomicBool::new(false);
+/// What the site said, and when.
+static SAID: Mutex<Option<(Instant, Said)>> = Mutex::new(None);
+/// Pictures the site doesn't have after all, or that aren't any: not counted as missing until aLogs starts again.
+static NOT_TO_BE_HAD: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+
+fn hold<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// The site's answer for one of the player's characters.
+type Said = Vec<(String, Vec<Value>)>;
+
+/// Where it happens; the tests have one of their own.
+struct World<'a> {
+    data: &'a Path,
+    settings: &'a (dyn Fn() -> Result<Value, String> + Sync),
+    site: &'a (dyn Fn(&str) -> Option<Box<dyn Site>> + Sync),
+    /// The characters with a sign-in of their own.
+    who: Vec<String>,
+    go: &'a (dyn Fn() -> bool + Sync),
+    waits: &'a [Duration],
+    not_to_be_had: &'a Mutex<BTreeSet<String>>,
+}
+
+fn digits(at: f64) -> String {
+    local(at).chars().filter(char::is_ascii_digit).collect()
+}
+
+fn unix(digits: &str) -> Option<f64> {
+    use chrono::TimeZone;
+    let t = chrono::NaiveDateTime::parse_from_str(digits, "%Y%m%d%H%M%S").ok()?;
+    chrono::Local.from_local_datetime(&t).earliest().map(|t| t.timestamp() as f64)
+}
+
+const CLOCK: Clock = Clock { digits: &digits, unix: &unix };
+
+fn word(f: Fault) -> &'static str {
+    if f == Fault::SignIn { "refused" } else { "away" }
+}
+
+impl World<'_> {
+    /// Asks again when the site is busy or gone for a moment.
+    fn asked<T>(&self, ask: impl Fn() -> Result<T, Fault>) -> Result<T, Fault> {
+        for wait in self.waits {
+            match ask() {
+                Err(Fault::Busy | Fault::Away) if (self.go)() => {}
+                answer => return answer,
+            }
+            let t0 = Instant::now();
+            while t0.elapsed() < *wait && (self.go)() {
+                std::thread::sleep(Duration::from_millis(50).min(*wait));
+            }
+        }
+        ask()
+    }
+
+    /// Every run the site has of these characters. An error only when it says nothing of any of them.
+    fn said(&self) -> Result<Said, &'static str> {
+        let (mut out, mut fault) = (vec![], None);
+        for uid in &self.who {
+            let Some(site) = (self.site)(uid) else { continue };
+            match self.asked(|| site_runs::all(&*site, uid, self.go)) {
+                Ok(runs) => out.push((uid.clone(), runs)),
+                Err(f) => fault = fault.or(Some(word(f))),
+            }
+        }
+        match fault {
+            Some(f) if out.is_empty() => Err(f),
+            _ => Ok(out),
+        }
+    }
+
+    /// The record's folder as it is now. None: it is away, or the settings can't be read.
+    fn place(&self) -> Option<(Place, Choice)> {
+        let settings = (self.settings)().ok()?;
+        let place = place_in(self.data, &settings);
+        reach(&place).then(|| (place, choice(&settings)))
+    }
+
+    fn missing(&self, uid: &str, said: &[Value]) -> Option<Missing> {
+        let (place, choice) = self.place()?;
+        // (noted when the older files were taken over: from then on the record saw runs itself)
+        let noted = std::fs::metadata(self.data.join("history-taken-over").join(uid)).and_then(|m| m.modified()).ok();
+        let since = noted.and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(f64::INFINITY, |d| d.as_secs_f64());
+        let who = uid.to_string();
+        let here = within(ANSWERS * 4, move || Here::read(&place, &who, since).ok())??;
+        let theirs: Vec<Theirs> = said.iter().filter_map(|v| from_site::read(v, &CLOCK)).collect();
+        let mut m = from_site::missing(&theirs, &here, &choice, &CLOCK);
+        let not = hold(self.not_to_be_had);
+        m.pictures.retain(|p| !not.contains(&name(uid, p)));
+        Some(m)
+    }
+
+    /// Runs first, all at once, then their pictures, the newest first. `tell` hears how far it is.
+    fn bring(&self, said: &Said, tell: &(dyn Fn(&dyn Fn(&mut Progress)) + Sync)) -> &'static str {
+        let mut pictures: Vec<(&str, Picture)> = vec![];
+        let Some(folder) = self.place().map(|(p, _)| p.main().dir().to_path_buf()) else { return "folder" };
+        for (uid, runs) in said {
+            if !(self.go)() {
+                return "stopped";
+            }
+            let (_one, _edits) = (hold(&ONE), hold(&EDITS)); // (no folder is changed and nothing deleted meanwhile)
+            let Some(missing) = self.missing(uid, runs) else { return "folder" };
+            let Some((place, _)) = self.place() else { return "folder" };
+            let write: Vec<Run> = missing.runs.iter().chain(&missing.filled).cloned().collect();
+            if !write.is_empty() && place.first().put_all(uid, &write).is_err() {
+                return "failed";
+            }
+            tell(&|p| p.runs += missing.runs.len());
+            pictures.extend(missing.pictures.into_iter().map(|p| (uid.as_str(), p)));
+        }
+        for (uid, runs) in said {
+            // (so that the earlier ones open on the site too; the meter may have the list at this moment)
+            for _ in 0..15 {
+                if site_runs::note(self.data, uid, runs).is_ok() || !(self.go)() {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        }
+        tell(&|p| p.of = pictures.len());
+        let (next, busy, ended) = (AtomicUsize::new(0), AtomicUsize::new(0), Mutex::new(None::<&'static str>));
+        let sites: HashMap<&str, Box<dyn Site>> = said.iter().filter_map(|(u, _)| Some((u.as_str(), (self.site)(u)?))).collect();
+        let on = || (self.go)() && hold(&ended).is_none();
+        let carrying = Arc::new(AtomicBool::new(false));
+        std::thread::scope(|s| {
+            let workers: Vec<_> = (0..AT_ONCE.min(pictures.len()))
+                .map(|_| {
+                    s.spawn(|| {
+                        quietly();
+                        while on() {
+                            let Some((uid, p)) = pictures.get(next.fetch_add(1, Ordering::SeqCst)) else { return };
+                            let Some(site) = sites.get(uid) else { continue };
+                            match self.one(&**site, uid, p, &folder) {
+                                Ok(kept) => {
+                                    busy.store(0, Ordering::SeqCst);
+                                    tell(&|t| (t.done, t.pictures) = (t.done + 1, t.pictures + usize::from(kept)));
+                                }
+                                // (one the site can't give now doesn't keep the older ones away)
+                                Err("busy") if busy.fetch_add(1, Ordering::SeqCst) < TOO_BUSY => tell(&|t| t.done += 1),
+                                Err("busy") => {
+                                    hold(&ended).get_or_insert("away");
+                                }
+                                Err(why) => {
+                                    hold(&ended).get_or_insert(why);
+                                }
+                            }
+                        }
+                    })
+                })
+                .collect();
+            let mut carried = Instant::now();
+            let _ = self.carry(&carrying);
+            while workers.iter().any(|w| !w.is_finished()) {
+                std::thread::sleep(Duration::from_millis(20));
+                if carried.elapsed() > CARRY_EVERY {
+                    let _ = self.carry(&carrying);
+                    carried = Instant::now();
+                }
+            }
+        });
+        // (a folder that doesn't answer holds nothing up: what waits goes there later, as always)
+        let until = Instant::now() + ANSWERS * 4;
+        let mut last = false;
+        while (self.go)() && Instant::now() < until && (carrying.load(Ordering::SeqCst) || !last) {
+            last |= self.carry(&carrying);
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let ended = *hold(&ended);
+        ended.unwrap_or(if (self.go)() { "done" } else { "stopped" })
+    }
+
+    /// Written on this PC first, as every write: the player's own folder gets it from there, on a thread of its own, once
+    /// at a time. False: the last time still goes on.
+    fn carry(&self, going: &Arc<AtomicBool>) -> bool {
+        if going.load(Ordering::SeqCst) {
+            return false;
+        }
+        if let Some((place, _)) = self.place().filter(|(p, _)| p.is_chosen()) {
+            going.store(true, Ordering::SeqCst);
+            let going = going.clone();
+            std::thread::spawn(move || {
+                let _ = place.carry();
+                going.store(false, Ordering::SeqCst);
+            });
+        }
+        true
+    }
+
+    /// One picture: asked for, made small, kept in the `folder` its run is in. Ok(false): there is none, or it isn't wanted
+    /// any more.
+    fn one(&self, site: &dyn Site, uid: &str, p: &Picture, folder: &Path) -> Result<bool, &'static str> {
+        let wanted = |c: &Choice| c.records_any() && c.keeps(if p.page == Page::Battle { alogs_history::BATTLE_PICTURE } else { alogs_history::RESULT_PICTURE });
+        if !(self.settings)().is_ok_and(|s| wanted(&choice(&s))) {
+            return Ok(false);
+        }
+        let small = match self.asked(|| site_runs::picture(site, &p.site_id, p.page == Page::Battle)) {
+            Ok(bytes) => crate::small_picture::small(&bytes, WIDTH, QUALITY),
+            Err(Fault::None) => None,
+            Err(Fault::Busy) => return Err("busy"),
+            Err(f) => return Err(word(f)),
+        };
+        let Some(jpeg) = small else {
+            hold(self.not_to_be_had).insert(name(uid, p));
+            return Ok(false);
+        };
+        let _one = hold(&ONE);
+        let settings = (self.settings)().map_err(|_| "failed")?;
+        if !wanted(&choice(&settings)) {
+            return Ok(false);
+        }
+        let place = place_in(self.data, &settings);
+        if place.main().dir() != folder {
+            return Err("stopped"); // (the record is in another folder now, and what is missing there is another question)
+        }
+        let store = place.first();
+        // (its run can have gone ahead to the player's folder)
+        let kept = if store == place.waiting() { store.write_picture(uid, &p.id, p.page, &jpeg) } else { store.put_picture(uid, &p.id, p.page, &jpeg) };
+        kept.map(|()| true).map_err(|_| "failed")
+    }
+}
+
+fn name(uid: &str, p: &Picture) -> String {
+    format!("{uid} {} {}", p.site_id, p.page.stem(""))
+}
+
+/// This thread gives way to everything else on the PC.
+fn quietly() {
+    use windows_sys::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL};
+    unsafe {
+        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+    }
+}
+
+/// What the page needs to know of it with each look: was the player asked, whose sign-in there is, and how it stands.
+pub(super) fn state(data: &Path, settings: &Value) -> Value {
+    let accounts = alogs_protocol::accounts::Accounts::load(data);
+    let who = if !site_runs::signed_in(data).is_empty() { "ok" } else if accounts.sign_ins.is_empty() { "signed_out" } else { "not_chosen" };
+    json!({ "asked": settings["history"]["site_asked"].as_bool().unwrap_or(false), "who": who, "now": hold(&NOW).clone().unwrap_or_default() })
+}
+
+/// With the real site, folder and settings.
+fn with_world<T>(go: &(dyn Fn() -> bool + Sync), waits: &[Duration], act: impl FnOnce(&World) -> T) -> T {
+    let data = crate::data_dir();
+    let site = |uid: &str| settings_now().ok().and_then(|s| site_runs::of(uid, &crate::data_dir(), &s)).map(|a| Box::new(a) as Box<dyn Site>);
+    act(&World { data: &data, settings: &settings_now, site: &site, who: site_runs::signed_in(&data), go, waits, not_to_be_had: &NOT_TO_BE_HAD })
+}
+
+/// The site's answer, asked now unless it was a moment ago.
+fn said(w: &World) -> Result<Said, &'static str> {
+    // (nobody asks a second time meanwhile, and who waits for the answer can still be stopped)
+    let mut last = loop {
+        match SAID.try_lock() {
+            Ok(last) => break last,
+            Err(std::sync::TryLockError::Poisoned(e)) => break e.into_inner(),
+            Err(_) if (w.go)() => std::thread::sleep(Duration::from_millis(50)),
+            Err(_) => return Err("stopped"),
+        }
+    };
+    if let Some((at, said)) = last.as_ref() {
+        let same = said.iter().map(|(u, _)| u).eq(w.who.iter());
+        if same && at.elapsed() < FRESH {
+            return Ok(said.clone());
+        }
+    }
+    let said = w.said()?;
+    *last = Some((Instant::now(), said.clone()));
+    Ok(said)
+}
+
+/// What the site has and this PC lacks: `state` "ok" with the three numbers, or why it can't be said.
+#[tauri::command(async)]
+pub fn history_site_look() -> Result<Value, String> {
+    earlier_runs_wait(EARLIER_MOST); // (what this PC has files of isn't missing)
+    if !choice(&settings_now()?).records_any() {
+        return Ok(json!({ "state": "off" }));
+    }
+    Ok(with_world(&|| true, &[], |w| {
+        if w.place().is_none() {
+            return json!({ "state": "folder" });
+        }
+        let said = match said(w) {
+            Ok(said) => said,
+            Err(why) => return json!({ "state": why }),
+        };
+        let (mut all, mut runs, mut pictures) = (0, 0, 0);
+        for (uid, list) in &said {
+            let Some(m) = w.missing(uid, list) else { return json!({ "state": "folder" }) };
+            (all, runs, pictures) = (all + m.all, runs + m.runs.len(), pictures + m.pictures.len());
+        }
+        json!({ "state": "ok", "all": all, "runs": runs, "pictures": pictures })
+    }))
+}
+
+/// Begins to get what is missing, on a thread of its own; how far it is says `history_site_at`.
+#[tauri::command(async)]
+pub fn history_site_get() -> Result<(), String> {
+    if !choice(&settings_now()?).records_any() {
+        return Ok(());
+    }
+    {
+        let mut now = hold(&NOW);
+        if now.as_ref().is_some_and(|n| n.busy) {
+            return Ok(());
+        }
+        STOP.store(false, Ordering::SeqCst);
+        *now = Some(Progress { busy: true, ..Progress::default() });
+    }
+    std::thread::spawn(|| {
+        quietly();
+        let tell = |change: &dyn Fn(&mut Progress)| change(hold(&NOW).get_or_insert_with(Progress::default));
+        // (whatever goes wrong in there, the page isn't left waiting)
+        let how = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            earlier_runs_wait(EARLIER_MOST);
+            with_world(&|| !STOP.load(Ordering::SeqCst), &AGAIN, |w| match said(w) {
+                Ok(said) => w.bring(&said, &tell),
+                Err(_) if STOP.load(Ordering::SeqCst) => "stopped",
+                Err(why) => why,
+            })
+        }));
+        tell(&|p| (p.busy, p.how) = (false, *how.as_ref().unwrap_or(&"failed")));
+    });
+    Ok(())
+}
+
+#[tauri::command]
+pub fn history_site_at() -> Progress {
+    hold(&NOW).clone().unwrap_or_default()
+}
+
+/// What has arrived stays.
+#[tauri::command]
+pub fn history_site_stop() {
+    STOP.store(true, Ordering::SeqCst);
+}
+
+/// The player answered the question: it never comes by itself again.
+#[tauri::command(async)]
+pub fn history_site_asked() -> Result<(), String> {
+    let _one = hold(&ONE);
+    save("/history/site_asked", json!(true))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use alogs_history::from_site::same_sim;
+    use std::collections::BTreeMap;
+
+    const ANN: &str = "100000001";
+    const BEN: &str = "100000002";
+    /// 27 December 2026, on any PC's clock.
+    const AT: f64 = 1_798_370_000.0;
+
+    fn jpeg() -> Vec<u8> {
+        let mut out = vec![];
+        jpeg_encoder::Encoder::new(&mut out, 80).encode(&vec![90u8; 1600 * 900 * 3], 1600, 900, jpeg_encoder::ColorType::Rgb).unwrap();
+        out
+    }
+
+    /// Made-up accounts on an imitated site: each sign-in sees its own character only.
+    #[derive(Default)]
+    struct Imitated {
+        runs: BTreeMap<String, Vec<Value>>,
+        fault: Mutex<Option<Fault>>,
+        /// Pictures answered so, by the run's id there; the others are fine.
+        odd: BTreeMap<String, Result<Vec<u8>, Fault>>,
+        asked: Mutex<Vec<String>>,
+        /// It goes away after this many pictures.
+        lasts: Mutex<Option<usize>>,
+    }
+
+    struct Theirs(std::sync::Arc<Imitated>, String);
+
+    impl Site for Theirs {
+        fn get(&self, path: &str, query: &[(&str, &str)]) -> Result<Vec<u8>, Fault> {
+            self.0.asked.lock().unwrap().push(format!("{} {path} {query:?}", self.1));
+            if let Some(f) = *self.0.fault.lock().unwrap() {
+                return Err(f);
+            }
+            let runs = &self.0.runs[&self.1];
+            if path == "characters/runs" {
+                assert_eq!(query[0], ("uid", self.1.as_str()), "never another's sign-in");
+                let from = query.get(1).map_or(0, |(k, v)| { assert_eq!(*k, "before"); v.parse::<usize>().unwrap() });
+                let page: Vec<&Value> = runs.iter().skip(from).take(3).collect();
+                let next = (from + 3 < runs.len()).then(|| (from + 3).to_string());
+                return Ok(json!({ "runs": page, "next": next }).to_string().into_bytes());
+            }
+            let id = path.strip_prefix("submissions/").and_then(|p| p.strip_suffix("/evidence")).unwrap();
+            assert!(runs.iter().any(|r| r["id"] == id), "{id} is {}'s", self.1);
+            if let Some(left) = self.0.lasts.lock().unwrap().as_mut() {
+                if *left == 0 {
+                    return Err(Fault::Away);
+                }
+                *left -= 1;
+            }
+            self.0.odd.get(id).cloned().unwrap_or_else(|| Ok(jpeg()))
+        }
+    }
+
+    struct Pc {
+        data: PathBuf,
+        settings: Mutex<Value>,
+        site: std::sync::Arc<Imitated>,
+        who: Vec<String>,
+        not: Mutex<BTreeSet<String>>,
+    }
+
+    impl Pc {
+        fn new(name: &str, site: Imitated) -> Pc {
+            let data = std::env::temp_dir().join(format!("alogs-from-site-{name}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&data);
+            std::fs::create_dir_all(&data).unwrap();
+            Pc { data, settings: Mutex::new(json!({ "history": {} })), who: site.runs.keys().cloned().collect(), site: site.into(), not: Mutex::default() }
+        }
+
+        fn world<T>(&self, go: &(dyn Fn() -> bool + Sync), act: impl FnOnce(&World) -> T) -> T {
+            let site = |uid: &str| self.who.iter().any(|w| w == uid).then(|| Box::new(Theirs(self.site.clone(), uid.into())) as Box<dyn Site>);
+            act(&World { data: &self.data, settings: &|| Ok(self.settings.lock().unwrap().clone()), site: &site, who: self.who.clone(), go, waits: &[Duration::ZERO], not_to_be_had: &self.not })
+        }
+
+        fn numbers(&self) -> Result<(usize, usize, usize), &'static str> {
+            self.world(&|| true, |w| {
+                let mut n = (0, 0, 0);
+                for (uid, list) in w.said()? {
+                    let m = w.missing(&uid, &list).ok_or("folder")?;
+                    n = (n.0 + m.all, n.1 + m.runs.len(), n.2 + m.pictures.len());
+                }
+                Ok(n)
+            })
+        }
+
+        fn bring(&self, go: &(dyn Fn(&Progress) -> bool + Sync)) -> (&'static str, Progress) {
+            let p = Mutex::new(Progress::default());
+            let how = self.world(&|| go(&p.lock().unwrap()), |w| match w.said() {
+                Ok(said) => w.bring(&said, &|change| change(&mut p.lock().unwrap())),
+                Err(why) => why,
+            });
+            (how, p.into_inner().unwrap())
+        }
+
+        fn place(&self) -> Place {
+            place_in(&self.data, &self.settings.lock().unwrap())
+        }
+
+        fn runs(&self, uid: &str) -> Vec<Run> {
+            self.place().load(uid, true).unwrap().runs
+        }
+
+        fn line(&self, uid: &str, id: &str) -> String {
+            let text = std::fs::read_to_string(self.place().main().path(uid).unwrap()).unwrap();
+            text.lines().filter(|l| l.contains(&format!("\"id\":\"{id}\""))).collect::<Vec<_>>().join("\n")
+        }
+    }
+
+    impl Drop for Pc {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.data);
+        }
+    }
+
+    fn fight(n: u32) -> Value {
+        let at = AT - f64::from(n) * 600.0;
+        let d = digits(at);
+        json!({ "id": format!("f{n}"), "clientRunId": format!("{}_{}_Made_Up", &d[..8], &d[8..]), "kind": "interlink_run", "at": at, "week": "9001", "boss": { "id": "1", "name": "Made-up Boss", "level": 75 },
+            "timeS": 100.0, "timeLimitS": 180, "cleared": true, "score": 27500, "stars": 20, "starCap": 20, "pictures": ["result", "battle"], "link": format!("https://aniilogs.app/leaderboard/?mode=interlink&run=f{n}"),
+            "players": [{ "name": "Ann", "self": true, "value": 5 }, { "name": "Cleo", "self": false, "value": 4 }] })
+    }
+
+    fn sim(id: &str, at: f64, time: f64) -> Value {
+        json!({ "id": id, "clientRunId": format!("sim-{ANN}-{at}"), "kind": "sim_run", "at": at, "trial": "Made-up Training", "difficulty": "Hard", "timeS": time, "cleared": true, "team": ["Rookey"], "pictures": ["result"], "link": format!("https://aniilogs.app/leaderboard/?mode=sim&run={id}") })
+    }
+
+    fn id_of(v: &Value) -> String {
+        from_site::read(v, &CLOCK).unwrap().run.id
+    }
+
+    fn one_player(runs: Vec<Value>) -> Imitated {
+        Imitated { runs: BTreeMap::from([(ANN.into(), runs)]), ..Imitated::default() }
+    }
+
+    #[test]
+    fn what_is_missing_comes_and_nothing_else_changes() {
+        let list = vec![fight(0), sim("s1", AT - 50.0, 300.0), fight(1), fight(2), sim("s2", AT - 4000.0, 200.5), sim("s3", AT - 4000.0, 210.0), sim("s0", AT - 9000.0, 150.0)];
+        let pc = Pc::new("comes", one_player(list.clone()));
+        // one is here, seen by the record itself; one was deleted
+        let mut here = Run::new(id_of(&list[0]), INTERLINK, AT);
+        here.end(AT + 90.0, Outcome::NotCleared, None);
+        let store = Store::new(&pc.data);
+        store.put_all(ANN, &[here.clone(), Run::new(id_of(&list[2]), INTERLINK, AT - 600.0)]).unwrap();
+        store.delete(ANN, &[id_of(&list[2])]).unwrap();
+        store.put_picture(ANN, &here.id, Page::Battle, b"its own").unwrap();
+        // an older file's Sim win, which never said the team
+        let mut old = Run::new(id_of(&sim("s0", AT - 9000.0, 150.0)), SIM, AT - 9000.0);
+        (old.earlier, old.time_s) = (true, Some(150.0));
+        old.end(AT - 9000.0, Outcome::Cleared, None);
+        store.put(ANN, &old).unwrap();
+        let before = pc.line(ANN, &here.id);
+        assert_eq!(pc.numbers(), Ok((7, 4, 7)));
+        let (how, p) = pc.bring(&|_| true);
+        assert_eq!((how, p.runs, p.pictures, p.done, p.of), ("done", 4, 7, 7, 7));
+        let mut runs = pc.runs(ANN);
+        let filled = runs.remove(runs.iter().position(|r| r.id == old.id).unwrap());
+        assert_eq!(filled, Run { team: vec!["Rookey".into()], ..old }, "only what was empty");
+        assert_eq!((runs.len(), runs.iter().filter(|r| r.from_site && r.earlier).count()), (5, 4));
+        assert_eq!(runs.iter().filter(|r| r.kind == SIM).map(|r| r.time_s.unwrap()).collect::<Vec<_>>(), [200.5, 210.0, 300.0], "two of one second stay two");
+        assert_eq!(pc.line(ANN, &here.id), before, "byte for byte");
+        assert_eq!(std::fs::read(store.picture(ANN, &here.id, Page::Battle).unwrap()).unwrap(), b"its own");
+        let small = std::fs::read(store.picture(ANN, &here.id, Page::Result).unwrap()).unwrap();
+        assert!(small.starts_with(b"\xff\xd8\xff") && small.len() < jpeg().len());
+        assert!(!runs.iter().any(|r| r.id == id_of(&list[2])), "deleted is deleted");
+        // they all open on the site now
+        let sent = on_the_site(&pc.data, ANN, &runs);
+        assert_eq!(sent.values().filter(|l| l.is_some()).count(), 4, "{sent:?}"); // (the two of one second are one there)
+        // again: nothing to do, and nothing done
+        let file = std::fs::read(store.path(ANN).unwrap()).unwrap();
+        assert_eq!((pc.numbers(), pc.bring(&|_| true)), (Ok((7, 0, 0)), ("done", Progress::default())));
+        assert_eq!(std::fs::read(store.path(ANN).unwrap()).unwrap(), file);
+        assert!(pc.site.asked.lock().unwrap().iter().any(|a| a.contains("before")), "both pages");
+        // the older files' takeover finds the site's Sim win again
+        let mut own = Run::new(id_of(&list[1]), SIM, AT - 50.0);
+        own.time_s = Some(300.0);
+        assert!(runs.iter().any(|r| same_sim(r, &own)));
+    }
+
+    #[test]
+    fn stopped_or_cut_off_it_goes_on_later() {
+        let pc = Pc::new("stopped", one_player((0..12).map(fight).collect()));
+        let (how, p) = pc.bring(&|p| p.pictures < 5);
+        assert!(how == "stopped" && p.runs == 12 && (5..9).contains(&p.pictures), "{how} {p:?}");
+        assert_eq!(pc.numbers(), Ok((12, 0, 24 - p.pictures)));
+        *pc.site.lasts.lock().unwrap() = Some(6);
+        let (how, q) = pc.bring(&|_| true);
+        assert_eq!((how, q.runs, q.pictures), ("away", 0, 6));
+        *pc.site.lasts.lock().unwrap() = None;
+        let (how, r) = pc.bring(&|_| true);
+        assert_eq!((how, r.pictures, pc.numbers()), ("done", 24 - p.pictures - 6, Ok((12, 0, 0))));
+        assert_eq!(Store::new(&pc.data).pictures(ANN).len(), 24);
+    }
+
+    #[test]
+    fn a_picture_the_site_cant_give_now_doesnt_keep_the_others_away() {
+        let mut site = one_player((0..6).map(fight).collect());
+        site.odd = BTreeMap::from([("f1".into(), Err(Fault::Busy))]);
+        let pc = Pc::new("busy", site);
+        let (how, p) = pc.bring(&|_| true);
+        assert_eq!((how, p.done, p.pictures, pc.numbers()), ("done", 12, 10, Ok((6, 0, 2))), "and it is asked for again the next time");
+        let mut site = one_player((0..20).map(fight).collect());
+        site.odd = (0..20).map(|n| (format!("f{n}"), Err(Fault::Busy))).collect();
+        let pc = Pc::new("all-busy", site);
+        let (how, p) = pc.bring(&|_| true);
+        assert!(how == "away" && p.pictures == 0 && p.done < 20, "{how} {p:?}");
+    }
+
+    #[test]
+    fn a_folder_changed_meanwhile_gets_no_pictures_of_runs_it_doesnt_have() {
+        let pc = Pc::new("changed", one_player((0..6).map(fight).collect()));
+        let dir = pc.data.join("another");
+        let id = place::prepare(&dir, "here").unwrap();
+        let (how, p) = pc.bring(&|p| {
+            if p.pictures == 3 {
+                *pc.settings.lock().unwrap() = json!({ "history": { "dir": dir, "dir_id": id, "here": "here" } });
+            }
+            true
+        });
+        assert!(how == "stopped" && (3..7).contains(&p.pictures), "{how} {p:?}");
+        assert!(Store::at(dir).pictures(ANN).is_empty() && pc.place().waiting().pictures(ANN).is_empty());
+    }
+
+    #[test]
+    fn a_site_that_says_no_changes_nothing() {
+        let pc = Pc::new("no", one_player(vec![fight(0)]));
+        for (fault, why) in [(Fault::Away, "away"), (Fault::Busy, "away"), (Fault::None, "away"), (Fault::SignIn, "refused")] {
+            *pc.site.fault.lock().unwrap() = Some(fault);
+            assert_eq!((pc.numbers(), pc.bring(&|_| true).0), (Err(why), why));
+        }
+        assert!(!pc.data.join("history").exists() && !pc.data.join("logs").exists());
+        *pc.site.fault.lock().unwrap() = None;
+        assert_eq!(pc.numbers(), Ok((1, 1, 2)));
+    }
+
+    #[test]
+    fn a_picture_that_isnt_one_is_left_out() {
+        let mut site = one_player((0..4).map(fight).collect());
+        site.odd = BTreeMap::from([("f0".into(), Ok(b"<html>sign in</html>".to_vec())), ("f1".into(), Err(Fault::None)), ("f2".into(), Ok(vec![]))]);
+        let pc = Pc::new("odd", site);
+        let (how, p) = pc.bring(&|_| true);
+        assert_eq!((how, p.done, p.pictures), ("done", 8, 2));
+        assert_eq!((Store::new(&pc.data).pictures(ANN).len(), pc.numbers()), (2, Ok((4, 0, 0))), "nor is it offered again and again");
+    }
+
+    #[test]
+    fn what_the_player_switched_off_isnt_asked_for() {
+        let pc = Pc::new("switched", one_player(vec![fight(0), sim("s1", AT - 50.0, 300.0)]));
+        *pc.settings.lock().unwrap() = json!({ "history": { "off": [SIM], "without": ["battle_picture", "mates"] } });
+        assert_eq!(pc.bring(&|_| true).0, "done");
+        let runs = pc.runs(ANN);
+        assert_eq!((runs.len(), runs[0].party.len(), runs[0].mates_left_out), (1, 1, true));
+        let asked = pc.site.asked.lock().unwrap().iter().filter(|a| a.contains("evidence")).cloned().collect::<Vec<_>>();
+        assert_eq!(asked, [format!("{ANN} submissions/f0/evidence []")]);
+        // switched off in the middle of it
+        *pc.settings.lock().unwrap() = json!({ "history": {} });
+        let theirs = Theirs(pc.site.clone(), ANN.into());
+        let p = Picture { site_id: "f0".into(), id: runs[0].id.clone(), page: Page::Battle };
+        *pc.settings.lock().unwrap() = json!({ "history": { "without": ["battle_picture"] } });
+        assert_eq!(pc.world(&|| true, |w| w.one(&theirs, ANN, &p, pc.place().main().dir())), Ok(false));
+        assert_eq!(Store::new(&pc.data).pictures(ANN).len(), 1);
+    }
+
+    #[test]
+    fn each_character_with_its_own_sign_in() {
+        let mut pc = Pc::new("two", Imitated { runs: BTreeMap::from([(ANN.into(), vec![fight(0)]), (BEN.into(), vec![fight(0), fight(1)]), ("100000003".into(), vec![fight(5)])]), ..Imitated::default() });
+        pc.who.pop(); // (the third one has none, or nothing is to be sent for it)
+        assert_eq!(pc.numbers(), Ok((3, 3, 6)));
+        assert_eq!(pc.bring(&|_| true).1.runs, 3);
+        assert_eq!((pc.runs(ANN).len(), pc.runs(BEN).len(), pc.runs("100000003").len()), (1, 2, 0));
+        assert!(!pc.site.asked.lock().unwrap().iter().any(|a| a.contains("100000003")));
+    }
+
+    #[test]
+    fn a_folder_of_the_players_gets_them_too() {
+        let pc = Pc::new("folder", one_player((0..6).map(fight).collect()));
+        let (dir, away) = (pc.data.join("chosen"), pc.data.join("gone"));
+        let id = place::prepare(&dir, "here").unwrap();
+        *pc.settings.lock().unwrap() = json!({ "history": { "dir": dir, "dir_id": id, "here": "here" } });
+        let put = |from: &Path, to: &Path| (0..50).any(|_| std::fs::rename(from, to).is_ok() || { std::thread::sleep(Duration::from_millis(100)); false });
+        assert!(put(&dir, &away));
+        assert_eq!((pc.numbers(), pc.bring(&|_| true).0), (Err("folder"), "folder"), "nobody knows what is missing");
+        assert!(!pc.data.join("history-waiting").exists() && !pc.data.join("history").exists());
+        assert!(put(&away, &dir));
+        let there = Store::at(dir.clone());
+        let mut old = from_site::read(&fight(3), &CLOCK).unwrap().run;
+        (old.from_site, old.star_cap) = (false, None);
+        there.put(ANN, &old).unwrap();
+        assert_eq!(pc.bring(&|_| true).0, "done");
+        assert_eq!((there.load(ANN).unwrap().runs.len(), there.pictures(ANN).len(), pc.place().waits()), (6, 12, false));
+        assert_eq!(there.load(ANN).unwrap().runs.iter().filter(|r| r.star_cap == Some(20)).count(), 6);
+        // it goes away in the middle: what comes waits on this PC
+        there.delete_all(ANN).unwrap();
+        std::fs::remove_file(there.path(ANN).unwrap()).unwrap();
+        let gone = AtomicBool::new(false);
+        let (how, p) = pc.bring(&|p| {
+            if p.pictures >= 3 && !gone.swap(true, Ordering::SeqCst) {
+                assert!(put(&dir, &away));
+            }
+            true
+        });
+        assert_eq!((how, p.pictures), ("done", 12));
+        assert!(put(&away, &dir));
+        pc.place().carry().unwrap();
+        assert_eq!((there.load(ANN).unwrap().runs.len(), there.pictures(ANN).len(), pc.numbers()), (6, 12, Ok((6, 0, 0))));
+    }
+}
