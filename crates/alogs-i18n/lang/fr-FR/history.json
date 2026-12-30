@@ -141,6 +141,7 @@
   "history.keep": "Conserver",
   "history.delete.title": "Supprimer cette partie ?",
   "history.delete.what": "{name}, {when}. Elle sera définitivement supprimée, avec son image.",
+  "history.delete.site": "Vos parties sur le site y restent.",
   "history.delete.yes": "Supprimer la partie",
   "history.delete.done": "La partie est supprimée. Les chiffres ne la comptent plus.",
   "history.delete.failed": "Impossible de supprimer : {error}",

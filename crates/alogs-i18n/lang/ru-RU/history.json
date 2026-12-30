@@ -157,6 +157,7 @@
   "history.keep": "Оставить",
   "history.delete.title": "Удалить этот забег?",
   "history.delete.what": "{name}, {when}. Будет удален навсегда вместе с картинкой.",
+  "history.delete.site": "Ваши забеги на сайте остаются там.",
   "history.delete.yes": "Удалить забег",
   "history.delete.done": "Забег удален и больше не учитывается в цифрах.",
   "history.delete.failed": "Не удалось удалить: {error}",

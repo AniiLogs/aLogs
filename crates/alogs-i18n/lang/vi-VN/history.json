@@ -133,6 +133,7 @@
   "history.keep": "Giữ lại",
   "history.delete.title": "Xóa lượt này?",
   "history.delete.what": "{name}, {when}. Sẽ bị xóa vĩnh viễn, cùng với ảnh.",
+  "history.delete.site": "Các lượt của bạn trên trang web vẫn còn ở đó.",
   "history.delete.yes": "Xóa lượt",
   "history.delete.done": "Đã xóa lượt. Các con số không còn tính lượt này.",
   "history.delete.failed": "Không xóa được: {error}",

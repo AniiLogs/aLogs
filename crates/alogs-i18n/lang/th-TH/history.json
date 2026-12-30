@@ -133,6 +133,7 @@
   "history.keep": "เก็บไว้",
   "history.delete.title": "ลบรอบนี้ไหม",
   "history.delete.what": "{name}, {when} จะถูกลบถาวรพร้อมรูปภาพ",
+  "history.delete.site": "รอบของคุณบนเว็บไซต์ยังอยู่ที่นั่น",
   "history.delete.yes": "ลบรอบนี้",
   "history.delete.done": "ลบรอบแล้ว และไม่นับรวมในตัวเลขอีกต่อไป",
   "history.delete.failed": "ลบไม่ได้: {error}",

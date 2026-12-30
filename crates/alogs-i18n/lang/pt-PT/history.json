@@ -141,6 +141,7 @@
   "history.keep": "Manter",
   "history.delete.title": "Eliminar esta partida?",
   "history.delete.what": "{name}, {when}. É eliminada para sempre, com a respetiva imagem.",
+  "history.delete.site": "As suas partidas no site ficam lá.",
   "history.delete.yes": "Eliminar a partida",
   "history.delete.done": "A partida foi eliminada. Os números já não a contam.",
   "history.delete.failed": "Não foi possível eliminar: {error}",

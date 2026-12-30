@@ -133,6 +133,7 @@
   "history.keep": "保留",
   "history.delete.title": "删除这场对局？",
   "history.delete.what": "{name}，{when}。它将连同图片一起永久删除。",
+  "history.delete.site": "你在网站上的对局会留在那里。",
   "history.delete.yes": "删除对局",
   "history.delete.done": "对局已删除。统计数字中不再计入它。",
   "history.delete.failed": "无法删除：{error}",

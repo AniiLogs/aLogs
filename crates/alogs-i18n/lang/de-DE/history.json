@@ -141,6 +141,7 @@
   "history.keep": "Behalten",
   "history.delete.title": "Diesen Durchlauf löschen?",
   "history.delete.what": "{name}, {when}. Er ist dann endgültig weg, samt Bild.",
+  "history.delete.site": "Deine Durchläufe auf der Website bleiben dort.",
   "history.delete.yes": "Durchlauf löschen",
   "history.delete.done": "Der Durchlauf ist gelöscht. Er zählt nicht mehr mit.",
   "history.delete.failed": "Löschen fehlgeschlagen: {error}",

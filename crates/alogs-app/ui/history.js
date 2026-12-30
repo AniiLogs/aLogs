@@ -196,14 +196,15 @@ window.alogsI18n.ready.then(() => {
     await load();
   }
   const when = (r) => `${shortDay(date(r.at))}, ${clock.format(date(r.at))}`;
+  const siteStays = () => el("p", {}, t("history.delete.site"));
   // What a question is about is settled when it opens: another character may be playing by the time it is answered.
   function askDelete(r) {
     const about = { uid: view.uid, id: r.id };
-    ask(t("history.delete.title"), el("p", {}, t("history.delete.what", { name: nameOf(r), when: when(r) })), [t("history.delete.yes"), () => remove("history_delete", about, t("history.delete.done"))]);
+    ask(t("history.delete.title"), [el("p", {}, t("history.delete.what", { name: nameOf(r), when: when(r) })), siteStays()], [t("history.delete.yes"), () => remove("history_delete", about, t("history.delete.done"))]);
   }
   function askWipe(one) {
     const about = { uid: one ? view.uid : null }, name = shownName();
-    ask(one ? t("history.wipe.character.title", { name }) : t("history.wipe.all.title"), el("p", {}, one ? t("history.wipe.character.what", { name }) : t("history.wipe.all.what")),
+    ask(one ? t("history.wipe.character.title", { name }) : t("history.wipe.all.title"), [el("p", {}, one ? t("history.wipe.character.what", { name }) : t("history.wipe.all.what")), siteStays()],
       [t("history.wipe.yes"), () => remove("history_delete_all", about, t("history.wipe.done"))]);
   }
   const showPicture = (r, file, what) => ask(`${what ? `${what}: ` : ""}${nameOf(r)}, ${when(r)}`, el("img", { class: "rh-picture", src: convertFileSrc(file), alt: "" }));
@@ -574,7 +575,7 @@ window.alogsI18n.ready.then(() => {
     };
     // (it is about every character, also those the page doesn't show now)
     const sure = (old) => ask(t("history.set.old.ask", { days: days.format(n) }), [el("p", {}, old ? t("history.set.old.ask.what", { n: count.format(old) }) : t("history.set.old.what")),
-      view.characters.length > 1 ? el("p", {}, t("history.filter.character_is", { name: view.characters.map(characterName).join(", ") })) : null],
+      view.characters.length > 1 ? el("p", {}, t("history.filter.character_is", { name: view.characters.map(characterName).join(", ") })) : null, old ? siteStays() : null],
     old ? [t("history.wipe.yes"), () => set(old)] : [days.format(n), () => set(0), true], { no: t("history.cancel") });
     draw(); // (the list shows what is chosen, not what is asked about)
     if (!n) return set(0);

@@ -133,6 +133,7 @@
   "history.keep": "残す",
   "history.delete.title": "このプレイを削除しますか？",
   "history.delete.what": "{name}、{when}。画像とともに完全に削除され、元に戻せません。",
+  "history.delete.site": "サイト上のプレイはそのまま残ります。",
   "history.delete.yes": "プレイを削除",
   "history.delete.done": "プレイを削除しました。集計の数値にも含まれなくなりました。",
   "history.delete.failed": "削除できませんでした：{error}",

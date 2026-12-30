@@ -133,6 +133,7 @@
   "history.keep": "Simpan saja",
   "history.delete.title": "Hapus run ini?",
   "history.delete.what": "{name}, {when}. Terhapus permanen, beserta gambarnya.",
+  "history.delete.site": "Run-mu di situs tetap ada di sana.",
   "history.delete.yes": "Hapus run",
   "history.delete.done": "Run sudah dihapus. Angka-angka tidak lagi menghitungnya.",
   "history.delete.failed": "Tidak bisa menghapus: {error}",

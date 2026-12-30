@@ -141,6 +141,7 @@
   "history.keep": "Keep",
   "history.delete.title": "Delete this run?",
   "history.delete.what": "{name}, {when}. It is gone for good, with its picture.",
+  "history.delete.site": "Your runs on the site stay there.",
   "history.delete.yes": "Delete the run",
   "history.delete.done": "The run is deleted. The numbers no longer count it.",
   "history.delete.failed": "Couldn't delete it: {error}",
