@@ -198,7 +198,7 @@ impl Store {
 
     /// A run's small picture, None without one.
     pub fn picture(&self, uid: &str, id: &str, page: Page) -> Option<PathBuf> {
-        self.picture_path(uid, id, page).filter(|p| p.is_file())
+        self.picture_path(uid, id, page).filter(|p| is_file(p))
     }
 
     /// Keeps it (a JPEG) with its run, in place of an earlier one. A run that isn't in the record gets none.
@@ -430,6 +430,10 @@ impl Store {
         drop(f);
         fs::rename(&tmp, &path)
     }
+}
+
+pub(crate) fn is_file(p: &Path) -> bool {
+    fs::metadata(p).is_ok_and(|m| m.is_file())
 }
 
 /// What is in a folder. One that isn't there has nothing; one that can't be read is an error.

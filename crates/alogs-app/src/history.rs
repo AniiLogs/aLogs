@@ -4,12 +4,17 @@
 //! from outside it: the list of runs the site has, so that a run can be opened there.
 
 use crate::boss_pictures;
+// (std's, but a test can break off each call)
+#[cfg(test)]
+use alogs_history::disk as fs;
 use alogs_history::place::{self, within, Place};
 use alogs_history::stats::{self, Filter};
 use alogs_history::store::{Loaded, Page, Store};
 use alogs_history::{Choice, Outcome, Run, State, INTERLINK, KINDS, PARTS, SIM};
 use serde_json::{json, Value};
 use std::collections::HashMap;
+#[cfg(not(test))]
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -566,6 +571,10 @@ pub fn history_pick_folder(own: bool) -> Result<Option<Value>, String> {
     what_of(&old, reach(&old), &picked, &crate::data_dir(), here(&settings)).map(Some).map_err(failed)
 }
 
+fn is_dir(p: &Path) -> bool {
+    fs::metadata(p).is_ok_and(|m| m.is_dir())
+}
+
 fn failed(e: std::io::Error) -> String {
     alogs_i18n::tf("history.move.failed", &[("error", &e)])
 }
@@ -579,7 +588,7 @@ fn what_of(old: &Place, there: bool, picked: &Path, data: &Path, who: &str) -> s
     // picked again itself (also by another name), or the folder it is in: nothing to change. Unless something else is
     // there now, which can be used from now on.
     let again = same(&dir, now) || same(picked, now);
-    if there && (again || dir.is_dir() && place::another(&dir, now).is_err_and(|e| place::is_same(&e))) {
+    if there && (again || is_dir(&dir) && place::another(&dir, now).is_err_and(|e| place::is_same(&e))) {
         return Ok(json!({ "dir": now, "same": true }));
     }
     // aLogs' own folder is always a choice, also from inside; any other one mustn't lie in the record's or around it
@@ -648,17 +657,17 @@ fn change_folder(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Res
     }
     // (what came late to an earlier folder, as at a start)
     let earlier = if there { joined(&before, &old) } else { lefts(&before) };
-    let made = !dir.exists();
-    std::fs::create_dir_all(dir).map_err(failed)?;
+    let made = fs::metadata(dir).is_err();
+    fs::create_dir_all(dir).map_err(failed)?;
     // it must be another place than those in use: names can't say that, so it is tried out before anything is written
     // (with a file in the new one: the old one may be full or write-protected, which is why it is moved out of)
     for (other, needed) in [(old.main(), take), (old.waiting(), false), (&own, false)] {
-        if other.dir() == dir || (other == old.main() && !there) || !other.dir().is_dir() {
+        if other.dir() == dir || (other == old.main() && !there) || !is_dir(other.dir()) {
             continue;
         }
         if let Some(e) = place::another(dir, other.dir()).err().filter(|e| needed || place::is_same(e)) {
             if made {
-                let _ = std::fs::remove_dir(dir);
+                let _ = fs::remove_dir(dir);
             }
             return Err(if place::is_same(&e) { alogs_i18n::t("history.move.inside") } else { failed(e) });
         }
@@ -669,7 +678,7 @@ fn change_folder(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Res
     let shared = take && old.is_chosen() && place::shared(old.main().dir(), &who).map_err(failed)?;
     if !home && here(&before).is_empty() {
         // (known before it is in the folder's mark: broken off in between, it would look like another aLogs' there)
-        save(json!({ "here": who })).inspect_err(|_| if made { let _ = std::fs::remove_dir(dir); })?;
+        save(json!({ "here": who })).inspect_err(|_| if made { let _ = fs::remove_dir(dir); })?;
     }
     let id = if home { String::new() } else { place::prepare(dir, &who).map_err(failed)? };
     // (what another aLogs wrote into it meanwhile is not ours to take away)
@@ -716,7 +725,7 @@ fn change_folder(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Res
     }
     moving(|m| if let Some(m) = m { m.step = "remove" });
     // (the copy counts as left until it is gone, and as wanted until all came over: aLogs can be closed at any moment)
-    let none = !old.is_chosen() && !from.dir().exists(); // (nothing was ever kept there)
+    let none = !old.is_chosen() && fs::metadata(from.dir()).is_err(); // (nothing was ever kept there)
     let left = |late: bool, copy: Copy| Left { dir: from.dir().to_path_buf(), id: was.clone(), late, copy, until: None };
     // (what the other aLogs records there from now on is its own)
     let until = Some(now() + hears.as_secs_f64());
@@ -814,7 +823,7 @@ fn joined(settings: &Value, now: &Place) -> Vec<Left> {
         }
         // (nor is it only a copy once another aLogs keeps its runs there, or with a folder in it that has some too)
         let (dir, who) = (l.dir.clone(), here(settings).to_string());
-        if within(ANSWERS, move || place::shared(&dir, &who).unwrap_or(false) || (dir.is_dir() && place::holds_another(&dir))) == Some(true) {
+        if within(ANSWERS, move || place::shared(&dir, &who).unwrap_or(false) || (is_dir(&dir) && place::holds_another(&dir))) == Some(true) {
             l.copy = Copy::None;
         }
     }
@@ -846,7 +855,7 @@ fn late_runs(l: &Left, now: &Place, who: &str) -> Option<usize> {
 
 /// Is the copy an earlier move left gone? Only a folder that answers, or whose place does, can say so.
 fn copy_is_gone(dir: &Path) -> bool {
-    (dir.is_dir() || dir.parent().is_some_and(Path::is_dir)) && matches!(place::holds_records(dir), Ok(false))
+    (is_dir(dir) || dir.parent().is_some_and(is_dir)) && matches!(place::holds_records(dir), Ok(false))
 }
 
 /// The line about a copy that is still in an old folder: opens that folder, or puts the line away.

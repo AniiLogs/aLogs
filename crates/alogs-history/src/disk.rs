@@ -59,6 +59,13 @@ mod watched {
         fs::metadata(p)
     }
 
+    pub fn exists(p: impl AsRef<Path>) -> io::Result<bool> {
+        match ask("look", p.as_ref()) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false), // (as the real one says it)
+            asked => asked.and_then(|_| fs::exists(p)),
+        }
+    }
+
     pub fn canonicalize(p: impl AsRef<Path>) -> io::Result<PathBuf> {
         ask("look", p.as_ref())?;
         fs::canonicalize(p)

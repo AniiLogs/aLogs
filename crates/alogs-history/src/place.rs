@@ -15,7 +15,7 @@
 
 use crate::disk as fs;
 use crate::run::Run;
-use crate::store::{Loaded, PICTURES, Page, Store, entries, line, page_of, run_of, run_of_stem};
+use crate::store::{Loaded, PICTURES, Page, Store, entries, is_file, line, page_of, run_of, run_of_stem};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::io::{self, Write};
@@ -66,7 +66,7 @@ impl Place {
 
     /// Were this character's earlier runs taken over already?
     pub fn taken_over(&self, uid: &str) -> bool {
-        self.home.path(uid).is_some() && self.taken_over.join(uid).is_file()
+        self.home.path(uid).is_some() && is_file(&self.taken_over.join(uid))
     }
 
     pub fn note_taken_over(&self, uid: &str) -> io::Result<()> {
@@ -128,7 +128,7 @@ impl Place {
             self.main().delete(uid, ids)?;
         }
         // (noted there only when it has something of this character, or has to tell the folder later)
-        if !there || self.waiting.path(uid).is_some_and(|p| p.is_file()) {
+        if !there || self.waiting.path(uid).is_some_and(|p| is_file(&p)) {
             self.waiting.delete(uid, ids)?;
         }
         Ok(())
@@ -137,7 +137,7 @@ impl Place {
     /// Deletes everything a character has. The folder has to be there.
     pub fn delete_all(&self, uid: &str) -> io::Result<()> {
         self.main().delete_all(uid)?;
-        if self.waiting.path(uid).is_some_and(|p| p.is_file()) {
+        if self.waiting.path(uid).is_some_and(|p| is_file(&p)) {
             self.waiting.delete_all(uid)?;
         }
         self.note_taken_over(uid)
@@ -211,6 +211,10 @@ impl Place {
     }
 }
 
+fn is_dir(p: &Path) -> bool {
+    fs::metadata(p).is_ok_and(|m| m.is_dir())
+}
+
 fn names(dir: &Path) -> io::Result<Vec<String>> {
     Ok(entries(dir)?.into_iter().filter_map(|e| e.file_name().into_string().ok()).collect())
 }
@@ -226,7 +230,7 @@ fn refused(why: &str) -> io::Error {
 
 /// Does this folder hold records already? An error when that can't be said: nobody may take it for an empty one then.
 pub fn holds_records(dir: &Path) -> io::Result<bool> {
-    Ok(dir.join(MARK).try_exists()? || !Store::at(dir.to_path_buf()).try_characters()?.is_empty())
+    Ok(fs::exists(dir.join(MARK))? || !Store::at(dir.to_path_buf()).try_characters()?.is_empty())
 }
 
 /// Is there another folder with records inside this one, or can't that be said? Who deletes this one takes it along.
@@ -675,7 +679,7 @@ pub fn remove_copied(from: &Store, to: &Store) -> io::Result<bool> {
     let mut all = true;
     for uid in from.try_characters()? {
         let (old, new) = (from.dir().join(PICTURES).join(&uid), to.dir().join(PICTURES).join(&uid));
-        if old.is_dir() && new.is_dir() {
+        if is_dir(&old) && is_dir(&new) {
             apart(&old, &new)?; // (a folder in it can lead elsewhere)
         }
         let _held = from.lock()?;
@@ -686,7 +690,7 @@ pub fn remove_copied(from: &Store, to: &Store) -> io::Result<bool> {
         let stems = from.stems(&uid)?;
         let same = |stem: &String| -> io::Result<bool> {
             let there = picture_in(to, &uid, stem);
-            Ok(there.try_exists()? && fs::read(picture_in(from, &uid, stem))? == fs::read(there)?)
+            Ok(fs::exists(&there)? && fs::read(picture_in(from, &uid, stem))? == fs::read(there)?)
         };
         let mut copied = l.torn == 0 && l.lines.iter().all(|t| have.contains(t.as_bytes()));
         for stem in &stems {
