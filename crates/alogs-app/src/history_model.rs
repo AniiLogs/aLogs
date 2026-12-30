@@ -1302,7 +1302,7 @@ fn orders_that_once_failed() {
 /// The same with a fault that is tried at each file operation of the first few: where it did harm shifts with the code.
 #[test]
 fn orders_that_once_failed_somewhere() {
-    use Event::Move;
+    use Event::{Move, Now};
     type At = fn(u64) -> Vec<Event>;
     fn to(to: Pick, take: bool, faults: Vec<Fault>) -> Event {
         Move { to, name: Name::Plain, take, late: false, first: None, faults }
@@ -1313,6 +1313,9 @@ fn orders_that_once_failed_somewhere() {
         }),
         ("a folder whose mark and listing couldn't be found for a moment got a new mark, and the runs of another aLogs there were taken out", |at| {
             vec![to(Pick::Stick(OTHERS), false, vec![Fault { at, what: What::Blink { gone: true, calls: 2 } }]), to(Pick::Stick(1), true, vec![])]
+        }),
+        ("a folder with an older record didn't answer for a moment, was taken for an empty one, and Stop emptied it", |at| {
+            vec![Now(Do::Record { uid: 0, pictures: 3, open: false }), to(Pick::Stick(OLDER), true, vec![Fault { at: 1, what: What::Stop }, Fault { at, what: What::Blink { gone: true, calls: 1 } }])]
         }),
     ];
     let jobs: Vec<(&str, u64, Vec<Event>)> = all.into_iter().flat_map(|(what, order)| (1..=24).map(move |at| (what, at, order(at)))).collect();

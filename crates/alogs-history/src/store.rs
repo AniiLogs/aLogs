@@ -118,8 +118,17 @@ impl Store {
 
     /// The same for who must not take "can't be read" for "there is none".
     pub fn try_characters(&self) -> io::Result<Vec<String>> {
+        self.ours_of(self.files()?)
+    }
+
+    /// The same of a folder that has to be there: a drive that is away for a moment is never an empty one.
+    pub(crate) fn characters_there(&self) -> io::Result<Vec<String>> {
+        self.ours_of(self.files_of(fs::read_dir(&self.dir)?.collect::<io::Result<_>>()?)?)
+    }
+
+    fn ours_of(&self, files: Vec<String>) -> io::Result<Vec<String>> {
         let mut out = vec![];
-        for u in self.files()? {
+        for u in files {
             if ours(&self.file(&u)?)? {
                 out.push(u);
             }
@@ -128,8 +137,12 @@ impl Store {
     }
 
     fn files(&self) -> io::Result<Vec<String>> {
+        self.files_of(entries(&self.dir)?)
+    }
+
+    fn files_of(&self, entries: Vec<fs::DirEntry>) -> io::Result<Vec<String>> {
         let mut out = vec![];
-        for e in entries(&self.dir)? {
+        for e in entries {
             if let Some(u) = e.file_name().to_str().and_then(|n| n.strip_suffix(".jsonl"))
                 && self.path(u).is_some()
                 && e.file_type()?.is_file()

@@ -684,7 +684,7 @@ fn move_while(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Result
         }
     }
     // (asked only now: it has just answered, and one that doesn't looks like an empty one)
-    let new = !place::holds_records(dir).map_err(failed)?;
+    let new = !place::holds_records_now(dir).map_err(failed)?;
     let who = Some(here(&before)).filter(|h| !h.is_empty()).map_or_else(place::new_id, str::to_string);
     let shared = take && old.is_chosen() && place::shared(old.main().dir(), &who).map_err(failed)?;
     if !home && here(&before).is_empty() {

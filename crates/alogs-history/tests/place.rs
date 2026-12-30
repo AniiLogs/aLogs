@@ -754,3 +754,14 @@ fn a_folder_that_isnt_there_says_nothing_of_who_uses_it() {
     assert!(place::leave(&gone, "me").is_err() && !gone.exists());
     assert_eq!(place::id_of(&gone).unwrap(), None, "but aLogs' own folder may be gone after a move");
 }
+
+/// The question before a move: may what is in the folder be taken away again when the move is stopped?
+#[test]
+fn a_folder_that_isnt_there_is_no_empty_folder() {
+    let d = folder("no-empty");
+    assert!(place::holds_records_now(&d.join("gone")).is_err());
+    assert!(!place::holds_records(&d.join("gone")).unwrap(), "a copy that was deleted holds none");
+    assert!(!place::holds_records_now(&d).unwrap());
+    filled(&d);
+    assert!(place::holds_records_now(&d).unwrap());
+}

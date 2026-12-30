@@ -233,6 +233,12 @@ pub fn holds_records(dir: &Path) -> io::Result<bool> {
     Ok(fs::exists(dir.join(MARK))? || !Store::at(dir.to_path_buf()).try_characters()?.is_empty())
 }
 
+/// The same of a folder that has just been made or has just answered: "not found" is a drive that is away for a moment then,
+/// and an error. Taken for an empty folder, `undo_copy` would delete what it held before.
+pub fn holds_records_now(dir: &Path) -> io::Result<bool> {
+    Ok(has_mark(dir)? || !Store::at(dir.to_path_buf()).characters_there()?.is_empty())
+}
+
 /// Is there another folder with records inside this one, or can't that be said? Who deletes this one takes it along.
 pub fn holds_another(dir: &Path) -> bool {
     fn deeper(dir: &Path, levels: u8) -> io::Result<bool> {
