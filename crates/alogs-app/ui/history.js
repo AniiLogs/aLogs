@@ -468,6 +468,25 @@ window.alogsI18n.ready.then(() => {
     ask(t("history.part.off.title", { part: PART[id][0] }), el("p", {}, t("history.part.off.what", { size: size(used) })), [t("history.part.remove"), async () => { await remove("history_delete_part", { part: id }, t("history.part.removed")); await weigh(); }], { no: t("history.part.keep") });
   }
 
+  // how long runs are kept: "Always", or days
+  const DAYS = [7, 14, 30, 60, 90, 180, 365];
+  const days = intl((l) => new Intl.NumberFormat(l, { style: "unit", unit: "day", unitDisplay: "long" }));
+  async function keepFor(n) {
+    const set = async () => {
+      try { await invoke("history_keep_days", { days: n }); } catch (error) { toast(String(error), true); }
+      open = "";
+      askAnew();
+      await load();
+      await weigh();
+    };
+    draw(); // (the list shows what is chosen, not what is asked about)
+    if (!n) return set();
+    let old;
+    try { old = await invoke("history_older", { days: n }); } catch (error) { return toast(String(error), true); }
+    if (!old) return set();
+    ask(t("history.set.old.ask", { days: days.format(n) }), el("p", {}, t("history.set.old.ask.what", { n: count.format(old) })), [t("history.wipe.yes"), set], { no: t("history.cancel") });
+  }
+
   // another folder: Windows' own window, then whether the runs go along
   // (`own`: back to aLogs' own, which no window needs to be open for)
   async function changeFolder(own) {
@@ -527,6 +546,8 @@ window.alogsI18n.ready.then(() => {
         siteBox(),
         toggle("earlier", t("history.set.earlier.show"), view.show_earlier ? t("history.set.earlier.shown") : t("history.set.earlier.hidden"), view.show_earlier, (on) => flip("earlier", on))),
       group(t("history.set.delete"), el("p", {}, t("history.set.delete.what")),
+        el("div", { class: "rh-folder" }, el("div", {}, el("strong", {}, t("history.set.old")), el("small", {}, t("history.set.old.what"))),
+          el("div", { class: "row" }, select("keep-days", t("history.set.old"), [["", t("history.set.old.always")], ...[...new Set([...DAYS, view.keep_days])].filter(Boolean).sort((a, b) => a - b).map((n) => [String(n), days.format(n)])], view.keep_days ? String(view.keep_days) : "", (v) => keepFor(Number(v))))),
         el("div", { class: "row" }, view.uid ? button(t("history.wipe.character", { name }), () => askWipe(true), { disabled: !view.runs || !view.there, "data-rh": "wipe-one" }) : null, button(t("history.wipe.all"), () => askWipe(false), { disabled: !view.characters.length || !view.there, "data-rh": "wipe-all" }))),
     ];
   }

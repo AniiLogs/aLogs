@@ -200,5 +200,10 @@
   "history.set.earlier.shown": "Ditandai sebagai run sebelumnya",
   "history.set.earlier.hidden": "Disembunyikan, tidak dihapus",
   "history.set.delete": "Hapus",
-  "history.set.delete.what": "Run yang dihapus hilang permanen, beserta gambarnya."
+  "history.set.delete.what": "Run yang dihapus hilang permanen, beserta gambarnya.",
+  "history.set.old": "Berapa lama run disimpan",
+  "history.set.old.what": "Yang lebih lama dihapus permanen dengan sendirinya, beserta gambarnya. Run-mu di situs tetap ada di sana.",
+  "history.set.old.always": "Selalu",
+  "history.set.old.ask": "Simpan run hanya selama {days}?",
+  "history.set.old.ask.what": "Run yang lebih lama: {n}. Semuanya dihapus permanen sekarang, beserta gambarnya, dan selanjutnya setiap run begitu umurnya mencapai itu."
 }

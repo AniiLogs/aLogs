@@ -127,12 +127,13 @@ impl World<'_> {
 
     fn missing(&self, uid: &str, said: &[Value]) -> Option<Missing> {
         let (place, choice) = self.place()?;
+        let kept_since = kept_since(&(self.settings)().ok()?).unwrap_or(f64::NEG_INFINITY);
         // (noted when the older files were taken over: from then on the record saw runs itself)
         let noted = std::fs::metadata(self.data.join("history-taken-over").join(uid)).and_then(|m| m.modified()).ok();
         let since = noted.and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(f64::INFINITY, |d| d.as_secs_f64());
         let who = uid.to_string();
         let here = within(ANSWERS * 4, move || Here::read(&place, &who, since).ok())??;
-        let theirs: Vec<Theirs> = said.iter().filter_map(|v| from_site::read(v, &CLOCK)).collect();
+        let theirs: Vec<Theirs> = said.iter().filter_map(|v| from_site::read(v, &CLOCK)).filter(|t| !t.run.older_than(kept_since)).collect();
         let mut m = from_site::missing(&theirs, &here, &choice, &CLOCK);
         let not = hold(self.not_to_be_had);
         m.pictures.retain(|p| !not.contains(&name(uid, p)));
@@ -666,6 +667,14 @@ mod tests {
         let theirs = Theirs(pc.site.clone(), ANN.into());
         assert_eq!(pc.world(&|| true, |w| w.one(&theirs, ANN, &p, pc.place().main().dir())), Ok(false));
         assert_eq!(std::fs::read(pc.place().main().picture(ANN, &id, Page::Result).unwrap()).unwrap(), b"own");
+    }
+
+    #[test]
+    fn runs_older_than_they_are_kept_arent_got() {
+        let pc = Pc::new("too-old", one_player(vec![fight(0), fight(1)]));
+        assert_eq!(pc.numbers().unwrap().1, 2);
+        *pc.settings.lock().unwrap() = json!({ "history": { "keep_days": 1 } });
+        assert_eq!(pc.numbers().unwrap(), (0, 0, 0));
     }
 
     #[test]

@@ -214,5 +214,10 @@
   "history.set.earlier.shown": "Elles sont marquées comme parties antérieures",
   "history.set.earlier.hidden": "Masquées, pas supprimées",
   "history.set.delete": "Supprimer",
-  "history.set.delete.what": "Une partie supprimée l’est définitivement, avec son image."
+  "history.set.delete.what": "Une partie supprimée l’est définitivement, avec son image.",
+  "history.set.old": "Durée de conservation des parties",
+  "history.set.old.what": "Les plus anciennes sont supprimées définitivement d’elles-mêmes, avec leurs images. Tes parties sur le site y restent.",
+  "history.set.old.always": "Toujours",
+  "history.set.old.ask": "Ne conserver les parties que {days} ?",
+  "history.set.old.ask.what": "Parties plus anciennes : {n}. Elles sont supprimées définitivement maintenant, avec leurs images, puis chaque partie dès qu’elle atteint cet âge."
 }

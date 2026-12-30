@@ -310,7 +310,7 @@ fn page_of(data: &Path, place: &Place, there: bool, settings: &Value, asked: Opt
     let page = json!({ "totals": list.totals, "earlier": list.earlier, "bosses": list.bosses, "rows": rows });
     let parts: Vec<Value> = PARTS.iter().map(|p| json!({ "id": p, "on": choice.keeps(p) })).collect();
     Ok(json!({
-        "on": choice.on, "paused": paused(settings), "show_earlier": show_earlier(settings), "kinds": kinds, "parts": parts, "uid": uid, "stamp": stamp,
+        "on": choice.on, "paused": paused(settings), "show_earlier": show_earlier(settings), "keep_days": keep_days(settings).unwrap_or(0.0), "kinds": kinds, "parts": parts, "uid": uid, "stamp": stamp,
         "characters": uids, "runs": runs, "shown": shown, "earlier_runs": earlier, "from_site": from_site, "newer": loaded.newer,
         "error": error, "folder": place.main().dir(), "chosen": place.is_chosen(), "there": there, "copies": copies(settings, place.main().dir()), "faces": faces, "page": page,
     }))
@@ -478,6 +478,74 @@ fn delete_all(place: &Place, uid: Option<&str>) -> std::io::Result<()> {
 pub fn history_delete_all(uid: Option<String>) -> Result<(), String> {
     let _one = EDITS.lock().unwrap_or_else(|e| e.into_inner());
     delete_all(&usable(&settings_now()?)?, uid.as_deref()).map_err(|e| e.to_string())
+}
+
+/// How many days runs are kept (`history.keep_days`), None: always.
+fn keep_days(settings: &Value) -> Option<f64> {
+    settings["history"]["keep_days"].as_f64().filter(|d| *d >= 1.0)
+}
+
+/// Runs from before this time aren't kept.
+fn kept_since(settings: &Value) -> Option<f64> {
+    keep_days(settings).map(|d| now() - d * DAY_S)
+}
+const DAY_S: f64 = 86400.0;
+
+/// How many runs would go now if they were kept for this many days.
+#[tauri::command(async)]
+pub fn history_older(days: f64) -> Result<usize, String> {
+    let place = usable(&settings_now()?)?;
+    let before = now() - days.max(1.0) * DAY_S;
+    let of = |uid: String| place.load(&uid, true).map(|l| l.runs.iter().filter(|r| r.older_than(before)).count()).map_err(|e| e.to_string());
+    place.characters(true).into_iter().map(of).sum()
+}
+
+/// The player chose how long runs are kept (0: always), and what is older goes at once.
+#[tauri::command(async)]
+pub fn history_keep_days(days: f64) -> Result<(), String> {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    if days >= 1.0 {
+        usable(&settings_now()?)?;
+    }
+    save_own(json!({ "keep_days": days, "keep_looked": now() }))?;
+    drop_older(&crate::data_dir(), &settings_now()?)
+}
+
+fn drop_older(data: &Path, settings: &Value) -> Result<(), String> {
+    let Some(before) = kept_since(settings) else { return Ok(()) };
+    let place = place_in(data, settings);
+    if !reach(&place) {
+        return Err(away(&place));
+    }
+    let _edits = EDITS.lock().unwrap_or_else(|e| e.into_inner());
+    place.drop_older(before).map(drop).map_err(|e| e.to_string())
+}
+
+/// How often it is looked for runs that have become too old.
+const OLDER_EVERY: Duration = Duration::from_secs(3600);
+/// A clock that has jumped further than this since the last look may be wrong: nothing goes before the next one.
+const JUMP_S: f64 = 40.0 * DAY_S;
+
+/// Is it time to take out what is too old? `Some(false)`: not yet, the clock is only noted.
+fn older_due(settings: &Value, now: f64) -> Option<bool> {
+    keep_days(settings)?;
+    let looked = settings["history"]["keep_looked"].as_f64().unwrap_or(0.0);
+    Some((0.0..JUMP_S).contains(&(now - looked)))
+}
+
+/// While aLogs runs.
+fn drop_older_now_and_then() -> ! {
+    loop {
+        {
+            let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some((settings, due)) = settings_now().ok().and_then(|s| older_due(&s, now()).map(|due| (s, due))) {
+                if save("/history/keep_looked", json!(now())).is_ok() && due {
+                    let _ = drop_older(&crate::data_dir(), &settings);
+                }
+            }
+        }
+        std::thread::sleep(OLDER_EVERY);
+    }
 }
 
 /// Takes a part (a picture, the team mates) out of every run that has it, for good.
@@ -1039,23 +1107,28 @@ fn take_over(mut cmd: std::process::Command, data: &Path) {
 pub fn start(app: AppHandle) {
     earlier_runs(&app, true);
     std::thread::spawn(|| {
-        earlier_runs_wait(EARLIER_MOST);
-        // (settings that can't be read say nothing of the folder: nothing is carried then)
-        let Ok(settings) = settings_now() else { return };
-        let place = place_of(&settings);
-        if !reach(&place) {
-            return;
-        }
-        let _ = place.carry();
-        // (a move the player begins meanwhile waits, or was first: then its folders count)
-        let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
-        let Ok(settings) = settings_now() else { return };
-        let place = place_of(&settings);
-        if !reach(&place) {
-            return;
-        }
-        after_a_move(&settings, &place, &save_own);
+        at_the_start();
+        drop_older_now_and_then();
     });
+}
+
+fn at_the_start() {
+    earlier_runs_wait(EARLIER_MOST);
+    // (settings that can't be read say nothing of the folder: nothing is carried then)
+    let Ok(settings) = settings_now() else { return };
+    let place = place_of(&settings);
+    if !reach(&place) {
+        return;
+    }
+    let _ = place.carry();
+    // (a move the player begins meanwhile waits, or was first: then its folders count)
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let Ok(settings) = settings_now() else { return };
+    let place = place_of(&settings);
+    if !reach(&place) {
+        return;
+    }
+    after_a_move(&settings, &place, &save_own);
 }
 
 fn after_a_move(settings: &Value, now: &Place, save: &dyn Fn(Value) -> Result<(), String>) {
@@ -1082,6 +1155,34 @@ mod tests {
         r.time_s = Some(at);
         r.end(at + 100.0, if won { Outcome::Cleared } else { Outcome::NotCleared }, None);
         r
+    }
+
+    #[test]
+    fn runs_older_than_the_player_wants_go_and_only_those() {
+        let (d, p) = filled("keep-days");
+        let day = |n: f64| now() - n * DAY_S;
+        p.main().put_all("100", &[run("i5", INTERLINK, day(31.0), true), run("i6", INTERLINK, day(29.0), true)]).unwrap();
+        p.waiting().put("200", &run("i8", INTERLINK, day(40.0), true)).unwrap();
+        let settings = |days: Value| json!({ "history": { "keep_days": days } });
+        for always in [json!(null), json!(0), json!(-3), json!("30"), json!(0.5)] {
+            drop_older(&d, &settings(always)).unwrap();
+        }
+        assert_eq!((p.load("100", true).unwrap().runs.len(), p.load("200", true).unwrap().runs.len()), (5, 2), "nothing goes unless it is asked for");
+        drop_older(&d, &settings(json!(30))).unwrap();
+        assert_eq!(p.load("100", true).unwrap().runs.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["i6"]);
+        assert!(p.load("200", true).unwrap().runs.is_empty());
+        // a folder that is away: nothing happens, and it is said
+        let away = json!({ "history": { "keep_days": 30, "dir": d.join("gone"), "dir_id": "x" } });
+        assert!(drop_older(&d, &away).is_err());
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn a_clock_that_jumped_deletes_nothing_at_once() {
+        let of = |looked: Value| older_due(&json!({ "history": { "keep_days": 30, "keep_looked": looked } }), 1e9);
+        assert_eq!([of(json!(1e9 - 3600.0)), of(json!(1e9 - 20.0 * DAY_S))], [Some(true); 2]);
+        assert_eq!([of(json!(null)), of(json!(1e9 + 60.0)), of(json!(1e9 - 400.0 * DAY_S))], [Some(false); 3]);
+        assert_eq!(older_due(&json!({ "history": { "keep_looked": 1e9 } }), 1e9), None);
     }
 
     fn filled(name: &str) -> (PathBuf, Place) {

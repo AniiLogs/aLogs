@@ -169,6 +169,19 @@ impl Place {
         self.note_taken_over(uid)
     }
 
+    /// Takes out every run from before this time. The folder has to be there. The answer: how many.
+    pub fn drop_older(&self, before: f64) -> io::Result<usize> {
+        let mut n = HashSet::new();
+        for uid in self.characters(true) {
+            for store in [&self.waiting, self.main()] {
+                let ids = store.drop_older(&uid, before)?;
+                self.waiting.delete_pictures(&uid, &ids)?; // (one may still wait whose run has gone ahead)
+                n.extend(ids.into_iter().map(|id| (uid.clone(), id)));
+            }
+        }
+        Ok(n.len())
+    }
+
     /// Takes a part out of every run there is. The folder has to be there.
     pub fn drop_part(&self, part: &str) -> io::Result<()> {
         // (a picture may wait whose run has gone ahead)
