@@ -205,3 +205,18 @@ fn what_an_earlier_run_lacks_is_added_and_nothing_else() {
     taken_out.mates_left_out = true;
     assert!(missing(&theirs[..1], &here(vec![taken_out]), &Choice::default(), &clock()).filled[0].party.is_empty());
 }
+
+/// The note that the older files were taken over can be younger than the record itself.
+#[test]
+fn a_deleted_run_of_a_record_older_than_its_note_stays_deleted() {
+    let data = std::env::temp_dir().join(format!("alogs-from-site-since-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&data);
+    let place = Place::new(&data, None);
+    let (first, second) = (sim("s20260101010000", DAY + 3600.0, 300.0, false), sim("s20260101020000", DAY + 7200.0, 310.0, false));
+    place.first().put_all("100", &[first.clone(), second.clone()]).unwrap();
+    place.delete("100", &[second.id], true).unwrap();
+    let h = Here::read(&place, "100", DAY + 50_000.0).unwrap();
+    assert_eq!((h.since, h.runs.len()), (DAY + 3600.0, 1));
+    assert!(missing(&all(&[win(DAY + 7200.0 + 340.0, 310.0)]), &h, &Choice::default(), &clock()).runs.is_empty());
+    let _ = std::fs::remove_dir_all(data);
+}

@@ -187,6 +187,7 @@ window.alogsI18n.ready.then(() => {
   async function remove(command, args, done) {
     try { await invoke(command, args); toast(done); } catch (error) { toast(t("history.delete.failed", { error: String(error) }), true); }
     open = "";
+    askAnew();
     await load();
   }
   const when = (r) => `${shortDay(date(r.at))}, ${clock.format(date(r.at))}`;
@@ -213,7 +214,7 @@ window.alogsI18n.ready.then(() => {
   // ---------------------------------------------------------------- the runs of the player's AniiLogs account
   let theirs = null, askedAt = 0;   // what the site has and this PC lacks (history_site_look), and when it was asked
   let coming = null;                // how far getting them is (history_site_at), null: nothing was got
-  let following = false, sheet = null, stopping = false;
+  let following = false, sheet = null, stopping = false, starting = false, answered = false;
   const siteReady = () => view.site.who === "ok" && view.on && view.there;
   // in the background, once the page is there: nothing waits for the site
   async function askSite() {
@@ -224,17 +225,21 @@ window.alogsI18n.ready.then(() => {
     if ((options || !view.runs) && !busy()) draw(); // (both say what there is to get)
     offer();
   }
+  // something was switched, deleted or moved: other things are missing now
+  const askAnew = () => { theirs = null; askedAt = 0; };
   const missingLine = () => [tn("history.site.has", theirs.all), theirs.runs ? tn("history.site.missing", theirs.runs) : "", theirs.pictures ? tn("history.site.pictures", theirs.pictures) : "",
     theirs.runs || theirs.pictures ? "" : t("history.site.all_here")].filter(Boolean).join(" ");
   const covered = () => [...document.querySelectorAll(".modal")].some((m) => m.checkVisibility());
   // the question that comes by itself, once: whatever the answer, it isn't asked again
   function offer() {
-    if (!view || view.site.asked || !siteReady() || theirs?.state !== "ok" || !(theirs.runs || theirs.pictures) || coming?.busy || !isOpen() || document.hidden || covered()) return;
+    if (!view || view.site.asked || answered || !siteReady() || theirs?.state !== "ok" || !(theirs.runs || theirs.pictures) || coming?.busy || !isOpen() || document.hidden || covered()) return;
     ask(t("history.site.ask"), [el("p", {}, missingLine()), el("p", { class: "hint" }, t("history.site.note"))], [t("history.site.get"), getTheirs, true],
-      { no: t("history.site.not_now"), closed: () => { view.site.asked = true; void invoke("history_site_asked").catch(() => {}); } });
+      { no: t("history.site.not_now"), closed: () => { answered = true; void invoke("history_site_asked").catch(() => {}); } });
   }
   async function getTheirs() {
-    try { await invoke("history_site_get"); } catch (error) { return toast(String(error), true); }
+    if (starting || sheet) return; // (clicked twice)
+    starting = true;
+    try { await invoke("history_site_get"); } catch (error) { return toast(String(error), true); } finally { starting = false; }
     stopping = false;
     coming = { busy: true, done: 0, of: 0, runs: 0, pictures: 0, how: "" };
     const hide = button(t("history.site.hide"), () => { sheet?.remove(); sheet = null; draw(); });
@@ -273,16 +278,16 @@ window.alogsI18n.ready.then(() => {
     sheet = null;
     const added = [coming.runs ? tn("history.site.added.runs", coming.runs) : "", coming.pictures ? tn("history.site.added.pictures", coming.pictures) : ""].filter(Boolean).join(" ");
     const said = { done: added || t("history.site.all_here"), stopped: t("history.site.stopped"), away: t("history.site.lost"), refused: t("history.site.refused"), folder: t("history.folder.away.only", { folder: view.folder }) };
-    toast(said[coming.how] || t("history.site.failed"), !["done", "stopped"].includes(coming.how));
-    theirs = null;
-    askedAt = 0;
+    if (coming.how) toast(said[coming.how] || t("history.site.failed"), !["done", "stopped"].includes(coming.how));
+    askAnew();
     await load();
     if (options) await weigh();
   }
   const comingNotice = () => (coming?.busy && !sheet ? el("div", { class: "rh-notice", role: "status" }, el("div", { class: "rh-coming" }, ...progress()), el("div", { class: "row" }, stopButton())) : null);
-  const getButton = () => button(t("history.site.get"), getTheirs, { "data-rh": "site-get", disabled: Boolean(coming?.busy) || (theirs?.state === "ok" && !theirs.runs && !theirs.pictures) });
+  const getButton = () => button(t("history.site.get"), getTheirs, { "data-rh": "site-get", disabled: Boolean(coming?.busy) }); // (with nothing missing it still fills what earlier runs lack)
   // in the options: what there is to get, or why there is nothing
   function siteBox() {
+    if (theirs?.state === "off") return null; // (no kind is kept)
     const who = view.site.who;
     const text = who !== "ok" ? t(who === "signed_out" ? "history.site.signed_out" : "history.site.not_chosen") : !view.on ? t("history.set.keep.off") : coming?.busy ? t("history.site.getting") : !view.there ? t("history.folder.away.only", { folder: view.folder })
       : !theirs ? t("history.site.asking") : theirs.state === "ok" ? missingLine() : theirs.state === "refused" ? t("history.site.refused") : theirs.state === "away" ? t("history.site.away") : "";
@@ -423,6 +428,7 @@ window.alogsI18n.ready.then(() => {
     let done = true;
     try { await invoke("history_switch", { what, on }); } catch (error) { done = false; toast(String(error), true); }
     fresh = true;
+    askAnew();
     await load();
     return done;
   }
@@ -482,6 +488,7 @@ window.alogsI18n.ready.then(() => {
     clearInterval(looks);
     box.remove();
     fresh = true;
+    askAnew();
     await load();
     await weigh();
   }

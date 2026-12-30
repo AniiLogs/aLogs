@@ -7,6 +7,7 @@ use super::*;
 use crate::site_runs::{self, Fault, Site};
 use alogs_history::from_site::{self, Clock, Here, Missing, Picture, Theirs};
 use std::collections::BTreeSet;
+use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
 
 /// What was asked is good for this long.
@@ -18,6 +19,8 @@ const WIDTH: u32 = 960;
 const QUALITY: u8 = 70;
 /// The waits before a request is tried again.
 const AGAIN: [Duration; 3] = [Duration::from_secs(1), Duration::from_secs(4), Duration::from_secs(15)];
+/// After so many that the site is too busy for, one after another, it is enough for now.
+const TOO_BUSY: usize = 8;
 /// What waits for the player's own folder goes there this often meanwhile.
 const CARRY_EVERY: Duration = Duration::from_secs(5);
 
@@ -98,7 +101,7 @@ impl World<'_> {
         let (mut out, mut fault) = (vec![], None);
         for uid in &self.who {
             let Some(site) = (self.site)(uid) else { continue };
-            match self.asked(|| site_runs::all(&*site, uid)) {
+            match self.asked(|| site_runs::all(&*site, uid, self.go)) {
                 Ok(runs) => out.push((uid.clone(), runs)),
                 Err(f) => fault = fault.or(Some(word(f))),
             }
@@ -133,11 +136,12 @@ impl World<'_> {
     /// Runs first, all at once, then their pictures, the newest first. `tell` hears how far it is.
     fn bring(&self, said: &Said, tell: &(dyn Fn(&dyn Fn(&mut Progress)) + Sync)) -> &'static str {
         let mut pictures: Vec<(&str, Picture)> = vec![];
+        let Some(folder) = self.place().map(|(p, _)| p.main().dir().to_path_buf()) else { return "folder" };
         for (uid, runs) in said {
             if !(self.go)() {
                 return "stopped";
             }
-            let _one = hold(&ONE); // (no folder is changed meanwhile)
+            let (_one, _edits) = (hold(&ONE), hold(&EDITS)); // (no folder is changed and nothing deleted meanwhile)
             let Some(missing) = self.missing(uid, runs) else { return "folder" };
             let Some((place, _)) = self.place() else { return "folder" };
             let write: Vec<Run> = missing.runs.iter().chain(&missing.filled).cloned().collect();
@@ -157,9 +161,10 @@ impl World<'_> {
             }
         }
         tell(&|p| p.of = pictures.len());
-        let (next, ended) = (AtomicUsize::new(0), Mutex::new(None::<&'static str>));
+        let (next, busy, ended) = (AtomicUsize::new(0), AtomicUsize::new(0), Mutex::new(None::<&'static str>));
         let sites: HashMap<&str, Box<dyn Site>> = said.iter().filter_map(|(u, _)| Some((u.as_str(), (self.site)(u)?))).collect();
         let on = || (self.go)() && hold(&ended).is_none();
+        let carrying = Arc::new(AtomicBool::new(false));
         std::thread::scope(|s| {
             let workers: Vec<_> = (0..AT_ONCE.min(pictures.len()))
                 .map(|_| {
@@ -168,8 +173,16 @@ impl World<'_> {
                         while on() {
                             let Some((uid, p)) = pictures.get(next.fetch_add(1, Ordering::SeqCst)) else { return };
                             let Some(site) = sites.get(uid) else { continue };
-                            match self.one(&**site, uid, p) {
-                                Ok(kept) => tell(&|t| (t.done, t.pictures) = (t.done + 1, t.pictures + usize::from(kept))),
+                            match self.one(&**site, uid, p, &folder) {
+                                Ok(kept) => {
+                                    busy.store(0, Ordering::SeqCst);
+                                    tell(&|t| (t.done, t.pictures) = (t.done + 1, t.pictures + usize::from(kept)));
+                                }
+                                // (one the site can't give now doesn't keep the older ones away)
+                                Err("busy") if busy.fetch_add(1, Ordering::SeqCst) < TOO_BUSY => tell(&|t| t.done += 1),
+                                Err("busy") => {
+                                    hold(&ended).get_or_insert("away");
+                                }
                                 Err(why) => {
                                     hold(&ended).get_or_insert(why);
                                 }
@@ -179,28 +192,46 @@ impl World<'_> {
                 })
                 .collect();
             let mut carried = Instant::now();
+            let _ = self.carry(&carrying);
             while workers.iter().any(|w| !w.is_finished()) {
                 std::thread::sleep(Duration::from_millis(20));
                 if carried.elapsed() > CARRY_EVERY {
-                    self.carry();
+                    let _ = self.carry(&carrying);
                     carried = Instant::now();
                 }
             }
         });
-        self.carry();
+        // (a folder that doesn't answer holds nothing up: what waits goes there later, as always)
+        let until = Instant::now() + ANSWERS * 4;
+        let mut last = false;
+        while (self.go)() && Instant::now() < until && (carrying.load(Ordering::SeqCst) || !last) {
+            last |= self.carry(&carrying);
+            std::thread::sleep(Duration::from_millis(20));
+        }
         let ended = *hold(&ended);
         ended.unwrap_or(if (self.go)() { "done" } else { "stopped" })
     }
 
-    /// Written on this PC first, as every write: the player's own folder gets it from there.
-    fn carry(&self) {
-        if let Some((place, _)) = self.place().filter(|(p, _)| p.is_chosen()) {
-            let _ = place.carry();
+    /// Written on this PC first, as every write: the player's own folder gets it from there, on a thread of its own, once
+    /// at a time. False: the last time still goes on.
+    fn carry(&self, going: &Arc<AtomicBool>) -> bool {
+        if going.load(Ordering::SeqCst) {
+            return false;
         }
+        if let Some((place, _)) = self.place().filter(|(p, _)| p.is_chosen()) {
+            going.store(true, Ordering::SeqCst);
+            let going = going.clone();
+            std::thread::spawn(move || {
+                let _ = place.carry();
+                going.store(false, Ordering::SeqCst);
+            });
+        }
+        true
     }
 
-    /// One picture: asked for, made small, kept. Ok(false): there is none, or it isn't wanted any more.
-    fn one(&self, site: &dyn Site, uid: &str, p: &Picture) -> Result<bool, &'static str> {
+    /// One picture: asked for, made small, kept in the `folder` its run is in. Ok(false): there is none, or it isn't wanted
+    /// any more.
+    fn one(&self, site: &dyn Site, uid: &str, p: &Picture, folder: &Path) -> Result<bool, &'static str> {
         let wanted = |c: &Choice| c.records_any() && c.keeps(if p.page == Page::Battle { alogs_history::BATTLE_PICTURE } else { alogs_history::RESULT_PICTURE });
         if !(self.settings)().is_ok_and(|s| wanted(&choice(&s))) {
             return Ok(false);
@@ -208,6 +239,7 @@ impl World<'_> {
         let small = match self.asked(|| site_runs::picture(site, &p.site_id, p.page == Page::Battle)) {
             Ok(bytes) => crate::small_picture::small(&bytes, WIDTH, QUALITY),
             Err(Fault::None) => None,
+            Err(Fault::Busy) => return Err("busy"),
             Err(f) => return Err(word(f)),
         };
         let Some(jpeg) = small else {
@@ -220,6 +252,9 @@ impl World<'_> {
             return Ok(false);
         }
         let place = place_in(self.data, &settings);
+        if place.main().dir() != folder {
+            return Err("stopped"); // (the record is in another folder now, and what is missing there is another question)
+        }
         let store = place.first();
         // (its run can have gone ahead to the player's folder)
         let kept = if store == place.waiting() { store.write_picture(uid, &p.id, p.page, &jpeg) } else { store.put_picture(uid, &p.id, p.page, &jpeg) };
@@ -255,7 +290,15 @@ fn with_world<T>(go: &(dyn Fn() -> bool + Sync), waits: &[Duration], act: impl F
 
 /// The site's answer, asked now unless it was a moment ago.
 fn said(w: &World) -> Result<Said, &'static str> {
-    let mut last = hold(&SAID); // (nobody asks a second time meanwhile)
+    // (nobody asks a second time meanwhile, and who waits for the answer can still be stopped)
+    let mut last = loop {
+        match SAID.try_lock() {
+            Ok(last) => break last,
+            Err(std::sync::TryLockError::Poisoned(e)) => break e.into_inner(),
+            Err(_) if (w.go)() => std::thread::sleep(Duration::from_millis(50)),
+            Err(_) => return Err("stopped"),
+        }
+    };
     if let Some((at, said)) = last.as_ref() {
         let same = said.iter().map(|(u, _)| u).eq(w.who.iter());
         if same && at.elapsed() < FRESH {
@@ -313,6 +356,7 @@ pub fn history_site_get() -> Result<(), String> {
             earlier_runs_wait(EARLIER_MOST);
             with_world(&|| !STOP.load(Ordering::SeqCst), &AGAIN, |w| match said(w) {
                 Ok(said) => w.bring(&said, &tell),
+                Err(_) if STOP.load(Ordering::SeqCst) => "stopped",
                 Err(why) => why,
             })
         }));
@@ -537,6 +581,35 @@ mod tests {
     }
 
     #[test]
+    fn a_picture_the_site_cant_give_now_doesnt_keep_the_others_away() {
+        let mut site = one_player((0..6).map(fight).collect());
+        site.odd = BTreeMap::from([("f1".into(), Err(Fault::Busy))]);
+        let pc = Pc::new("busy", site);
+        let (how, p) = pc.bring(&|_| true);
+        assert_eq!((how, p.done, p.pictures, pc.numbers()), ("done", 12, 10, Ok((6, 0, 2))), "and it is asked for again the next time");
+        let mut site = one_player((0..20).map(fight).collect());
+        site.odd = (0..20).map(|n| (format!("f{n}"), Err(Fault::Busy))).collect();
+        let pc = Pc::new("all-busy", site);
+        let (how, p) = pc.bring(&|_| true);
+        assert!(how == "away" && p.pictures == 0 && p.done < 20, "{how} {p:?}");
+    }
+
+    #[test]
+    fn a_folder_changed_meanwhile_gets_no_pictures_of_runs_it_doesnt_have() {
+        let pc = Pc::new("changed", one_player((0..6).map(fight).collect()));
+        let dir = pc.data.join("another");
+        let id = place::prepare(&dir, "here").unwrap();
+        let (how, p) = pc.bring(&|p| {
+            if p.pictures == 3 {
+                *pc.settings.lock().unwrap() = json!({ "history": { "dir": dir, "dir_id": id, "here": "here" } });
+            }
+            true
+        });
+        assert!(how == "stopped" && (3..7).contains(&p.pictures), "{how} {p:?}");
+        assert!(Store::at(dir).pictures(ANN).is_empty() && pc.place().waiting().pictures(ANN).is_empty());
+    }
+
+    #[test]
     fn a_site_that_says_no_changes_nothing() {
         let pc = Pc::new("no", one_player(vec![fight(0)]));
         for (fault, why) in [(Fault::Away, "away"), (Fault::Busy, "away"), (Fault::None, "away"), (Fault::SignIn, "refused")] {
@@ -572,7 +645,7 @@ mod tests {
         let theirs = Theirs(pc.site.clone(), ANN.into());
         let p = Picture { site_id: "f0".into(), id: runs[0].id.clone(), page: Page::Battle };
         *pc.settings.lock().unwrap() = json!({ "history": { "without": ["battle_picture"] } });
-        assert_eq!(pc.world(&|| true, |w| w.one(&theirs, ANN, &p)), Ok(false));
+        assert_eq!(pc.world(&|| true, |w| w.one(&theirs, ANN, &p, pc.place().main().dir())), Ok(false));
         assert_eq!(Store::new(&pc.data).pictures(ANN).len(), 1);
     }
 

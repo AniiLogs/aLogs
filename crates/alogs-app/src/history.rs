@@ -447,9 +447,13 @@ pub fn keep_own(settings: &mut Value, file: &Value) {
     }
 }
 
+/// One at a time: taking something out of the record, and putting back whole runs that were read a moment before.
+static EDITS: Mutex<()> = Mutex::new(());
+
 /// Deletes one run and its pictures, for good.
 #[tauri::command(async)]
 pub fn history_delete(uid: String, id: String) -> Result<(), String> {
+    let _one = EDITS.lock().unwrap_or_else(|e| e.into_inner());
     let place = place_of(&settings_now()?);
     let there = reach(&place);
     place.delete(&uid, &[id], there).map_err(|e| e.to_string())
@@ -463,12 +467,14 @@ fn delete_all(place: &Place, uid: Option<&str>) -> std::io::Result<()> {
 /// Deletes every run of a character, or with none given of all of them, for good.
 #[tauri::command(async)]
 pub fn history_delete_all(uid: Option<String>) -> Result<(), String> {
+    let _one = EDITS.lock().unwrap_or_else(|e| e.into_inner());
     delete_all(&usable(&settings_now()?)?, uid.as_deref()).map_err(|e| e.to_string())
 }
 
 /// Takes a part (a picture, the team mates) out of every run that has it, for good.
 #[tauri::command(async)]
 pub fn history_delete_part(part: String) -> Result<(), String> {
+    let _one = EDITS.lock().unwrap_or_else(|e| e.into_inner());
     usable(&settings_now()?)?.drop_part(&part).map_err(|e| e.to_string())
 }
 

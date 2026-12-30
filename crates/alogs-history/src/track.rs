@@ -97,11 +97,11 @@ const MIDDLE: &[(i64, &str)] = &[
 pub fn stars_there_were(week: Option<i64>, boss: Option<&str>, stars: Option<i64>) -> Option<i64> {
     let (week, stars) = (week?, stars?);
     let side = if week < POINTS_FROM { 15 } else { 20 };
-    let middle = MIDDLE.iter().find(|(w, _)| *w == week).zip(boss).map(|((_, id), b)| *id == b);
-    match middle.or((stars > side).then_some(true))? {
-        true => Some(side * 2),
-        false => Some(side),
+    if stars > side {
+        return Some(side * 2);
     }
+    let middle = *MIDDLE.iter().find(|(w, _)| *w == week)?.1 == *boss?;
+    Some(if middle { side * 2 } else { side })
 }
 
 impl Screen {

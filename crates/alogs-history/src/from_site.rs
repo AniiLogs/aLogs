@@ -129,11 +129,19 @@ pub struct Here {
 impl Here {
     /// The folder has to be there: without it nobody can say what is missing.
     pub fn read(place: &Place, uid: &str, since: f64) -> io::Result<Here> {
-        let mut here = Here { runs: place.load(uid, true)?.runs, gone: HashSet::new(), pictures: HashSet::new(), since };
-        for store in [place.main(), place.waiting()] {
-            here.gone.extend(store.load(uid)?.gone);
+        let mut here = Here { runs: vec![], gone: HashSet::new(), pictures: HashSet::new(), since };
+        // (what waits first: carried to the folder in between it is seen twice, the other way round not at all)
+        for store in [place.waiting(), place.main()] {
+            let l = store.load(uid)?;
+            let more: Vec<Run> = l.runs.into_iter().filter(|r| !here.runs.iter().any(|h| h.id == r.id)).collect();
+            here.runs.extend(more);
+            here.gone.extend(l.gone);
             here.pictures.extend(store.pictures(uid).into_keys());
         }
+        here.runs.retain(|r| !here.gone.contains(&r.id));
+        here.runs.sort_by(|a, b| a.at.total_cmp(&b.at));
+        // (the note can be younger than the record: the folder was away then, or came from another aLogs)
+        here.since = here.runs.iter().filter(|r| !r.earlier).map(|r| r.at).fold(since, f64::min);
         Ok(here)
     }
 }

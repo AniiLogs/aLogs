@@ -224,6 +224,7 @@ fn an_earlier_run_goes_by_the_weeks_stars() {
     assert_eq!(run("4000", "80000112", 26, none.clone(), 26_454, 95.0, true), (NotCleared, Some(Why::Early), Some(40), Some(26_454)));
     assert_eq!(run("4000", "80000112", 20, none.clone(), 20_100, 95.0, true), (NotCleared, Some(Why::Early), Some(40), Some(20_100)));
     assert_eq!(run("4009", "7", 26, none.clone(), 26_454, 95.0, true), (NotCleared, Some(Why::Early), Some(40), Some(26_454)));
+    assert_eq!(run("4000", "7", 26, none.clone(), 26_454, 95.0, true).2, Some(40), "its boss isn't the listed one");
     assert_eq!(run("4000", "80000112", 40, none.clone(), 51_000, 95.0, true), (Cleared, None, Some(40), Some(51_000)));
     assert_eq!(run("4000", "80000098", 20, none.clone(), 25_300, 95.0, true), (Cleared, None, Some(20), Some(25_300)));
     assert_eq!(run("4000", "80000098", 14, none.clone(), 14_399, 180.0, false), (NotCleared, Some(Why::Time), Some(20), Some(14_399)));

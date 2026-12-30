@@ -269,7 +269,7 @@ options under "Earlier runs", and beside "What is kept" on the empty page.
   everything: on the PC first, then to the player's folder. While that folder is away nothing is asked, since nobody
   knows what is missing.
 - Stopped, cut off or closed: what has arrived stays, and the next time goes on with the rest. A picture the site doesn't
-  have, or that is none, isn't counted as missing again until aLogs is started anew.
+  have, or that is none, isn't counted as missing again until aLogs is started anew. A folder changed meanwhile ends it.
 - The runs the site has also go into `logs/sent_runs.json` (at most its 2000), so that they open there. That is
   `site_runs.rs`'s work; the record goes on only reading the list.
 

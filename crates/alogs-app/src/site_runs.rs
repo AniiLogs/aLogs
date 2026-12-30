@@ -50,7 +50,7 @@ pub fn of(uid: &str, data: &Path, settings: &Value) -> Option<Api> {
     let (_, sign_in) = Accounts::load(data).sign_in_of(uid).map(|(id, s)| (id.to_string(), s.clone()))?;
     let own = settings["leaderboard"]["api_url"].as_str().map(|u| u.trim().trim_end_matches('/')).filter(|u| u.starts_with("https://") && *u != AS_DELIVERED);
     // (one connection for all of it; a sign-in never goes along to another address)
-    let agent = ureq::AgentBuilder::new().timeout(Duration::from_secs(30)).redirect_auth_headers(ureq::RedirectAuthHeaders::Never).build();
+    let agent = ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(10)).timeout(Duration::from_secs(30)).redirect_auth_headers(ureq::RedirectAuthHeaders::Never).build();
     Some(Api { agent, url: own.unwrap_or(API).to_string(), token: sign_in.token })
 }
 
@@ -88,11 +88,14 @@ fn plain(id: &str) -> bool {
     !id.is_empty() && id.len() <= 100 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
-/// Every run the site has of this game account, newest first, as it says them.
-pub fn all(site: &dyn Site, uid: &str) -> Result<Vec<Value>, Fault> {
+/// Every run the site has of this game account, newest first, as it says them. `go` is asked before each page.
+pub fn all(site: &dyn Site, uid: &str, go: &dyn Fn() -> bool) -> Result<Vec<Value>, Fault> {
     let mut out: Vec<Value> = vec![];
     let mut before: Option<String> = None;
     for _ in 0..PAGES {
+        if !go() {
+            return Err(Fault::Away);
+        }
         let mut query = vec![("uid", uid)];
         query.extend(before.as_deref().map(|b| ("before", b)));
         let page: Value = serde_json::from_slice(&site.get("characters/runs", &query)?).map_err(|_| Fault::Away)?;
@@ -165,11 +168,12 @@ mod tests {
     #[test]
     fn every_page_is_asked_for_once() {
         let site = Pages(vec![json!({ "runs": [{ "id": "a" }, { "id": "../b" }, {}], "next": "p1" }), json!({ "runs": [{ "id": "c" }], "next": null })], Mutex::default());
-        assert_eq!(all(&site, "100").unwrap(), [json!({ "id": "a" }), json!({ "id": "c" })]);
+        assert_eq!(all(&site, "100", &|| true).unwrap(), [json!({ "id": "a" }), json!({ "id": "c" })]);
         assert_eq!(*site.1.lock().unwrap(), [r#"characters/runs [("uid", "100")]"#, r#"characters/runs [("uid", "100"), ("before", "p1")]"#]);
         let circle = Pages(vec![json!({ "runs": [], "next": "p1" }), json!({ "runs": [], "next": "p1" })], Mutex::default());
-        assert_eq!(all(&circle, "100").unwrap().len(), 0);
-        assert_eq!(all(&Pages(vec![json!({ "hello": 1 })], Mutex::default()), "100"), Err(Fault::Away));
+        assert_eq!(all(&circle, "100", &|| true).unwrap().len(), 0);
+        assert_eq!(all(&Pages(vec![json!({ "hello": 1 })], Mutex::default()), "100", &|| true), Err(Fault::Away));
+        assert_eq!(all(&site, "100", &|| false), Err(Fault::Away));
         assert_eq!(picture(&circle, "a/../b", false), Err(Fault::None));
         let _ = picture(&circle, "a-1", true);
         assert_eq!(circle.1.lock().unwrap().last().unwrap(), r#"submissions/a-1/evidence [("shot", "battle")]"#);

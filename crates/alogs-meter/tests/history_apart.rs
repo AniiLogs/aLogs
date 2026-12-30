@@ -91,7 +91,7 @@ fn the_players_own_runs_only_come_in() {
     let lines = |code: &str, word: &str| code.lines().filter(|l| l.contains(word)).map(|l| l.trim().to_string()).collect::<Vec<_>>();
     assert_eq!(lines(&asks, "ureq::"), [
         "agent: ureq::Agent,",
-        "let agent = ureq::AgentBuilder::new().timeout(Duration::from_secs(30)).redirect_auth_headers(ureq::RedirectAuthHeaders::Never).build();",
+        "let agent = ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(10)).timeout(Duration::from_secs(30)).redirect_auth_headers(ureq::RedirectAuthHeaders::Never).build();",
         "Err(ureq::Error::Status(code, _)) => Err(match code {",
     ]);
     assert_eq!(lines(&asks, "agent."), ["let mut request = self.agent.get(&format!(\"{}/leaderboard/{path}\", self.url)).set(\"authorization\", &format!(\"Bearer {}\", self.token)).set(\"user-agent\", concat!(\"aLogs/\", env!(\"CARGO_PKG_VERSION\")));"]);
@@ -110,7 +110,7 @@ fn the_players_own_runs_only_come_in() {
     let own = "alogs-app/src/history_site.rs";
     let want = [
         "use crate::site_runs::{self, Fault, Site};",
-        "match self.asked(|| site_runs::all(&*site, uid)) {",
+        "match self.asked(|| site_runs::all(&*site, uid, self.go)) {",
         "if site_runs::note(self.data, uid, runs).is_ok() || !(self.go)() {",
         "let small = match self.asked(|| site_runs::picture(site, &p.site_id, p.page == Page::Battle)) {",
         "let who = if !site_runs::signed_in(data).is_empty() { \"ok\" } else if accounts.sign_ins.is_empty() { \"signed_out\" } else { \"not_chosen\" };",
@@ -118,7 +118,12 @@ fn the_players_own_runs_only_come_in() {
         "act(&World { data: &data, settings: &settings_now, site: &site, who: site_runs::signed_in(&data), go, waits, not_to_be_had: &NOT_TO_BE_HAD })",
     ];
     assert_eq!(used, want.map(|l| (own, l.to_string())));
-    assert!(!code(own).contains(".get(\"") && !code(own).contains("Api"), "it asks through these alone");
+    // it asks through these alone, never the site itself: none of these is a request
+    let gets: Vec<String> = code(own).lines().filter(|l| l.contains(".get(") || l.contains("::get") || l.contains("Api")).map(|l| l.trim().to_string()).collect();
+    assert_eq!(gets, [
+        "let Some((uid, p)) = pictures.get(next.fetch_add(1, Ordering::SeqCst)) else { return };",
+        "let Some(site) = sites.get(uid) else { continue };",
+    ]);
 }
 
 fn names_it(line: &str) -> bool {
