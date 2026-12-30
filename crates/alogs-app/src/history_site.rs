@@ -133,8 +133,9 @@ impl World<'_> {
         let since = noted.and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(f64::INFINITY, |d| d.as_secs_f64());
         let who = uid.to_string();
         let here = within(ANSWERS * 4, move || Here::read(&place, &who, since).ok())??;
-        let theirs: Vec<Theirs> = said.iter().filter_map(|v| from_site::read(v, &CLOCK)).filter(|t| !t.run.older_than(kept_since)).collect();
+        let (old, theirs): (Vec<Theirs>, Vec<Theirs>) = said.iter().filter_map(|v| from_site::read(v, &CLOCK)).partition(|t| t.run.older_than(kept_since));
         let mut m = from_site::missing(&theirs, &here, &choice, &CLOCK);
+        m.all += old.iter().filter(|t| choice.records(&t.run.kind)).count(); // (the site has them all the same)
         let not = hold(self.not_to_be_had);
         m.pictures.retain(|p| !not.contains(&name(uid, p)));
         Some(m)
@@ -674,7 +675,7 @@ mod tests {
         let pc = Pc::new("too-old", one_player(vec![fight(0), fight(1)]));
         assert_eq!(pc.numbers().unwrap().1, 2);
         *pc.settings.lock().unwrap() = json!({ "history": { "keep_days": 1 } });
-        assert_eq!(pc.numbers().unwrap(), (0, 0, 0));
+        assert_eq!(pc.numbers().unwrap(), (2, 0, 0));
     }
 
     #[test]

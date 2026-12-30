@@ -235,7 +235,7 @@ window.alogsI18n.ready.then(() => {
   // something was switched, deleted or moved: other things are missing now
   const askAnew = () => { theirs = null; askedAt = 0; };
   const missingLine = () => [tn("history.site.has", theirs.all), theirs.runs ? tn("history.site.missing", theirs.runs) : "", theirs.pictures ? tn("history.site.pictures", theirs.pictures) : "",
-    theirs.also ? t(`history.site.${theirs.also}`) : theirs.all && !theirs.runs && !theirs.pictures ? t("history.site.all_here") : ""].filter(Boolean).join(" ");
+    theirs.also ? t(`history.site.${theirs.also}`) : theirs.all && !theirs.runs && !theirs.pictures ? allHere() : ""].filter(Boolean).join(" ");
   const covered = () => [...document.querySelectorAll(".modal")].some((m) => m.checkVisibility());
   // the question that comes by itself, once: whatever the answer, it isn't asked again
   function offer() {
@@ -292,7 +292,7 @@ window.alogsI18n.ready.then(() => {
     sheet = null;
     const added = [coming.runs ? tn("history.site.added.runs", coming.runs) : "", coming.pictures ? tn("history.site.added.pictures", coming.pictures) : ""].filter(Boolean).join(" ");
     const said = { stopped: t("history.site.stopped"), away: t("history.site.lost"), refused: t("history.site.refused"), folder: t("history.folder.away.only", { folder: view.folder }) };
-    const end = coming.how === "done" ? (added ? "" : coming.of ? tn("history.site.added.pictures", 0) : t("history.site.all_here")) : said[coming.how] || t("history.site.failed");
+    const end = coming.how === "done" ? (added ? "" : coming.of ? tn("history.site.added.pictures", 0) : allHere()) : said[coming.how] || t("history.site.failed");
     const unseen = coming.runs && !view.show_earlier ? `${t("history.set.earlier")}: ${t("history.set.earlier.hidden")}` : "";
     if (coming.how) toast([added, end, unseen].filter(Boolean).join(" "), !["done", "stopped"].includes(coming.how));
     askAnew();
@@ -469,6 +469,9 @@ window.alogsI18n.ready.then(() => {
   }
 
   // how long runs are kept: "Always", or days
+  const keptFor = () => `${t("history.set.old")}: ${days.format(view.keep_days)}`;
+  // (older ones aren't got: then not everything is here)
+  const allHere = () => (view.keep_days ? keptFor() : t("history.site.all_here"));
   const DAYS = [7, 14, 30, 60, 90, 180, 365];
   const days = intl((l) => new Intl.NumberFormat(l, { style: "unit", unit: "day", unitDisplay: "long" }));
   async function keepFor(n) {
