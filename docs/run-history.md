@@ -167,7 +167,8 @@ Records and pictures go there together (`crates/alogs-history/src/place.rs`).
 - Of two states of a run in two folders, the one that says more counts, since nobody knows their order. Within one move
   the order is known, so the later one counts, whatever it says.
 - An old folder that lies around the current one, or in it, is never offered as a copy to delete, also not after the next
-  move. The disk is asked for that in the move alone; drawing the tab compares names only.
+  move. The disk is asked for that in the move alone; drawing the tab compares names only. Nor is one offered that
+  another aLogs uses by now (seen at the next start).
 - From a folder that another aLogs goes on using, a later start copies only runs that began before this one left it and
   are over.
 - "aLogs' own folder" beside "Change…" leads back to the folder on the PC. The folder of aLogs' files, picked by hand,

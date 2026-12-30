@@ -810,6 +810,11 @@ fn joined(settings: &Value, now: &Place) -> Vec<Left> {
         if within(ANSWERS, move || copy_is_gone(&dir)) == Some(true) {
             l.copy = Copy::None;
         }
+        // (nor is it a copy any more once another aLogs keeps its runs there)
+        let (dir, who) = (l.dir.clone(), here(settings).to_string());
+        if within(ANSWERS, move || place::shared(&dir, &who).unwrap_or(false)) == Some(true) {
+            l.copy = Copy::None;
+        }
     }
     all.retain(Left::open);
     all
