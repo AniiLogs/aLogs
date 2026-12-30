@@ -316,6 +316,9 @@ impl Meter {
         log::info!(target: "meter", "Holo-Battle Sim: {} ({}), {} - {}, battle time {} s", if won { "victory" } else { "not a victory" },
             get("title").map_or("None".into(), alogs_pyval::str_repr), sim.get("trial").py_str(), sim.get("difficulty").py_str(), sim.get("time_s").py_str());
         if !won {
+            if title.contains("defe") {
+                self.history_sim_over(&sim, false);
+            }
             self.sim_release("not a victory");
             return;
         }
@@ -330,6 +333,7 @@ impl Meter {
             return;
         }
         self.sim.last = Some(key);
+        self.history_sim_over(&sim, true);
         let mut team = team.as_dict().cloned().unwrap_or_default();
         let mut low = team.pop("low").is_some_and(|v| v.truthy());
         let mut pictures = self.sim_pictures(im, u, ux, h, if low { SIM_LOW } else { 0.0 });
@@ -424,6 +428,7 @@ impl Meter {
             sim.insert(s("setup"), Value::Dict(setup));
         }
         let shot_rel = shot.as_ref().map(|p| rel(&self.env.data, p));
+        self.history_sim_more(&sim, shot_rel.as_deref());
         // the run's levels as seen (sim_stages.rs): sent with it, then cleared; its fights' evidence follows it
         let (stages, fights) = self.stages_take_evidence();
         let mut fights = Some(fights);

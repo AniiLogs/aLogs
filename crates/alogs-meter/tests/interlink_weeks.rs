@@ -224,3 +224,18 @@ fn the_battle_prep_s_names_are_where_season_2_has_them() {
         assert!(ink(&kept([214, 218, 224], Some(at)), "label") > 100.0, "{at:?}");
     }
 }
+
+/// Run History judges a middle fight by its points only in the weeks it knows to have one boss there. This fails when
+/// new weeks came with the game data: put those with one boss into `one_boss_in_the_middle` (first check that the
+/// season still gives its points the same way).
+#[test]
+fn run_history_knows_which_middle_fights_have_one_boss() {
+    let weeks: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(res().join("boss_rush_cycles.json")).unwrap()).unwrap();
+    let weeks = weeks.as_array().unwrap();
+    assert!(!weeks.is_empty());
+    for w in weeks {
+        let week = w["cycle"].as_str().unwrap();
+        let one = w["bossIds2"][1].as_i64().is_none_or(|b| b == 0);
+        assert_eq!(alogs_history::track::one_boss_in_the_middle(week.parse().unwrap()), one, "week {week}");
+    }
+}

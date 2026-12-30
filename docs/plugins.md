@@ -181,7 +181,8 @@ Every plug-in description has these fields: the built-in entries here and each p
   - DPS meter on: the meter reads and shows.
   - DPS meter off, leaderboards on: the meter still reads, but nothing of it shows. Bosses out in the world aren't
     followed.
-  - Neither on: the meter rests.
+  - Neither on: the meter rests, unless Run History records something (docs/run-history.md): then it reads as with the
+    DPS meter off.
 - **The button.** It switches the plug-ins picked in General Settings › The button over the game
   (`button.controls.<id>`, all of them by default).
   - With any of those on, a press turns them all off and remembers which were on (`overlay_button.json` `resume`).

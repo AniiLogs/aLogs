@@ -494,7 +494,11 @@ fn plugin_on(settings: &Value, pointer: &str, default: bool) -> bool {
 }
 
 pub fn master_toggle() {
-    let settings = crate::read_settings();
+    // (what can't be read now can't be switched either: the notice would tell of a switch that never happened)
+    let settings = match crate::settings_file::now(&crate::settings_path()) {
+        Ok(settings) => settings,
+        Err(e) => return crate::app_log(&format!("button: pressed, but nothing was switched: {e}")),
+    };
     let ours: Vec<crate::plugins::Plugin> = crate::plugins::list().into_iter().filter(|p| crate::plugins::controlled(p, &settings)).collect();
     if ours.is_empty() {
         crate::app_log("button: pressed, but it controls no plug-in (General Settings › The button over the game)");
@@ -519,11 +523,14 @@ pub fn master_toggle() {
     // the settings first, the meter's own switch last (it refreshes the button's look)
     let mut meter = None;
     for (p, (&was, &on)) in ours.iter().zip(now.iter().zip(&to)) {
-        if p.switch == "meter" { meter = Some(on); } else if was != on { crate::plugins::set_on(p, on); }
+        if p.switch == "meter" { meter = Some(on); } else if was != on { let _ = crate::plugins::set_on(p, on); } // (app.log says when it fails)
     }
     match meter {
         Some(on) => set_capture(on),
         None => refresh(),
+    }
+    if any || now.contains(&true) { // (it did something)
+        crate::history::alogs_off(!any && !any_plugin_on(&crate::read_settings())); // (last: the player's own record has no switch the button knows)
     }
     if let Some(app) = APP.get() {
         // the app's switches follow (the sidebar's, each plug-in's page)
@@ -613,6 +620,13 @@ fn any_on(now: &[bool], kinds: &[Kind]) -> bool {
     now.iter().zip(kinds).any(|(&on, k)| on && (!seen || *k != Kind::Always))
 }
 
+/// Is any plug-in with a switch on, also one the player took off the button? That one stays on through a press.
+fn any_plugin_on(settings: &Value) -> bool {
+    let all: Vec<crate::plugins::Plugin> = crate::plugins::list().into_iter().filter(|p| !p.full_page).collect();
+    let now: Vec<bool> = all.iter().map(|p| crate::plugins::is_on(p, settings)).collect();
+    any_on(&now, &all.iter().map(Kind::of).collect::<Vec<_>>())
+}
+
 /// What a press of the button turns on, for the plug-ins it controls: with any of them on, all off, remembering which
 /// were on; with all off, the remembered ones back on. Nothing remembered (they were turned off one by one): the ones
 /// that aren't opt-in. One the button turned off itself stays remembered when another was turned on by hand before the
@@ -633,16 +647,48 @@ fn next_plugins(now: &[bool], resume: Option<Vec<bool>>, kinds: &[Kind]) -> (Vec
 /// A plug-in without a switch of its own that was turned off before 0.1.42, when its row's switch only paused it: off
 /// for good now, as the player meant it. Left alone while the button has it off (its next press brings it back).
 pub fn settle_paused() {
+    settle_full_pages();
     let settings = crate::read_settings();
     let resume = STATE.lock().unwrap().get_or_insert_with(load).resume.clone();
-    for p in crate::plugins::list().iter().filter(|p| Kind::of(p) == Kind::Always && !crate::plugins::is_on(p, &settings)) {
+    for p in crate::plugins::list().iter().filter(|p| Kind::of(p) == Kind::Always && !p.full_page && !crate::plugins::is_on(p, &settings)) {
         if resume.as_ref().is_some_and(|r| r.get(&p.id).and_then(Value::as_bool) == Some(true)) {
             continue;
         }
-        crate::app_log(&format!("plug-ins: {} was switched off: not loaded from now on (General Settings › Plug-ins)", p.id));
-        crate::write_setting(&format!("/plugins/{}/loaded", p.id), Value::Bool(false));
-        crate::plugins::set_on(p, true);
+        // (not saved: its switch stays off, or the plug-in would run again)
+        if crate::write_setting(&format!("/plugins/{}/loaded", p.id), Value::Bool(false)).is_ok() {
+            crate::app_log(&format!("plug-ins: {} was switched off: not loaded from now on (General Settings › Plug-ins)", p.id));
+            let _ = crate::plugins::set_on(p, true);
+        }
     }
+}
+
+/// The same for one with the whole page (Mirrorsea Studio), which had a switch in an aLogs or a version from before that:
+/// an "off" of the player's own is off for good now (General Settings › Plug-ins), and one of the button's is over, since
+/// it doesn't switch it any more. At start, and before the window hears of its plug-ins (one may have become so in an
+/// update).
+pub fn settle_full_pages() {
+    let settings = crate::read_settings();
+    for p in crate::plugins::list().iter().filter(|p| p.full_page && !crate::plugins::is_on(p, &settings)) {
+        let resume = STATE.lock().unwrap().get_or_insert_with(load).resume.clone();
+        for (setting, on) in settle_full(p, &settings, resume.as_ref()) {
+            // (not saved: the next one stays too, or a plug-in the player had off would run again)
+            if crate::write_setting(&setting, Value::Bool(on)).is_err() {
+                break;
+            }
+            crate::app_log(&format!("plug-ins: {} has no switch any more: {setting} is {on} now", p.id));
+        }
+    }
+}
+
+/// What to write for it: nothing while it is on.
+pub fn settle_full(p: &crate::plugins::Plugin, settings: &Value, resume: Option<&serde_json::Map<String, Value>>) -> Vec<(String, bool)> {
+    if crate::plugins::is_on(p, settings) {
+        return Vec::new();
+    }
+    let by_button = resume.is_some_and(|r| r.get(&p.id).and_then(Value::as_bool) == Some(true));
+    let mut out = if by_button { Vec::new() } else { vec![(format!("/plugins/{}/loaded", p.id), false)] };
+    out.push((p.switch.clone(), true));
+    out
 }
 
 /// Re-checks whether any plug-in the button controls is on, for its look (after the app's switches or settings change).
@@ -651,6 +697,9 @@ pub fn refresh() {
     let ours: Vec<crate::plugins::Plugin> = crate::plugins::list().into_iter().filter(|p| crate::plugins::controlled(p, &settings)).collect();
     let now: Vec<bool> = ours.iter().map(|p| crate::plugins::is_on(p, &settings)).collect();
     let any = any_on(&now, &ours.iter().map(Kind::of).collect::<Vec<_>>());
+    let by_button = STATE.lock().unwrap().get_or_insert_with(load).resume.is_some();
+    // (a button that controls nothing any more turns nothing off either)
+    crate::history::button_looked(&settings, any || ours.is_empty() || any_plugin_on(&settings), by_button);
     if ANY_ON.swap(any, Ordering::SeqCst) != any {
         changed();
     }

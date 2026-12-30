@@ -1,5 +1,18 @@
 # aLogs — notes de version (Français)
 
+## 0.1.50
+
+### Nouveautés
+- **Historique des parties,** une page à part entière dans la barre latérale : aLogs conserve sur votre PC vos combats du Nexus et vos parties du Simulateur de holo-combat, réussis ou non, avec le temps, les chiffres, votre équipe et des images des résultats. Cela fonctionne sans connexion à un compte et même avec les classements désactivés, et rien de ce qui s’y trouve n’est jamais envoyé. Les parties antérieures qu’aLogs a encore y sont ajoutées. Dans **Options**, vous choisissez ce qui est conservé, dans quel dossier et pendant combien de temps (toujours, sauf si vous choisissez un nombre de jours).
+- **Récupérez vos parties depuis AniiLogs :** l’Historique des parties peut copier vos parties et leurs images de votre compte AniiLogs sur votre PC : toutes, ou seulement celles jouées depuis le début de la saison, ces derniers jours ou entre deux dates. Il vous le propose à la première ouverture de la page ; ensuite, vous le trouverez dans **Options**.
+- **Votre propre ordre dans la barre latérale :** faites glisser ses entrées là où vous les voulez, dans Paramètres généraux › Thèmes › Barre latérale. Les plug-ins du Tableau de bord suivent le même ordre.
+- **Les plug-ins qui ouvrent leur propre application** peuvent désormais occuper toute la page, et un voyant dans la barre latérale indique si cette application est en cours d’exécution.
+
+### Corrections
+- **Les paramètres d’aLogs ne se perdent plus :** si leur fichier était illisible pendant un instant, la modification suivante pouvait remplacer tout son contenu par ce seul réglage. Désormais, le fichier reste tel quel.
+- **Un réglage modifié deux fois de suite garde le second choix :** pendant que la première modification était encore en cours d’enregistrement, la seconde était oubliée et la première revenait.
+- **Nexus : le point fort « Moins de coups subis »** était lu comme « Plus de coups subis », son contraire. Il est désormais lu correctement dans toutes les langues du jeu.
+
 ## 0.1.49
 
 ### Nouveautés

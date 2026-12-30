@@ -14,6 +14,7 @@
     <script src="perf.js" defer></script>
     <script src="app.js" defer></script>
     <script src="sanctum.js" defer></script>
+    <script src="history.js" defer></script>
     <script src="dev-menu.js" defer></script>
   </head>
   <body>
@@ -23,6 +24,7 @@
       <!-- each with its on/off switch, always in view: the same switches as on their pages -->
       <button type="button" data-page="dps"><span data-i18n="nav.dps">DPS Meter</span><span class="nav-switch" role="switch" aria-checked="true" tabindex="0" data-nav-switch="dps" title="DPS meter on/off" data-i18n-title="nav.dps_switch"></span></button>
       <button type="button" data-page="leaderboards"><span data-i18n="nav.leaderboards">Leaderboards</span><span class="nav-switch" role="switch" aria-checked="false" tabindex="0" data-nav-switch="leaderboards" title="Sending to the leaderboards on/off" data-i18n-title="nav.leaderboards_switch"></span></button>
+      <button type="button" data-page="history" data-i18n="nav.history">Run History</button>
       <button type="button" data-page="sanctum"><span>Sanctum Helper</span><span class="nav-switch" role="switch" aria-checked="true" tabindex="0" data-nav-switch="sanctum" title="Sanctum Helper on/off" data-i18n-title="nav.sanctum_switch"></span></button>
       <button type="button" data-page="site">AniiLogs</button>
       <button type="button" data-page="photos" data-i18n="nav.photos">Photos</button>
@@ -321,6 +323,9 @@
 
       <!-- General Settings: tabs across the top -->
       <!-- Photos: the pictures taken in Aniimo, put on the AniiLogs profile -->
+      <!-- Run History: the player's own local record (history.js, history.rs; docs/run-history.md) -->
+      <section class="page" data-page-body="history"><div class="rh" data-history></div></section>
+
       <section class="page page-wide" data-page-body="photos">
         <header class="page-head"><h1 data-i18n="photos.title">Photos</h1></header>
         <p class="lead" data-i18n="photos.lead">Put the photos you take in Aniimo on your AniiLogs profile. They show wherever your profile shows: only to you while it's private, to everyone once you make it public. Each keeps its date, your character, the Aniimo in it and where you took it.</p>

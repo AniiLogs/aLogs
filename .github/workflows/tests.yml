@@ -40,6 +40,9 @@ jobs:
         run: |
           set -o pipefail
           cargo test --workspace --locked --no-fail-fast -- --show-output 2>&1 | tee "$RUNNER_TEMP/cargo-test.log"
+      # (the workspace build has alogs-history with `faults`, for the app's tests: here is the file layer that players get)
+      - name: Run History as players get it
+        run: cargo test -p alogs-history --locked
       - name: What ran, what was skipped and why
         if: always()
         shell: bash

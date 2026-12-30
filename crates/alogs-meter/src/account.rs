@@ -3,9 +3,10 @@
 //! second look, a run still to be sent) is settled under that account before the next one's begins.
 
 use crate::meter::{Meter, Out};
-use crate::team::known_characters;
+use crate::team::{any_kept, character_kept, known_characters, release_characters};
 use alogs_protocol::accounts::Standing;
 use alogs_pyval::Value;
+use std::path::PathBuf;
 
 /// How long an account plays without a sign-in before the notice over the game says so (aLogs gives a first account
 /// its sign-in within a few seconds).
@@ -21,6 +22,22 @@ pub struct AccountState {
     asked: Vec<String>,
     /// A result screen's name for an account whose own isn't proven, unlike the one kept: (UID, name, when).
     pub(crate) guess: Option<(String, String, f64)>,
+    /// What waited to be sent as the meter began to keep all to itself (`keep_to_itself`).
+    held: Option<Held>,
+    /// The game's window and the name as they were known then, or the name saved for the account since.
+    window: Option<usize>,
+    saved: Option<String>,
+    /// The game was read for the player's own record alone since the DPS meter and the leaderboards are off.
+    alone: bool,
+}
+
+/// Put away with its UID: the game can be started again, or somebody else play, before it goes.
+struct Held {
+    uid: Option<String>,
+    run: Option<(PathBuf, f64)>,
+    /// A sent run whose updates still go.
+    updates: Option<(PathBuf, f64)>,
+    seat_note: Option<(f64, u64, Value, String)>,
 }
 
 struct Quiet;
@@ -52,10 +69,12 @@ impl Meter {
             s.take_account_changed();
         }
         self.character_name = known_characters(&self.env.data).get(uid).cloned().or(if changed { None } else { self.character_name.clone() });
+        // (one that was read while nothing may go doesn't go now either, only once `keep_to_itself` ends)
+        self.account.saved = self.character_name.clone().filter(|_| !character_kept(&self.env.data, uid));
         if let Some(n) = &self.character_name {
             log::info!(target: "meter", "character for uid {uid}: {n} (saved)");
-            if let Some(s) = &self.submitter {
-                s.link_character(uid, n, None);
+            if let Some(s) = self.submitter.as_ref().filter(|_| self.account.saved.is_some()) {
+                s.link_saved(uid, n);
             }
         }
     }
@@ -116,8 +135,90 @@ impl Meter {
         {
             s.presence(&uid, "offline", false);
         }
+        self.history_stop();
         self.uid = None;
         self.character_name = None;
+    }
+
+    /// `on`: the DPS meter and the leaderboards are both off, and the game is read for the player's own local record
+    /// alone. Nothing it shows may reach the site then. What a resting meter sends still goes: the saved name of the
+    /// account being played, and online or offline by the window that was known before. Once one of them is on again,
+    /// what was seen meanwhile counts as not sent.
+    pub fn keep_to_itself(&mut self, on: bool) {
+        let Some(s) = self.submitter.clone().filter(|s| s.set_silent(on)) else { return };
+        if on {
+            // (a run waiting to be sent, and one whose updates still go, wait on, as while the meter rests)
+            self.account.held = Some(Held { uid: self.uid.clone(), run: self.rs.pending_run.take(), updates: self.rs.followup.take(), seat_note: self.seat_note.pending.take() });
+            (self.account.window, self.account.saved) = (self.hwnd, self.character_name.clone());
+            self.account.alone |= any_kept(&self.env.data); // (the meter before this one read them, and it lasts)
+            return;
+        }
+        self.send_held();
+        self.menu.send_again();
+        (self.sim.teams_sent, self.sim.ids_tried) = (None, None);
+        self.rs.last_scores.clear();
+        self.egg.last.clear();
+        self.presence_sent = None;
+        release_characters(&self.env.data);
+        if let (Some(uid), Some(name)) = (&self.uid, &self.character_name) {
+            s.link_character(uid, name, None); // (as when the account signed in)
+        }
+    }
+
+    /// Once a look: with the DPS meter and the leaderboards off (`rest`), is the game read for the own record (`on`)? What
+    /// was read of it then stays here until one of the two is on again, though the record is switched off before.
+    /// `told`: this look could tell whether the DPS meter is off.
+    pub fn read_alone(&mut self, rest: bool, on: bool, told: bool) -> bool {
+        // "can't tell" is no "on": then only the leaderboards' own switch ends it
+        let others = || self.manifest.meter_mode(true, &self.args.cfg, &self.health) != "rest";
+        if self.settings_unread() || !rest && !told && !others() {
+            return rest && on;
+        }
+        self.account.alone = rest && (on || self.account.alone);
+        self.keep_to_itself(self.account.alone);
+        rest && on
+    }
+
+    /// What waited goes on where it was, or is sent now under its own account when a newer run waits or somebody else
+    /// plays.
+    fn send_held(&mut self) {
+        let Some(held) = self.account.held.take() else { return };
+        // (a fight of the time between has none: it wasn't to be sent)
+        self.seat_note.pending = held.seat_note.map(|(ended, _, note, name)| (ended, self.ps.results, note, name));
+        if held.run.is_none() && held.updates.is_none() {
+            return;
+        }
+        let newer = (self.rs.pending_run.take(), self.rs.followup.take());
+        (self.rs.pending_run, self.rs.followup) = (held.run, held.updates);
+        if held.uid == self.uid && newer == (None, None) {
+            return;
+        }
+        let playing = std::mem::replace(&mut self.uid, held.uid);
+        self.send_waiting_run();
+        self.uid = playing;
+        (self.rs.pending_run, self.rs.followup) = newer;
+    }
+
+    /// The meter closes while it keeps all to itself: what waited before that goes now, as from a resting one.
+    pub fn close_held(&mut self) {
+        let Some(s) = self.submitter.clone().filter(|s| s.set_silent(false)) else { return };
+        self.send_held();
+        self.send_waiting_run();
+        s.set_silent(true);
+    }
+
+    /// The game's window as far as the site may know of it.
+    pub fn window_for_presence(&self) -> Option<usize> {
+        if self.kept_to_itself() { self.account.window } else { self.hwnd }
+    }
+
+    /// The player said that this is the name: it counts as the saved one.
+    pub(crate) fn name_confirmed(&mut self, name: &str) {
+        self.account.saved = Some(name.to_string());
+    }
+
+    pub fn kept_to_itself(&self) -> bool {
+        self.submitter.as_ref().is_some_and(|s| s.silent())
     }
 
     /// A name from a result screen, for an account whose own isn't proven: the first one is kept, and another takes its
@@ -147,8 +248,8 @@ impl Meter {
             // the menu's proof goes again with the new sign-in, and the site hears you're online
             self.menu.proven = None;
             self.presence_sent = None;
-            if let Some(n) = &self.character_name {
-                s.link_character(&uid, n, None);
+            if let Some(n) = if self.kept_to_itself() { &self.account.saved } else { &self.character_name } {
+                s.link_saved(&uid, n);
             }
         }
         if let Some(name) = self.rename_asked().map(|r| r.name.clone())

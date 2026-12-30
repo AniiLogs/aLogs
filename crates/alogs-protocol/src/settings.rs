@@ -56,6 +56,7 @@ const DEFAULTS_JSON: &str = r#"{
                  "copy_link": false},
  "notifications": {"place": "top-right", "comes": "fade", "goes": "fade", "moves": 0.3, "stays": 3.5, "locked": true, "button": true},
  "network": {"overlay_ping": true},
+ "history": {"enabled": true, "off": [], "without": [], "dir": "", "dir_id": "", "paused": false, "site_asked": false},
  "user_set": []
 }"#;
 
@@ -144,9 +145,15 @@ fn migrate_leaderboard_notices(stored: &mut Dict) {
     stored.insert("notifications".into(), Value::Dict(notes));
 }
 
+/// Without the byte order mark some editors put first.
+fn unmarked(text: &str) -> &str {
+    text.trim_start_matches('\u{feff}')
+}
+
 /// `load()` from a settings.json's text (`None`: missing or unreadable). Settings from before 0.1.28 and from B9 are
 /// brought up to date.
 pub fn load_from(text: Option<&str>) -> Value {
+    let text = text.map(|t| t.strip_prefix('\u{feff}').unwrap_or(t)); // (some editors write a byte order mark)
     let stored = text.and_then(Value::json_loads).unwrap_or_else(|| Value::Dict(Dict::new()));
     let Value::Dict(mut stored) = stored else {
         // json.load gave a list or a number: the Python's stored.get raises; the meter can't start with it either
@@ -173,6 +180,14 @@ pub fn load(data: &Path) -> Value {
     load_from(text.as_deref())
 }
 
+/// `load()` for somebody who has settings already: None when the file can't be read now, or isn't whole.
+pub fn load_whole(data: &Path) -> Option<Value> {
+    let text = std::fs::read(settings_file(data)).ok()?;
+    let text = String::from_utf8_lossy(&text);
+    Value::json_loads(unmarked(&text))?.as_dict()?;
+    Some(load_from(Some(&text)))
+}
+
 /// settings.json's text as `save()` writes it.
 pub fn save_text(settings: &Value) -> String {
     merge(&defaults(), settings).json_dumps_indent(1)
@@ -193,4 +208,14 @@ pub fn write_whole(path: &Path, text: &str) -> std::io::Result<()> {
     tmp.push(".tmp");
     std::fs::write(&tmp, text)?;
     std::fs::rename(&tmp, path)
+}
+
+/// For a file both the app and the meter read, change and write: whoever has its lock (`<name>.lock` beside it) does so
+/// alone, until the returned file is dropped or its program ends. Err at once while the other one has it.
+pub fn lock_beside(path: &Path) -> std::io::Result<std::fs::File> {
+    let mut lock = path.as_os_str().to_owned();
+    lock.push(".lock");
+    let f = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(lock)?;
+    f.try_lock()?;
+    Ok(f)
 }

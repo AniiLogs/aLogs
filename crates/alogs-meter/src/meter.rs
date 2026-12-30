@@ -57,9 +57,9 @@ pub trait Frames {
     fn frame_time(&self) -> Option<f64> {
         None
     }
-    /// The player switched screen capture off.
-    fn switched_off(&mut self) -> bool {
-        false
+    /// Did the player switch screen capture off? None: that can't be told now.
+    fn switched_off(&mut self) -> Option<bool> {
+        Some(false)
     }
     fn is_foreground(&self, _hwnd: usize) -> bool {
         true
@@ -178,6 +178,8 @@ pub struct Meter {
     pub not_bar_since: Option<f64>,
     pub quiet: bool,
     pub capture_off: bool,
+    /// What `Frames::switched_off` said when it was last known.
+    known_off: Option<bool>,
     pub homeland_rest: bool,
     pub band_frame: bool,
     /// The last frame is whole (or holds every box a screen read needs); false for a top-part-only look.
@@ -199,6 +201,8 @@ pub struct Meter {
     pub sim: crate::sim::SimState,
     /// The Holo-Battle Sim run's levels, kept for its win (sim_stages.rs).
     pub stages: crate::sim_stages::Stages,
+    /// Run History: the player's own local record (history.rs).
+    pub history: crate::history::History,
     pub egg: crate::egg::EggState,
     /// The end-of-fight watch and the hold from its fade (fight_end.rs).
     pub fight_end: crate::fight_end::FightEndState,
@@ -327,6 +331,11 @@ fn get<'a>(r: &'a Row, k: &str) -> &'a str {
 }
 
 impl Meter {
+    /// The DPS meter's own switch as last known (not whether this process rests: others may keep it reading).
+    pub fn dps_on(&self) -> bool {
+        !self.known_off.unwrap_or(false)
+    }
+
     pub fn new(env: Env, args: Args, ocr: Box<dyn Reader>, events: Option<Receiver<Event>>) -> Meter {
         let catalog = boss::load_catalog(&env.res, None).unwrap_or_default();
         let grades = boss::load_grades(&env.res, None).unwrap_or_default();
@@ -393,6 +402,7 @@ impl Meter {
             not_bar_since: None,
             quiet: false,
             capture_off: false,
+            known_off: None,
             homeland_rest: false,
             band_frame: false,
             frame_full: true,
@@ -409,6 +419,7 @@ impl Meter {
             auto: Default::default(),
             sim: Default::default(),
             stages: Default::default(),
+            history: Default::default(),
             egg: Default::default(),
             fight_end: Default::default(),
             shots: Default::default(),
@@ -888,6 +899,7 @@ impl Meter {
             self.overtime_limit(now).map_or(if self.args.duration > 0.0 { self.args.duration } else { crate::fight_shots::DEFAULT_LIMIT_S }, |l| l as f64)
         };
         self.status(out, msg, shown);
+        self.history_fight_started();
     }
 
     /// The player's three support Aniimo and their lead, as the Party screen showed them (skill_uses.rs's order).
@@ -1118,6 +1130,7 @@ impl Meter {
             }
             f.close(&self.env);
             self.fight_evidence_done(&f);
+            self.history_fight_ended(&f, ending);
             self.clips_fight_over();
             if why != "meter closed" {
                 self.seat_note_end(&f, ending, now);
@@ -1169,6 +1182,7 @@ impl Meter {
                     if self.fight.as_ref().is_some_and(|f| self.env.now() - f.created > 5.0) {
                         self.end_fight(out, "scene changed (game log)");
                     }
+                    self.history_area();
                     self.bar = None;
                 }
                 Event::Leave(space, delay) => {
@@ -1224,14 +1238,19 @@ impl Meter {
         }
         self.auto_active();
         self.result_sent_check();
-        let meter_off = !self.args.replay && frames.switched_off();
+        let told = if self.args.replay { Some(false) } else { frames.switched_off() };
+        self.known_off = told.or(self.known_off);
+        let meter_off = self.known_off.unwrap_or(false);
         let cfg = self.args.cfg.clone();
         self.switches.tick(&self.manifest, &cfg, !meter_off, &mut self.health);
         let mode = self.manifest.meter_mode(meter_off, &cfg, &self.health);
+        let alone = self.read_alone(mode == "rest", self.history_on(), told.is_some()); // (Run History needs the game read too: nothing of that goes to the site)
+        let mode = if alone { "quiet" } else { mode };
+        self.history_tick();
         let (rest, quiet) = (mode == "rest", mode == "quiet");
         if quiet != self.quiet {
             self.quiet = quiet;
-            log::info!(target: "meter", "{}", if quiet { "the DPS meter is off: reading results for the leaderboards only" } else { "the DPS meter shows again" });
+            log::info!(target: "meter", "{}", if quiet { "the DPS meter is off: reading results only" } else { "the DPS meter shows again" });
         }
         if rest != self.capture_off {
             self.capture_off = rest;

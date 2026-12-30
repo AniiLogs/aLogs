@@ -383,6 +383,7 @@ impl Meter {
             let _ = alogs_protocol::settings::write_whole(&path, &team::unescape_unicode(&Value::Dict(s.clone()).json_dumps_indent(1)));
         };
         write(&s);
+        self.history_summary(f, &s);
         let has_result = s.get_str("result").is_some_and(|v| v.truthy());
         if self.submitter.is_some() && has_result && f.bossrush && s.get_str("submit").is_none() && !s.at("interlink_scene").truthy() {
             log::info!(target: "meter", "leaderboard: the game log didn't confirm an Interlink scene for this fight - kept in your records, not sent");
@@ -576,9 +577,13 @@ impl Meter {
 
     /// A screen the meter just read, kept as a picture when Keep screenshots says so or as proof until sent.
     pub fn picture(&mut self, frames: &mut dyn Frames, im: &Image, folder: &str, name: &str, proof: bool, fresh: bool) -> Option<PathBuf> {
+        let own = self.history_wants(folder, name);
         let keep = alogs_pyval::py_int(self.args.cfg.get("capture").get("keep_hours")).unwrap_or(0);
         let sending = proof && self.submitter.as_ref().is_some_and(|s| s.config.lock().unwrap().as_ref().is_some_and(|c| c.screenshots));
         if keep == 0 && !sending {
+            if own {
+                self.history_look(im, folder, name); // (nothing else wants it: the look as it is, no wait)
+            }
             return None;
         }
         let im = if proof && fresh {
@@ -587,6 +592,9 @@ impl Meter {
         } else {
             im.clone()
         };
+        if own {
+            self.history_look(&im, folder, name);
+        }
         if proof {
             self.proof_with_overlay(&im, name);
         }
@@ -771,7 +779,7 @@ impl Meter {
             let value_read = opt_i(sv.or_else(|| parts.iter().rev().find(|p| num_re.is_match(p)).and_then(|p| num(Some(p)))));
             look.push(value_read.clone());
             let value = vote(&mut self.rs.result_votes, &format!("value{i}"), value_read);
-            let label = vote(&mut self.rs.result_votes, &format!("label{i}"), Value::Str(rp::canon(parts.iter().find(|p| !num_re.is_match(p)).copied().unwrap_or(""), &rp::RESULT_STATS, 0.6)));
+            let label = rp::vote_stat(&mut self.rs.result_votes, i, parts.iter().find(|p| !num_re.is_match(p)).copied().unwrap_or(""));
             let lbl = label.py_str();
             if name.truthy() || !value.is_none() || rp::RESULT_STATS.contains(&lbl.as_str()) {
                 players.push(Dict::from_iter([
@@ -802,7 +810,7 @@ impl Meter {
             Some(m) if Some(m) != self.character_name.as_ref() && self.guessed_name(m, now) => {
                 log::info!(target: "meter", "character for uid {}: {m}", self.uid.clone().unwrap_or_else(|| "None".into()));
                 self.character_name = Some(m.clone());
-                team::remember_character(&self.env.data, self.uid.as_deref(), Some(m), false);
+                team::remember(&self.env.data, self.uid.as_deref(), Some(m), false, self.kept_to_itself());
                 if let (Some(s), Some(u)) = (&self.submitter, &self.uid) {
                     s.link_character(u, m, None);
                 }

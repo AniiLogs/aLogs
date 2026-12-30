@@ -26,6 +26,8 @@ pub const SET_ASIDE_DAYS: f64 = 7.0;
 pub const HOLD_MAX_S: f64 = 300.0;
 pub const HOLD_LOOK_S: f64 = 2.0;
 pub const FIGHT_STALE_S: f64 = 5.0;
+/// How long closing waits for the list of sent runs (with the 40 s for a record, within the app's 45 s).
+const LIST_S: Duration = Duration::from_secs(3);
 
 fn now() -> f64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64())
@@ -473,6 +475,8 @@ pub struct Submitter {
     pub config: Mutex<Option<Account>>,
     accounts: Mutex<Accounts>,
     stamps: Mutex<[Option<std::time::SystemTime>; 2]>,
+    /// The settings as they were last read whole.
+    whole: Mutex<Value>,
     /// The sign-in of the game account being played changed (signed in, out, or another one picked).
     account_changed: AtomicBool,
     /// Queue files whose game account has no sign-in here: they wait for one and hold nothing else up.
@@ -487,6 +491,7 @@ pub struct Submitter {
     pub fight_seen: Mutex<Option<(f64, bool)>>,
     proofs: Mutex<Proofs>,
     pub links: Mutex<RunLinks>,
+    sent_runs: crate::sent_runs::SentRuns,
     wake_tx: Sender<()>,
     wake_rx: Mutex<Option<Receiver<()>>>,
     pub stop: AtomicBool,
@@ -499,6 +504,8 @@ pub struct Submitter {
     /// aLogs runs in plug-in developer mode (`--dev-plugins`, ALOGS_DEV_PLUGINS): unsigned plug-ins may be running, so
     /// nothing is queued or sent to the leaderboards (owner, 10 Dec 2026). What was queued before waits for a normal start.
     pub dev_plugins: bool,
+    /// The game is read for the player's own local record alone (Meter::keep_to_itself): nothing seen is queued or sent.
+    silent: AtomicBool,
 }
 
 /// Whether aLogs started this meter in plug-in developer mode (`--dev-plugins`).
@@ -521,6 +528,7 @@ impl Submitter {
             account: Mutex::new(None),
             config: Mutex::new(None),
             stamps: Mutex::new(Self::stamps_of(&data)),
+            whole: Mutex::new(settings::load(&data)),
             accounts: Mutex::new(Accounts::load(&data)),
             account_changed: AtomicBool::new(false),
             held: Mutex::new(Default::default()),
@@ -531,6 +539,7 @@ impl Submitter {
             fight_seen: Mutex::new(None),
             proofs: Mutex::new(Proofs::default()),
             links: Mutex::new(RunLinks::new(&data)),
+            sent_runs: crate::sent_runs::SentRuns::new(&data),
             wake_tx: tx,
             wake_rx: Mutex::new(Some(rx)),
             stop: AtomicBool::new(false),
@@ -538,6 +547,7 @@ impl Submitter {
             unreachable: AtomicBool::new(false),
             dev: Mutex::new(DevFlags::from_env()),
             dev_plugins: dev_plugins_from_env(),
+            silent: AtomicBool::new(false),
             queue,
             data,
         };
@@ -553,6 +563,15 @@ impl Submitter {
         s.retry_big_proofs();
         s.queue_past_breaks();
         Arc::new(s)
+    }
+
+    /// True when it changed.
+    pub fn set_silent(&self, on: bool) -> bool {
+        self.silent.swap(on, Ordering::SeqCst) != on
+    }
+
+    pub fn silent(&self) -> bool {
+        self.silent.load(Ordering::SeqCst)
     }
 
     fn wake(&self) {
@@ -696,7 +715,22 @@ impl Submitter {
 
     /// The sign-in a game account's records go with: its own, or none.
     pub fn account_of(&self, uid: &str) -> Option<Account> {
-        account_from(&settings::load(&self.data), &self.accounts.lock().unwrap(), uid)
+        let settings = self.settings_now();
+        account_from(&settings, &self.accounts.lock().unwrap(), uid)
+    }
+
+    /// The settings. Caught unreadable, what was read before holds (never the defaults: they say leaderboards off), and
+    /// the next refresh reads them again.
+    fn settings_now(&self) -> Value {
+        if let Some(settings) = settings::load_whole(&self.data) {
+            *self.whole.lock().unwrap() = settings.clone();
+            return settings;
+        }
+        if !settings::settings_file(&self.data).exists() {
+            return settings::defaults();
+        }
+        self.stamps.lock().unwrap()[0] = None;
+        self.whole.lock().unwrap().clone()
     }
 
     /// Whether the sign-in of the game account being played changed since the last call.
@@ -741,7 +775,7 @@ impl Submitter {
     /// `at` (unix seconds), `t` seconds into its fight or match. `uid`: whose run it is.
     #[allow(clippy::too_many_arguments)]
     pub fn enqueue_clip(&self, uid: Option<&str>, kind: &str, run_id: &str, n: i64, of: i64, at: f64, t: f64, file: &str) {
-        if self.dev_plugins {
+        if self.dev_plugins || self.silent() {
             return;
         }
         let p = dict([("kind", Value::Str(kind.into())), ("clientRunId", Value::Str(run_id.into())), ("n", Value::Int(n)), ("of", Value::Int(of)),
@@ -755,7 +789,7 @@ impl Submitter {
     fn enqueue_item(&self, payload: &Value, evidence: Option<&str>, battle: Option<&str>, party: Option<&str>, gizmos: Option<&[String]>,
                     fight: &[(i64, String)], fightlog: Option<&str>, fightlogs: &[(i64, String)], name: Option<String>) -> Option<Value> {
         self.refresh();
-        if self.dev_plugins {
+        if self.dev_plugins || self.silent() {
             return None;
         }
         let Some(uid) = a_uid(payload.get("gameUid")) else {
@@ -820,6 +854,22 @@ impl Submitter {
     }
 
     pub fn link_character(&self, uid: &str, name: &str, proof: Option<&Path>) {
+        if !self.silent() {
+            self.link(uid, name, proof);
+        }
+    }
+
+    /// The name saved for the account being played: nothing newly read, so it goes from a resting meter too.
+    pub fn link_saved(&self, uid: &str, name: &str) {
+        self.link(uid, name, None);
+    }
+
+    /// The name the player has just confirmed, with the proof from when it was read: goes in any case.
+    pub fn link_confirmed(&self, uid: &str, name: &str, proof: Option<&Path>) {
+        self.link(uid, name, proof);
+    }
+
+    fn link(&self, uid: &str, name: &str, proof: Option<&Path>) {
         self.refresh();
         if uid.is_empty() || !self.account_of(uid).is_some_and(|a| a.link_character) {
             return;
@@ -853,7 +903,7 @@ impl Submitter {
     /// Your character's profile numbers (Collection Progress, or its level and EXP).
     pub fn character_stats(&self, uid: &str, stats: &Value) {
         self.refresh();
-        if uid.is_empty() || !self.account_of(uid).is_some_and(|a| a.link_character) {
+        if self.silent() || uid.is_empty() || !self.account_of(uid).is_some_and(|a| a.link_character) {
             return;
         }
         let has_level = stats.as_dict().is_some_and(|d| d.get_str("level").is_some());
@@ -873,7 +923,7 @@ impl Submitter {
     /// you're signed in. Its file is named by a hash, never by the UID. `by`: your own UID, whose sighting it is.
     pub fn sighting(&self, by: &str, uid: &str, name: &str, seen_at: f64) {
         self.refresh();
-        if self.dev_plugins || by.is_empty() || uid.is_empty() || name.is_empty() || !self.account_of(by).is_some_and(|a| a.link_character) {
+        if self.dev_plugins || self.silent() || by.is_empty() || uid.is_empty() || name.is_empty() || !self.account_of(by).is_some_and(|a| a.link_character) {
             return;
         }
         let one = dict([("gameUid", Value::Str(uid.into())), ("name", Value::Str(name.into())), ("seenAt", Value::Int(seen_at as i64))]);
@@ -894,7 +944,7 @@ impl Submitter {
     /// Queued like a sighting (sending on, signed in); a newer list replaces one still waiting.
     pub fn sim_teams(&self, uid: &str, teams: Value) {
         self.refresh();
-        if self.dev_plugins || uid.is_empty() || !self.account_of(uid).is_some_and(|a| a.link_character) {
+        if self.dev_plugins || self.silent() || uid.is_empty() || !self.account_of(uid).is_some_and(|a| a.link_character) {
             return;
         }
         let item = dict([
@@ -908,7 +958,8 @@ impl Submitter {
         self.wake();
     }
 
-    /// Online / AFK / offline for your profile, sent straight away (not queued).
+    /// Online / AFK / offline for your profile, sent straight away (not queued). (Also from a resting meter: it goes by
+    /// the window that was known then, `window_for_presence`.)
     pub fn presence(self: &Arc<Self>, uid: &str, state: &str, wait: bool) {
         self.refresh();
         if self.dev_plugins {
@@ -1377,6 +1428,7 @@ impl Submitter {
                         if kind == "eggheist_season" {
                             self.remember_standing(&acct, item.get("payload"));
                         }
+                        let answer = reply.clone();
                         // the run's link on the clipboard, here on the sender's thread: a busy clipboard never holds up
                         // the meter, and whatever comes of it the record is sent
                         if ask_link {
@@ -1403,6 +1455,10 @@ impl Submitter {
                             self.drop_proof(&item);
                         } else {
                             self.wake();
+                        }
+                        // (written down by a thread of its own: the next record never waits for the disk)
+                        if ep == "submissions" {
+                            self.sent_runs.taken(item.get("payload"), &answer);
                         }
                     }
                     Sent::Http(code, msg) => {
@@ -1490,18 +1546,18 @@ impl Drop for Busy<'_> {
 impl Submitter {
     /// The meter is closing: no new record is started, and the one being sent (if any) is waited for, for at most
     /// `limit` (each request has its own time limit, 30 s). What hasn't gone stays in logs/submit_queue and goes the
-    /// next time the meter runs. True when nothing was left half sent.
+    /// next time the meter runs. Then the list of sent runs gets up to LIST_S more. True when nothing was left half
+    /// sent.
     pub fn finish(&self, limit: Duration) -> bool {
         self.stop.store(true, Ordering::SeqCst);
         let _ = self.wake_tx.send(());
         let until = std::time::Instant::now() + limit;
-        while self.busy.load(Ordering::SeqCst) {
-            if std::time::Instant::now() >= until {
-                return false;
-            }
+        while self.busy.load(Ordering::SeqCst) && std::time::Instant::now() < until {
             std::thread::sleep(Duration::from_millis(50));
         }
-        true
+        let sent = !self.busy.load(Ordering::SeqCst);
+        self.sent_runs.finish(LIST_S);
+        sent
     }
 }
 

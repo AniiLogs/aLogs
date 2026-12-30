@@ -13,8 +13,9 @@ use unicode_normalization::char::canonical_combining_class;
 pub const STEADY_SEEN: i64 = 3;
 pub const STEADY_ALIKE: f64 = 0.85;
 
-/// characters.json: `{uid: {'name', 'verified'}}` (older versions wrote `{uid: name}`).
-pub fn characters_file(data: &Path) -> IndexMap<String, (Option<String>, bool)> {
+/// characters.json: `{uid: {'name', 'verified'}}` (older versions wrote `{uid: name}`), with 'kept' for a name read while
+/// nothing may go to the site (`Meter::keep_to_itself`).
+pub fn characters_file(data: &Path) -> IndexMap<String, (Option<String>, bool, bool)> {
     let Some(raw) = std::fs::read_to_string(data.join("characters.json")).ok().and_then(|t| Value::json_loads(&t)) else { return IndexMap::new() };
     let Some(d) = raw.as_dict() else { return IndexMap::new() };
     let mut out = IndexMap::new();
@@ -23,8 +24,8 @@ pub fn characters_file(data: &Path) -> IndexMap<String, (Option<String>, bool)> 
             continue;
         }
         let entry = match v {
-            Value::Dict(_) => (v.get("name").as_str().map(String::from), v.get("verified").truthy()),
-            other => (Some(other.py_str()), false),
+            Value::Dict(_) => (v.get("name").as_str().map(String::from), v.get("verified").truthy(), v.get("kept").truthy()),
+            other => (Some(other.py_str()), false, false),
         };
         out.insert(uid.py_str(), entry);
     }
@@ -32,32 +33,66 @@ pub fn characters_file(data: &Path) -> IndexMap<String, (Option<String>, bool)> 
 }
 
 pub fn known_characters(data: &Path) -> IndexMap<String, String> {
-    characters_file(data).into_iter().filter_map(|(u, (n, _))| n.filter(|n| !n.is_empty()).map(|n| (u, n))).collect()
+    characters_file(data).into_iter().filter_map(|(u, (n, ..))| n.filter(|n| !n.is_empty()).map(|n| (u, n))).collect()
 }
 
 pub fn character_verified(data: &Path, uid: Option<&str>) -> bool {
     uid.filter(|u| !u.is_empty()).is_some_and(|u| characters_file(data).get(u).is_some_and(|c| c.1))
 }
 
+/// Was this account's name read while nothing may go to the site, and hasn't gone since?
+pub fn character_kept(data: &Path, uid: &str) -> bool {
+    characters_file(data).get(uid).is_some_and(|c| c.2)
+}
+
 /// Save the name for this UID (a menu-verified name is never replaced by a guess).
 pub fn remember_character(data: &Path, uid: Option<&str>, name: Option<&str>, verified: bool) {
+    remember(data, uid, name, verified, false);
+}
+
+/// `remember_character`; `kept`: read while nothing may go to the site.
+pub fn remember(data: &Path, uid: Option<&str>, name: Option<&str>, verified: bool, kept: bool) {
     let (Some(uid), Some(name)) = (uid.filter(|u| !u.is_empty()), name.filter(|n| !n.is_empty())) else { return };
     let mut known = characters_file(data);
+    let mut kept = kept;
     if let Some(old) = known.get(uid) {
         if old.1 && !verified {
             return;
         }
-        if old.0.as_deref() == Some(name) && old.1 == verified {
-            return;
+        if old.0.as_deref() == Some(name) {
+            if old.1 == verified && (kept || !old.2) {
+                return;
+            }
+            kept = kept && old.2; // (known before, and only proven now)
         }
     }
-    known.insert(uid.to_string(), (Some(name.to_string()), verified));
-    let v = Value::Dict(
-        known
-            .iter()
-            .map(|(u, (n, ver))| (Value::Str(u.clone()), alogs_pyval::dict([("name", n.clone().map_or(Value::None, Value::Str)), ("verified", Value::Bool(*ver))])))
-            .collect(),
-    );
+    known.insert(uid.to_string(), (Some(name.to_string()), verified, kept));
+    write_characters(data, &known);
+}
+
+/// Is any of the names one that was read while nothing may go to the site?
+pub fn any_kept(data: &Path) -> bool {
+    characters_file(data).values().any(|c| c.2)
+}
+
+/// The names may go to the site from now on.
+pub fn release_characters(data: &Path) {
+    let mut known = characters_file(data);
+    if known.values().any(|c| c.2) {
+        known.values_mut().for_each(|c| c.2 = false);
+        write_characters(data, &known);
+    }
+}
+
+fn write_characters(data: &Path, known: &IndexMap<String, (Option<String>, bool, bool)>) {
+    let one = |(n, ver, kept): &(Option<String>, bool, bool)| {
+        let mut d = vec![("name", n.clone().map_or(Value::None, Value::Str)), ("verified", Value::Bool(*ver))];
+        if *kept {
+            d.push(("kept", Value::Bool(true)));
+        }
+        alogs_pyval::dict(d)
+    };
+    let v = Value::Dict(known.iter().map(|(u, c)| (Value::Str(u.clone()), one(c))).collect());
     let _ = alogs_protocol::settings::write_whole(&data.join("characters.json"), &json_unicode(&v));
 }
 

@@ -234,7 +234,7 @@ impl Frames for Live {
         let t = self.cap.frame_time;
         (t != 0.0 && (0.0..1.0).contains(&(now() - t))).then_some(t)
     }
-    fn switched_off(&mut self) -> bool {
+    fn switched_off(&mut self) -> Option<bool> {
         self.cap.switched_off()
     }
     fn is_foreground(&self, hwnd: usize) -> bool {
@@ -441,7 +441,7 @@ fn write_status(m: &Meter, sub: Option<&Submitter>, live: &Live, t: f64) {
         ("homeland", Value::Bool(m.homeland_rest)),
         // Sanctum Helper hands its notices over while the overlay's windows are up
         ("notices", Value::Bool(alogs_meter::overlay::TAKES_NOTICES.load(std::sync::atomic::Ordering::SeqCst))),
-        ("plugins", plugin_status(m, !m.capture_off)),
+        ("plugins", plugin_status(m, m.dps_on())),
         ("frame", if m.frame_size.0 > 0 { Value::List(vec![Value::Int(m.frame_size.0 as i64), Value::Int(m.frame_size.1 as i64)]) } else { Value::None }),
         ("boss_bar", Value::Bool(m.bar.is_some())),
         ("fight", fight),
@@ -505,6 +505,10 @@ fn main() {
         let Some(data) = arg(&argv, "--data").map(PathBuf::from).filter(|_| app_pid != 0) else { std::process::exit(2) };
         std::process::exit(alogs_meter::elevated::run_broker(app_pid, &data, arg(&argv, "--localappdata").as_deref()));
     }
+    // the runs of older files, for the player's own record: aLogs asks for it as it starts, the game needn't be there
+    if argv.iter().any(|a| a == "--earlier-runs") {
+        std::process::exit(alogs_meter::history::earlier_runs(&settings::data_dir(true, std::path::Path::new(""))));
+    }
     let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(PathBuf::from)).unwrap_or_default();
     let res = arg(&argv, "--res").map(PathBuf::from).unwrap_or_else(|| exe_dir.clone());
     let data = settings::data_dir(true, &exe_dir);
@@ -512,17 +516,7 @@ fn main() {
     let cfg = settings::load(&data);
     setup_log(&data);
     alogs_meter::language::apply(&cfg);
-    let shown = {
-        let mut c = cfg.clone();
-        if let Value::Dict(d) = &mut c
-            && let Some(Value::Dict(lb)) = d.get_str("leaderboard").cloned()
-        {
-            let lb: alogs_pyval::Dict = lb.iter().filter(|(k, _)| k.as_str() != Some("token")).map(|(k, v)| (k.clone(), v.clone())).collect();
-            d.insert("leaderboard".into(), Value::Dict(lb));
-        }
-        c
-    };
-    log::info!("data folder {}; settings {}", data.display(), shown.json_dumps()); // the Discord sign-in (token) is never logged
+    log::info!("data folder {}; settings {}", data.display(), for_the_log(&cfg).json_dumps());
     let interval = arg(&argv, "--interval").and_then(|v| v.parse().ok()).unwrap_or_else(|| cfg.get("capture").get("look_interval").as_f64().unwrap_or(0.05));
     let title = arg(&argv, "--title").unwrap_or_else(|| {
         let t = cfg.get("game").get("window_title").py_str();
@@ -535,7 +529,7 @@ fn main() {
     });
     alogs_meter::language::set_player_log(&player_log);   // where the game's own text is, for game names
     let args = Args {
-        duration: arg(&argv, "--duration").and_then(|v| v.parse().ok()).unwrap_or(180.0),
+        duration: arg(&argv, "--duration").and_then(|v| v.parse().ok()).unwrap_or(alogs_meter::history::DURATION_S),
         level: arg(&argv, "--level").and_then(|v| v.parse().ok()),
         boss_id: arg(&argv, "--boss-id"),
         replay: false,
@@ -612,6 +606,7 @@ fn main() {
     alogs_meter::ocrcheck::ocr_language_note(m.ocr.as_ref());
     m.ocr_check.checked = now();
     m.submitter = submitter.clone();
+    m.keep_to_itself(true); // (nothing goes out before the first look knows what is on)
     m.forget_late_results(); // (no run's window for updates is open yet)
     // housekeeping in the background: old screenshots hourly, the game's data every few hours
     alogs_meter::housekeeping::start_cleanup(data.clone(), stop.clone());
@@ -726,8 +721,9 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
             m.link_poll(t);
             m.rename_poll();
             m.account_tick(&mut console, t);
-            let open = m.hwnd.is_some_and(win::is_window);
-            let front = m.hwnd.is_some_and(win::is_foreground);
+            let window = m.window_for_presence();
+            let open = window.is_some_and(win::is_window);
+            let front = window.is_some_and(win::is_foreground);
             m.presence_tick(t, open, front);
             m.game_lang_check(t);
             m.ocr_recheck(t);
@@ -759,6 +755,8 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
     m.told_inactive.stop(); // (a game left told it is inactive would read no controller until it's clicked away from and back)
     m.end_fight(&mut console, "meter closed");
     m.send_waiting_run();
+    m.close_held();
+    m.history_close();
     if let (Some(s), Some((uid, state, _))) = (&submitter, m.presence_sent.clone())
         && state != "offline"
     {
@@ -769,9 +767,24 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
     }
 }
 
+/// The settings as the log shows them, which "Send logs" sends: without the Discord sign-in (token), and nothing of the
+/// player's own record, whose folder can have a name in it.
+fn for_the_log(cfg: &Value) -> Value {
+    let mut c = cfg.clone();
+    if let Value::Dict(d) = &mut c {
+        d.pop("history");
+        if let Some(Value::Dict(lb)) = d.get_str("leaderboard").cloned() {
+            let lb: alogs_pyval::Dict = lb.iter().filter(|(k, _)| k.as_str() != Some("token")).map(|(k, v)| (k.clone(), v.clone())).collect();
+            d.insert("leaderboard".into(), Value::Dict(lb));
+        }
+    }
+    c
+}
+
 #[cfg(test)]
 mod tests {
-    use super::kept;
+    use super::{for_the_log, kept};
+    use alogs_pyval::Value;
     use log::{Level, Metadata};
 
     #[test]
@@ -784,5 +797,12 @@ mod tests {
             assert!(!line(target, Level::Debug) && !line(target, Level::Info), "{target}");
             assert!(line(target, Level::Warn) && line(target, Level::Error), "{target}");
         }
+    }
+
+    #[test]
+    fn the_logs_settings_have_no_sign_in_and_no_folder_of_the_players() {
+        let read = |t: &str| Value::json_loads(t).unwrap();
+        let cfg = read(r#"{"leaderboard": {"submit": true, "token": "abc"}, "history": {"enabled": true, "dir": "D:\\Jane Doe\\runs", "dir_id": "1"}, "game": {"x": 1}}"#);
+        assert_eq!(for_the_log(&cfg).json_dumps(), read(r#"{"leaderboard": {"submit": true}, "game": {"x": 1}}"#).json_dumps());
     }
 }
