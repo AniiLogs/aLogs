@@ -17,7 +17,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 
@@ -195,16 +195,30 @@ fn looks(data: &Path, settings: &Value, place: &Place, there: bool, uid: Option<
     format!("{}{days} {copy}{}", if paused(settings) { "off " } else { "" }, uid.map_or(String::new(), |u| format!("{} {}", stamp(place, there, u), changed(Some(sent_runs(data)))))) + &site::sign_ins(data)
 }
 
+/// When this character's newest run began. The time of its file says nothing about that: the runs of older files and those
+/// from the site are written to it too. It is read again only when it has changed, because the page asks every two seconds.
+fn last_run(store: &Store, uid: &str) -> Option<f64> {
+    static SEEN: LazyLock<Mutex<HashMap<PathBuf, (String, Option<f64>)>>> = LazyLock::new(Default::default);
+    let path = store.path(uid)?;
+    let is = changed(Some(path.clone()));
+    let seen = SEEN.lock().unwrap_or_else(|e| e.into_inner()).get(&path).filter(|(was, _)| *was == is).map(|(_, at)| *at);
+    if let Some(at) = seen {
+        return at;
+    }
+    let at = store.load(uid).ok()?.runs.iter().map(|r| r.at).max_by(f64::total_cmp);
+    SEEN.lock().unwrap_or_else(|e| e.into_inner()).insert(path, (is, at));
+    at
+}
+
 /// The characters with a record and the one being played, and the one to show: the one asked for, else the one being
-/// played, else the one recorded last.
+/// played, else the one that played last.
 fn whose(place: &Place, there: bool, asked: Option<&str>, playing: Option<String>) -> (Vec<String>, Option<String>) {
     let mut uids = place.characters(there);
     if let Some(p) = playing.clone().filter(|p| place.main().path(p).is_some() && !uids.contains(p)) {
         uids.push(p);
     }
-    let changed = |s: &Store, u: &str| s.path(u).and_then(|p| std::fs::metadata(p).ok()?.modified().ok());
-    let last = |u: &&String| changed(place.waiting(), u).max(if there { changed(place.main(), u) } else { None });
-    let uid = asked.filter(|a| uids.iter().any(|u| u == a)).map(str::to_string).or(playing.filter(|p| uids.contains(p))).or_else(|| uids.iter().max_by_key(last).cloned());
+    let last = |u: &str| [Some(place.waiting()), there.then_some(place.main())].into_iter().flatten().filter_map(|s| last_run(s, u)).fold(f64::MIN, f64::max);
+    let uid = asked.filter(|a| uids.iter().any(|u| u == a)).map(str::to_string).or(playing.filter(|p| uids.contains(p))).or_else(|| uids.iter().max_by(|a, b| last(a).total_cmp(&last(b))).cloned());
     (uids, uid)
 }
 
@@ -1424,6 +1438,32 @@ mod tests {
         p.main().put_all("100", &[run("i1", INTERLINK, 100.0, true), run("i2", INTERLINK, 90.0, false), run("s3", SIM, 300.0, true)]).unwrap();
         p.main().put_all("200", &[run("i9", INTERLINK, 900.0, true)]).unwrap();
         (d, p)
+    }
+
+    /// The owner's own PC, 30 Dec: the runs of older files had just been taken over, and the page opened on a character with
+    /// four old runs, because its file was written last.
+    #[test]
+    fn without_a_game_the_page_shows_who_played_last_not_whose_file_was_written_last() {
+        let d = dir("played-last");
+        let p = place_in(&d, &json!({}));
+        let shown = |p: &Place, there: bool| whose(p, there, None, None).1;
+        assert_eq!(shown(&p, true), None);
+        p.main().put_all("100", &[run("i1", INTERLINK, 5000.0, true), run("i2", INTERLINK, 9000.0, true)]).unwrap();
+        for (i, uid) in ["200", "300"].into_iter().enumerate() {
+            std::thread::sleep(Duration::from_millis(20));
+            p.main().put_all(uid, &[run("i1", INTERLINK, 7000.0 + i as f64, true)]).unwrap();
+        }
+        assert_eq!(shown(&p, true).as_deref(), Some("100"));
+        // a new run, first in the folder, then waiting while it is away
+        p.main().put("300", &run("i9", INTERLINK, 9500.0, true)).unwrap();
+        assert_eq!(shown(&p, true).as_deref(), Some("300"));
+        p.waiting().put("200", &run("i9", INTERLINK, 9900.0, true)).unwrap();
+        assert_eq!((shown(&p, true).as_deref(), shown(&p, false).as_deref()), (Some("200"), Some("200")));
+        // a character whose runs were all deleted comes after every other
+        p.waiting().delete_all("200").unwrap();
+        p.main().delete_all("200").unwrap();
+        assert_eq!(shown(&p, true).as_deref(), Some("300"));
+        let _ = std::fs::remove_dir_all(d);
     }
 
     #[test]
