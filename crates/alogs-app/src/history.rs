@@ -1776,6 +1776,54 @@ mod tests {
         fs::unwatch(&d);
         let _ = std::fs::remove_dir_all(d);
     }
+
+    /// A carrier that hung on a slow drive brings its run to the old folder while that is being emptied: before its mark
+    /// goes, or after the last look at it. The run never stays where nobody looks.
+    #[test]
+    fn a_run_brought_to_a_folder_being_emptied_isnt_left_there() {
+        use std::sync::{Arc, Condvar};
+        for before_the_mark in [true, false] {
+            let (d, p) = filled(&format!("emptied-{before_the_mark}"));
+            let (old, new) = (Store::at(d.join("old")), Store::at(d.join("new")));
+            let id = place::prepare(old.dir(), "me").unwrap();
+            place::copy(p.main(), &old, |_, _| true).unwrap();
+            let mut copied = place::copy(&old, &new, |_, _| true).unwrap();
+            let p = Place::new(&d.join("data"), Some(old.dir())).marked(Some(&id));
+            p.first().put("100", &run("late", INTERLINK, 990.0, true)).unwrap();
+            // 1: the carrier has found the folder and is about to write; 2: it may; 3: it is done
+            let turn = Arc::new((Mutex::new(0), Condvar::new()));
+            let set = |t: &(Mutex<i32>, Condvar), n| { *t.0.lock().unwrap() = n; t.1.notify_all(); };
+            let wait = |t: &(Mutex<i32>, Condvar), n| drop(t.1.wait_timeout_while(t.0.lock().unwrap(), Duration::from_secs(20), |x| *x < n).unwrap());
+            let (hears, at) = (turn.clone(), if before_the_mark { place::MARK } else { ".lock" });
+            fs::watch(old.dir(), Arc::new(move |what, path| {
+                let now = *hears.0.lock().unwrap();
+                if std::thread::current().name() == Some("carrier") {
+                    if what == "lock" && now == 0 {
+                        set(&hears, 1);
+                        wait(&hears, 2);
+                    }
+                } else if what == "remove" && now == 1 && path.ends_with(at) {
+                    set(&hears, 2);
+                    wait(&hears, 3);
+                }
+                Ok(())
+            }));
+            let (q, done) = (p.clone(), turn.clone());
+            let carrier = std::thread::Builder::new().name("carrier".into()).spawn(move || { let _ = q.carry(); set(&done, 3); }).unwrap();
+            wait(&turn, 1);
+            let emptied = place::remove_copied(&old, &new, &mut copied).unwrap();
+            carrier.join().unwrap();
+            fs::unwatch(old.dir());
+            assert_eq!(emptied, !before_the_mark);
+            if !emptied {
+                assert!(p.there(), "it is a folder in use again");
+                place::bring_late(&old, &new, Some(&copied)).unwrap();
+            }
+            let has = |s: &Store| s.load("100").unwrap().runs.iter().any(|r| r.id == "late");
+            assert!(has(&new) || has(p.waiting()), "before the mark: {before_the_mark}");
+            let _ = std::fs::remove_dir_all(d);
+        }
+    }
 }
 
 #[cfg(test)]

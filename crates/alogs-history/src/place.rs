@@ -162,6 +162,11 @@ impl Place {
         !self.waiting.characters().is_empty()
     }
 
+    /// A move can have emptied the folder since `carry` began: what was brought to it then goes on waiting, for the new one.
+    fn still_there(&self) -> io::Result<()> {
+        if self.there() { Ok(()) } else { Err(io::Error::new(io::ErrorKind::NotFound, "the folder isn't in use any more")) }
+    }
+
     /// Carries what waits to the folder, and takes away only what has arrived. An error: it is gone, full or refuses;
     /// everything is as it was.
     pub fn carry(&self) -> io::Result<()> {
@@ -176,6 +181,7 @@ impl Place {
         }
         for uid in uids {
             let l = join(to, &uid, from, Join::Late, None)?;
+            self.still_there()?;
             // a line written meanwhile stays: only the ones just carried go
             let _held = from.lock()?;
             let now = from.load(&uid)?;
@@ -196,6 +202,7 @@ impl Place {
                 let l = to.load(&uid)?;
                 if l.runs.iter().any(|r| r.id == id) {
                     to.write_picture(&uid, id, page, &jpeg)?;
+                    self.still_there()?;
                 } else if !l.gone.contains(id) {
                     continue; // (its run is in the folder used before: the only copy of it stays)
                 }
@@ -739,6 +746,18 @@ pub fn remove_copied(from: &Store, to: &Store, copied_of: &mut Copied) -> io::Re
         let _ = fs::remove_dir(old);
     }
     if all {
+        // the mark first, and only then the last look: who brings a run just now either is seen here, or finds no mark
+        // afterwards and keeps it (`carry`)
+        let mark = mark(from.dir())?;
+        if mark.is_some() {
+            fs::remove_file(from.dir().join(MARK))?;
+        }
+        if !from.characters_there().is_ok_and(|c| c.is_empty()) {
+            if let Some(m) = mark {
+                write_mark(from.dir(), &m)?;
+            }
+            return Ok(false);
+        }
         remove_empty(from.dir());
     }
     Ok(all)
