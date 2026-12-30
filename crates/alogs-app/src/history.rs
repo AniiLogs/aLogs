@@ -609,7 +609,8 @@ fn what_of(old: &Place, there: bool, picked: &Path, data: &Path, who: &str) -> s
         return Ok(json!({ "dir": now, "same": true }));
     }
     // aLogs' own folder is always a choice, also from inside; any other one mustn't lie in the record's or around it.
-    let dir = if same(picked, home.dir()) { home.dir().to_path_buf() } else { dir };
+    // (picked again where only its mark is gone: itself, by the name it has, whatever else is in it)
+    let dir = if same(picked, home.dir()) { home.dir().to_path_buf() } else if again { now.to_path_buf() } else { dir };
     let inside = (overlap(&dir, now) && !again) || (dir != home.dir() && overlap(&dir, data));
     let runs = |s: &Store| s.characters().iter().filter_map(|u| s.load(u).ok()).map(|l| l.runs.len()).sum::<usize>();
     Ok(json!({ "dir": dir, "from": now, "same": false, "inside": inside, "there": there, "holds": runs(&Store::at(dir.clone())), "has": place::holds_records(&dir)?, "runs": if there { runs(old.main()) } else { 0 },
@@ -1434,6 +1435,14 @@ mod tests {
         assert!(go(&stick, true).is_err(), "its runs aren't here to be moved");
         assert_eq!(go(&stick, false), Ok("moved"));
         assert!(place_in(&d, &now()).there());
+        // the mark was deleted, and something else is in the folder: it is used again all the same
+        std::fs::remove_dir_all(&stick).unwrap();
+        std::fs::create_dir_all(stick.join("pictures")).unwrap();
+        std::fs::write(stick.join("notes.txt"), "x").unwrap();
+        let picked = what_of(&place_in(&d, &now()), false, &stick, &d, "x").unwrap();
+        assert_eq!((&picked["dir"], &picked["from"], &picked["inside"]), (&json!(stick), &json!(stick), &json!(false)));
+        assert_eq!(go(&stick, false), Ok("moved"));
+        assert!(place_in(&d, &now()).there() && stick.join("notes.txt").exists());
         for x in [d, stick, away] {
             let _ = std::fs::remove_dir_all(x);
         }
