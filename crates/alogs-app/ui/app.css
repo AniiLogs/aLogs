@@ -22,12 +22,14 @@ button, input, select { font: inherit; }
    (nav-order.js) */
 .nav-part { display: flex; flex: none; flex-direction: column; gap: 2px; }
 .nav-part:not(:has(> button:not([hidden]))) { display: none; }
+.nav-part > button { flex: none; outline-offset: -1px; }
 .nav-scroll { position: relative; display: flex; flex: 0 1 auto; flex-direction: column; min-height: 0; margin: 0 -4px; }
-.nav-scroll > .nav-part { --up: 0px; --down: 0px; --clear: 13px; flex: 0 1 auto; min-height: 0; margin: -4px 0; padding: 4px; overflow-y: auto; overscroll-behavior: contain;
-  scroll-padding-block: 38px; scrollbar-width: none; mask-image: linear-gradient(transparent min(var(--clear), var(--up)), #000 var(--up), #000 calc(100% - var(--down)), transparent calc(100% - min(var(--clear), var(--down)))); }
-.nav-part > button { flex: none; }
-/* above the room for that ring, which reaches over their edges */
-.nav > .nav-part { position: relative; z-index: 1; }
+/* (the padding is for the keyboard's ring; above and below it is the gap and no more: it must not lie over its neighbours) */
+.nav-scroll > .nav-part { flex: 0 1 auto; min-height: 0; margin: -2px 0; padding: 2px 4px; overflow-y: auto; scroll-padding-block: 38px; scrollbar-width: none; }
+/* the fade, only while there is more: under a mask letters lose their crisp edges (at 150 % also in a list with
+   overscroll-behavior, so none here) */
+.nav-scroll:is([data-more~="up"], [data-more~="down"]) > .nav-part { --up: 0px; --down: 0px; --clear: 13px;
+  mask-image: linear-gradient(transparent min(var(--clear), var(--up)), #000 var(--up), #000 calc(100% - var(--down)), transparent calc(100% - min(var(--clear), var(--down)))); }
 .nav-scroll[data-more~="up"] > .nav-part { --up: 42px; }
 .nav-scroll[data-more~="down"] > .nav-part { --down: 42px; }
 .nav .nav-more { position: absolute; left: 50%; display: none; place-items: center; width: 46px; height: 20px; margin-left: -23px; padding: 0; border-radius: 999px; }
