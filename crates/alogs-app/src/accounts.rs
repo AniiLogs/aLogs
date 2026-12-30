@@ -253,6 +253,38 @@ fn forget_files(data: &Path, uid: &str) {
             let _ = std::fs::remove_file(&path);
         }
     }
+    // (the meter may be writing it, or another program holding it: tried for up to 3 s)
+    for look in 1..=15 {
+        match forget_sent(data, uid) {
+            Ok(()) => break,
+            Err(e) if look == 15 => eprintln!("the list of sent runs keeps a removed account's: {e}"),
+            Err(_) => std::thread::sleep(std::time::Duration::from_millis(200)),
+        }
+    }
+}
+
+/// Takes a game account's runs out of the list of runs the site has taken (the meter's sent_runs.rs), alone with it.
+fn forget_sent(data: &Path, uid: &str) -> std::io::Result<()> {
+    let sent = data.join("logs").join("sent_runs.json");
+    let _mine = alogs_protocol::settings::lock_beside(&sent)?;
+    // a damaged one kept aside can't be sorted by account: it goes whole when it names this one
+    let aside = data.join("logs").join("sent_runs.bad.json");
+    if std::fs::read(&aside).is_ok_and(|b| String::from_utf8_lossy(&b).contains(uid)) {
+        std::fs::remove_file(&aside)?;
+    }
+    let bytes = match std::fs::read(&sent) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        read => read?,
+    };
+    let mut list: Value = serde_json::from_slice(&bytes).unwrap_or_default();
+    if let Some(runs) = list.get_mut("runs").and_then(Value::as_array_mut) {
+        let all = runs.len();
+        runs.retain(|r| r["gameUid"].as_str() != Some(uid));
+        if runs.len() < all {
+            alogs_protocol::settings::write_whole(&sent, &list.to_string())?;
+        }
+    }
+    Ok(())
 }
 
 /// How the site view tells whose session it may keep: one key per sign-in, and per game account without one. A PC with
@@ -316,9 +348,31 @@ mod tests {
         std::fs::write(d.join("characters.json"), r#"{"111": {"name": "Ann", "verified": true}, "222": "Ben"}"#).unwrap();
         std::fs::write(d.join("logs/submit_queue/a.json"), r#"{"payload": {"gameUid": "111"}}"#).unwrap();
         std::fs::write(d.join("logs/submit_queue/b.json"), r#"{"uid": "222", "payload": {}}"#).unwrap();
+        std::fs::write(d.join("logs/sent_runs.bad.json"), r#"{"runs": [{"gameUid": "222"#).unwrap();
+        std::fs::write(d.join("logs/sent_runs.json"), r#"{"v": 1, "runs": [{"gameUid": "111"}, {"gameUid": "222"}]}"#).unwrap();
         forget_files(&d, "222");
         assert!(d.join("logs/submit_queue/a.json").exists() && !d.join("logs/submit_queue/b.json").exists());
+        assert!(!d.join("logs/sent_runs.bad.json").exists());
+        assert_eq!(crate::read_json(&d.join("logs/sent_runs.json"))["runs"], serde_json::json!([{"gameUid": "111"}]));
         assert_eq!(known_uids(&d), ["111"]);
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    /// The meter has the list (its lock) while an account is removed: the run it adds meanwhile stays.
+    #[test]
+    fn a_run_the_meter_adds_while_an_account_is_removed_stays() {
+        let d = dir("forget-lock");
+        let sent = d.join("logs/sent_runs.json");
+        std::fs::write(&sent, r#"{"v": 1, "runs": [{"gameUid": "222"}]}"#).unwrap();
+        let mine = alogs_protocol::settings::lock_beside(&sent).unwrap();
+        let d2 = d.clone();
+        let app = std::thread::spawn(move || forget_files(&d2, "222"));
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        assert!(!app.is_finished(), "it waits for its turn");
+        std::fs::write(&sent, r#"{"v": 1, "runs": [{"gameUid": "222"}, {"gameUid": "111"}]}"#).unwrap();
+        drop(mine);
+        app.join().unwrap();
+        assert_eq!(crate::read_json(&sent)["runs"], serde_json::json!([{"gameUid": "111"}]));
         let _ = std::fs::remove_dir_all(d);
     }
 
