@@ -206,9 +206,11 @@ impl Run {
         }
     }
 
-    /// Is it over since before this time? (One without an end goes by its beginning.)
+    /// Is it over since before this time? (One without an end goes by its beginning. But a Holo Battle Sim run that isn't
+    /// over can still go on, however long ago it began.)
     pub fn older_than(&self, before: f64) -> bool {
-        self.ended.unwrap_or(self.at).max(self.at) < before
+        let open = self.kind == crate::SIM && self.result.is_none();
+        !open && self.ended.unwrap_or(self.at).max(self.at) < before
     }
 
     /// Leaves everybody else out of it.

@@ -474,20 +474,29 @@ window.alogsI18n.ready.then(() => {
   const allHere = () => (view.keep_days ? keptFor() : t("history.site.all_here"));
   const DAYS = [7, 14, 30, 60, 90, 180, 365];
   const days = intl((l) => new Intl.NumberFormat(l, { style: "unit", unit: "day", unitDisplay: "long" }));
+  let choosing = 0;
   async function keepFor(n) {
-    const set = async () => {
-      try { await invoke("history_keep_days", { days: n }); } catch (error) { toast(String(error), true); }
+    const mine = ++choosing; // (the latest choice counts: a slow folder takes a while to answer)
+    const set = async (told) => {
+      let more = 0;
+      try { more = await invoke("history_keep_days", { days: n, told }); } catch (error) { toast(String(error), true); }
+      if (more) return sure(more); // (more than the question said: asked anew)
       open = "";
       askAnew();
       await load();
       await weigh();
     };
+    // (it is about every character, also those the page doesn't show now)
+    const sure = (old) => ask(t("history.set.old.ask", { days: days.format(n) }), [el("p", {}, old ? t("history.set.old.ask.what", { n: count.format(old) }) : t("history.set.old.what")),
+      view.characters.length > 1 ? el("p", {}, t("history.filter.character_is", { name: view.characters.map(characterName).join(", ") })) : null],
+    old ? [t("history.wipe.yes"), () => set(old)] : [days.format(n), () => set(0), true], { no: t("history.cancel") });
     draw(); // (the list shows what is chosen, not what is asked about)
-    if (!n) return set();
+    if (!n) return set(0);
     let old;
-    try { old = await invoke("history_older", { days: n }); } catch (error) { return toast(String(error), true); }
-    if (!old) return set();
-    ask(t("history.set.old.ask", { days: days.format(n) }), el("p", {}, t("history.set.old.ask.what", { n: count.format(old) })), [t("history.wipe.yes"), set], { no: t("history.cancel") });
+    try { old = await invoke("history_older", { days: n }); } catch (error) { if (mine === choosing) toast(String(error), true); return; }
+    if (mine !== choosing) return;
+    if (!old && view.keep_days && n >= view.keep_days) return set(0); // (kept for longer, and nothing goes: nothing to ask)
+    sure(old);
   }
 
   // another folder: Windows' own window, then whether the runs go along
@@ -506,6 +515,7 @@ window.alogsI18n.ready.then(() => {
     ask(t("history.move.title"), [folder, el("p", {}, tn("history.move.what", to.runs)), to.shared ? el("p", {}, t("history.move.shared.what")) : null, joins], [t("history.move.yes"), () => go(true), true], { no, other: [t("history.move.leave"), () => go(false)] });
   }
   async function move(dir, take) {
+    const kept = view.keep_days;
     const step = el("p", {}, t("history.move.copying", { n: 0, of: "…" })), bar = el("progress", { class: "rh-progress", max: 1, value: 0 });
     const stop = button(t("history.move.stop"), () => { stop.disabled = true; void invoke("history_move_stop"); });
     const box = el("div", { class: "modal rh-ask" }, el("section", { class: "modal-card", role: "dialog", "aria-modal": "true", "aria-label": t("history.move.moving") }, el("h1", {}, t("history.move.moving")), step, bar,
@@ -519,15 +529,19 @@ window.alogsI18n.ready.then(() => {
       bar.value = copying ? (at.of ? at.done / at.of : 0) : 1;
       if (!copying) stop.disabled = true;
     }, 250);
+    let said, bad = false;
     try {
       const how = await invoke("history_move", { dir, take });
-      toast(t(how === "stopped" ? "history.move.stopped" : how === "left" ? "history.move.left" : how === "shared" ? "history.move.shared" : take ? "history.move.done" : "history.move.only"));
-    } catch (error) { toast(String(error), true); }
+      said = t(how === "stopped" ? "history.move.stopped" : how === "left" ? "history.move.left" : how === "shared" ? "history.move.shared" : take ? "history.move.done" : "history.move.only");
+    } catch (error) { [said, bad] = [String(error), true]; }
+    toast(said, bad);
     clearInterval(looks);
     box.remove();
     fresh = true;
     askAnew();
     await load();
+    // (the new folder held runs that nobody asked about)
+    if (kept && !view.keep_days) toast(`${said} ${t("history.set.old")}: ${t("history.set.old.always")}`, bad);
     await weigh();
   }
   const toggle = (name, title, text, on, onchange) => el("label", { class: "toggle" }, el("input", { type: "checkbox", checked: on, "data-rh": `set-${name}`, onchange: (e) => onchange(e.target.checked) }), el("span"),

@@ -387,13 +387,19 @@ impl Store {
     /// Takes out the runs from before this time, with their pictures. The answer: their ids. It isn't noted that they were
     /// here: the player chose how long runs are kept, and deleted none of them.
     pub fn drop_older(&self, uid: &str, before: f64) -> io::Result<Vec<String>> {
-        let ids: Vec<String> = self.load(uid)?.runs.into_iter().filter(|r| r.older_than(before)).map(|r| r.id).collect();
+        let ids = self.older(uid, before)?;
         if !ids.is_empty() {
+            // (first the pictures: broken off in between, the next look finds the runs again and finishes it)
+            self.delete_pictures(uid, &ids)?;
             let old = |text: &String| serde_json::from_str::<Value>(text).ok().and_then(|v| run_of(&v)).is_some_and(|r| ids.contains(&r.id) && r.older_than(before));
             self.rewrite(uid, |l| l.lines.retain(|t| !old(t)))?;
-            self.delete_pictures(uid, &ids)?;
+            self.delete_pictures(uid, &ids)?; // (one can have come in between)
         }
         Ok(ids)
+    }
+
+    pub(crate) fn older(&self, uid: &str, before: f64) -> io::Result<Vec<String>> {
+        Ok(self.load(uid)?.runs.into_iter().filter(|r| r.older_than(before)).map(|r| r.id).collect())
     }
 
     /// Deletes every run there is: by their ids, never by the time, since the PC's clock can be wrong.

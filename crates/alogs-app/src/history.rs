@@ -133,19 +133,23 @@ fn paused(settings: &Value) -> bool {
     settings["history"]["paused"].as_bool().unwrap_or(false)
 }
 
+/// "Off" by the button over the game couldn't be saved: the next look at the button writes it.
+static OFF_OWED: AtomicBool = AtomicBool::new(false);
+
 /// The button over the game turned aLogs off or on.
 pub fn alogs_off(off: bool) {
-    if paused(&crate::read_settings()) != off {
-        let _ = crate::write_setting("/history/paused", json!(off));   // (app.log says when it failed)
-    }
+    let failed = paused(&crate::read_settings()) != off && crate::write_setting("/history/paused", json!(off)).is_err();   // (app.log says so)
+    OFF_OWED.store(off && failed, Ordering::SeqCst);   // ("on" is put right by the next look anyway)
 }
 
 /// What the button shows was looked at anew. aLogs may be on again another way (a plug-in turned on by hand), or have
 /// been off since before there was a record (`by_button`: the button remembers what it turned off). `any_on` was found
 /// after `settings` were read: a press writes `paused` last, so with it there, the rest is what that press left.
 pub fn button_looked(settings: &Value, any_on: bool, by_button: bool) {
-    if let Some(off) = paused_now(settings, any_on, by_button) {
-        let _ = crate::write_setting("/history/paused", json!(off));   // (app.log says when it failed)
+    let owed = OFF_OWED.swap(false, Ordering::SeqCst) && !any_on;
+    if let Some(off) = paused_now(settings, any_on, by_button).or(owed.then_some(true)) {
+        let failed = crate::write_setting("/history/paused", json!(off)).is_err();   // (app.log says so)
+        OFF_OWED.store(owed && failed, Ordering::SeqCst);
     }
 }
 
@@ -491,24 +495,40 @@ fn kept_since(settings: &Value) -> Option<f64> {
 }
 const DAY_S: f64 = 86400.0;
 
+/// Does another aLogs keep its runs in this folder too, or can't that be said? Then nothing goes by its age: nobody asked
+/// the player over there.
+fn with_others(place: &Place, settings: &Value) -> bool {
+    place.is_chosen() && place::shared(place.main().dir(), here(settings)).unwrap_or(true)
+}
+
 /// How many runs would go now if they were kept for this many days.
 #[tauri::command(async)]
 pub fn history_older(days: f64) -> Result<usize, String> {
-    let place = usable(&settings_now()?)?;
-    let before = now() - days.max(1.0) * DAY_S;
-    let of = |uid: String| place.load(&uid, true).map(|l| l.runs.iter().filter(|r| r.older_than(before)).count()).map_err(|e| e.to_string());
-    place.characters(true).into_iter().map(of).sum()
+    let settings = settings_now()?;
+    older(&usable(&settings)?, &settings, days)
 }
 
-/// The player chose how long runs are kept (0: always), and what is older goes at once.
+fn older(place: &Place, settings: &Value, days: f64) -> Result<usize, String> {
+    if with_others(place, settings) {
+        return Err(alogs_i18n::t("history.set.old.shared"));
+    }
+    place.older(now() - days.max(1.0) * DAY_S).map_err(|e| e.to_string())
+}
+
+/// The player chose how long runs are kept (0: always), and what is older goes at once: `told` runs, as the question said.
+/// When it is more by now, nothing is done, and the answer is their number.
 #[tauri::command(async)]
-pub fn history_keep_days(days: f64) -> Result<(), String> {
+pub fn history_keep_days(days: f64, told: usize) -> Result<usize, String> {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     if days >= 1.0 {
-        usable(&settings_now()?)?;
+        let settings = settings_now()?;
+        let more = older(&usable(&settings)?, &settings, days)?;
+        if more > told {
+            return Ok(more);
+        }
     }
     save_own(json!({ "keep_days": days, "keep_looked": now() }))?;
-    drop_older(&crate::data_dir(), &settings_now()?)
+    drop_older(&crate::data_dir(), &settings_now()?).map(|()| 0)
 }
 
 fn drop_older(data: &Path, settings: &Value) -> Result<(), String> {
@@ -517,20 +537,34 @@ fn drop_older(data: &Path, settings: &Value) -> Result<(), String> {
     if !reach(&place) {
         return Err(away(&place));
     }
+    if with_others(&place, settings) {
+        return Err(alogs_i18n::t("history.set.old.shared"));
+    }
     let _edits = EDITS.lock().unwrap_or_else(|e| e.into_inner());
     place.drop_older(before).map(drop).map_err(|e| e.to_string())
 }
 
 /// How often it is looked for runs that have become too old.
 const OLDER_EVERY: Duration = Duration::from_secs(3600);
-/// A clock that has jumped further than this since the last look may be wrong: nothing goes before the next one.
-const JUMP_S: f64 = 40.0 * DAY_S;
 
-/// Is it time to take out what is too old? `Some(false)`: not yet, the clock is only noted.
+/// Is it time to take out what is too old? `Some(false)`: not yet, the clock is only noted. One that has jumped by more than
+/// half the days chosen (or 40) since the last look may be wrong, and nothing goes before the next one: a clock that is set
+/// ahead for a while never costs a run that is younger than that half.
 fn older_due(settings: &Value, now: f64) -> Option<bool> {
-    keep_days(settings)?;
+    let jump = (keep_days(settings)? / 2.0).min(40.0) * DAY_S;
     let looked = settings["history"]["keep_looked"].as_f64().unwrap_or(0.0);
-    Some((0.0..JUMP_S).contains(&(now - looked)))
+    Some((0.0..jump).contains(&(now - looked)))
+}
+
+fn look_for_older(data: &Path, settings: &Value, now: f64, save: &dyn Fn(Value) -> Result<(), String>) {
+    let Some(due) = older_due(settings, now) else { return };
+    let place = place_in(data, settings);
+    // (another aLogs has come into the folder since the days were chosen: the page says "Always" again then)
+    if place.is_chosen() && reach(&place) && place::shared(place.main().dir(), here(settings)).is_ok_and(|s| s) {
+        let _ = save(json!({ "keep_days": 0 }));
+    } else if save(json!({ "keep_looked": now })).is_ok() && due {
+        let _ = drop_older(data, settings);
+    }
 }
 
 /// While aLogs runs.
@@ -538,10 +572,8 @@ fn drop_older_now_and_then() -> ! {
     loop {
         {
             let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
-            if let Some((settings, due)) = settings_now().ok().and_then(|s| older_due(&s, now()).map(|due| (s, due))) {
-                if save("/history/keep_looked", json!(now())).is_ok() && due {
-                    let _ = drop_older(&crate::data_dir(), &settings);
-                }
+            if let Ok(settings) = settings_now() {
+                look_for_older(&crate::data_dir(), &settings, now(), &save_own);
             }
         }
         std::thread::sleep(OLDER_EVERY);
@@ -819,9 +851,15 @@ fn move_while(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Result
     let quiet = |l: Left| if l.copy == Copy::Whole && around(&l) { Left { copy: Copy::None, ..l } } else { l };
     let earlier: Vec<Left> = earlier.into_iter().filter(|l| !used(l)).map(quiet).filter(Left::open).collect();
     let with = |l: Option<Left>| json!(earlier.iter().cloned().chain(l).collect::<Vec<_>>());
+    // (the number of days was chosen, and asked about, for the folder of before: what this one held already doesn't go for it)
+    let ask_again = !new && keep_days(&before).is_some();
     let change = |old: Value| {
         let dir = if home { json!("") } else { json!(dir) };
-        save(json!({ "dir": dir, "dir_id": id, "here": who, "old": old }))
+        let mut own = json!({ "dir": dir, "dir_id": id, "here": who, "old": old });
+        if ask_again {
+            own["keep_days"] = json!(0);
+        }
+        save(own)
     };
     // the folder that isn't used any more, and stays
     let leave = || if old.is_chosen() && there { let _ = place::leave(old.main().dir(), &who); };
@@ -1179,10 +1217,56 @@ mod tests {
 
     #[test]
     fn a_clock_that_jumped_deletes_nothing_at_once() {
-        let of = |looked: Value| older_due(&json!({ "history": { "keep_days": 30, "keep_looked": looked } }), 1e9);
-        assert_eq!([of(json!(1e9 - 3600.0)), of(json!(1e9 - 20.0 * DAY_S))], [Some(true); 2]);
-        assert_eq!([of(json!(null)), of(json!(1e9 + 60.0)), of(json!(1e9 - 400.0 * DAY_S))], [Some(false); 3]);
+        let of = |days: f64, looked: Value| older_due(&json!({ "history": { "keep_days": days, "keep_looked": looked } }), 1e9);
+        let ago = |d: f64| json!(1e9 - d * DAY_S);
+        assert_eq!([of(30.0, ago(0.04)), of(30.0, ago(14.0)), of(7.0, ago(3.0)), of(365.0, ago(39.0))], [Some(true); 4]);
+        assert_eq!([of(30.0, json!(null)), of(30.0, ago(-0.001)), of(30.0, ago(16.0)), of(7.0, ago(4.0)), of(365.0, ago(41.0))], [Some(false); 5]);
         assert_eq!(older_due(&json!({ "history": { "keep_looked": 1e9 } }), 1e9), None);
+    }
+
+    /// The days were chosen for the folder of before, with the number of the runs in it.
+    #[test]
+    fn a_folder_that_held_runs_loses_none_for_days_chosen_before() {
+        let (d, _) = filled("days-joined");
+        let settings = Mutex::new(json!({ "history": { "keep_days": 30, "keep_looked": now() } }));
+        let known = || settings.lock().unwrap().clone();
+        let go = |dir: &Path, take: bool| change_folder(&d, dir, take, &|| Ok(known()), &told(&settings), Duration::ZERO);
+        assert_eq!(go(&d.join("empty"), true), Ok("moved"));
+        assert_eq!(known()["history"]["keep_days"], 30, "the same runs: nothing changes");
+        for (name, take) in [("left", false), ("joined", true)] {
+            settings.lock().unwrap()["history"]["keep_days"] = json!(30);
+            let archive = d.join(name);
+            Store::at(archive.clone()).put("300", &run("i9", INTERLINK, now() - 40.0 * DAY_S, true)).unwrap();
+            assert_eq!(go(&archive, take), Ok("moved"));
+            assert_eq!(known()["history"]["keep_days"], 0, "{name}");
+            look_for_older(&d, &known(), now() + 3600.0, &told(&settings));
+            assert_eq!(Store::at(archive).load("300").unwrap().runs.len(), 1, "{name}");
+        }
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn in_a_folder_with_another_alogs_nothing_goes_by_its_age() {
+        let d = dir("days-shared");
+        let stick = d.join("stick");
+        let id = place::prepare(&stick, "one").unwrap();
+        Store::at(stick.clone()).put("100", &run("i1", INTERLINK, now() - 40.0 * DAY_S, true)).unwrap();
+        let settings = Mutex::new(json!({ "history": { "dir": stick, "dir_id": id, "here": "one", "keep_days": 30, "keep_looked": now() } }));
+        let known = || settings.lock().unwrap().clone();
+        let there = || Store::at(stick.clone()).load("100").unwrap().runs.len();
+        assert_eq!(older(&place_in(&d, &known()), &known(), 30.0), Ok(1));
+        place::prepare(&stick, "two").unwrap();
+        assert!(older(&place_in(&d, &known()), &known(), 30.0).is_err() && drop_older(&d, &known()).is_err());
+        look_for_older(&d, &known(), now() + 60.0, &told(&settings));
+        assert_eq!((there(), &known()["history"]["keep_days"]), (1, &json!(0)), "and the page says so");
+        // alone again, and chosen anew: once an hour
+        place::leave(&stick, "two").unwrap();
+        settings.lock().unwrap()["history"]["keep_days"] = json!(30);
+        look_for_older(&d, &known(), now() + 20.0 * DAY_S, &told(&settings));
+        assert_eq!(there(), 1, "the clock has jumped");
+        look_for_older(&d, &known(), now() + 20.0 * DAY_S + 3600.0, &told(&settings));
+        assert_eq!(there(), 0);
+        let _ = std::fs::remove_dir_all(d);
     }
 
     fn filled(name: &str) -> (PathBuf, Place) {

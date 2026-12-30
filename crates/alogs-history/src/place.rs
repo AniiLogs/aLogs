@@ -169,14 +169,27 @@ impl Place {
         self.note_taken_over(uid)
     }
 
+    /// How many runs `drop_older` would take out. An error, never a smaller number, when the folder drops out meanwhile.
+    pub fn older(&self, before: f64) -> io::Result<usize> {
+        let mut uids = self.waiting.try_characters()?;
+        uids.extend(if self.is_chosen() { self.main().characters_there()? } else { self.main().try_characters()? });
+        let mut n = HashSet::new();
+        for uid in uids {
+            for store in [&self.waiting, self.main()] {
+                let runs = self.read_surely(store, &uid)?.0.runs;
+                n.extend(runs.into_iter().filter(|r| r.older_than(before)).map(|r| (uid.clone(), r.id)));
+            }
+        }
+        Ok(n.len())
+    }
+
     /// Takes out every run from before this time. The folder has to be there. The answer: how many.
     pub fn drop_older(&self, before: f64) -> io::Result<usize> {
         let mut n = HashSet::new();
         for uid in self.characters(true) {
             for store in [&self.waiting, self.main()] {
-                let ids = store.drop_older(&uid, before)?;
-                self.waiting.delete_pictures(&uid, &ids)?; // (one may still wait whose run has gone ahead)
-                n.extend(ids.into_iter().map(|id| (uid.clone(), id)));
+                self.waiting.delete_pictures(&uid, &store.older(&uid, before)?)?; // (one may still wait whose run has gone ahead)
+                n.extend(store.drop_older(&uid, before)?.into_iter().map(|id| (uid.clone(), id)));
             }
         }
         Ok(n.len())

@@ -263,11 +263,12 @@ impl World<'_> {
             return Ok(false);
         }
         let place = place_in(self.data, &settings);
-        // (the record is in another folder now: only with its runs)
-        if place.main().dir() != folder {
+        // (the record is in another folder now, or what was too old has gone meanwhile: only with its run)
+        let moved = place.main().dir() != folder;
+        if moved || keep_days(&settings).is_some() {
             let (there, who, id) = (place.clone(), uid.to_string(), p.id.clone());
             if within(ANSWERS, move || there.load(&who, true).is_ok_and(|l| l.runs.iter().any(|r| r.id == id))) != Some(true) {
-                return Err("stopped");
+                return if moved { Err("stopped") } else { Ok(false) };
             }
         }
         // (the meter's own has come meanwhile: that one stays)
@@ -676,6 +677,23 @@ mod tests {
         assert_eq!(pc.numbers().unwrap().1, 2);
         *pc.settings.lock().unwrap() = json!({ "history": { "keep_days": 1 } });
         assert_eq!(pc.numbers().unwrap(), (2, 0, 0));
+    }
+
+    #[test]
+    fn pictures_of_runs_that_were_too_old_meanwhile_stay_away() {
+        let pc = Pc::new("too-old-pictures", one_player((0..6).map(fight).collect()));
+        let dir = pc.data.join("another");
+        let id = place::prepare(&dir, "here").unwrap();
+        *pc.settings.lock().unwrap() = json!({ "history": { "dir": dir, "dir_id": id, "here": "here" } });
+        let (how, p) = pc.bring(&|p| {
+            if p.pictures == 3 && keep_days(&pc.settings.lock().unwrap()).is_none() {
+                pc.settings.lock().unwrap()["history"]["keep_days"] = json!(1);
+                pc.place().drop_older(f64::INFINITY).unwrap();
+            }
+            true
+        });
+        assert!(how == "done" && (3..7).contains(&p.pictures), "{how} {p:?}");
+        assert!(pc.place().waiting().pictures(ANN).is_empty() && pc.place().main().pictures(ANN).is_empty());
     }
 
     #[test]

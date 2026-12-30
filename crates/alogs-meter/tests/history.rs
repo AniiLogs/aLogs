@@ -730,20 +730,24 @@ fn blocked(data: &Path) -> PathBuf {
 /// The disk doesn't answer when the first event comes: the meter's loop goes on at once.
 #[test]
 fn nothing_waits_for_a_disk_that_doesnt_answer() {
-    let data = folder("no-wait");
-    let file = blocked(&data);
-    let mut m = meter(&data);
-    let t0 = std::time::Instant::now();
-    begin(&mut m, 0.0, true);
-    over(&mut m, 90.0, 90.0, 1_000_000, "boss bar gone");
     let look = Image::new(Mode::Rgb, 1920, 1080, &[40, 40, 40]);
-    m.picture(&mut NoFrames, &look, "screens", "result_20270115_080000", true, true);
-    let took = t0.elapsed().as_millis();
-    std::fs::remove_dir(file).unwrap();
+    let mut took = vec![];
     // (what the meter itself does at a fight's start and end takes up to 0.7 s on a busy PC with a slow disk, also with
-    // Run History off. To wait for this file would take 2 s at the least: that is when the writer first tries again)
-    assert!(took < 1500, "{took} ms");
-    assert_eq!(closed(&mut m, ANN).len(), 1);
+    // Run History off, and now and then longer: so it gets three tries. To wait for this file would take 2 s at the least,
+    // every time: that is when the writer first tries again)
+    while !took.iter().any(|ms| *ms < 1500) {
+        assert!(took.len() < 3, "{took:?} ms");
+        let data = folder(&format!("no-wait-{}", took.len()));
+        let file = blocked(&data);
+        let mut m = meter(&data);
+        let t0 = std::time::Instant::now();
+        begin(&mut m, 0.0, true);
+        over(&mut m, 90.0, 90.0, 1_000_000, "boss bar gone");
+        m.picture(&mut NoFrames, &look, "screens", "result_20270115_080000", true, true);
+        took.push(t0.elapsed().as_millis());
+        std::fs::remove_dir(file).unwrap();
+        assert_eq!(closed(&mut m, ANN).len(), 1);
+    }
 }
 
 /// A Sim run is open in the file and its next level is seen before the file could be read: one run all the same.

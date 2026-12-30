@@ -205,5 +205,6 @@
   "history.set.old.what": "Yang lebih lama dihapus permanen dengan sendirinya, beserta gambarnya. Run-mu di situs tetap ada di sana.",
   "history.set.old.always": "Selalu",
   "history.set.old.ask": "Simpan run hanya selama {days}?",
-  "history.set.old.ask.what": "Run yang lebih lama: {n}. Semuanya dihapus permanen sekarang, beserta gambarnya, dan selanjutnya setiap run begitu umurnya mencapai itu."
+  "history.set.old.ask.what": "Run yang lebih lama: {n}. Semuanya dihapus permanen sekarang, beserta gambarnya, dan selanjutnya setiap run begitu umurnya mencapai itu.",
+  "history.set.old.shared": "aLogs lain juga memakai folder ini, jadi tidak ada isinya yang dihapus otomatis."
 }

@@ -110,7 +110,9 @@ Notes:
   default) runs that were over longer ago go for good, with their pictures, of every character: at once when it is chosen
   (asked first, with their number), then once an hour while aLogs runs. They aren't noted as deleted, and older ones
   aren't got from the site either. `keep_looked` holds the last look: after a jump of the PC's clock (back, or by more
-  than 40 days) nothing goes before the next one.
+  than half the days chosen, 40 at the most) nothing goes before the next one. What nobody was asked about doesn't go:
+  going to a folder that held runs already sets it back to always, and so does another aLogs that comes to use the folder;
+  as long as one does, no number of days can be chosen there.
 - A run an older aLogs took over from its files is seen by today's rules each time it is read (`track::by_todays_rules`);
   its lines stay as they are.
 - Only a UID (digits) is a character. Older files have the word None where it wasn't known: those runs aren't taken over.

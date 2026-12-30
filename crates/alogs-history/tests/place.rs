@@ -908,26 +908,49 @@ fn what_was_deleted_is_known_in_a_folder_used_without_the_runs() {
     assert_eq!(ids(&b), ["i2", "i3"]);
 }
 
+/// A picture that can't be deleted now (open in another program) goes with the next look, and so does its run.
+#[cfg(windows)]
+#[test]
+fn a_picture_in_use_keeps_its_old_run_until_the_next_look() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let (_, _, p) = chosen("older-in-use");
+    p.main().put_all(UID, &[over("i1", 10.0), over("i2", 20.0)]).unwrap();
+    for id in ["i1", "i2"] {
+        p.main().put_picture(UID, id, Page::Result, b"p").unwrap();
+    }
+    let in_use = fs::OpenOptions::new().read(true).share_mode(1).open(p.main().picture(UID, "i2", Page::Result).unwrap()).unwrap();
+    assert!(p.drop_older(100.0).is_err());
+    drop(in_use);
+    assert_eq!((p.older(100.0).unwrap(), p.drop_older(100.0).unwrap()), (2, 2));
+    assert!(known(&p).is_empty() && p.main().pictures(UID).is_empty());
+}
+
 /// The player chose how long runs are kept.
 #[test]
 fn what_is_too_old_goes_with_its_pictures_and_isnt_noted_as_deleted() {
     let (_, dir, p) = chosen("older");
     let mut long = run("i2", 50.0); // begun before, over after
     long.end(120.0, Outcome::Cleared, None);
-    p.main().put_all(UID, &[over("i1", 10.0), long, over("i3", 200.0), run("i4", 20.0)]).unwrap();
+    let sim = |id: &str, result| Run { result, ..Run::new(id.into(), SIM, 20.0) };
+    let (left, lost) = (sim("s6", None), sim("s7", Some(Outcome::Unknown))); // (one may go on; how the other ended nobody saw)
+    p.main().put_all(UID, &[over("i1", 10.0), long, over("i3", 200.0), run("i4", 20.0), left, lost]).unwrap();
     for id in ["i1", "i2"] {
         p.main().put_picture(UID, id, Page::Result, b"p").unwrap();
     }
     p.first().put(UID, &over("i5", 30.0)).unwrap();
     p.first().write_picture(UID, "i1", Page::Battle, b"p").unwrap();
     fs::write(dir.join("notes.txt"), "mine").unwrap();
-    assert_eq!(p.drop_older(100.0).unwrap(), 3);
-    assert_eq!(known(&p), ["i2", "i3"]);
+    assert_eq!(p.older(100.0).unwrap(), 4, "what the player is asked about is what goes");
+    assert_eq!(p.drop_older(100.0).unwrap(), 4);
+    assert_eq!(known(&p), ["i2", "i3", "s6"], "what may still go on stays");
     assert!(p.main().picture(UID, "i1", Page::Result).is_none() && p.main().picture(UID, "i2", Page::Result).is_some());
     assert!(!p.waits() && p.waiting().pictures(UID).is_empty() && dir.join("notes.txt").exists());
     assert!(!fs::read_to_string(p.main().path(UID).unwrap()).unwrap().contains("gone"));
     // nothing too old: the file isn't touched
     let was = fs::metadata(p.main().path(UID).unwrap()).unwrap().modified().unwrap();
-    assert_eq!(p.drop_older(100.0).unwrap(), 0);
+    assert_eq!((p.older(100.0).unwrap(), p.drop_older(100.0).unwrap()), (0, 0));
     assert_eq!(fs::metadata(p.main().path(UID).unwrap()).unwrap().modified().unwrap(), was);
+    // a folder that has just gone is no folder without old runs
+    fs::rename(&dir, dir.with_extension("away")).unwrap();
+    assert!(p.older(100.0).is_err());
 }
