@@ -1355,9 +1355,15 @@ fn app_running(app: Option<&Value>, program: bool) -> bool {
     let Some(app) = app else { return program };
     let pid = app["pid"].as_u64().and_then(|p| u32::try_from(p).ok()).filter(|p| *p != 0);
     match (pid.and_then(image_of), app["exe"].as_str()) {
-        (Some(runs), Some(exe)) => runs.eq_ignore_ascii_case(exe),
+        (Some(runs), Some(exe)) => same_file(&runs, exe),
         _ => false,
     }
+}
+
+/// Whether two paths are one file: Windows names a running program by its real folder, also when it was started through a
+/// link to that folder (programs moved to another drive).
+fn same_file(a: &str, b: &str) -> bool {
+    a.eq_ignore_ascii_case(b) || matches!((fs::canonicalize(a), fs::canonicalize(b)), (Ok(a), Ok(b)) if a == b)
 }
 
 /// The file a running program was started from; `None` once it has ended.
@@ -1467,6 +1473,11 @@ mod tests {
         let (me, path) = (std::process::id(), exe.to_string_lossy().into_owned());
         assert!(app_running(Some(&app(me, &path.to_uppercase())), false));
         assert!(!app_running(Some(&app(me, "C:\\other\\app.exe")), true), "the number belongs to another program now");
+        let link = std::env::temp_dir().join(format!("alogs-light-{me}"));
+        let made = Command::new("cmd.exe").args(["/c", "mklink", "/J"]).arg(&link).arg(exe.parent().unwrap()).creation_flags(NO_WINDOW).output().unwrap();
+        let through = app_running(Some(&app(me, &link.join(exe.file_name().unwrap()).to_string_lossy())), false);
+        let _ = fs::remove_dir(&link);   // the link alone
+        assert!(made.status.success() && through, "started through a link to its folder");
         assert!(!app_running(Some(&app(0, "")), true), "none open, though its program runs");
         assert!(!app_running(Some(&json!("odd")), true));
         assert!(app_running(None, true) && !app_running(None, false), "it names none: its program");
