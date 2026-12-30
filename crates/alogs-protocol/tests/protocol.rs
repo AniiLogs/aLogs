@@ -174,3 +174,10 @@ fn settings_keep_the_network_switch() {
     let off = settings::load_from(Some(r#"{"network": {"overlay_ping": false}}"#));
     assert!(!off.get("network").get("overlay_ping").truthy(), "the player's choice is kept");
 }
+
+/// Some editors write one; the meter then ran with the defaults.
+#[test]
+fn settings_with_a_byte_order_mark_are_read() {
+    let on = settings::load_from(Some("\u{feff}{\"leaderboard\": {\"submit\": true}}"));
+    assert!(on.get("leaderboard").get("submit").truthy());
+}

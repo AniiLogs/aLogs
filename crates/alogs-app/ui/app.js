@@ -1695,7 +1695,11 @@ window.alogsI18n.ready.then(() => {
         // offline: syncLanguage sends it at the next look
       }
     }
-    await useLanguage(setting);
+    try {
+      await useLanguage(setting);
+    } catch (error) {
+      toast(t("save.failed", { error }), true);
+    }
   });
   async function syncLanguage(shared) {
     const mine = get("app.language") || "auto";

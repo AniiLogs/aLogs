@@ -494,7 +494,11 @@ fn plugin_on(settings: &Value, pointer: &str, default: bool) -> bool {
 }
 
 pub fn master_toggle() {
-    let settings = crate::read_settings();
+    // (what can't be read now can't be switched either: the notice would tell of a switch that never happened)
+    let settings = match crate::settings_file::now(&crate::settings_path()) {
+        Ok(settings) => settings,
+        Err(e) => return crate::app_log(&format!("button: pressed, but nothing was switched: {e}")),
+    };
     let ours: Vec<crate::plugins::Plugin> = crate::plugins::list().into_iter().filter(|p| crate::plugins::controlled(p, &settings)).collect();
     if ours.is_empty() {
         crate::app_log("button: pressed, but it controls no plug-in (General Settings › The button over the game)");
@@ -519,7 +523,7 @@ pub fn master_toggle() {
     // the settings first, the meter's own switch last (it refreshes the button's look)
     let mut meter = None;
     for (p, (&was, &on)) in ours.iter().zip(now.iter().zip(&to)) {
-        if p.switch == "meter" { meter = Some(on); } else if was != on { crate::plugins::set_on(p, on); }
+        if p.switch == "meter" { meter = Some(on); } else if was != on { let _ = crate::plugins::set_on(p, on); } // (app.log says when it fails)
     }
     match meter {
         Some(on) => set_capture(on),
@@ -639,9 +643,11 @@ pub fn settle_paused() {
         if resume.as_ref().is_some_and(|r| r.get(&p.id).and_then(Value::as_bool) == Some(true)) {
             continue;
         }
-        crate::app_log(&format!("plug-ins: {} was switched off: not loaded from now on (General Settings › Plug-ins)", p.id));
-        crate::write_setting(&format!("/plugins/{}/loaded", p.id), Value::Bool(false));
-        crate::plugins::set_on(p, true);
+        // (not saved: its switch stays off, or the plug-in would run again)
+        if crate::write_setting(&format!("/plugins/{}/loaded", p.id), Value::Bool(false)).is_ok() {
+            crate::app_log(&format!("plug-ins: {} was switched off: not loaded from now on (General Settings › Plug-ins)", p.id));
+            let _ = crate::plugins::set_on(p, true);
+        }
     }
 }
 

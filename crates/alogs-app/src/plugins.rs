@@ -66,12 +66,13 @@ pub fn is_on(p: &Plugin, settings: &Value) -> bool {
     }
 }
 
-/// Turns its own switch (the meter's through the button's state, the others in settings.json).
-pub fn set_on(p: &Plugin, on: bool) {
+/// Turns its own switch (the meter's through the button's state, the others in settings.json). An error: it wasn't saved.
+pub fn set_on(p: &Plugin, on: bool) -> Result<(), String> {
     if p.switch == "meter" {
         crate::overlay_button::set_capture(on);
+        Ok(())
     } else {
-        crate::write_setting(&p.switch, Value::Bool(on));
+        crate::write_setting(&p.switch, Value::Bool(on))
     }
 }
 
