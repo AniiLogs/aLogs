@@ -3,7 +3,7 @@
 use alogs_history::place::{self, INSIDE, MARK, Place};
 use alogs_history::run::{Member, Outcome, Run};
 use alogs_history::store::{Page, Store};
-use alogs_history::{INTERLINK, MATES};
+use alogs_history::{INTERLINK, MATES, SIM};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -552,7 +552,7 @@ fn a_picture_that_comes_late_goes_along() {
     let d = folder("late-picture");
     let (from, to) = (filled(&d.join("from")), Store::at(d.join("to")));
     place::prepare(to.dir(), "here").unwrap();
-    place::copy(&from, &to, |n, _| { if n == 4 { from.put_picture(UID, "b1", Page::Battle, b"just now").unwrap() }; true }).unwrap();
+    place::copy(&from, &to, |n, _| { if n == 4 { from.put_picture(UID, "b1", Page::Battle, b"just now").unwrap(); } true }).unwrap();
     assert_eq!(to.pictures(UID).len(), 3);
     from.put_picture(UID, "b1", Page::Result, b"late").unwrap();
     assert_eq!(place::bring_late(&from, &to, Some(&Default::default())).unwrap(), 0);
@@ -761,7 +761,7 @@ fn a_picture_that_waits_alone_doesnt_overtake_a_later_one() {
     p.main().put(UID, &over("a1", 10.0)).unwrap();
     p.waiting().write_picture(UID, "a1", Page::Result, b"first look").unwrap();
     let s = p.first();
-    if s == p.waiting() { s.write_picture(UID, "a1", Page::Result, b"later") } else { s.put_picture(UID, "a1", Page::Result, b"later") }.unwrap();
+    if s == p.waiting() { s.write_picture(UID, "a1", Page::Result, b"later") } else { s.put_picture(UID, "a1", Page::Result, b"later").map(drop) }.unwrap();
     p.carry().unwrap();
     assert_eq!(fs::read(p.main().picture(UID, "a1", Page::Result).unwrap()).unwrap(), b"later");
     assert!(p.first() == p.main(), "nothing waits any more");
@@ -822,4 +822,88 @@ fn nobody_vouches_for_folders_deeper_than_the_look() {
     assert!(!place::holds_another(&d), "looked at, and nothing there");
     filled(&d.join("a").join("b").join("c").join("d"));
     assert!(place::holds_another(&d));
+}
+
+fn site(mut r: Run) -> Run {
+    // (what the site has can say more than the record's own)
+    (r.earlier, r.from_site, r.damage, r.score, r.team) = (true, true, Some(1), Some(2), vec!["Rookey".into()]);
+    r
+}
+
+/// A win the record saw itself: its id and its beginning are its first level's.
+fn win(id: &str, at: f64) -> Run {
+    let mut r = Run::new(id.into(), SIM, at);
+    r.time_s = Some(300.0);
+    r.end(at + 330.0, Outcome::Cleared, None);
+    r
+}
+
+/// The site's version of it, sent a little after its end.
+fn wins(id: &str, own: &Run) -> Run {
+    let at = own.ended.unwrap() + 12.0;
+    let mut r = site(Run { id: id.into(), at, ..own.clone() });
+    r.end(at, Outcome::Cleared, None);
+    r
+}
+
+/// The runs of the site were got into one folder, and another one has the player's own record of them.
+#[test]
+fn the_players_own_run_counts_before_the_sites_when_two_folders_join() {
+    let own = [over("i1", 10.0), win("s1", 1000.0)];
+    let theirs = [site(over("i1", 10.0)), wins("s2", &own[1]), site(over("i5", 90.0))];
+    for own_moves in [true, false] {
+        let d = folder(if own_moves { "own-moves" } else { "own-stays" });
+        let (a, b) = (Store::at(d.join("a")), Store::at(d.join("b")));
+        a.put_all(UID, &own).unwrap();
+        b.put_all(UID, &theirs).unwrap();
+        a.put_picture(UID, "i1", Page::Result, b"own").unwrap();
+        b.put_picture(UID, "s2", Page::Result, b"theirs").unwrap();
+        let (from, to) = if own_moves { (&a, &b) } else { (&b, &a) };
+        place::copy(from, to, |_, _| true).unwrap();
+        let runs = to.load(UID).unwrap().runs;
+        assert_eq!(runs.iter().map(|r| (r.id.as_str(), r.from_site)).collect::<Vec<_>>(), [("i1", false), ("i5", true), ("s1", false)], "{own_moves}");
+        assert!(!runs[0].earlier && fs::read(to.picture(UID, "i1", Page::Result).unwrap()).unwrap() == b"own");
+        assert!(to.picture(UID, "s2", Page::Result).is_none(), "{own_moves}");
+        assert_eq!(to.picture(UID, "s1", Page::Result).is_some(), own_moves, "the site's picture of it goes to the own one that has none, where both are");
+        // the same again changes nothing
+        let was = fs::read(to.path(UID).unwrap()).unwrap();
+        place::copy(from, to, |_, _| true).unwrap();
+        assert_eq!(fs::read(to.path(UID).unwrap()).unwrap(), was);
+    }
+}
+
+/// Two PCs share the folder: one waits with the site's version of runs the other has brought its own record of.
+#[test]
+fn the_sites_version_that_comes_late_never_goes_over_the_players_own() {
+    let (_, _, p) = chosen("late-site");
+    let own = [over("i1", 10.0), win("s1", 1000.0)];
+    p.main().put_all(UID, &own).unwrap();
+    p.first().put_all(UID, &[site(over("i1", 10.0)), wins("s2", &own[1]), site(over("i5", 90.0))]).unwrap();
+    p.first().write_picture(UID, "s2", Page::Result, b"theirs").unwrap();
+    p.carry().unwrap();
+    let runs = p.main().load(UID).unwrap().runs;
+    assert_eq!(runs.iter().map(|r| (r.id.as_str(), r.from_site)).collect::<Vec<_>>(), [("i1", false), ("i5", true), ("s1", false)]);
+    assert_eq!(fs::read(p.main().picture(UID, "s1", Page::Result).unwrap()).unwrap(), b"theirs");
+    assert!(!p.waits() && p.waiting().pictures(UID).is_empty(), "nothing goes on waiting");
+    // the player's own comes last
+    let (_, _, p) = chosen("late-own");
+    p.main().put_all(UID, &[site(over("i1", 10.0)), wins("s2", &own[1])]).unwrap();
+    p.main().put_picture(UID, "s2", Page::Result, b"theirs").unwrap();
+    p.first().put_all(UID, &own).unwrap();
+    p.carry().unwrap();
+    assert_eq!(p.main().load(UID).unwrap().runs, own);
+    assert_eq!(fs::read(p.main().picture(UID, "s1", Page::Result).unwrap()).unwrap(), b"theirs");
+}
+
+/// A new folder without the runs of the old one knows what was deleted there, and loses none of its own by it.
+#[test]
+fn what_was_deleted_is_known_in_a_folder_used_without_the_runs() {
+    let d = folder("deleted-known");
+    let (a, b) = (Store::at(d.join("a")), Store::at(d.join("b")));
+    a.put_all(UID, &[over("i1", 10.0), over("i2", 20.0), over("i3", 30.0)]).unwrap();
+    a.delete(UID, &["i1".into(), "i2".into()]).unwrap();
+    b.put(UID, &over("i2", 20.0)).unwrap();
+    place::bring_deleted(&a, &b).unwrap();
+    b.put_all(UID, &[over("i1", 10.0), over("i3", 30.0)]).unwrap();
+    assert_eq!(ids(&b), ["i2", "i3"]);
 }

@@ -108,6 +108,7 @@ window.alogsI18n.ready.then(() => {
     const other = got.uid && got.uid !== shownUid; // (none: a folder that is gone names nobody)
     shownUid = got.uid || shownUid;
     const partial = view && (!view.there || view.error); // (its folder was gone: what comes back with it isn't new)
+    if (view && view.site.sign_ins !== got.site.sign_ins) askAnew();
     view = got;
     // a filter whose choice went away (its last run deleted, its kind switched off) doesn't hold the list empty
     const kindGone = filter.kind && !view.kinds.some((k) => k.id === filter.kind && k.on);
@@ -154,11 +155,13 @@ window.alogsI18n.ready.then(() => {
   const change = (what) => { Object.assign(filter, what); rows = STEP; open = ""; fresh = true; void load(); };
   const isOpen = () => page.classList.contains("is-active");
   // drawn anew under them, a filter's open list would close and a question lose what it is about
-  const busy = () => { try { return Boolean(document.querySelector(".rh-ask") || root.querySelector("select:open")); } catch { return false; } };
+  const listOpen = () => { try { return Boolean(root.querySelector("select:open")); } catch { return false; } }; // (an older WebView2 doesn't know :open)
+  const busy = () => Boolean(document.querySelector(".rh-ask")) || listOpen();
   let looking = false, drawnAt = 0;
   setInterval(async () => {
     if (!isOpen() || document.hidden || looking || busy()) return;
     offer();
+    if (due) draw();
     // (pictures of earlier runs come by the hundred: not a new drawing for each)
     if (coming?.busy && coming.of && Date.now() - drawnAt < 10000) return;
     looking = true;
@@ -167,8 +170,8 @@ window.alogsI18n.ready.then(() => {
 
   // ---------------------------------------------------------------- questions
   // `yes`: [its text, what it does, "plain" for one that deletes nothing]; without it the box only shows something.
-  // `other`: a second way, `no`: what the button that does nothing says.
-  function ask(title, body, yes, { other = null, no = null, closed = null } = {}) {
+  // `other`: a second way, `no`: what the button that does nothing says. `unasked`: it comes by itself.
+  function ask(title, body, yes, { other = null, no = null, closed = null, unasked = false } = {}) {
     const from = document.activeElement;
     const close = () => {
       box.remove();
@@ -178,11 +181,12 @@ window.alogsI18n.ready.then(() => {
     };
     const stay = button(no || t(yes ? "history.keep" : "history.close"), close);
     const does = ([text, act, plain], props = {}) => button(text, () => { close(); void act(); }, plain ? { ...props, class: "primary" } : { ...props, class: "rh-danger" });
-    const box = el("div", { class: "modal rh-ask", tabIndex: -1, onclick: (e) => { if (e.target === box) close(); }, onkeydown: (e) => { if (e.key === "Escape") close(); } },
+    const box = el("div", { class: "modal rh-ask", tabIndex: -1, onclick: (e) => { if (e.target === box && !unasked) close(); }, onkeydown: (e) => { if (e.key === "Escape") close(); } },
       el("section", { class: "modal-card", role: "dialog", "aria-modal": "true", "aria-label": title }, el("h1", {}, title), ...[body].flat(),
         el("div", { class: "row end" }, stay, other ? button(other[0], () => { close(); void other[1](); }) : null, yes ? does(yes) : null)));
     document.body.append(box);
-    stay.focus();
+    // (one that comes by itself mustn't be answered by a click or a key that was meant for the page)
+    (unasked ? box : stay).focus();
   }
   async function remove(command, args, done) {
     try { await invoke(command, args); toast(done); } catch (error) { toast(t("history.delete.failed", { error: String(error) }), true); }
@@ -215,40 +219,49 @@ window.alogsI18n.ready.then(() => {
   let theirs = null, askedAt = 0;   // what the site has and this PC lacks (history_site_look), and when it was asked
   let coming = null;                // how far getting them is (history_site_at), null: nothing was got
   let following = false, sheet = null, stopping = false, starting = false, answered = false;
-  const siteReady = () => view.site.who === "ok" && view.on && view.there;
+  let due = false;                  // the site has answered while something was open: draw it once that is closed
+  const someKind = () => view.kinds.some((k) => k.read && k.on);
+  const siteReady = () => view.site.who === "ok" && view.on && view.there && !view.paused && someKind();
   // in the background, once the page is there: nothing waits for the site
   async function askSite() {
     const wait = theirs?.state === "ok" ? 10 * 60000 : options ? 30000 : 5 * 60000;
     if (!view || !siteReady() || coming?.busy || Date.now() - askedAt < wait) return;
+    if ((view.site.asked || answered) && !options && view.runs) return; // (nothing here would show it)
     askedAt = Date.now();
     theirs = await invoke("history_site_look").catch(() => ({ state: "away" }));
-    if ((options || !view.runs) && !busy()) draw(); // (both say what there is to get)
+    if (options || !view.runs) busy() ? due = true : draw(); // (both say what there is to get)
     offer();
   }
   // something was switched, deleted or moved: other things are missing now
   const askAnew = () => { theirs = null; askedAt = 0; };
   const missingLine = () => [tn("history.site.has", theirs.all), theirs.runs ? tn("history.site.missing", theirs.runs) : "", theirs.pictures ? tn("history.site.pictures", theirs.pictures) : "",
-    theirs.runs || theirs.pictures ? "" : t("history.site.all_here")].filter(Boolean).join(" ");
+    theirs.also ? t(`history.site.${theirs.also}`) : theirs.all && !theirs.runs && !theirs.pictures ? t("history.site.all_here") : ""].filter(Boolean).join(" ");
   const covered = () => [...document.querySelectorAll(".modal")].some((m) => m.checkVisibility());
   // the question that comes by itself, once: whatever the answer, it isn't asked again
   function offer() {
-    if (!view || view.site.asked || answered || !siteReady() || theirs?.state !== "ok" || !(theirs.runs || theirs.pictures) || coming?.busy || !isOpen() || document.hidden || covered()) return;
+    if (!view || view.site.asked || answered || !siteReady() || theirs?.state !== "ok" || !(theirs.runs || theirs.pictures) || coming?.busy || !isOpen() || document.hidden || covered() || busy()) return;
+    askForThem(true);
+  }
+  const answer = () => { if (view.site.asked || answered) return; answered = true; void invoke("history_site_asked").catch(() => {}); };
+  function askForThem(unasked) {
     ask(t("history.site.ask"), [el("p", {}, missingLine()), el("p", { class: "hint" }, t("history.site.note"))], [t("history.site.get"), getTheirs, true],
-      { no: t("history.site.not_now"), closed: () => { answered = true; void invoke("history_site_asked").catch(() => {}); } });
+      { no: t("history.site.not_now"), closed: answer, unasked });
   }
   async function getTheirs() {
     if (starting || sheet) return; // (clicked twice)
     starting = true;
+    answer();
     try { await invoke("history_site_get"); } catch (error) { return toast(String(error), true); } finally { starting = false; }
     stopping = false;
     coming = { busy: true, done: 0, of: 0, runs: 0, pictures: 0, how: "" };
-    const hide = button(t("history.site.hide"), () => { sheet?.remove(); sheet = null; draw(); });
+    const hide = button(t("history.site.hide"), () => { sheet?.remove(); sheet = null; draw(); focusOn("site-stop"); });
     sheet = el("div", { class: "modal rh-ask", tabIndex: -1, onkeydown: (e) => { if (e.key === "Escape") hide.click(); } }, el("section", { class: "modal-card", role: "dialog", "aria-modal": "true", "aria-label": t("history.site.getting") },
       el("h1", {}, t("history.site.getting")), ...progress(), el("p", { class: "hint" }, t("history.site.getting.note")), el("div", { class: "row end" }, stopButton(), hide)));
     document.body.append(sheet);
     hide.focus();
     void follow();
   }
+  const focusOn = (...names) => names.map((n) => root.querySelector(`[data-rh="${n}"]`)).find((b) => b && !b.disabled)?.focus({ preventScroll: true });
   const stopButton = () => button(t("history.move.stop"), () => { stopping = true; tell(); void invoke("history_site_stop"); }, { "data-rh": "site-stop", disabled: stopping });
   const progress = () => [el("p", { "data-coming": "text" }, comingText()), el("progress", { class: "rh-progress", "data-coming": "bar", max: 1, value: share() })];
   const share = () => (coming.of ? coming.done / coming.of : 0);
@@ -269,27 +282,30 @@ window.alogsI18n.ready.then(() => {
         coming = at;
         tell();
         if (!at.busy) break;
-        if ((first || runs) && isOpen() && !root.querySelector("select:open")) void load(); // (the runs show at once)
+        if ((first || runs) && isOpen() && !listOpen()) void load(); // (the runs show at once)
       }
       await new Promise((r) => setTimeout(r, 500));
     }
     following = stopping = false;
+    const held = sheet?.contains(document.activeElement);
     sheet?.remove();
     sheet = null;
     const added = [coming.runs ? tn("history.site.added.runs", coming.runs) : "", coming.pictures ? tn("history.site.added.pictures", coming.pictures) : ""].filter(Boolean).join(" ");
-    const said = { done: added || t("history.site.all_here"), stopped: t("history.site.stopped"), away: t("history.site.lost"), refused: t("history.site.refused"), folder: t("history.folder.away.only", { folder: view.folder }) };
-    if (coming.how) toast(said[coming.how] || t("history.site.failed"), !["done", "stopped"].includes(coming.how));
+    const said = { stopped: t("history.site.stopped"), away: t("history.site.lost"), refused: t("history.site.refused"), folder: t("history.folder.away.only", { folder: view.folder }) };
+    const end = coming.how === "done" ? (added ? "" : coming.of ? tn("history.site.added.pictures", 0) : t("history.site.all_here")) : said[coming.how] || t("history.site.failed");
+    const unseen = coming.runs && !view.show_earlier ? `${t("history.set.earlier")}: ${t("history.set.earlier.hidden")}` : "";
+    if (coming.how) toast([added, end, unseen].filter(Boolean).join(" "), !["done", "stopped"].includes(coming.how));
     askAnew();
     await load();
     if (options) await weigh();
+    if (held) focusOn("site-get", "back", "options");
   }
   const comingNotice = () => (coming?.busy && !sheet ? el("div", { class: "rh-notice", role: "status" }, el("div", { class: "rh-coming" }, ...progress()), el("div", { class: "row" }, stopButton())) : null);
   const getButton = () => button(t("history.site.get"), getTheirs, { "data-rh": "site-get", disabled: Boolean(coming?.busy) }); // (with nothing missing it still fills what earlier runs lack)
   // in the options: what there is to get, or why there is nothing
   function siteBox() {
-    if (theirs?.state === "off") return null; // (no kind is kept)
     const who = view.site.who;
-    const text = who !== "ok" ? t(who === "signed_out" ? "history.site.signed_out" : "history.site.not_chosen") : !view.on ? t("history.set.keep.off") : coming?.busy ? t("history.site.getting") : !view.there ? t("history.folder.away.only", { folder: view.folder })
+    const text = who !== "ok" ? t({ signed_out: "history.site.signed_out", no_character: "accounts.none" }[who] || "history.site.not_chosen") : !view.on ? t("history.set.keep.off") : !someKind() ? t("history.all_off.what") : view.paused ? t("history.paused.notice") : coming?.busy ? t("history.site.getting") : !view.there ? t("history.folder.away.only", { folder: view.folder })
       : !theirs ? t("history.site.asking") : theirs.state === "ok" ? missingLine() : theirs.state === "refused" ? t("history.site.refused") : theirs.state === "away" ? t("history.site.away") : "";
     return el("div", { class: "rh-folder" }, el("div", {}, el("strong", {}, t("history.site.mine")), el("small", {}, text)), siteReady() ? el("div", { class: "row" }, getButton()) : null);
   }
@@ -419,7 +435,7 @@ window.alogsI18n.ready.then(() => {
       : filter.kind && !kinds.find((k) => k.id === filter.kind).read ? [nothing(t("history.not_read.title"), t("history.not_read.what"))]
       : filtered && view.runs ? [nothing(t("history.no_match.title"), t("history.no_match.what"), button(t("history.no_match.button"), () => change({ kind: "", boss: "", result: "", time: "" }), { "data-rh": "clear" }))]
       : !view.there || !view.on || view.paused || view.error ? [] // (the notice says why)
-      : [nothing(t("history.empty.title"), t("history.empty.what"), el("div", { class: "row" }, button(t("history.empty.button"), () => go(true)), theirs?.state === "ok" && theirs.runs ? button(t("history.site.mine"), getTheirs, { "data-rh": "site-get" }) : null))];
+      : [nothing(t("history.empty.title"), t("history.empty.what"), el("div", { class: "row" }, button(t("history.empty.button"), () => go(true)), theirs?.state === "ok" && theirs.runs ? button(t("history.site.mine"), () => askForThem(false), { "data-rh": "site-get" }) : null))];
     return [bar, offNotice(), pausedNotice(), awayNotice(), comingNotice(), ...copyNotices(), failedNotice(), tabs, view.there || view.runs ? totals() : null, filters(), view.newer ? el("p", { class: "hint" }, tn("history.newer", view.newer)) : null, ...body];
   }
 
@@ -518,6 +534,7 @@ window.alogsI18n.ready.then(() => {
   // ---------------------------------------------------------------- drawing
   function draw() {
     if (!view) return;
+    due = false;
     const main = root.closest("main"), top = main.scrollTop;
     const focused = root.contains(document.activeElement) ? document.activeElement.dataset.rh : null;
     root.replaceChildren(...(options ? settings() : logbook()).filter(Boolean));

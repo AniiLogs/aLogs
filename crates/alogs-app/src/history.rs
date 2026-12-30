@@ -186,7 +186,7 @@ fn sent_runs(data: &Path) -> PathBuf {
 /// The same for the whole page: whose record it shows, which runs the site has, and whether aLogs is off.
 fn looks(data: &Path, settings: &Value, place: &Place, there: bool, uid: Option<&str>) -> String {
     let copy = settings["history"]["old"].as_array().map_or(String::new(), |l| json!(l).to_string());
-    format!("{}{copy}{}", if paused(settings) { "off " } else { "" }, uid.map_or(String::new(), |u| format!("{} {}", stamp(place, there, u), changed(Some(sent_runs(data))))))
+    format!("{}{copy}{}", if paused(settings) { "off " } else { "" }, uid.map_or(String::new(), |u| format!("{} {}", stamp(place, there, u), changed(Some(sent_runs(data)))))) + &site::sign_ins(data)
 }
 
 /// The characters with a record and the one being played, and the one to show: the one asked for, else the one being
@@ -224,7 +224,8 @@ fn on_the_site(data: &Path, uid: &str, runs: &[alogs_history::Run]) -> HashMap<S
             // a Holo Battle Sim win has no id of its own before it is sent: it goes by its time, soon after the end
             Some("sim_run") => at.and_then(|at| {
                 let after = |r: &Run| at - r.ended.unwrap_or(f64::MIN);
-                runs.iter().filter(|r| r.kind == SIM && r.result == Some(Outcome::Cleared)).map(|r| (r, after(r))).filter(|(_, a)| (-5.0..SENT_WITHIN_S).contains(a)).min_by(|a, b| a.1.abs().total_cmp(&b.1.abs()))
+                let same_time = |r: &&Run| s["timeS"].as_f64().zip(r.time_s).is_none_or(|(a, b)| (a - b).abs() < 0.021);
+                runs.iter().filter(|r| r.kind == SIM && r.result == Some(Outcome::Cleared)).filter(same_time).map(|r| (r, after(r))).filter(|(_, a)| (-5.0..SENT_WITHIN_S).contains(a)).min_by(|a, b| a.1.abs().total_cmp(&b.1.abs()))
             }),
             _ => None,
         };
@@ -334,7 +335,9 @@ pub fn history_boss_picture(name: String) -> Result<Option<PathBuf>, String> {
 /// What waits for a folder that is there goes to it now, once at a time (the meter does it too, while it writes).
 fn carry(place: &Place) {
     static BUSY: AtomicBool = AtomicBool::new(false);
-    if place.waits() && !BUSY.swap(true, Ordering::SeqCst) {
+    // (a picture can wait on its own, its run gone ahead)
+    let pictures = std::fs::read_dir(place.waiting().dir().join("pictures")).is_ok_and(|mut d| d.next().is_some());
+    if (place.waits() || pictures) && !BUSY.swap(true, Ordering::SeqCst) {
         let place = place.clone();
         std::thread::spawn(move || {
             let _ = place.carry();
@@ -758,6 +761,9 @@ fn move_while(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Result
         // (the runs of before are left behind: so are those that hadn't come over from the folders before that)
         let behind: Vec<Left> = earlier.iter().filter(|l| l.copy != Copy::None).map(|l| Left { late: false, ..l.clone() }).collect();
         change(json!(behind)).inspect_err(|_| undo())?;
+        if there {
+            let _ = place::bring_deleted(old.main(), &to); // (what was deleted stays so, also when the runs are got anew)
+        }
         leave();
         return Ok("moved");
     }

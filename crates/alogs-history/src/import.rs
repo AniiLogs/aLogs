@@ -157,8 +157,9 @@ fn members(summary: &Value) -> (Vec<Member>, Vec<Member>) {
     (out, cards)
 }
 
+/// The character's UID. None: aLogs didn't know it then (older files have the word None there).
 fn whose(summary: &Value) -> Option<String> {
-    text(&summary["uid"]).or_else(|| whole(&summary["uid"]).map(|i| i.to_string()))
+    text(&summary["uid"]).or_else(|| whole(&summary["uid"]).map(|i| i.to_string())).filter(|u| u.chars().all(|c| c.is_ascii_digit()))
 }
 
 /// An Interlink run from its summary file, for the character `uid`; `unix` reads the PC's local time. None for

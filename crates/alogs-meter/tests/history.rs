@@ -1002,10 +1002,14 @@ fn earlier_runs_arent_doubled_by_the_ones_from_the_site() {
     let mut other = from_site(&format!("{}_1", sim.id), sim);
     other.time_s = Some(250.0);
     let fight = of_the_files.iter().find(|r| r.id == "i20260101_080000").unwrap();
-    place.first().put_all(ANN, &[from_site(&fight.id, fight), from_site(&format!("{}_2", sim.id), sim), other]).unwrap();
+    let theirs = from_site(&fight.id, fight).without(alogs_history::RESULT_PICTURE);
+    place.first().put_all(ANN, &[theirs, from_site(&format!("{}_2", sim.id), sim), other]).unwrap();
     assert_eq!(earlier_runs_program(&data).wait().unwrap().code(), Some(0));
     let runs = Store::new(&data).load(ANN).unwrap().runs;
-    assert_eq!((runs.len(), runs.iter().filter(|r| r.from_site && r.damage == Some(7)).count()), (4, 3), "only the other fight is new");
+    assert_eq!((runs.len(), runs.iter().filter(|r| r.from_site).count()), (4, 1), "this PC's own files say more, but there is none of the other win");
+    let now = runs.iter().find(|r| r.id == fight.id).unwrap();
+    assert!(now.damage == fight.damage && now.left_out == [alogs_history::RESULT_PICTURE], "what the player took out stays out");
+    assert!(runs.iter().any(|r| r.id == format!("{}_2", sim.id) && !r.from_site), "with its pictures' name");
 }
 
 /// The player's folder is away: nobody knows whether it was done there, so it is asked again.
@@ -1025,4 +1029,23 @@ fn earlier_runs_wait_for_a_folder_that_is_away() {
     assert_eq!((go(), import::still_to_take_over(&data, &place).len()), (Some(0), 0));
     place.carry().unwrap();
     assert_eq!(Store::at(dir).load(ANN).unwrap().runs.len(), 3);
+}
+
+/// Older files have the word None where aLogs didn't know whose run it was: nobody of that name gets a record.
+#[test]
+fn a_run_of_nobody_known_makes_no_character() {
+    let data = folder("nobody");
+    older_files(&data);
+    let logs = data.join("logs");
+    std::fs::write(logs.join("fights/20260105_080000_Made_Up.json"), r#"{"uid": "None", "bossrush": true, "boss": "Made-up", "started": "2026-01-05 08:00:00"}"#).unwrap();
+    let mut csv = std::fs::read_to_string(logs.join("sim_runs.csv")).unwrap();
+    csv += "2026-01-05 09:00:00,None,Made-up Training,Hard,100.0,\n";
+    std::fs::write(logs.join("sim_runs.csv"), csv).unwrap();
+    std::fs::write(data.join("settings.json"), r#"{"history": {"enabled": true}}"#).unwrap();
+    let place = Place::new(&data, None);
+    assert_eq!(import::still_to_take_over(&data, &place), [ANN, "900000009"]);
+    assert_eq!(earlier_runs_program(&data).wait().unwrap().code(), Some(0));
+    // and one an older version made isn't offered
+    std::fs::copy(data.join("history").join(format!("{ANN}.jsonl")), data.join("history/None.jsonl")).unwrap();
+    assert_eq!(place.characters(true), [ANN, "900000009"]);
 }

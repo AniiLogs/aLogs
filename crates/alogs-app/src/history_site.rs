@@ -40,8 +40,8 @@ pub struct Progress {
 
 static NOW: Mutex<Option<Progress>> = Mutex::new(None);
 static STOP: AtomicBool = AtomicBool::new(false);
-/// What the site said, and when.
-static SAID: Mutex<Option<(Instant, Said)>> = Mutex::new(None);
+/// What the site said, when, and by which sign-ins (`sign_ins`).
+static SAID: Mutex<Option<(Instant, String, Said)>> = Mutex::new(None);
 /// Pictures the site doesn't have after all, or that aren't any: not counted as missing until aLogs starts again.
 static NOT_TO_BE_HAD: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
 
@@ -57,8 +57,9 @@ struct World<'a> {
     data: &'a Path,
     settings: &'a (dyn Fn() -> Result<Value, String> + Sync),
     site: &'a (dyn Fn(&str) -> Option<Box<dyn Site>> + Sync),
-    /// The characters with a sign-in of their own.
+    /// The characters with a sign-in of their own, and as of when that is.
     who: Vec<String>,
+    as_of: String,
     go: &'a (dyn Fn() -> bool + Sync),
     waits: &'a [Duration],
     not_to_be_had: &'a Mutex<BTreeSet<String>>,
@@ -84,31 +85,36 @@ impl World<'_> {
     /// Asks again when the site is busy or gone for a moment.
     fn asked<T>(&self, ask: impl Fn() -> Result<T, Fault>) -> Result<T, Fault> {
         for wait in self.waits {
-            match ask() {
-                Err(Fault::Busy | Fault::Away) if (self.go)() => {}
+            let fault = match ask() {
+                Err(f @ (Fault::Busy | Fault::Away)) if (self.go)() => f,
                 answer => return answer,
-            }
+            };
             let t0 = Instant::now();
             while t0.elapsed() < *wait && (self.go)() {
                 std::thread::sleep(Duration::from_millis(50).min(*wait));
+            }
+            if !(self.go)() {
+                return Err(fault);
             }
         }
         ask()
     }
 
-    /// Every run the site has of these characters. An error only when it says nothing of any of them.
-    fn said(&self) -> Result<Said, &'static str> {
+    /// Every run the site has of these characters, and what kept it from saying so of the others. An error only when it
+    /// says nothing of any of them.
+    fn said(&self) -> Result<(Said, Option<&'static str>), &'static str> {
         let (mut out, mut fault) = (vec![], None);
         for uid in &self.who {
             let Some(site) = (self.site)(uid) else { continue };
             match self.asked(|| site_runs::all(&*site, uid, self.go)) {
                 Ok(runs) => out.push((uid.clone(), runs)),
+                Err(Fault::NotItsOwn) => {}
                 Err(f) => fault = fault.or(Some(word(f))),
             }
         }
         match fault {
             Some(f) if out.is_empty() => Err(f),
-            _ => Ok(out),
+            _ => Ok((out, fault)),
         }
     }
 
@@ -137,7 +143,9 @@ impl World<'_> {
     fn bring(&self, said: &Said, tell: &(dyn Fn(&dyn Fn(&mut Progress)) + Sync)) -> &'static str {
         let mut pictures: Vec<(&str, Picture)> = vec![];
         let Some(folder) = self.place().map(|(p, _)| p.main().dir().to_path_buf()) else { return "folder" };
-        for (uid, runs) in said {
+        // (signed out or switched off since the site was asked: nothing of it is written)
+        let its_own = |uid: &str| (self.site)(uid).is_some();
+        for (uid, runs) in said.iter().filter(|(u, _)| its_own(u)) {
             if !(self.go)() {
                 return "stopped";
             }
@@ -151,7 +159,7 @@ impl World<'_> {
             tell(&|p| p.runs += missing.runs.len());
             pictures.extend(missing.pictures.into_iter().map(|p| (uid.as_str(), p)));
         }
-        for (uid, runs) in said {
+        for (uid, runs) in said.iter().filter(|(u, _)| its_own(u)) {
             // (so that the earlier ones open on the site too; the meter may have the list at this moment)
             for _ in 0..15 {
                 if site_runs::note(self.data, uid, runs).is_ok() || !(self.go)() {
@@ -236,9 +244,10 @@ impl World<'_> {
         if !(self.settings)().is_ok_and(|s| wanted(&choice(&s))) {
             return Ok(false);
         }
-        let small = match self.asked(|| site_runs::picture(site, &p.site_id, p.page == Page::Battle)) {
+        let small = match self.asked(|| site_runs::picture(site, &p.site_id, p.page == Page::Battle, self.go)) {
             Ok(bytes) => crate::small_picture::small(&bytes, WIDTH, QUALITY),
             Err(Fault::None) => None,
+            Err(Fault::NotItsOwn) => return Ok(false),
             Err(Fault::Busy) => return Err("busy"),
             Err(f) => return Err(word(f)),
         };
@@ -252,13 +261,22 @@ impl World<'_> {
             return Ok(false);
         }
         let place = place_in(self.data, &settings);
+        // (the record is in another folder now: only with its runs)
         if place.main().dir() != folder {
-            return Err("stopped"); // (the record is in another folder now, and what is missing there is another question)
+            let (there, who, id) = (place.clone(), uid.to_string(), p.id.clone());
+            if within(ANSWERS, move || there.load(&who, true).is_ok_and(|l| l.runs.iter().any(|r| r.id == id))) != Some(true) {
+                return Err("stopped");
+            }
+        }
+        // (the meter's own has come meanwhile: that one stays)
+        let (there, who, id, page) = (place.clone(), uid.to_string(), p.id.clone(), p.page);
+        if within(ANSWERS, move || [there.main(), there.waiting()].iter().any(|s| s.picture(&who, &id, page).is_some())) == Some(true) {
+            return Ok(false);
         }
         let store = place.first();
         // (its run can have gone ahead to the player's folder)
-        let kept = if store == place.waiting() { store.write_picture(uid, &p.id, p.page, &jpeg) } else { store.put_picture(uid, &p.id, p.page, &jpeg) };
-        kept.map(|()| true).map_err(|_| "failed")
+        let kept = if store == place.waiting() { store.write_picture(uid, &p.id, p.page, &jpeg).map(|()| true) } else { store.put_picture(uid, &p.id, p.page, &jpeg) };
+        kept.map_err(|_| "failed")
     }
 }
 
@@ -274,22 +292,28 @@ fn quietly() {
     }
 }
 
+/// Changes with every sign-in, sign-out and choice of one.
+pub(super) fn sign_ins(data: &Path) -> String {
+    changed(Some(alogs_protocol::accounts::file(data)))
+}
+
 /// What the page needs to know of it with each look: was the player asked, whose sign-in there is, and how it stands.
 pub(super) fn state(data: &Path, settings: &Value) -> Value {
     let accounts = alogs_protocol::accounts::Accounts::load(data);
-    let who = if !site_runs::signed_in(data).is_empty() { "ok" } else if accounts.sign_ins.is_empty() { "signed_out" } else { "not_chosen" };
-    json!({ "asked": settings["history"]["site_asked"].as_bool().unwrap_or(false), "who": who, "now": hold(&NOW).clone().unwrap_or_default() })
+    let who = if !site_runs::signed_in(data).is_empty() { "ok" } else if accounts.sign_ins.is_empty() { "signed_out" } else if accounts.characters.is_empty() { "no_character" } else { "not_chosen" };
+    json!({ "asked": settings["history"]["site_asked"].as_bool().unwrap_or(false), "who": who, "sign_ins": sign_ins(data), "now": hold(&NOW).clone().unwrap_or_default() })
 }
 
 /// With the real site, folder and settings.
 fn with_world<T>(go: &(dyn Fn() -> bool + Sync), waits: &[Duration], act: impl FnOnce(&World) -> T) -> T {
     let data = crate::data_dir();
     let site = |uid: &str| settings_now().ok().and_then(|s| site_runs::of(uid, &crate::data_dir(), &s)).map(|a| Box::new(a) as Box<dyn Site>);
-    act(&World { data: &data, settings: &settings_now, site: &site, who: site_runs::signed_in(&data), go, waits, not_to_be_had: &NOT_TO_BE_HAD })
+    let as_of = sign_ins(&data);
+    act(&World { data: &data, settings: &settings_now, site: &site, who: site_runs::signed_in(&data), as_of, go, waits, not_to_be_had: &NOT_TO_BE_HAD })
 }
 
-/// The site's answer, asked now unless it was a moment ago.
-fn said(w: &World) -> Result<Said, &'static str> {
+/// The site's answer, asked now unless it was a moment ago with the same sign-ins and said something of everybody.
+fn said(w: &World) -> Result<(Said, Option<&'static str>), &'static str> {
     // (nobody asks a second time meanwhile, and who waits for the answer can still be stopped)
     let mut last = loop {
         match SAID.try_lock() {
@@ -299,18 +323,16 @@ fn said(w: &World) -> Result<Said, &'static str> {
             Err(_) => return Err("stopped"),
         }
     };
-    if let Some((at, said)) = last.as_ref() {
-        let same = said.iter().map(|(u, _)| u).eq(w.who.iter());
-        if same && at.elapsed() < FRESH {
-            return Ok(said.clone());
-        }
+    if let Some((_, _, said)) = last.as_ref().filter(|(at, as_of, _)| *as_of == w.as_of && at.elapsed() < FRESH) {
+        return Ok((said.clone(), None));
     }
-    let said = w.said()?;
-    *last = Some((Instant::now(), said.clone()));
-    Ok(said)
+    let (said, fault) = w.said()?;
+    *last = fault.is_none().then(|| (Instant::now(), w.as_of.clone(), said.clone()));
+    Ok((said, fault))
 }
 
-/// What the site has and this PC lacks: `state` "ok" with the three numbers, or why it can't be said.
+/// What the site has and this PC lacks: `state` "ok" with the three numbers, or why it can't be said. `also`: why it can't
+/// of one of the other characters.
 #[tauri::command(async)]
 pub fn history_site_look() -> Result<Value, String> {
     earlier_runs_wait(EARLIER_MOST); // (what this PC has files of isn't missing)
@@ -321,7 +343,7 @@ pub fn history_site_look() -> Result<Value, String> {
         if w.place().is_none() {
             return json!({ "state": "folder" });
         }
-        let said = match said(w) {
+        let (said, also) = match said(w) {
             Ok(said) => said,
             Err(why) => return json!({ "state": why }),
         };
@@ -330,7 +352,7 @@ pub fn history_site_look() -> Result<Value, String> {
             let Some(m) = w.missing(uid, list) else { return json!({ "state": "folder" }) };
             (all, runs, pictures) = (all + m.all, runs + m.runs.len(), pictures + m.pictures.len());
         }
-        json!({ "state": "ok", "all": all, "runs": runs, "pictures": pictures })
+        json!({ "state": "ok", "all": all, "runs": runs, "pictures": pictures, "also": also })
     }))
 }
 
@@ -355,11 +377,15 @@ pub fn history_site_get() -> Result<(), String> {
         let how = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             earlier_runs_wait(EARLIER_MOST);
             with_world(&|| !STOP.load(Ordering::SeqCst), &AGAIN, |w| match said(w) {
-                Ok(said) => w.bring(&said, &tell),
-                Err(_) if STOP.load(Ordering::SeqCst) => "stopped",
+                Ok((said, also)) => match w.bring(&said, &tell) {
+                    "done" => also.unwrap_or("done"),
+                    how => how,
+                },
                 Err(why) => why,
             })
         }));
+        // (a request that Stop broke off isn't a site that is away)
+        let how = how.map(|how| if how == "away" && STOP.load(Ordering::SeqCst) { "stopped" } else { how });
         tell(&|p| (p.busy, p.how) = (false, *how.as_ref().unwrap_or(&"failed")));
     });
     Ok(())
@@ -410,13 +436,22 @@ mod tests {
         asked: Mutex<Vec<String>>,
         /// It goes away after this many pictures.
         lasts: Mutex<Option<usize>>,
+        /// Characters whose sign-in the site doesn't take, and ones that have another since.
+        refused: Mutex<Option<String>>,
+        changed: Mutex<Option<String>>,
     }
 
     struct Theirs(std::sync::Arc<Imitated>, String);
 
     impl Site for Theirs {
-        fn get(&self, path: &str, query: &[(&str, &str)]) -> Result<Vec<u8>, Fault> {
+        fn ask_site(&self, path: &str, query: &[(&str, &str)], _: &dyn Fn() -> bool) -> Result<Vec<u8>, Fault> {
             self.0.asked.lock().unwrap().push(format!("{} {path} {query:?}", self.1));
+            if self.0.changed.lock().unwrap().as_ref() == Some(&self.1) {
+                return Err(Fault::NotItsOwn);
+            }
+            if self.0.refused.lock().unwrap().as_ref() == Some(&self.1) {
+                return Err(Fault::SignIn);
+            }
             if let Some(f) = *self.0.fault.lock().unwrap() {
                 return Err(f);
             }
@@ -458,13 +493,13 @@ mod tests {
 
         fn world<T>(&self, go: &(dyn Fn() -> bool + Sync), act: impl FnOnce(&World) -> T) -> T {
             let site = |uid: &str| self.who.iter().any(|w| w == uid).then(|| Box::new(Theirs(self.site.clone(), uid.into())) as Box<dyn Site>);
-            act(&World { data: &self.data, settings: &|| Ok(self.settings.lock().unwrap().clone()), site: &site, who: self.who.clone(), go, waits: &[Duration::ZERO], not_to_be_had: &self.not })
+            act(&World { data: &self.data, settings: &|| Ok(self.settings.lock().unwrap().clone()), site: &site, who: self.who.clone(), as_of: String::new(), go, waits: &[Duration::ZERO], not_to_be_had: &self.not })
         }
 
         fn numbers(&self) -> Result<(usize, usize, usize), &'static str> {
             self.world(&|| true, |w| {
                 let mut n = (0, 0, 0);
-                for (uid, list) in w.said()? {
+                for (uid, list) in w.said()?.0 {
                     let m = w.missing(&uid, &list).ok_or("folder")?;
                     n = (n.0 + m.all, n.1 + m.runs.len(), n.2 + m.pictures.len());
                 }
@@ -475,7 +510,7 @@ mod tests {
         fn bring(&self, go: &(dyn Fn(&Progress) -> bool + Sync)) -> (&'static str, Progress) {
             let p = Mutex::new(Progress::default());
             let how = self.world(&|| go(&p.lock().unwrap()), |w| match w.said() {
-                Ok(said) => w.bring(&said, &|change| change(&mut p.lock().unwrap())),
+                Ok((said, _)) => w.bring(&said, &|change| change(&mut p.lock().unwrap())),
                 Err(why) => why,
             });
             (how, p.into_inner().unwrap())
@@ -592,6 +627,45 @@ mod tests {
         let pc = Pc::new("all-busy", site);
         let (how, p) = pc.bring(&|_| true);
         assert!(how == "away" && p.pictures == 0 && p.done < 20, "{how} {p:?}");
+    }
+
+    #[test]
+    fn a_sign_in_that_changes_meanwhile_isnt_used_again() {
+        let mut site = one_player((0..8).map(fight).collect());
+        site.runs.insert(BEN.into(), vec![fight(20)]);
+        let pc = Pc::new("changed-sign-in", site);
+        let (how, p) = pc.bring(&|p| {
+            if p.pictures == 3 {
+                *pc.site.changed.lock().unwrap() = Some(ANN.into());
+            }
+            true
+        });
+        // (the others of these four may be on their way at that moment)
+        assert!(how == "done" && (5..=8).contains(&p.pictures), "{how} {p:?}");
+        assert!(pc.not.lock().unwrap().is_empty(), "they are asked for again with the right one");
+        assert_eq!(pc.place().main().pictures(BEN).len(), 2, "the other character goes on");
+    }
+
+    #[test]
+    fn one_that_cant_be_asked_for_is_told_beside_the_others() {
+        let mut site = one_player(vec![fight(0)]);
+        site.runs.insert(BEN.into(), vec![fight(20)]);
+        let pc = Pc::new("one-refused", site);
+        *pc.site.refused.lock().unwrap() = Some(BEN.into());
+        let (said, also) = pc.world(&|| true, |w| w.said()).unwrap();
+        assert_eq!((said.len(), said[0].0.as_str(), also), (1, ANN, Some("refused")));
+    }
+
+    #[test]
+    fn a_picture_the_meter_has_kept_meanwhile_stays() {
+        let pc = Pc::new("own-picture", one_player(vec![fight(0)]));
+        let id = id_of(&fight(0));
+        pc.place().first().put(ANN, &Run::new(id.clone(), INTERLINK, AT)).unwrap();
+        let p = Picture { site_id: "f0".into(), id: id.clone(), page: Page::Result };
+        pc.place().first().put_picture(ANN, &id, Page::Result, b"own").unwrap();
+        let theirs = Theirs(pc.site.clone(), ANN.into());
+        assert_eq!(pc.world(&|| true, |w| w.one(&theirs, ANN, &p, pc.place().main().dir())), Ok(false));
+        assert_eq!(std::fs::read(pc.place().main().picture(ANN, &id, Page::Result).unwrap()).unwrap(), b"own");
     }
 
     #[test]

@@ -12,7 +12,8 @@
 
 use crate::disk::{self as fs, File, OpenOptions};
 use crate::run::Run;
-use serde::Serialize;
+use crate::track::by_todays_rules;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom, Write};
@@ -67,6 +68,18 @@ pub struct Store {
     sweeps: bool,
 }
 
+/// When a deleted run was, so that it is known again however long ago that is and wherever the PC went: nothing else of it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Gone {
+    pub at: f64,
+    #[serde(default)]
+    pub ended: Option<f64>,
+    #[serde(default)]
+    pub time_s: Option<f64>,
+    #[serde(default)]
+    pub earlier: bool,
+}
+
 /// A file as read.
 #[derive(Debug, Default)]
 pub struct Loaded {
@@ -83,6 +96,8 @@ pub struct Loaded {
     waste: usize,
     /// The deletions that still apply.
     pub(crate) gone: HashSet<String>,
+    /// When they were, as far as that was written down.
+    pub(crate) gone_at: HashMap<String, Gone>,
 }
 
 impl Store {
@@ -105,9 +120,9 @@ impl Store {
         &self.dir
     }
 
-    /// A character's file. None for a UID that isn't plain letters and digits.
+    /// A character's file. None for a UID that isn't digits (older files have the word None where it wasn't known).
     pub fn path(&self, uid: &str) -> Option<PathBuf> {
-        let plain = !uid.is_empty() && uid.len() <= 40 && uid.chars().all(|c| c.is_ascii_alphanumeric());
+        let plain = !uid.is_empty() && uid.len() <= 40 && uid.chars().all(|c| c.is_ascii_digit());
         plain.then(|| self.dir.join(format!("{uid}.jsonl")))
     }
 
@@ -214,22 +229,24 @@ impl Store {
         self.picture_path(uid, id, page).filter(|p| is_file(p))
     }
 
-    /// Keeps it (a JPEG) with its run, in place of an earlier one. A run that isn't in the record gets none.
-    pub fn put_picture(&self, uid: &str, id: &str, page: Page, jpeg: &[u8]) -> io::Result<()> {
+    /// Keeps it (a JPEG) with its run, in place of an earlier one. A run that isn't in the record gets none:
+    /// false.
+    pub fn put_picture(&self, uid: &str, id: &str, page: Page, jpeg: &[u8]) -> io::Result<bool> {
         self.picture_path(uid, id, page).ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "not a run's id"))?;
         let _held = self.lock()?;
         if !self.load(uid)?.runs.iter().any(|r| r.id == id) {
-            return Ok(());
+            return Ok(false);
         }
-        self.write_picture(uid, id, page, jpeg)
+        self.write_picture(uid, id, page, jpeg).map(|()| true)
     }
 
     /// The same without asking for its run (it may have gone ahead to the folder this one waits for).
     pub fn write_picture(&self, uid: &str, id: &str, page: Page, jpeg: &[u8]) -> io::Result<()> {
         let path = self.picture_path(uid, id, page).ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "not a run's id"))?;
-        fs::create_dir_all(path.parent().expect("a folder"))?;
         let tmp = path.with_extension("tmp");
-        let mut f = File::create(&tmp)?;
+        let new = || fs::create_dir_all(path.parent().expect("a folder")).and_then(|()| File::create(&tmp));
+        // (the empty folder can be taken away at this very moment, by who carried its last picture)
+        let mut f = new().or_else(|e| if matches!(e.kind(), io::ErrorKind::NotFound | io::ErrorKind::PermissionDenied) { new() } else { Err(e) })?;
         f.write_all(jpeg)?;
         f.sync_all()?;
         drop(f);
@@ -433,7 +450,10 @@ impl Store {
         let mut gone: Vec<&String> = l.gone.iter().collect();
         gone.sort();
         for id in gone {
-            out += &line(json!({"op": "gone", "id": id}));
+            let was = l.runs.iter().find(|r| r.id == *id).map(|r| Gone { at: r.at, ended: r.ended, time_s: r.time_s, earlier: r.earlier });
+            let mut v = was.as_ref().or(l.gone_at.get(id)).map_or(json!({}), |g| json!(g));
+            (v["op"], v["id"]) = (json!("gone"), json!(id));
+            out += &line(v);
         }
         if l.taken_over {
             out += &line(json!({"op": "taken_over"}));
@@ -498,7 +518,7 @@ pub(crate) fn run_of(v: &Value) -> Option<Run> {
     if v.get("v")?.as_u64()? != VERSION || v.get("op")?.as_str()? != "run" {
         return None;
     }
-    serde_json::from_value(v.get("run")?.clone()).ok()
+    serde_json::from_value(v.get("run")?.clone()).ok().map(by_todays_rules)
 }
 
 fn parse(bytes: &[u8]) -> Loaded {
@@ -542,6 +562,9 @@ fn parse(bytes: &[u8]) -> Loaded {
             "gone" => {
                 if let Some(id) = v.get("id").and_then(Value::as_str) {
                     l.gone.insert(id.to_string());
+                    if let Ok(g) = serde_json::from_value(v.clone()) {
+                        l.gone_at.insert(id.to_string(), g);
+                    }
                 }
             }
             "taken_over" => l.taken_over = true,

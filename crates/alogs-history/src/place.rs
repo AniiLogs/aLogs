@@ -14,6 +14,7 @@
 //! Whatever can't be proven stays there. A later start only copies what came late (`bring_late`).
 
 use crate::disk as fs;
+use crate::from_site::the_win;
 use crate::run::Run;
 use crate::store::{Loaded, PICTURES, Page, Store, entries, is_file, line, page_of, run_of, run_of_stem};
 use serde_json::{Value, json};
@@ -105,14 +106,37 @@ impl Place {
 
     /// Everything known of a character: what the folder has, if it can be reached (`there`), and what waits for it.
     pub fn load(&self, uid: &str, there: bool) -> io::Result<Loaded> {
-        let mut l = if there { self.main().load(uid)? } else { Loaded::default() };
+        // (what waits first: carried in between it is in both then, the other way round in neither)
         let late = self.waiting.load(uid)?;
+        let mut l = if there { self.main().load(uid)? } else { Loaded::default() };
         l.runs.retain(|r| !late.gone.contains(&r.id) && !late.runs.iter().any(|n| n.id == r.id));
         l.runs.extend(late.runs.into_iter().filter(|r| !l.gone.contains(&r.id)));
         l.runs.sort_by(|a, b| a.at.total_cmp(&b.at));
         l.newer += late.newer;
         l.taken_over |= late.taken_over;
         Ok(l)
+    }
+
+    /// A character's record and its pictures in one of the two folders, for who mustn't take "gone for a moment" for "there is
+    /// none": the player's folder has to show its mark and not the file.
+    pub(crate) fn read_surely(&self, store: &Store, uid: &str) -> io::Result<(Loaded, HashMap<String, u64>)> {
+        let away = || io::Error::new(io::ErrorKind::NotFound, "the folder can't be reached");
+        let must = self.is_chosen() && store == self.main();
+        let lists = |dir: &Path, name: &str| -> io::Result<bool> { Ok(fs::read_dir(dir)?.map(|e| e.map(|e| e.file_name())).collect::<io::Result<Vec<_>>>()?.iter().any(|n| n == name)) };
+        let l = match store.load_there(uid) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                if must && (!has_mark(store.dir())? || lists(store.dir(), &format!("{uid}.jsonl"))?) {
+                    return Err(away());
+                }
+                Loaded::default()
+            }
+            l => l?,
+        };
+        let pictures = store.try_pictures(uid)?;
+        if must && pictures.is_empty() && (!has_mark(store.dir())? || (lists(store.dir(), PICTURES)? && lists(&store.dir().join(PICTURES), uid)? && !store.try_pictures(uid)?.is_empty())) {
+            return Err(away());
+        }
+        Ok((l, pictures))
     }
 
     pub fn characters(&self, there: bool) -> Vec<String> {
@@ -447,10 +471,21 @@ fn known(v: &Value) -> usize {
     }
 }
 
+/// What the record saw itself says more than any older file, and that more than the site: far more than a line can have.
+const RANK: usize = 1 << 30;
+
 fn run_in(text: &str) -> Option<(Run, usize)> {
     let v: Value = serde_json::from_str(text).ok()?;
     let n = known(&v);
-    run_of(&v).map(|r| (r, n))
+    run_of(&v).map(|r| {
+        let rank = if r.from_site { 0 } else if r.earlier { 1 } else { 2 };
+        (r, n + rank * RANK)
+    })
+}
+
+/// The site's version of a win that the other record has of its own (they have different ids: one goes by its beginning).
+fn has_its_own(have: &Loaded, r: &Run) -> bool {
+    r.from_site && have.runs.iter().any(|own| the_win(own, r))
 }
 
 /// Of each run in a record how much is known, and whether its team mates are left out.
@@ -472,10 +507,12 @@ fn needed(text: &str, have: &Loaded, states: &HashMap<String, (usize, bool)>, ou
         return None;
     }
     let there = states.get(&r.id);
-    if how != Join::Move && have.gone.contains(&r.id) {
+    if (how != Join::Move && have.gone.contains(&r.id)) || has_its_own(have, &r) {
         return None;
     }
     match (how, there) {
+        // (two can wait for one folder: whoever carries last, the site's version never goes over the player's own)
+        (Join::Late, Some((m, _))) if n / RANK < m / RANK => None,
         (Join::Late, _) | (_, None) => same(),
         _ if outdated.contains(&r.id) => same(),
         (Join::End, _) => None, // (written there since)
@@ -532,9 +569,27 @@ fn join(to: &Store, uid: &str, store: &Store, how: Join, before: Option<&HashSet
     if !text.is_empty() {
         to.append_held(uid, &text)?;
     }
+    // the site's version of a win makes room for the player's own, and leaves it its pictures
+    let site = |l: &Loaded| l.runs.iter().filter(|r| r.from_site && r.kind == crate::SIM).cloned().collect::<Vec<_>>();
+    if !site(&have).is_empty() || !site(&from).is_empty() {
+        let now = to.load(uid)?;
+        let doubled: Vec<(String, String)> = site(&now).iter().filter_map(|s| Some((s.id.clone(), now.runs.iter().find(|own| the_win(own, s))?.id.clone()))).collect();
+        if !doubled.is_empty() {
+            let not = |text: &String| run_in(text).is_none_or(|(r, _)| !doubled.iter().any(|(site, _)| *site == r.id));
+            to.rewrite_held(uid, |l| l.lines.retain(not), |_| None)?;
+            doubled.iter().try_for_each(|(site, own)| hand_over(to, uid, site, own, to))?;
+        }
+        if how == Join::Late {
+            for s in site(&from) {
+                if let Some(own) = now.runs.iter().find(|own| the_win(own, &s)) {
+                    hand_over(store, uid, &s.id, &own.id, to)?;
+                }
+            }
+        }
+    }
     // (in a move `bring_late` does so at its end)
     if how == Join::Late && !from.gone.is_subset(&have.gone) {
-        to.rewrite_held(uid, |l| l.gone.extend(from.gone.iter().cloned()), |_| None)?;
+        to.rewrite_held(uid, |l| add_gone(l, &from, |_| true), |_| None)?;
         for id in &from.gone {
             for page in [Page::Result, Page::Battle] {
                 if let Some(p) = to.picture(uid, id, page) {
@@ -557,6 +612,40 @@ fn join(to: &Store, uid: &str, store: &Store, how: Join, before: Option<&HashSet
         }
     }
     Ok(from)
+}
+
+fn add_gone(l: &mut Loaded, from: &Loaded, which: impl Fn(&str) -> bool) {
+    l.gone.extend(from.gone.iter().filter(|g| which(g)).cloned());
+    for (id, g) in from.gone_at.iter().filter(|(g, _)| which(g)) {
+        l.gone_at.entry(id.clone()).or_insert_with(|| g.clone());
+    }
+}
+
+/// The pictures of a run that goes become another run's, unless that one has them already (in `to`).
+fn hand_over(store: &Store, uid: &str, goes: &str, stays: &str, to: &Store) -> io::Result<()> {
+    for page in [Page::Result, Page::Battle] {
+        let Some(p) = store.picture(uid, goes, page) else { continue };
+        if to.picture(uid, stays, page).is_some() || store.picture(uid, stays, page).is_some() {
+            gone(fs::remove_file(p))?;
+        } else {
+            fs::rename(&p, picture_in(store, uid, &page.stem(stays)))?;
+        }
+    }
+    Ok(())
+}
+
+/// The new folder is used without the runs of the old one: what was deleted there doesn't come back in it either. Runs
+/// that are in the new one stay.
+pub fn bring_deleted(from: &Store, to: &Store) -> io::Result<()> {
+    for uid in from.try_characters()? {
+        let l = from.load_there(&uid)?;
+        let _held = to.lock()?;
+        let have: HashSet<String> = to.load(&uid)?.runs.into_iter().map(|r| r.id).collect();
+        if l.gone.iter().any(|g| !have.contains(g)) {
+            to.rewrite_held(&uid, |now| add_gone(now, &l, |g| !have.contains(g)), |_| None)?;
+        }
+    }
+    Ok(())
 }
 
 /// Does `to` have everything of this character that `from` holds?
@@ -594,8 +683,12 @@ pub fn copy(from: &Store, to: &Store, mut go: impl FnMut(usize, usize) -> bool) 
         step(&mut done)?;
     }
     for (uid, stems) in &pictures {
+        let (theirs, have) = (from.load_there(uid), to.load(uid)?);
         for stem in stems {
-            picture_over(from, to, uid, stem, false)?;
+            let left_out = theirs.as_ref().is_ok_and(|l| l.runs.iter().any(|r| r.id == run_of_stem(stem) && has_its_own(&have, r)));
+            if !left_out {
+                picture_over(from, to, uid, stem, false)?;
+            }
             step(&mut done)?;
         }
     }
@@ -691,7 +784,7 @@ fn late_lines(from: &Store, to: &Store, copied: Option<&Copied>, until: Option<f
                 let part = if page_of(&stem) == Page::Battle { crate::BATTLE_PICTURE } else { crate::RESULT_PICTURE };
                 let taken_out = had.runs.iter().any(|r| r.id == id && r.left_out.iter().any(|p| p == part));
                 let comes = (copied.is_some() || !taken_out) && !had.gone.contains(&id);
-                if comes && l.runs.iter().any(|r| r.id == id && in_time(r, until)) {
+                if comes && l.runs.iter().any(|r| r.id == id && in_time(r, until) && !has_its_own(&had, r)) {
                     picture_over(from, to, &uid, &stem, copied.is_some())?;
                 }
             }

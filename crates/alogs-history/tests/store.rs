@@ -1,8 +1,9 @@
 //! The file: nothing is lost by a crash, what is deleted is gone, and what a newer aLogs wrote stays.
 
-use alogs_history::run::{Outcome, Run};
+use alogs_history::run::{Outcome, Run, Why};
 use alogs_history::store::{Page, Store, VERSION};
 use alogs_history::INTERLINK;
+use serde_json::{Value, json};
 use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
@@ -225,4 +226,40 @@ fn a_file_that_isnt_a_record_is_never_rewritten() {
     fs::write(s.path(UID).unwrap(), &log).unwrap();
     assert!(s.tidy(UID).is_err() && s.delete_all(UID).is_err() && s.delete(UID, &["i1".into()]).is_err() && s.drop_part(UID, alogs_history::MATES).is_err());
     assert_eq!(fs::read_to_string(s.path(UID).unwrap()).unwrap(), log);
+}
+
+/// Lines as the first Run History of a test version wrote them (made-up values): they are seen by today's rules.
+#[test]
+fn runs_an_older_version_took_over_go_by_todays_rules() {
+    let (_, s) = fresh("older-rules");
+    let line = |id: &str, more: Value| {
+        let mut run = json!({ "id": id, "kind": "interlink", "at": 10.0, "earlier": true, "result": "cleared", "why": null, "ended": 105.0, "boss": { "id": "80000112", "name": "Made-up" }, "week": "4000",
+            "time_s": 95.0, "damage": 5, "left": 0.0, "score": 26454, "stars": 26, "star_cap": null, "party": [], "team": [] });
+        run.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        json!({ "op": "run", "run": run, "v": 1 }).to_string()
+    };
+    std::fs::create_dir_all(s.dir()).unwrap();
+    let side = json!({ "id": "1", "name": "Made-up" });
+    std::fs::write(s.path(UID).unwrap(), [
+        line("i1", json!({})),
+        line("i2", json!({ "result": "unknown", "why": "unclear", "time_s": 180.0, "stars": 14, "score": 74399, "left": 0.4, "boss": side })),
+        line("i3", json!({ "result": "unknown", "why": "no_result", "time_s": 50.0, "stars": null, "score": null, "left": 0.4 })),
+        line("i4", json!({ "score": 47000, "stars": 40, "star_cap": 40 })),
+        line("i5", json!({ "result": "not_cleared", "why": "leader", "stars": 14, "score": 14100, "boss": side, "left": 0.3 })),
+        line("i6", json!({ "earlier": false, "result": "not_cleared", "why": "early", "stars": 14, "star_cap": 20, "score": 74399, "boss": side, "left": 0.3 })),
+    ].join("\n") + "\n").unwrap();
+    let runs = s.load(UID).unwrap().runs;
+    let of = |n: usize| (runs[n].result.unwrap(), runs[n].why, runs[n].star_cap, runs[n].score, runs[n].left);
+    let not = |w| (Outcome::NotCleared, Some(w));
+    assert_eq!(of(0), (not(Why::Early).0, not(Why::Early).1, Some(40), Some(26454), None), "26 of 40 stars are no clear, and its bar isn't known");
+    assert_eq!(of(1), (not(Why::Time).0, not(Why::Time).1, Some(20), None, Some(0.4)), "a 1 read as a 7");
+    assert_eq!(of(2), (Outcome::Unknown, Some(Why::NoResult), None, None, Some(0.4)));
+    assert_eq!(of(3), (Outcome::Cleared, None, Some(40), Some(47000), Some(0.0)));
+    assert_eq!(of(4), (not(Why::Leader).0, not(Why::Leader).1, Some(20), Some(14100), Some(0.3)));
+    assert_eq!(of(5), (not(Why::Early).0, not(Why::Early).1, Some(20), None, Some(0.3)), "one the record saw itself: only its points");
+    // what the player did stays, and a second look says the same
+    s.delete(UID, &["i4".into()]).unwrap();
+    s.drop_part(UID, alogs_history::RESULT_PICTURE).unwrap();
+    let again = s.load(UID).unwrap().runs;
+    assert_eq!((again.len(), &again[0].why, again[0].star_cap, again[0].left_out.len()), (5, &Some(Why::Early), Some(40), 1));
 }

@@ -134,6 +134,40 @@ fn down_by_points(s: &Screen) -> Option<bool> {
     }
 }
 
+/// A run as today's rules see it, whichever aLogs wrote it down: the stars there were, points that can't be right, and
+/// whether an earlier run was a clear. The rest stays as it was written, and the file too.
+pub fn by_todays_rules(mut run: Run) -> Run {
+    if run.kind != crate::INTERLINK || run.from_site {
+        return run;
+    }
+    let week = run.week.as_deref().and_then(|w| w.parse().ok());
+    let cap = run.star_cap.or_else(|| stars_there_were(week, run.boss.id.as_deref(), run.stars).filter(|_| run.earlier));
+    let s = Screen {
+        cleared: run.result == Some(Outcome::Cleared),
+        time_s: run.time_s,
+        limit_s: run.time_s.filter(|t| run.why == Some(Why::Time) && *t > 0.0).unwrap_or(LIMIT_S).min(LIMIT_S),
+        stars: run.stars,
+        star_cap: cap,
+        ended_by_leader: run.why == Some(Why::Leader),
+        score: run.score,
+        week,
+        two_bosses: run.partner.is_some(),
+    };
+    let points = s.points();
+    let false_clear = s.cleared && week.is_some_and(|w| w >= POINTS_FROM) && s.stars.zip(cap).is_some_and(|(stars, cap)| stars < cap);
+    if run.earlier && run.why != Some(Why::NoResult) && (cap != run.star_cap || points != run.score || false_clear) {
+        // (a clear was written down with nothing left of the boss: how much there was isn't known then)
+        let left = run.left.filter(|_| !s.cleared);
+        let (result, why) = by_screen(&s, left);
+        run.left = if (result, why) == (Outcome::Cleared, None) { Some(0.0) } else { left };
+        (run.result, run.why) = (Some(result), why);
+    }
+    (run.star_cap, run.score) = (cap, points);
+    run
+}
+/// An Interlink fight's time.
+const LIMIT_S: f64 = 180.0;
+
 /// With this much of the boss's health left and no time on the clock, it didn't go down in the last second.
 const SURELY_LEFT: f64 = 0.1;
 

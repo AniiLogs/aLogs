@@ -7,7 +7,7 @@ use crate::meter::Meter;
 use crate::payloads::{cards_of, lineup_names}; // (which card is whose: only that)
 use crate::results::local;
 use crate::team::Teammates;
-use alogs_history::from_site::same_sim;
+use alogs_history::from_site::{filled, the_win};
 use alogs_history::import::{self, fight_id};
 use alogs_history::place::within;
 use alogs_history::run::{Boss, Level};
@@ -349,7 +349,7 @@ impl Worker {
             Job::Picture(uid, id, page, look) => match small(look) {
                 // (its run can have gone ahead)
                 Some(jpeg) if store == place.waiting() => store.write_picture(uid, id, *page, &jpeg),
-                Some(jpeg) => store.put_picture(uid, id, *page, &jpeg),
+                Some(jpeg) => store.put_picture(uid, id, *page, &jpeg).map(drop),
                 None => Ok(()),
             },
             Job::Place(_) => Ok(()),
@@ -380,8 +380,19 @@ impl Worker {
         let first = kept.runs.iter().filter(|r| !r.earlier).map(|r| r.at).fold(now, f64::min);
         let mut runs = import::earlier_runs(&self.data, uid, self.limit_s, unix, whose_cards);
         runs.retain(|r| r.at < first && choice.records(&r.kind));
-        // (what came from the site before stays as it is)
-        runs.retain(|r| !kept.runs.iter().any(|k| k.from_site && (k.id == r.id || same_sim(k, r))));
+        // (one that came from the site before: this PC's own file says more of it. It takes that one's place)
+        for r in &mut runs {
+            if let Some(k) = kept.runs.iter().find(|k| k.from_site && (k.id == r.id || the_win(r, k))) {
+                (r.id, r.at, r.left_out) = (k.id.clone(), k.at, k.left_out.clone());
+                if r.kind == SIM {
+                    r.ended = k.ended;
+                }
+                *r = filled(r, k, choice.keeps(MATES)).unwrap_or_else(|| r.clone());
+                if k.mates_left_out {
+                    *r = r.clone().without_mates();
+                }
+            }
+        }
         if !choice.keeps(MATES) {
             runs = runs.into_iter().map(Run::without_mates).collect();
         }

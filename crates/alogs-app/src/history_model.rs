@@ -728,7 +728,7 @@ impl World {
             let jpeg = format!("{id}|{p}|{n}").into_bytes();
             let store = place.first();
             let sure = self.only_here(place, id, uid, Some(p));
-            let done = if store == place.waiting() { store.write_picture(UIDS[uid], id, page, &jpeg) } else { store.put_picture(UIDS[uid], id, page, &jpeg) };
+            let done = if store == place.waiting() { store.write_picture(UIDS[uid], id, page, &jpeg) } else { store.put_picture(UIDS[uid], id, page, &jpeg).map(drop) };
             // (aLogs' own folder may have been moved away under a meter that hasn't heard of it: no picture is kept then)
             let kept = store.picture(UIDS[uid], id, page).is_some_and(|f| std::fs::read(f).is_ok_and(|b| b == jpeg));
             if done.is_ok() && kept {
