@@ -687,6 +687,7 @@ fn move_while(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Result
     let new = !place::holds_records_now(dir).map_err(failed)?;
     let who = Some(here(&before)).filter(|h| !h.is_empty()).map_or_else(place::new_id, str::to_string);
     let shared = take && old.is_chosen() && place::shared(old.main().dir(), &who).map_err(failed)?;
+    let uses = if take && old.is_chosen() { place::uses(old.main().dir()).map_err(failed)? } else { 0 };
     if !home && here(&before).is_empty() {
         // (known before it is in the folder's mark: broken off in between, it would look like another aLogs' there)
         save(json!({ "here": who })).inspect_err(|_| if made { let _ = fs::remove_dir(dir); })?;
@@ -732,7 +733,7 @@ fn move_while(data: &Path, dir: &Path, take: bool, settings: &dyn Fn() -> Result
     moving(|m| if let Some(m) = m { m.step = "remove" });
     // (the copy counts as left until it is gone, and as wanted until all came over: aLogs can be closed at any moment)
     let none = !old.is_chosen() && fs::metadata(from.dir()).is_err(); // (nothing was ever kept there)
-    let left = |late: bool, copy: Copy| Left { dir: from.dir().to_path_buf(), id: was.clone(), late, copy, until: None };
+    let left = |late: bool, copy: Copy| Left { dir: from.dir().to_path_buf(), id: was.clone(), late, copy, until: None, uses, left: Some(now() + hears.as_secs_f64()) };
     // (what the other aLogs records there from now on is its own)
     let until = Some(now() + hears.as_secs_f64());
     let left_to_others = || Left { until, ..left(true, Copy::None) };
@@ -787,9 +788,19 @@ struct Left {
     /// Another aLogs goes on using it: only runs from before this time (s) are this one's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     until: Option<f64>,
+    /// How often an aLogs had begun to use it when this one moved out, and when that was (s).
+    #[serde(default)]
+    uses: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    left: Option<f64>,
 }
 
 impl Left {
+    /// Has another aLogs used it since, or may it have? What is there now needn't be this one's then, nor what was deleted.
+    fn others_since(&self, who: &str) -> bool {
+        self.until.is_some() || !place::uses(&self.dir).is_ok_and(|n| n == self.uses) || place::shared(&self.dir, who).unwrap_or(true)
+    }
+
     /// Is there still something to do or to say about it?
     fn open(&self) -> bool {
         self.late || self.copy != Copy::None
@@ -813,12 +824,13 @@ fn joined(settings: &Value, now: &Place) -> Vec<Left> {
     for l in all.iter_mut().filter(|l| l.late) {
         // (None: it can't be reached, so later)
         if let Some(came) = late_runs(l, now, here(settings)) {
-            let (dir, who) = (l.dir.clone(), here(settings).to_string());
-            let others = within(ANSWERS, move || place::shared(&dir, &who).unwrap_or(true)) != Some(false);
+            let who = here(settings).to_string();
+            let left = l.clone();
+            let others = within(ANSWERS, move || left.others_since(&who)) != Some(false);
             l.late = false;
             // (it was empty, and now something is there again: the player hears of it. Never of one that had another aLogs'
             // runs: only some were looked at, and the rest is nowhere else)
-            l.copy = if others || l.until.is_some() { Copy::None } else if came > 0 || l.copy == Copy::Missing { Copy::Whole } else { l.copy };
+            l.copy = if others { Copy::None } else if came > 0 || l.copy == Copy::Missing { Copy::Whole } else { l.copy };
         }
     }
     // (of runs that may be nowhere else only the player can say so: another stick can have the letter by now)
@@ -828,8 +840,8 @@ fn joined(settings: &Value, now: &Place) -> Vec<Left> {
             l.copy = Copy::None;
         }
         // (nor is it only a copy once another aLogs keeps its runs there, or with a folder in it that has some too)
-        let (dir, who) = (l.dir.clone(), here(settings).to_string());
-        if within(ANSWERS, move || place::shared(&dir, &who).unwrap_or(false) || (is_dir(&dir) && place::holds_another(&dir))) == Some(true) {
+        let (dir, who, left) = (l.dir.clone(), here(settings).to_string(), l.clone());
+        if within(ANSWERS, move || (is_dir(&dir) && left.others_since(&who)) || (is_dir(&dir) && place::holds_another(&dir))) == Some(true) {
             l.copy = Copy::None;
         }
     }
@@ -848,11 +860,10 @@ fn late_runs(l: &Left, now: &Place, who: &str) -> Option<usize> {
         return (l.copy != Copy::Missing).then_some(0); // (then nothing says that all of it is here)
     }
     let old = Store::at(l.dir.clone());
-    // (the move broke off before its end: what was deleted meanwhile is deleted. Never what another aLogs deleted)
-    let broken_off = l.copy == Copy::Missing && place::shared(&l.dir, who).is_ok_and(|s| !s);
-    let came = match l.until {
+    let came = match l.until.or_else(|| l.others_since(who).then(|| l.left.unwrap_or_else(self::now))) {
         Some(t) => place::bring_late_until(&old, now.main(), t),
-        None if broken_off => place::bring_late_and_deleted(&old, now.main()),
+        // (the move broke off before its end: what was deleted meanwhile is deleted)
+        None if l.copy == Copy::Missing => place::bring_late_and_deleted(&old, now.main()),
         None => place::bring_late(&old, now.main(), None),
     };
     let came = came.ok()?;
@@ -1067,6 +1078,11 @@ mod tests {
         let _ = std::fs::remove_dir_all(d);
     }
 
+    /// The old folders, without the numbers a test can't know.
+    fn plain(settings: &Value) -> Vec<Left> {
+        lefts(settings).into_iter().map(|l| Left { uses: 0, left: None, ..l }).collect()
+    }
+
     /// The settings as a file that can refuse.
     fn told(settings: &Mutex<Value>) -> impl Fn(Value) -> Result<(), String> + '_ {
         move |own| {
@@ -1235,7 +1251,7 @@ mod tests {
     #[test]
     fn an_old_folder_around_the_one_in_use_is_never_offered() {
         let (outer, now) = (PathBuf::from(r"C:\made up"), PathBuf::from(r"C:\made up\inside"));
-        let of = |dir: &Path| json!({ "history": { "old": [Left { dir: dir.to_path_buf(), id: "x".into(), late: false, copy: Copy::Whole, until: None }] } });
+        let of = |dir: &Path| json!({ "history": { "old": [Left { dir: dir.to_path_buf(), id: "x".into(), late: false, copy: Copy::Whole, until: None, uses: 0, left: None }] } });
         assert_eq!((copies(&of(&outer), &now), copies(&of(&now), &outer), copies(&of(&now), &now)), (json!([]), json!([]), json!([])));
         assert_eq!(copies(&of(&now), Path::new(r"C:\made up\beside")).as_array().unwrap().len(), 1);
     }
@@ -1253,7 +1269,7 @@ mod tests {
             Store::at(outer.clone()).put("100", &run("i7", INTERLINK, 700.0, true)).unwrap();
             Store::at(beside.clone()).put("100", &run("i8", INTERLINK, 800.0, true)).unwrap();
             let id = place::id_of(&outer).unwrap().unwrap();
-            let entry = |dir: &Path, late: bool, copy: Copy| Left { dir: dir.to_path_buf(), id: id.clone(), late, copy, until: None };
+            let entry = |dir: &Path, late: bool, copy: Copy| Left { dir: dir.to_path_buf(), id: id.clone(), late, copy, until: None, uses: 0, left: None };
             let settings = Mutex::new(json!({ "history": { "old": [entry(&outer, false, Copy::Whole), entry(&link, false, Copy::Whole), entry(&beside, false, Copy::Whole)] } }));
             let now = || settings.lock().unwrap().clone();
             let go = |dir: &Path| change_folder(&d, dir, take, &|| Ok(now()), &told(&settings), Duration::ZERO);
@@ -1323,7 +1339,7 @@ mod tests {
         place::leave(&both, "another").unwrap();
         them.put("100", &run("i3", INTERLINK, then - 90.0, true)).unwrap();
         let id = place::id_of(&both).unwrap().unwrap();
-        settings.lock().unwrap()["history"]["old"] = json!([Left { dir: both.clone(), id, late: true, copy: Copy::None, until: Some(then) }]);
+        settings.lock().unwrap()["history"]["old"] = json!([Left { dir: both.clone(), id, late: true, copy: Copy::None, until: Some(then), uses: 0, left: None }]);
         after_a_move(&now(), &place_in(&d, &now()), &told(&settings));
         assert_eq!((came.load("100").unwrap().runs.len(), lefts(&now())), (5, vec![]));
         place::prepare(&both, "another").unwrap();
@@ -1340,7 +1356,7 @@ mod tests {
         assert_eq!(lefts(&now()).iter().filter(|l| l.dir == shared).map(|l| (l.late, l.copy)).collect::<Vec<_>>(), [(true, Copy::None)]);
         // what was on its way there couldn't be had then: it is copied at the next start, and nothing is said to be in the way
         let id = place::id_of(&both).unwrap().unwrap();
-        settings.lock().unwrap()["history"]["old"] = json!([Left { dir: both.clone(), id, late: true, copy: Copy::None, until: None }]);
+        settings.lock().unwrap()["history"]["old"] = json!([Left { dir: both.clone(), id, late: true, copy: Copy::None, until: None, uses: 0, left: None }]);
         Store::at(both.clone()).put("100", &run("i7", INTERLINK, 700.0, true)).unwrap();
         after_a_move(&now(), &place_in(&d, &now()), &told(&settings));
         assert_eq!((at(&both), at(&new), lefts(&now())), (4, 4, vec![]));
@@ -1448,8 +1464,8 @@ mod tests {
         let start = || after_a_move(&now(), &place_in(&d, &now()), &told(&settings));
         let (own, stick, new) = (d.join("history"), d.join("stick"), d.join("new"));
         assert_eq!(go(&stick), Ok("moved"));
-        let kept = |dir: &Path, id: &str, late: bool, copy: Copy| vec![Left { dir: dir.to_path_buf(), id: id.into(), late, copy, until: None }];
-        assert_eq!(lefts(&now()), kept(&own, "", true, Copy::None));
+        let kept = |dir: &Path, id: &str, late: bool, copy: Copy| vec![Left { dir: dir.to_path_buf(), id: id.into(), late, copy, until: None, uses: 0, left: None }];
+        assert_eq!(plain(&now()), kept(&own, "", true, Copy::None));
         // a copy of everything at the old path, with one run that is only there; and one deleted in the new folder since
         let backup = Store::at(own.clone());
         place::copy(&Store::at(stick.clone()), &backup, |_, _| true).unwrap();
@@ -1459,7 +1475,7 @@ mod tests {
         for _ in 0..2 {
             start();
             assert_eq!((of(&backup), of(&Store::at(stick.clone()))), ((4, 1, 2), (3, 1, 2)));
-            assert_eq!(lefts(&now()), kept(&own, "", false, Copy::Whole));
+            assert_eq!(plain(&now()), kept(&own, "", false, Copy::Whole));
             assert_eq!(copies(&now(), &stick), json!([{ "folder": own, "missing": false }]), "and the tab says so");
         }
         // the player deletes it: the line goes too
@@ -1476,7 +1492,7 @@ mod tests {
         Store::at(stick.clone()).put("100", &run("i8", INTERLINK, 800.0, true)).unwrap();
         start();
         assert_eq!((of(&Store::at(stick.clone())).0, of(&Store::at(new.clone())).0), (1, 3), "not joined");
-        assert_eq!(lefts(&now()), kept(&stick, &id, true, Copy::Missing), "the first one can come back");
+        assert_eq!(plain(&now()), kept(&stick, &id, true, Copy::Missing), "the first one can come back");
         let _ = std::fs::remove_dir_all(d);
     }
 
@@ -1624,6 +1640,44 @@ mod tests {
         assert_eq!(change_folder(&d, &d.join("a"), true, &|| Ok(now()), &pressed, Duration::ZERO), Ok("moved"));
         assert_eq!(now()["history"]["paused"], true);
         let _ = std::fs::remove_dir_all(d);
+    }
+
+    /// A move that broke off before its end, and before the next start another aLogs used the old folder. What it did there
+    /// is its own, also when it has left again.
+    #[test]
+    fn what_another_alogs_did_in_an_old_folder_stays_there() {
+        for (n, left_again) in [false, true].into_iter().enumerate() {
+            for deletes in [false, true] {
+                let (d, p) = filled(&format!("guest-{n}{deletes}"));
+                let (old, new) = (d.join("old"), d.join("new"));
+                let id = place::prepare(&old, "me").unwrap();
+                let (from, to) = (Store::at(old.clone()), Store::at(new.clone()));
+                place::copy(p.main(), &from, |_, _| true).unwrap();
+                let new_id = place::prepare(&new, "me").unwrap();
+                place::copy(&from, &to, |_, _| true).unwrap();
+                let left = Left { dir: old.clone(), id, late: true, copy: Copy::Missing, until: None, uses: place::uses(&old).unwrap(), left: Some(900.0) };
+                let settings = Mutex::new(json!({ "history": { "here": "me", "dir": new, "dir_id": new_id, "old": [left] } }));
+                let before: Vec<_> = to.characters().iter().map(|u| to.load(u).unwrap().runs).collect();
+                place::leave(&old, "me").unwrap();
+                place::prepare(&old, "another").unwrap();
+                if deletes {
+                    from.characters().iter().for_each(|u| from.delete_all(u).unwrap());
+                } else {
+                    let mut open = run("n2", INTERLINK, 850.0, true);
+                    open.ended = None;
+                    from.put_all("100", &[run("n1", INTERLINK, 950.0, true), open]).unwrap();
+                    from.put("300", &run("n3", INTERLINK, 950.0, true)).unwrap();
+                }
+                if left_again {
+                    place::leave(&old, "another").unwrap();
+                }
+                let now = || settings.lock().unwrap().clone();
+                after_a_move(&now(), &place_in(&d, &now()), &told(&settings));
+                assert_eq!(to.characters().iter().map(|u| to.load(u).unwrap().runs).collect::<Vec<_>>(), before, "left {left_again}, deletes {deletes}");
+                assert_eq!(lefts(&now()), [], "and it is no copy to delete");
+                let _ = std::fs::remove_dir_all(d);
+            }
+        }
     }
 }
 

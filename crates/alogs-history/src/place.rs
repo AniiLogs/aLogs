@@ -266,6 +266,8 @@ struct Mark {
     id: String,
     /// The ids of the aLogs (one per PC and Windows user) that keep their runs there.
     used_by: Vec<String>,
+    /// How often an aLogs began to use it: more than before means that somebody did since, also when they have left again.
+    uses: u64,
 }
 
 /// Does the folder's own listing show a mark? An error when the folder isn't found.
@@ -290,16 +292,16 @@ fn mark(dir: &Path) -> io::Result<Option<Mark>> {
     let id = v["id"].as_str().unwrap_or("").to_string();
     if id.is_empty() {
         // (not whole: nobody knows any more who used the folder, so it is never taken for this aLogs' alone)
-        return Ok(Some(Mark { id, used_by: vec!["unknown".into()] }));
+        return Ok(Some(Mark { id, used_by: vec!["unknown".into()], uses: u64::MAX }));
     }
     let used_by = v["used_by"].as_array().into_iter().flatten().filter_map(|u| u.as_str().map(str::to_string)).collect();
-    Ok(Some(Mark { id, used_by }))
+    Ok(Some(Mark { id, used_by, uses: v["uses"].as_u64().unwrap_or(0) }))
 }
 
 fn write_mark(dir: &Path, m: &Mark) -> io::Result<()> {
     let tmp = dir.join(format!("{MARK}.tmp"));
     let mut f = fs::File::create(&tmp)?;
-    f.write_all(line(json!({"what": "Run History of aLogs. The folder is only used while this file is in it.", "id": m.id, "used_by": m.used_by})).as_bytes())?;
+    f.write_all(line(json!({"what": "Run History of aLogs. The folder is only used while this file is in it.", "id": m.id, "used_by": m.used_by, "uses": m.uses})).as_bytes())?;
     f.sync_all()?;
     drop(f);
     fs::rename(&tmp, dir.join(MARK))
@@ -325,6 +327,7 @@ pub fn prepare(dir: &Path, who: &str) -> io::Result<String> {
     }
     if !m.used_by.iter().any(|u| u == who) {
         m.used_by.push(who.into());
+        m.uses = m.uses.saturating_add(1);
     }
     write_mark(dir, &m)?;
     Ok(m.id)
@@ -333,6 +336,11 @@ pub fn prepare(dir: &Path, who: &str) -> io::Result<String> {
 /// Does another aLogs than `who` keep its runs in this folder too?
 pub fn shared(dir: &Path, who: &str) -> io::Result<bool> {
     Ok(mark(dir)?.is_some_and(|m| m.used_by.iter().any(|u| u != who)))
+}
+
+/// How often an aLogs has begun to use this folder. An error when the folder isn't found.
+pub fn uses(dir: &Path) -> io::Result<u64> {
+    Ok(mark(dir)?.map_or(0, |m| m.uses))
 }
 
 /// The id a folder has in its mark. None: it has no mark, like aLogs' own folder and one that was moved out of, or it isn't
