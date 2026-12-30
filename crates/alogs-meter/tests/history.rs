@@ -108,11 +108,16 @@ fn over(m: &mut Meter, t: f64, secs: f64, damage: i64, why: &str) {
     m.end_fight(&mut Log, why);
 }
 
+/// Points that go with these stars: up to the last one each is a thousand.
+fn points(stars: i64) -> i64 {
+    if stars < 20 { stars * 1000 + 321 } else { 4321 }
+}
+
 /// The result screen of the last fight, as the meter's own reading notes it.
 fn result(m: &mut Meter, t: f64, stars: i64, secs: i64, leader: bool) {
     at(m, t);
     let r = dict([
-        ("rating_stars", Value::Int(stars)), ("star_cap", Value::Int(20)), ("score", Value::Int(4321)), ("time_s", Value::Int(secs)),
+        ("rating_stars", Value::Int(stars)), ("star_cap", Value::Int(20)), ("score", Value::Int(points(stars))), ("time_s", Value::Int(secs)),
         ("cleared", Value::Bool(stars >= 20 && secs < 180)), ("ended_by_leader", Value::Bool(leader)), ("screenshot", Value::Str("logs/screens/r.jpg".into())),
         ("players", Value::List(vec![dict([("slot", Value::Int(0)), ("name", Value::Str("Quillon".into())), ("self", Value::Bool(true)), ("value", Value::Int(900))])])),
     ]);
@@ -154,7 +159,7 @@ fn interlink_fights_and_how_they_ended() {
         let r = &runs[0];
         assert_eq!(how(r), want, "{name}");
         assert_eq!((r.kind.as_str(), r.boss.id.as_deref(), r.boss.name.as_deref(), r.boss_level), (INTERLINK, Some("80000001"), Some("Made-up Boss"), Some(60)));
-        assert_eq!((r.time_s, r.score, r.damage, r.picture.as_deref()), (Some(secs as f64), Some(4321), Some(700_000), Some("logs/screens/r.jpg")));
+        assert_eq!((r.time_s, r.score, r.damage, r.picture.as_deref()), (Some(secs as f64), Some(points(stars)), Some(700_000), Some("logs/screens/r.jpg")));
         assert!(r.party[0].me && !r.earlier && !r.start_not_seen, "{name}");
     }
 }
