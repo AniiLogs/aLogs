@@ -868,14 +868,15 @@ impl World {
                 }
             }
             Event::DropCopy => {
+                // (the page looks again while it is open, and before it opens the folder)
+                let settings = self.s().settings.clone();
+                let _ = still_copies(&settings, &|own| self.save(own, false, &None));
                 let settings = self.s().settings.clone();
                 let now = place_in(&self.data(), &settings);
                 for c in copies(&settings, now.main().dir()).as_array().unwrap().iter().filter(|c| c["missing"] == false) {
                     let dir = PathBuf::from(c["folder"].as_str().unwrap());
                     let there = self.drive(&dir).is_none_or(|i| { let s = self.s(); !s.gone[i] && !s.other[i] });
-                    // (another aLogs that began to use it since the last start: only the next one tells the player)
-                    let others = place::shared(&dir, here(&settings)).unwrap_or(true);
-                    if there && !others {
+                    if there {
                         let _ = std::fs::remove_dir_all(dir);
                     }
                 }

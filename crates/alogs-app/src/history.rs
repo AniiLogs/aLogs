@@ -347,6 +347,7 @@ pub fn history_view(app: AppHandle, uid: Option<String>, filter: Filter, limit: 
     if there {
         carry(&place);
     }
+    look_at_copies();
     for store in [Some(place.waiting()), there.then_some(place.main())].into_iter().flatten() {
         let pictures = store.dir().join("pictures");
         if pictures.is_dir() {
@@ -801,6 +802,22 @@ impl Left {
         self.until.is_some() || !place::uses(&self.dir).is_ok_and(|n| n == self.uses) || place::shared(&self.dir, who).unwrap_or(true)
     }
 
+    /// Is there still a copy, and nothing but that? Not once it is gone, another aLogs keeps its runs there, or a folder in it
+    /// has some too. A folder that doesn't answer is what it was; one that answers but whose inside takes too long isn't.
+    fn only_a_copy(&self, who: &str) -> bool {
+        let (left, who) = (self.clone(), who.to_string());
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(copy_is_gone(&left.dir) || (is_dir(&left.dir) && left.others_since(&who)));
+            let _ = tx.send(is_dir(&left.dir) && place::holds_another(&left.dir));
+        });
+        match rx.recv_timeout(ANSWERS) {
+            Ok(false) => !rx.recv_timeout(ANSWERS).unwrap_or(true),
+            Ok(true) => false,
+            Err(_) => true,
+        }
+    }
+
     /// Is there still something to do or to say about it?
     fn open(&self) -> bool {
         self.late || self.copy != Copy::None
@@ -835,13 +852,7 @@ fn joined(settings: &Value, now: &Place) -> Vec<Left> {
     }
     // (of runs that may be nowhere else only the player can say so: another stick can have the letter by now)
     for l in all.iter_mut().filter(|l| l.copy == Copy::Whole) {
-        let dir = l.dir.clone();
-        if within(ANSWERS, move || copy_is_gone(&dir)) == Some(true) {
-            l.copy = Copy::None;
-        }
-        // (nor is it only a copy once another aLogs keeps its runs there, or with a folder in it that has some too)
-        let (dir, who, left) = (l.dir.clone(), here(settings).to_string(), l.clone());
-        if within(ANSWERS, move || (is_dir(&dir) && left.others_since(&who)) || (is_dir(&dir) && place::holds_another(&dir))) == Some(true) {
+        if !l.only_a_copy(here(settings)) {
             l.copy = Copy::None;
         }
     }
@@ -875,11 +886,36 @@ fn copy_is_gone(dir: &Path) -> bool {
     (is_dir(dir) || dir.parent().is_some_and(is_dir)) && matches!(place::holds_records(dir), Ok(false))
 }
 
-/// The line about a copy that is still in an old folder: opens that folder, or puts the line away.
+/// Looks again whether what the page calls a copy is still nothing else, once a minute while it is open: another aLogs can
+/// begin to use such a folder at any time, and the player may delete it.
+fn look_at_copies() {
+    static LAST: Mutex<Option<Instant>> = Mutex::new(None);
+    let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+    if last.is_some_and(|t| t.elapsed() < Duration::from_secs(60)) {
+        return;
+    }
+    *last = Some(Instant::now());
+    std::thread::spawn(|| {
+        // (a move, or a switch, goes first)
+        let (Ok(_one), Ok(settings)) = (ONE.try_lock(), settings_now()) else { return };
+        let _ = still_copies(&settings, &save_own);
+    });
+}
+
+fn still_copies(settings: &Value, save: &dyn Fn(Value) -> Result<(), String>) -> Result<(), String> {
+    let mut all = lefts(settings);
+    all.iter_mut().filter(|l| l.copy == Copy::Whole && !l.only_a_copy(here(settings))).for_each(|l| l.copy = Copy::None);
+    all.retain(Left::open);
+    if all == lefts(settings) { Ok(()) } else { save(json!({ "old": all })) }
+}
+
+/// The line about a copy that is still in an old folder: opens that folder, or puts the line away (also when it is no
+/// copy any more).
 #[tauri::command(async)]
 pub fn history_copy(folder: PathBuf, open: bool) -> Result<(), String> {
-    let missing = lefts(&settings_now()?).iter().any(|l| l.dir == folder && l.copy == Copy::Missing);
-    if open && (missing || !copy_is_gone(&folder)) {
+    let settings = settings_now()?;
+    let stays = |l: &Left| l.dir == folder && (l.copy == Copy::Missing || (l.copy == Copy::Whole && l.only_a_copy(here(&settings))));
+    if open && lefts(&settings).iter().any(stays) {
         std::fs::read_dir(&folder).map_err(|e| e.to_string())?;
         return self::open(&folder).map_err(|e| e.to_string());
     }
@@ -1705,6 +1741,39 @@ mod tests {
         assert_eq!(change_folder(&d, &new, true, &|| Ok(now()), &late, Duration::ZERO), Ok("left"));
         assert_eq!(copies(&now(), &new), json!([{ "folder": d.join("history"), "missing": false }]));
         assert!(Store::at(new).load(&of[1]).unwrap().runs.iter().any(|r| r.id == "late"));
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    /// Another aLogs begins to use what the tab calls a copy: the page's next look takes the line away, without a start.
+    #[test]
+    fn a_copy_somebody_begins_to_use_is_none_any_more() {
+        let (d, p) = filled("used-again");
+        let old = d.join("old");
+        let id = place::prepare(&old, "me").unwrap();
+        place::copy(p.main(), &Store::at(old.clone()), |_, _| true).unwrap();
+        let left = Left { dir: old.clone(), id, late: true, copy: Copy::Whole, until: None, uses: place::uses(&old).unwrap(), left: None };
+        place::leave(&old, "me").unwrap();
+        let settings = Mutex::new(json!({ "history": { "here": "me", "old": [left] } }));
+        let now = || settings.lock().unwrap().clone();
+        still_copies(&now(), &|_| panic!("nothing to save")).unwrap();
+        assert_eq!(copies(&now(), &d.join("x")).as_array().unwrap().len(), 1);
+        place::prepare(&old, "another").unwrap();
+        still_copies(&now(), &told(&settings)).unwrap();
+        assert_eq!(copies(&now(), &d.join("x")), json!([]));
+        assert!(lefts(&now())[0].late, "but what came late is still fetched");
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    /// The folder is on a network drive that hangs: one wait for it, and what was said of it stays.
+    #[test]
+    fn a_copy_that_doesnt_answer_costs_one_wait() {
+        let d = dir("hangs");
+        let l = Left { dir: d.clone(), id: "x".into(), late: false, copy: Copy::Whole, until: None, uses: 0, left: None };
+        fs::watch(&d, std::sync::Arc::new(|_, _| { std::thread::sleep(ANSWERS * 4); Ok(()) }));
+        let t0 = Instant::now();
+        assert!(l.only_a_copy("me"));
+        assert!(t0.elapsed() < ANSWERS * 2);
+        fs::unwatch(&d);
         let _ = std::fs::remove_dir_all(d);
     }
 }

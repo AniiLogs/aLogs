@@ -239,18 +239,19 @@ pub fn holds_records_now(dir: &Path) -> io::Result<bool> {
     Ok(has_mark(dir)? || !Store::at(dir.to_path_buf()).characters_there()?.is_empty())
 }
 
-/// Is there another folder with records inside this one, or can't that be said? Who deletes this one takes it along.
+/// Is there another folder with records inside this one, or can't that be said (also: folders more than three deep, where
+/// nobody looks)? Who deletes this one takes it along.
 pub fn holds_another(dir: &Path) -> bool {
     fn deeper(dir: &Path, levels: u8) -> io::Result<bool> {
         for e in entries(dir)? {
             let inner = e.path();
-            if e.file_type()?.is_dir() && (holds_records(&inner)? || (levels > 0 && deeper(&inner, levels - 1)?)) {
+            if e.file_type()?.is_dir() && (levels == 0 || holds_records(&inner)? || deeper(&inner, levels - 1)?) {
                 return Ok(true);
             }
         }
         Ok(false)
     }
-    deeper(dir, 2).unwrap_or(true)
+    deeper(dir, 3).unwrap_or(true)
 }
 
 /// The folder to use for the one the player picked: itself when it is empty or holds records, else one inside it.

@@ -765,3 +765,13 @@ fn a_folder_that_isnt_there_is_no_empty_folder() {
     filled(&d);
     assert!(place::holds_records_now(&d).unwrap());
 }
+
+#[test]
+fn nobody_vouches_for_folders_deeper_than_the_look() {
+    let d = folder("deep");
+    filled(&d);
+    fs::create_dir_all(d.join("a").join("b").join("c")).unwrap();
+    assert!(!place::holds_another(&d), "looked at, and nothing there");
+    filled(&d.join("a").join("b").join("c").join("d"));
+    assert!(place::holds_another(&d));
+}
