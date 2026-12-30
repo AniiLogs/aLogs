@@ -1,4 +1,4 @@
-// The sidebar in the player's own order (General Settings › General › Sidebar; owner, 29 Dec 2026: "drag and drop
+// The sidebar in the player's own order (General Settings › Themes › Sidebar; owner, 29 Dec 2026: "drag and drop
 // positioning of each app tab"). Saved as app.nav_order, a list of page names; empty: aLogs' own order. A plug-in that is
 // off or gone keeps its place in the list, and an entry the list doesn't know yet (a new plug-in, a new page) comes right
 // after the entry it follows in aLogs' own order.
@@ -42,7 +42,7 @@
     const grip = Object.assign(document.createElement("span"), { className: "nav-order-grip" });
     grip.setAttribute("aria-hidden", "true");
     node.append(grip, Object.assign(document.createElement("span"), { className: "nav-order-name", textContent: name }));
-    for (const [step, sign, label] of [[-1, "↑", t("general.sidebar.up", { name })], [1, "↓", t("general.sidebar.down", { name })]]) {
+    for (const [step, sign, label] of [[-1, "↑", t("themes.sidebar.up", { name })], [1, "↓", t("themes.sidebar.down", { name })]]) {
       const b = Object.assign(document.createElement("button"), { type: "button", textContent: sign, title: label });
       b.setAttribute("aria-label", label);
       b.dataset.step = step;
