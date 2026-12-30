@@ -216,11 +216,13 @@ struct Known {
     uid: usize,
     /// Every state it was given; the last one counts.
     states: Vec<Run>,
-    /// Each state said more than the one before. If not, nobody can tell the order of two states in two folders, and
-    /// any of them may be the one that is kept.
+    /// The last state has to win. Not when an older one that says as much is in another folder too: nobody can tell the order
+    /// of those two, and any may be the one that is kept.
     grows: bool,
     /// What was kept of its two pictures.
     pictures: [Vec<Vec<u8>>; 2],
+    /// The last one has to win: no other folder had an older one when it was written.
+    sure: [bool; 2],
     /// They stayed behind in a folder that was left without its runs.
     behind: [bool; 2],
     /// So did its last state: an older copy of the run was in the folder that was chosen without them.
@@ -267,14 +269,21 @@ struct State {
     faults: Vec<Fault>,
     held: usize,
     inside: bool,
+    /// The folder a move takes the runs to, and which it had already.
+    target: Option<(String, BTreeSet<String>)>,
+    /// Written while a move was at it: whether the last one won is only certain once it ended well. The page, or the run itself.
+    risky: Vec<(String, Option<usize>)>,
+    seen: Seen,
 }
 
-/// How often what happened, for the last line of a run: a test that never gets far shows there.
-static SEEN: Mutex<BTreeMap<String, u64>> = Mutex::new(BTreeMap::new());
-
-fn seen(what: &str) {
-    *SEEN.lock().unwrap_or_else(|e| e.into_inner()).entry(what.into()).or_default() += 1;
+impl State {
+    fn saw(&mut self, what: &str) {
+        *self.seen.entry(what.into()).or_default() += 1;
+    }
 }
+
+/// How often what happened. A test that never gets far shows there.
+type Seen = BTreeMap<String, u64>;
 
 /// aLogs is closed: nothing after this happens.
 struct Closed;
@@ -334,6 +343,17 @@ fn base() -> &'static (PathBuf, PathBuf) {
     })
 }
 
+/// Like `std::fs::rename`. Something else on the PC (a virus scanner) can have a file open in there for a moment.
+fn rename(from: PathBuf, to: PathBuf) -> io::Result<()> {
+    let t0 = Instant::now();
+    loop {
+        match std::fs::rename(&from, &to) {
+            Err(e) if e.kind() == io::ErrorKind::PermissionDenied && t0.elapsed() < Duration::from_secs(5) => std::thread::sleep(Duration::from_millis(20)),
+            done => return done,
+        }
+    }
+}
+
 impl World {
     fn new(seed: u64) -> Arc<World> {
         static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
@@ -366,6 +386,9 @@ impl World {
             faults: vec![],
             held: 0,
             inside: false,
+            target: None,
+            risky: vec![],
+            seen: Seen::new(),
         };
         let w = Arc::new(World { d, link, thread: std::thread::current().id(), s: Mutex::new(state) });
         w.fill(&mut Rng::new(seed ^ 0xf111));
@@ -394,7 +417,7 @@ impl World {
                 older.write_picture(UIDS[uid], &id, page, &jpeg).unwrap();
                 pictures[p].push(jpeg);
             }
-            self.s().runs.insert(id, Known { uid, states: vec![run], grows: true, pictures, behind: [false; 2], older: false, deleted: false, stays_deleted: false, expected: false, theirs: None, unseen: false });
+            self.s().runs.insert(id, Known { uid, states: vec![run], grows: true, pictures, sure: [true; 2], behind: [false; 2], older: false, deleted: false, stays_deleted: false, expected: false, theirs: None, unseen: false });
         }
         if r.one_in(2) {
             // (used by this aLogs before, or copied from a PC of before)
@@ -474,9 +497,12 @@ impl World {
                 // (what others do needs the lock the move may hold: they come after it, as in life)
                 let Some(n) = s.faults.iter().position(|f| f.at <= tick && (free || !matches!(f.what, What::Meanwhile(_)))) else { break };
                 let what = s.faults.remove(n).what;
-                seen(&format!("fault {}", format!("{what:?}").split(['(', ' ']).next().unwrap()));
+                s.saw(&format!("fault {}", format!("{what:?}").split(['(', ' ']).next().unwrap()));
                 match what {
                     What::Closed => {
+                        if !s.faults.is_empty() {
+                            s.saw("a fault that came too late");
+                        }
                         s.faults.clear();
                         drop(s);
                         resume_unwind(Box::new(Closed));
@@ -547,7 +573,7 @@ impl World {
             files(&at, "", &mut made);
             assert!(made.is_empty(), "something was written to a drive that is gone: {:?}", made.keys());
             let _ = std::fs::remove_dir_all(at);
-            std::fs::rename(self.d.join("away").join(self.named(i)), self.d.join(format!("stick{i}"))).expect("the drive comes back");
+            rename(self.d.join("away").join(self.named(i)), self.d.join(format!("stick{i}"))).expect("the drive comes back");
         }
         let mut s = self.s();
         (s.gone[i], s.away[i]) = (false, false);
@@ -559,9 +585,9 @@ impl World {
         self.back(i);
         if other && !taken {
             let at = self.d.join(format!("stick{i}"));
-            std::fs::rename(&at, self.d.join("away").join(self.named(i))).unwrap();
+            rename(at.clone(), self.d.join("away").join(self.named(i))).unwrap();
             self.s().other[i] = false;
-            std::fs::rename(self.d.join("away").join(self.named(i)), at).unwrap();
+            rename(self.d.join("away").join(self.named(i)), at).unwrap();
         }
     }
 
@@ -595,7 +621,7 @@ impl World {
                     let home = s.settings["history"]["dir"].as_str().unwrap_or("").is_empty();
                     let expected = place.is_chosen() || home || s.home_followed;
                     let late = place != place_in(&self.data(), &s.settings);
-                    s.runs.insert(id.clone(), Known { uid: *uid, states: vec![run], grows: true, pictures: [vec![], vec![]], behind: [false; 2], older: false, deleted: false, stays_deleted: false, expected, theirs: None, unseen: late });
+                    s.runs.insert(id.clone(), Known { uid: *uid, states: vec![run], grows: true, pictures: [vec![], vec![]], sure: [true; 2], behind: [false; 2], older: false, deleted: false, stays_deleted: false, expected, theirs: None, unseen: late });
                     s.last = Some(id.clone());
                 }
                 self.picture(&place, *uid, &id, *pictures);
@@ -634,6 +660,7 @@ impl World {
                     }
                 };
                 let done = place.first().put(UIDS[uid], &run).is_ok();
+                let sure = self.only_here(&place, &id, uid, None);
                 {
                     let mut s = self.s();
                     let late = place != place_in(&self.data(), &s.settings);
@@ -641,7 +668,8 @@ impl World {
                     k.unseen |= late;
                     k.states.push(run);
                     k.older = false;
-                    k.grows &= grows && done;
+                    // (a failed write tells nothing of what is in the file)
+                    k.grows = done && k.grows && (grows || sure);
                 }
                 self.picture(&place, uid, &id, *pictures);
             }
@@ -673,12 +701,31 @@ impl World {
         }
     }
 
+    /// Is this run, or one of its pictures, in no other folder than the meter's? During a move it may be in the new one too,
+    /// if it came there with this move: then the move's end decides.
+    fn only_here(&self, place: &Place, id: &str, uid: usize, page: Option<usize>) -> bool {
+        let here = [self.key(place.main().dir()), "data/history-waiting".to_string()];
+        let name = page.map_or_else(|| format!("{}.jsonl", UIDS[uid]), |p| picture_name(uid, id, p));
+        let all = self.all_files();
+        let there: Vec<&str> = all.iter().filter_map(|(n, b)| n.strip_suffix(&name).map(|n| (n.trim_end_matches('/'), b))).filter(|(n, b)| !here.iter().any(|h| h == n) && (page.is_some() || has_run(b, id))).map(|x| x.0).collect();
+        let mut s = self.s();
+        let moves = s.target.as_ref().is_some_and(|(key, had)| !had.contains(id) && there.iter().all(|n| n == key));
+        if moves {
+            s.risky.push((id.to_string(), page));
+            drop(s);
+            // (the disk's clock is coarse, and nobody reads a page twice in one moment)
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        moves || there.is_empty()
+    }
+
     /// A run's pictures come a moment after it.
     fn picture(&self, place: &Place, uid: usize, id: &str, which: u64) {
         for (p, page) in PAGES.into_iter().enumerate().filter(|(p, _)| which >> p & 1 == 1) {
             let n = { let mut s = self.s(); s.count += 1; s.count };
             let jpeg = format!("{id}|{p}|{n}").into_bytes();
             let store = place.first();
+            let sure = self.only_here(place, id, uid, Some(p));
             let done = if store == place.waiting() { store.write_picture(UIDS[uid], id, page, &jpeg) } else { store.put_picture(UIDS[uid], id, page, &jpeg) };
             // (aLogs' own folder may have been moved away under a meter that hasn't heard of it: no picture is kept then)
             let kept = store.picture(UIDS[uid], id, page).is_some_and(|f| std::fs::read(f).is_ok_and(|b| b == jpeg));
@@ -687,6 +734,7 @@ impl World {
                 let k = s.runs.get_mut(id).unwrap();
                 k.pictures[p].push(jpeg);
                 k.behind[p] = false;
+                k.sure[p] = sure;
             }
         }
     }
@@ -704,7 +752,7 @@ impl World {
         let mut s = self.s();
         // (beginning in the middle of a move is a race that nobody can win: then it only has to be somewhere)
         let theirs = if s.during.is_none() { Some(i) } else { None };
-        s.runs.insert(id, Known { uid: 0, states: vec![run], grows: true, pictures: [vec![], vec![]], behind: [false; 2], older: false, deleted: false, stays_deleted: false, expected: false, theirs, unseen: true });
+        s.runs.insert(id, Known { uid: 0, states: vec![run], grows: true, pictures: [vec![], vec![]], sure: [true; 2], behind: [false; 2], older: false, deleted: false, stays_deleted: false, expected: false, theirs, unseen: true });
     }
 
     fn settings(&self) -> Result<Value, String> {
@@ -778,6 +826,9 @@ impl World {
         let done = catch_unwind(AssertUnwindSafe(what));
         {
             let mut s = self.s();
+            if !s.faults.is_empty() {
+                s.saw("a fault that came too late");
+            }
             s.faults.clear();
             s.blink = None;
             (s.armed, s.inside, s.unread, s.home_full) = (false, false, false, false);
@@ -820,13 +871,16 @@ impl World {
                     return Ok(());
                 }
                 self.s().gone[i] = true;
-                self.take_away();
+                (0..250).for_each(|_| if !self.s().away[i] {
+                    self.take_away();
+                    std::thread::sleep(Duration::from_millis(if self.s().away[i] { 0 } else { 20 }));
+                });
                 must!(self.s().away[i], "the test's drive didn't go");
                 let mut s = self.s();
                 (s.gone[i], s.away[i], s.other[i]) = (false, false, true);
                 drop(s);
                 if self.d.join("away").join(self.named(i)).exists() {
-                    std::fs::rename(self.d.join("away").join(self.named(i)), self.d.join(format!("stick{i}"))).unwrap(); // (the same one again)
+                    rename(self.d.join("away").join(self.named(i)), self.d.join(format!("stick{i}"))).unwrap(); // (the same one again)
                     return Ok(());
                 }
                 // (it has a record too, and a mark of its own)
@@ -834,7 +888,7 @@ impl World {
                 std::fs::create_dir_all(&dir).unwrap();
                 place::prepare(&dir, "x").and_then(|_| place::leave(&dir, "x")).unwrap();
                 Store::at(dir).put(UIDS[0], &run).unwrap();
-                self.s().runs.insert(id, Known { uid: 0, states: vec![run], grows: true, pictures: [vec![], vec![]], behind: [false; 2], older: false, deleted: false, stays_deleted: false, expected: false, theirs: None, unseen: false });
+                self.s().runs.insert(id, Known { uid: 0, states: vec![run], grows: true, pictures: [vec![], vec![]], sure: [true; 2], behind: [false; 2], older: false, deleted: false, stays_deleted: false, expected: false, theirs: None, unseen: false });
             }
             Event::Back(i) => self.first_back(*i),
             Event::Start(faults) => {
@@ -931,13 +985,28 @@ impl World {
             self.s().runs.keys().filter(|id| UIDS.iter().any(|u| all.get(&format!("{key}/{u}.jsonl")).is_some_and(|b| has_run(b, id)))).cloned().collect()
         };
         let there_before = runs_in(&key);
-        self.s().during = Some(take);
+        {
+            let mut s = self.s();
+            s.during = Some(take);
+            s.target = take.then(|| (key.clone(), there_before.clone()));
+        }
         let how = self.with(faults, || move_while(&self.data(), &dir, take, &|| self.settings(), &|own| self.save(own, late, first), Duration::ZERO, &|_, _| !self.s().stop));
-        self.s().during = None;
+        {
+            let mut s = self.s();
+            (s.during, s.target) = (None, None);
+            let well = matches!(how, Some(Ok("moved" | "left" | "shared"))) && !late && faults.iter().all(|f| matches!(f.what, What::Meanwhile(_)));
+            for (id, page) in std::mem::take(&mut s.risky).into_iter().filter(|_| !well) {
+                let k = s.runs.get_mut(&id).unwrap();
+                match page {
+                    Some(p) => k.sure[p] = false,
+                    None => k.grows = false,
+                }
+            }
+        }
         let after = self.s().settings.clone();
         let at = |v: &Value| (v["history"]["dir"].as_str().unwrap_or("").to_string(), v["history"]["dir_id"].as_str().unwrap_or("").to_string());
         let changed = at(&before) != at(&after);
-        seen(&match &how {
+        self.s().saw(&match &how {
             None => format!("move closed, {}", if changed { "after the switch" } else { "before it" }),
             Some(Err(_)) => "move refused".into(),
             Some(Ok(o)) => format!("move {o}{}", if take { "" } else { " without the runs" }),
@@ -1010,7 +1079,9 @@ impl World {
             let Some(got) = got else { return Err(format!("{id} isn't in the folder in use, though everything answers")) };
             must!(if k.grows && !k.older { got == k.states.last().unwrap() } else { k.states.contains(got) }, "{id} has an outdated state in the folder in use: score {:?}, not {:?}", got.score, k.states.last().unwrap().score);
             for (p, page) in PAGES.into_iter().enumerate().filter(|(p, _)| !k.pictures[*p].is_empty() && !k.behind[*p]) {
-                must!([place.main(), place.waiting()].iter().any(|s| s.picture(UIDS[k.uid], id, page).is_some()), "the picture {p} of {id} isn't in the folder in use, though everything answers");
+                let got = [place.waiting(), place.main()].iter().find_map(|s| s.picture(UIDS[k.uid], id, page)).and_then(|f| std::fs::read(f).ok());
+                must!(got.is_some(), "the picture {p} of {id} isn't in the folder in use, though everything answers");
+                must!(!k.sure[p] || got.as_ref() == k.pictures[p].last(), "the picture {p} of {id} in the folder in use is an older one");
             }
         }
         must!(!place.waits(), "runs still wait, though everything answers");
@@ -1058,7 +1129,7 @@ impl World {
             }
             for p in (0..2).filter(|p| !k.pictures[*p].is_empty()) {
                 let name = format!("/{}", picture_name(k.uid, id, p));
-                let kept = |without: &[String]| after.iter().any(|(n, b)| n.ends_with(&name) && !without.iter().any(|w| n.starts_with(w)) && k.pictures[p].contains(b));
+                let kept = |without: &[String]| after.iter().any(|(n, b)| n.ends_with(&name) && !without.iter().any(|w| n.starts_with(w)) && if k.sure[p] { k.pictures[p].last() == Some(b) } else { k.pictures[p].contains(b) });
                 must!(kept(&[]), "the picture {p} of {id} is lost");
                 must!((k.unseen && !strict) || kept(&offered), "the picture {p} of {id} is only in a folder that the tab calls a copy: {offered:?}");
             }
@@ -1147,7 +1218,7 @@ fn has_run(bytes: &[u8], id: &str) -> bool {
 /// Plays one order. What broke, and after which event.
 /// `strict`: also a run that came to the old folder during a move may not be only in what the tab calls a copy. (Not asked
 /// of random orders: the very last moment can only be settled by the next start.)
-fn play(seed: u64, order: &[Event], strict: bool) -> Result<(), (usize, String)> {
+fn play(seed: u64, order: &[Event], strict: bool) -> Result<Seen, (usize, String)> {
     let w = World::new(seed);
     let mut before = w.all_files();
     for (n, e) in order.iter().chain([&Event::Quiet]).enumerate() {
@@ -1169,7 +1240,8 @@ fn play(seed: u64, order: &[Event], strict: bool) -> Result<(), (usize, String)>
             }
         }
     }
-    Ok(())
+    let seen = std::mem::take(&mut w.s().seen);
+    Ok(seen)
 }
 
 /// The shortest order that still fails: without events, then without faults, then with plainer events.
@@ -1235,13 +1307,19 @@ fn random_orders_of_events_never_lose_a_run() {
     let t0 = Instant::now();
     let next = std::sync::atomic::AtomicU64::new(first);
     let found: Mutex<Vec<String>> = Mutex::new(vec![]);
+    let seen: Mutex<Seen> = Mutex::default();
     let look = || loop {
         let seed = next.fetch_add(1, Ordering::Relaxed);
         if seed >= first + orders || found.lock().unwrap().len() as u64 >= most {
             return;
         }
         let order = an_order(seed);
-        if let Err((n, why)) = play(seed, &order, false) {
+        let played = play(seed, &order, false);
+        if let Ok(s) = &played {
+            let mut all = seen.lock().unwrap();
+            s.iter().for_each(|(k, n)| *all.entry(k.clone()).or_default() += n);
+        }
+        if let Err((n, why)) = played {
             let (short, last) = shorten(seed, order[..=n.min(order.len() - 1)].to_vec());
             let events: Vec<String> = short.iter().map(|e| format!("    {e:?},")).collect();
             let told = format!("seed {seed}: {why}\n  the shortest order that fails ({last}):\n{}", events.join("\n"));
@@ -1252,85 +1330,87 @@ fn random_orders_of_events_never_lose_a_run() {
     std::thread::scope(|s| (0..4).for_each(|_| { s.spawn(look); }));
     let found = found.into_inner().unwrap();
     println!("{orders} orders from seed {first}: {} failed, {:.1} s", found.len(), t0.elapsed().as_secs_f64());
-    println!("{:?}", SEEN.lock().unwrap_or_else(|e| e.into_inner()));
+    let seen = seen.into_inner().unwrap();
+    println!("{seen:?}");
     assert!(found.is_empty(), "{}", found.join("\n\n"));
-}
-
-/// Orders the search found, each the shortest one: what was wrong is said with it.
-#[test]
-fn orders_that_once_failed() {
-    use Event::{Move, Now, Quiet};
-    let to = |to: Pick, take: bool, first: Option<Do>, faults: &[(u64, What)]| Move { to, name: Name::Plain, take, late: false, first, faults: faults.iter().map(|(at, what)| Fault { at: *at, what: what.clone() }).collect() };
-    let run = |pictures: u64| Do::Record { uid: 0, pictures, open: false };
-    let late = |e: Event| match e {
-        Move { to, name, take, first, faults, .. } => Move { to, name, take, late: true, first, faults },
-        e => e,
-    };
-    let all: [(&str, Vec<Event>); 6] = [
-        (
-            "back in aLogs' own folder an older state that still waited came after a later one, and won",
-            vec![to(Pick::Stick(0), true, None, &[]), to(Pick::Own, true, Some(run(3)), &[(32, What::Full(None))]), Now(Do::Correct { how: 1, pictures: 1 })],
-        ),
-        (
-            "a picture that came at the end of a move into a full folder, which had the run already, was never fetched",
-            vec![to(Pick::Stick(0), true, None, &[]), Now(run(0)), Quiet, to(Pick::Own, false, None, &[]), to(Pick::Stick(0), true, Some(Do::Correct { how: 4, pictures: 3 }), &[(32, What::Full(Some(0)))])],
-        ),
-        (
-            "a copy that another aLogs has begun to use was still called one that can be deleted",
-            vec![to(Pick::Stick(1), true, None, &[]), to(Pick::Data, true, None, &[(23, What::Closed)]), to(Pick::Inside(0), true, Some(Do::Another(1)), &[])],
-        ),
-        (
-            "what a meter wrote at the last moment kept the old folder from being emptied, which was then called a copy",
-            vec![Now(Do::Record { uid: 1, pictures: 1, open: false }), late(to(Pick::Around(3), true, None, &[(83, What::Meanwhile(Do::Record { uid: 1, pictures: 3, open: false }))]))],
-        ),
-        (
-            "a run deleted while a move copied it was back after aLogs was closed before the move's end",
-            vec![to(Pick::Stick(2), true, None, &[]), to(Pick::Inside(1), true, None, &[(94, What::Meanwhile(Do::Delete(1))), (103, What::Closed)])],
-        ),
-        (
-            "an old folder with another one in it, whose runs were left there, was called a copy that can be deleted",
-            vec![to(Pick::Stick(1), true, None, &[]), to(Pick::Inside(2), true, Some(run(1)), &[]), to(Pick::Stick(4), false, None, &[]), to(Pick::Stick(2), true, None, &[]), to(Pick::Own, true, None, &[(5, What::Full(Some(2)))])],
-        ),
-    ];
-    for (n, (what, order)) in all.into_iter().enumerate() {
-        let strict = n == 3;
-        if let Err((n, why)) = play(1, &order, strict) {
-            panic!("{what}: {why} (event {n})");
+    if orders >= ORDERS {
+        // (did it get anywhere?)
+        for what in ["move moved", "move left", "move shared", "move stopped", "move refused", "move moved without the runs", "move closed, before it",
+            "fault Closed", "fault Full", "fault Locked", "fault Gone", "fault Back", "fault Blink", "fault Stop", "fault NoSettings", "fault Meanwhile"] {
+            assert!(seen.contains_key(what), "no order had: {what}");
         }
     }
 }
 
-/// The same with a fault that is tried at each file operation of the first few: where it did harm shifts with the code.
+/// Orders the search found, each the shortest one: what was wrong is said with it. Which file operation did harm shifts with
+/// the code, so the fault is tried at each of some (`at`).
 #[test]
-fn orders_that_once_failed_somewhere() {
-    use Event::{Move, Now};
+fn orders_that_once_failed() {
+    use Event::{Move, Now, Quiet};
     type At = fn(u64) -> Vec<Event>;
-    fn to(to: Pick, take: bool, faults: Vec<Fault>) -> Event {
-        Move { to, name: Name::Plain, take, late: false, first: None, faults }
+    fn to(to: Pick, take: bool, first: Option<Do>, faults: &[(u64, What)]) -> Event {
+        Move { to, name: Name::Plain, take, late: false, first, faults: faults.iter().map(|(at, what)| Fault { at: *at, what: what.clone() }).collect() }
     }
-    let all: Vec<(&str, At)> = vec![
-        ("a folder whose mark couldn't be found for a moment got a new one, and the runs of another aLogs there were taken out", |at| {
-            vec![to(Pick::Stick(OTHERS), false, vec![Fault { at, what: What::Blink { gone: true, calls: 1 } }]), to(Pick::Stick(1), true, vec![])]
+    fn run(pictures: u64) -> Do {
+        Do::Record { uid: 0, pictures, open: false }
+    }
+    // (with what has to happen at one of the places at least; `true`: strict)
+    let all: Vec<(&str, std::ops::Range<u64>, bool, &str, At)> = vec![
+        ("back in aLogs' own folder an older state that still waited came after a later one, and won", 20..45, false, "fault Full", |at| {
+            vec![to(Pick::Stick(0), true, None, &[]), to(Pick::Own, true, Some(run(3)), &[(at, What::Full(None))]), Now(Do::Correct { how: 1, pictures: 1 })]
         }),
-        ("a folder whose mark and listing couldn't be found for a moment got a new mark, and the runs of another aLogs there were taken out", |at| {
-            vec![to(Pick::Stick(OTHERS), false, vec![Fault { at, what: What::Blink { gone: true, calls: 2 } }]), to(Pick::Stick(1), true, vec![])]
+        ("a picture that came at the end of a move into a full folder, which had the run already, was never fetched", 20..45, false, "fault Full", |at| {
+            vec![to(Pick::Stick(0), true, None, &[]), Now(run(0)), Quiet, to(Pick::Own, false, None, &[]), to(Pick::Stick(0), true, Some(Do::Correct { how: 4, pictures: 3 }), &[(at, What::Full(Some(0)))])]
         }),
-        ("a folder with an older record didn't answer for a moment, was taken for an empty one, and Stop emptied it", |at| {
-            vec![Now(Do::Record { uid: 0, pictures: 3, open: false }), to(Pick::Stick(OLDER), true, vec![Fault { at: 1, what: What::Stop }, Fault { at, what: What::Blink { gone: true, calls: 1 } }])]
+        ("a copy that another aLogs has begun to use was still called one that can be deleted", 10..70, false, "move closed, after the switch", |at| {
+            vec![to(Pick::Stick(1), true, None, &[]), to(Pick::Data, true, None, &[(at, What::Closed)]), to(Pick::Inside(0), true, Some(Do::Another(1)), &[])]
+        }),
+        ("what a meter wrote at the last moment kept the old folder from being emptied, which was then called a copy", 60..110, true, "move left", |at| {
+            let last = Do::Record { uid: 1, pictures: 3, open: false };
+            vec![Now(Do::Record { uid: 1, pictures: 1, open: false }), Move { to: Pick::Around(3), name: Name::Plain, take: true, late: true, first: None, faults: vec![Fault { at, what: What::Meanwhile(last) }] }]
+        }),
+        ("a run deleted while a move copied it was back after aLogs was closed before the move's end", 80..150, false, "move closed, after the switch", |at| {
+            vec![to(Pick::Stick(2), true, None, &[]), to(Pick::Inside(1), true, None, &[(at - 9, What::Meanwhile(Do::Delete(1))), (at, What::Closed)])]
+        }),
+        ("an old folder with another one in it, whose runs were left there, was called a copy that can be deleted", 1..25, false, "fault Full", |at| {
+            vec![to(Pick::Stick(1), true, None, &[]), to(Pick::Inside(2), true, Some(run(1)), &[]), to(Pick::Stick(4), false, None, &[]), to(Pick::Stick(2), true, None, &[]), to(Pick::Own, true, None, &[(at, What::Full(Some(2)))])]
+        }),
+        ("a folder whose mark couldn't be found for a moment got a new one, and the runs of another aLogs there were taken out", 1..25, false, "fault Blink", |at| {
+            vec![to(Pick::Stick(OTHERS), false, None, &[(at, What::Blink { gone: true, calls: 1 })]), to(Pick::Stick(1), true, None, &[])]
+        }),
+        ("the same with its mark and the listing", 1..25, false, "fault Blink", |at| {
+            vec![to(Pick::Stick(OTHERS), false, None, &[(at, What::Blink { gone: true, calls: 2 })]), to(Pick::Stick(1), true, None, &[])]
+        }),
+        ("a folder with an older record didn't answer for a moment, was taken for an empty one, and Stop emptied it", 1..25, false, "move stopped", |at| {
+            vec![Now(run(3)), to(Pick::Stick(OLDER), true, None, &[(1, What::Stop), (at, What::Blink { gone: true, calls: 1 })])]
+        }),
+        // (found by reading)
+        ("a page read again at the end of a move stayed behind, and the older look at it was kept", 0..1, false, "move moved", |_| {
+            vec![Now(run(1)), to(Pick::Stick(0), true, Some(Do::Correct { how: 1, pictures: 1 }), &[])]
+        }),
+        ("the last state of a run counts at a move's end, also when it says less", 0..1, false, "move moved", |_| {
+            vec![Now(run(0)), Now(Do::Correct { how: 1, pictures: 0 }), to(Pick::Stick(0), true, Some(Do::Correct { how: 5, pictures: 0 }), &[])]
         }),
     ];
-    let jobs: Vec<(&str, u64, Vec<Event>)> = all.into_iter().flat_map(|(what, order)| (1..=24).map(move |at| (what, at, order(at)))).collect();
+    let jobs: Vec<(usize, u64)> = all.iter().enumerate().flat_map(|(n, x)| x.1.clone().map(move |at| (n, at))).collect();
     let next = std::sync::atomic::AtomicUsize::new(0);
     let failed: Mutex<Vec<String>> = Mutex::new(vec![]);
+    let reached: Mutex<BTreeSet<usize>> = Mutex::default();
     let look = || {
-        while let Some((what, at, order)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
+        while let Some((n, at)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
+            let (what, _, strict, needs, order) = &all[*n];
             // (seed 1: the older record has no mark)
-            if let Err((n, why)) = play(1, order, false) {
-                failed.lock().unwrap().push(format!("{what} (at {at}): {why} (event {n})"));
+            match play(1, &order(*at), *strict) {
+                Ok(seen) if seen.contains_key(*needs) => { reached.lock().unwrap().insert(*n); }
+                Ok(_) => {}
+                Err((event, why)) => failed.lock().unwrap().push(format!("{what} (at {at}): {why} (event {event})")),
             }
         }
     };
     std::thread::scope(|s| (0..4).for_each(|_| { s.spawn(look); }));
-    let failed = failed.into_inner().unwrap();
+    let (failed, reached) = (failed.into_inner().unwrap(), reached.into_inner().unwrap());
     assert!(failed.is_empty(), "{}", failed.join("\n"));
+    for (n, x) in all.iter().enumerate() {
+        assert!(reached.contains(&n), "{}: \"{}\" never happened", x.0, x.3);
+    }
 }
