@@ -140,10 +140,13 @@ Records and pictures go there together (`crates/alogs-history/src/place.rs`).
   Without it, or with another id, the folder counts as gone, so another drive under the same letter isn't taken for it.
   Picked again by the player, what is there now is used. (Not told apart: a whole copy of the folder, which has the
   same id. The drive's serial number isn't used, because some network drives get a new one each time.) A folder only
-  counts as one without a mark when its listing has none either: a drive that is away for a moment looks the same.
+  counts as one without a mark, or as an empty one, when it answers and its listing says so: a drive that is away for a
+  moment looks the same.
 - The same file lists which aLogs use the folder. One that another aLogs uses too is only ever copied: nothing is taken
-  away there, and the tab says so before and after.
-- A folder that is empty or already holds records is used as it is; in any other, aLogs makes `aLogs Run History`.
+  away there, and the tab says so before and after. It also counts how often an aLogs began to use the folder (`uses`),
+  so one that came and left again is noticed too.
+- A folder that is empty or already holds records is used as it is; in any other, and at the top of a drive without
+  records, aLogs makes `aLogs Run History`.
   Records that are there are read, never overwritten. A `.jsonl` file whose lines aren't Run History's is somebody
   else's: it is never read, tidied, moved or deleted. A folder that can't be read is refused, never taken for empty.
 - **Nothing is removed until old and new are proven to be different places.** Names can't prove it: a drive letter, a
@@ -165,14 +168,17 @@ Records and pictures go there together (`crates/alogs-history/src/place.rs`).
 - **What the player deleted or took out in the folder in use is their latest word.** Moving to a folder that still has an
   older copy takes it along: deleted runs, team mates and pictures don't come back from there. A run notes which of its
   parts were taken out (`mates_left_out`, `left_out`). The other way round, a run that is in the folder in use stays,
-  though it was once deleted in the one it goes to.
+  though it was once deleted in the one it goes to. A picture taken out is noted with every run that is over, also
+  with one whose picture is only in a folder used before.
 - Of two states of a run in two folders, the one that says more counts, since nobody knows their order. Within one move
-  the order is known, so the later one counts, whatever it says.
+  the order is known, so the later one counts, whatever it says. The same goes for a page's picture that was read again
+  during the move, by the files' times.
 - An old folder that lies around the current one, or in it, is never offered as a copy to delete, also not after the next
   move. The disk is asked for that in the move alone; drawing the tab compares names only. Nor is one offered that has
-  another folder with records in it, or that another aLogs uses by now (seen at the next start).
-- From a folder that another aLogs goes on using, a later start copies only runs that began before this one left it and
-  are over.
+  another folder with records in it (or folders more than three deep, where nobody looks), or that another aLogs has used
+  since: seen at a start, at most a minute later while the tab is open, and before "Open folder".
+- From a folder that another aLogs goes on using, or has used since, a later start copies only runs that began before
+  this one left it and are over. What was deleted there is not taken over then.
 - "aLogs' own folder" beside "Change…" leads back to the folder on the PC. The folder of aLogs' files, picked by hand,
   means the same.
 - **Settings that can't be read are not "no folder chosen".** The app then carries nothing and answers with an error; the
@@ -180,10 +186,15 @@ Records and pictures go there together (`crates/alogs-history/src/place.rs`).
   once in its log. A byte order mark at the start of the file is no fault.
 - Deleting while the folder is away is noted on the PC and done when it is back.
 
-`crates/alogs-app/src/history_model.rs` tests all this with random orders of events against a plain list of runs, where
-every single file operation can be the one at which a drive goes away, is full or refuses, or aLogs is closed. Orders that
-once failed are kept there. After a change to any of it, search longer than the normal test run does:
-`ALOGS_HISTORY_ORDERS=5000 cargo test -p alogs-app random_orders -- --nocapture` (`ALOGS_HISTORY_SEED`: where to begin).
+`crates/alogs-app/src/history_model.rs` tests this with random orders of events against a plain list of runs. In a move and
+in a start, each file operation of the thread that does it can be the one at which a drive goes away (for good, or for
+one to eight calls), is full or refuses, aLogs is closed, or the player presses "Stop". Orders that once failed are kept
+there. After a change to any of it, search longer than the normal test run does:
+`ALOGS_HISTORY_ORDERS=5000 cargo test -p alogs-app history::model -- --nocapture` (`ALOGS_HISTORY_SEED`: where to begin).
+
+Not in it, but in plain tests (`crates/alogs-history/tests`, `history.rs`): deleting everything, taking a part out, earlier
+runs taken over, a newer aLogs' lines, teams, a drive that hangs instead of refusing. In no test: aLogs closed in the middle of
+writing, deleting or tidying outside of a move or a start, a real network drive, and file locks between two PCs.
 
 ## The tab
 

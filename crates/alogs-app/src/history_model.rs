@@ -1,10 +1,10 @@
 //! Random orders of events against a plain list of runs: whatever happens around the folder, no run is ever lost
-//! (docs/run-history.md, "A folder of the player's choice"). The code under test is the real one: `change_folder`, what
-//! a later start copies, and the crate's files, each of whose file operations can be the one where a drive goes away, is
-//! full, or aLogs is closed (`alogs_history::disk`).
+//! (docs/run-history.md, "A folder of the player's choice", which also says what is not in here). The code under test is
+//! the real one: `change_folder`, what a later start copies, and the crate's files. In those two, each file operation of the
+//! thread at work can be the one where a drive goes away, is full, or aLogs is closed (`alogs_history::disk`).
 //!
 //! The normal run tries `ORDERS` fixed ones. A longer search, a failing one, or the same one again:
-//!   ALOGS_HISTORY_ORDERS=100000 ALOGS_HISTORY_SEED=1 cargo test -p alogs-app random_orders -- --nocapture
+//!   ALOGS_HISTORY_ORDERS=100000 ALOGS_HISTORY_SEED=1 cargo test -p alogs-app history::model -- --nocapture
 //! A failure prints its seed and the shortest order found that still fails.
 
 use super::*;
@@ -24,8 +24,8 @@ const STICKS: usize = 5;
 const OLDER: usize = 2;
 const FOREIGN: usize = 3;
 const OTHERS: usize = 4;
-/// The file operations of one move are fewer than this; a fault comes at one of them.
-const TICKS: u64 = 260;
+/// Nearly every move has fewer file operations than this; a fault comes at one of them.
+const TICKS: u64 = 420;
 /// The model's clock: long before now, so that `until` (the real one) is after all of it.
 const T0: f64 = 1_700_000_000.0;
 
@@ -829,6 +829,9 @@ impl World {
             if !s.faults.is_empty() {
                 s.saw("a fault that came too late");
             }
+            if s.tick > TICKS {
+                s.saw("more file operations than a fault comes at");
+            }
             s.faults.clear();
             s.blink = None;
             (s.armed, s.inside, s.unread, s.home_full) = (false, false, false, false);
@@ -1343,7 +1346,7 @@ fn random_orders_of_events_never_lose_a_run() {
 }
 
 /// Orders the search found, each the shortest one: what was wrong is said with it. Which file operation did harm shifts with
-/// the code, so the fault is tried at each of some (`at`).
+/// the code, so the fault is tried at some around it (`at`), and at every one in a longer search (`ALOGS_HISTORY_ORDERS`).
 #[test]
 fn orders_that_once_failed() {
     use Event::{Move, Now, Quiet};
@@ -1355,44 +1358,45 @@ fn orders_that_once_failed() {
         Do::Record { uid: 0, pictures, open: false }
     }
     // (with what has to happen at one of the places at least; `true`: strict)
-    let all: Vec<(&str, std::ops::Range<u64>, bool, &str, At)> = vec![
-        ("back in aLogs' own folder an older state that still waited came after a later one, and won", 20..45, false, "fault Full", |at| {
+    let all: Vec<(&str, &[u64], bool, &str, At)> = vec![
+        ("back in aLogs' own folder an older state that still waited came after a later one, and won", &[27, 34, 42], false, "fault Full", |at| {
             vec![to(Pick::Stick(0), true, None, &[]), to(Pick::Own, true, Some(run(3)), &[(at, What::Full(None))]), Now(Do::Correct { how: 1, pictures: 1 })]
         }),
-        ("a picture that came at the end of a move into a full folder, which had the run already, was never fetched", 20..45, false, "fault Full", |at| {
+        ("a picture that came at the end of a move into a full folder, which had the run already, was never fetched", &[26, 34, 43], false, "fault Full", |at| {
             vec![to(Pick::Stick(0), true, None, &[]), Now(run(0)), Quiet, to(Pick::Own, false, None, &[]), to(Pick::Stick(0), true, Some(Do::Correct { how: 4, pictures: 3 }), &[(at, What::Full(Some(0)))])]
         }),
-        ("a copy that another aLogs has begun to use was still called one that can be deleted", 10..70, false, "move closed, after the switch", |at| {
+        ("a copy that another aLogs has begun to use was still called one that can be deleted", &[28, 34, 41], false, "move closed, after the switch", |at| {
             vec![to(Pick::Stick(1), true, None, &[]), to(Pick::Data, true, None, &[(at, What::Closed)]), to(Pick::Inside(0), true, Some(Do::Another(1)), &[])]
         }),
-        ("what a meter wrote at the last moment kept the old folder from being emptied, which was then called a copy", 60..110, true, "move left", |at| {
+        ("what a meter wrote at the last moment kept the old folder from being emptied, which was then called a copy", &[84, 95, 106], true, "move left", |at| {
             let last = Do::Record { uid: 1, pictures: 3, open: false };
             vec![Now(Do::Record { uid: 1, pictures: 1, open: false }), Move { to: Pick::Around(3), name: Name::Plain, take: true, late: true, first: None, faults: vec![Fault { at, what: What::Meanwhile(last) }] }]
         }),
-        ("a run deleted while a move copied it was back after aLogs was closed before the move's end", 80..150, false, "move closed, after the switch", |at| {
-            vec![to(Pick::Stick(2), true, None, &[]), to(Pick::Inside(1), true, None, &[(at - 9, What::Meanwhile(Do::Delete(1))), (at, What::Closed)])]
+        ("a run deleted while a move copied it was back after aLogs was closed before the move's end", &[144, 146, 149], false, "move closed, after the switch", |at| {
+            vec![to(Pick::Stick(2), true, None, &[]), to(Pick::Inside(1), true, None, &[(at.max(10) - 9, What::Meanwhile(Do::Delete(1))), (at, What::Closed)])]
         }),
-        ("an old folder with another one in it, whose runs were left there, was called a copy that can be deleted", 1..25, false, "fault Full", |at| {
+        ("an old folder with another one in it, whose runs were left there, was called a copy that can be deleted", &[3, 12], false, "fault Full", |at| {
             vec![to(Pick::Stick(1), true, None, &[]), to(Pick::Inside(2), true, Some(run(1)), &[]), to(Pick::Stick(4), false, None, &[]), to(Pick::Stick(2), true, None, &[]), to(Pick::Own, true, None, &[(at, What::Full(Some(2)))])]
         }),
-        ("a folder whose mark couldn't be found for a moment got a new one, and the runs of another aLogs there were taken out", 1..25, false, "fault Blink", |at| {
+        ("a folder whose mark couldn't be found for a moment got a new one, and the runs of another aLogs there were taken out", &[9, 10, 11, 12, 13], false, "fault Blink", |at| {
             vec![to(Pick::Stick(OTHERS), false, None, &[(at, What::Blink { gone: true, calls: 1 })]), to(Pick::Stick(1), true, None, &[])]
         }),
-        ("the same with its mark and the listing", 1..25, false, "fault Blink", |at| {
+        ("the same with its mark and the listing", &[9, 10, 11, 12, 13], false, "fault Blink", |at| {
             vec![to(Pick::Stick(OTHERS), false, None, &[(at, What::Blink { gone: true, calls: 2 })]), to(Pick::Stick(1), true, None, &[])]
         }),
-        ("a folder with an older record didn't answer for a moment, was taken for an empty one, and Stop emptied it", 1..25, false, "move stopped", |at| {
+        ("a folder with an older record didn't answer for a moment, was taken for an empty one, and Stop emptied it", &[15, 16, 17, 18, 19], false, "move stopped", |at| {
             vec![Now(run(3)), to(Pick::Stick(OLDER), true, None, &[(1, What::Stop), (at, What::Blink { gone: true, calls: 1 })])]
         }),
         // (found by reading)
-        ("a page read again at the end of a move stayed behind, and the older look at it was kept", 0..1, false, "move moved", |_| {
+        ("a page read again at the end of a move stayed behind, and the older look at it was kept", &[1], false, "move moved", |_| {
             vec![Now(run(1)), to(Pick::Stick(0), true, Some(Do::Correct { how: 1, pictures: 1 }), &[])]
         }),
-        ("the last state of a run counts at a move's end, also when it says less", 0..1, false, "move moved", |_| {
+        ("the last state of a run counts at a move's end, also when it says less", &[1], false, "move moved", |_| {
             vec![Now(run(0)), Now(Do::Correct { how: 1, pictures: 0 }), to(Pick::Stick(0), true, Some(Do::Correct { how: 5, pictures: 0 }), &[])]
         }),
     ];
-    let jobs: Vec<(usize, u64)> = all.iter().enumerate().flat_map(|(n, x)| x.1.clone().map(move |at| (n, at))).collect();
+    let every = std::env::var("ALOGS_HISTORY_ORDERS").is_ok();
+    let jobs: Vec<(usize, u64)> = all.iter().enumerate().flat_map(|(n, x)| if every { (1..200).collect() } else { x.1.to_vec() }.into_iter().map(move |at| (n, at))).collect();
     let next = std::sync::atomic::AtomicUsize::new(0);
     let failed: Mutex<Vec<String>> = Mutex::new(vec![]);
     let reached: Mutex<BTreeSet<usize>> = Mutex::default();
