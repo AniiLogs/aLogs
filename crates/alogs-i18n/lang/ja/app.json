@@ -252,6 +252,7 @@
   "plugins.version": "バージョン {version}",
   "plugins.details": "詳細",
   "plugins.state.running": "実行中",
+  "plugins.state.not_running": "未起動",
   "plugins.state.waiting": "ゲームの実行中に動作します",
   "plugins.state.off": "オフ：何も読み取らず、送信しません",
   "plugins.install": "インストール",

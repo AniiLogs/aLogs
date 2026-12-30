@@ -633,9 +633,10 @@ fn next_plugins(now: &[bool], resume: Option<Vec<bool>>, kinds: &[Kind]) -> (Vec
 /// A plug-in without a switch of its own that was turned off before 0.1.42, when its row's switch only paused it: off
 /// for good now, as the player meant it. Left alone while the button has it off (its next press brings it back).
 pub fn settle_paused() {
+    settle_full_pages();
     let settings = crate::read_settings();
     let resume = STATE.lock().unwrap().get_or_insert_with(load).resume.clone();
-    for p in crate::plugins::list().iter().filter(|p| Kind::of(p) == Kind::Always && !crate::plugins::is_on(p, &settings)) {
+    for p in crate::plugins::list().iter().filter(|p| Kind::of(p) == Kind::Always && !p.full_page && !crate::plugins::is_on(p, &settings)) {
         if resume.as_ref().is_some_and(|r| r.get(&p.id).and_then(Value::as_bool) == Some(true)) {
             continue;
         }
@@ -643,6 +644,32 @@ pub fn settle_paused() {
         crate::write_setting(&format!("/plugins/{}/loaded", p.id), Value::Bool(false));
         crate::plugins::set_on(p, true);
     }
+}
+
+/// The same for one with the whole page (Mirrorsea Studio), which had a switch in an aLogs or a version from before that:
+/// an "off" of the player's own is off for good now (General Settings › Plug-ins), and one of the button's is over, since
+/// it doesn't switch it any more. At start, and before the window hears of its plug-ins (one may have become so in an
+/// update).
+pub fn settle_full_pages() {
+    let settings = crate::read_settings();
+    for p in crate::plugins::list().iter().filter(|p| p.full_page && !crate::plugins::is_on(p, &settings)) {
+        let resume = STATE.lock().unwrap().get_or_insert_with(load).resume.clone();
+        for (setting, on) in settle_full(p, &settings, resume.as_ref()) {
+            crate::app_log(&format!("plug-ins: {} has no switch any more: {setting} is {on} now", p.id));
+            crate::write_setting(&setting, Value::Bool(on));
+        }
+    }
+}
+
+/// What to write for it: nothing while it is on.
+pub fn settle_full(p: &crate::plugins::Plugin, settings: &Value, resume: Option<&serde_json::Map<String, Value>>) -> Vec<(String, bool)> {
+    if crate::plugins::is_on(p, settings) {
+        return Vec::new();
+    }
+    let by_button = resume.is_some_and(|r| r.get(&p.id).and_then(Value::as_bool) == Some(true));
+    let mut out = if by_button { Vec::new() } else { vec![(format!("/plugins/{}/loaded", p.id), false)] };
+    out.push((p.switch.clone(), true));
+    out
 }
 
 /// Re-checks whether any plug-in the button controls is on, for its look (after the app's switches or settings change).

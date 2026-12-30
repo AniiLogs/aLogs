@@ -573,9 +573,9 @@ window.alogsI18n.ready.then(() => {
     if (anchor) {
       anchor.replaceChildren();
       // every plug-in by default: in DEFAULTS too, which each save starts from (with the file)
-      DEFAULTS.button = { controls: Object.fromEntries(pluginList.map((p) => [p.id, true])) };
+      DEFAULTS.button = { controls: Object.fromEntries(pluginList.filter((p) => !p.full_page).map((p) => [p.id, true])) };
       settings = merge(DEFAULTS, settings);
-      for (const p of pluginList) {
+      for (const p of pluginList.filter((x) => !x.full_page)) {   // (one with the whole page has no switch: plugins.rs)
         const label = document.createElement("label");
         label.className = "toggle";
         const input = document.createElement("input");
@@ -614,6 +614,7 @@ window.alogsI18n.ready.then(() => {
   // plugins-dev): each its own sidebar entry with a switch, its own page and General Settings tab (its .html files, in a
   // sandboxed frame), and "Update available" under its name when the list has a newer one. docs/plugin-makers.md.
   let hosting = null;
+  let lights = {};   // {id: running} of the plug-ins with the whole page (plugin_lights)
   // what: which of its files this is (plugin_hosting's "pageFile" or "settingsFile"), for freshFrames
   const frameFor = (id, file, what) => {
     const frame = document.createElement("iframe");
@@ -639,18 +640,28 @@ window.alogsI18n.ready.then(() => {
       button.dataset.page = page;
       const name = document.createElement("span");
       name.textContent = p.name;
+      // one whose page is the whole right side (plugin.json "full_page": Mirrorsea Studio): no switch, name, description
+      // or edges, and a light where the switch would be (owner, 29 Dec 2026: "maybe a green orb when it's running. grey
+      // orb when it's not running")
+      const full = Boolean(p.full_page);
       const sw = document.createElement("span");
-      sw.className = "nav-switch";
-      sw.setAttribute("role", "switch");
-      sw.tabIndex = 0;
-      sw.dataset.navSwitch = `plugin:${p.id}`;
-      sw.title = t("plugins.switch", { name: p.name });
+      if (full) {
+        sw.className = "nav-light";
+        sw.setAttribute("role", "img");
+        sw.dataset.navLight = p.id;
+      } else {
+        sw.className = "nav-switch";
+        sw.setAttribute("role", "switch");
+        sw.tabIndex = 0;
+        sw.dataset.navSwitch = `plugin:${p.id}`;
+        sw.title = t("plugins.switch", { name: p.name });
+      }
       button.append(name, sw);
       $('.nav [data-page="site"]').before(button);
       bindPage(button);
-      bindNavSwitch(sw);
+      if (!full) bindNavSwitch(sw);
       const section = document.createElement("section");
-      section.className = "page page-wide page-plugin";
+      section.className = full ? "page page-plugin is-full" : "page page-wide page-plugin";
       section.dataset.pageBody = page;
       const head = document.createElement("header");
       head.className = "page-head";
@@ -660,7 +671,7 @@ window.alogsI18n.ready.then(() => {
       const lead = document.createElement("p");
       lead.className = "lead";
       lead.textContent = p.about || "";
-      section.append(head, lead);
+      if (!full) section.append(head, lead);
       if (hostInfo.pageFile) {
         const frame = frameFor(p.id, hostInfo.pageFile, "pageFile");
         section.append(frame);
@@ -697,7 +708,7 @@ window.alogsI18n.ready.then(() => {
       const sw = $(`[data-nav-switch="plugin:${id}"]`);
       if (sw) sw.title = t("plugins.switch", { name });
       const page = $(`[data-page-body="plugin-${id}"]`);
-      if (page) { $("h1", page).textContent = name; $(".lead", page).textContent = about || ""; }
+      if (page && $("h1", page)) { $("h1", page).textContent = name; $(".lead", page).textContent = about || ""; }
       const tab = $(`[data-page-body="general"] [data-tab="plugin-${id}"]`);
       if (tab) tab.textContent = name;
     }
@@ -726,7 +737,7 @@ window.alogsI18n.ready.then(() => {
       if (!h) { box.replaceChildren(); continue; }
       // Sanctum Helper's switch is aLogs' own (/sanctum/enabled); every other one's is plugins.<id>.enabled
       const on = loaded && (h.id === "sanctum" ? get("sanctum.enabled") !== false : pluginOn(h.id));
-      const state = !on ? t("plugins.state.off") : h.running ? t("plugins.state.running") : t("plugins.state.waiting");
+      const state = !on ? t("plugins.state.off") : h.fullPage ? t(lights[h.id] === true ? "plugins.state.running" : "plugins.state.not_running") : h.running ? t("plugins.state.running") : t("plugins.state.waiting");
       const line = (text) => {
         const small = document.createElement("small");
         small.textContent = text;
@@ -786,6 +797,9 @@ window.alogsI18n.ready.then(() => {
     showHosting();
   }
   function showHosting() {
+    // a plug-in that took the whole page in an update, or gave it back: its entry and page are made anew, as when the
+    // language changes
+    if (hosting.plugins.some((p) => { const known = pluginList.find((x) => x.id === p.id); return known?.outside && p.fullPage !== Boolean(known.full_page); })) return reloadWindow();
     const banner = $("[data-dev-banner]");
     banner.hidden = !hosting.dev;
     if (hosting.dev) {
@@ -818,27 +832,53 @@ window.alogsI18n.ready.then(() => {
       if (line.dataset.state === "version") { line.removeAttribute("role"); line.tabIndex = -1; }
       else { line.setAttribute("role", "button"); line.tabIndex = 0; }
     }
+    showLights();
+    void askLights();
     pluginTab();
     pluginPresence();
   }
   // Dashboard: a tile for each plug-in of the sidebar, on or off as its switch there; a click opens its page
+  const TILE = ".nav-switch, .nav-light";   // what a plug-in's sidebar entry has
   function plugTiles() {
-    $("[data-home-plugins]").replaceChildren(...$$(".nav button[data-page]").filter((row) => !row.hidden && $(".nav-switch", row)).map((row) => {
+    $("[data-home-plugins]").replaceChildren(...$$(".nav button[data-page]").filter((row) => !row.hidden && $(TILE, row)).map((row) => {
       const p = pluginList.find((x) => navPage(x) === row.dataset.page) || {};
       const hosted = (hosting?.plugins || []).find((x) => x.id === p.id);
-      const on = $(".nav-switch", row).getAttribute("aria-checked") === "true";
+      const light = $(".nav-light", row);
+      const on = light ? light.classList.contains("on") : $(".nav-switch", row).getAttribute("aria-checked") === "true";
       const text = (tag, className, textContent) => Object.assign(document.createElement(tag), { className, textContent });
       const tile = Object.assign(text("button", on ? "home-plugin is-on" : "home-plugin", ""), { type: "button" });
       const name = text("strong", "", p.name || row.firstElementChild.firstChild.textContent.trim());
       if (hosted?.version) name.append(text("small", "", `v${hosted.version}`));
       tile.append(name);
       if (p.about) tile.append(text("span", "home-about", p.about));
-      tile.append(text("span", "home-state", !on ? t("plugins.state.off") : hosted && !hosted.running ? t("plugins.state.waiting") : t("plugins.state.running")));
+      tile.append(text("span", "home-state", light ? t(on ? "plugins.state.running" : "plugins.state.not_running") : !on ? t("plugins.state.off") : hosted && !hosted.running ? t("plugins.state.waiting") : t("plugins.state.running")));
       tile.addEventListener("click", () => row.click());
       return tile;
     }));
   }
   new MutationObserver(plugTiles).observe($(".nav"), { subtree: true, attributes: true, attributeFilter: ["aria-checked"] });
+  // The light of a plug-in with the whole page: green while what it opens runs, grey otherwise (plugin_host.rs
+  // plugin_lights). Asked for only while such a plug-in is there and the window can be seen.
+  function showLights() {
+    let changed = false;
+    for (const light of $$(".nav [data-nav-light]")) {
+      const on = lights[light.dataset.navLight] === true;
+      const words = t(on ? "plugins.state.running" : "plugins.state.not_running");
+      if (light.title === words && light.classList.contains("on") === on) continue;
+      light.classList.toggle("on", on);
+      light.title = words;
+      light.setAttribute("aria-label", words);
+      changed = true;
+    }
+    if (changed) { plugTiles(); pluginFacts(); }
+  }
+  async function askLights() {
+    if (document.hidden || !$(".nav [data-nav-light]")) return;
+    try { lights = (await invoke("plugin_lights")) || {}; } catch { return; }
+    showLights();
+  }
+  setInterval(() => void askLights(), 1000);
+  document.addEventListener("visibilitychange", () => void askLights());
   const pluginLine = (p) => p.busy ? t("plugins.update.updating")
     : p.error ? t("plugins.update.failed")
     : p.waiting || p.needsAlogs ? t("plugins.update.needs_alogs_short", { version: p.needsAlogs })
@@ -1665,10 +1705,11 @@ window.alogsI18n.ready.then(() => {
       t(signInToken() ? "general.language.hint_signed_in" : "general.language.hint_signed_out"),
     ].filter(Boolean).join(" ");
   }
-  window.__TAURI__.event.listen("language-changed", () => {
+  function reloadWindow() {   // and back on the page that is open
     sessionStorage.setItem("alogs:page", $("[data-page].is-active")?.dataset.page || "");
     window.location.reload();
-  });
+  }
+  window.__TAURI__.event.listen("language-changed", reloadWindow);
   async function useLanguage(setting) {
     set("app.language", setting);
     markUserSet("app.language");

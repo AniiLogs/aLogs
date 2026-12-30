@@ -252,6 +252,7 @@
   "plugins.version": "เวอร์ชัน {version}",
   "plugins.details": "รายละเอียด",
   "plugins.state.running": "กำลังทำงาน",
+  "plugins.state.not_running": "ไม่ได้ทำงาน",
   "plugins.state.waiting": "ทำงานขณะที่เกมเปิดอยู่",
   "plugins.state.off": "ปิด: ไม่มีการอ่านหรือส่งข้อมูลใดๆ",
   "plugins.install": "ติดตั้ง",

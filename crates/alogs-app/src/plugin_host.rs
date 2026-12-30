@@ -1215,6 +1215,7 @@ fn icon_url(r: &Resolved) -> Option<String> {
 /// approved one, an update under way or failed), the approved ones not installed, the refused ones, developer mode.
 #[tauri::command]
 pub fn plugin_hosting() -> Value {
+    crate::overlay_button::settle_full_pages();
     let host = HOST.lock().unwrap();
     let settings = crate::read_settings();
     let list = host.list.as_ref();
@@ -1242,7 +1243,7 @@ pub fn plugin_hosting() -> Value {
             "icon": icon_url(r), "about": r.manifest.about, "features": r.manifest.shown_features(), "switch": r.manifest.switch(),
             "on": is_on(&r.manifest, &settings), "running": host.procs.contains_key(id),
             "builtInPage": !r.manifest.own_page(),
-            "sidebar": r.manifest.in_sidebar(),
+            "sidebar": r.manifest.in_sidebar(), "fullPage": r.manifest.full_page,
             "repo": repo_of(&host, id),
         })
     };
@@ -1346,6 +1347,50 @@ pub async fn plugin_check(app: AppHandle, forced: Option<bool>) -> Value {
     plugin_hosting()
 }
 
+/// Whether what a plug-in with the whole page opens is running, for its light in the sidebar. Its program says in
+/// hosted\app.json which app that is ({"pid": 1234, "exe": "C:\\...\\app.exe"}, pid 0: none), and Windows whether that one
+/// still runs: right too when the program has stopped (a minute after its page is left) and the app hasn't, and after a
+/// restart of aLogs. A plug-in without the file: its program itself.
+fn app_running(app: Option<&Value>, program: bool) -> bool {
+    let Some(app) = app else { return program };
+    let pid = app["pid"].as_u64().and_then(|p| u32::try_from(p).ok()).filter(|p| *p != 0);
+    match (pid.and_then(image_of), app["exe"].as_str()) {
+        (Some(runs), Some(exe)) => runs.eq_ignore_ascii_case(exe),
+        _ => false,
+    }
+}
+
+/// The file a running program was started from; `None` once it has ended.
+fn image_of(pid: u32) -> Option<String> {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{GetExitCodeProcess, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
+    unsafe {
+        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if h.is_null() {
+            return None;
+        }
+        let (mut code, mut buf) = (0u32, vec![0u16; 32 * 1024]);
+        let mut n = buf.len() as u32;
+        let ok = GetExitCodeProcess(h, &mut code) != 0 && code == 259 // STILL_ACTIVE
+            && QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, buf.as_mut_ptr(), &mut n) != 0;
+        CloseHandle(h);
+        ok.then(|| String::from_utf16_lossy(&buf[..n as usize]))
+    }
+}
+
+/// The lights in the sidebar: {id: running} of the plug-ins with the whole page. The window asks every second while it
+/// can be seen.
+#[tauri::command]
+pub fn plugin_lights() -> Value {
+    let lit = |r: &Resolved| {
+        let id = &r.manifest.id;
+        let app = fs::read_to_string(data_of(id).join("hosted").join("app.json")).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok());
+        let program = HOST.lock().unwrap().procs.contains_key(id);
+        (id.clone(), json!(app_running(app.as_ref(), program)))
+    };
+    Value::Object(others().iter().filter(|r| r.manifest.full_page).map(lit).collect())
+}
+
 /// What a plug-in's page sees: its status (hosted\status.json, only while fresh) and its settings.
 #[tauri::command]
 pub fn plugin_state(id: String) -> Result<Value, String> {
@@ -1413,6 +1458,22 @@ pub fn list_entries() -> Vec<Value> {
 mod tests {
     use super::*;
     use base64::Engine as _;
+
+    /// The light: the app the plug-in names, only while exactly that one runs.
+    #[test]
+    fn the_light_follows_the_app_it_names() {
+        let exe = std::env::current_exe().unwrap();
+        let app = |pid: u32, exe: &str| json!({ "pid": pid, "exe": exe });
+        let (me, path) = (std::process::id(), exe.to_string_lossy().into_owned());
+        assert!(app_running(Some(&app(me, &path.to_uppercase())), false));
+        assert!(!app_running(Some(&app(me, "C:\\other\\app.exe")), true), "the number belongs to another program now");
+        assert!(!app_running(Some(&app(0, "")), true), "none open, though its program runs");
+        assert!(!app_running(Some(&json!("odd")), true));
+        assert!(app_running(None, true) && !app_running(None, false), "it names none: its program");
+        let mut child = Command::new("cmd.exe").args(["/c", "exit"]).creation_flags(NO_WINDOW).spawn().unwrap();
+        child.wait().unwrap();   // the handle is still held, so the number is still its own
+        assert_eq!(image_of(child.id()), None, "ended");
+    }
 
     /// "game": started while the game's window is there, kept through the grace; "always": whenever aLogs runs.
     #[test]
@@ -1623,7 +1684,7 @@ mod tests {
         let demo = dev_dir().join("demo");
         fs::create_dir_all(&demo).unwrap();
         fs::write(demo.join("plugin.json"), r#"{"id": "demo", "name": "Demo", "version": "0.1.0", "page": "page.html",
-            "settings": "settings.html", "updates": "approved", "default": true}"#).unwrap();
+            "settings": "settings.html", "updates": "approved", "runs": "page", "default": true, "full_page": true}"#).unwrap();
         resolve();
         assert_eq!(running("demo"), None, "never without --dev-plugins");
         set_dev_mode(true);
@@ -1631,7 +1692,19 @@ mod tests {
         assert_eq!(running("demo"), Some(("0.1.0".into(), Source::Dev)));
         let shown = plugin_hosting();
         assert_eq!((shown["dev"].as_bool(), shown["devLoaded"][0].as_str()), (Some(true), Some("Demo")));
-        assert!(list_entries().iter().any(|p| p["id"] == "demo" && p["switch"] == "/plugins/demo/enabled"));
+        assert!(list_entries().iter().any(|p| p["id"] == "demo" && p["switch"] == "/plugins/demo/enabled" && p["full_page"] == true));
+        assert_eq!(shown["plugins"].as_array().unwrap().iter().find(|p| p["id"] == "demo").unwrap()["fullPage"], json!(true));
+        // the whole right side: no switch in the sidebar, and the button over the game leaves it alone
+        let p = crate::plugins::list().into_iter().find(|p| p.id == "demo").unwrap();
+        assert!(!p.sidebar && !crate::plugins::controlled(&p, &json!({ "button": { "controls": { "demo": true } } })));
+        // a switch it had before was off: off for good, where the player finds it; one the button had turned off is on again
+        // (only worked out here: writing would go to the settings of whoever runs the tests)
+        let was = |resume: Value| crate::overlay_button::settle_full(&p, &json!({ "plugins": { "demo": { "enabled": false } } }), resume.as_object());
+        let (on, unloaded) = (("/plugins/demo/enabled".to_string(), true), ("/plugins/demo/loaded".to_string(), false));
+        assert_eq!(was(json!(null)), vec![unloaded.clone(), on.clone()]);
+        assert_eq!(was(json!({ "demo": false })), vec![unloaded, on.clone()]);
+        assert_eq!(was(json!({ "demo": true })), vec![on]);
+        assert!(crate::overlay_button::settle_full(&p, &json!({}), None).is_empty(), "on: nothing to write");
         assert!(fetch_checked("demo").is_err(), "never downloaded or updated");
         set_dev_mode(false);
         resolve();

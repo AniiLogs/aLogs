@@ -252,6 +252,7 @@
   "plugins.version": "버전 {version}",
   "plugins.details": "자세히",
   "plugins.state.running": "실행 중",
+  "plugins.state.not_running": "실행 중 아님",
   "plugins.state.waiting": "게임이 실행되는 동안 작동합니다",
   "plugins.state.off": "꺼짐: 아무것도 읽거나 보내지 않습니다",
   "plugins.install": "설치",
