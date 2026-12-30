@@ -87,9 +87,11 @@ impl Place {
     }
 
     /// Where a new line is written at once: never the player's folder. Back in aLogs' own one, what still waits goes there
-    /// before anything newer does: a later state of a run mustn't be overtaken by an earlier one.
+    /// before anything newer does: a later state of a run mustn't be overtaken by an earlier one, nor its picture, which can
+    /// wait on its own.
     pub fn first(&self) -> &Store {
-        if self.is_chosen() || self.waits() { &self.waiting } else { &self.home }
+        let pictures = || names(&self.waiting.dir().join(PICTURES)).is_ok_and(|p| !p.is_empty());
+        if self.is_chosen() || self.waits() || pictures() { &self.waiting } else { &self.home }
     }
 
     pub fn waiting(&self) -> &Store {

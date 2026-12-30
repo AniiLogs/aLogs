@@ -754,6 +754,19 @@ fn a_move_takes_the_later_look_at_a_page() {
     assert!(!place::remove_copied(&from, &to, &mut copied).unwrap(), "the two differ");
 }
 
+/// The carry broke off between a run and its picture, and the page was read again since.
+#[test]
+fn a_picture_that_waits_alone_doesnt_overtake_a_later_one() {
+    let p = Place::new(&folder("picture-waits"), None);
+    p.main().put(UID, &over("a1", 10.0)).unwrap();
+    p.waiting().write_picture(UID, "a1", Page::Result, b"first look").unwrap();
+    let s = p.first();
+    if s == p.waiting() { s.write_picture(UID, "a1", Page::Result, b"later") } else { s.put_picture(UID, "a1", Page::Result, b"later") }.unwrap();
+    p.carry().unwrap();
+    assert_eq!(fs::read(p.main().picture(UID, "a1", Page::Result).unwrap()).unwrap(), b"later");
+    assert!(p.first() == p.main(), "nothing waits any more");
+}
+
 /// Whoever deletes a folder deletes the ones in it.
 #[test]
 fn a_folder_with_another_record_in_it_is_known() {
