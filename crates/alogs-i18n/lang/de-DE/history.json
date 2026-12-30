@@ -214,5 +214,10 @@
   "history.set.earlier.shown": "Sie sind als frühere Durchläufe markiert",
   "history.set.earlier.hidden": "Ausgeblendet, nicht gelöscht",
   "history.set.delete": "Löschen",
-  "history.set.delete.what": "Ein gelöschter Durchlauf ist endgültig weg, samt Bild."
+  "history.set.delete.what": "Ein gelöschter Durchlauf ist endgültig weg, samt Bild.",
+  "history.set.old": "Wie lange Durchläufe behalten werden",
+  "history.set.old.what": "Ältere werden von selbst endgültig gelöscht, samt Bildern. Deine Durchläufe auf der Website bleiben dort.",
+  "history.set.old.always": "Immer",
+  "history.set.old.ask": "Durchläufe nur {days} behalten?",
+  "history.set.old.ask.what": "Ältere Durchläufe: {n}. Sie werden jetzt endgültig gelöscht, samt Bildern, und künftig jeder Durchlauf, sobald er so alt ist."
 }

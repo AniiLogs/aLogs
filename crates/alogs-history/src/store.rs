@@ -377,11 +377,23 @@ impl Store {
         self.delete_pictures(uid, ids)
     }
 
-    fn delete_pictures(&self, uid: &str, ids: &[String]) -> io::Result<()> {
+    pub(crate) fn delete_pictures(&self, uid: &str, ids: &[String]) -> io::Result<()> {
         for p in ids.iter().flat_map(|id| [Page::Result, Page::Battle].map(|page| self.picture(uid, id, page))).flatten() {
             fs::remove_file(p)?;
         }
         Ok(())
+    }
+
+    /// Takes out the runs from before this time, with their pictures. The answer: their ids. It isn't noted that they were
+    /// here: the player chose how long runs are kept, and deleted none of them.
+    pub fn drop_older(&self, uid: &str, before: f64) -> io::Result<Vec<String>> {
+        let ids: Vec<String> = self.load(uid)?.runs.into_iter().filter(|r| r.older_than(before)).map(|r| r.id).collect();
+        if !ids.is_empty() {
+            let old = |text: &String| serde_json::from_str::<Value>(text).ok().and_then(|v| run_of(&v)).is_some_and(|r| ids.contains(&r.id) && r.older_than(before));
+            self.rewrite(uid, |l| l.lines.retain(|t| !old(t)))?;
+            self.delete_pictures(uid, &ids)?;
+        }
+        Ok(ids)
     }
 
     /// Deletes every run there is: by their ids, never by the time, since the PC's clock can be wrong.

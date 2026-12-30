@@ -1,7 +1,6 @@
 # Run History
 
 A local record of a player's own attempts and clears, kept by aLogs on the player's PC, with a tab of its own.
-**It stays off `main` until the owner has tested it and says it is perfect.**
 
 The name shown to players is written in one place only (`alogs_history::NAME`); ids in code and on disk are neutral
 (`history`), so another name changes nothing else.
@@ -98,7 +97,7 @@ Notes:
 `<aLogs' data folder>/history/<UID>.jsonl`, one per character, beside `logs/` and never in it.
 
 - One line of JSON per change, with the format's version (`v`) and what it is (`op`): `run` holds the **whole** run as
-  it is now, and a run's last line counts. The other lines say that a run was deleted (`gone`, its id alone), and that earlier
+  it is now, and a run's last line counts. The other lines say that a run was deleted (`gone`: its id, when the run was and its time, and nothing else), and that earlier
   runs were taken over (`taken_over`).
 - A line is written with one write and flushed to the disk, off the meter's own loop.
 - A crash or a power cut can only cost the last line. A torn line is skipped when the file is read, and the next line
@@ -106,6 +105,14 @@ Notes:
 - A line of a newer version than the program knows is kept as it is and not shown.
 - Deleting a run rewrites the file without it (a new file, then a rename), so it is really gone; its id stays noted, so
   that a late word about it or the earlier files don't bring it back.
+- **Nothing is deleted by itself unless the player asks for it.** With "How long runs are kept" (`keep_days`, always by
+  default) runs that were over longer ago go for good, with their pictures, of every character: at once when it is chosen
+  (asked first, with their number), then once an hour while aLogs runs. They aren't noted as deleted, and older ones
+  aren't got from the site either. `keep_looked` holds the last look: after a jump of the PC's clock (back, or by more
+  than 40 days) nothing goes before the next one.
+- A run an older aLogs took over from its files is seen by today's rules each time it is read (`track::by_todays_rules`);
+  its lines stay as they are.
+- Only a UID (digits) is a character. Older files have the word None where it wasn't known: those runs aren't taken over.
 - Deleting everything notes each run's id the same way. No clock is asked: a run recorded later stays, whatever the
   PC's clock said before.
 - Only files named like a picture of a run (its id, then `.jpg` or `.battle.jpg`) are ever counted, moved or deleted.
@@ -128,7 +135,8 @@ mark; `here`, this aLogs' own id; `old`, the folders that were moved out of, eac
 whether late runs are still to be copied from it (and up to when, if another aLogs uses it), and whether the player
 should know of a copy there; `paused`, which
 the button over the game sets and takes away (missing: the first look at the button settles it); and `show_earlier` (on
-unless it says `false`), and `site_asked` (the question about the site's runs was answered). A new kind is one entry in `alogs_history::KINDS`. The meter reads only keys that
+unless it says `false`), and `site_asked` (the question about the site's runs was answered), and
+`keep_days` and `keep_looked` (above). A new kind is one entry in `alogs_history::KINDS`. The meter reads only keys that
 `alogs-protocol`'s defaults have, so a new one that it needs goes there too. "Send logs" leaves the folders out, and the
 meter's log has nothing of `history` at all.
 
@@ -265,6 +273,11 @@ options under "Earlier runs", and beside "What is kept" on the empty page.
   many runs are missing goes out: that is worked out here.
 - **Each character with its own sign-in** (docs/accounts.md). One without, or with sending off, isn't asked for, and one
   that is refused doesn't stop the others.
+- A game account's sign-in is looked up again before every request: one that was switched off or changed meanwhile isn't
+  used any more. When only some characters could be asked, the rest is told beside it.
+- **The player's own record of a run always counts before the site's** (`RANK` in `place.rs`), also when two folders join
+  and when older files are taken over after the site's runs were got; the site's version only fills what is missing. A
+  move to another folder takes along what was deleted.
 - **Which run is which is exact, never by likeness** (`alogs_history::from_site`): an Interlink run by its id, a Sim win by
   the second it was sent in and its clear time. One the record saw itself has another id: there it is the nearest that ended up
   to three minutes before, with the same clear time.

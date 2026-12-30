@@ -49,7 +49,7 @@ const HOOKS: &[(&str, &str)] = &[
     ("alogs-meter/src/sim_stages.rs", "self.history_sim_level();"),
     ("alogs-protocol/src/settings.rs", "\"history\": {\"enabled\": true, \"off\": [], \"without\": [], \"dir\": \"\", \"dir_id\": \"\", \"paused\": false, \"site_asked\": false},"),
     ("alogs-app/src/main.rs", "mod history;"),
-    ("alogs-app/src/main.rs", "history::history_view, history::history_stamp, history::history_space, history::history_switch, history::history_delete, history::history_delete_all, history::history_delete_part, history::history_export, history::history_open_folder, history::history_copy,"),
+    ("alogs-app/src/main.rs", "history::history_view, history::history_stamp, history::history_space, history::history_switch, history::history_delete, history::history_delete_all, history::history_delete_part, history::history_older, history::history_keep_days, history::history_export, history::history_open_folder, history::history_copy,"),
     ("alogs-app/src/main.rs", "history::history_open_site, history::history_pick_folder, history::history_move, history::history_moving, history::history_move_stop, history::history_boss_picture,"),
     ("alogs-app/src/main.rs", "history::site::history_site_look, history::site::history_site_get, history::site::history_site_at, history::site::history_site_stop, history::site::history_site_asked,"),
     ("alogs-app/src/main.rs", "history::keep_own(&mut settings, &old);"),

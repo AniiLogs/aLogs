@@ -206,6 +206,11 @@ impl Run {
         }
     }
 
+    /// Is it over since before this time? (One without an end goes by its beginning.)
+    pub fn older_than(&self, before: f64) -> bool {
+        self.ended.unwrap_or(self.at).max(self.at) < before
+    }
+
     /// Leaves everybody else out of it.
     pub fn without_mates(mut self) -> Run {
         let all = self.party.len() + self.cards.len();

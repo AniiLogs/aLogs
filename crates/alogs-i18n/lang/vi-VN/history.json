@@ -200,5 +200,10 @@
   "history.set.earlier.shown": "Được đánh dấu là lượt trước đó",
   "history.set.earlier.hidden": "Đã ẩn, không bị xóa",
   "history.set.delete": "Xóa",
-  "history.set.delete.what": "Lượt đã xóa sẽ mất vĩnh viễn, cùng với ảnh."
+  "history.set.delete.what": "Lượt đã xóa sẽ mất vĩnh viễn, cùng với ảnh.",
+  "history.set.old": "Giữ các lượt trong bao lâu",
+  "history.set.old.what": "Lượt cũ hơn sẽ tự động bị xóa vĩnh viễn, cùng với ảnh. Các lượt của bạn trên trang web vẫn còn ở đó.",
+  "history.set.old.always": "Luôn luôn",
+  "history.set.old.ask": "Chỉ giữ các lượt trong {days}?",
+  "history.set.old.ask.what": "Số lượt cũ hơn: {n}. Chúng bị xóa vĩnh viễn ngay bây giờ, cùng với ảnh, và từ nay mỗi lượt cũng vậy khi đủ thời gian đó."
 }

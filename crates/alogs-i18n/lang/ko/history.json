@@ -200,5 +200,10 @@
   "history.set.earlier.shown": "이전 플레이로 표시됩니다",
   "history.set.earlier.hidden": "숨김 (삭제되지 않음)",
   "history.set.delete": "삭제",
-  "history.set.delete.what": "삭제한 플레이는 이미지와 함께 영구히 사라집니다."
+  "history.set.delete.what": "삭제한 플레이는 이미지와 함께 영구히 사라집니다.",
+  "history.set.old": "플레이 보관 기간",
+  "history.set.old.what": "이보다 오래된 플레이는 이미지와 함께 자동으로 영구 삭제됩니다. 사이트에 있는 플레이는 그대로 남습니다.",
+  "history.set.old.always": "항상",
+  "history.set.old.ask": "플레이를 {days}만 보관할까요?",
+  "history.set.old.ask.what": "이보다 오래된 플레이: {n}개. 지금 이미지와 함께 영구 삭제되며, 앞으로도 이 기간이 지난 플레이는 삭제됩니다."
 }

@@ -907,3 +907,27 @@ fn what_was_deleted_is_known_in_a_folder_used_without_the_runs() {
     b.put_all(UID, &[over("i1", 10.0), over("i3", 30.0)]).unwrap();
     assert_eq!(ids(&b), ["i2", "i3"]);
 }
+
+/// The player chose how long runs are kept.
+#[test]
+fn what_is_too_old_goes_with_its_pictures_and_isnt_noted_as_deleted() {
+    let (_, dir, p) = chosen("older");
+    let mut long = run("i2", 50.0); // begun before, over after
+    long.end(120.0, Outcome::Cleared, None);
+    p.main().put_all(UID, &[over("i1", 10.0), long, over("i3", 200.0), run("i4", 20.0)]).unwrap();
+    for id in ["i1", "i2"] {
+        p.main().put_picture(UID, id, Page::Result, b"p").unwrap();
+    }
+    p.first().put(UID, &over("i5", 30.0)).unwrap();
+    p.first().write_picture(UID, "i1", Page::Battle, b"p").unwrap();
+    fs::write(dir.join("notes.txt"), "mine").unwrap();
+    assert_eq!(p.drop_older(100.0).unwrap(), 3);
+    assert_eq!(known(&p), ["i2", "i3"]);
+    assert!(p.main().picture(UID, "i1", Page::Result).is_none() && p.main().picture(UID, "i2", Page::Result).is_some());
+    assert!(!p.waits() && p.waiting().pictures(UID).is_empty() && dir.join("notes.txt").exists());
+    assert!(!fs::read_to_string(p.main().path(UID).unwrap()).unwrap().contains("gone"));
+    // nothing too old: the file isn't touched
+    let was = fs::metadata(p.main().path(UID).unwrap()).unwrap().modified().unwrap();
+    assert_eq!(p.drop_older(100.0).unwrap(), 0);
+    assert_eq!(fs::metadata(p.main().path(UID).unwrap()).unwrap().modified().unwrap(), was);
+}
