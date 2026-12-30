@@ -20,18 +20,32 @@
   <body>
     <aside class="nav">
       <div class="brand"><img class="mark" src="img/alogs-mark.png" alt=""><span>aLogs<small class="brand-ver" data-brand-ver></small><small class="brand-sub">Aniiloger's Companion App</small></span></div>
-      <button type="button" data-page="dashboard" class="is-active" data-i18n="nav.dashboard">Dashboard</button>
-      <!-- each with its on/off switch, always in view: the same switches as on their pages -->
-      <button type="button" data-page="dps"><span data-i18n="nav.dps">DPS Meter</span><span class="nav-switch" role="switch" aria-checked="true" tabindex="0" data-nav-switch="dps" title="DPS meter on/off" data-i18n-title="nav.dps_switch"></span></button>
-      <button type="button" data-page="leaderboards"><span data-i18n="nav.leaderboards">Leaderboards</span><span class="nav-switch" role="switch" aria-checked="false" tabindex="0" data-nav-switch="leaderboards" title="Sending to the leaderboards on/off" data-i18n-title="nav.leaderboards_switch"></span></button>
-      <button type="button" data-page="history" data-i18n="nav.history">Run History</button>
-      <button type="button" data-page="sanctum"><span>Sanctum Helper</span><span class="nav-switch" role="switch" aria-checked="true" tabindex="0" data-nav-switch="sanctum" title="Sanctum Helper on/off" data-i18n-title="nav.sanctum_switch"></span></button>
-      <button type="button" data-page="site">AniiLogs</button>
-      <button type="button" data-page="photos" data-i18n="nav.photos">Photos</button>
-      <button type="button" data-page="general" data-i18n="nav.general">General Settings</button>
-      <button type="button" data-page="about" data-i18n="nav.about">About</button>
-      <!-- testers only: shown for the developer role with Developer Mode on (the server says "beta") -->
-      <button type="button" data-page="beta" data-beta-nav hidden>Beta Menu</button>
+      <!-- the entries, in the player's order (nav-order.js puts them into these parts): from the first plug-in to the last they
+           scroll when the window is too low for all; those above and below stay (with no room for two plug-ins between them
+           all entries scroll), and the foot always shows -->
+      <div class="nav-part" data-nav-part="top">
+        <button type="button" data-page="dashboard" class="is-active" data-i18n="nav.dashboard">Dashboard</button>
+      </div>
+      <div class="nav-scroll" data-nav-scroll>
+        <div class="nav-part" data-nav-part="plugins">
+          <!-- each with its on/off switch: the same switches as on their pages -->
+          <button type="button" data-page="dps"><span data-i18n="nav.dps">DPS Meter</span><span class="nav-switch" role="switch" aria-checked="true" tabindex="0" data-nav-switch="dps" title="DPS meter on/off" data-i18n-title="nav.dps_switch"></span></button>
+          <button type="button" data-page="leaderboards"><span data-i18n="nav.leaderboards">Leaderboards</span><span class="nav-switch" role="switch" aria-checked="false" tabindex="0" data-nav-switch="leaderboards" title="Sending to the leaderboards on/off" data-i18n-title="nav.leaderboards_switch"></span></button>
+          <button type="button" data-page="history" data-i18n="nav.history">Run History</button>
+          <button type="button" data-page="sanctum"><span>Sanctum Helper</span><span class="nav-switch" role="switch" aria-checked="true" tabindex="0" data-nav-switch="sanctum" title="Sanctum Helper on/off" data-i18n-title="nav.sanctum_switch"></span></button>
+        </div>
+        <!-- shown while there is more this way; for the mouse only, the keyboard reaches the entries themselves -->
+        <button type="button" class="nav-more" data-nav-more="up" tabindex="-1" aria-hidden="true"></button>
+        <button type="button" class="nav-more" data-nav-more="down" tabindex="-1" aria-hidden="true"></button>
+      </div>
+      <div class="nav-part" data-nav-part="bottom">
+        <button type="button" data-page="site">AniiLogs</button>
+        <button type="button" data-page="photos" data-i18n="nav.photos">Photos</button>
+        <button type="button" data-page="general" data-i18n="nav.general">General Settings</button>
+        <button type="button" data-page="about" data-i18n="nav.about">About</button>
+        <!-- testers only: shown for the developer role with Developer Mode on (the server says "beta") -->
+        <button type="button" data-page="beta" data-beta-nav hidden>Beta Menu</button>
+      </div>
       <div class="nav-foot">
         <!-- an update is out: a green-outlined button; clicking it opens the box with Install now / Next time -->
         <button type="button" class="nav-update-pill" data-update-pill hidden>Update available</button>

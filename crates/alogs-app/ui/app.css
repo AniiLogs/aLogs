@@ -16,7 +16,28 @@ body {
 }
 button, input, select { font: inherit; }
 
-.nav { display: flex; flex-direction: column; gap: 2px; padding: 18px 12px; overflow-y: auto; border-right: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 70%, transparent); }
+.nav { display: flex; flex-direction: column; gap: 2px; padding: 18px 12px; overflow-y: auto; scrollbar-width: none; border-right: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 70%, transparent); }
+/* its entries: when the window is too low for all, those from the first plug-in to the last scroll (no scroll bar: a fade
+   and an arrow say that there is more); the others stay in sight while two plug-ins fit between them, the foot always does
+   (nav-order.js) */
+.nav-part { display: flex; flex: none; flex-direction: column; gap: 2px; }
+.nav-part:not(:has(> button:not([hidden]))) { display: none; }
+.nav-scroll { position: relative; display: flex; flex: 0 1 auto; flex-direction: column; min-height: 0; margin: 0 -4px; }
+.nav-scroll > .nav-part { --up: 0px; --down: 0px; --clear: 13px; flex: 0 1 auto; min-height: 0; margin: -4px 0; padding: 4px; overflow-y: auto; overscroll-behavior: contain;
+  scroll-padding-block: 38px; scrollbar-width: none; mask-image: linear-gradient(transparent min(var(--clear), var(--up)), #000 var(--up), #000 calc(100% - var(--down)), transparent calc(100% - min(var(--clear), var(--down)))); }
+.nav-part > button { flex: none; }
+/* above the room for that ring, which reaches over their edges */
+.nav > .nav-part { position: relative; z-index: 1; }
+.nav-scroll[data-more~="up"] > .nav-part { --up: 42px; }
+.nav-scroll[data-more~="down"] > .nav-part { --down: 42px; }
+.nav .nav-more { position: absolute; left: 50%; display: none; place-items: center; width: 46px; height: 20px; margin-left: -23px; padding: 0; border-radius: 999px; }
+.nav-scroll[data-more~="up"] > [data-nav-more="up"], .nav-scroll[data-more~="down"] > [data-nav-more="down"], .nav .nav-more.is-held { display: grid; }
+/* used up to the end: it stays, dimmed, while the mouse is on it, so that a click too many opens nothing */
+.nav-scroll:not([data-more~="up"]) > [data-nav-more="up"]::before, .nav-scroll:not([data-more~="down"]) > [data-nav-more="down"]::before { opacity: 0.35; }
+.nav-more[data-nav-more="up"] { top: -2px; }
+.nav-more[data-nav-more="down"] { bottom: -2px; }
+.nav-more::before { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.nav-more[data-nav-more="up"]::before { transform: translateY(2px) rotate(225deg); }
 .brand { display: flex; align-items: center; gap: 8px; margin: 0 8px 18px; font-size: 18px; font-weight: 700; }
 .brand .mark { width: 34px; height: 34px; flex: none; }
 .nav button { padding: 9px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); text-align: left; cursor: pointer; }
@@ -319,7 +340,7 @@ button.capturing { border-color: var(--gold); color: var(--gold-text); }
 .discord-button:disabled { opacity: 0.6; cursor: default; }
 .discord-button[hidden] { display: none; }
 .discord-logo { width: 20px; height: 15px; flex: none; }
-.brand-sub { display: block; font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+.brand-sub { display: block; white-space: nowrap; font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
 /* aLogs' own version on the title line (owner, 11 Dec 2026): muted on a release, the theme's amber on a beta */
 .brand-ver { margin-left: 6px; font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .brand-ver:empty { display: none; }
