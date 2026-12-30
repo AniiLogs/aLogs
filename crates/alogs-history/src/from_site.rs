@@ -289,6 +289,13 @@ impl Missing {
 }
 
 pub fn missing(theirs: &[Theirs], here: &Here, choice: &Choice, clock: &Clock) -> Missing {
+    missing_of(theirs, here, choice, clock, &|_| true)
+}
+
+/// Of the runs that are wanted alone. Which run is which is still told among all of them, so that a choice never takes one
+/// for its neighbour or makes it a second time.
+pub fn missing_of(theirs: &[Theirs], here: &Here, choice: &Choice, clock: &Clock, want: &dyn Fn(&Run) -> bool) -> Missing {
+    let mut unwanted: HashSet<String> = HashSet::new();
     let mut out = Missing::default();
     let mut pictures: Vec<(f64, Picture)> = vec![];
     let mut wanted: HashSet<String> = HashSet::new();
@@ -296,15 +303,19 @@ pub fn missing(theirs: &[Theirs], here: &Here, choice: &Choice, clock: &Clock) -
     let part = |p: Page| if p == Page::Result { RESULT_PICTURE } else { BATTLE_PICTURE };
     for t in theirs.iter().filter(|t| choice.records(&t.run.kind)) {
         out.all += 1;
+        let wants = want(&t.run);
         let (id, left_out) = match which(&t.run, here, clock) {
             Which::Deleted => continue,
             Which::Here(r) => {
-                out.filled.extend(filled(r, &t.run, choice.keeps(MATES)).filter(|f| !out.filled.iter().any(|o| o.id == f.id)));
+                out.filled.extend(filled(r, &t.run, choice.keeps(MATES)).filter(|f| wants && !out.filled.iter().any(|o| o.id == f.id)));
                 (r.id.clone(), r.left_out.clone())
             }
             Which::Missing => {
                 // (the same run twice in the answer: once)
                 if let Some(r) = out.runs.iter().find(|r| if t.run.kind == SIM { same_sim(r, &t.run) } else { r.id == t.run.id }) {
+                    if wants {
+                        unwanted.remove(&r.id);
+                    }
                     (r.id.clone(), vec![])
                 } else {
                     let mut run = t.run.clone();
@@ -315,18 +326,22 @@ pub fn missing(theirs: &[Theirs], here: &Here, choice: &Choice, clock: &Clock) -
                         n += 1;
                     }
                     let id = run.id.clone();
+                    if !wants {
+                        unwanted.insert(id.clone());
+                    }
                     out.runs.push(if choice.keeps(MATES) { run } else { run.without_mates() });
                     (id, vec![])
                 }
             }
         };
-        for page in t.pictures.iter().copied().filter(|p| choice.keeps(part(*p)) && !left_out.iter().any(|l| l == part(*p))) {
+        for page in t.pictures.iter().copied().filter(|p| wants && choice.keeps(part(*p)) && !left_out.iter().any(|l| l == part(*p))) {
             let stem = page.stem(&id);
             if !here.pictures.contains(&stem) && wanted.insert(stem) {
                 pictures.push((t.run.at, Picture { site_id: t.site_id.clone(), id: id.clone(), page }));
             }
         }
     }
+    out.runs.retain(|r| !unwanted.contains(&r.id));
     pictures.sort_by(|a, b| b.0.total_cmp(&a.0));
     out.pictures = pictures.into_iter().map(|(_, p)| p).collect();
     out

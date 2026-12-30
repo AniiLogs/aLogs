@@ -640,6 +640,15 @@ button.rh-sent::after { content: ""; position: absolute; inset: -9px; }  /* easi
 .rh h3 + .toggle { border-top: 0; }
 .rh-folder small { color: var(--muted); }
 .rh-folder button { flex: none; }
+/* which runs to get from the site: one row of buttons, and two days */
+.rh-range { margin: 0 0 8px; }
+.rh-folder > strong, .rh-folder > .rh-range { flex: 1 1 100%; margin: 0; }
+.rh-range .tabs { position: static; margin: 0; padding: 0; border: 0; background: none; }
+.rh-range .tabs button { padding: 6px 11px; border: 1px solid var(--line); font-size: 12.5px; }
+.rh-range .tabs button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-text); font-weight: 650; }
+.rh-dates { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 8px; font-size: 12.5px; }
+.rh-dates label { display: flex; align-items: center; gap: 7px; color: var(--muted); }
+.rh-dates input { padding: 5px 9px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--text); font: inherit; }
 .rh .group h3 { margin: 14px 0 0; font-size: 13.5px; }
 .rh .group h2 + h3 { margin-top: 6px; }
 .rh-path { font-weight: 650; overflow-wrap: anywhere; }

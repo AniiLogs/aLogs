@@ -155,7 +155,7 @@ window.alogsI18n.ready.then(() => {
   const change = (what) => { Object.assign(filter, what); rows = STEP; open = ""; fresh = true; void load(); };
   const isOpen = () => page.classList.contains("is-active");
   // drawn anew under them, a filter's open list would close and a question lose what it is about
-  const listOpen = () => { try { return Boolean(root.querySelector("select:open")); } catch { return false; } }; // (an older WebView2 doesn't know :open)
+  const listOpen = () => { if (root.contains(document.activeElement) && document.activeElement.type === "date") return true; try { return Boolean(root.querySelector("select:open")); } catch { return false; } }; // (an older WebView2 doesn't know :open)
   const busy = () => Boolean(document.querySelector(".rh-ask")) || listOpen();
   let looking = false, drawnAt = 0;
   setInterval(async () => {
@@ -180,7 +180,7 @@ window.alogsI18n.ready.then(() => {
       back?.focus({ preventScroll: true });
     };
     const stay = button(no || t(yes ? "history.keep" : "history.close"), close);
-    const does = ([text, act, plain], props = {}) => button(text, () => { close(); void act(); }, plain ? { ...props, class: "primary" } : { ...props, class: "rh-danger" });
+    const does = ([text, act, plain, props = {}]) => button(text, () => { close(); void act(); }, { ...props, class: plain ? "primary" : "rh-danger" });
     const box = el("div", { class: "modal rh-ask", tabIndex: -1, onclick: (e) => { if (e.target === box && !unasked) close(); }, onkeydown: (e) => { if (e.key === "Escape") close(); } },
       el("section", { class: "modal-card", role: "dialog", "aria-modal": "true", "aria-label": title }, el("h1", {}, title), ...[body].flat(),
         el("div", { class: "row end" }, stay, other ? button(other[0], () => { close(); void other[1](); }) : null, yes ? does(yes) : null)));
@@ -217,6 +217,10 @@ window.alogsI18n.ready.then(() => {
 
   // ---------------------------------------------------------------- the runs of the player's AniiLogs account
   let theirs = null, askedAt = 0;   // what the site has and this PC lacks (history_site_look), and when it was asked
+  let whole = null;                 // the same of all runs, while only some are chosen
+  const ALL = { kind: "all", from: "", to: "" };
+  let range = ALL, looks = 0, reckoning = false; // the time chosen, never saved; a look at what is missing in it goes on
+  let got = ALL;                    // what is being got
   let coming = null;                // how far getting them is (history_site_at), null: nothing was got
   let following = false, sheet = null, stopping = false, starting = false, answered = false;
   let due = false;                  // the site has answered while something was open: draw it once that is closed
@@ -228,14 +232,65 @@ window.alogsI18n.ready.then(() => {
     if (!view || !siteReady() || coming?.busy || Date.now() - askedAt < wait) return;
     if ((view.site.asked || answered) && !options && view.runs) return; // (nothing here would show it)
     askedAt = Date.now();
-    theirs = await invoke("history_site_look").catch(() => ({ state: "away" }));
+    if (!(await look(false))) return; // (another time was chosen meanwhile)
     if (options || !view.runs) busy() ? due = true : draw(); // (both say what there is to get)
     offer();
   }
+  // `kept`: from what the site said already, it isn't asked again
+  async function look(kept) {
+    const mine = ++looks, about = range;
+    reckoning = true;
+    const said = await invoke("history_site_look", { range: about, kept }).catch(() => ({ state: "away" }));
+    if (mine !== looks) return false;
+    reckoning = false;
+    theirs = said;
+    if (about.kind === "all") whole = said;
+    return true;
+  }
   // something was switched, deleted or moved: other things are missing now
-  const askAnew = () => { theirs = null; askedAt = 0; };
-  const missingLine = () => [tn("history.site.has", theirs.all), theirs.runs ? tn("history.site.missing", theirs.runs) : "", theirs.pictures ? tn("history.site.pictures", theirs.pictures) : "",
-    theirs.also ? t(`history.site.${theirs.also}`) : theirs.all && !theirs.runs && !theirs.pictures ? allHere() : ""].filter(Boolean).join(" ");
+  const askAnew = () => { theirs = whole = null; askedAt = 0; };
+  const chooseAll = () => { if (range.kind === "all") return; range = ALL; theirs = whole; if (!whole) askedAt = 0; };
+  // why the time chosen is none, or ""
+  const noRange = () => (range.kind !== "dates" ? "" : !range.from && !range.to ? t("history.range.pick") : range.from && range.to && range.from > range.to ? t("history.range.turned") : "");
+  const canGet = () => theirs?.state === "ok" && !coming?.busy && !reckoning && !noRange() && (range.kind === "all" || theirs.runs + theirs.pictures > 0);
+  // Which runs to get: one row of buttons, and two days to pick. The page around it isn't drawn anew for a choice.
+  function chooser() {
+    const box = el("div", { class: "rh-range" });
+    const names = [["all", t("history.range.all"), {}], ["season", t("history.range.season", { n: view.site.season }), {}], ["days30", t("history.range.days", { n: 30 }), { n: 30 }], ["days7", t("history.range.days", { n: 7 }), { n: 7 }], ["dates", t("history.range.dates"), {}]];
+    const now = () => (range.kind === "days" ? `days${range.n}` : range.kind);
+    const choose = async (to) => {
+      range = to;
+      const none = Boolean(noRange());
+      if (none) { looks++; reckoning = false; }
+      showRange();
+      if (!none && (await look(true))) showRange();
+    };
+    const buttons = names.map(([id, name, more]) => el("button", { type: "button", "aria-pressed": String(now() === id), "data-rh": `range-${id}`, onclick: () => { if (now() !== id) { void choose({ ...ALL, ...more, kind: id.replace(/\d+$/, "") }); mark(); } } }, name));
+    const day = (key) => {
+      const input = el("input", { type: "date", "data-rh": `range-${key}`, onchange: () => void choose({ ...range, [key]: input.value }) });
+      input.value = range[key];
+      return el("label", {}, t(`history.range.${key}`), input);
+    };
+    const mark = () => {
+      buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(now() === names[i][0])));
+      box.querySelector(".rh-dates")?.remove();
+      if (range.kind === "dates") box.append(el("div", { class: "rh-dates" }, day("from"), day("to")));
+    };
+    box.append(el("div", { class: "tabs", role: "group", "aria-label": t("history.range.label") }, buttons));
+    mark();
+    return box;
+  }
+  function showRange() {
+    for (const node of document.querySelectorAll('[data-site="line"]')) node.textContent = missingLine();
+    for (const node of document.querySelectorAll('[data-site="get"]')) node.disabled = !canGet();
+  }
+  function missingLine() {
+    if (noRange()) return noRange();
+    if (theirs?.state !== "ok") return theirs ? t(`history.site.${theirs.state === "refused" ? "refused" : "away"}`) : t("history.site.asking");
+    const all = range.kind === "all", some = theirs.runs || theirs.pictures;
+    return [all ? tn("history.site.has", theirs.all) : "", theirs.runs ? tn("history.site.missing", theirs.runs) : "", theirs.pictures ? tn("history.site.pictures", theirs.pictures) : "",
+      !all && !theirs.there ? t("history.range.none") : "", theirs.old ? keptFor() : "", theirs.also ? t(`history.site.${theirs.also}`) : theirs.there && !theirs.old && !some ? allHere(range) : ""].filter(Boolean).join(" ");
+  }
   const covered = () => [...document.querySelectorAll(".modal")].some((m) => m.checkVisibility());
   // the question that comes by itself, once: whatever the answer, it isn't asked again
   function offer() {
@@ -244,14 +299,17 @@ window.alogsI18n.ready.then(() => {
   }
   const answer = () => { if (view.site.asked || answered) return; answered = true; void invoke("history_site_asked").catch(() => {}); };
   function askForThem(unasked) {
-    ask(t("history.site.ask"), [el("p", {}, missingLine()), el("p", { class: "hint" }, t("history.site.note"))], [t("history.site.get"), getTheirs, true],
-      { no: t("history.site.not_now"), closed: answer, unasked });
+    chooseAll();
+    let chosen = range;
+    ask(t("history.site.ask"), [chooser(), el("p", { "data-site": "line", role: "status" }, missingLine()), el("p", { class: "hint" }, t("history.site.note"))], [t("history.site.get"), () => getTheirs(chosen), true, { "data-site": "get" }],
+      { no: t("history.site.not_now"), closed: () => { chosen = range; chooseAll(); answer(); }, unasked });
   }
-  async function getTheirs() {
+  async function getTheirs(of) {
     if (starting || sheet) return; // (clicked twice)
     starting = true;
     answer();
-    try { await invoke("history_site_get"); } catch (error) { return toast(String(error), true); } finally { starting = false; }
+    got = of;
+    try { await invoke("history_site_get", { range: of }); } catch (error) { return toast(String(error), true); } finally { starting = false; }
     stopping = false;
     coming = { busy: true, done: 0, of: 0, runs: 0, pictures: 0, how: "" };
     const hide = button(t("history.site.hide"), () => { sheet?.remove(); sheet = null; draw(); focusOn("site-stop"); });
@@ -292,7 +350,7 @@ window.alogsI18n.ready.then(() => {
     sheet = null;
     const added = [coming.runs ? tn("history.site.added.runs", coming.runs) : "", coming.pictures ? tn("history.site.added.pictures", coming.pictures) : ""].filter(Boolean).join(" ");
     const said = { stopped: t("history.site.stopped"), away: t("history.site.lost"), refused: t("history.site.refused"), folder: t("history.folder.away.only", { folder: view.folder }) };
-    const end = coming.how === "done" ? (added ? "" : coming.of ? tn("history.site.added.pictures", 0) : allHere()) : said[coming.how] || t("history.site.failed");
+    const end = coming.how === "done" ? (added ? "" : coming.of ? tn("history.site.added.pictures", 0) : allHere(got)) : said[coming.how] || t("history.site.failed");
     const unseen = coming.runs && !view.show_earlier ? `${t("history.set.earlier")}: ${t("history.set.earlier.hidden")}` : "";
     if (coming.how) toast([added, end, unseen].filter(Boolean).join(" "), !["done", "stopped"].includes(coming.how));
     askAnew();
@@ -301,19 +359,20 @@ window.alogsI18n.ready.then(() => {
     if (held) focusOn("site-get", "back", "options");
   }
   const comingNotice = () => (coming?.busy && !sheet ? el("div", { class: "rh-notice", role: "status" }, el("div", { class: "rh-coming" }, ...progress()), el("div", { class: "row" }, stopButton())) : null);
-  const getButton = () => button(t("history.site.get"), getTheirs, { "data-rh": "site-get", disabled: Boolean(coming?.busy) }); // (with nothing missing it still fills what earlier runs lack)
+  const getButton = () => button(t("history.site.get"), () => getTheirs(range), { "data-rh": "site-get", "data-site": "get", disabled: !canGet() }); // (with nothing missing "All of them" still fills what earlier runs lack)
   // in the options: what there is to get, or why there is nothing
   function siteBox() {
     const who = view.site.who;
     const text = who !== "ok" ? t({ signed_out: "history.site.signed_out", no_character: "accounts.none" }[who] || "history.site.not_chosen") : !view.on ? t("history.set.keep.off") : !someKind() ? t("history.all_off.what") : view.paused ? t("history.paused.notice") : coming?.busy ? t("history.site.getting") : !view.there ? t("history.folder.away.only", { folder: view.folder })
-      : !theirs ? t("history.site.asking") : theirs.state === "ok" ? missingLine() : theirs.state === "refused" ? t("history.site.refused") : theirs.state === "away" ? t("history.site.away") : "";
-    return el("div", { class: "rh-folder" }, el("div", {}, el("strong", {}, t("history.site.mine")), el("small", {}, text)), siteReady() ? el("div", { class: "row" }, getButton()) : null);
+      : theirs && !["ok", "refused", "away"].includes(theirs.state) ? "" : missingLine();
+    const ready = siteReady(), choice = ready && theirs?.state === "ok" && !coming?.busy;
+    return el("div", { class: "rh-folder" }, el("strong", {}, t("history.site.mine")), choice ? chooser() : null, el("div", {}, el("small", { role: "status", ...(ready && !coming?.busy ? { "data-site": "line" } : {}) }, text)), ready ? el("div", { class: "row" }, getButton()) : null);
   }
 
   // ---------------------------------------------------------------- the list
   const head = (title, right = [], back = null) => el("header", { class: "page-head" }, el("div", { class: "rh-title" }, back, el("h1", {}, title)), el("div", { class: "row" }, right));
   const nothing = (title, what, action) => el("div", { class: "rh-none" }, el("h3", {}, title), el("p", {}, what), action);
-  const go = (to) => { options = to; draw(); if (to) { void weigh(); void askSite(); } root.closest("main").scrollTop = 0; };
+  const go = (to) => { options = to; chooseAll(); draw(); if (to) { void weigh(); void askSite(); } root.closest("main").scrollTop = 0; };
   const mark = (r) => el("span", { class: `rh-result is-${resultOf(r)}` }, el("i", { "aria-hidden": "true" }, RESULT[resultOf(r)]?.[0] || "?"), RESULT[resultOf(r)]?.[1] || r.result);
   function select(name, label, choices, now, onchange, disabled = false) {
     const box = el("select", { disabled, class: "rh-select", "data-rh": name, "aria-label": label, onchange: () => onchange(box.value) },
@@ -470,8 +529,7 @@ window.alogsI18n.ready.then(() => {
 
   // how long runs are kept: "Always", or days
   const keptFor = () => `${t("history.set.old")}: ${days.format(view.keep_days)}`;
-  // (older ones aren't got: then not everything is here)
-  const allHere = () => (view.keep_days ? keptFor() : t("history.site.all_here"));
+  const allHere = (of) => t(of.kind === "all" ? "history.site.all_here" : "history.range.here");
   const DAYS = [7, 14, 30, 60, 90, 180, 365];
   const days = intl((l) => new Intl.NumberFormat(l, { style: "unit", unit: "day", unitDisplay: "long" }));
   async function keepFor(n) {

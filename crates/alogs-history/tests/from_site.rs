@@ -267,3 +267,24 @@ fn a_folder_that_isnt_there_is_never_an_empty_one() {
     assert!(Here::read(&place, "100", 0.0).is_err());
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// A choice of time picks from what was told apart among all: neither a double nor another run's picture comes of it.
+#[test]
+fn a_choice_of_time_changes_nothing_about_which_run_is_which() {
+    // two wins of the same second, two of nearly the same time, and one the record saw itself (it began before the time chosen)
+    let theirs = all(&[win(DAY, 300.0), win(DAY, 310.0), win(DAY + 60.0, 300.0), win(DAY + 9000.0, 250.0)]);
+    let h = here(vec![sim("s-own", DAY + 9000.0 - 300.0, 250.0, false)]);
+    let of = |from: f64, to: f64| alogs_history::from_site::missing_of(&theirs, &h, &Choice::default(), &clock(), &|r| r.at >= from && r.at < to);
+    let whole = missing(&theirs, &h, &Choice::default(), &clock());
+    assert_eq!((whole.runs.len(), whole.pictures.len()), (3, 4), "the own one gets the picture it lacks");
+    let parts = [of(0.0, DAY + 1.0), of(DAY + 1.0, DAY + 100.0), of(DAY + 100.0, f64::INFINITY)];
+    assert_eq!(parts.iter().map(|p| (p.all, p.runs.len())).collect::<Vec<_>>(), [(4, 2), (4, 1), (4, 0)]);
+    let mut got: Vec<&str> = parts.iter().flat_map(ids).collect();
+    let mut want = ids(&whole);
+    got.sort_unstable();
+    want.sort_unstable();
+    assert_eq!(got, want, "under the same names whatever was chosen");
+    assert_eq!(parts.iter().map(|p| p.pictures.len()).sum::<usize>(), whole.pictures.len());
+    assert!(parts[2].pictures.iter().all(|p| p.id == "s-own"));
+    assert!(of(DAY + 200.0, DAY + 300.0).is_empty());
+}
