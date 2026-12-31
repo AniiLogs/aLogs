@@ -15,6 +15,7 @@
     <script src="app.js" defer></script>
     <script src="sanctum.js" defer></script>
     <script src="history.js" defer></script>
+    <script src="my-aniimo.js" defer></script>
     <script src="dev-menu.js" defer></script>
   </head>
   <body>
@@ -32,6 +33,7 @@
           <button type="button" data-page="dps"><span data-i18n="nav.dps">DPS Meter</span><span class="nav-switch" role="switch" aria-checked="true" tabindex="0" data-nav-switch="dps" title="DPS meter on/off" data-i18n-title="nav.dps_switch"></span></button>
           <button type="button" data-page="leaderboards"><span data-i18n="nav.leaderboards">Leaderboards</span><span class="nav-switch" role="switch" aria-checked="false" tabindex="0" data-nav-switch="leaderboards" title="Sending to the leaderboards on/off" data-i18n-title="nav.leaderboards_switch"></span></button>
           <button type="button" data-page="history" data-i18n="nav.history">Run History</button>
+          <button type="button" data-page="my-aniimo" data-i18n="nav.my_aniimo">My Aniimo</button>
           <button type="button" data-page="sanctum"><span>Sanctum Helper</span><span class="nav-switch" role="switch" aria-checked="true" tabindex="0" data-nav-switch="sanctum" title="Sanctum Helper on/off" data-i18n-title="nav.sanctum_switch"></span></button>
         </div>
         <!-- shown while there is more this way; for the mouse only, the keyboard reaches the entries themselves -->
@@ -339,6 +341,9 @@
       <!-- Photos: the pictures taken in Aniimo, put on the AniiLogs profile -->
       <!-- Run History: the player's own local record (history.js, history.rs; docs/run-history.md) -->
       <section class="page" data-page-body="history"><div class="rh" data-history></div></section>
+
+      <!-- My Aniimo: what aLogs read from the game for the Team Builder and the checklist (my-aniimo.js, my_aniimo.rs) -->
+      <section class="page" data-page-body="my-aniimo"><div class="mya" data-my-aniimo></div></section>
 
       <section class="page page-wide" data-page-body="photos">
         <header class="page-head"><h1 data-i18n="photos.title">Photos</h1></header>
