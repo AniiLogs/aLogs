@@ -26,6 +26,8 @@ pub const SET_ASIDE_DAYS: f64 = 7.0;
 pub const HOLD_MAX_S: f64 = 300.0;
 pub const HOLD_LOOK_S: f64 = 2.0;
 pub const FIGHT_STALE_S: f64 = 5.0;
+/// One of your own lists (Battle Parties, Aniimo) the site doesn't take yet is offered again after this.
+const LATER_S: f64 = 600.0;
 /// How long closing waits for the list of sent runs (with the 40 s for a record, within the app's 45 s).
 const LIST_S: Duration = Duration::from_secs(3);
 
@@ -481,6 +483,8 @@ pub struct Submitter {
     account_changed: AtomicBool,
     /// Queue files whose game account has no sign-in here: they wait for one and hold nothing else up.
     held: Mutex<std::collections::HashSet<String>>,
+    /// Your own lists the site doesn't take yet, and when each is offered again: they hold nothing else up either.
+    later: Mutex<std::collections::HashMap<String, f64>>,
     linked: Mutex<Option<(String, String, bool)>>,
     pub dispute: Mutex<Option<Value>>,
     pub last_result: Mutex<Option<(f64, String)>>,
@@ -532,6 +536,7 @@ impl Submitter {
             accounts: Mutex::new(Accounts::load(&data)),
             account_changed: AtomicBool::new(false),
             held: Mutex::new(Default::default()),
+            later: Mutex::new(Default::default()),
             linked: Mutex::new(None),
             dispute: Mutex::new(read_json(&data.join("character_dispute.json"))),
             last_result: Mutex::new(None),
@@ -977,7 +982,7 @@ impl Submitter {
             ("queued_at", Value::Float(now())),
         ]);
         let key = format!("{:016x}", fnv1a(uid.as_bytes()));
-        let kept = write_json(&self.queue.join(format!("parties__{key}.json")), &item, None).is_ok();
+        let kept = self.put_list(&format!("parties__{key}.json"), &item);
         log::info!(target: "meter", "leaderboard: queued your Battle Parties for the Team Builder");
         self.wake();
         kept
@@ -996,10 +1001,19 @@ impl Submitter {
             ("queued_at", Value::Float(now())),
         ]);
         let key = format!("{:016x}", fnv1a(uid.as_bytes()));
-        let kept = write_json(&self.queue.join(format!("aniimo__{key}.json")), &item, None).is_ok();
+        let kept = self.put_list(&format!("aniimo__{key}.json"), &item);
         log::info!(target: "meter", "leaderboard: queued your Aniimo for the Team Builder");
         self.wake();
         kept
+    }
+
+    /// The newest list takes the place of the one before it, also of one the site turned down, and goes at once. As long as
+    /// a file of it is here the page My Aniimo says that it isn't sent (my_aniimo.rs).
+    fn put_list(&self, file: &str, item: &Value) -> bool {
+        let path = self.queue.join(file);
+        let _ = std::fs::remove_file(path.with_extension("json.rejected"));
+        self.later.lock().unwrap().remove(file);
+        write_json(&path, item, None).is_ok()
     }
 
     /// Online / AFK / offline for your profile, sent straight away (not queued). (Also from a resting meter: it goes by
@@ -1055,9 +1069,9 @@ impl Submitter {
     /// Records waiting to go (those of a game account without a sign-in here aren't on their way: not counted).
     pub fn pending(&self) -> usize {
         let _ = std::fs::create_dir_all(&self.queue);
-        let held = self.held.lock().unwrap();
+        let (held, later) = (self.held.lock().unwrap(), self.later.lock().unwrap());
         std::fs::read_dir(&self.queue).map_or(0, |rd| {
-            rd.flatten().filter(|e| { let n = e.file_name(); let n = n.to_string_lossy(); n.ends_with(".json") && !held.contains(&*n) }).count()
+            rd.flatten().filter(|e| { let n = e.file_name(); let n = n.to_string_lossy(); n.ends_with(".json") && !held.contains(&*n) && !later.contains_key(&*n) }).count()
         })
     }
 
@@ -1391,6 +1405,9 @@ impl Submitter {
                 if self.stop.load(Ordering::SeqCst) {
                     break;
                 }
+                if self.later.lock().unwrap().get(&name).is_some_and(|at| now() < *at) {
+                    continue;
+                }
                 let path = self.queue.join(&name);
                 let Ok(raw) = std::fs::read_to_string(&path) else { break };
                 let item = match Value::json_loads(&raw) {
@@ -1525,9 +1542,19 @@ impl Submitter {
                             self.drop_proof(&item);
                             continue;
                         }
+                        // your own lists: offered again later by a site that doesn't take them yet, set aside when one is turned down
+                        if ["characters/battle-parties", "characters/aniimo"].contains(&ep.as_str()) && [400, 404, 409, 413, 422].contains(&code) {
+                            if code != 404 {
+                                log::warn!(target: "meter", "leaderboard: {name} not taken by the site ({code} {msg}), set aside");
+                                let _ = std::fs::rename(&path, path.with_extension("json.rejected"));
+                            } else if self.later.lock().unwrap().insert(name.clone(), now() + LATER_S).is_none() {
+                                log::info!(target: "meter", "leaderboard: {name} waits: the site doesn't take it yet");
+                            }
+                            continue;
+                        }
                         // an "I was in this run" note an older site doesn't know (or turns down), or break counts it
                         // turns down, or a sighting it doesn't take: dropped quietly
-                        if (kind == "interlink_presence" || ep == "submissions/breaks" || ep == "characters/sightings" || ep == "characters/sim-teams" || ep == "characters/battle-parties" || ep == "characters/aniimo") && [400, 404, 409, 413, 422].contains(&code) {
+                        if (kind == "interlink_presence" || ep == "submissions/breaks" || ep == "characters/sightings" || ep == "characters/sim-teams") && [400, 404, 409, 413, 422].contains(&code) {
                             log::info!(target: "meter", "leaderboard: {name} not taken by the site ({code}), dropped");
                             let _ = std::fs::remove_file(&path);
                             continue;

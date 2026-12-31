@@ -219,6 +219,36 @@ fn sends_and_sets_aside() {
     s.stop.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// Your own lists: one the site doesn't take yet (404) stays and nothing waits for it, a newer one goes at once; one the site
+/// turns down is set aside until the next one takes its place.
+#[test]
+fn a_list_the_site_does_not_take_waits_apart() {
+    let (api, seen) = server(vec![404, 200, 400, 200]);
+    let d = setup(&api, "lists");
+    let s = Submitter::new(d.clone());
+    let runner = s.clone();
+    std::thread::spawn(move || runner.run());
+    let send = |name: &str| s.battle_parties("1", Value::List(vec![dict([("name", Value::Str(name.into())), ("aniimo", Value::List(vec![Value::None; 4]))])]));
+    let left = || std::fs::read_dir(d.join("logs/submit_queue")).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect::<Vec<_>>();
+    let asked = |n: usize| wait_for(|| seen.lock().unwrap().len() >= n && s.pending() == 0);
+    assert!(send("One"));
+    asked(1);
+    assert!(left().len() == 1 && left()[0].ends_with(".json") && s.pending() == 0, "kept, and nothing waits for it: {:?}", left());
+    assert!(send("Two"));
+    asked(2);
+    assert!(left().is_empty(), "{:?}", left());
+    assert!(send("Three"));
+    asked(3);
+    assert!(left().len() == 1 && left()[0].ends_with(".rejected"), "{:?}", left());
+    assert!(send("Four"));
+    asked(4);
+    assert!(left().is_empty(), "{:?}", left());
+    let got = seen.lock().unwrap();
+    assert!(got.iter().all(|g| g.0.starts_with("POST /leaderboard/characters/battle-parties")));
+    assert!(["One", "Two", "Three", "Four"].iter().zip(got.iter()).all(|(n, g)| String::from_utf8_lossy(&g.1).contains(n)));
+    s.stop.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// A rejection (400) is the site answering: it doesn't count as the site being down; the next record through clears
 /// a 503's mark.
 #[test]

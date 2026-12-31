@@ -14,6 +14,8 @@ use tauri::{AppHandle, Manager};
 const PARTS: [&str; 3] = ["battle-parties", "aniimo-builds", "aniilogs"];
 /// The page's two switches, at the top of settings.json; both are on until the player says otherwise.
 const SWITCHES: [&str; 2] = ["team_import", "aniilog_ticks"];
+/// Its lists in the meter's queue (submit.rs), in the order of the first two folders.
+const QUEUED: [&str; 2] = ["parties__", "aniimo__"];
 const SLOTS: usize = 4;
 
 fn file_of(data: &Path, part: &str, uid: &str) -> PathBuf {
@@ -155,9 +157,10 @@ fn view_of(data: &Path, settings: &Value, playing: Option<String>, dev_mode: boo
     let builds = builds(&build_file, &icons);
     let parties = parties(&party_file, &builds);
     // told to the site: the newer of the two; something waits while one of them wasn't told since it was read
-    let sent = |f: &Value| f["sent"].as_i64().filter(|t| *t > 0);
+    let sent = |f: &Value, kind: &str| f["sent"].as_i64().filter(|t| *t > 0 && waiting(data, kind, &uid).is_empty());
+    let (parties_sent, builds_sent) = (sent(&party_file, QUEUED[0]), sent(&build_file, QUEUED[1]));
     let newest = builds.first().and_then(|b| b["at"].as_i64());
-    let waits = (!parties.is_empty() && sent(&party_file).is_none()) || (!builds.is_empty() && sent(&build_file) < newest.or(Some(1)));
+    let waits = (!parties.is_empty() && parties_sent.is_none()) || (!builds.is_empty() && builds_sent < newest.or(Some(1)));
     let names: BTreeSet<&str> = parties.iter().flat_map(|p| list(&p["places"])).filter_map(|x| x["name"].as_str()).chain(builds.iter().filter_map(|b| b["aniimo"].as_str())).collect();
     let heads: Map<String, Value> = names
         .iter()
@@ -182,7 +185,7 @@ fn view_of(data: &Path, settings: &Value, playing: Option<String>, dev_mode: boo
     let learned = crate::read_json(&data.join("aniimo-ids").join(format!("{uid}.json")));
     v["heads"] = Value::Object(heads);
     v["pictures"] = Value::Object(pictures);
-    v["sent"] = json!(sent(&party_file).max(sent(&build_file)));
+    v["sent"] = json!(parties_sent.max(builds_sent));
     v["waits"] = json!(waits);
     v["aniilogs"] = if log_file["aniilogs"].is_object() { log_file["aniilogs"].clone() } else { json!({}) };
     v["last"] = log_file["last"].clone();
@@ -193,6 +196,16 @@ fn view_of(data: &Path, settings: &Value, playing: Option<String>, dev_mode: boo
     v
 }
 
+/// The lists that still lie in the meter's queue (submit.rs): the site doesn't have them yet, or turned them down.
+fn in_queue(data: &Path, kind: &str) -> Vec<PathBuf> {
+    let dir = std::fs::read_dir(data.join("logs").join("submit_queue"));
+    dir.map(|d| d.flatten().filter(|e| e.file_name().to_string_lossy().starts_with(kind)).map(|e| e.path()).collect()).unwrap_or_default()
+}
+
+fn waiting(data: &Path, kind: &str, uid: &str) -> Vec<PathBuf> {
+    in_queue(data, kind).into_iter().filter(|p| crate::read_json(p)["payload"]["gameUid"] == uid).collect()
+}
+
 /// Whose page it would be and when each file it is made of last changed: nothing is read for it but accounts.json.
 fn stamp_of(data: &Path, playing: Option<String>, dev_mode: bool, cache: impl Fn(&str) -> Option<PathBuf>) -> String {
     let uid = whose(playing, &Accounts::load(data));
@@ -201,7 +214,7 @@ fn stamp_of(data: &Path, playing: Option<String>, dev_mode: bool, cache: impl Fn
         files.extend(PARTS.iter().chain(&["aniimo-ids"]).map(|p| file_of(data, p, u)));
         files.extend(cache(u));
     }
-    let mut out = format!("{} {dev_mode}", uid.unwrap_or_default());
+    let mut out = format!("{} {dev_mode} {}", uid.unwrap_or_default(), QUEUED.iter().map(|kind| in_queue(data, kind).len()).sum::<usize>());
     for f in files {
         let meta = std::fs::metadata(f).ok();
         let at = meta.as_ref().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
@@ -221,6 +234,9 @@ fn forget(data: &Path, uid: &str) -> Result<(), String> {
     let [parties, builds, logs] = PARTS.map(|part| file_of(data, part, uid));
     gone(parties)?;
     gone(builds)?;
+    for file in QUEUED.iter().flat_map(|kind| waiting(data, kind, uid)) {
+        gone(file)?;
+    }
     // which ticks were given and which pictures read stays: else a tick the player took away on the site would come back
     let mut kept = crate::read_json(&logs);
     if !kept["given"].as_array().is_some_and(|g| !g.is_empty()) {
@@ -357,6 +373,17 @@ mod tests {
         assert_eq!(view(&dir)["waits"], true);
         put(&dir, "aniimo-builds", json!({ "sent": 91, "aniimo": [{ "aniimo": "Nimbi", "at": 91 }] }));
         assert_eq!(view(&dir)["waits"], false);
+        // still in the meter's queue: not sent, whatever the file says; another character's list there is none of this one's
+        let queue = dir.join("logs").join("submit_queue");
+        std::fs::create_dir_all(&queue).unwrap();
+        let before = stamp_of(&dir, Some(UID.into()), false, |_| None);
+        std::fs::write(queue.join("aniimo__1.json"), json!({ "payload": { "gameUid": "7" } }).to_string()).unwrap();
+        assert_eq!((&view(&dir)["waits"], &view(&dir)["sent"]), (&json!(false), &json!(91)));
+        std::fs::write(queue.join("aniimo__2.json"), json!({ "payload": { "gameUid": UID } }).to_string()).unwrap();
+        assert_eq!((&view(&dir)["waits"], &view(&dir)["sent"]), (&json!(true), &Value::Null));
+        assert_ne!(before, stamp_of(&dir, Some(UID.into()), false, |_| None), "the page looks again");
+        forget(&dir, UID).unwrap();
+        assert!(!queue.join("aniimo__2.json").exists() && queue.join("aniimo__1.json").exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
