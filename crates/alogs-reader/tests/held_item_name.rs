@@ -35,6 +35,8 @@ fn an_items_name_is_told_at_every_size_and_nothing_else_is_taken_for_one() {
             assert!(sure(&line(&r, name, px)).is_none_or(|n| n == icon), "{name} at {px}");
         }
     }
-    let mixed = line(&r, "Marble Whistle", 48.0).resize(260, 30, Some(Filter::Bilinear));
-    assert_eq!(sure(&mixed), Some("c"), "a line made smaller");
+    let big = line(&r, "Marble Whistle", 48.0);
+    let small = big.resize(big.width * 30 / big.height, 30, Some(Filter::Bilinear));
+    assert_eq!(sure(&small), Some("c"), "a line made smaller");
+    assert_eq!(sure(&big.resize(big.width / 2, big.height, Some(Filter::Bilinear))), None, "a line squeezed out of shape");
 }
