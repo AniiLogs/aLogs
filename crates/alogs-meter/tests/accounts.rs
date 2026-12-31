@@ -299,6 +299,7 @@ fn awake_for_the_own_record_alone_nothing_goes_out() {
         s.character_stats(ANN, &dict([("level", Value::Int(30))]));
         s.sighting(ANN, "987654321098", "Wexley", 1_800_000_000.0);
         s.sim_teams(ANN, Value::List(vec![]));
+        s.battle_parties(ANN, Value::List(vec![]));
         s.enqueue(&run(ANN, "alone"), None, None, None, None);
         s.enqueue_clip(Some(ANN), "interlink_run", "alone", 1, 1, 1.0, 1.0, "x.mp4");
         let open = m.window_for_presence().is_some();

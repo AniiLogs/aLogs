@@ -119,6 +119,7 @@ impl Meter {
         self.sim.species_team = None;
         self.sim.last = None;
         self.sim.ids_tried = None;
+        self.parties = Default::default();
         let (runs, results) = (self.ps.runs, self.ps.results);
         self.ps = Default::default();
         (self.ps.runs, self.ps.results) = (runs, results);

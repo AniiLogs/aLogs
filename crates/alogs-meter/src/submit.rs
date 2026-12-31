@@ -958,6 +958,31 @@ impl Submitter {
         self.wake();
     }
 
+    /// Do this character's teams go to the site (sending on, its account signed in and its character linked)?
+    pub fn takes_teams(&self, uid: &str) -> bool {
+        !self.dev_plugins && !self.silent() && !uid.is_empty() && self.account_of(uid).is_some_and(|a| a.link_character)
+    }
+
+    /// Your own Battle Parties, each with its name and its four Aniimo as species with their form (battle_parties.rs), for
+    /// the site's Team Builder import (characters/battle-parties; aLogs issue 546). As `sim_teams`: the same switch, the
+    /// same account, a newer list replaces one still waiting. false: not taken.
+    pub fn battle_parties(&self, uid: &str, parties: Value) -> bool {
+        self.refresh();
+        if !self.takes_teams(uid) {
+            return false;
+        }
+        let item = dict([
+            ("endpoint", Value::Str("characters/battle-parties".into())),
+            ("payload", dict([("gameUid", Value::Str(uid.into())), ("parties", parties)])),
+            ("queued_at", Value::Float(now())),
+        ]);
+        let key = format!("{:016x}", fnv1a(uid.as_bytes()));
+        let kept = write_json(&self.queue.join(format!("parties__{key}.json")), &item, None).is_ok();
+        log::info!(target: "meter", "leaderboard: queued your Battle Parties for the Team Builder");
+        self.wake();
+        kept
+    }
+
     /// Online / AFK / offline for your profile, sent straight away (not queued). (Also from a resting meter: it goes by
     /// the window that was known then, `window_for_presence`.)
     pub fn presence(self: &Arc<Self>, uid: &str, state: &str, wait: bool) {
@@ -1177,7 +1202,7 @@ impl Submitter {
         } else {
             (payload.json_dumps().into_bytes(), "application/json".to_string())
         };
-        let ep = if ["characters", "characters/stats", "characters/sightings", "characters/sim-teams", "disputes", "submissions/breaks"].contains(&endpoint.as_str()) { endpoint.as_str() } else { "submissions" };
+        let ep = if ["characters", "characters/stats", "characters/sightings", "characters/sim-teams", "characters/battle-parties", "disputes", "submissions/breaks"].contains(&endpoint.as_str()) { endpoint.as_str() } else { "submissions" };
         self.post(acct, &format!("{ep}{query}"), body, &ctype)
     }
 
@@ -1483,7 +1508,7 @@ impl Submitter {
                         }
                         // an "I was in this run" note an older site doesn't know (or turns down), or break counts it
                         // turns down, or a sighting it doesn't take: dropped quietly
-                        if (kind == "interlink_presence" || ep == "submissions/breaks" || ep == "characters/sightings" || ep == "characters/sim-teams") && [400, 404, 409, 413, 422].contains(&code) {
+                        if (kind == "interlink_presence" || ep == "submissions/breaks" || ep == "characters/sightings" || ep == "characters/sim-teams" || ep == "characters/battle-parties") && [400, 404, 409, 413, 422].contains(&code) {
                             log::info!(target: "meter", "leaderboard: {name} not taken by the site ({code}), dropped");
                             let _ = std::fs::remove_file(&path);
                             continue;
@@ -1598,6 +1623,23 @@ mod finish_tests {
         s.enqueue_clip(Some("123456789"), "interlink_run", "r1", 1, 1, 0.0, 0.0, "clip.mp4");
         assert_eq!(std::fs::read_dir(&s.queue).unwrap().count(), 0, "nothing queued");
         assert!(matches!(s.post(&acct, "runs", Vec::new(), "application/json"), Sent::Io(why) if why.contains("developer mode")));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// The Battle Parties: queued for their account while signed in, one file for each character, the newest list in it.
+    #[test]
+    fn battle_parties_are_queued_once_for_a_character() {
+        let (dir, s) = fresh("battle-parties");
+        let list = |n: &str| Value::List(vec![dict([("name", Value::Str(n.into())), ("aniimo", Value::List(vec![Value::None; 4]))])]);
+        assert!(!s.battle_parties("123456789", list("One")), "not signed in: not taken");
+        assert_eq!(std::fs::read_dir(&s.queue).unwrap().count(), 0);
+        signed_in(&dir);
+        assert!(s.battle_parties("123456789", list("One")) && s.battle_parties("123456789", list("Two")));
+        let files: Vec<String> = std::fs::read_dir(&s.queue).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        assert!(files.len() == 1 && files[0].starts_with("parties__") && !files[0].contains("123456789"), "{files:?}");
+        let item = read_json(&s.queue.join(&files[0])).unwrap();
+        assert_eq!((item.get("endpoint").py_str().as_str(), item_uid(&item).as_deref()), ("characters/battle-parties", Some("123456789")));
+        assert_eq!(item.get("payload").get("parties").as_list().unwrap()[0].get("name").py_str(), "Two");
         let _ = std::fs::remove_dir_all(dir);
     }
 
