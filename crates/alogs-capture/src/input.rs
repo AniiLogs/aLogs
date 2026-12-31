@@ -39,6 +39,11 @@ pub fn hook_thread_first() -> bool {
     imp::thread_first()
 }
 
+/// This thread after everything else: for work nobody waits for.
+pub fn background_thread() {
+    imp::thread_last();
+}
+
 /// The calling thread's priority as Windows counts it (15: time critical, 0: normal).
 pub fn thread_priority() -> i32 {
     imp::thread_priority()
@@ -168,6 +173,11 @@ mod imp {
         unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL) != 0 }
     }
 
+    pub fn thread_last() {
+        use windows_sys::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_LOWEST};
+        unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST) };
+    }
+
     pub fn thread_priority() -> i32 {
         use windows_sys::Win32::System::Threading::{GetCurrentThread, GetThreadPriority};
         unsafe { GetThreadPriority(GetCurrentThread()) }
@@ -248,6 +258,7 @@ mod imp {
         false
     }
     pub fn run() {}
+    pub fn thread_last() {}
     pub fn thread_first() -> bool {
         false
     }

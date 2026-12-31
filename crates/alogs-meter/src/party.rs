@@ -204,10 +204,19 @@ impl Meter {
         let nums: Vec<i64> = NUMS.find_iter(after).filter_map(|m| m.as_str().replace(',', "").parse().ok()).collect();
         let score = nums.first().copied();
         let stars = if nums.len() > 1 { nums.last().copied() } else { None };
+        let named = self.cycle_boss(name.trim_matches(|c| c == ' ' || c == '/' || c == '|'));
+        if !named.is_empty()
+            && let Some(by_place) = self.stage_first(slot_row.clone())
+            && let Some(by_name) = self.stage_first(self.cycle_row(&named))
+            && by_place["puppetId"] != by_name["puppetId"]
+        {
+            log::info!(target: "meter", "battle prep screen: the place ({}) and the name ({named}) are two fights: looking again", slot.unwrap_or("?"));
+            return;
+        }
         let mut boss = match &slot_row {
             Some(r) => r["bossTitle_en"].clone(),
             None => {
-                let a = self.cycle_boss(name.trim_matches(|c| c == ' ' || c == '/' || c == '|'));
+                let a = named;
                 // (the label's lines: place, boss, element)
                 if a.is_empty() { label.split('/').map(|l| self.cycle_boss(l.trim())).find(|b| !b.is_empty()).unwrap_or_default() } else { a }
             }
@@ -220,7 +229,7 @@ impl Meter {
             }
         }
         let two_boss = row.as_ref().is_some_and(|r| self.env.schedule.stage_of(Some(&r["puppetId"]), None, now).1.is_some());
-        let cs = row.as_ref().map(|r| self.clear_stars(Some(&r["puppetId"])));
+        let cs = row.as_ref().map(|r| self.clear_stars(Some(&r["puppetId"])).0);
         let score = interlink_score(score, stars, cs, two_boss);
         log::info!(target: "meter", "battle prep screen: OCR pill {}, name {} -> {boss}: best score {}, stars {}", alogs_pyval::str_repr(pill), alogs_pyval::str_repr(&name),
             score.map_or("None".into(), |v| v.to_string()), stars.map_or("None".into(), |v| v.to_string()));

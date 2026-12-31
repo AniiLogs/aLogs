@@ -169,6 +169,23 @@ pub const HIGHLIGHTS: [&str; 9] = [
     "Least Hits Taken", "Most Support Provided", "Best Strike Damage",
 ];
 
+/// The Interlink's places.
+const PLACES: [&str; 6] = ["Left", "Center", "Right", "Holo-Battle Interlink - Left", "Holo-Battle Interlink - Center", "Holo-Battle Interlink - Right"];
+
+/// Phrases of one kind, of which a misread one can be another: the highlights, the Interlink's places, the Sim's stages
+/// ("Earth Training - Hard", "Water Training - Hard": in Chinese, Japanese and Korean one letter apart) and Egg Heist's
+/// modes. A run would count for another element. None: any other phrase.
+fn kind_of(en: &str) -> Option<usize> {
+    static RE: LazyLock<Vec<regex::Regex>> = LazyLock::new(|| FAMILIES.iter().map(|f| regex::Regex::new(f).unwrap()).collect());
+    if HIGHLIGHTS.contains(&en) {
+        return Some(0);
+    }
+    if PLACES.contains(&en) {
+        return Some(1);
+    }
+    RE.iter().position(|r| r.is_match(en)).map(|i| i + 2)
+}
+
 /// Phrases read as another: every level is "Lv. 60" (see `PHRASES`).
 pub const ALIASES: [(&str, &str); 2] = [("Level %d", "Lv. {0}"), ("Level {0}", "Lv. {0}")];
 
@@ -468,6 +485,8 @@ struct Item {
     rank: usize,
     /// The wording is the English itself (folded).
     english: bool,
+    /// Its kind (`kind_of`).
+    kind: Option<usize>,
 }
 
 /// How a language groups thousands.
@@ -485,6 +504,9 @@ pub struct Canon {
     items: Vec<Item>,
     grouping: Grouping,
 }
+
+/// From this many letters on a phrase is told with its last letter misread too. (A shorter word may be a player's name.)
+const LONG: usize = 8;
 
 fn fuzzy_k(script: Script, m: usize) -> usize {
     match script {
@@ -518,7 +540,7 @@ impl Canon {
                     continue;
                 }
                 let k = if en_template { 0 } else { fuzzy_k(l.script, pre.len()) };
-                items.push(Item { en: en.clone(), pre, post, template: en_template, k, rank, english: false });
+                items.push(Item { en: en.clone(), pre, post, template: en_template, k, rank, english: false, kind: None });
             }
         }
         // a wording that is also the English of another phrase stands for that phrase ("Level {0}" in German is
@@ -546,6 +568,7 @@ impl Canon {
                 None => (fold_str(&it.en), vec![]),
             };
             it.english = pre == it.pre && post == it.post;
+            it.kind = kind_of(&it.en);
         }
         let grouping = match l.code {
             "de_DE" | "vi_VN" | "id_ID" | "pt_PT" | "es_ES" | "fr_FR" | "ru_RU" => Grouping::DotOrSpace,
@@ -618,16 +641,25 @@ impl Canon {
         found.sort_by(|a, b| {
             worth(b).cmp(&worth(a)).then(a.3.cmp(&b.3)).then(self.items[a.0].rank.cmp(&self.items[b.0].rank)).then(a.1.cmp(&b.1))
         });
-        // a misread highlight that fits another one as well is neither; written in letters, one more error is still as
-        // well, but for a single wrong letter ("Malor número" is "Maior número": "Menor" would take two)
+        // a misread that fits another phrase of its kind as well is neither; written in letters, one more error is still
+        // as well, but for a single wrong letter ("Malor número" is "Maior número": "Menor" would take two)
         let torn = usize::from(matches!(self.lang.script, Script::Latin | Script::Cyrillic | Script::Thai));
+        // and no lesser guess of its kind takes its place there ("Earth Training" out of a misread "Training of Grass - Easy")
+        let mut neither: Vec<(Option<usize>, usize, usize)> = vec![];
         found.retain(|(ii, s, e, err, _)| {
-            let en = self.items[*ii].en.as_str();
-            if *err == 0 || !HIGHLIGHTS.contains(&en) {
+            let it = &self.items[*ii];
+            if *err == 0 || it.kind.is_none() {
                 return true;
             }
             let read: Vec<char> = f[*s..*e].iter().map(|c| c.c).collect();
-            !self.items.iter().any(|o| o.en != en && HIGHLIGHTS.contains(&o.en.as_str()) && edits(&o.pre, &read) <= err + if *err > 1 { torn } else { 0 })
+            // (two phrases can have one wording, "Grass Training" and "Trial of Grass" in Chinese: the one listed first)
+            let mut others = self.items.iter().filter(|o| o.kind == it.kind && o.en != it.en && o.pre != it.pre);
+            let unsure = neither.iter().any(|n| n.0 == it.kind && n.1 < *e && *s < n.2)
+                || others.any(|o| edits(&o.pre, &read) <= err + if *err > 1 { torn } else { 0 });
+            if unsure {
+                neither.push((it.kind, *s, *e));
+            }
+            !unsure
         });
         let mut taken = vec![false; f.len()];
         let mut chosen: Vec<(usize, usize, String)> = Vec::new(); // byte start, byte end, English
@@ -716,7 +748,8 @@ fn edits(a: &[char], b: &[char]) -> usize {
 }
 
 /// Where `key` is in `f`: (first Ch, end Ch, errors), exact matches first; with `k` > 0 also matches with up to `k`
-/// edits (Sellers' approximate substring search), the best end of each run of ends.
+/// edits (Sellers' approximate substring search), the best end of each run of ends: the fewest errors, and of two as
+/// good the one at a word's end. (With its last letter misread a phrase also fits one letter short of that end.)
 fn find(key: &[char], f: &[Ch], k: usize) -> Vec<(usize, usize, usize)> {
     let m = key.len();
     let n = f.len();
@@ -768,7 +801,8 @@ fn find(key: &[char], f: &[Ch], k: usize) -> Vec<(usize, usize, usize)> {
         let mut best = ends[i];
         let mut j = i + 1;
         while j < ends.len() && ends[j].0 < best.1 {
-            if ends[j].2 < best.2 {
+            let whole = |e: (usize, usize, usize)| m >= LONG && f[e.1 - 1].we;
+            if ends[j].2 < best.2 || (ends[j].2 == best.2 && whole(ends[j]) && !whole(best)) {
                 best = ends[j];
             }
             j += 1;

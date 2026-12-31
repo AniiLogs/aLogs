@@ -177,6 +177,36 @@ fn a_switch_in_the_middle_of_a_session_and_back() {
     s.stop.store(true, Ordering::SeqCst);
 }
 
+/// The Battle Parties and Aniimo read of one account are kept and sent as its own when another one logs in, and that one
+/// starts from what is known of itself.
+#[test]
+fn a_switch_after_the_aniimo_page_was_read() {
+    use alogs_meter::{aniimo_page as ap, battle_parties as bp};
+    let (url, got) = site(None);
+    let data = folder("acc-teams", &url, &both());
+    let build = |n: &str, cp: i64| ap::Build { aniimo: format!("{n} · Basic Form"), at: 1, party: true, level: 70, cp, ..ap::Build::default() };
+    let party = |n: &str| bp::Party { name: "One".into(), places: vec![bp::Place::Known(format!("{n} · Basic Form")); 4], total: Some(4), cp: None };
+    ap::save(&ap::store_path(&data, BEN), &[build("Benling", 2000).json()], None).unwrap();
+    bp::save(&bp::store_path(&data, BEN), &[vec![party("Benling")]], None).unwrap();
+    let mut m = meter(&data);
+    let mut out = Said::default();
+    m.play_as(&mut out, ANN);
+    m.teams_known(1.0);
+    m.page.builds.push(build("Annling", 3000));
+    m.parties.runs.push(vec![party("Annling")]);
+    (m.page.changed_at, m.parties.changed_at) = (Some(1.0), Some(1.0));
+    m.play_as(&mut out, BEN);
+    m.teams_known(2.0);
+    assert_eq!(m.page.builds.iter().map(|b| b.cp).collect::<Vec<_>>(), [2000], "Ben's own alone");
+    assert_eq!(m.parties.runs, [vec![party("Benling")]]);
+    assert_eq!((ap::load(&ap::store_path(&data, ANN)).len(), bp::load(&bp::store_path(&data, ANN)).len()), (1, 1), "put away as Ann's");
+    let s = m.submitter.clone().unwrap();
+    sender(&s);
+    until("both lists sent", || who_sent(&got, "Annling").len() == 2);
+    assert_eq!(who_sent(&got, "Annling"), ["alb_ann", "alb_ann"]);
+    s.stop.store(true, Ordering::SeqCst);
+}
+
 /// A record on its way when the account changes arrives as its own account's, and so does what queued behind it.
 #[test]
 fn a_switch_with_a_record_on_its_way() {
@@ -299,6 +329,7 @@ fn awake_for_the_own_record_alone_nothing_goes_out() {
         s.character_stats(ANN, &dict([("level", Value::Int(30))]));
         s.sighting(ANN, "987654321098", "Wexley", 1_800_000_000.0);
         s.sim_teams(ANN, Value::List(vec![]));
+        s.battle_parties(ANN, Value::List(vec![]));
         s.enqueue(&run(ANN, "alone"), None, None, None, None);
         s.enqueue_clip(Some(ANN), "interlink_run", "alone", 1, 1, 1.0, 1.0, "x.mp4");
         let open = m.window_for_presence().is_some();

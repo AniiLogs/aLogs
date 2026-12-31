@@ -98,10 +98,23 @@ pub fn result_stat(text: &str) -> String {
     if clear { got } else { text.to_string() }
 }
 
-/// The number most tiles of an OCR read agree on ("60 60 60" -> 60).
+/// Was the boss still up, although the stars are all there? They are from half of its health on. After the last one the
+/// points rise with its health, by 125 a star at most, and only its end gives another 125 a star (bossrush_grade_data).
+/// For a fight with one boss: with two the points work differently.
+pub fn still_up(stars: Option<i64>, cap: i64, score: Option<i64>) -> bool {
+    stars == Some(cap) && score.is_some_and(|s| (0..=cap * 125).contains(&(s - cap * 1000)))
+}
+
+/// The number most tiles of an OCR read agree on ("60 60 60" -> 60). None of these boxes (stars, seconds, eggs) has a
+/// number of more than four digits: a longer one is its tiles, "120 120 120" put together as German, French and others
+/// group their thousands (`gamewords::regroup`).
 pub fn first_num(s: Option<&str>) -> Option<i64> {
     let t = s.unwrap_or("").replace('O', "0");
-    let nums: Vec<&str> = Regex::new(r"\d+").unwrap().find_iter(&t).map(|m| m.as_str()).collect();
+    let nums: Vec<&str> = Regex::new(r"\d+").unwrap().find_iter(&t).flat_map(|m| {
+        let n = m.as_str();
+        let lead = if n.len() > 4 { (n.len() - 1) % 3 + 1 } else { n.len() };
+        std::iter::once(&n[..lead]).chain((lead..n.len()).step_by(3).map(move |i| &n[i..i + 3]))
+    }).collect();
     let mut best: Option<(usize, i64, &str)> = None;
     for (i, n) in nums.iter().enumerate() {
         let c = nums.iter().filter(|x| *x == n).count();
@@ -262,6 +275,21 @@ pub const SIM_GIZMO_PITCH: f64 = 0.0588;
 pub const SIM_GIZMO_Y: (f64, f64) = (0.5795, 0.5985);
 pub const SIM_GIZMOS: usize = 7;
 pub const SIM_LOW: f64 = 0.0417;
+/// The end screen's signs that are the same in every language, as shares of the 16:9 part of the window, which stands in its
+/// middle: the white stripe down the panel's left edge and the letters "MVP", there won or lost; the bar behind those letters,
+/// gold on a win and blue-grey on a loss; and the title, which has gold letters in a gold glow on a win.
+pub const SIM_STRIPE: (f64, f64, f64, f64) = (0.1240, 0.30, 0.1290, 0.78);
+pub const SIM_MVP: (f64, f64, f64, f64) = (0.3335, 0.2563, 0.3985, 0.2919);
+pub const SIM_MVP_BAR: (f64, f64, f64, f64) = (0.34, 0.27, 0.41, 0.30);
+pub const SIM_TITLE: (f64, f64, f64, f64) = (0.47, 0.14, 0.535, 0.20);
+/// How gold the bar is, (red + green) / 2 - blue on average: 277 won screens 80 to 94, two lost ones -17 (five elements,
+/// 720p to 1080p, 16:9 and 21:9). From `SIM_GOLD.1` on it's a win, up to `SIM_GOLD.0` it can be a loss. Between them it isn't
+/// said: still fading in, or a picture without colors (a filter), which has 0.
+pub const SIM_GOLD: (f64, f64) = (-5.0, 45.0);
+/// A loss's title has less gold than this (won ones 30 to 63, or 0 with a notice over it; lost ones -5), and the letters
+/// "MVP" stand on its bar: at least this share of their box is bright (won and lost 0.22 to 0.32), so nothing covers it.
+pub const SIM_TITLE_GOLD: f64 = 10.0;
+pub const SIM_MVP_BRIGHT: f64 = 0.12;
 pub const SIM_CARD_SCORE: f64 = 0.6;
 pub const SIM_CARD_MARGIN: f64 = 0.08;
 #[allow(clippy::type_complexity)]
@@ -337,6 +365,28 @@ pub fn sim_team_crops(im: &Image, u: f64, ux: f64, h: f64) -> IndexMap<String, I
     crops.insert("coinsL".into(), prep_bright(im, b(x0, y0 + SIM_LOW, x1, y1 + SIM_LOW), k, 2.0));
     crops.insert("gizmosL".into(), sim_badges(im, u, ux, h, SIM_LOW));
     crops
+}
+
+/// Does the Sim's end screen show a win? By what the game draws on it, not by what its title says, which is in the game's
+/// language and can be covered or not read. None where that can't be told: another screen, or something in the way. While the
+/// screen fades in, a win can look like a loss for a moment (its bar comes last).
+pub fn sim_won(im: &Image, u: f64, ux: f64, h: f64) -> Option<bool> {
+    let top = (h - u * 9.0 / 16.0) / 2.0;
+    let mean = |b: (f64, f64, f64, f64), of: fn(&[u8]) -> f64| {
+        let y = |share: f64| top + share * u * 9.0 / 16.0;
+        let part = im.crop(ux + u * b.0, y(b.1), ux + u * b.2, y(b.3)).convert(Mode::Rgb).data;
+        part.chunks_exact(3).map(of).sum::<f64>() / (part.len() / 3).max(1) as f64
+    };
+    let gold = |p: &[u8]| (p[0] as f64 + p[1] as f64) / 2.0 - p[2] as f64;
+    if mean(SIM_STRIPE, |p| p.iter().all(|&v| v > 225).into()) < 0.9 {
+        return None;
+    }
+    let bar = mean(SIM_MVP_BAR, gold);
+    if bar >= SIM_GOLD.1 {
+        return Some(true);
+    }
+    let lost = bar <= SIM_GOLD.0 && mean(SIM_MVP, |p| p.iter().all(|&v| v > 215).into()) >= SIM_MVP_BRIGHT && mean(SIM_TITLE, gold) < SIM_TITLE_GOLD;
+    lost.then_some(false)
 }
 
 /// What `sim_team_crops` read -> {team, mvpShares, gizmoCounts, coins, low}.

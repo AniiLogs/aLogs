@@ -1,0 +1,256 @@
+// The page My Aniimo: what aLogs read from the game for the Team Builder and the player's own checklist, what is still
+// missing and how to add it. Everything comes from my_aniimo.rs in one answer; this only draws it. The names in it come
+// from the screen: they are only ever text.
+window.alogsI18n.ready.then(() => {
+  const { invoke, convertFileSrc } = window.__TAURI__.core;
+  const { t, lang } = window.alogsI18n;
+  const root = document.querySelector("[data-my-aniimo]");
+  const page = root.closest("[data-page-body]");
+  const FEW = 6;         // rows of a list before "Show all"
+  const BUILT_CP = 1700; // more than any Aniimo has at level 60 with nothing put into it (alogs-meter: aniimo_page.rs)
+  const LOOK_MS = 2000;  // how often the open page looks whether something changed
+  const LOGS = [["300001", t("mine.log.breezy_plains")], ["300301", t("mine.log.whisperwake_isles")], ["1000", t("mine.log.season_1")], ["1001", t("mine.log.season_2")]];
+  const STATS = [t("mine.stat.hp"), t("mine.stat.atk"), t("mine.stat.pdef"), t("mine.stat.regen"), t("mine.stat.mdef"), t("mine.stat.break")]; // (the game's order)
+  const PROBLEM = { species: t("mine.problem.species"), other_uid: t("mine.problem.other_uid"), unreadable: t("mine.problem.unreadable"), unknown_aniilog: t("mine.problem.unknown_aniilog") };
+
+  let view = null;                             // my_aniimo_view's answer
+  let failed = false, asked = 0, looking = false;
+  const all = new Set();                       // the lists shown whole
+  let open = "";                               // the build opened in place
+
+  const el = (tag, props = {}, ...children) => {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(props)) {
+      if (key === "class") node.className = value;
+      else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+      else if (key in node) node[key] = value;
+      else node.setAttribute(key, value);
+    }
+    node.append(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== ""));
+    return node;
+  };
+  const button = (text, onclick, props = {}) => el("button", { type: "button", onclick, ...props }, text);
+  const toast = (text, bad) => window.alogsToast(text, bad);
+  const intl = (make) => { try { return make(lang); } catch { return make("en"); } };
+  const count = intl((l) => new Intl.NumberFormat(l));
+  const day = intl((l) => new Intl.DateTimeFormat(l, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }));
+  const relative = intl((l) => new Intl.RelativeTimeFormat(l, { numeric: "auto" }));
+  const number = (n) => typeof n === "number" && Number.isFinite(n);
+  const ago = (at) => {
+    const s = Math.max(0, Date.now() / 1000 - at);
+    return s < 3600 ? relative.format(-Math.floor(s / 60), "minute") : s < 86400 ? relative.format(-Math.floor(s / 3600), "hour") : relative.format(-Math.floor(s / 86400), "day");
+  };
+
+  // ---------------------------------------------------------------- the answer
+  async function load() {
+    const mine = ++asked;
+    let got;
+    try { got = await invoke("my_aniimo_view"); } catch (error) {
+      if (mine !== asked) return;
+      failed = true;
+      root.replaceChildren(head(), el("p", { class: "note-warn" }, t("mine.failed", { error: String(error) })));
+      return;
+    }
+    if (mine !== asked) return;
+    failed = false;
+    if (view?.uid !== got.uid) { all.clear(); open = ""; }
+    view = got;
+    draw();
+  }
+  const isOpen = () => page.classList.contains("is-active");
+  setInterval(async () => {
+    if (!isOpen() || document.hidden || looking) return;
+    for (const node of root.querySelectorAll("[data-ago]")) node.textContent = sentText(Number(node.dataset.ago));
+    looking = true;
+    try { if (failed || !view || (await invoke("my_aniimo_stamp")) !== view.stamp) await load(); } catch { /* the next look */ } finally { looking = false; }
+  }, LOOK_MS);
+
+  // ---------------------------------------------------------------- the switches
+  let writing = Promise.resolve(); // one after the other: the last click is what stays
+  function flip(what, input) {
+    const on = input.checked;
+    writing = writing.then(async () => {
+      try { await invoke("my_aniimo_switch", { what, on }); } catch (error) { toast(t("mine.failed", { error: String(error) }), true); }
+      await load(); // (the switch shows what the settings say, also when they couldn't be written)
+    });
+  }
+  const toggle = (what, title, text) => el("label", { class: "toggle" }, el("input", { type: "checkbox", checked: view[what], "data-mya": what, onchange: (e) => flip(what, e.target) }), el("span"),
+    el("div", {}, el("strong", {}, title), el("small", {}, text)));
+
+  // Why nothing is sent, with a button to the place where that is changed; its text is the way there.
+  const go = (to, tab, setting) => {
+    document.querySelector(`.nav [data-page="${to}"]`).click();
+    document.querySelector(`[data-page-body="${to}"] [data-tab="${tab}"]`).click();
+    if (setting) document.querySelector(`[data-page-body="${to}"] [data-k="${setting}"]`)?.focus();
+  };
+  const sending = (setting) => [`${t("nav.leaderboards")} > ${t("lb.tabs.sending")}`, () => go("leaderboards", "sending", setting)];
+  const BLOCK = {
+    nobody: [t("mine.block.nobody")],
+    dev: [t("mine.block.dev")],
+    account: [t("mine.block.account"), [`${t("nav.general")} > ${t("general.tabs.account")}`, () => go("general", "account")]],
+    sending: [t("mine.block.switch", { name: t("lb.sending.submit.title") }), sending("leaderboard.submit")],
+    link: [t("mine.block.switch", { name: t("lb.sending.link_character.title") }), sending("leaderboard.link_character")],
+  };
+  function blocked() {
+    const [text, way] = BLOCK[view.block] || [];
+    if (!text || !(view.team_import || view.aniilog_ticks)) return null;
+    return el("div", { class: "mya-notice", role: "status" }, el("span", {}, text), way ? el("div", { class: "row" }, button(way[0], way[1], { "data-mya": "way" })) : null);
+  }
+
+  // ---------------------------------------------------------------- the parts
+  const head = () => el("header", { class: "page-head" }, el("h1", {}, t("nav.my_aniimo")));
+  const how = (title, ...lines) => el("div", { class: "mya-how" }, el("strong", {}, title), ...lines.map((line) => el("p", {}, line)));
+  const face = (name) => {
+    const file = view.heads[name], box = el("span", { class: "mya-face" });
+    const none = () => box.replaceChildren();
+    if (file) { const img = el("img", { alt: "", onerror: none }); img.src = convertFileSrc(file); box.append(img); }
+    return box;
+  };
+  // ✓ and words, never the colour alone
+  const mark = (text, known, title, not = "– ") => el("span", { class: `mya-mark${known ? " is-known" : ""}`, title: title || "" }, `${known ? "✓ " : not}${text}`);
+  // a list that never gets long: its first rows, the rest on "Show all"
+  function rows(id, title, items, none, row, first = FEW) {
+    const cut = items.length > (first < FEW ? first : FEW + 1); // (never a button for one row more)
+    const shown = all.has(id) || !cut ? items : items.slice(0, first);
+    return el("section", { class: "mya-part" }, el("h3", {}, title, items.length ? el("span", { class: "mya-count" }, count.format(items.length)) : null),
+      items.length ? el("div", { class: "mya-list" }, shown.map(row)) : el("p", { class: "hint" }, none),
+      cut ? button(all.has(id) ? t("mine.less") : t("mine.all", { n: count.format(items.length) }), () => { all.has(id) ? all.delete(id) : all.add(id); draw(); }, { class: "link", "data-mya": `all-${id}`, "aria-expanded": String(all.has(id)) }) : null);
+  }
+
+  function party(p) {
+    const there = p.places.filter((x) => !x.empty), whole = there.filter((x) => x.read).length;
+    return el("div", { class: "mya-row mya-party" }, el("strong", {}, p.name || t("mine.party.no_name")),
+      el("span", { class: "mya-faces" }, p.places.map((x) => {
+        const box = face(x.name || "");
+        box.title = x.name || (x.empty ? t("mine.party.empty") : t("mine.party.unsure"));
+        if (x.empty) box.classList.add("is-empty");
+        else if (!x.name) box.append("?");
+        else if (!view.heads[x.name]) box.append(x.name.slice(0, 1));
+        return box;
+      })),
+      mark(t("mine.party.builds", { n: whole, of: there.length }), whole === there.length, whole === there.length ? "" : t("mine.party.missing"), ""));
+  }
+
+  const word = (label, value) => `${label}: ${value}`;
+  function details(b) {
+    const out = [];
+    if (Array.isArray(b.star) && number(b.star[0])) out.push(word(t("mine.star"), `★ ${b.star[0]}${b.star[1] > 0 ? ` +${b.star[1]}` : ""}`));
+    if (typeof b.personality === "string" && b.personality) out.push(word(t("mine.personality"), b.personality));
+    return out;
+  }
+  // skills and held item by the game's pictures of them, as on its page: Q, E, the Ultimate, the item in its quality's ring
+  function gear(b) {
+    if (!b.skills_known) return null;
+    const sign = (x, more = "") => {
+      const file = x?.picture && view.pictures?.[x.picture], box = el("span", { class: `mya-sign${more}`, title: x?.enhanced ? t("mine.enhanced") : x?.picture ? "" : t("mine.unsure") });
+      if (file) { const img = el("img", { alt: "" }); img.src = convertFileSrc(file); box.append(img); } else box.append(x?.picture ? "✓" : "?");
+      return box;
+    };
+    const item = b.item || {}, told = item.picture && number(item.level);
+    return el("div", { class: "mya-gear" },
+      el("span", {}, t("mine.skills"), (b.skills || []).map((x) => sign(x, x.enhanced ? " is-enhanced" : ""))), el("span", {}, t("mine.ultimate"), sign(b.ultimate)),
+      el("span", {}, t("mine.item"), item.none ? el("b", {}, t("mine.item.none")) : [sign(item, ` is-item${[3, 4, 5].includes(item.quality) ? ` q${item.quality}` : ""}`), told ? el("b", {}, `+${item.level}`) : null]));
+  }
+  // the six stats and potentials, side by side as on the game's page
+  function six(b) {
+    const row = (name, list) => (Array.isArray(list) && list.length === 6 ? el("tr", {}, el("th", { scope: "row" }, name), list.map((n) => el("td", {}, number(n) ? count.format(n) : "?"))) : null);
+    const rows = [row(t("mine.stats"), b.stats), row(t("mine.potential"), b.potential)].filter(Boolean);
+    return rows.length ? el("table", { class: "mya-six" }, el("tr", {}, el("td"), STATS.map((name) => el("th", { scope: "col" }, name))), rows) : null;
+  }
+  const SIGNS = { m: "♂", f: "♀" };
+  function build(b, i) {
+    const id = `${b.aniimo}|${b.at}|${i}`, more = [details(b).map((text) => el("span", {}, text)), six(b), gear(b)].flat().filter(Boolean);
+    const line = [face(b.aniimo), el("span", { class: "mya-name" }, el("strong", {}, b.aniimo, SIGNS[b.gender] ? el("span", { class: `mya-${b.gender}` }, ` ${SIGNS[b.gender]}`) : null)),
+      el("span", { class: "mya-num" }, number(b.level) ? t("mine.level", { n: b.level }) : ""), el("span", { class: "mya-num" }, number(b.cp) ? t("mine.cp", { n: count.format(b.cp) }) : ""),
+      el("span", { class: "mya-marks" }, mark(t("mine.stats"), b.stats_known, b.stats_known ? "" : t("mine.stats.missing")),
+        mark(t("mine.skills"), b.skills_known, b.skills_known ? "" : t("mine.skills.missing")))];
+    if (!more.length) return el("div", { class: "mya-row mya-build" }, line);
+    const shown = open === id;
+    return [el("button", { type: "button", class: "mya-row mya-build", "aria-expanded": String(shown), "data-mya": `build-${id}`, onclick: () => { open = shown ? "" : id; draw(); } }, line),
+      shown ? el("div", { class: "mya-more" }, more) : null];
+  }
+
+  const sentText = (at) => t("mine.sent", { ago: ago(at) });
+  function teams() {
+    const read = view.parties.length || view.builds.length;
+    const said = [read ? t("mine.read", { parties: count.format(view.parties.length), builds: count.format(view.builds.length) }) : t("mine.none")];
+    if (!view.team_import) said.push(t("mine.off"));
+    const line = el("p", { class: "mya-status" }, said.join(" "));
+    if (view.sent) line.append(" ", el("span", { "data-ago": view.sent }, sentText(view.sent)));
+    if (view.team_import && read && view.waits) line.append(" ", view.sent ? t("mine.waits.new") : t("mine.waits"));
+    const used = view.builds.filter((b) => b.party), others = view.builds.filter((b) => !b.party);
+    // Of the ones in no party only those that are built up; the others were only looked at. A player with none built up yet sees them.
+    const isBuilt = (b) => b.cp > BUILT_CP, built = others.filter(isBuilt);
+    const first = view.builds.some(isBuilt) ? Math.min(built.length, FEW) : FEW;
+    return el("div", { class: "group" }, el("h2", {}, t("mine.teams.title")), toggle("team_import", t("mine.teams.switch"), t("mine.teams.switch.desc")), line,
+      rows("parties", t("mine.parties"), view.parties, t("mine.parties.none"), party),
+      // (one note under the list, wherever in it something may be missing)
+      how(view.parties.some((p) => p.gap) ? t("mine.party.gap") : t("mine.how.parties"), t("mine.how.parties.way"), t("mine.names")),
+      rows("builds", t("mine.builds"), used, t("mine.builds.none"), build),
+      how(t("mine.how.builds"), t("mine.how.builds.way")),
+      others.length ? rows("others", t("mine.others"), [...built, ...others.filter((b) => !isBuilt(b))], "", build, first) : null);
+  }
+
+  function aniilogs() {
+    let hidden = false; // the game shows fewer Sparkling than there are
+    const row = ([id, name]) => {
+      const a = view.aniilogs[id];
+      if (!a || typeof a !== "object") return el("div", { class: "mya-row mya-log is-none" }, el("strong", {}, name), el("span", {}, t("mine.log.none")));
+      const total = Array.isArray(a.totals) && number(a.totals[1]) ? a.totals[1] : null;
+      const fewer = total !== null && number(a.sparkling) && a.sparkling < total;
+      hidden ||= fewer;
+      return el("div", { class: "mya-row mya-log" }, el("span", { class: "mya-name" }, el("strong", {}, name), number(a.at) ? el("small", {}, day.format(new Date(a.at * 1000))) : null),
+        el("span", {}, number(a.caught) && number(a.places) ? t("mine.log.caught", { n: count.format(a.caught), of: count.format(a.places) }) : "", a.unsure > 0 ? el("small", {}, t("mine.log.unsure", { n: count.format(a.unsure) })) : null),
+        el("span", { class: fewer ? "is-fewer" : "" }, number(a.sparkling) ? (total === null ? t("mine.log.sparkling", { n: count.format(a.sparkling) }) : t("mine.log.sparkling.of", { n: count.format(a.sparkling), of: count.format(total) })) : "",
+          a.dazzling > 0 ? el("small", {}, t("mine.log.dazzling", { n: count.format(a.dazzling) })) : null, a.shadow > 0 ? el("small", {}, t("mine.log.shadow", { n: count.format(a.shadow) })) : null),
+        el("span", {}, number(a.ticks) ? t("mine.log.ticks", { n: count.format(a.ticks) }) : "", a.ticks > 0 && !a.sent ? el("small", {}, t("mine.waits")) : null));
+    };
+    const list = el("div", { class: "mya-list" }, LOGS.map(row));
+    const problem = view.last?.problem ? PROBLEM[view.last.problem] || PROBLEM.unreadable : null;
+    const when = problem && number(view.last.at) ? `${day.format(new Date(view.last.at * 1000))}: ` : "";
+    return el("div", { class: "group" }, el("h2", {}, t("mine.log.title")), toggle("aniilog_ticks", t("mine.log.switch"), t("mine.log.switch.desc")),
+      view.aniilog_ticks ? null : el("p", { class: "mya-status" }, t("mine.off")),
+      problem ? el("p", { class: "note-warn", role: "status" }, when + problem) : null, list,
+      hidden ? el("p", { class: "hint" }, t("mine.log.sparkling.why")) : null,
+      how(t("mine.how.log"), t("mine.how.log.way")));
+  }
+
+  function sim() {
+    const s = view.sim;
+    if (!s) return null; // (the game's file is there and can't be read: nothing to say about it)
+    const text = !s.teams ? t("mine.sim.none") : `${t("mine.sim.teams", { n: count.format(s.teams) })} ${s.unnamed ? t("mine.sim.unnamed", { n: count.format(s.unnamed) }) : t("mine.sim.all")}`;
+    return el("div", { class: "group" }, el("h2", {}, t("mine.sim.title")), el("p", { class: "mya-status" }, text),
+      s.unnamed ? el("div", { class: "mya-levels" }, s.levels.map((l) => el("span", { class: "mya-mark" }, `${l.name} ${number(l.level) ? t("mine.level", { n: l.level }) : ""}: ${l.unnamed}`))) : null,
+      s.unnamed ? how(t("mine.how.sim"), t("mine.how.sim.way")) : null);
+  }
+
+  // ---------------------------------------------------------------- forgetting
+  // what it does stands beside the button: its name alone doesn't tell
+  const clearing = () => el("div", { class: "group" }, el("h2", {}, t("mine.forget")),
+    el("div", { class: "mya-clear" }, el("p", { class: "hint" }, t("mine.forget.what")), button(t("mine.forget.yes"), askForget, { "data-mya": "forget" })));
+  function askForget() {
+    const uid = view.uid, from = document.activeElement; // (another character may be playing by the time it is answered)
+    const close = () => { box.remove(); from?.isConnected && from.focus({ preventScroll: true }); };
+    const stay = button(t("mine.cancel"), close);
+    const yes = button(t("mine.forget.yes"), async () => {
+      close();
+      try { await invoke("my_aniimo_forget", { uid }); toast(t("mine.forget.done")); } catch (error) { toast(t("mine.failed", { error: String(error) }), true); }
+      await load();
+    }, { class: "mya-danger" });
+    const box = el("div", { class: "modal mya-ask", onclick: (e) => { if (e.target === box) close(); }, onkeydown: (e) => { if (e.key === "Escape") close(); } },
+      el("section", { class: "modal-card", role: "dialog", "aria-modal": "true", "aria-label": t("mine.forget") }, el("h1", {}, t("mine.forget")), el("p", {}, t("mine.forget.what")), el("div", { class: "row end" }, stay, yes)));
+    document.body.append(box);
+    stay.focus();
+  }
+
+  // ---------------------------------------------------------------- drawing
+  function draw() {
+    const main = root.closest("main"), top = main.scrollTop;
+    const focused = root.contains(document.activeElement) ? document.activeElement.dataset.mya : null;
+    root.replaceChildren(...[head(), el("p", { class: "lead" }, t("mine.lead")), blocked(), teams(), aniilogs(), sim(),
+      view.stored ? clearing() : null].filter(Boolean));
+    main.scrollTop = top;
+    if (focused) [...root.querySelectorAll("[data-mya]")].find((x) => x.dataset.mya === focused)?.focus({ preventScroll: true });
+  }
+  document.querySelector('.nav [data-page="my-aniimo"]').addEventListener("click", () => void load());
+});

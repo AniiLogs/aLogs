@@ -119,6 +119,11 @@ impl Meter {
         self.sim.species_team = None;
         self.sim.last = None;
         self.sim.ids_tried = None;
+        // (its Battle Parties and Aniimo: what isn't put away yet is now, as its own)
+        let now = self.env.now();
+        self.battle_parties_send(false, now);
+        self.aniimo_page_send(false, now);
+        (self.parties, self.page) = Default::default();
         let (runs, results) = (self.ps.runs, self.ps.results);
         self.ps = Default::default();
         (self.ps.runs, self.ps.results) = (runs, results);

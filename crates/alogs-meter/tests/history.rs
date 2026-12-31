@@ -388,6 +388,33 @@ fn a_sim_run_given_up_and_one_settled() {
     assert_eq!(runs.iter().map(how).collect::<Vec<_>>(), [(Some(Outcome::NotCleared), Some(Why::GivenUp)), (Some(Outcome::NotCleared), Some(Why::Settled))]);
 }
 
+/// A lost run's end screen as the game draws it: the panel's white stripe, the grey bar and the letters "MVP" on it.
+fn lost_screen() -> Image {
+    let mut im = Image::new(Mode::Rgb, 1920, 1080, &[40, 44, 70]);
+    for (x0, y0, x1, y1, color) in [(225, 263, 267, 887, [250, 250, 252]), (267, 265, 800, 326, [144, 145, 161]), (653, 283, 690, 309, [250, 250, 245])] {
+        for y in y0..y1 {
+            for x in x0..x1 {
+                im.data[(y * 1920 + x) * 3..][..3].copy_from_slice(&color);
+            }
+        }
+    }
+    im
+}
+
+#[test]
+fn a_lost_sim_run_is_noted_when_its_title_isnt_read() {
+    let mut m = meter_with(&folder("sim-lost-untitled"), 0.0, Value::None, "");
+    sim_enter(&mut m, 0.0);
+    sim_level(&mut m, 10.0, 1);
+    sim_level(&mut m, 60.0, 2);
+    at(&mut m, 260.0);
+    for t in [260.0, 262.0] {
+        m.sim_result(&mut NoFrames, &mut Log, &lost_screen(), T + t, 1920.0, 0.0, 1080.0);
+    }
+    let runs = closed(&mut m, ANN);
+    assert_eq!(runs.iter().map(|r| (how(r), r.time_s)).collect::<Vec<_>>(), [((Some(Outcome::NotCleared), Some(Why::Settled)), Some(325.0))]);
+}
+
 #[test]
 fn earlier_fights_are_taken_over_once() {
     let data = folder("earlier");

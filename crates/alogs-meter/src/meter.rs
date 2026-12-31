@@ -199,6 +199,10 @@ pub struct Meter {
     pub ss: crate::screens::ScreensState,
     pub auto: crate::leaderboards::AutoState,
     pub sim: crate::sim::SimState,
+    pub parties: crate::battle_parties::State,
+    pub page: crate::aniimo_page::State,
+    /// The Aniilog's share pictures (aniilog_export.rs).
+    pub aniilog: crate::aniilog_export::State,
     /// The Holo-Battle Sim run's levels, kept for its win (sim_stages.rs).
     pub stages: crate::sim_stages::Stages,
     /// Run History: the player's own local record (history.rs).
@@ -418,6 +422,9 @@ impl Meter {
             ss: Default::default(),
             auto: Default::default(),
             sim: Default::default(),
+            parties: Default::default(),
+            page: Default::default(),
+            aniilog: Default::default(),
             stages: Default::default(),
             history: Default::default(),
             egg: Default::default(),
@@ -1820,7 +1827,7 @@ impl Meter {
         self.icons_job = Some(rx);
     }
 
-    fn poll_icons(&mut self) {
+    pub(crate) fn poll_icons(&mut self) {
         let Some(rx) = &self.icons_job else { return };
         if let Ok(ic) = rx.try_recv() {
             self.icons_job = None;

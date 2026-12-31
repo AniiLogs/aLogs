@@ -26,6 +26,8 @@ pub const SET_ASIDE_DAYS: f64 = 7.0;
 pub const HOLD_MAX_S: f64 = 300.0;
 pub const HOLD_LOOK_S: f64 = 2.0;
 pub const FIGHT_STALE_S: f64 = 5.0;
+/// One of your own lists (Battle Parties, Aniimo) the site doesn't take yet is offered again after this.
+const LATER_S: f64 = 600.0;
 /// How long closing waits for the list of sent runs (with the 40 s for a record, within the app's 45 s).
 const LIST_S: Duration = Duration::from_secs(3);
 
@@ -481,6 +483,8 @@ pub struct Submitter {
     account_changed: AtomicBool,
     /// Queue files whose game account has no sign-in here: they wait for one and hold nothing else up.
     held: Mutex<std::collections::HashSet<String>>,
+    /// Your own lists the site doesn't take yet, and when each is offered again: they hold nothing else up either.
+    later: Mutex<std::collections::HashMap<String, f64>>,
     linked: Mutex<Option<(String, String, bool)>>,
     pub dispute: Mutex<Option<Value>>,
     pub last_result: Mutex<Option<(f64, String)>>,
@@ -532,6 +536,7 @@ impl Submitter {
             accounts: Mutex::new(Accounts::load(&data)),
             account_changed: AtomicBool::new(false),
             held: Mutex::new(Default::default()),
+            later: Mutex::new(Default::default()),
             linked: Mutex::new(None),
             dispute: Mutex::new(read_json(&data.join("character_dispute.json"))),
             last_result: Mutex::new(None),
@@ -958,6 +963,59 @@ impl Submitter {
         self.wake();
     }
 
+    /// Do this character's teams go to the site (sending on, its account signed in and its character linked)?
+    pub fn takes_teams(&self, uid: &str) -> bool {
+        !self.dev_plugins && !self.silent() && !uid.is_empty() && self.account_of(uid).is_some_and(|a| a.submit && a.link_character)
+    }
+
+    /// Your own Battle Parties, each with its name and its four Aniimo as species with their form (battle_parties.rs), for
+    /// the site's Team Builder import (characters/battle-parties; aLogs issue 546). As `sim_teams`: the same switch, the
+    /// same account, a newer list replaces one still waiting. false: not taken.
+    pub fn battle_parties(&self, uid: &str, parties: Value) -> bool {
+        self.refresh();
+        if !self.takes_teams(uid) {
+            return false;
+        }
+        let item = dict([
+            ("endpoint", Value::Str("characters/battle-parties".into())),
+            ("payload", dict([("gameUid", Value::Str(uid.into())), ("parties", parties)])),
+            ("queued_at", Value::Float(now())),
+        ]);
+        let key = format!("{:016x}", fnv1a(uid.as_bytes()));
+        let kept = self.put_list(&format!("parties__{key}.json"), &item);
+        log::info!(target: "meter", "leaderboard: queued your Battle Parties for the Team Builder");
+        self.wake();
+        kept
+    }
+
+    /// Your own Aniimo as read on the Aniimo page (aniimo_page.rs), for the same import (characters/aniimo): the whole list each
+    /// time, like the Battle Parties. false: not taken.
+    pub fn aniimo_builds(&self, uid: &str, aniimo: Value) -> bool {
+        self.refresh();
+        if !self.takes_teams(uid) {
+            return false;
+        }
+        let item = dict([
+            ("endpoint", Value::Str("characters/aniimo".into())),
+            ("payload", dict([("gameUid", Value::Str(uid.into())), ("aniimo", aniimo)])),
+            ("queued_at", Value::Float(now())),
+        ]);
+        let key = format!("{:016x}", fnv1a(uid.as_bytes()));
+        let kept = self.put_list(&format!("aniimo__{key}.json"), &item);
+        log::info!(target: "meter", "leaderboard: queued your Aniimo for the Team Builder");
+        self.wake();
+        kept
+    }
+
+    /// The newest list takes the place of the one before it, also of one the site turned down, and goes at once. As long as
+    /// a file of it is here the page My Aniimo says that it isn't sent (my_aniimo.rs).
+    fn put_list(&self, file: &str, item: &Value) -> bool {
+        let path = self.queue.join(file);
+        let _ = std::fs::remove_file(path.with_extension("json.rejected"));
+        self.later.lock().unwrap().remove(file);
+        write_json(&path, item, None).is_ok()
+    }
+
     /// Online / AFK / offline for your profile, sent straight away (not queued). (Also from a resting meter: it goes by
     /// the window that was known then, `window_for_presence`.)
     pub fn presence(self: &Arc<Self>, uid: &str, state: &str, wait: bool) {
@@ -1011,9 +1069,9 @@ impl Submitter {
     /// Records waiting to go (those of a game account without a sign-in here aren't on their way: not counted).
     pub fn pending(&self) -> usize {
         let _ = std::fs::create_dir_all(&self.queue);
-        let held = self.held.lock().unwrap();
+        let (held, later) = (self.held.lock().unwrap(), self.later.lock().unwrap());
         std::fs::read_dir(&self.queue).map_or(0, |rd| {
-            rd.flatten().filter(|e| { let n = e.file_name(); let n = n.to_string_lossy(); n.ends_with(".json") && !held.contains(&*n) }).count()
+            rd.flatten().filter(|e| { let n = e.file_name(); let n = n.to_string_lossy(); n.ends_with(".json") && !held.contains(&*n) && !later.contains_key(&*n) }).count()
         })
     }
 
@@ -1177,7 +1235,7 @@ impl Submitter {
         } else {
             (payload.json_dumps().into_bytes(), "application/json".to_string())
         };
-        let ep = if ["characters", "characters/stats", "characters/sightings", "characters/sim-teams", "disputes", "submissions/breaks"].contains(&endpoint.as_str()) { endpoint.as_str() } else { "submissions" };
+        let ep = if ["characters", "characters/stats", "characters/sightings", "characters/sim-teams", "characters/battle-parties", "characters/aniimo", "disputes", "submissions/breaks"].contains(&endpoint.as_str()) { endpoint.as_str() } else { "submissions" };
         self.post(acct, &format!("{ep}{query}"), body, &ctype)
     }
 
@@ -1333,12 +1391,13 @@ impl Submitter {
             let mut names: Vec<String> =
                 std::fs::read_dir(&self.queue).map(|rd| rd.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect()).unwrap_or_default();
             // an Egg Heist rank goes ahead of the rest: the player's controls wait for it, and the match update read
-            // from the same screen carries pictures (seconds to upload)
+            // from the same screen carries pictures (seconds to upload). Your own lists go last: no run waits for them
             {
                 let mut held = self.held.lock().unwrap();
                 held.retain(|h| names.contains(h));
             }
-            names.sort_by(|a, b| (!a.starts_with("eggheist_season__"), a).cmp(&(!b.starts_with("eggheist_season__"), b)));
+            let turn = |n: &str| if n.starts_with("eggheist_season__") { 0 } else { 1 + i32::from(n.starts_with("parties__") || n.starts_with("aniimo__")) };
+            names.sort_by(|a, b| (turn(a), a).cmp(&(turn(b), b)));
             for name in names {
                 if !name.ends_with(".json") {
                     continue;
@@ -1346,6 +1405,9 @@ impl Submitter {
                 // the meter is closing (finish): the record being sent goes through, the rest wait in the queue
                 if self.stop.load(Ordering::SeqCst) {
                     break;
+                }
+                if self.later.lock().unwrap().get(&name).is_some_and(|at| now() < *at) {
+                    continue;
                 }
                 let path = self.queue.join(&name);
                 let Ok(raw) = std::fs::read_to_string(&path) else { break };
@@ -1481,6 +1543,17 @@ impl Submitter {
                             self.drop_proof(&item);
                             continue;
                         }
+                        // your own lists: set aside when one is turned down; by a site that doesn't take them yet, or can't now,
+                        // offered again later
+                        if ["characters/battle-parties", "characters/aniimo"].contains(&ep.as_str()) {
+                            if [400, 409, 413, 422].contains(&code) {
+                                log::warn!(target: "meter", "leaderboard: {name} not taken by the site ({code} {msg}), set aside");
+                                let _ = std::fs::rename(&path, path.with_extension("json.rejected"));
+                            } else if self.later.lock().unwrap().insert(name.clone(), now() + LATER_S).is_none() {
+                                log::info!(target: "meter", "leaderboard: {name} waits: the site doesn't take it yet ({code})");
+                            }
+                            continue;
+                        }
                         // an "I was in this run" note an older site doesn't know (or turns down), or break counts it
                         // turns down, or a sighting it doesn't take: dropped quietly
                         if (kind == "interlink_presence" || ep == "submissions/breaks" || ep == "characters/sightings" || ep == "characters/sim-teams") && [400, 404, 409, 413, 422].contains(&code) {
@@ -1598,6 +1671,23 @@ mod finish_tests {
         s.enqueue_clip(Some("123456789"), "interlink_run", "r1", 1, 1, 0.0, 0.0, "clip.mp4");
         assert_eq!(std::fs::read_dir(&s.queue).unwrap().count(), 0, "nothing queued");
         assert!(matches!(s.post(&acct, "runs", Vec::new(), "application/json"), Sent::Io(why) if why.contains("developer mode")));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// The Battle Parties: queued for their account while signed in, one file for each character, the newest list in it.
+    #[test]
+    fn battle_parties_are_queued_once_for_a_character() {
+        let (dir, s) = fresh("battle-parties");
+        let list = |n: &str| Value::List(vec![dict([("name", Value::Str(n.into())), ("aniimo", Value::List(vec![Value::None; 4]))])]);
+        assert!(!s.battle_parties("123456789", list("One")), "not signed in: not taken");
+        assert_eq!(std::fs::read_dir(&s.queue).unwrap().count(), 0);
+        signed_in(&dir);
+        assert!(s.battle_parties("123456789", list("One")) && s.battle_parties("123456789", list("Two")));
+        let files: Vec<String> = std::fs::read_dir(&s.queue).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        assert!(files.len() == 1 && files[0].starts_with("parties__") && !files[0].contains("123456789"), "{files:?}");
+        let item = read_json(&s.queue.join(&files[0])).unwrap();
+        assert_eq!((item.get("endpoint").py_str().as_str(), item_uid(&item).as_deref()), ("characters/battle-parties", Some("123456789")));
+        assert_eq!(item.get("payload").get("parties").as_list().unwrap()[0].get("name").py_str(), "Two");
         let _ = std::fs::remove_dir_all(dir);
     }
 

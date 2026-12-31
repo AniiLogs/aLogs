@@ -121,7 +121,7 @@ impl Screen {
 
 /// Did the boss go down, by the game's own points? After the last star they rise with the health the boss still has, by
 /// 125 a star at most, and only its end gives another 125 a star (bossrush_grade_data). None: they can't say.
-fn down_by_points(s: &Screen) -> Option<bool> {
+pub fn down_by_points(s: &Screen) -> Option<bool> {
     let (stars, cap, score) = (s.stars?, s.star_cap?, s.score?);
     if stars != cap || !s.one_boss() {
         return None;

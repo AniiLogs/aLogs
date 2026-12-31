@@ -3356,6 +3356,8 @@ window.alogsI18n.ready.then(() => {
     $("[data-update-pill]").hidden = true;
     $("[data-update-box]").hidden = false;
   });
+  // (the card opens where the button was: the second half of a double click presses nothing in it)
+  $("[data-update-box]").addEventListener("click", (event) => { if (event.detail > 1) event.stopPropagation(); }, true);
   $("[data-install-later]").addEventListener("click", async () => {
     for (const button of $$("[data-update-box] button")) button.disabled = true;
     try {

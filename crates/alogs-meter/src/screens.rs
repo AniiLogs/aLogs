@@ -121,7 +121,7 @@ pub fn screen_spotted(h: &Heads) -> Option<&'static str> {
         ("result", g(h, "lbl").contains("score") && g(h, "lbl").contains("time")),
         ("Holo-Battle Sim result", g(h, "sv").contains("battle time")),
         ("Training Details", crate::sim_details::training_details(h)),
-        ("challenge", g(h, "cs").contains("challenge")),
+        ("challenge", letters(&g(h, "cs")).contains("challengestat")),
         ("battle prep", g(h, "bs").contains("score")),
         ("Catch Countdown", g(h, "cc").contains("catch")),
         ("Egg Heist rank", head.contains("rank info")),
@@ -278,6 +278,7 @@ impl Meter {
 
     /// The game's screens with text, read about once a second (back to back while a fight's bar is hidden).
     pub fn check_battle_data(&mut self, frames: &mut dyn Frames, out: &mut dyn Out, im: &Image, now: f64) {
+        self.list_watch(frames, im, now);
         // (the automatic Battle Data session reads at once too, as in the Python: its second, agreeing read of Battle
         // Data came 1.5 s after the first, with the inputs held meanwhile)
         let quick = self.auto_active() || (self.fight.is_some() && now - self.bar_seen > 0.5);
@@ -346,6 +347,18 @@ impl Meter {
         }
         let party = self.party_up(heads, now);
         let spotted = screen_spotted(heads).or(if party { Some("party") } else { None });
+        // (seen by its picture, in every language; only where no other screen is)
+        let parties = spotted.is_none() && self.battle_parties_up(im);
+        let page = spotted.is_none() && !parties && self.aniimo_page_up(im);
+        let spotted = spotted.or(parties.then_some("Battle Parties")).or(page.then_some("Aniimo page"));
+        if parties {
+            self.list_seen(now);
+        } else if page && self.hwnd.is_none_or(|w| frames.is_foreground(w)) {
+            self.page.up_until = now + FULL_HOLD_S; // (nobody opens the list while the game isn't in front)
+        }
+        self.teams_known(now);
+        self.battle_parties_send(parties || page, now);
+        self.aniimo_page_send(parties || page, now);
         self.game_only_gone(self.ss.read_copy, spotted, now);
         if let Some(sp) = spotted.filter(|_| !self.args.replay) {
             self.ss.full_until = now + FULL_HOLD_S;
@@ -375,6 +388,16 @@ impl Meter {
         // each reader gets the edge its screen hangs at (edges.rs); the ones with parts at another edge too find that
         // edge themselves
         let (left, ux, right) = (Left.x(w, u), Middle.x(w, u), Right.x(w, u));
+        if parties {
+            self.test_frame(im, "battle_parties", now);
+            self.battle_parties(im, now, u, left, h);
+            return;
+        }
+        if page {
+            self.test_frame(im, "aniimo_page", now);
+            self.aniimo_page(im, now);
+            return;
+        }
         self.menu_name(im, u, right, h, heads);
         self.profile_notes(heads, im, now, u, ux, h);
         if let Some(card) = heads.get("card").filter(|c| crate::menu::uid_after_label(c).is_some()) {
@@ -428,7 +451,8 @@ impl Meter {
             self.sim_training_details(im, now, u, h);
             return;
         }
-        if g(heads, "cs").contains("challenge") {
+        // (other screens have a "Challenge" in that place too: "Challenge Complete", whose numbers are no week's best)
+        if letters(&g(heads, "cs")).contains("challengestat") {
             self.test_frame(im, "challenge", now);
             self.challenge_stats(frames, out, im, now, u, ux, h);
             return;

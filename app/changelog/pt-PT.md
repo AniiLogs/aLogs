@@ -1,5 +1,23 @@
 # aLogs — notas de atualização (Português)
 
+## 0.1.51
+
+### Novidades
+- **Os meus Aniimo,** uma página própria na barra lateral: o aLogs lê as suas formações de batalha e as builds dos seus Aniimo enquanto as vê no jogo, e o Criador de equipa do AniiLogs pode importá-las com atributos, potencial, personalidade, habilidades e itens transportados. Lá, só você as pode ver. O que o aLogs não ler com certeza fica em branco. A página diz-lhe o que abrir no jogo, e é lá que pode desativar o envio.
+- **O seu Registro Anii marca a sua lista de verificação:** no jogo, vá a Registro Anii › Visão geral › Modo forma e prima o botão de partilha em baixo à direita, uma vez para cada Registro Anii. O aLogs encontra a imagem, mesmo uma que já tenha partilhado antes, e marca as formas que capturou na sua lista de verificação do AniiLogs. Nunca retira uma marca, e a imagem fica no seu PC.
+
+### Melhorias
+- **A parte de baixo da barra lateral está sempre visível:** com muitos plug-ins, a lista deles desliza, e o aviso de atualização, a linha de estado e a sua conta continuam à vista.
+- **As molduras de avatar animadas** aparecem agora também no seu perfil do AniiLogs. Abra o seu perfil no jogo durante alguns segundos.
+
+### Correções
+- **Simulador de Holobatalha: uma partida perdida já não conta como vitória** quando o aLogs não conseguia ler o título no ecrã final.
+- **Os Pontos de Estilo no seu perfil do AniiLogs** já não perdem o último algarismo.
+- **As partidas do Roubo dos Ovos contam sempre para a temporada em que foram jogadas.** Muitas eram enviadas sem temporada e faltavam nas classificações dessa temporada.
+- **Cada partida do Roubo dos Ovos guarda o seu resultado,** mesmo quando uma mensagem do jogo tapa o título do ecrã final.
+- **Interligação: uma partida que o líder terminou mais cedo já não conta como concluída** quando o aLogs não apanhava a breve mensagem do jogo.
+- **Com o jogo noutra língua que não o inglês:** uma letra mal lida já não leva uma partida do Simulador de Holobatalha para a classificação de outro elemento, um nível lido só em parte já não faz de si Mestre do Roubo dos Ovos, e os tempos e contagens de ovos a partir de 100 já não se perdem.
+
 ## 0.1.50
 
 ### Novidades

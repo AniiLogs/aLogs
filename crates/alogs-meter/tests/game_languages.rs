@@ -385,3 +385,86 @@ fn one_wrong_letter_leaves_the_highlight_clear() {
         }
     }
 }
+
+/// The last letter misread is like any other one: the phrase isn't cut a letter short of its word's end.
+#[test]
+fn a_misread_last_letter_is_forgiven_too() {
+    let mut bad = vec![];
+    for (code, w, c) in languages() {
+        for en in ["Tap anywhere to continue", "Total Damage Dealt", "Most Support Provided", "Adventure Successful", "Challenge Completion Time", "The team leader has ended the challenge."] {
+            let mut cs: Vec<char> = first(&w, en, "").chars().collect();
+            let last = cs.iter().rposition(|c| c.is_alphanumeric()).unwrap();
+            let letters = cs.iter().filter(|c| c.is_alphanumeric()).count();
+            let short = matches!(lang(code).unwrap().script, alogs_gamedata::gamewords::Script::Cjk | alogs_gamedata::gamewords::Script::Hangul) && letters < 4;
+            if short {
+                continue;
+            }
+            cs[last] = 'x';
+            let misread: String = cs.into_iter().collect();
+            for read in [misread.clone(), format!("{misread} 12"), format!("Kirito {misread} / 12")] {
+                let got = c.apply(&read);
+                if !got.contains(en) {
+                    bad.push(format!("{code} {en}: {read:?} -> {got:?}"));
+                }
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{} misses:\n{}", bad.len(), bad.join("\n"));
+}
+
+/// A Sim stage, an Egg Heist mode or an Interlink place with one letter misread is itself or left as read, never
+/// another one ("Earth Training - Hard" and "Water Training - Hard" are one letter apart in Chinese, Japanese and
+/// Korean: a run went to another element's board).
+#[test]
+fn a_misread_stage_mode_or_place_is_no_other_one() {
+    let family = |en: &str| alogs_gamedata::gamewords::FAMILIES.iter().position(|f| regex::Regex::new(f).unwrap().is_match(en)).map(|i| i + 1)
+        .or_else(|| ["Left", "Center", "Right", "Holo-Battle Interlink - Left", "Holo-Battle Interlink - Center", "Holo-Battle Interlink - Right"].contains(&en).then_some(0));
+    let mut bad = vec![];
+    for (code, w, c) in languages() {
+        // (these two are no stages of the Sim, only names built like one)
+        let all: Vec<(&str, &str, usize)> = w.iter().filter(|(en, _)| !["Elite Training", "Flying Training"].contains(&en.as_str()))
+            .filter_map(|(en, v)| family(en).map(|f| (en.as_str(), f, v))).flat_map(|(en, f, v)| v.iter().map(move |v| (en, v.as_str(), f))).collect();
+        assert!(all.len() > 60, "{code}: {} wordings", all.len());
+        let (mut right, mut unread, mut wrong) = (0, 0, 0);
+        for (en, wording, f) in &all {
+            let cs: Vec<char> = wording.chars().collect();
+            for i in (0..cs.len()).filter(|&i| cs[i].is_alphanumeric()) {
+                for by in ['x', '口'] {
+                    let read: String = cs.iter().enumerate().map(|(j, ch)| if j == i { by } else { *ch }).collect();
+                    let got = c.apply(&read);
+                    // (one wording can stand for two stages, "Grass Training" and "Trial of Grass" in Chinese)
+                    let same = |o: &str| o == *en || *f == 0 && en.ends_with(o) || all.iter().any(|a| a.0 == o && all.iter().any(|b| b.0 == *en && b.1 == a.1));
+                    // what stands there whole now: the longest phrase of its family in the text
+                    let told = all.iter().filter(|a| a.2 == *f && got.contains(a.0)).max_by_key(|a| a.0.len()).map(|a| a.0);
+                    match told {
+                        Some(o) if same(o) => right += 1,
+                        // ("Training of Fire" of "Training of Fire - Hard": the difficulty is missing, so no stage is told)
+                        Some(o) if all.iter().any(|a| same(a.0) && a.0.starts_with(o) || a.0 == o && wording.starts_with(a.1)) => unread += 1,
+                        Some(o) => {
+                            wrong += 1;
+                            if wrong <= 3 {
+                                bad.push(format!("{code} {en}: {read:?} -> {got:?} ({o})"));
+                            }
+                        }
+                        None => unread += 1,
+                    }
+                }
+            }
+        }
+        eprintln!("{code}: right {right}, left as read {unread}, wrong {wrong}");
+        if right < unread {
+            bad.push(format!("{code}: more left as read ({unread}) than read ({right})"));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// A number shown three times over is that number, also where a language groups its thousands with a space.
+#[test]
+fn a_number_shown_several_times_is_one_number() {
+    for (code, _, c) in languages() {
+        for (read, want) in [("120 120 120", 120), ("120 120", 120), ("95 95 95", 95), ("120 128 120", 120), ("7 7 7", 7), ("1234 1234 1234", 1234), ("20 20 20", 20)] {
+            assert_eq!(rp::first_num(Some(&c.apply(read))), Some(want), "{code}: {read}");
+        }
+    }
+}

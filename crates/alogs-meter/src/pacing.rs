@@ -15,7 +15,7 @@ use crate::screens::SCREEN_BOXES;
 /// After a match's end screen: whole frames, and pictures of what comes next, to see the rank screen.
 pub const EGG_AFTER_S: f64 = 45.0;
 /// The screens read only from the game window alone when the picture is a copy of the screen.
-pub const GAME_ONLY_SCREENS: [&str; 12] = ["result", "Holo-Battle Sim result", "Training Details", "challenge", "battle prep", "Egg Heist rank", "profile", "party", "Egg Heist", "menu", "Battle Data", "player card"];
+pub const GAME_ONLY_SCREENS: [&str; 13] = ["result", "Holo-Battle Sim result", "Training Details", "challenge", "battle prep", "Egg Heist rank", "profile", "party", "Egg Heist", "menu", "Battle Data", "player card", "Battle Parties"];
 pub const GAME_ONLY_HOLD_S: f64 = 3.0;
 pub const GAME_ONLY_WAIT_S: f64 = 1.5;
 /// How long after a screen is spotted in a copy of the screen the game window's pictures can still say it's gone.
@@ -106,6 +106,10 @@ impl Meter {
         if !quick && self.idle() {
             gap = gap.max(1.0);
         }
+        // the Aniimo page shows something new, and the next look has to say the same
+        if self.page.again {
+            gap = gap.min(0.25);
+        }
         // a quiet Sanctum run (run_quiet), where only the end screen's title is read each time: as often as a run's
         // reads came before (RUN_READ_GAP_S), not as fast as the reader answers
         if self.pacing.run_quiet && now >= self.ss.full_until {
@@ -145,7 +149,7 @@ impl Meter {
         if self.frame_size.0 == 0 || self.frame_size.1 == 0 {
             return Due::Whole; // (the frame's size comes from a whole one)
         }
-        if self.rs.end_sig.is_some() || self.egg.hold.is_some() || self.sim.tour.is_some() {
+        if self.rs.end_sig.is_some() || self.egg.hold.is_some() || self.sim.tour.is_some() || self.list_or_page_up(now) {
             return Due::Whole;
         }
         // the rank screen can come any moment after a match: whole frames on every look

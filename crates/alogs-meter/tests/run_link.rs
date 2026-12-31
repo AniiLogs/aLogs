@@ -257,7 +257,7 @@ fn only_the_newest_sent_runs_are_kept() {
     let one = |n: usize| format!(r#"{{"kind":"sim_run","clientRunId":"r{n}","gameUid":"1","at":{n},"link":null}}"#);
     let runs: Vec<String> = (0..REMEMBERED).map(one).collect();
     std::fs::write(data.join("logs/sent_runs.json"), format!(r#"{{"v":1,"runs":[{}]}}"#, runs.join(","))).unwrap();
-    note(&data, &v(r#"{"kind": "sim_run", "clientRunId": "new", "gameUid": "1", "playedAt": 5}"#), &v("{}"));
+    assert!(note(&data, &new_run(), &v("{}"), WRITTEN));
     let runs = v(&std::fs::read_to_string(data.join("logs/sent_runs.json")).unwrap()).get("runs").as_list().cloned().unwrap();
     assert_eq!((runs.len(), runs[0].get("clientRunId").py_str(), runs.last().unwrap().get("clientRunId").py_str()), (REMEMBERED, "r1".into(), "new".into()));
 }
@@ -267,11 +267,15 @@ fn ids(data: &std::path::Path) -> Vec<String> {
     let list = v(&std::fs::read_to_string(data.join("logs/sent_runs.json")).unwrap());
     list.get("runs").as_list().unwrap().iter().map(|r| r.get("clientRunId").py_str()).collect()
 }
-/// A run the site took, noted by a meter that then closes: whether it got into the list.
-fn note(data: &std::path::Path, payload: &Value, reply: &Value) -> bool {
+/// How long a list may take to get onto the disk here: many tests write at once, and 3 s were seen. Nothing waits longer
+/// than its list takes.
+const WRITTEN: Duration = Duration::from_secs(30);
+
+/// A run the site took, noted by a meter that then closes and waits for `limit`: whether it got into the list.
+fn note(data: &std::path::Path, payload: &Value, reply: &Value, limit: Duration) -> bool {
     let list = alogs_meter::sent_runs::SentRuns::new(data);
     list.taken(payload, reply);
-    list.finish(Duration::from_secs(1))
+    list.finish(limit)
 }
 fn new_run() -> Value {
     v(r#"{"kind": "sim_run", "clientRunId": "new", "gameUid": "1", "playedAt": 5}"#)
@@ -283,7 +287,7 @@ fn a_damaged_list_of_sent_runs_is_kept_aside() {
     for (i, broken) in [TWO[..90].as_bytes().to_vec(), vec![], vec![0; 40], vec![0xff, 0xfe, b'{'], b"{}".to_vec()].into_iter().enumerate() {
         let data = folder(&format!("sent-runs-damaged-{i}"));
         std::fs::write(data.join("logs/sent_runs.json"), &broken).unwrap();
-        assert!(note(&data, &new_run(), &v("{}")));
+        assert!(note(&data, &new_run(), &v("{}"), WRITTEN));
         assert_eq!(ids(&data), ["new"], "{i}");
         assert_eq!(std::fs::read(data.join("logs").join(DAMAGED)).unwrap(), broken, "{i}");
     }
@@ -302,12 +306,15 @@ fn a_list_of_sent_runs_that_cannot_be_read_stays_as_it_is() {
     use alogs_meter::sent_runs::DAMAGED;
     let data = folder("sent-runs-held");
     std::fs::write(data.join("logs/sent_runs.json"), TWO).unwrap();
-    let hold = held(&data);
-    note(&data, &new_run(), &v("{}"));
-    drop(hold);
-    assert_eq!(std::fs::read_to_string(data.join("logs/sent_runs.json")).unwrap(), TWO);
+    let mut hold = held(&data);
+    assert!(!note(&data, &new_run(), &v("{}"), Duration::from_secs(1)));
+    // (read by the one who holds it: once it is free, the first run may get in at any moment)
+    let mut kept = String::new();
+    hold.read_to_string(&mut kept).unwrap();
+    assert_eq!(kept, TWO);
     assert!(!data.join("logs").join(DAMAGED).exists());
-    note(&data, &new_run(), &v("{}"));
+    drop(hold);
+    assert!(note(&data, &new_run(), &v("{}"), WRITTEN));
     assert_eq!(ids(&data), ["a", "b", "new"]);
 }
 
@@ -348,7 +355,9 @@ fn a_held_list_of_sent_runs_holds_up_no_send() {
     let sender = std::thread::spawn(move || runner.run());
     s.enqueue_clip(None, "none", "none", 1, 1, 0.0, 0.0, "logs/screens/none.mp4");
     let gap = site.join().unwrap();
-    assert!(gap < Duration::from_millis(500), "the second record waited {gap:?}");
+    // (the list is still held, and is waited for 10 s: a send that waited too would come after them. The disk alone took up
+    // to 4 s between two sends, with 15 tests writing at once.)
+    assert!(gap < Duration::from_secs(8), "the second record waited {gap:?}");
     for _ in 0..2 {
         rx.recv_timeout(Duration::from_secs(20)).expect("the meter hears of it");
     }
@@ -356,9 +365,15 @@ fn a_held_list_of_sent_runs_holds_up_no_send() {
         std::thread::sleep(Duration::from_millis(700));
         drop(hold);
     });
+    let closing = std::time::Instant::now();
     assert!(s.finish(Duration::from_secs(5)));
+    let waited = closing.elapsed();
     free.join().unwrap();
     sender.join().unwrap();
+    // closing gives the list 3 s: only a meter that waited them all may have closed before both were in it
+    while waited >= Duration::from_secs(3) && ids(&data).len() < 4 && closing.elapsed() < WRITTEN {
+        std::thread::sleep(Duration::from_millis(50));
+    }
     assert_eq!(ids(&data), ["a", "b", "r1", "r2"]);
 }
 
@@ -375,6 +390,6 @@ fn a_run_sent_while_the_app_changes_the_list_is_added_after_it() {
     assert_eq!(ids(&data), ["a", "b"]);
     std::fs::write(&file, r#"{"v": 1, "runs": [{"kind": "sim_run", "clientRunId": "b", "gameUid": "2", "at": 2, "link": null}]}"#).unwrap();
     drop(app);
-    assert!(list.finish(Duration::from_secs(5)));
+    assert!(list.finish(WRITTEN));
     assert_eq!(ids(&data), ["b", "new"]);
 }

@@ -2,12 +2,20 @@
 // positioning of each app tab"). Saved as app.nav_order, a list of page names; empty: aLogs' own order. A plug-in that is
 // off or gone keeps its place in the list, and an entry the list doesn't know yet (a new plug-in, a new page) comes right
 // after the entry it follows in aLogs' own order.
+// When the window is too low for all entries, those from the first plug-in to the last scroll and the ones above and below
+// them stay; with no room for two plug-ins between them, all entries scroll. The foot with the update, what aLogs is doing
+// and the account always shows (owner, 30 Dec 2026: "the bottom section should always be shown and we should be able to
+// scroll plug-ins", without a scroll bar).
 (() => {
   const nav = document.querySelector(".nav");
   const list = document.querySelector("[data-nav-order]");
   const reset = document.querySelector("[data-nav-order-reset]");
   const { t } = window.alogsI18n;
-  const entries = () => [...nav.querySelectorAll(":scope > button[data-page]")];
+  const foot = nav.querySelector(".nav-foot"), brand = nav.querySelector(".brand"), frame = nav.querySelector("[data-nav-scroll]");
+  const parts = ["top", "plugins", "bottom"].map((part) => nav.querySelector(`[data-nav-part="${part}"]`));
+  const plugins = parts[1];   // the part that scrolls
+  const entries = () => [...nav.querySelectorAll("button[data-page]")];
+  const entry = (page) => entries().find((b) => b.dataset.page === page);
   const usual = entries().map((b) => b.dataset.page);   // aLogs' own order: index.html's, plug-ins just above AniiLogs
   let saved = [];
   let save = () => {}, moved = () => {};
@@ -20,16 +28,87 @@
     });
     return order;
   }
+  // how high the plug-ins can be while these entries stay in sight
+  function room(stay) {
+    if (!nav.clientHeight) return Infinity;   // (minimized)
+    const px = (el, what) => parseFloat(getComputedStyle(el)[what]) || 0, gap = px(nav, "rowGap");
+    const rest = px(nav, "paddingTop") + brand.offsetHeight + px(brand, "marginBottom") + foot.offsetHeight + px(nav, "paddingBottom") + 4 * gap;
+    return nav.clientHeight - rest - stay.reduce((sum, b) => sum + (b.offsetHeight && b.offsetHeight + gap), 0);
+  }
+  // the entries above the first plug-in shown, those that scroll, and those below the last one; with no room for two
+  // plug-ins between them, all of them scroll
+  const LEAST = 108;
+  function split(want) {
+    const plugin = want.map((b) => !b.hidden && Boolean(b.querySelector("[data-nav-switch], [data-nav-light]")));
+    const first = plugin.indexOf(true), last = plugin.lastIndexOf(true);
+    if (first < 0 || room(want.filter((b, i) => i < first || i > last)) < LEAST) return [[], want, []];
+    return [want.slice(0, first), want.slice(first, last + 1), want.slice(last + 1)];
+  }
   function lay(order) {
     const now = entries();
-    const want = order.map((page) => now.find((b) => b.dataset.page === page)).filter(Boolean);
-    if (want.every((b, i) => b === now[i])) return;
-    const focused = document.activeElement;
-    const foot = nav.querySelector(".nav-foot");
-    for (const b of want) foot.before(b);
-    if (nav.contains(focused)) focused.focus();
-    moved();
+    const known = order.map((page) => now.find((b) => b.dataset.page === page)).filter(Boolean);
+    const want = [...known, ...now.filter((b) => !known.includes(b))];
+    const laid = split(want);
+    if (laid.some((part, i) => part.length !== parts[i].children.length || part.some((b, k) => b !== parts[i].children[k]))) {
+      const focused = document.activeElement, at = plugins.scrollTop;
+      laid.forEach((part, i) => parts[i].replaceChildren(...part));
+      plugins.scrollTop = at;
+      if (nav.contains(focused)) focused.focus({ preventScroll: true });
+      if (want.some((b, i) => b !== now[i])) moved();
+    }
+    more();
   }
+
+  // more above, more below: the faded edges and their arrows (app.css)
+  function more() {
+    const below = plugins.scrollHeight - plugins.clientHeight - plugins.scrollTop;
+    const ways = [plugins.scrollTop > 1 && "up", below > 1 && "down"].filter(Boolean).join(" ");
+    if (frame.dataset.more !== ways) frame.dataset.more = ways;
+  }
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let goal = null, arrived;   // where the plug-ins are moving to: a second push goes on from there
+  function roll(by) {
+    goal = Math.max(0, Math.min(plugins.scrollHeight - plugins.clientHeight, (goal ?? plugins.scrollTop) + by));
+    plugins.scrollTo({ top: goal, behavior: calm.matches ? "instant" : "smooth" });
+    clearTimeout(arrived);
+    arrived = setTimeout(() => { goal = null; }, 500);
+  }
+  plugins.addEventListener("scroll", more, { passive: true });
+  // An arrow goes on by one screenful. Used up to the end it stays until the mouse leaves it: gone at once, the next click
+  // would open the plug-in under it.
+  for (const b of nav.querySelectorAll("[data-nav-more]")) {
+    let held;
+    const release = () => b.classList.remove("is-held");
+    b.addEventListener("mousedown", (event) => event.preventDefault());   // (the keyboard's place stays where it was)
+    b.addEventListener("click", (event) => {
+      clearTimeout(held);
+      b.classList.add("is-held");
+      if (event.pointerType !== "mouse") held = setTimeout(release, 1000);   // (a finger has left it by now)
+      roll((b.dataset.navMore === "up" ? -1 : 1) * Math.max(54, plugins.clientHeight - 116));
+    });
+    b.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") release(); });
+  }
+  // the wheel anywhere on the sidebar turns them, as it did when all of it scrolled
+  let clicked = null;   // the entry clicked last, until the player turns the list
+  nav.addEventListener("wheel", (event) => {
+    if (event.ctrlKey) return;
+    clicked = null;
+    if (plugins.contains(event.target)) { goal = null; return; }   // (that part turns by itself)
+    roll(event.deltaY * (event.deltaMode === 1 ? 33 : event.deltaMode === 2 ? plugins.clientHeight : 1));
+  }, { passive: true });
+  // the entry of the page just opened (here, or from a tile on the Dashboard) shows whole
+  function bring(b) {
+    if (!b || !plugins.contains(b)) return;
+    goal = null;
+    b.scrollIntoView({ block: "nearest", behavior: calm.matches ? "instant" : "smooth" });
+  }
+  nav.addEventListener("click", (event) => bring(event.target.closest("button[data-page]")));
+  // ... and the second half of a double click doesn't hit what has moved under the mouse meanwhile
+  plugins.addEventListener("click", (event) => {
+    const b = event.target.closest("button[data-page]");
+    if (event.detail > 1 && clicked && b !== clicked) event.stopPropagation();
+    else clicked = b;
+  }, true);
   // plug-ins' own names, without the version line under them
   const nameOf = (b) => ((b.querySelector("span") || b).firstChild?.data || "").trim();
 
@@ -82,6 +161,7 @@
     if (order.join() === whole().join()) return;
     saved = order;
     lay(saved);
+    bring(entry(node.dataset.navRow));
     ends();
     save(saved);
   }
@@ -110,14 +190,19 @@
     const box = list.getBoundingClientRect();
     const top = Math.max(box.top, Math.min(box.bottom - height, y - grab));
     node.style.transform = `translateY(${top - node.getBoundingClientRect().top}px)`;
-    lay(fromRows(node));
+    const order = fromRows(node);
+    if (order.join() === drag.order) return;
+    drag.order = order.join();
+    lay(order);
+    bring(entry(node.dataset.navRow));
   }
   function end(dropped) {
     const { node } = drag;
     drag = null;
     node.classList.remove("is-dragged");
     node.style.transform = "";
-    if (dropped) { ends(); keep(node); } else lay(whole());
+    if (dropped) { ends(); keep(node); }
+    lay(whole());   // (also what came meanwhile)
     show();
   }
   list.addEventListener("pointermove", (event) => { if (drag?.id === event.pointerId) { drag.y = event.clientY; follow(); } });
@@ -146,8 +231,11 @@
     show();
   }
   reset.addEventListener("click", () => { saved = []; look(); save(saved); });
-  // entries that come, go or get another name (a plug-in, an update, the Beta Menu)
+  // entries that come, go or get another name (a plug-in, an update, the Beta Menu), and a foot that grows
   new MutationObserver(look).observe(nav, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
+  const sizes = new ResizeObserver(() => { if (!drag) lay(whole()); });
+  sizes.observe(nav);
+  sizes.observe(foot);
 
   // app.js: the settings' order whenever they are read; how to save one; what else follows the sidebar's order
   window.alogsNavOrder = {

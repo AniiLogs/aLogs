@@ -144,6 +144,7 @@ fn an_egg_heist_match_and_its_rank_are_held_until_captured_with_one_notice() {
     assert!(m.egg.hold.is_some() && queued_kind(&m, "eggheist_match").is_empty(), "one read isn't a capture");
     m.egg_result(&mut NoFrames, &mut out, &im, T + 0.5, 1920.0, 0.0, 1080.0, "Adventure Successful");
     let first = queued_kind(&m, "eggheist_match").pop().expect("the match is captured (queued)");
+    assert_eq!(first.get("cycle").as_str(), Some("S2"), "its season by the day it was played, without a look at Rank Info");
     assert_eq!(m.send_waiting, None, "nothing waits for its send");
     let h = m.egg.hold.clone().expect("captured, and aLogs presses Next: held on to the rank screen");
     assert_eq!((h.screen, h.on_to_rank, h.until), ("end screen", true, T + 30.5), "a new time limit from the capture");
@@ -256,6 +257,8 @@ fn challenge_stats_go_to_scores() {
     let im = Image::new(Mode::Rgb, 1920, 1080, &[40, 40, 40]);
     let mut log = Log::default();
     m.challenge_stats(&mut NoFrames, &mut log, &im, 1_800_000_000.0, 1920.0, 0.0, 1080.0);
+    assert!(!m.env.data.join("logs/scores.csv").exists(), "one look isn't enough");
+    m.challenge_stats(&mut NoFrames, &mut log, &im, 1_800_000_001.0, 1920.0, 0.0, 1080.0);
     let csv = std::fs::read_to_string(m.env.data.join("logs/scores.csv")).unwrap();
     assert!(csv.contains("challenge_stats,all (weekly best),1234507,27"), "{csv}");
 }
@@ -299,5 +302,35 @@ fn a_real_end_screen_with_long_loot() {
     assert_eq!(loot, Some(want));
     if want >= 1_000_000 {
         assert_eq!(cut, None, "the old box cut the last digit");
+    }
+}
+
+/// One of the game's messages over the title's second word: the ending comes from the title's color, a loss only once it has
+/// stood for a moment (a win's letters may still be white while the screen comes up); or from the one look that read the words.
+#[test]
+fn a_covered_title_still_tells_the_ending() {
+    let screen = |letters: [u8; 3]| {
+        let mut im = Image::new(Mode::Rgb, 1920, 1080, &[30, 34, 48]);
+        for i in 0..6 {
+            im.paste(&Image::new(Mode::Rgb, 20, 60, &letters), 80 + i * 60, 110);
+        }
+        im
+    };
+    let (dark, yellow, grey) = (screen([30, 34, 48]), screen([252, 240, 110]), screen([222, 230, 228]));
+    let covered = "Adventure";
+    for (name, looks, want) in [
+        ("win", vec![(&yellow, covered); 6], "success"),
+        ("loss", vec![(&grey, covered); 6], "failed"),
+        ("white-at-first", vec![(&grey, covered), (&grey, covered), (&yellow, covered), (&yellow, covered)], "success"),
+        ("one-look", vec![(&dark, covered), (&dark, "Adventure Failed"), (&dark, covered), (&dark, covered), (&dark, covered), (&dark, covered)], "failed"),
+        ("nothing", vec![(&dark, covered); 6], ""),
+    ] {
+        let mut m = meter(&format!("egg-covered-{name}"), &END);
+        for (i, (im, title)) in looks.iter().enumerate() {
+            m.egg_result(&mut NoFrames, &mut Log::default(), im, T + i as f64 * 0.3, 1920.0, 0.0, 1080.0, title);
+        }
+        let csv = std::fs::read_to_string(m.env.data.join("logs/egg_matches.csv")).unwrap();
+        assert_eq!(csv.lines().count(), 2, "{name}: {csv}");
+        assert!(csv.contains(&format!(",1,{want},Hard,")), "{name}: {csv}");
     }
 }

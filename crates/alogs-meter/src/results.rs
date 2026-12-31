@@ -204,13 +204,14 @@ pub struct Run {
 }
 
 impl Meter {
-    /// The full rating of an Interlink boss: the center's cap for this week's center boss, the side cap otherwise.
-    pub fn clear_stars(&self, puppet_id: Option<&str>) -> i64 {
+    /// The full rating of an Interlink boss: the center's cap for this week's center boss, the side cap for the others.
+    /// And whether its place is known: a boss this week's list doesn't have may stand in the center.
+    pub fn clear_stars(&self, puppet_id: Option<&str>) -> (i64, bool) {
         let (side, center) = star_caps(&self.env.data);
         let now = self.env.now();
-        match puppet_id {
-            Some(p) if self.env.schedule.cycle_slot(self.env.schedule.active_cycle_id(now).as_deref(), p).0 == Some("middle") => center,
-            _ => side,
+        match puppet_id.and_then(|p| self.env.schedule.cycle_slot(self.env.schedule.active_cycle_id(now).as_deref(), p).0) {
+            Some("middle") => (center, true),
+            slot => (side, slot.is_some()),
         }
     }
 
@@ -766,7 +767,9 @@ impl Meter {
         let secs = v("time", look[2].clone()).as_i64();
         let fidx = self.last_fight.as_ref().filter(|(_, at)| now - at < 180.0).is_some();
         let run = if fidx { Some(self.run_of(&self.last_fight.as_ref().unwrap().0)) } else { None };
-        let full = self.clear_stars(run.as_ref().map(|r| r.id.as_str()));
+        let (full, placed) = self.clear_stars(run.as_ref().map(|r| r.id.as_str()));
+        // (where its place isn't known only the center's stars are all of them for sure)
+        let all = if placed { full } else { full.max(star_caps(&self.env.data).1) };
         let score = interlink_score(score, rating, Some(full), run.as_ref().is_some_and(|r| r.bosses.is_some()));
         let num_re = regex::Regex::new(r"^[\d,.\s]+$").unwrap();
         let mut players: Vec<Dict> = Vec::new();
@@ -822,10 +825,21 @@ impl Meter {
             let lf = self.last_fight.as_ref().filter(|_| fidx).map(|x| &x.0);
             lf.and_then(|f| f.limit.filter(|l| *l != 0)).or_else(|| self.overtime_limit(now)).unwrap_or(self.args.duration as i64)
         };
-        let mut cleared = false;
+        let (mut cleared, mut unsure) = (false, false);
         if fidx {
+            // a run its leader ended can have all the stars too, and the short line that says so can go by unread: the
+            // points tell, where the fight had one boss
+            let one_boss = placed && run.as_ref().is_some_and(|r| r.bosses.is_none() && self.env.schedule.stage_of(Some(&r.id), None, now).1.is_none());
+            let up = one_boss && rp::still_up(rating, full, score);
             let f = &mut self.last_fight.as_mut().unwrap().0;
-            cleared = secs.is_some_and(|s| 0 < s && s < limit) && f.bossrush && rating.unwrap_or(0) >= full;
+            let in_time = secs.is_some_and(|s| 0 < s && s < limit) && f.bossrush && !up;
+            cleared = in_time && rating.unwrap_or(0) >= all;
+            // a boss whose place in the week isn't known: these stars are all of them at a side, half of them in the center.
+            // The website knows its place and says which it is.
+            unsure = in_time && !cleared && rating.unwrap_or(0) >= full;
+            if up && f.bossrush {
+                log::info!(target: "meter", "result screen: full stars, but by the points the boss was still up");
+            }
             if cleared {
                 f.elapsed = secs.unwrap() as f64;
                 log::info!(target: "meter", "result screen: cleared in {}s", secs.unwrap());
@@ -882,8 +896,8 @@ impl Meter {
                 ("rating_stars", opt_i(rating)),
                 ("score", opt_i(score)),
                 ("time_s", opt_i(secs)),
-                ("cleared", Value::Bool(cleared)),
-                ("star_cap", Value::Int(full)),
+                ("cleared", if unsure { Value::None } else { Value::Bool(cleared) }),
+                ("star_cap", opt_i(placed.then_some(full))),
                 ("players", players),
                 ("ended_by_leader", Value::Bool(ended_by_leader)),
                 ("screenshot", shot.clone().map_or(Value::None, Value::Str)),

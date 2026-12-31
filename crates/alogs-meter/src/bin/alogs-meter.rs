@@ -727,6 +727,7 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
             m.presence_tick(t, open, front);
             m.game_lang_check(t);
             m.ocr_recheck(t);
+            m.aniilog_tick(t);
             write_status(&m, submitter.as_deref(), &live, t);
         }
         interval = alogs_meter::pacing::look_interval(interval, &mut look_setting, &m.args.cfg);
@@ -738,6 +739,8 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
             && !win::is_foreground(h)
         {
             iv = iv.max(if m.fight.is_some() { 0.5 } else { AWAY_INTERVAL });
+        } else if m.list_up(t) {
+            iv = iv.max(alogs_meter::battle_parties::EVERY_S);
         } else if m.idle() {
             iv = iv.max(IDLE_INTERVAL);
         }

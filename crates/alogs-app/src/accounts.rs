@@ -236,7 +236,7 @@ pub fn account_sign_out(id: Option<String>) -> Result<Vec<String>, String> {
     })
 }
 
-/// Removes a game account from this PC: its saved name, its choice, what still waited to be sent for it, and its
+/// Removes a game account from this PC: its saved name, its Aniimo, its choice, what still waited to be sent for it, and its
 /// sign-in when no other game account here uses it (its token, to be ended on the site). Its records on the site stay.
 #[tauri::command(async)]
 pub fn account_forget(uid: String) -> Result<Option<String>, String> {
@@ -250,6 +250,7 @@ pub fn account_forget(uid: String) -> Result<Option<String>, String> {
 }
 
 fn forget_files(data: &Path, uid: &str) {
+    crate::my_aniimo::remove(data, uid);
     let mut names = names(data);
     if names.as_object_mut().is_some_and(|n| n.remove(uid).is_some()) {
         let _ = alogs_protocol::settings::write_whole(&data.join("characters.json"), &names.to_string());

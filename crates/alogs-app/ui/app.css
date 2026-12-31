@@ -16,7 +16,30 @@ body {
 }
 button, input, select { font: inherit; }
 
-.nav { display: flex; flex-direction: column; gap: 2px; padding: 18px 12px; overflow-y: auto; border-right: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 70%, transparent); }
+.nav { display: flex; flex-direction: column; gap: 2px; padding: 18px 12px; overflow-y: auto; scrollbar-width: none; border-right: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 70%, transparent); }
+/* its entries: when the window is too low for all, those from the first plug-in to the last scroll (no scroll bar: a fade
+   and an arrow say that there is more); the others stay in sight while two plug-ins fit between them, the foot always does
+   (nav-order.js) */
+.nav-part { display: flex; flex: none; flex-direction: column; gap: 2px; }
+.nav-part:not(:has(> button:not([hidden]))) { display: none; }
+.nav-part > button { flex: none; outline-offset: -1px; }
+.nav-scroll { position: relative; display: flex; flex: 0 1 auto; flex-direction: column; min-height: 0; margin: 0 -4px; }
+/* (the padding is for the keyboard's ring; above and below it is the gap and no more: it must not lie over its neighbours) */
+.nav-scroll > .nav-part { flex: 0 1 auto; min-height: 0; margin: -2px 0; padding: 2px 4px; overflow-y: auto; scroll-padding-block: 38px; scrollbar-width: none; }
+/* the fade, only while there is more: under a mask letters lose their crisp edges (at 150 % also in a list with
+   overscroll-behavior, so none here) */
+.nav-scroll:is([data-more~="up"], [data-more~="down"]) > .nav-part { --up: 0px; --down: 0px; --clear: 13px;
+  mask-image: linear-gradient(transparent min(var(--clear), var(--up)), #000 var(--up), #000 calc(100% - var(--down)), transparent calc(100% - min(var(--clear), var(--down)))); }
+.nav-scroll[data-more~="up"] > .nav-part { --up: 42px; }
+.nav-scroll[data-more~="down"] > .nav-part { --down: 42px; }
+.nav .nav-more { position: absolute; left: 50%; display: none; place-items: center; width: 46px; height: 20px; margin-left: -23px; padding: 0; border-radius: 999px; }
+.nav-scroll[data-more~="up"] > [data-nav-more="up"], .nav-scroll[data-more~="down"] > [data-nav-more="down"], .nav .nav-more.is-held { display: grid; }
+/* used up to the end: it stays, dimmed, while the mouse is on it, so that a click too many opens nothing */
+.nav-scroll:not([data-more~="up"]) > [data-nav-more="up"]::before, .nav-scroll:not([data-more~="down"]) > [data-nav-more="down"]::before { opacity: 0.35; }
+.nav-more[data-nav-more="up"] { top: -2px; }
+.nav-more[data-nav-more="down"] { bottom: -2px; }
+.nav-more::before { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.nav-more[data-nav-more="up"]::before { transform: translateY(2px) rotate(225deg); }
 .brand { display: flex; align-items: center; gap: 8px; margin: 0 8px 18px; font-size: 18px; font-weight: 700; }
 .brand .mark { width: 34px; height: 34px; flex: none; }
 .nav button { padding: 9px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); text-align: left; cursor: pointer; }
@@ -319,7 +342,7 @@ button.capturing { border-color: var(--gold); color: var(--gold-text); }
 .discord-button:disabled { opacity: 0.6; cursor: default; }
 .discord-button[hidden] { display: none; }
 .discord-logo { width: 20px; height: 15px; flex: none; }
-.brand-sub { display: block; font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+.brand-sub { display: block; white-space: nowrap; font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
 /* aLogs' own version on the title line (owner, 11 Dec 2026): muted on a release, the theme's amber on a beta */
 .brand-ver { margin-left: 6px; font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .brand-ver:empty { display: none; }
@@ -716,4 +739,74 @@ button.rh-danger { border-color: var(--coral); background: var(--coral); color: 
   .rh-shots { grid-template-columns: repeat(2, 176px); }
   .rh-notice, .rh-notice .row { flex-wrap: wrap; }
   .rh-notice .row { flex: 0 1 auto; }
+}
+
+/* My Aniimo (my-aniimo.js): what aLogs read, in rows, and how to add more */
+.mya { max-width: 1100px; container-type: inline-size; }
+.mya .group { gap: 12px; }
+.mya .group > h2 { margin: 0; }
+.mya-status { font-weight: 600; }
+.mya-part { display: grid; gap: 7px; justify-items: start; }
+.mya-part h3 { margin: 6px 0 0; font-size: 13.5px; }
+.mya-part .hint { margin: 0; }
+.mya-count { margin-left: 7px; color: var(--muted); font-weight: 600; }
+.mya-list { width: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
+.mya-row { display: grid; gap: 4px 12px; align-items: center; width: 100%; padding: 6px 12px; border: 0; border-top: 1px solid color-mix(in srgb, var(--line) 45%, transparent); border-radius: 0; background: none; font-size: 13px; text-align: left; }
+.mya-list > :first-child { border-top: 0; }
+.mya-row strong { font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
+.mya-row small { display: block; color: var(--muted); font-size: 11.5px; }
+.mya-party { grid-template-columns: minmax(0, 1fr) auto minmax(130px, auto); }
+.mya-build { grid-template-columns: 30px minmax(0, 1fr) 56px 78px auto; }
+.mya-log { grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)); }
+.mya-log.is-none > :last-child { grid-column: 2 / -1; }
+.mya-log.is-none > span, .mya-num { color: var(--muted); }
+.mya-log .is-fewer { color: var(--gold-text); }
+button.mya-row:hover { background: var(--panel-2); }
+button.mya-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.mya-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mya-faces, .mya-marks { display: flex; gap: 5px; }
+.mya-party > .mya-mark { justify-self: end; }
+.mya-face { display: grid; flex: none; place-items: center; width: 30px; height: 30px; overflow: hidden; border-radius: 50%; background: var(--panel-2); color: var(--muted); font-weight: 700; }
+.mya-face.is-empty { border: 1px dashed var(--line); background: none; }
+.mya-face img { width: 100%; height: 100%; object-fit: cover; }
+.mya-mark { padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.mya-mark.is-known { border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent-text); }
+.mya-more { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 2px 12px 9px 54px; color: var(--muted); font-size: 12.5px; }
+.mya-six { flex-basis: 100%; width: auto; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.mya-six th, .mya-six td { padding: 2px 14px 2px 0; border: 0; font-weight: 400; text-align: right; }
+.mya-six th:first-child { text-align: left; }
+.mya-six td { color: var(--text); font-weight: 600; }
+.mya-gear { display: flex; flex-basis: 100%; flex-wrap: wrap; gap: 6px 22px; padding-top: 3px; }
+.mya-gear > span { display: inline-flex; align-items: center; gap: 7px; }
+.mya-gear b { color: var(--text); font-weight: 600; }
+/* the game's own look: white pictures on a dark disc, an item in a ring of its quality's colour */
+.mya-sign { position: relative; display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #636371; color: #fff; font-weight: 700; }
+.mya-sign img { width: 100%; height: 100%; }
+.mya-sign.is-item { background: #fdf6ec; box-shadow: inset 0 0 0 3px #9aa4b5; color: #3b3b4a; }
+.mya-sign.q3 { box-shadow: inset 0 0 0 3px #4f9ff0; }
+.mya-sign.q4 { box-shadow: inset 0 0 0 3px #a874ee; }
+.mya-sign.q5 { box-shadow: inset 0 0 0 3px #eeb347; }
+.mya-sign.is-enhanced::before { content: ""; position: absolute; top: -3px; left: 50%; width: 8px; height: 8px; border: 1.5px solid #636371; background: #8ff0f5; transform: translateX(-50%) rotate(45deg); }
+.mya-m { color: #5aa8fe; }
+.mya-f { color: #fd6bb3; }
+.mya-how { padding: 9px 12px; border-radius: 10px; background: var(--panel-2); font-size: 12.5px; }
+.mya-how strong { font-weight: 650; }
+.mya-how p { color: var(--muted); }
+.mya-levels { display: flex; flex-wrap: wrap; gap: 6px; }
+.mya-clear { display: flex; align-items: center; justify-content: space-between; gap: 10px 24px; }
+.mya-clear .hint { max-width: 74ch; margin: 0; }
+.mya-clear button { flex: none; }
+.mya-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; padding: 8px 14px; border: 1px solid var(--gold); border-radius: 12px; background: color-mix(in srgb, var(--gold) 9%, var(--panel)); font-size: 13px; }
+.mya-notice > span { overflow-wrap: anywhere; }
+.mya-ask { z-index: 4; }  /* over the page's sticky tabs */
+button.mya-danger { border-color: var(--coral); background: var(--coral); color: #1c0a05; font-weight: 700; }
+@container (max-width: 600px) {   /* the window at its smallest (760 px) */
+  .mya-build { grid-template-columns: 30px minmax(0, 1fr) auto auto; }
+  .mya-build > .mya-marks { grid-column: 2 / -1; }
+  .mya-party { grid-template-columns: minmax(0, 1fr) auto; }
+  .mya-party > strong { grid-column: 1 / -1; }
+  .mya-log { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mya-log > :first-child { grid-column: 1 / -1; }
+  .mya-log.is-none > :last-child { grid-column: 1 / -1; }
+  .mya-notice, .mya-clear { flex-wrap: wrap; }
 }

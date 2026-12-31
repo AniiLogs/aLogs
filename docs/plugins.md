@@ -34,6 +34,9 @@ Plug-ins can also be made **outside aLogs**, by anyone, and installed and update
 | Deciding and sending runs, proof automation, character link, online status | Leaderboards | `crates/alogs-meter/src/leaderboards.rs`, `submit.rs` |
 | A Holo-Battle Sim run's levels (`extra.stages`, below) | core (the leaderboards send it with the win) | `crates/alogs-meter/src/sim_stages.rs` |
 | A Holo-Battle Sim run's Training Details (`extra.setup.prep`, below) | core (the leaderboards send it with the win) | `crates/alogs-meter/src/sim_details.rs` |
+| The game's list of Battle Parties (each one's name and Aniimo, for the Team Builder's import) | core (sent like the Sim teams, by UID) | `crates/alogs-meter/src/battle_parties.rs` |
+| The player's Aniimo as the game's Aniimo page shows them (level, CP, Star Up, stats, potential, personality, skills, held item, for the Team Builder's import). Only what two looks agree on; an Aniimo is told by its portrait and CP, never by a name. Kept in `<data>\aniimo-builds\<uid>.json`; off with `team_import`, like the Battle Parties. Both lists wait in the queue behind everything else: 400, 409, 413 and 422 set one aside, any other answer lets it wait ten minutes | core (sent by UID) | `crates/alogs-meter/src/aniimo_page.rs` |
+| The game's Aniilog share pictures (Aniilog > Overview > Form Mode > share button), ticked on the player's own checklist. Read from the game's Pictures folder, never in a fight; a place counts only when its form's portrait is there in full colours, and a tick is only ever added, once per character. Kept in `<data>\aniilogs\<uid>.json`; off with `aniilog_ticks` | core (sent with the sign-in of the picture's UID) | `crates/alogs-meter/src/aniilog_export.rs` |
 | The Lost Sanctum layout, nests, key rooms | Sanctum Helper | its own program and repository, github.com/AniiLogs/SanctumHelper; aLogs keeps its page and launcher (`crates/alogs-app/src/sanctum.rs`, `ui/sanctum.js`) |
 
 ## A Holo-Battle Sim run's levels (`extra.stages`)
@@ -355,6 +358,10 @@ Made outside aLogs, installed and updated by it, one by one (GitHub issue 340). 
 - Under each plug-in's name in the sidebar, a small line shows its installed version ("v1.0.2"; owner, 11 Dec 2026:
   what version they have at a glance). An update, an update under way or a problem takes that line's place, and the
   version comes back once it is done.
+- When the window is too low for every sidebar entry, those from the first plug-in to the last scroll, without a scroll
+  bar: a fade and a small arrow show that there are more. The entries above and below them stay as long as two plug-ins
+  fit between them, and the bottom (aLogs' update, what aLogs is doing, the account) always shows (owner, 30 Dec 2026;
+  `crates/alogs-app/ui/nav-order.js`).
 - When the list has a newer version, **"Update available"** shows under the plug-in's name in the sidebar (and in General
   Settings › Plug-ins). A click downloads it, checks it, stops the plug-in, swaps `current.json` and starts it again
   (with the game, as always). Nothing else restarts.
