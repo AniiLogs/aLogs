@@ -392,3 +392,68 @@ fn one_misread_never_replaces_a_name() {
     m.game_menu("Kyhra", "UID: 123456789", None, 0.0, 0.0, 0.0, "menu", true);
     assert!(m.rename_asked().is_none());
 }
+
+/// Style Points of five digits are drawn smaller than the other numbers (the game fits them into their place): read
+/// against the font at that size too, never without a digit (26 Dec 2026: the last one was lost).
+#[test]
+fn a_number_drawn_smaller_is_read_whole() {
+    use alogs_meter::menu::{PROFILE_STATS, digits_in, stat_by_font, stat_by_ocr};
+    use alogs_reader::{gamefont, names as nr};
+    let font = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../alogs-reader/tests/data/font");
+    let r = nr::NameReader::new(gamefont::GameFont::open(&font, gamefont::FONT_NAME).unwrap());
+    let (u, h) = (3840.0, 2160.0);
+    let b = PROFILE_STATS[2].1;
+    let bx = (u * b.0, h * b.1, u * b.2, h * b.3);
+    // (the game's font can't be in the repository: Arial's digits stand in for its)
+    let Some(arial) = alogs_reader::text::Font::load(&PathBuf::from(std::env::var_os("WINDIR").unwrap()).join("Fonts/arial.ttf")) else {
+        println!("skipped: no Arial here");
+        return;
+    };
+    let mut glyphs = std::collections::HashMap::new();
+    for px in 30..=45i64 {
+        for c in '0'..='9' {
+            let mut g = Image::new(Mode::L, 60, 80, &[0]);
+            arial.draw(&mut g, 10.0, 10.0, &c.to_string(), px as f32, 255);
+            let g = g.point(|v| if v > 127 { 255.0 } else { 0.0 });
+            let (x0, y0, x1, y1) = g.getbbox().unwrap();
+            let g = g.crop_i(x0 as i64, y0 as i64, x1 as i64, y1 as i64);
+            r.set_glyph(c, px, &g);
+            glyphs.insert((c, px), g);
+        }
+    }
+    let mut told = 0;
+    for px in [43i64, 40, 37, 34, 32] {
+        for n in [6115, 12040, 12240, 12245] {
+            let mut im = Image::new(Mode::Rgb, 700, 1300, &[140, 126, 142]);
+            let mut right = (u * 0.1458) as usize;
+            for c in n.to_string().chars().rev() {
+                let g = &glyphs[&(c, px)];
+                right -= g.width;
+                let top = (h * 0.5695) as usize + 14 - g.height;
+                for i in (0..g.data.len()).filter(|&i| g.data[i] != 0) {
+                    im.data[((top + i / g.width) * 700 + right + i % g.width) * 3..][..3].fill(255);
+                }
+                right -= 3;
+            }
+            let (ink, bg) = nr::ink_colour(&im, bx, 80, false);
+            let mask = nr::ink_mask(&im, bx, ink.unwrap(), bg).unwrap();
+            let got = stat_by_font(&r, &im, bx, u, &mask);
+            assert!(got.is_none_or(|v| v == n), "{n} at {px}: {got:?}");
+            told += usize::from(got.is_some());
+        }
+    }
+    assert!(told >= 16, "{told} of 20");
+    // digits as wide as the game's: apart from each other, and the last two touching
+    let shapes = |lefts: &[i64]| {
+        let mut m = Image::new(Mode::L, 160, 30, &[0]);
+        lefts.iter().for_each(|&x| m.paste(&Image::new(Mode::L, 20, 30, &[255]), x, 0));
+        digits_in(&m)
+    };
+    assert_eq!((shapes(&[0, 24, 48, 72, 96]), shapes(&[0, 24, 48, 72, 92])), (5, 5));
+    assert_eq!(stat_by_ocr("Count: / 12240", 5), Some(12240));
+    assert_eq!(stat_by_ocr("Count: 1224O", 5), Some(12240));
+    assert_eq!(stat_by_ocr("Count: 12 24S", 5), Some(12245));
+    assert_eq!(stat_by_ocr("Count: 1224", 5), None, "a digit is missing");
+    assert_eq!(stat_by_ocr("Count: 1224x", 5), None);
+    assert_eq!(stat_by_ocr("Count:", 0), None);
+}

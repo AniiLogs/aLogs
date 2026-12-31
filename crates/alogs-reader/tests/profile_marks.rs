@@ -5,7 +5,7 @@
 use alogs_pil::draw::{ellipse, polygon, rectangle};
 use alogs_pil::ops::gaussian_blur;
 use alogs_pil::{Filter, Image, Mode};
-use alogs_reader::profile_marks::{AVATAR, BADGE_SIZE, BADGES, FRAME_SIZE, Marks, NO_FRAME, UNITS};
+use alogs_reader::profile_marks::{AVATAR, BADGE_SIZE, BADGES, FRAME_SIZE, Marks, NO_FRAME, UNITS, at_rest};
 use std::path::{Path, PathBuf};
 
 const RIMS: [[u8; 4]; 4] = [[178, 104, 62, 255], [168, 176, 190, 255], [226, 184, 74, 255], [176, 120, 226, 255]];
@@ -93,7 +93,7 @@ fn screen(g: &Game, h: f64, ux: f64, badges: [i64; 4], frame: i64) -> Image {
 fn badges_and_frames_are_told_apart() {
     let g = game("all", &[]);
     let m = Marks::open(&g.dir).unwrap();
-    assert_eq!(m.counts(), (12, 2, 1), "a moving frame's ring is no frame of its own");
+    assert_eq!(m.counts(), (12, 3, 1));
     for h in [1080.0, 1440.0, 2160.0] {
         let u = h * 16.0 / 9.0;
         for ux in [0.0, 80.0] {
@@ -103,12 +103,54 @@ fn badges_and_frames_are_told_apart() {
             for f in [2, 3, NO_FRAME] {
                 assert_eq!(m.frame(&screen(&g, h, ux, [0; 4], f), u, ux), Some(f), "{h} {ux}");
             }
-            assert_eq!(m.frame(&screen(&g, h, ux, [0; 4], -4), u, ux), None, "a moving frame is left out");
             let k = u / UNITS;
             let moved = screen(&g, h, ux, [0; 4], NO_FRAME).crop(0.0, 19.0 * k, ux + 1300.0 * k, 1500.0 * k);
             assert_eq!(m.frame(&moved, u, ux), None, "a screen out of place says nothing");
         }
     }
+}
+
+/// A moving frame is told while light and petals pass over it, and left out when too much of it is covered; the same
+/// marks on a still frame never make it another one.
+#[test]
+fn a_moving_frame_is_told_or_left_out() {
+    let mut g = game("moving", &[]);
+    let m = Marks::open(&g.dir).unwrap();
+    let still = g.frames.clone();
+    // a wedge of the ring covered: a fifth of it, and nearly half
+    let covered = |im: &Image, part: f64| {
+        let mut im = im.clone();
+        for y in 0..256usize {
+            for x in 0..256usize {
+                let turn = ((y as f64 - 127.5).atan2(x as f64 - 127.5) / std::f64::consts::TAU + 0.5) % 1.0;
+                if turn < part && im.data[(y * 256 + x) * 4 + 3] > 0 {
+                    im.data[(y * 256 + x) * 4..][..4].copy_from_slice(&[250, 230, 180, 255]);
+                }
+            }
+        }
+        im
+    };
+    for (part, told) in [(0.0, true), (0.2, true), (0.45, false)] {
+        g.frames = still.iter().map(|(id, im)| (*id, covered(im, part))).collect();
+        let (h, u) = (1440.0, 2560.0);
+        assert_eq!(m.frame(&screen(&g, h, 0.0, [0; 4], -4), u, 0.0), told.then_some(4), "{part} covered");
+        for f in [2, 3] {
+            let got = m.frame(&screen(&g, h, 0.0, [0; 4], f), u, 0.0);
+            assert!(!told || got.is_none_or(|x| x == f), "{part} of {f} covered: {got:?}");
+        }
+    }
+}
+
+/// The parts of a moving frame in one picture, each at its place; none of it when a part is missing.
+#[test]
+fn a_moving_frame_is_put_together() {
+    let red = Image::new(Mode::Rgba, 10, 10, &[200, 0, 0, 255]);
+    let blue = Image::new(Mode::Rgba, 10, 10, &[0, 0, 200, 255]);
+    let parts = [("a", [256.0, 256.0, 512.0, 512.0]), ("b", [100.0, 200.0, 40.0, 20.0])];
+    let whole = at_rest(&parts, |n| Some(if n == "a" { &red } else { &blue })).unwrap();
+    let at = |x: usize, y: usize| whole.data[(y * 512 + x) * 4..][..3].to_vec();
+    assert_eq!((at(100, 200), at(79, 200), at(100, 211)), (vec![0, 0, 200], vec![200, 0, 0], vec![200, 0, 0]));
+    assert!(at_rest(&parts, |n| (n == "a").then_some(&red)).is_none());
 }
 
 /// A badge aLogs has no picture of is left out, never named as one of its kin; so is a screen without the places.
@@ -126,7 +168,7 @@ fn an_unknown_badge_is_left_out() {
 }
 
 /// Pictures made of the installed game's own badges and frames, by hand (they never go into the repository):
-/// ALOGS_PROFILE_PICTURES=<folder of n_height_way_frame_b-b-b-b.png, a moving frame's id negative> and
+/// ALOGS_PROFILE_PICTURES=<folder of n_height_way_frame_b-b-b-b.png> and
 /// ALOGS_PROFILE_CACHE=<folder for the cache; read from the game when empty>. Nothing may be wrong.
 #[test]
 #[ignore = "needs the game and a folder of pictures"]
@@ -155,7 +197,6 @@ fn pictures_from_the_game() {
         let mut count = |what, want: i64, got: Option<i64>| {
             let c = tally.entry((p[1].into(), p[2].into(), what)).or_default();
             match got {
-                None if want < 0 => c[0] += 1, // (a moving frame has to be left out)
                 None => { c[1] += 1; println!("left out: {name}: {what} {want}"); }
                 Some(g) if g == want => c[0] += 1,
                 Some(g) => { c[2] += 1; wrong.push(format!("{name}: {what} {want} read as {g}")); }
