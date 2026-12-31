@@ -1,6 +1,7 @@
 //! Reading the game's screen: the boss bar, its fill and break gauge, the texts around it and the xN counter.
 //! Ports of aLogs B16 `bossbar/reader.py` and `xn_digits.py` (OCR itself is in `ocr`).
 
+pub mod aniimo_page;
 pub mod bar;
 pub mod boss;
 pub mod bundles;

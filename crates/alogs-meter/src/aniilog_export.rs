@@ -6,8 +6,12 @@
 //! is drawn (UI_Node_PetManual_Overview_ItemCell, page "State" of build 4263658): caught = the portrait as it is; only
 //! discovered = the same portrait under a veil of 70%; not found = its shape in one dark colour under the veil. So a
 //! place counts as caught only when its own form's portrait is there, best of all the Aniilog's, in its full colours.
-//! A Sparkling look has a glow around the circle in place of the plain shadow; it shows only where the player picked
-//! that look, so no glow says nothing.
+//! A Sparkling look has a glow around the circle in place of the plain shadow; Dazzling and Shadow Sparkling have
+//! grounds and rings of their own colours, the types I to X all look the same. Each shows only where the player picked that
+//! look, so a plain circle says nothing.
+//!
+//! The picture's head has the game's own counts (caught, with a Sparkling look, Prismana): a reading that says more than
+//! they do is wrong somewhere, and nothing of that picture is taken.
 //!
 //! Only ever adds ticks, each at most once per character (`given`): one the player takes away stays away. What was read
 //! is kept in `<data>\aniilogs\<uid>.json`. Everything runs on a thread of its own at the lowest priority.
@@ -18,6 +22,9 @@ use alogs_gamedata::pmdata::PmData;
 use alogs_pil::{Filter, Image, Mode};
 use alogs_protocol::accounts::Accounts;
 use alogs_pyval::Value;
+use alogs_reader::aniimo_page::plain_number;
+use alogs_reader::gamefont::{FONT_NAME, GameFont};
+use alogs_reader::names::NameReader;
 use alogs_reader::ocr::{Ocr, Reader};
 use alogs_reader::{bundles, prep};
 use indexmap::IndexMap;
@@ -46,6 +53,17 @@ const FACE_R: i32 = 36;
 /// -11.8, 68 with the Sparkling glow +6.7 to +45, the bare ground 0.
 const GLOW: f32 = 3.0;
 const RING: f32 = 2.0;
+/// The inner edge of a circle, where its ground shows, by the look: on four real pictures (326 circles) no edge is further than
+/// 14 from its own look's, none nearer than 20 to another's.
+const EDGES: [(Shine, [f32; 3]); 5] = [
+    (Shine::Plain, [215.0, 214.0, 221.0]),
+    (Shine::Sparkling, [242.0, 209.0, 222.0]),
+    (Shine::Dazzling, [231.0, 235.0, 251.0]),
+    (Shine::Shadow, [153.0, 60.0, 153.0]),
+    (Shine::Veiled, [133.0, 132.0, 146.0]),
+];
+const EDGE_NEAR: f32 = 17.0;
+const EDGE_AHEAD: f32 = 6.0;
 /// A caught form's portrait: how well it fits (195 real ones: 0.86 and up), how far ahead of the Aniilog's other forms
 /// (0.071 and up), and how strong its colours are against the art (0.88 to 1.03; under the veil 0.3).
 const FITS: f32 = 0.75;
@@ -67,14 +85,36 @@ pub struct Form {
     pub icon: String,
 }
 
+/// What a circle's ground and ring show.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shine {
+    Plain,
+    Sparkling,
+    Dazzling,
+    Shadow,
+    Veiled,
+}
+
 /// What a picture's places say.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Reading {
     pub area: String,
     pub places: usize,
     pub caught: Vec<i64>,
-    /// Caught, and shown in the Sparkling look.
+    /// Caught, and shown in a Sparkling look (any of them); those of the Dazzling and of the Shadow look again below.
     pub sparkling: Vec<i64>,
+    pub dazzling: Vec<i64>,
+    pub shadow: Vec<i64>,
+    /// Places clearly not caught yet.
+    pub missing: usize,
+}
+
+impl Reading {
+    /// The checklist's ids for all this. (A Dazzling or Shadow one is the form's Sparkling too, as the game counts it.)
+    fn ids(&self) -> impl Iterator<Item = String> {
+        let of = |forms: &[i64], state: &str| -> Vec<String> { forms.iter().map(|f| format!("aniimo:{f}:{state}")).collect() };
+        [of(&self.caught, "standard"), of(&self.sparkling, "sparkling"), of(&self.dazzling, "dazzling"), of(&self.shadow, "shadow")].into_iter().flatten()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -143,6 +183,24 @@ fn px(im: &Image, x: i32, y: i32) -> [f32; 3] {
     [f32::from(p[0]), f32::from(p[1]), f32::from(p[2])]
 }
 
+/// The look a circle's edge shows; None when it isn't clearly one of them.
+fn shine(im: &Image, (cx, cy): (f64, f64)) -> Option<Shine> {
+    const N: usize = 120;
+    let mut mean = [0.0f32; 3];
+    for i in 0..N {
+        let a = i as f64 / N as f64 * std::f64::consts::TAU;
+        for r in [41.5, 42.5] {
+            let p = px(im, (cx + r * a.cos()).round() as i32, (cy + r * a.sin()).round() as i32);
+            for k in 0..3 {
+                mean[k] += p[k] / (2 * N) as f32;
+            }
+        }
+    }
+    let mut all = EDGES.map(|(shine, c)| ((0..3).map(|k| (mean[k] - c[k]).abs()).fold(0.0, f32::max), shine));
+    all.sort_by(|a, b| a.0.total_cmp(&b.0));
+    (all[0].0 <= EDGE_NEAR && all[1].0 >= all[0].0 + EDGE_AHEAD).then_some(all[0].1)
+}
+
 /// How much lighter the ring just outside a circle is than the ground beyond it.
 pub fn ring(im: &Image, (cx, cy): (f64, f64)) -> f32 {
     const N: usize = 120;
@@ -202,7 +260,8 @@ pub fn face(art: &Image) -> Face {
     for y in (-FACE_R..=FACE_R).step_by(2) {
         for x in (-FACE_R..=FACE_R).step_by(2) {
             let p = a.px((x + half) as usize, (y + half) as usize);
-            if x * x + y * y < FACE_R * FACE_R && p[3] > 250 {
+            // (two forms are see-through everywhere: 78% and up)
+            if x * x + y * y < FACE_R * FACE_R && p[3] > 198 {
                 out.push((x, y, [f32::from(p[0]), f32::from(p[1]), f32::from(p[2])]));
             }
         }
@@ -233,7 +292,7 @@ pub fn fit(im: &Image, (cx, cy): (i32, i32), face: &Face) -> (f32, f32) {
     (cov / ((va * vb).max(0.0).sqrt() + 1e-3), cov / (vb + 1e-3))
 }
 
-/// Which forms the picture shows as caught, and which of them in the Sparkling look. `art`: a portrait by its name.
+/// Which forms the picture shows as caught, and which of them in a Sparkling look. `art`: a portrait by its name.
 pub fn read_places(im: &Image, all: &Aniilogs, art: &dyn Fn(&str) -> Option<Image>) -> Option<Result<Reading, Problem>> {
     let cells = places(im)?;
     let Some((area, forms)) = all.forms.iter().find(|a| a.1.len() == cells.len()) else {
@@ -244,16 +303,24 @@ pub fn read_places(im: &Image, all: &Aniilogs, art: &dyn Fn(&str) -> Option<Imag
     let mut known = 0;
     for (i, (&c, form)) in cells.iter().zip(forms).enumerate() {
         let at = (c.0.round() as i32, c.1.round() as i32);
-        let Some(own) = &faces[i] else { continue };
-        let (s, strong) = fit(im, at, own);
-        if s < FITS || faces.iter().enumerate().any(|(j, f)| j != i && f.as_ref().is_some_and(|f| fit(im, at, f).0 > s - AHEAD)) {
-            continue;
-        }
-        known += 1;
-        if COLOURS.contains(&strong) {
+        let fits = faces[i].as_ref().map(|own| fit(im, at, own)).filter(|&(s, _)| {
+            s >= FITS && !faces.iter().enumerate().any(|(j, f)| j != i && f.as_ref().is_some_and(|f| fit(im, at, f).0 > s - AHEAD))
+        });
+        known += usize::from(fits.is_some());
+        let full = fits.is_some_and(|f| COLOURS.contains(&f.1));
+        let shine = shine(im, c);
+        if shine == Some(Shine::Veiled) {
+            // (a veil over full colours is neither)
+            out.missing += usize::from(!full);
+        } else if full {
             out.caught.push(form.id);
-            if ring(im, c) > GLOW {
+            if shine == Some(Shine::Shadow) || ring(im, c) > GLOW {
                 out.sparkling.push(form.id);
+                match shine {
+                    Some(Shine::Dazzling) => out.dazzling.push(form.id),
+                    Some(Shine::Shadow) => out.shadow.push(form.id),
+                    _ => {}
+                }
             }
         }
     }
@@ -261,14 +328,40 @@ pub fn read_places(im: &Image, all: &Aniilogs, art: &dyn Fn(&str) -> Option<Imag
     Some(if known == 0 { Err(Problem::UnknownAniilog) } else { Ok(out) })
 }
 
-/// The UID line and the three totals, cut out for the OCR.
+/// The game's own three counts in the head (forms caught, forms with a Sparkling look, Prismana Forms), each behind its
+/// round dark sign; they move with the numbers' widths, so the signs are looked for (above and below the numbers' height).
+pub fn counts(im: &Image, r: &NameReader) -> Option<[i64; 3]> {
+    let dark = |x: usize, y: usize| im.px(x, y)[..3].iter().all(|&c| c < 80);
+    let signs = |y: usize| -> Vec<f64> {
+        let (mut out, mut from) = (vec![], None);
+        for x in 660..975 {
+            match (dark(x, y), from) {
+                (true, None) => from = Some(x),
+                (false, Some(a)) => {
+                    if (13..=26).contains(&(x - a)) {
+                        out.push((a + x - 1) as f64 / 2.0);
+                    }
+                    from = None;
+                }
+                _ => {}
+            }
+        }
+        out
+    };
+    let (up, down) = (signs(340), signs(369));
+    if up.len() != 3 || down.len() != 3 || up.iter().zip(&down).any(|(a, b)| (a - b).abs() > 2.0) {
+        return None;
+    }
+    let n = |i: usize| plain_number(im, (up[i] + 19.0, 341.0, up.get(i + 1).map_or(972.0, |x| x - 19.0), 369.0), 0.5, r);
+    let all = [n(0)?, n(1)?, n(2)?];
+    (all[1] <= all[0] && all[2] <= all[0]).then_some(all)
+}
+
+/// The UID line, cut out twice for the OCR.
 fn head_crops(im: &Image) -> IndexMap<String, Image> {
     let mut out = IndexMap::new();
     for (n, y0) in [("uid0", 340.0), ("uid1", 343.0)] {
         out.insert(n.to_string(), prep::prep_labelled(im, (104.0, y0, 480.0, 374.0), 1.0, "Player", if n == "uid0" { 3.0 } else { 4.0 }));
-    }
-    for (i, x) in [736.0, 837.0, 932.0].into_iter().enumerate() {
-        out.insert(format!("total{i}"), prep::prep_labelled(im, (x, 336.0, x + 62.0, 374.0), 1.0, "Total:", 3.0));
     }
     out
 }
@@ -344,15 +437,20 @@ impl Store {
         }
     }
 
-    pub fn take(&mut self, file: &str, at: i64, r: &Reading, totals: &[Option<i64>]) {
+    /// The site keeps its ticks when what was read is deleted here ("Forget" in aLogs), and so does this: nothing is ticked twice.
+    pub fn forget(&mut self) {
+        (self.0["aniilogs"], self.0["last"]) = (json!({}), J::Null);
+    }
+
+    pub fn take(&mut self, file: &str, at: i64, r: &Reading, counts: Option<[i64; 3]>) {
         let given: BTreeSet<String> = texts(&self.0["given"]).into_iter().collect();
         let mut waiting: BTreeSet<String> = texts(&self.0["aniilogs"][&r.area]["waiting"]).into_iter().collect();
-        let ids = r.caught.iter().map(|f| format!("aniimo:{f}:standard")).chain(r.sparkling.iter().map(|f| format!("aniimo:{f}:sparkling")));
-        waiting.extend(ids.filter(|i| !given.contains(i)));
+        waiting.extend(r.ids().filter(|i| !given.contains(i)));
         let mut one = json!({ "file": file, "at": at, "places": r.places, "caught": r.caught.len(), "sparkling": r.sparkling.len(),
-            "unsure": r.places - r.caught.len(), "ticks": waiting.len(), "waiting": waiting });
-        if totals.len() == 3 && totals.iter().all(Option::is_some) {
-            one["totals"] = json!(totals);
+            "dazzling": r.dazzling.len(), "shadow": r.shadow.len(), "missing": r.missing, "unsure": r.places - r.caught.len() - r.missing,
+            "ticks": waiting.len(), "waiting": waiting });
+        if let Some(c) = counts {
+            one["totals"] = json!(c);
         }
         self.0["aniilogs"][&r.area] = one;
         self.outcome(at, None);
@@ -626,23 +724,27 @@ impl Look {
             log::info!(target: "meter", "Aniilog picture: waits, no OCR helper");
             return false;
         };
-        let (uid, totals) = read_head(&im, ocr, &self.known_uids());
-        let uid = match uid {
+        let uid = match read_uid(&im, ocr, &self.known_uids()) {
             Ok(u) => u,
             Err(e) => return say(store, e),
         };
-        log::info!(target: "meter", "Aniilog picture: {} of {} places caught, {} Sparkling looks, {} unsure ({:.1} s)", reading.caught.len(), reading.places,
-            reading.sparkling.len(), reading.places - reading.caught.len(), started.elapsed().as_secs_f64());
+        let font = GameFont::load(&self.data.join("gamefont"), Some(&self.player_log), FONT_NAME).ok().map(NameReader::new);
+        let totals = font.as_ref().and_then(|r| counts(&im, r));
+        if totals.is_some_and(|t| reading.caught.len() as i64 > t[0] || reading.sparkling.len() as i64 > t[1]) {
+            return say(store, Problem::Unreadable);
+        }
+        log::info!(target: "meter", "Aniilog picture: {} of {} places caught, {} not yet, {} Sparkling looks; the game counts {:?} ({:.1} s)", reading.caught.len(),
+            reading.places, reading.missing, reading.sparkling.len(), totals, started.elapsed().as_secs_f64());
         let file = p.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         if uid == self.uid {
-            store.take(&file, p.at, &reading, &totals);
+            store.take(&file, p.at, &reading, totals);
             return true;
         }
         // another character that is signed in on this PC: kept as its own
         let path = store_path(&self.data, &uid);
         let mut theirs = Store::load(&path);
         if !theirs.has_read(&p.key) && theirs.newest(reading.places).is_none_or(|at| at < p.at) {
-            theirs.take(&file, p.at, &reading, &totals);
+            theirs.take(&file, p.at, &reading, totals);
             theirs.mark_read(&p.key);
             return theirs.save(&path).is_ok();
         }
@@ -684,13 +786,12 @@ impl Look {
     }
 }
 
-/// Whose picture it is, and its three totals where they could be read.
-fn read_head(im: &Image, ocr: &dyn Reader, known: &[String]) -> (Result<String, Problem>, Vec<Option<i64>>) {
+/// Whose picture it is.
+fn read_uid(im: &Image, ocr: &dyn Reader, known: &[String]) -> Result<String, Problem> {
     let text = ocr.read(&head_crops(im), &IndexMap::new(), &IndexMap::new());
     let line = |n: &str| text.get(n).map_or("", String::as_str);
     let uids = [uid_in(line("uid0")), uid_in(line("uid1"))];
-    let totals = (0..3).map(|i| prep::after_label(text.get(&format!("total{i}")).map(String::as_str), "Total:").trim().parse().ok()).collect();
-    (whose(&uids, known), totals)
+    whose(&uids, known)
 }
 
 impl Meter {
@@ -751,16 +852,16 @@ mod tests {
         Aniilogs { forms: vec![("1000".into(), of(100, 20)), ("1001".into(), of(200, 9))], species: vec![17, 8] }
     }
 
+    /// How a place is drawn: `Plain` = caught, `Veiled` = only discovered.
     #[derive(Clone, Copy, PartialEq)]
-    enum Look {
-        Caught,
-        Sparkling,
-        Discovered,
+    enum Place {
+        Caught(Shine),
         NotFound,
     }
+    const CAUGHT: Place = Place::Caught(Shine::Plain);
 
     /// A share picture as the game lays it out, its places drawn as `looks` says.
-    fn picture(from: usize, looks: &[Look]) -> Image {
+    fn picture(from: usize, looks: &[Place]) -> Image {
         let (mut left, mut rows) = (looks.len(), 0);
         while left > 0 {
             left = left.saturating_sub(ROWS[rows % 2].0);
@@ -775,18 +876,22 @@ mod tests {
                 for x in -50i32..=50 {
                     let d = f64::from(x * x + y * y).sqrt();
                     let q = im.px_mut((cx.round() as i32 + x) as usize, (cy.round() as i32 + y) as usize);
-                    if d <= 42.0 {
+                    let shown = if let Place::Caught(l) = look { *l } else { Shine::Veiled };
+                    let rim = EDGES.iter().find(|e| e.0 == shown).unwrap().1.map(|v| v as u8);
+                    if (41.0..=43.0).contains(&d) {
+                        q[..3].copy_from_slice(&rim);
+                    } else if d <= 42.0 {
                         let a = art.px((x + 61) as usize, (y + 61) as usize);
                         let mut c = if a[3] > 128 { [a[0], a[1], a[2]] } else { [250, 250, 250] };
-                        if *look == Look::NotFound && a[3] > 128 {
+                        if *look == Place::NotFound && a[3] > 128 {
                             c = [3, 5, 34];
                         }
-                        if matches!(look, Look::Discovered | Look::NotFound) {
+                        if shown == Shine::Veiled {
                             c = [0, 1, 2].map(|k| (f64::from(c[k]) * 0.3 + [61.0, 61.0, 80.0][k] * 0.7) as u8);
                         }
                         q[..3].copy_from_slice(&c);
                     } else if d < 48.0 {
-                        let by = if *look == Look::Sparkling { 6 } else { -5 };
+                        let by = if matches!(shown, Shine::Sparkling | Shine::Dazzling) { 6 } else { -5 };
                         for c in &mut q[..3] {
                             *c = (i32::from(*c) + by) as u8;
                         }
@@ -807,22 +912,25 @@ mod tests {
 
     #[test]
     fn only_portraits_in_full_colours_are_caught_and_only_a_glow_is_sparkling() {
-        let mut looks = vec![Look::Caught; 20];
-        (looks[1], looks[9], looks[19]) = (Look::Sparkling, Look::Discovered, Look::NotFound);
+        let mut looks = vec![CAUGHT; 20];
+        (looks[1], looks[9], looks[19]) = (Place::Caught(Shine::Sparkling), Place::Caught(Shine::Veiled), Place::NotFound);
+        (looks[4], looks[7]) = (Place::Caught(Shine::Dazzling), Place::Caught(Shine::Shadow));
         let r = read_places(&picture(100, &looks), &some_aniilogs(), &art).unwrap().unwrap();
         assert_eq!((r.area.as_str(), r.places, r.caught.len()), ("1000", 20, 18));
         assert!(!r.caught.contains(&109) && !r.caught.contains(&119));
-        assert_eq!(r.sparkling, vec![101]);
+        assert_eq!((&r.sparkling, &r.dazzling, &r.shadow), (&vec![101, 104, 107], &vec![104], &vec![107]));
+        let ids: Vec<String> = r.ids().filter(|i| i.starts_with("aniimo:107:")).collect();
+        assert_eq!(ids, ["aniimo:107:standard", "aniimo:107:sparkling", "aniimo:107:shadow"]);
     }
 
     #[test]
     fn another_number_of_places_is_species_mode_or_not_known() {
-        let read = |n: usize| read_places(&picture(100, &vec![Look::Caught; n]), &some_aniilogs(), &art);
+        let read = |n: usize| read_places(&picture(100, &vec![CAUGHT; n]), &some_aniilogs(), &art);
         assert_eq!(read(17), Some(Err(Problem::Species)));
         assert_eq!(read(19), Some(Err(Problem::UnknownAniilog)));
         // as many places as an Aniilog has, but not its forms
         assert_eq!(read(9), Some(Err(Problem::UnknownAniilog)));
-        assert_eq!(read_places(&picture(200, &[Look::Caught; 9]), &some_aniilogs(), &art).unwrap().unwrap().caught.len(), 9);
+        assert_eq!(read_places(&picture(200, &[CAUGHT; 9]), &some_aniilogs(), &art).unwrap().unwrap().caught.len(), 9);
         // a photo of the same width
         assert_eq!(read_places(&Image::new(Mode::Rgba, WIDTH, 1920, &[90, 120, 60, 255]), &some_aniilogs(), &art), None);
     }
@@ -864,8 +972,8 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("alogs-aniilog-{}", std::process::id()));
         let path = store_path(&dir, "123456789");
         let mut store = Store::load(&path);
-        let r = |caught: &[i64], sparkling: &[i64]| Reading { area: "1000".into(), places: 20, caught: caught.to_vec(), sparkling: sparkling.to_vec() };
-        store.take("a.png", 100, &r(&[1, 2, 3], &[2]), &[Some(3), Some(1), Some(0)]);
+        let r = |caught: &[i64], sparkling: &[i64]| Reading { area: "1000".into(), places: 20, caught: caught.to_vec(), sparkling: sparkling.to_vec(), missing: 5, ..Default::default() };
+        store.take("a.png", 100, &r(&[1, 2, 3], &[2]), Some([3, 1, 0]));
         let site = Fake { has: RefCell::new(["aniimo:1:standard".to_string()].into()), ..Default::default() };
         // not reached: it waits, also over a restart
         assert_eq!(send(&mut store, "123456789", &Fake { down: true, ..Default::default() }, 110), Err(0));
@@ -875,19 +983,24 @@ mod tests {
         assert!(store.has_read("a.png:1") && store.waiting().len() == 4);
         assert_eq!(send(&mut store, "123456789", &site, 120), Ok(3));
         assert_eq!((store.0["aniilogs"]["1000"]["ticks"].as_i64(), store.0["aniilogs"]["1000"]["sent"].as_i64()), (Some(3), Some(120)));
-        assert_eq!((&store.0["aniilogs"]["1000"]["unsure"], &store.0["aniilogs"]["1000"]["totals"]), (&json!(17), &json!([3, 1, 0])));
+        assert_eq!((&store.0["aniilogs"]["1000"]["unsure"], &store.0["aniilogs"]["1000"]["totals"]), (&json!(12), &json!([3, 1, 0])));
         // the player takes one away that was sent and one that was there before; only the new form goes with the next picture
         site.has.borrow_mut().clear();
-        store.take("b.png", 200, &r(&[1, 2, 3, 4], &[2]), &[None, None, None]);
+        store.take("b.png", 200, &r(&[1, 2, 3, 4], &[2]), None);
         assert_eq!(send(&mut store, "123456789", &site, 210), Ok(1));
         assert_eq!(*site.sent.borrow(), vec![3, 1]);
         assert_eq!(*site.has.borrow(), BTreeSet::from(["aniimo:4:standard".to_string()]));
         // nothing new: nothing sent, and it says when that was seen
-        store.take("c.png", 300, &r(&[1, 2, 3, 4], &[2]), &[None, None, None]);
+        store.take("c.png", 300, &r(&[1, 2, 3, 4], &[2]), None);
         assert!(store.waiting().is_empty());
         // an older picture's trouble doesn't hide the newest one's outcome
         store.outcome(250, Some(Problem::OtherUid));
         assert_eq!(store.0["last"], json!({ "at": 300, "problem": null }));
+        // forgotten here: what the player took away on the site still isn't ticked again by the next picture
+        store.forget();
+        assert!(store.newest(20).is_none() && store.has_read("a.png:1"));
+        store.take("d.png", 400, &r(&[1, 2, 3, 4, 5], &[2]), None);
+        assert_eq!(store.waiting(), BTreeSet::from(["aniimo:5:standard".to_string()]));
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -938,7 +1051,7 @@ mod tests {
             let opened = t.elapsed().as_secs_f64();
             let art = |icon: &str| Image::open_png(&data.join("icons").join("heads").join(format!("{icon}.png")));
             let r = read_places(&im, &all, &art).unwrap().unwrap();
-            println!("{} places, {} caught, {} Sparkling; open {opened:.2} s, all {:.2} s", r.places, r.caught.len(), r.sparkling.len(), t.elapsed().as_secs_f64());
+            println!("{} places, {} caught, {} Sparkling ({} Dazzling, {} Shadow); open {opened:.2} s, all {:.2} s", r.places, r.caught.len(), r.sparkling.len(), r.dazzling.len(), r.shadow.len(), t.elapsed().as_secs_f64());
             // how far the numbers are from their limits
             let forms = &all.forms.iter().find(|f| f.0 == r.area).unwrap().1;
             let faces: Vec<Face> = forms.iter().map(|f| face(&art(&f.icon).unwrap())).collect();
@@ -952,11 +1065,12 @@ mod tests {
                 colours = (colours.0.min(own.1), colours.1.max(own.1));
             }
             println!("  worst fit {least:.3}, least ahead {ahead:.3}, colours {:.2} to {:.2}", colours.0, colours.1);
+            let font = GameFont::load(&data.join("gamefont"), None, FONT_NAME).ok().map(NameReader::new);
+            println!("  {} not caught; the game counts {:?}", r.missing, font.as_ref().and_then(|f| counts(&im, f)));
             if let Ok(ocr) = std::env::var("ANIILOG_OCR") {
                 let ocr = Ocr::new(Path::new(&ocr)).unwrap();
                 let t = std::time::Instant::now();
-                let (whose, totals) = read_head(&im, &ocr, &known);
-                println!("  UID known: {:?}, totals {totals:?}, {:.2} s", whose.map(|_| ()), t.elapsed().as_secs_f64());
+                println!("  UID known: {:?}, {:.2} s", read_uid(&im, &ocr, &known).map(|_| ()), t.elapsed().as_secs_f64());
             }
             n += 1;
         }
@@ -966,6 +1080,10 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("alogs-aniilog-real-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("icons").join("heads")).unwrap();
         std::fs::copy(data.join("icons").join("icons.json"), dir.join("icons").join("icons.json")).unwrap();
+        std::fs::create_dir_all(dir.join("gamefont")).unwrap();
+        for f in std::fs::read_dir(data.join("gamefont")).unwrap().flatten() {
+            std::fs::copy(f.path(), dir.join("gamefont").join(f.file_name())).unwrap();
+        }
         for f in std::fs::read_dir(data.join("icons").join("heads")).unwrap().flatten() {
             std::fs::copy(f.path(), dir.join("icons").join("heads").join(f.file_name())).unwrap();
         }

@@ -983,6 +983,25 @@ impl Submitter {
         kept
     }
 
+    /// Your own Aniimo as read on the Aniimo page (aniimo_page.rs), for the same import (characters/aniimo): the whole list each
+    /// time, like the Battle Parties. false: not taken.
+    pub fn aniimo_builds(&self, uid: &str, aniimo: Value) -> bool {
+        self.refresh();
+        if !self.takes_teams(uid) {
+            return false;
+        }
+        let item = dict([
+            ("endpoint", Value::Str("characters/aniimo".into())),
+            ("payload", dict([("gameUid", Value::Str(uid.into())), ("aniimo", aniimo)])),
+            ("queued_at", Value::Float(now())),
+        ]);
+        let key = format!("{:016x}", fnv1a(uid.as_bytes()));
+        let kept = write_json(&self.queue.join(format!("aniimo__{key}.json")), &item, None).is_ok();
+        log::info!(target: "meter", "leaderboard: queued your Aniimo for the Team Builder");
+        self.wake();
+        kept
+    }
+
     /// Online / AFK / offline for your profile, sent straight away (not queued). (Also from a resting meter: it goes by
     /// the window that was known then, `window_for_presence`.)
     pub fn presence(self: &Arc<Self>, uid: &str, state: &str, wait: bool) {
@@ -1202,7 +1221,7 @@ impl Submitter {
         } else {
             (payload.json_dumps().into_bytes(), "application/json".to_string())
         };
-        let ep = if ["characters", "characters/stats", "characters/sightings", "characters/sim-teams", "characters/battle-parties", "disputes", "submissions/breaks"].contains(&endpoint.as_str()) { endpoint.as_str() } else { "submissions" };
+        let ep = if ["characters", "characters/stats", "characters/sightings", "characters/sim-teams", "characters/battle-parties", "characters/aniimo", "disputes", "submissions/breaks"].contains(&endpoint.as_str()) { endpoint.as_str() } else { "submissions" };
         self.post(acct, &format!("{ep}{query}"), body, &ctype)
     }
 
@@ -1508,7 +1527,7 @@ impl Submitter {
                         }
                         // an "I was in this run" note an older site doesn't know (or turns down), or break counts it
                         // turns down, or a sighting it doesn't take: dropped quietly
-                        if (kind == "interlink_presence" || ep == "submissions/breaks" || ep == "characters/sightings" || ep == "characters/sim-teams" || ep == "characters/battle-parties") && [400, 404, 409, 413, 422].contains(&code) {
+                        if (kind == "interlink_presence" || ep == "submissions/breaks" || ep == "characters/sightings" || ep == "characters/sim-teams" || ep == "characters/battle-parties" || ep == "characters/aniimo") && [400, 404, 409, 413, 422].contains(&code) {
                             log::info!(target: "meter", "leaderboard: {name} not taken by the site ({code}), dropped");
                             let _ = std::fs::remove_file(&path);
                             continue;

@@ -9,6 +9,7 @@ window.alogsI18n.ready.then(() => {
   const FEW = 6;         // rows of a list before "Show all"
   const LOOK_MS = 2000;  // how often the open page looks whether something changed
   const LOGS = [["300001", t("mine.log.breezy_plains")], ["300301", t("mine.log.whisperwake_isles")], ["1000", t("mine.log.season_1")], ["1001", t("mine.log.season_2")]];
+  const STATS = [t("mine.stat.hp"), t("mine.stat.atk"), t("mine.stat.pdef"), t("mine.stat.regen"), t("mine.stat.mdef"), t("mine.stat.break")]; // (the game's order)
   const PROBLEM = { species: t("mine.problem.species"), other_uid: t("mine.problem.other_uid"), unreadable: t("mine.problem.unreadable"), unknown_aniilog: t("mine.problem.unknown_aniilog") };
 
   let view = null;                             // my_aniimo_view's answer
@@ -115,7 +116,7 @@ window.alogsI18n.ready.then(() => {
   }
 
   function party(p) {
-    const there = p.places.filter((x) => !x.empty), whole = there.filter((x) => x.whole).length;
+    const there = p.places.filter((x) => !x.empty), whole = there.filter((x) => x.read).length;
     return el("div", { class: "mya-row mya-party" }, el("strong", {}, p.name || t("mine.party.no_name")),
       el("span", { class: "mya-faces" }, p.places.map((x) => {
         const box = face(x.name || "");
@@ -133,20 +134,38 @@ window.alogsI18n.ready.then(() => {
     const out = [];
     if (Array.isArray(b.star) && number(b.star[0])) out.push(word(t("mine.star"), `★ ${b.star[0]}${b.star[1] > 0 ? ` +${b.star[1]}` : ""}`));
     if (typeof b.personality === "string" && b.personality) out.push(word(t("mine.personality"), b.personality));
-    if (Array.isArray(b.potential) && b.potential.some(number)) out.push(word(t("mine.potential"), b.potential.map((n) => (number(n) ? n : "?")).join(" / ")));
-    if (b.item) out.push(word(t("mine.item"), b.item.none ? t("mine.item.none") : number(b.item.level) ? t("mine.level", { n: b.item.level }) : "✓"));
     return out;
   }
+  // skills and held item by the game's pictures of them, as on its page: Q, E, the Ultimate, the item in its quality's ring
+  function gear(b) {
+    if (!b.skills_known) return null;
+    const sign = (x, more = "") => {
+      const file = x?.picture && view.pictures?.[x.picture], box = el("span", { class: `mya-sign${more}`, title: x?.enhanced ? t("mine.enhanced") : x?.picture ? "" : t("mine.unsure") });
+      if (file) { const img = el("img", { alt: "" }); img.src = convertFileSrc(file); box.append(img); } else box.append(x?.picture ? "✓" : "?");
+      return box;
+    };
+    const item = b.item || {}, told = item.picture && number(item.level);
+    return el("div", { class: "mya-gear" },
+      el("span", {}, t("mine.skills"), (b.skills || []).map((x) => sign(x, x.enhanced ? " is-enhanced" : ""))), el("span", {}, t("mine.ultimate"), sign(b.ultimate)),
+      el("span", {}, t("mine.item"), item.none ? el("b", {}, t("mine.item.none")) : [sign(item, ` is-item${[3, 4, 5].includes(item.quality) ? ` q${item.quality}` : ""}`), told ? el("b", {}, `+${item.level}`) : null]));
+  }
+  // the six stats and potentials, side by side as on the game's page
+  function six(b) {
+    const row = (name, list) => (Array.isArray(list) && list.length === 6 ? el("tr", {}, el("th", { scope: "row" }, name), list.map((n) => el("td", {}, number(n) ? count.format(n) : "?"))) : null);
+    const rows = [row(t("mine.stats"), b.stats), row(t("mine.potential"), b.potential)].filter(Boolean);
+    return rows.length ? el("table", { class: "mya-six" }, el("tr", {}, el("td"), STATS.map((name) => el("th", { scope: "col" }, name))), rows) : null;
+  }
+  const SIGNS = { m: "♂", f: "♀" };
   function build(b, i) {
-    const id = `${b.aniimo}|${b.at}|${i}`, more = details(b), species = b.aniimo.split(" · ")[0];
-    const named = b.called && b.called !== species && b.called !== b.aniimo;
-    const line = [face(b.aniimo), el("span", { class: "mya-name" }, el("strong", {}, named ? b.called : b.aniimo), named ? el("small", {}, b.aniimo) : null),
+    const id = `${b.aniimo}|${b.at}|${i}`, more = [details(b).map((text) => el("span", {}, text)), six(b), gear(b)].flat().filter(Boolean);
+    const line = [face(b.aniimo), el("span", { class: "mya-name" }, el("strong", {}, b.aniimo, SIGNS[b.gender] ? el("span", { class: `mya-${b.gender}` }, ` ${SIGNS[b.gender]}`) : null)),
       el("span", { class: "mya-num" }, number(b.level) ? t("mine.level", { n: b.level }) : ""), el("span", { class: "mya-num" }, number(b.cp) ? t("mine.cp", { n: count.format(b.cp) }) : ""),
-      el("span", { class: "mya-marks" }, mark(t("mine.stats"), b.stats_known, b.stats_known ? "" : t("mine.stats.missing")), mark(t("mine.skills"), b.skills_known, b.skills_known ? "" : t("mine.skills.missing")))];
+      el("span", { class: "mya-marks" }, mark(t("mine.stats"), b.stats_known, b.stats_known ? "" : t("mine.stats.missing")),
+        mark(t("mine.skills"), b.skills_known, b.skills_known ? "" : t("mine.skills.missing")))];
     if (!more.length) return el("div", { class: "mya-row mya-build" }, line);
     const shown = open === id;
-    return [el("button", { type: "button", class: "mya-row mya-build", title: more.join("\n"), "aria-expanded": String(shown), "data-mya": `build-${id}`, onclick: () => { open = shown ? "" : id; draw(); } }, line),
-      shown ? el("div", { class: "mya-more" }, more.map((text) => el("span", {}, text))) : null];
+    return [el("button", { type: "button", class: "mya-row mya-build", "aria-expanded": String(shown), "data-mya": `build-${id}`, onclick: () => { open = shown ? "" : id; draw(); } }, line),
+      shown ? el("div", { class: "mya-more" }, more) : null];
   }
 
   const sentText = (at) => t("mine.sent", { ago: ago(at) });
@@ -157,11 +176,13 @@ window.alogsI18n.ready.then(() => {
     const line = el("p", { class: "mya-status" }, said.join(" "));
     if (view.sent) line.append(" ", el("span", { "data-ago": view.sent }, sentText(view.sent)));
     if (view.team_import && read && view.waits) line.append(" ", view.sent ? t("mine.waits.new") : t("mine.waits"));
+    const used = view.builds.filter((b) => b.party), others = view.builds.filter((b) => !b.party);
     return el("div", { class: "group" }, el("h2", {}, t("mine.teams.title")), toggle("team_import", t("mine.teams.switch"), t("mine.teams.switch.desc")), line,
       rows("parties", t("mine.parties"), view.parties, t("mine.parties.none"), party),
-      how(t("mine.how.parties"), t("mine.how.parties.way")),
-      rows("builds", t("mine.builds"), view.builds, t("mine.builds.none"), build),
-      how(t("mine.how.builds"), t("mine.how.builds.way")));
+      how(t("mine.how.parties"), t("mine.how.parties.way"), t("mine.names")),
+      rows("builds", t("mine.builds"), used, t("mine.builds.none"), build),
+      how(t("mine.how.builds"), t("mine.how.builds.way")),
+      others.length ? rows("others", t("mine.others"), others, "", build) : null);
   }
 
   function aniilogs() {
@@ -173,8 +194,9 @@ window.alogsI18n.ready.then(() => {
       const fewer = total !== null && number(a.sparkling) && a.sparkling < total;
       hidden ||= fewer;
       return el("div", { class: "mya-row mya-log" }, el("span", { class: "mya-name" }, el("strong", {}, name), number(a.at) ? el("small", {}, day.format(new Date(a.at * 1000))) : null),
-        el("span", {}, number(a.caught) && number(a.places) ? t("mine.log.caught", { n: count.format(a.caught), of: count.format(a.places) }) : ""),
-        el("span", { class: fewer ? "is-fewer" : "" }, number(a.sparkling) ? (total === null ? t("mine.log.sparkling", { n: count.format(a.sparkling) }) : t("mine.log.sparkling.of", { n: count.format(a.sparkling), of: count.format(total) })) : ""),
+        el("span", {}, number(a.caught) && number(a.places) ? t("mine.log.caught", { n: count.format(a.caught), of: count.format(a.places) }) : "", a.unsure > 0 ? el("small", {}, t("mine.log.unsure", { n: count.format(a.unsure) })) : null),
+        el("span", { class: fewer ? "is-fewer" : "" }, number(a.sparkling) ? (total === null ? t("mine.log.sparkling", { n: count.format(a.sparkling) }) : t("mine.log.sparkling.of", { n: count.format(a.sparkling), of: count.format(total) })) : "",
+          a.dazzling > 0 ? el("small", {}, t("mine.log.dazzling", { n: count.format(a.dazzling) })) : null, a.shadow > 0 ? el("small", {}, t("mine.log.shadow", { n: count.format(a.shadow) })) : null),
         el("span", {}, number(a.ticks) ? t("mine.log.ticks", { n: count.format(a.ticks) }) : "", a.ticks > 0 && !a.sent ? el("small", {}, t("mine.waits")) : null));
     };
     const list = el("div", { class: "mya-list" }, LOGS.map(row));

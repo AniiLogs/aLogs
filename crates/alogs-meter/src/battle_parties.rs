@@ -7,13 +7,13 @@
 //! so the cards are found by that same difference (`cards`), and only whole ones, one pitch apart, are read. Where
 //! they don't stand as they should (other window shapes, a layout not known here), nothing is read and nothing sent.
 //!
-//! About three cards show at a time. What each look reads is put together by the names and the order (`merge`); a later
-//! look replaces an earlier one. The list as last known is kept on this PC (`<data>\battle-parties\<uid>.json`), so a
+//! About three cards show at a time. What each look reads is put together by the parties' Aniimo, their CP and the order
+//! (`merge`): the names are the player's own, can be changed at any time or given twice, and only help. A later look replaces
+//! an earlier one. The list as last known is kept on this PC (`<data>\battle-parties\<uid>.json`), so a
 //! glance at three parties doesn't take the others away.
 
 use crate::edges::Edge::Left;
 use crate::meter::Meter;
-use alogs_gamelog::difflib::ratio;
 use alogs_pil::ops::{Stat, difference};
 use alogs_pil::{Filter, Image, Mode};
 use alogs_pyval::{Value, dict};
@@ -33,9 +33,10 @@ const W: f64 = 3840.0;
 /// The list's light ground beside the cards, and the cards' own edges where nothing is ever drawn.
 const GROUND: [f64; 2] = [155.0, 903.0];
 const CARD_EDGE: [(f64, f64); 2] = [(174.0, 202.0), (852.0, 880.0)];
-/// Where the list can be (shares of the height), and the part of it the frame's top part has.
+/// Where the list can be (shares of the height), and the part of it the frame's top part has (from under its round corners,
+/// which end at 433 of 2160 px).
 const LIST: (f64, f64) = (0.185, 0.825);
-const LIST_TOP: (f64, f64) = (0.20, 0.41);
+const LIST_TOP: (f64, f64) = (0.206, 0.41);
 /// A card's height and the step to the next one.
 pub const CARD_H: f64 = 323.0;
 pub const CARD_PITCH: f64 = 350.5;
@@ -46,6 +47,8 @@ pub const ART: (f64, f64) = (209.0, 3.0);
 const WINDOW: (f64, f64) = (44.0, 46.0);
 /// The party's name, right of its pencil: x, and y from the card's top.
 pub const NAME: (f64, f64, f64, f64) = (276.0, 10.0, 846.0, 82.0);
+/// The four's CP together, at the card's lower right: x, and y from the card's top.
+pub const TOTAL: (f64, f64, f64, f64) = (727.0, 268.0, 853.0, 318.0);
 /// The ground is lighter than a card by this much at least (sum of red, green and blue: 65 on a card, 21 on the chosen
 /// one, about 0 between two).
 const DARKER: i32 = 12;
@@ -71,10 +74,15 @@ pub enum Place {
     Unknown,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Party {
+    /// As the player calls it: shown, never what decides that two readings are the same party.
     pub name: String,
     pub places: Vec<Place>,
+    /// The CP of all its Aniimo together, from its card.
+    pub total: Option<i64>,
+    /// Each one's CP, from the Aniimo page while this party was open there (`team_open`): together exactly `total`.
+    pub cp: Option<Vec<Option<i64>>>,
 }
 
 /// Parties known to follow each other in the list.
@@ -86,11 +94,15 @@ pub struct State {
     /// The list as known, in runs whose parties follow each other; loaded once for the account that plays.
     pub runs: Vec<Run>,
     loaded: bool,
+    /// The file is there: gone later, the player pressed Forget in aLogs.
+    kept: bool,
     faces: Vec<(Image, Place)>,
     /// A party with an empty place counts once two looks agree (portraits can come in a moment after their card).
     empties: HashMap<String, Vec<Place>>,
     /// When something new was last read and not sent yet.
     changed_at: Option<f64>,
+    /// Not taken for the site last time: asked again from then on.
+    retry: bool,
     wait_until: f64,
     /// The list as last sent.
     sent: Option<Vec<Party>>,
@@ -186,37 +198,65 @@ pub fn place_of(r: &Option<Match>) -> Place {
     }
 }
 
-fn same_name(a: &Party, b: &Party) -> bool {
-    a.name == b.name || (a.places == b.places && a.places.iter().any(|p| matches!(p, Place::Known(_))) && ratio(&a.name, &b.name) >= 0.75)
+fn known(p: &Place) -> bool {
+    matches!(p, Place::Known(_))
 }
 
-/// Where a look's parties lie in a run of known ones (the look's first at this index of the run). A name the list has
-/// more than once counts alone only with the same Aniimo, or with a neighbour that fits too.
-fn place_in(run: &Run, look: &Run, twice: &dyn Fn(&str) -> bool) -> Option<isize> {
-    let mut best: Option<((usize, usize, isize), isize)> = None;
+/// How much says that two readings are the same party. Its four Aniimo and their CP do; its name the least, and only that name
+/// or a neighbour that fits too makes it certain: a player can have the same four in two parties.
+fn alike(a: &Party, b: &Party) -> i32 {
+    let name = a.name == b.name;
+    let pairs = || a.places.iter().zip(&b.places);
+    let shared = pairs().filter(|(p, q)| known(p) && p == q).count();
+    if a.places.len() != b.places.len() || shared == 0 || !pairs().all(|(p, q)| p == q || *p == Place::Unknown || *q == Place::Unknown) {
+        return i32::from(name);
+    }
+    2 * i32::from(name) + match (a.total, b.total) {
+        (Some(x), Some(y)) if x == y => 4,
+        (Some(_), Some(_)) if a.places != b.places && shared < SLOTS - 1 => 1,
+        _ => 3,
+    }
+}
+
+/// From here on a look's parties are ones of a known run; for each that is another one there (none is ever deleted in the game,
+/// and their order is fixed) as much again.
+const ALIKE: i32 = 5;
+
+/// Where a look's parties lie in a run of known ones (the look's first at this index of the run).
+fn place_in(run: &Run, look: &Run) -> Option<isize> {
+    let mut best: Option<((i32, i32), isize)> = None;
     for at in 1 - look.len() as isize..run.len() as isize {
-        let (mut sure, mut names, mut others) = (0, 0, 0);
+        let (mut sure, mut others) = (0, 0);
         for (i, p) in look.iter().enumerate() {
             let Some(q) = usize::try_from(at + i as isize).ok().and_then(|j| run.get(j)) else { continue };
-            if same_name(p, q) {
-                names += 1;
-                sure += usize::from(!twice(&p.name) || p.places == q.places);
-            } else {
-                others += 1;
-            }
+            let s = alike(p, q);
+            sure += s;
+            others += i32::from(s == 0);
         }
-        let score = (sure, names, -others);
-        if (sure > 0 || names > 1) && best.is_none_or(|b| score > b.0) {
-            best = Some((score, at));
+        if sure >= ALIKE * (1 + others) && best.is_none_or(|b| (sure, -others) > b.0) {
+            best = Some(((sure, -others), at));
         }
     }
     best.map(|b| b.1)
 }
 
-/// A party read again: the new look counts; a place it couldn't tell keeps what was known when all others are the same.
+/// A party read again: the new look counts. While its Aniimo's CP together is what it was, nothing changed in it, so a place
+/// this look couldn't tell and each one's CP stay as they were known.
 fn newer(old: &Party, new: &Party) -> Party {
-    let fits = old.places.len() == new.places.len() && new.places.iter().zip(&old.places).all(|(n, o)| *n == Place::Unknown || n == o);
-    if same_name(old, new) && fits { Party { name: new.name.clone(), places: old.places.clone() } } else { new.clone() }
+    let mut p = new.clone();
+    if alike(old, new) < 3 {
+        return p;
+    }
+    if new.total.is_some() && new.total == old.total {
+        p.places.clone_from(&old.places);
+        for (place, now) in p.places.iter_mut().zip(&new.places).filter(|(_, now)| known(now)) {
+            place.clone_from(now);
+        }
+        p.cp.clone_from(&old.cp);
+    } else if new.total.is_none() && new.places == old.places {
+        (p.total, p.cp) = (old.total, old.cp.clone());
+    }
+    p
 }
 
 /// One look's parties (they follow each other) put into the known list.
@@ -224,15 +264,9 @@ pub fn merge(runs: &mut Vec<Run>, look: Run) {
     if look.is_empty() {
         return;
     }
-    let read: Vec<String> = look.iter().map(|p| p.name.clone()).collect();
     let mut now = look;
     let mut home = None;
-    loop {
-        let twice = |name: &str| {
-            let n = |r: &Run| r.iter().filter(|p| p.name == name).count();
-            n(&now) > 1 || runs.iter().any(|r| n(r) > 1)
-        };
-        let Some((i, at)) = runs.iter().enumerate().find_map(|(i, r)| place_in(r, &now, &twice).map(|at| (i, at))) else { break };
+    while let Some((i, at)) = runs.iter().enumerate().find_map(|(i, r)| place_in(r, &now).map(|at| (i, at))) {
         let old = runs.remove(i);
         let shift = (-at).max(0) as usize;
         let from = at.max(0) as usize;
@@ -248,15 +282,49 @@ pub fn merge(runs: &mut Vec<Run>, look: Run) {
         now = one;
         home = Some(home.map_or(i, |h: usize| h.min(i)));
     }
-    let at = home.unwrap_or(runs.len()).min(runs.len());
+    let mut at = home.unwrap_or(runs.len()).min(runs.len());
     runs.insert(at, now);
     // more than the game has: what this look didn't see goes first, the oldest before the others
-    while runs.iter().map(Vec::len).sum::<usize>() > PARTIES_MAX {
-        match runs.iter().position(|r| !r.iter().any(|p| read.contains(&p.name))) {
-            Some(i) => drop(runs.remove(i)),
-            None => break,
-        }
+    while runs.len() > 1 && runs.iter().map(Vec::len).sum::<usize>() > PARTIES_MAX {
+        let i = usize::from(at == 0);
+        runs.remove(i);
+        at -= usize::from(i < at);
     }
+}
+
+/// The party open on the Aniimo page, its four from top to bottom with each one's CP (None: an empty place), and its name as
+/// it stands above them. They belong to the party of the list that has these Aniimo and whose card says their CP together, or,
+/// where they were trained since the list was last open, to the only one with these Aniimo and this name. true: new.
+pub fn team_open(runs: &mut [Run], four: &[(Place, Option<i64>)], name: &str) -> bool {
+    let sum = four.iter().filter_map(|f| f.1).sum::<i64>();
+    if four.len() != SLOTS || sum == 0 || four.iter().any(|(p, cp)| known(p) != cp.is_some() || *p == Place::Unknown) {
+        return false;
+    }
+    // (a card's portrait may have told the Aniimo but not its form)
+    let shows = |p: &Place, q: &Place| match (p, q) {
+        (Place::Unknown, _) => true,
+        (Place::Known(a), Place::Known(b)) => a == b || b.strip_prefix(a.as_str()).is_some_and(|rest| rest.starts_with(" · ")),
+        (p, q) => p == q,
+    };
+    let same = |p: &Party| p.places.len() == SLOTS && p.places.iter().zip(four).all(|(p, (q, _))| shows(p, q));
+    let sums = runs.iter().flatten().any(|p| same(p) && p.total == Some(sum));
+    let named = !name.is_empty() && runs.iter().flatten().filter(|p| same(p) && p.name == name).count() == 1;
+    let (places, cp): (Vec<Place>, Vec<Option<i64>>) = four.iter().cloned().unzip();
+    let mut new = false;
+    for p in runs.iter_mut().flatten().filter(|p| if sums { p.total == Some(sum) } else { named && p.name == name }) {
+        if !same(p) || (p.cp.as_ref() == Some(&cp) && p.places == places && p.total == Some(sum)) {
+            continue;
+        }
+        (p.places, p.cp, p.total) = (places.clone(), Some(cp.clone()), Some(sum));
+        new = true;
+    }
+    new
+}
+
+/// Does a party have this Aniimo with this CP?
+pub fn has(runs: &[Run], aniimo: &str, cp: i64) -> bool {
+    let at = |p: &Party| p.cp.iter().any(|all| p.places.iter().zip(all).any(|(q, c)| *c == Some(cp) && matches!(q, Place::Known(n) if n == aniimo)));
+    runs.iter().flatten().any(at)
 }
 
 /// The parties to send: those with an Aniimo that is known, in the list's order.
@@ -264,32 +332,40 @@ pub fn list(runs: &[Run]) -> Vec<Party> {
     runs.iter().flatten().filter(|p| p.places.iter().any(|p| matches!(p, Place::Known(_)))).take(PARTIES_MAX).cloned().collect()
 }
 
-/// As the site takes them: [{ name, aniimo: ["Name · Form" | "Name" | "" (empty) | null (not known)] }].
+/// As the site takes them: [{ name, aniimo: ["Name · Form" | "Name" | "" (empty) | null (not known)], cp: [number | null] }],
+/// `cp` only where it's known.
 pub fn payload(parties: &[Party]) -> Value {
     let place = |p: &Place| match p {
         Place::Known(n) => Value::Str(n.clone()),
         Place::Empty => Value::Str(String::new()),
         Place::Unknown => Value::None,
     };
-    Value::List(parties.iter().map(|p| dict([("name", Value::Str(p.name.clone())), ("aniimo", Value::List(p.places.iter().map(place).collect()))])).collect())
+    let party = |p: &Party| {
+        let mut v = vec![("name", Value::Str(p.name.clone())), ("aniimo", Value::List(p.places.iter().map(place).collect()))];
+        if let Some(cp) = &p.cp {
+            v.push(("cp", Value::List(cp.iter().map(|c| c.map_or(Value::None, Value::Int)).collect())));
+        }
+        dict(v)
+    };
+    Value::List(parties.iter().map(party).collect())
 }
 
 pub fn store_path(data: &Path, uid: &str) -> PathBuf {
     data.join("battle-parties").join(format!("{uid}.json"))
 }
 
-pub fn save(path: &Path, runs: &[Run]) -> std::io::Result<()> {
+pub fn save(path: &Path, runs: &[Run], sent: Option<f64>) -> std::io::Result<()> {
     let place = |p: &Place| match p {
         Place::Known(n) => json!(n),
         Place::Empty => json!(""),
         Place::Unknown => J::Null,
     };
-    let runs: Vec<Vec<J>> = runs.iter().map(|r| r.iter().map(|p| json!({ "name": p.name, "aniimo": p.places.iter().map(place).collect::<Vec<_>>() })).collect()).collect();
+    let runs: Vec<Vec<J>> = runs.iter().map(|r| r.iter().map(|p| json!({ "name": p.name, "aniimo": p.places.iter().map(place).collect::<Vec<_>>(), "total": p.total, "cp": p.cp })).collect()).collect();
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
     let tmp = path.with_extension("json.tmp");
-    std::fs::write(&tmp, serde_json::to_string_pretty(&json!({ "version": 1, "runs": runs }))?)?;
+    std::fs::write(&tmp, serde_json::to_string_pretty(&json!({ "version": 1, "sent": sent.map(|s| s as i64), "runs": runs }))?)?;
     std::fs::rename(&tmp, path)
 }
 
@@ -302,7 +378,8 @@ pub fn load(path: &Path) -> Vec<Run> {
     };
     let party = |v: &J| {
         let places: Vec<Place> = v.get("aniimo")?.as_array()?.iter().map(place).collect();
-        (places.len() == SLOTS).then_some(Party { name: v.get("name")?.as_str()?.to_string(), places })
+        let cp = v.get("cp").and_then(J::as_array).map(|c| c.iter().map(J::as_i64).collect::<Vec<_>>()).filter(|c| c.len() == SLOTS);
+        (places.len() == SLOTS).then_some(Party { name: v.get("name")?.as_str()?.to_string(), places, total: v.get("total").and_then(J::as_i64), cp })
     };
     let v = std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str::<J>(&t).ok()).unwrap_or(J::Null);
     let runs = v.get("runs").and_then(J::as_array).cloned().unwrap_or_default();
@@ -327,22 +404,31 @@ impl Meter {
         }
         let (w, h) = (im.width as f64, im.height as f64);
         let u = w.min(h * 16.0 / 9.0);
-        list_open(im, u, Left.x(w, u), h) && self.submitter.as_ref().is_none_or(|s| s.takes_teams(self.uid.as_deref().unwrap_or("")))
+        list_open(im, u, Left.x(w, u), h) && self.reads_teams()
+    }
+
+    /// My Aniimo > Teams for the Team Builder: on?
+    pub(crate) fn team_import(&self) -> bool {
+        !matches!(self.args.cfg.get("team_import"), Value::Bool(false))
+    }
+
+    /// Are the player's parties and Aniimo to be read: switched on, and there is an account they can go to?
+    pub(crate) fn reads_teams(&self) -> bool {
+        self.team_import() && self.submitter.as_ref().is_none_or(|s| s.takes_teams(self.uid.as_deref().unwrap_or("")))
     }
 
     /// A look at the open list: its whole cards read and put into what is known.
     pub fn battle_parties(&mut self, im: &Image, now: f64, u: f64, left: f64, h: f64) {
         let Some(uid) = self.uid.clone().filter(|_| self.fight.is_none() && now - self.parties.tried >= EVERY_S) else { return };
         self.parties.tried = now;
+        // (the open party's four lie under the list: they are looked at again once it is closed, now that it is known)
+        self.page.column = None;
         self.load_icons();
         if self.icons_state.as_deref() != Some("ready") || self.icons.as_ref().is_none_or(|i| i.heads.is_empty()) {
             return;
         }
         let Some(cards) = cards(im, u, left, h).filter(|c| !c.is_empty()) else { return };
-        if !self.parties.loaded {
-            self.parties.loaded = true;
-            self.parties.runs = load(&store_path(&self.env.data, &uid));
-        }
+        self.parties_known(&uid);
         let (mut names, mut grey, mut pads) = (IndexMap::new(), IndexMap::new(), IndexMap::new());
         for (i, c) in cards.iter().enumerate() {
             let b = card_boxes(*c, u, left).1;
@@ -365,7 +451,9 @@ impl Meter {
             if name.is_empty() || !settled || places.iter().all(|p| *p == Place::Unknown) {
                 looks.push(vec![]);
             } else {
-                looks.last_mut().unwrap().push(Party { name, places });
+                let b = (left + TOTAL.0 * u / W, c.0 + TOTAL.1 * u / W, left + TOTAL.2 * u / W, c.0 + TOTAL.3 * u / W);
+                let total = self.name_reader().and_then(|r| alogs_reader::aniimo_page::plain_number(im, b, u / W, r));
+                looks.last_mut().unwrap().push(Party { name, places, total, cp: None });
             }
         }
         for look in looks {
@@ -384,20 +472,34 @@ impl Meter {
         }
     }
 
+    /// The list kept on this PC, read once; gone from there, the player had it forgotten.
+    pub fn parties_known(&mut self, uid: &str) {
+        let path = store_path(&self.env.data, uid);
+        if !self.parties.loaded {
+            self.parties.loaded = true;
+            self.parties.runs = load(&path);
+            self.parties.kept = path.exists();
+        } else if self.parties.kept && !path.exists() {
+            log::info!(target: "meter", "Battle Parties: what was read was deleted, starting again");
+            self.parties = State { loaded: true, tried: self.parties.tried, faces: std::mem::take(&mut self.parties.faces), ..State::default() };
+        }
+    }
+
+    /// Something of the list was learned elsewhere (the open party's CPs: aniimo_page.rs).
+    pub fn parties_changed(&mut self, now: f64) {
+        self.parties.changed_at = Some(now);
+    }
+
     /// Who a portrait shows; one seen before is known again without looking through every Aniimo.
-    fn party_face(&mut self, im: &Image, (window, square): Portrait) -> Place {
-        let small = face(im, window);
+    fn party_face(&mut self, im: &Image, portrait: Portrait) -> Place {
+        let small = face(im, portrait.0);
         if let Some(f) = self.parties.faces.iter().find(|f| same_face(&f.0, &small)) {
             return f.1.clone();
         }
-        let Some(ic) = &self.icons else { return Place::Unknown };
-        let place = match place_of(&ic.head(im, window, square, 40, "")) {
-            Place::Known(name) => {
-                let form = ic.head_form(im, window, square, 40, "", &name).filter(|f| f.1 >= crate::party_icons::FORM_AHEAD);
-                Place::Known(form.map_or(name.clone(), |f| format!("{name} · {}", f.0)))
-            }
-            other => return other,
-        };
+        let place = self.who(im, portrait);
+        if !known(&place) {
+            return place;
+        }
         if self.parties.faces.len() >= FACES_KEPT {
             self.parties.faces.remove(0);
         }
@@ -405,25 +507,46 @@ impl Meter {
         place
     }
 
+    /// The Aniimo a portrait shows, with its form where that is clear too.
+    pub fn who(&self, im: &Image, (window, square): Portrait) -> Place {
+        let Some(ic) = &self.icons else { return Place::Unknown };
+        match place_of(&ic.head(im, window, square, 40, "")) {
+            Place::Known(name) => {
+                let form = ic.head_form(im, window, square, 40, "", &name).filter(|f| f.1 >= crate::party_icons::FORM_AHEAD);
+                Place::Known(form.map_or(name.clone(), |f| format!("{name} · {}", f.0)))
+            }
+            other => other,
+        }
+    }
+
     /// What was read goes once nothing new came for a moment, or the list is closed (`open`), and only when it isn't what
     /// went last.
     pub fn battle_parties_send(&mut self, open: bool, now: f64) {
-        let Some(at) = self.parties.changed_at else { return };
-        if now < self.parties.wait_until || (open && now - at < SETTLED_S) {
+        let due = match self.parties.changed_at {
+            Some(at) => !open || now - at >= SETTLED_S,
+            None => self.parties.retry && now >= self.parties.wait_until,
+        };
+        if !due || !self.team_import() {
             return;
         }
         let Some(uid) = self.uid.clone() else { return };
         let all = list(&self.parties.runs);
-        if all.is_empty() || self.parties.sent.as_ref() == Some(&all) {
+        if all.is_empty() {
             self.parties.changed_at = None;
             return;
         }
-        if let Err(e) = save(&store_path(&self.env.data, &uid), &self.parties.runs) {
-            log::info!(target: "meter", "Battle Parties: not kept ({e})");
+        let taken = self.parties.sent.as_ref() == Some(&all) || self.submitter.as_ref().is_some_and(|s| s.battle_parties(&uid, payload(&all)));
+        if self.parties.changed_at.is_none() && !taken {
+            self.parties.wait_until = now + RETRY_S; // (kept already)
+            return;
         }
-        if self.submitter.as_ref().is_some_and(|s| s.battle_parties(&uid, payload(&all))) {
+        match save(&store_path(&self.env.data, &uid), &self.parties.runs, taken.then_some(now)) {
+            Ok(()) => self.parties.kept = true,
+            Err(e) => log::info!(target: "meter", "Battle Parties: not kept ({e})"),
+        }
+        (self.parties.changed_at, self.parties.retry) = (None, !taken);
+        if taken {
             self.parties.sent = Some(all);
-            self.parties.changed_at = None;
         } else {
             self.parties.wait_until = now + RETRY_S;
         }

@@ -772,6 +772,23 @@ button.mya-row:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .mya-mark { padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .mya-mark.is-known { border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent-text); }
 .mya-more { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 2px 12px 9px 54px; color: var(--muted); font-size: 12.5px; }
+.mya-six { flex-basis: 100%; width: auto; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.mya-six th, .mya-six td { padding: 2px 14px 2px 0; border: 0; font-weight: 400; text-align: right; }
+.mya-six th:first-child { text-align: left; }
+.mya-six td { color: var(--text); font-weight: 600; }
+.mya-gear { display: flex; flex-basis: 100%; flex-wrap: wrap; gap: 6px 22px; padding-top: 3px; }
+.mya-gear > span { display: inline-flex; align-items: center; gap: 7px; }
+.mya-gear b { color: var(--text); font-weight: 600; }
+/* the game's own look: white pictures on a dark disc, an item in a ring of its quality's colour */
+.mya-sign { position: relative; display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #636371; color: #fff; font-weight: 700; }
+.mya-sign img { width: 100%; height: 100%; }
+.mya-sign.is-item { background: #fdf6ec; box-shadow: inset 0 0 0 3px #9aa4b5; color: #3b3b4a; }
+.mya-sign.q3 { box-shadow: inset 0 0 0 3px #4f9ff0; }
+.mya-sign.q4 { box-shadow: inset 0 0 0 3px #a874ee; }
+.mya-sign.q5 { box-shadow: inset 0 0 0 3px #eeb347; }
+.mya-sign.is-enhanced::before { content: ""; position: absolute; top: -3px; left: 50%; width: 8px; height: 8px; border: 1.5px solid #636371; background: #8ff0f5; transform: translateX(-50%) rotate(45deg); }
+.mya-m { color: #5aa8fe; }
+.mya-f { color: #fd6bb3; }
 .mya-how { padding: 9px 12px; border-radius: 10px; background: var(--panel-2); font-size: 12.5px; }
 .mya-how strong { font-weight: 650; }
 .mya-how p { color: var(--muted); }

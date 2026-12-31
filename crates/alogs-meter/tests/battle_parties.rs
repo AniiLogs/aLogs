@@ -95,6 +95,9 @@ fn screen((w, h): (usize, usize), teams: &[[Option<usize>; 4]], scroll: f64) -> 
     fill(&mut im, at((143.0, 405.0, 916.0, 436.0)), GROUND);
     fill(&mut im, at((143.0, 1746.0, 916.0, 1768.0)), GROUND);
     fill(&mut im, at((143.0, 1768.0, 916.0, 2160.0)), [130, 110, 100]);
+    // its round corners, as measured on the game's: at the left where it's looked at down to 425 px, at the right to 433
+    fill(&mut im, at((143.0, 405.0, 165.0, 425.0)), [90, 95, 140]);
+    fill(&mut im, at((890.0, 405.0, 916.0, 433.0)), [189, 187, 203]);
     im
 }
 
@@ -115,7 +118,12 @@ fn meter(name: &str, names: Vec<&'static str>) -> Meter {
 }
 
 fn party(name: &str, who: [&str; 4]) -> Party {
-    Party { name: name.into(), places: who.map(|w| match w { "" => Place::Empty, "?" => Place::Unknown, w => Place::Known(format!("{w} · Basic Form")) }).to_vec() }
+    Party { name: name.into(), places: who.map(|w| match w { "" => Place::Empty, "?" => Place::Unknown, w => Place::Known(format!("{w} · Basic Form")) }).to_vec(), ..Party::default() }
+}
+
+/// The same with the CP its card says.
+fn at_cp(name: &str, who: [&str; 4], total: i64) -> Party {
+    Party { total: Some(total), ..party(name, who) }
 }
 
 fn names(runs: &[bp::Run]) -> Vec<Vec<&str>> {
@@ -192,7 +200,13 @@ fn an_empty_place_stays_empty_once_two_looks_say_so() {
     assert!(sent.contains("\"\""), "{sent}");
     // kept on this PC once the list is closed, and read back
     m.battle_parties_send(false, NOW + 1.3);
-    assert_eq!(bp::load(&bp::store_path(&m.env.data, "100200300")), m.parties.runs);
+    let kept = bp::store_path(&m.env.data, "100200300");
+    assert_eq!(bp::load(&kept), m.parties.runs);
+    // deleted there ("Forget" in aLogs): the meter forgets it too, and starts with what it sees next
+    std::fs::remove_file(&kept).unwrap();
+    m.ocr = Box::new(FakeOcr(vec!["Other", "Beta", "Gamma"]));
+    m.battle_parties(&screen((1920, 1080), &TEAMS[..1], 0.0), NOW + 5.0, 1920.0, 0.0, 1080.0);
+    assert_eq!(names(&m.parties.runs), [["Other"]]);
 }
 
 #[test]
@@ -204,8 +218,8 @@ fn not_in_a_fight_and_not_for_an_unknown_account() {
 }
 
 #[test]
-fn looks_are_put_together_by_name_and_order() {
-    let (a, b, c, d) = (party("A", ["Leafy", "Turbo", "Glacy", "Hexxin"]), party("B", ["Turbo", "Leafy", "", ""]), party("C", ["Glacy", "", "", ""]), party("D", ["Hexxin", "Leafy", "Turbo", ""]));
+fn looks_are_put_together_by_their_aniimo_and_order() {
+    let (a, b, c, d) = (party("A", ["Leafy", "Turbo", "Glacy", "Hexxin"]), party("B", ["Turbo", "Leafy", "", ""]), party("C", ["Glacy", "", "", ""]), party("D", ["Hexxin", "Leafy", "", ""]));
     let mut runs = vec![];
     merge(&mut runs, vec![a.clone(), b.clone()]);
     // scrolled too fast: what lies between isn't known, until a look shows it
@@ -217,23 +231,91 @@ fn looks_are_put_together_by_name_and_order() {
     let (b2, c2) = (party("B", ["Glacy", "Leafy", "", ""]), party("New", ["Glacy", "", "", ""]));
     merge(&mut runs, vec![b2.clone(), c2.clone(), d.clone()]);
     assert_eq!(runs, vec![vec![a.clone(), b2.clone(), c2.clone(), d.clone()]]);
-    // a place not told apart keeps what was known, unless the party is another one now
-    merge(&mut runs, vec![party("B", ["Glacy", "?", "", ""])]);
-    assert_eq!(runs[0][1], b2);
-    merge(&mut runs, vec![party("B", ["Turbo", "?", "", ""])]);
-    assert_eq!(runs[0][1], party("B", ["Turbo", "?", "", ""]));
     // two parties of one name: told apart by their neighbours
     let mut runs = vec![];
     let (x, y) = (party("Same", ["Leafy", "", "", ""]), party("Same", ["Turbo", "", "", ""]));
     merge(&mut runs, vec![x.clone(), a.clone(), y.clone()]);
     merge(&mut runs, vec![a.clone(), party("Same", ["Glacy", "", "", ""])]);
     assert_eq!(runs, vec![vec![x, a, party("Same", ["Glacy", "", "", ""])]]);
-    // never more than the game has
-    let many = |from: usize| (from..from + 10).map(|i| party(&format!("Battle Party {i}"), ["Leafy", "", "", ""])).collect::<Vec<_>>();
+    // never more than the game has: what this look showed stays
+    let many = |from: usize, who: &'static str| (from..from + 10).map(|i| at_cp(&format!("Battle Party {i}"), [who, "", "", ""], i as i64 + 1)).collect::<Vec<_>>();
     let mut runs = vec![];
-    merge(&mut runs, many(0));
-    merge(&mut runs, many(20));
+    merge(&mut runs, many(0, "Leafy"));
+    merge(&mut runs, many(20, "Turbo"));
     assert_eq!((runs.len(), bp::list(&runs)[0].name.as_str()), (1, "Battle Party 20"));
+}
+
+/// The names are the player's: they can be changed, swapped and given twice at any time.
+#[test]
+fn a_renamed_party_is_still_the_same_one() {
+    let three = || vec![at_cp("Fire", ["Leafy", "Turbo", "Glacy", "Hexxin"], 9000), at_cp("Water", ["Turbo", "Leafy", "Glacy", "Hexxin"], 8000), at_cp("Earth", ["Glacy", "Turbo", "Leafy", "Hexxin"], 7000)];
+    let named = |n: [&str; 3]| three().into_iter().zip(n).map(|(p, n)| Party { name: n.into(), ..p }).collect::<Vec<_>>();
+    for new in [["One", "Two", "Three"], ["Water", "Fire", "Earth"], ["Earth", "Fire", "Water"], ["Same", "Same", "Same"]] {
+        let mut runs = vec![three()];
+        merge(&mut runs, named(new));
+        assert_eq!(runs, vec![named(new)]);
+        // one alone could also be another party with the same four: that is known with a neighbour
+        let mut runs = vec![three()];
+        merge(&mut runs, named(new)[1..2].to_vec());
+        merge(&mut runs, named(new)[1..].to_vec());
+        assert_eq!(names(&runs), [["Fire", new[1], new[2]]]);
+    }
+    // the same four in two parties of the list: the neighbours say which one a look shows
+    let list = [at_cp("Grass", ["Leafy", "Turbo", "Glacy", "Hexxin"], 9000), at_cp("Wind", ["Turbo", "Leafy", "Glacy", "Hexxin"], 8000), at_cp("Ice", ["Glacy", "Turbo", "Leafy", "Hexxin"], 7000),
+        at_cp("Earth", ["Hexxin", "Turbo", "Leafy", "Glacy"], 6000), at_cp("Solo", ["Leafy", "Turbo", "Glacy", "Hexxin"], 9000), at_cp("Last", ["Glacy", "Hexxin", "Leafy", "Turbo"], 5000)];
+    let mut runs = vec![list[..3].to_vec()];
+    merge(&mut runs, list[3..].to_vec());
+    assert_eq!(names(&runs), [vec!["Grass", "Wind", "Ice"], vec!["Earth", "Solo", "Last"]]);
+    merge(&mut runs, list[1..4].to_vec());
+    assert_eq!(runs, vec![list.to_vec()]);
+    merge(&mut runs, list[4..5].to_vec());
+    merge(&mut runs, list[3..].to_vec());
+    assert_eq!(runs, vec![list.to_vec()]);
+}
+
+/// A place a look can't tell is only known from before while the party's CP says that nothing changed in it.
+#[test]
+fn a_place_not_told_is_kept_only_while_nothing_changed() {
+    let whole = at_cp("B", ["Glacy", "Leafy", "Turbo", "Hexxin"], 8000);
+    let after = |total: Option<i64>| {
+        let mut runs = vec![vec![whole.clone()]];
+        merge(&mut runs, vec![Party { total, ..party("B", ["Glacy", "?", "Turbo", "Hexxin"]) }]);
+        assert_eq!(runs.iter().map(Vec::len).sum::<usize>(), 1, "{runs:?}");
+        runs[0][0].places[1].clone()
+    };
+    assert_eq!(after(Some(8000)), Place::Known("Leafy · Basic Form".into()));
+    assert_eq!((after(Some(8100)), after(None)), (Place::Unknown, Place::Unknown));
+}
+
+#[test]
+fn each_ones_cp_goes_to_the_party_whose_card_says_their_sum() {
+    let who = ["Leafy", "Turbo", "Glacy", "Hexxin"];
+    let four = |cp: [i64; 4]| who.iter().zip(cp).map(|(w, c)| (Place::Known(format!("{w} · Basic Form")), Some(c))).collect::<Vec<_>>();
+    let mut runs = vec![vec![at_cp("Fire", who, 9000), at_cp("Copy", who, 5000)], vec![at_cp("Other", ["Turbo", "Leafy", "Glacy", "Hexxin"], 9000)]];
+    // (called as the other one by now: the sum says which it is)
+    assert!(bp::team_open(&mut runs, &four([2000, 1000, 1500, 500]), "Fire"));
+    assert_eq!((runs[0][0].cp.clone(), runs[0][1].cp.clone(), runs[1][0].cp.clone()), (None, Some(vec![Some(2000), Some(1000), Some(1500), Some(500)]), None));
+    assert!(!bp::team_open(&mut runs, &four([2000, 1000, 1500, 500]), "Fire"), "nothing new");
+    assert!(bp::has(&runs, "Turbo · Basic Form", 1000) && !bp::has(&runs, "Turbo · Basic Form", 2000) && !bp::has(&runs, "Leafy · Basic Form", 1000));
+    // trained since the list was open: only where its Aniimo and its name leave no other
+    assert!(!bp::team_open(&mut runs, &four([2100, 1000, 1500, 500]), ""));
+    assert!(bp::team_open(&mut runs, &four([2100, 1000, 1500, 500]), "Copy"));
+    assert_eq!((runs[0][1].total, runs[0][0].total, runs[0][0].cp.clone()), (Some(5100), Some(9000), None));
+    // one of the four not clear: nothing
+    let mut unsure = four([4000, 3000, 1500, 500]);
+    unsure[1].0 = Place::Unknown;
+    assert!(!bp::team_open(&mut runs, &unsure, "Fire"));
+    // a card whose portrait didn't tell the form: the page does
+    runs[0][0].places[1] = Place::Known("Turbo".into());
+    assert!(bp::team_open(&mut runs, &four([4000, 3000, 1500, 500]), "Fire"));
+    assert_eq!(runs[0][0].places[1], Place::Known("Turbo · Basic Form".into()));
+    // the list read again: each one's CP stays while the card says the same
+    merge(&mut runs, vec![at_cp("Renamed", who, 9000), at_cp("Copy", who, 5100)]);
+    assert!(runs[0][0].name == "Renamed" && runs[0].iter().all(|p| p.cp.is_some()), "{runs:?}");
+    merge(&mut runs, vec![at_cp("Renamed", who, 9050)]);
+    assert!(runs[0][0].total == Some(9050) && runs[0][0].cp.is_none(), "{:?}", runs[0][0]);
+    let sent = bp::payload(&bp::list(&runs)).json_dumps();
+    assert!(sent.contains("[2100, 1000, 1500, 500]"), "{sent}");
 }
 
 /// The small pictures that tell a portrait read before from another: every head of the game against every other.

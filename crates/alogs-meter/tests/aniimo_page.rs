@@ -1,0 +1,197 @@
+//! The Aniimo page: what is read goes to the right entry, and nothing that isn't certain is kept. (What the pictures say is
+//! tested in the reader, alogs-reader/src/aniimo_page.rs.)
+
+use alogs_meter::aniimo_page::{BUILDS_MAX, Build, load, put, save, store_path};
+use alogs_reader::aniimo_page::{Held, Skills};
+
+fn turbo(level: i64, cp: i64, potential: [i64; 6]) -> Build {
+    Build { aniimo: "Turbo · Basic Form".into(), at: 100, party: false, level, cp, gender: Some('m'), star: Some((5, 5)), perfect: true, personality: Some("ESFP".into()),
+            potential: Some(potential), stats: Some([11088, 694, 294, 380, 394, 290]), second: None }
+}
+
+fn skills(e: &str, item_level: i64) -> Skills {
+    Skills { skills: [Some("ui_skillicon_wind_march".into()), Some(e.into())], ultimate: Some("ui_skillicon_wind_4".into()), core_up: Some(true),
+             item: Some(Held { icon: "ui_item_553031".into(), quality: 5, level: item_level }) }
+}
+
+const NOBODY: &dyn Fn(&Build) -> bool = &|_| false;
+
+#[test]
+fn a_reading_completes_the_one_before() {
+    let mut all = vec![];
+    let full = turbo(70, 3280, [5, 18, 5, 17, 9, 5]);
+    let part = Build { potential: None, personality: None, perfect: false, ..full.clone() };
+    assert!(put(&mut all, &part, NOBODY));
+    assert!(put(&mut all, &Build { at: 200, party: true, ..full.clone() }, NOBODY));
+    assert_eq!(all, [Build { at: 200, party: true, ..full.clone() }]);
+    // seen again, less of it told this time: nothing new, nothing lost
+    assert!(!put(&mut all, &Build { at: 300, ..part }, NOBODY));
+    assert_eq!(all, [Build { at: 300, party: true, ..full }]);
+}
+
+#[test]
+fn the_second_tab_goes_to_its_own_build_and_the_last_look_counts() {
+    let first = turbo(70, 3280, [5, 18, 5, 17, 9, 5]);
+    // (a place of the open party: who, level and CP are all that's known with it)
+    let second = |at: i64, s: Skills| Build { aniimo: first.aniimo.clone(), at, party: true, level: 70, cp: 3280, second: Some(s), ..Build::default() };
+    for swap in [false, true] {
+        let mut all = vec![turbo(1, 188, [1; 6])];
+        let mut two = [first.clone(), second(200, skills("ui_skillicon_wind_windslash", 15))];
+        two[usize::from(swap)].at = 300;
+        if swap {
+            two.reverse();
+        }
+        for b in &two {
+            assert!(put(&mut all, b, &|b| b.cp == 188), "{swap}");
+        }
+        assert_eq!(all[1..], [Build { at: if swap { 100 } else { 200 }, party: true, second: Some(skills("ui_skillicon_wind_windslash", 15)), ..first.clone() }], "{swap}");
+        // another skill since, which isn't told: the old one isn't kept for it
+        let now = Skills { skills: [Some("ui_skillicon_wind_march".into()), None], ..skills("", 15) };
+        assert!(put(&mut all, &second(400, now.clone()), &|b| b.cp == 188));
+        assert_eq!((all.len(), &all[1].second), (2, &Some(now)));
+        assert_eq!(all[1].potential, first.potential, "the first tab's stay");
+    }
+    // two of the same level and CP: no telling whose skills they are
+    let twin = Build { potential: Some([18, 5, 5, 17, 9, 5]), ..first.clone() };
+    let mut all = vec![first.clone(), twin.clone()];
+    assert!(!put(&mut all, &second(500, skills("ui_skillicon_wind_windslash", 15)), NOBODY));
+    assert_eq!(all, [first.clone(), twin.clone()]);
+    // (seen on its own first tab just before: it is)
+    assert!(put(&mut all, &Build { second: Some(skills("ui_skillicon_wind_windslash", 15)), ..twin.clone() }, NOBODY));
+    assert!(all.iter().all(|b| b.second.is_some() == (b.potential == twin.potential)));
+}
+
+#[test]
+fn trained_since_takes_the_place_of_the_old_one() {
+    let mut all = vec![];
+    put(&mut all, &turbo(60, 2500, [5, 10, 5, 10, 9, 5]), NOBODY);
+    put(&mut all, &turbo(70, 3280, [5, 18, 5, 17, 9, 5]), NOBODY);
+    assert_eq!(all.iter().map(|b| b.cp).collect::<Vec<_>>(), [3280]);
+    // another held item: another CP, the same Aniimo
+    put(&mut all, &turbo(70, 3350, [5, 18, 5, 17, 9, 5]), NOBODY);
+    assert_eq!(all.iter().map(|b| b.cp).collect::<Vec<_>>(), [3350]);
+}
+
+#[test]
+fn the_games_preview_of_the_highest_level_is_never_kept_for_the_real_one() {
+    let (real, preview) = (turbo(70, 3280, [5, 18, 5, 17, 9, 5]), turbo(70, 3280, [20; 6]));
+    for looks in [[&real, &preview], [&preview, &real]] {
+        let mut all = Vec::new();
+        for (i, look) in looks.into_iter().enumerate() {
+            // (a party has it: what stands at its place is this one)
+            put(&mut all, &Build { at: i as i64, ..look.clone() }, &|_| true);
+        }
+        assert_eq!(all.iter().map(|b| b.potential).collect::<Vec<_>>(), [real.potential]);
+    }
+}
+
+#[test]
+fn several_of_a_kind_stay_apart() {
+    let mut all = vec![];
+    let main = turbo(70, 3280, [5, 18, 5, 17, 9, 5]);
+    // what can't be the same one before: other letters, the other gender, a potential that was higher
+    let others = [Build { personality: Some("INTJ".into()), ..turbo(1, 188, [1; 6]) }, Build { gender: Some('f'), ..turbo(1, 190, [1; 6]) }, turbo(50, 2000, [9, 1, 1, 1, 1, 1])];
+    for b in others.iter().chain([&main]) {
+        put(&mut all, b, NOBODY);
+    }
+    assert_eq!(all.len(), 4);
+    // one that could be: kept while a party still has it
+    let copy = turbo(60, 2600, [5, 10, 5, 10, 9, 5]);
+    let mut kept = vec![copy.clone()];
+    put(&mut kept, &main, &|b| b.cp == 2600);
+    assert_eq!(kept.len(), 2);
+    put(&mut kept, &main, NOBODY);
+    assert_eq!(kept.len(), 1);
+    // the same CP and level by chance, but another one
+    let twin = Build { potential: Some([18, 5, 5, 17, 9, 5]), ..main.clone() };
+    let mut all = vec![main.clone()];
+    assert!(put(&mut all, &twin, NOBODY));
+    assert_eq!(all, [main, twin]);
+}
+
+#[test]
+fn kept_on_this_pc_and_never_more_than_the_site_takes() {
+    let mut all = vec![];
+    for i in 0..BUILDS_MAX as i64 + 5 {
+        put(&mut all, &Build { aniimo: format!("Aniimo {i} · Basic Form"), at: i, ..turbo(70, 1000 + i, [1; 6]) }, &|b| b.cp == 1002);
+    }
+    assert_eq!(all.len(), BUILDS_MAX);
+    assert!(all.iter().any(|b| b.cp == 1002) && !all.iter().any(|b| b.cp == 1003), "one of a party goes last");
+    let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("aniimo-builds");
+    let path = store_path(&dir, "100200300");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, "not a list").unwrap();
+    assert!(load(&path).is_empty());
+    let plain = Build { gender: None, star: None, perfect: false, personality: None, potential: None, stats: None, ..turbo(1, 188, [1; 6]) };
+    let half = Skills { skills: [None, Some("ui_skillicon_wind_windslash".into())], ..Skills::default() };
+    let two = [Build { second: Some(skills("ui_skillicon_wind_windslash", 15)), ..turbo(70, 3280, [5, 18, 5, 17, 9, 5]) }, Build { cp: 189, second: Some(half), ..plain.clone() }, plain];
+    save(&path, &two.iter().map(Build::json).collect::<Vec<_>>(), Some(5.0)).unwrap();
+    assert_eq!(load(&path), two);
+    let text = std::fs::read_to_string(&path).unwrap();
+    let told = ["personality", "\"item\"", "\"skills\"", "null"].map(|k| text.matches(k).count());
+    assert_eq!(told, [1, 1, 2, 1], "what wasn't told isn't there: {text}");
+}
+
+struct NoFrames;
+impl alogs_meter::meter::Frames for NoFrames {
+    fn grab(&mut self, _: usize, _: Option<f64>) -> Option<alogs_pil::Image> { None }
+    fn window(&mut self) -> Option<usize> { None }
+}
+struct Quiet;
+impl alogs_meter::meter::Out for Quiet {
+    fn out(&mut self, _: &str, _: alogs_pyval::Value) {}
+}
+
+/// By hand: the player's own way through the Aniimo page, a folder of PNGs in order, each looked at three times (private, never in the
+/// repository). `ALOGS_ICONS=... ALOGS_FONT=... ALOGS_OCR=...ocr-helper.exe ALOGS_PAGES=<folder> [ALOGS_HEIGHT=1080] cargo test -p
+/// alogs-meter --release --test aniimo_page -- --ignored --nocapture`
+#[test]
+#[ignore = "needs real pages, the game's icons and font, and the OCR helper"]
+fn real_pages() {
+    use alogs_meter::{env::Env, meter::{Args, Meter}};
+    use alogs_pil::{Filter, Image, Mode};
+    use alogs_reader::gamefont::{FONT_NAME, GameFont};
+    use std::path::PathBuf;
+    let var = |k: &str| PathBuf::from(std::env::var(k).unwrap_or_else(|_| panic!("set {k}")));
+    let height: usize = std::env::var("ALOGS_HEIGHT").ok().and_then(|h| h.parse().ok()).unwrap_or(2160);
+    let data = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("aniimo-page-real-{height}"));
+    let _ = std::fs::remove_dir_all(&data);
+    std::fs::create_dir_all(&data).unwrap();
+    let env = Env::new(data.join("res"), data.clone());
+    let args = Args { cfg: alogs_protocol::settings::defaults(), duration: 180.0, level: None, boss_id: None, replay: true,
+                      no_submit: true, no_debug_frames: true, no_overlay: true, no_auto_click: true, player_log: PathBuf::new() };
+    let mut m = Meter::new(env, args, Box::new(alogs_reader::ocr::Ocr::new(&var("ALOGS_OCR")).expect("the OCR helper")), None);
+    m.icons = alogs_reader::icons::Icons::open(&var("ALOGS_ICONS"));
+    m.icons_state = Some("ready".into());
+    m.font_reader = GameFont::load(&var("ALOGS_FONT"), None, FONT_NAME).ok().map(alogs_reader::names::NameReader::new);
+    m.font_tried = true;
+    m.uid = Some("100200300".into());
+    let mut shots: Vec<PathBuf> = std::fs::read_dir(var("ALOGS_PAGES")).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "png")).collect();
+    shots.sort();
+    let (mut now, mut before) = (1_800_000_000.0, (0, 0));
+    for p in &shots {
+        let mut im = Image::open_png(p).unwrap().convert(Mode::Rgb);
+        if height != im.height {
+            im = im.resize(im.width * height / im.height, height, Some(Filter::Lanczos));
+        }
+        let mut took = vec![];
+        for _ in 0..4 {
+            now += 1.1;
+            m.env.fixed_now.set(Some(now));
+            let t = std::time::Instant::now();
+            m.read_screen(&mut NoFrames, &mut Quiet, &im, now, &indexmap::IndexMap::new());
+            took.push((t.elapsed().as_secs_f64() * 1e3).round());
+        }
+        println!("{} list {} page {}", p.file_name().unwrap().to_string_lossy(), m.battle_parties_up(&im), m.aniimo_page_up(&im));
+        let known = (m.page.builds.len(), m.parties.runs.iter().map(Vec::len).sum::<usize>());
+        if known != before {
+            println!("{} {took:?} ms: {} builds, {} parties", p.file_name().unwrap().to_string_lossy(), known.0, known.1);
+            before = known;
+        }
+    }
+    m.aniimo_page_send(false, now + 9.0);
+    m.battle_parties_send(false, now + 9.0);
+    for f in ["aniimo-builds", "battle-parties"] {
+        println!("{}", std::fs::read_to_string(data.join(f).join("100200300.json")).unwrap_or_default().split_whitespace().collect::<Vec<_>>().join(" "));
+    }
+}

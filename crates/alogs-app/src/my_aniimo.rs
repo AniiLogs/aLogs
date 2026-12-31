@@ -55,21 +55,17 @@ fn list(v: &Value) -> impl Iterator<Item = &Value> {
 }
 
 /// The parties as they are sent: in the list's order, those with an Aniimo that is known; and which of the four have a
-/// whole build. A build counts for a place when it is that Aniimo's and, where both CPs are known, has the same one.
+/// build. One stands at a place only when it is that Aniimo's and has the CP that place has: a player can have several of a
+/// kind, so without the place's CP none does (the same rule as the site's import).
 fn parties(file: &Value, builds: &[Value]) -> Vec<Value> {
-    let whole = |name: &str, cp: Option<i64>| {
-        builds.iter().any(|b| {
-            let same = cp.is_none() || b["cp"].as_i64().is_none() || b["cp"].as_i64() == cp;
-            b["aniimo"] == name && same && b["stats_known"] == true && b["skills_known"] == true
-        })
-    };
+    let read = |name: &str, cp: Option<i64>| cp.is_some() && builds.iter().any(|b| b["aniimo"] == name && b["cp"].as_i64() == cp);
     list(&file["runs"])
         .flat_map(list)
         .filter_map(|p| {
             let places: Vec<Value> = (0..SLOTS)
                 .map(|i| match p["aniimo"][i].as_str() {
                     Some("") => json!({ "empty": true }),
-                    Some(n) => json!({ "name": n, "whole": whole(n, p["cp"][i].as_i64()) }),
+                    Some(n) => json!({ "name": n, "read": read(n, p["cp"][i].as_i64()) }),
                     None => json!({}),
                 })
                 .collect();
@@ -79,22 +75,29 @@ fn parties(file: &Value, builds: &[Value]) -> Vec<Value> {
         .collect()
 }
 
-/// The builds, the newest first. The names of skills and items are only the game's picture names: they stay here.
-fn builds(file: &Value) -> Vec<Value> {
+/// The builds, the newest first. Skills and held items are the names of the game's pictures of them.
+fn builds(file: &Value, icons: &Value) -> Vec<Value> {
     let mut all: Vec<Value> = list(&file["aniimo"])
         .filter(|b| b["aniimo"].as_str().is_some_and(|n| !n.is_empty()))
         .map(|b| {
             let mut out = Map::new();
-            for key in ["aniimo", "called", "at", "level", "cp", "star", "personality", "potential"] {
+            for key in ["aniimo", "at", "party", "level", "cp", "gender", "star", "personality", "potential", "stats"] {
                 if let Some(v) = b.get(key).filter(|v| !v.is_null()) {
                     out.insert(key.into(), v.clone());
                 }
             }
-            out.insert("stats_known".into(), json!(b["stats_at"].is_number()));
-            out.insert("skills_known".into(), json!(b["skills_at"].is_number()));
-            // (not there: not read; null: the place was seen empty)
-            if let Some(item) = b.get("item") {
-                out.insert("item".into(), if item.is_null() { json!({ "none": true }) } else { json!({ "level": item["level"] }) });
+            // (what wasn't clear is left out by the meter: open that tab once more)
+            out.insert("stats_known".into(), json!(["star", "personality", "potential"].iter().all(|k| !b[k].is_null())));
+            out.insert("skills_known".into(), json!(b["skills"].is_array()));
+            if let Some(skills) = b["skills"].as_array() {
+                let kit = &icons["kits"][b["aniimo"].as_str().unwrap_or("")];
+                let core = |s: &Value| list(kit).any(|k| k[0] == *s && k[1] == "core");
+                let one = |s: &Value| json!({ "picture": s, "enhanced": b["core_up"] == true && core(s) });
+                out.insert("skills".into(), skills.iter().map(one).collect());
+                out.insert("ultimate".into(), json!({ "picture": b["ultimate"] }));
+                // (not there: not told; null: the place was seen empty)
+                let item = b.get("item").map(|i| if i.is_null() { json!({ "none": true }) } else { json!({ "picture": i["icon"], "quality": i["quality"], "level": i["level"] }) });
+                out.insert("item".into(), item.unwrap_or_else(|| json!({})));
             }
             Value::Object(out)
         })
@@ -145,11 +148,11 @@ fn view_of(data: &Path, settings: &Value, playing: Option<String>, dev_mode: boo
     let mut v = json!({
         "uid": uid, "block": block(settings, &accounts, uid.as_deref(), dev_mode),
         "team_import": on(settings, SWITCHES[0]), "aniilog_ticks": on(settings, SWITCHES[1]),
-        "parties": [], "builds": [], "aniilogs": {}, "heads": {}, "stored": false,
+        "parties": [], "builds": [], "aniilogs": {}, "heads": {}, "pictures": {}, "stored": false,
     });
     let Some(uid) = uid else { return v };
     let [party_file, build_file, log_file] = PARTS.map(|p| crate::read_json(&file_of(data, p, &uid)));
-    let builds = builds(&build_file);
+    let builds = builds(&build_file, &icons);
     let parties = parties(&party_file, &builds);
     // told to the site: the newer of the two; something waits while one of them wasn't told since it was read
     let sent = |f: &Value| f["sent"].as_i64().filter(|t| *t > 0);
@@ -163,14 +166,28 @@ fn view_of(data: &Path, settings: &Value, playing: Option<String>, dev_mode: boo
             file.is_file().then(|| (n.to_string(), json!(file.to_string_lossy())))
         })
         .collect();
+    // (a name out of the file becomes a path: only what the game's pictures are called)
+    let plain = |n: &&str| !n.is_empty() && n.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_');
+    let shown = |b: &Value| list(&b["skills"]).chain([&b["ultimate"], &b["item"]]).filter_map(|x| x["picture"].as_str()).filter(plain).map(str::to_string).collect::<Vec<_>>();
+    let pictures: Map<String, Value> = builds
+        .iter()
+        .flat_map(shown)
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .filter_map(|n| {
+            let file = data.join("icons").join("kit").join(format!("{n}.png"));
+            file.is_file().then(|| (n, json!(file.to_string_lossy())))
+        })
+        .collect();
     let learned = crate::read_json(&data.join("aniimo-ids").join(format!("{uid}.json")));
     v["heads"] = Value::Object(heads);
+    v["pictures"] = Value::Object(pictures);
     v["sent"] = json!(sent(&party_file).max(sent(&build_file)));
     v["waits"] = json!(waits);
     v["aniilogs"] = if log_file["aniilogs"].is_object() { log_file["aniilogs"].clone() } else { json!({}) };
     v["last"] = log_file["last"].clone();
     v["sim"] = json!(sim(cache(&uid).as_deref(), &learned, &icons));
-    v["stored"] = json!(PARTS.iter().any(|p| file_of(data, p, &uid).exists()));
+    v["stored"] = json!(!party_file.is_null() || !build_file.is_null() || log_file["aniilogs"].as_object().is_some_and(|a| !a.is_empty()));
     v["parties"] = json!(parties);
     v["builds"] = json!(builds);
     v
@@ -197,20 +214,29 @@ fn forget(data: &Path, uid: &str) -> Result<(), String> {
     if !digits(uid) {
         return Err("no character".into());
     }
-    for part in PARTS {
-        match std::fs::remove_file(file_of(data, part, uid)) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.to_string()),
-            _ => {}
-        }
+    let gone = |file: PathBuf| match std::fs::remove_file(file) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+        _ => Ok(()),
+    };
+    let [parties, builds, logs] = PARTS.map(|part| file_of(data, part, uid));
+    gone(parties)?;
+    gone(builds)?;
+    // which ticks were given and which pictures read stays: else a tick the player took away on the site would come back
+    let mut kept = crate::read_json(&logs);
+    if !kept["given"].as_array().is_some_and(|g| !g.is_empty()) {
+        return gone(logs);
     }
-    Ok(())
+    (kept["aniilogs"], kept["last"]) = (json!({}), Value::Null);
+    alogs_protocol::settings::write_whole(&logs, &kept.to_string()).map_err(|e| e.to_string())
 }
 
 /// Everything the page shows, in one answer.
 #[tauri::command(async)]
 pub fn my_aniimo_view(app: AppHandle) -> Value {
     let data = crate::data_dir();
-    let _ = app.asset_protocol_scope().allow_directory(data.join("icons").join("heads"), false);
+    for part in ["heads", "kit"] {
+        let _ = app.asset_protocol_scope().allow_directory(data.join("icons").join(part), false);
+    }
     let (playing, dev) = (crate::accounts::playing(), crate::plugin_host::dev_mode());
     // (the stamp first: a file that changes while it is read shows with the next look)
     let stamp = stamp_of(&data, playing.clone(), dev, client_cache::cache_file);
@@ -261,7 +287,7 @@ mod tests {
     fn folder(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("alogs-my-aniimo-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        for sub in PARTS.iter().chain(&["icons/heads", "aniimo-ids"]) {
+        for sub in PARTS.iter().chain(&["icons/heads", "icons/kit", "aniimo-ids"]) {
             std::fs::create_dir_all(dir.join(sub)).unwrap();
         }
         dir
@@ -279,21 +305,27 @@ mod tests {
         put(&dir, "battle-parties", json!({ "version": 1, "sent": 50, "runs": [[
             { "name": "Made-up One", "aniimo": ["Celestis · Prismana", "Nimbi", "", null], "cp": [4000, 3000, null, null] },
             { "name": "Nobody known", "aniimo": [null, null, null, null] }], [{ "name": "Battle Party 11", "aniimo": ["Nimbi"] }]] }));
-        put(&dir, "aniimo-builds", json!({ "v": 1, "sent": 90, "later": {}, "aniimo": [
-            { "aniimo": "Celestis · Prismana", "at": 10, "stats_at": 10, "skills_at": 9, "cp": 4000, "skills": ["ui_x"], "item": { "icon": "ui_y", "level": 15 } },
-            { "aniimo": "Nimbi", "at": 80, "stats_at": 80, "skills_at": 80, "cp": 2999, "item": null },
-            { "aniimo": "Helmut", "at": 20, "stats_at": 20 }, { "at": 5 }, "no build"] }));
-        std::fs::write(dir.join("icons/icons.json"), json!({ "heads": { "1002": "Celestis", "1001": "Celestis" }, "head_forms": { "1001": "Basic Form", "1002": "Prismana Form" } }).to_string()).unwrap();
-        std::fs::write(dir.join("icons/heads/1002.png"), "x").unwrap();
+        put(&dir, "aniimo-builds", json!({ "version": 1, "sent": 90, "aniimo": [
+            { "aniimo": "Celestis · Prismana", "at": 10, "party": true, "cp": 4000, "star": [7, 0], "personality": "ISFJ", "potential": [20, 20, 20, 20, 20, 20],
+              "skills": ["ui_core", null], "ultimate": "ui_../../accounts", "core_up": true, "item": { "icon": "ui_item", "quality": 5, "level": 15 } },
+            { "aniimo": "Nimbi", "at": 80, "party": false, "cp": 2999, "star": [1, 0], "personality": "ENTJ", "skills": [null, null], "item": null },
+            { "aniimo": "Helmut", "at": 20 }, { "at": 5 }, "no build"] }));
+        std::fs::write(dir.join("icons/icons.json"), json!({ "heads": { "1002": "Celestis", "1001": "Celestis" }, "head_forms": { "1001": "Basic Form", "1002": "Prismana Form" },
+            "kits": { "Celestis · Prismana": [["ui_core", "core"], ["ui_other", "skill"]] } }).to_string()).unwrap();
+        for picture in ["heads/1002", "kit/ui_core", "kit/ui_item", "kit/ui_other"] {
+            std::fs::write(dir.join(format!("icons/{picture}.png")), "x").unwrap();
+        }
         let v = view(&dir);
         let parties = v["parties"].as_array().unwrap();
         assert_eq!(parties.len(), 2);
-        assert_eq!(parties[0]["places"], json!([{ "name": "Celestis · Prismana", "whole": true }, { "name": "Nimbi", "whole": false }, { "empty": true }, {}]));
-        assert_eq!(parties[1]["places"][0]["whole"], true, "its CP isn't known: the build is that Aniimo's");
+        assert_eq!(parties[0]["places"], json!([{ "name": "Celestis · Prismana", "read": true }, { "name": "Nimbi", "read": false }, { "empty": true }, {}]));
+        assert_eq!(parties[1]["places"][0]["read"], false, "its CP isn't known: it can be another one of its kind");
         let builds = v["builds"].as_array().unwrap();
         assert_eq!(builds.iter().map(|b| b["aniimo"].as_str().unwrap()).collect::<Vec<_>>(), ["Nimbi", "Helmut", "Celestis · Prismana"]);
-        assert_eq!((&builds[0]["item"], &builds[1]["item"], &builds[2]["item"]), (&json!({ "none": true }), &Value::Null, &json!({ "level": 15 })));
-        assert!(!v.to_string().contains("ui_"), "picture names stay out of the page");
+        assert_eq!((&builds[0]["item"], &builds[1]["item"], &builds[2]["item"]), (&json!({ "none": true }), &Value::Null, &json!({ "picture": "ui_item", "quality": 5, "level": 15 })));
+        assert_eq!(builds.iter().map(|b| (b["stats_known"] == true, b["skills_known"] == true)).collect::<Vec<_>>(), [(false, true), (false, false), (true, true)]);
+        assert_eq!(builds[2]["skills"], json!([{ "picture": "ui_core", "enhanced": true }, { "picture": null, "enhanced": false }]));
+        assert_eq!(v["pictures"].as_object().unwrap().keys().collect::<Vec<_>>(), ["ui_core", "ui_item"], "only what is shown, and no other file of this PC");
         assert_eq!((&v["sent"], &v["waits"], &v["stored"]), (&json!(90), &json!(false), &json!(true)));
         assert!(v["heads"]["Celestis · Prismana"].as_str().unwrap().ends_with("1002.png"));
         assert_eq!(v["heads"].as_object().unwrap().len(), 1, "no picture: no entry");
@@ -346,13 +378,20 @@ mod tests {
     fn forgetting_is_for_one_character() {
         let dir = folder("forget");
         put(&dir, "aniilogs", json!({}));
+        put(&dir, "aniimo-builds", json!({}));
         let other = file_of(&dir, "aniilogs", "7");
         std::fs::write(&other, "{}").unwrap();
         let before = stamp_of(&dir, Some(UID.into()), false, |_| None);
         assert!(forget(&dir, "..\\x").is_err());
         forget(&dir, UID).unwrap();
-        assert!(!file_of(&dir, "aniilogs", UID).exists() && other.exists());
+        assert!(!file_of(&dir, "aniilogs", UID).exists() && !file_of(&dir, "aniimo-builds", UID).exists() && other.exists());
         assert_ne!(before, stamp_of(&dir, Some(UID.into()), false, |_| None));
+        // the ticks given stay known, so that one the player took away isn't given again; the page is empty all the same
+        put(&dir, "aniilogs", json!({ "v": 1, "read": ["a:1"], "aniilogs": { "1000": { "caught": 3 } }, "last": { "at": 5 }, "given": ["aniimo:1:standard"] }));
+        assert_eq!(view(&dir)["stored"], true);
+        forget(&dir, UID).unwrap();
+        assert_eq!(crate::read_json(&file_of(&dir, "aniilogs", UID)), json!({ "v": 1, "read": ["a:1"], "aniilogs": {}, "last": null, "given": ["aniimo:1:standard"] }));
+        assert_eq!((&view(&dir)["stored"], &view(&dir)["aniilogs"]), (&json!(false), &json!({})));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

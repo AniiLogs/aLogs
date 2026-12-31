@@ -14,8 +14,8 @@ use std::path::Path;
 /// 13: `sim_gizmo_layers`, the names of a Core taken again (11 Dec 2026). 14: `sim_levels`, the Sim's level ids
 /// by trial name and recommended level (17 Dec 2026). 15: `head_forms`, the form each portrait shows (25 Dec 2026).
 /// 16: `profile`, the badges, avatar frames and titles of the Profile screen (26 Dec 2026). 17: its moving frames whole
-/// (30 Dec 2026).
-pub const CACHE_VERSION: i64 = 17;
+/// (30 Dec 2026). 18: `kits` and `held_items`, every form's skills and the held items, for the Aniimo page (31 Dec 2026).
+pub const CACHE_VERSION: i64 = 18;
 pub const HEAD_SIZE: usize = 96;
 pub const BUFF_SIZE: usize = 64;
 pub const SIM_SIZE: usize = 96;
@@ -135,6 +135,12 @@ pub struct Icons {
     /// Interlink week -> the Special Offering ids a player can pick that week (the game's own pick list).
     pub offer_pools: HashMap<String, Vec<String>>,
     pub skills: Vec<Skill>,
+    /// "Name · Form" -> its skills' pictures, each "skill", "core" or "ultimate" (the Aniimo page).
+    pub kits: HashMap<String, Vec<(String, String)>>,
+    /// The pictures of the Aniimo's held items (three qualities share one).
+    pub held_items: Vec<String>,
+    dir: std::path::PathBuf,
+    kit_art: RefCell<HashMap<String, Option<Image>>>,
     skill_art: IndexMap<String, Image>,
     sim_art: IndexMap<(String, String), Image>,
     fades: HashMap<String, Image>,
@@ -262,6 +268,10 @@ impl Icons {
             sim_levels: meta.get("sim_levels").cloned().unwrap_or(J::Object(Default::default())),
             offer_pools: meta.get("offer_pools").and_then(J::as_object).map(|m| m.iter().map(|(k, v)| (k.clone(), v.as_array().map(|a| a.iter().map(|x| x.as_i64().map_or_else(|| x.as_str().unwrap_or("").to_string(), |i| i.to_string())).collect()).unwrap_or_default())).collect()).unwrap_or_default(),
             skills,
+            kits: meta.get("kits").and_then(|k| serde_json::from_value(k.clone()).ok()).unwrap_or_default(),
+            held_items: meta.get("held_items").and_then(|k| serde_json::from_value(k.clone()).ok()).unwrap_or_default(),
+            dir: cache_dir.to_path_buf(),
+            kit_art: RefCell::new(HashMap::new()),
             skill_art,
             sim,
             sim_art,
@@ -719,6 +729,18 @@ impl Icons {
         let Some(pool) = cycle.and_then(|c| self.offer_pools.get(c)) else { return Some(ids) };
         let on: Vec<String> = ids.iter().filter(|k| pool.contains(k)).cloned().collect();
         (!on.is_empty()).then_some(on)
+    }
+
+    /// A picture of the Aniimo page (a skill, a held item, one of the page's signs) by its name; read when it's first asked
+    /// for: hardly anybody needs all of them, and only on that page.
+    pub fn kit_picture(&self, name: &str) -> Option<Image> {
+        let mut kept = self.kit_art.borrow_mut();
+        kept.entry(name.to_string()).or_insert_with(|| Image::open_png(&self.dir.join("kit").join(format!("{name}.png"))).map(|i| i.convert(Mode::Rgba))).clone()
+    }
+
+    /// Lets go of the Aniimo page's pictures (its page was left).
+    pub fn drop_kit(&self) {
+        self.kit_art.borrow_mut().clear();
     }
 
     /// Which Aniimo's Core skill (or Ultimate) a ready skill's circle shows, centred at (x, y) with radius `r` (pixels):

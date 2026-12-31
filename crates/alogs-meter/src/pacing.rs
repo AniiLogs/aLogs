@@ -106,6 +106,10 @@ impl Meter {
         if !quick && self.idle() {
             gap = gap.max(1.0);
         }
+        // the Aniimo page shows something new, and the next look has to say the same
+        if self.page.again {
+            gap = gap.min(0.25);
+        }
         // a quiet Sanctum run (run_quiet), where only the end screen's title is read each time: as often as a run's
         // reads came before (RUN_READ_GAP_S), not as fast as the reader answers
         if self.pacing.run_quiet && now >= self.ss.full_until {

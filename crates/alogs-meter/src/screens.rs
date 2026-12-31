@@ -348,8 +348,10 @@ impl Meter {
         let spotted = screen_spotted(heads).or(if party { Some("party") } else { None });
         // (seen by its picture, in every language; only where no other screen is)
         let parties = spotted.is_none() && self.battle_parties_up(im);
-        let spotted = spotted.or(parties.then_some("Battle Parties"));
-        self.battle_parties_send(parties, now);
+        let page = spotted.is_none() && !parties && self.aniimo_page_up(im);
+        let spotted = spotted.or(parties.then_some("Battle Parties")).or(page.then_some("Aniimo page"));
+        self.battle_parties_send(parties || page, now);
+        self.aniimo_page_send(parties || page, now);
         self.game_only_gone(self.ss.read_copy, spotted, now);
         if let Some(sp) = spotted.filter(|_| !self.args.replay) {
             self.ss.full_until = now + FULL_HOLD_S;
@@ -382,6 +384,11 @@ impl Meter {
         if parties {
             self.test_frame(im, "battle_parties", now);
             self.battle_parties(im, now, u, left, h);
+            return;
+        }
+        if page {
+            self.test_frame(im, "aniimo_page", now);
+            self.aniimo_page(im, now);
             return;
         }
         self.menu_name(im, u, right, h, heads);

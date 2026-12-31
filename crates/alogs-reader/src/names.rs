@@ -712,7 +712,12 @@ impl NameReader {
         } else {
             text_mask(img, b, 190, 50)
         }?;
-        let spans = characters_at(&mask);
+        self.number_in(&mask, margin, right, unit)
+    }
+
+    /// The number a mask shows (its text white on black), read as `number` does.
+    pub fn number_in(&self, mask: &Image, margin: f64, right: bool, unit: bool) -> Option<i64> {
+        let spans = characters_at(mask);
         let tall = spans.iter().map(|s| s.2).max().unwrap_or(0);
         let mut spans: Vec<(usize, usize, usize)> = spans.into_iter().filter(|s| s.2 as f64 >= 0.7 * tall as f64).collect();
         if unit && spans.len() > 1 && (spans[spans.len() - 1].2 as f64) < 0.85 * tall as f64 {

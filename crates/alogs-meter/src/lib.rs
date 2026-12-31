@@ -4,6 +4,7 @@
 pub mod account;
 pub mod aniilog_export;
 pub mod aniimo_ids;
+pub mod aniimo_page;
 pub mod battle_parties;
 pub mod clips;
 pub mod diag;
