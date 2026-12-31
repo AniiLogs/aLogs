@@ -258,10 +258,10 @@ impl Meter {
     /// Is a script on the screen, or its screen about to come? Then the game window alone is wanted the whole time,
     /// not only from the look that spots a screen.
     /// Does aLogs have the screen: the Sim's end and its Gizmo tour, the automatic Battle Data session (while its time
-    /// runs: it is closed lazily), Egg Heist's hold. Each of these ends by itself within a minute or two.
+    /// runs: it is closed lazily), Egg Heist's hold, the walk through the Aniilogs. Each of these ends by itself within a minute or two.
     pub fn script_has_the_screen(&self, now: f64) -> bool {
         let auto = self.auto.auto_until != 0.0 && now <= self.auto.auto_until;
-        self.sim.ctl.is_some() || self.sim.tour.is_some() || auto || self.egg.hold.is_some()
+        self.sim.ctl.is_some() || self.sim.tour.is_some() || auto || self.egg.hold.is_some() || self.types.walking()
     }
 
     pub fn game_only_wanted(&self, now: f64) -> bool {

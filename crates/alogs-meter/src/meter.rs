@@ -1348,7 +1348,11 @@ impl Meter {
         (self.pacing.run_top, self.pacing.run_quiet) = (false, false); // (set by full_frame_due, for this look only)
         let due = if idle_look { self.full_frame_due(now) } else { crate::pacing::Due::Whole };
         let top_only = idle_look && due == crate::pacing::Due::No;
-        let parts = if idle_look && due == crate::pacing::Due::Screen { self.screen_parts(now) } else { None };
+        let parts = match self.types.parts(self.frame_size) {
+            Some(p) => Some(p),
+            None if idle_look && due == crate::pacing::Due::Screen => self.screen_parts(now),
+            None => None,
+        };
         self.frame_full = partial.is_none() && !top_only;
         self.parts_frame = parts.is_some();
         if parts.is_some() {

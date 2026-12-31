@@ -119,7 +119,7 @@ pub struct Seen {
 pub fn see(im: &Image, p: &Page, t: &Table) -> Option<Seen> {
     let looks = list::looks(im, p)?;
     let middle = list::marked(im, p)?;
-    let row = t.who(&list::portrait(im, p, middle, ART))?;
+    let row = t.who(&list::portrait(im, p, middle, list::PORTRAIT_SIDE, ART))?;
     Some(Seen { form: row.id, area: row.area, owned: owned(row, &looks)?, middle })
 }
 
@@ -143,7 +143,8 @@ pub fn view(im: &Image, p: &Page, t: &Table) -> View {
             let Some(m) = v.marked else { return v };
             let there = |k: i32| Some(m + f64::from(k) * list::PORTRAIT_STEP).filter(|&x| list::portrait_there(im, p, x));
             (v.next, v.first) = (there(1), (1..=6).rev().find_map(|k| there(-k)));
-            let row = t.who(&list::portrait(im, p, m, ART));
+            v.ahead = v.next.and_then(|x| t.who(&list::portrait(im, p, x, list::OTHER_SIDE, ART))).map(|r| r.id);
+            let row = t.who(&list::portrait(im, p, m, list::PORTRAIT_SIDE, ART));
             v.who = row.map(|r| (r.id, r.area));
             if v.kind == Some(Kind::Looks) {
                 v.family_list = list::up_in_family_mode(im, p);
@@ -283,7 +284,9 @@ const COME_S: f64 = 180.0;
 const REST_S: f64 = 0.8;
 const MOVED_PX: i32 = 12;
 /// How often the walk looks.
-pub const EVERY_S: f64 = 0.03;
+pub const EVERY_S: f64 = 0.01;
+/// The arrow key is held this long at least.
+const HELD_S: f64 = 0.02;
 /// A list counts once it stood so long unchanged; one that says the same as the form's before, longer.
 const STOOD_S: f64 = 0.25;
 const SAME_S: f64 = 0.6;
@@ -314,6 +317,14 @@ struct Running {
     pointer: ((i32, i32), f64),
     next: f64,
     told: usize,
+    /// The arrow key is down since then.
+    down: Option<f64>,
+    /// When the game showed the picture looked at last.
+    shown: Option<f64>,
+    /// On the way from one Aniimo to the next: only the row and the list are looked at.
+    streak: bool,
+    /// The game takes the mouse (it was moved for that once).
+    mouse: bool,
 }
 
 impl State {
@@ -324,6 +335,17 @@ impl State {
 
     pub fn walking(&self) -> bool {
         self.walk.as_ref().is_some_and(|r| r.walk.is_some())
+    }
+
+    /// What the walk needs of the game's picture on its way from one Aniimo to the next (shares of the window): the row at the
+    /// top, and the list.
+    pub fn parts(&self, (w, h): (usize, usize)) -> Option<Vec<(f64, f64, f64, f64)>> {
+        self.walk.as_ref().filter(|r| r.streak && r.walk.is_some() && w > 0 && h > 0)?;
+        let (w, h) = (w as f64, h as f64);
+        let u = w.min(h * 16.0 / 9.0);
+        let (k, right) = (u / 3840.0, w - u);
+        let part = |x0: f64, y0: f64, x1: f64, y1: f64| ((right + x0 * k) / w, y0 * k / h, (right + x1 * k) / w, y1 * k / h);
+        Some(vec![part(2360.0, 0.0, 3680.0, 236.0), part(2770.0, 280.0, 3790.0, 1730.0)])
     }
 
     /// The list is open, or a walk is on: whole pictures on every look.
@@ -480,7 +502,8 @@ impl Meter {
             let _ = std::fs::remove_file(&path); // (from before the meter started)
         } else {
             log::info!(target: "meter", "Aniilog walk: asked for, waiting for the game");
-            self.types.walk = Some(Running { since: now, walk: None, rest: None, pointer: (win::pointer(), now), next: 0.0, told: 0 });
+            self.types.walk = Some(Running { since: now, walk: None, rest: None, pointer: (win::pointer(), now), next: 0.0, told: 0, down: None,
+                shown: None, streak: false, mouse: false });
             self.types_say("waiting", None, now);
         }
     }
@@ -497,14 +520,19 @@ impl Meter {
     pub fn types_end(&mut self, out: &mut dyn Out, why: &'static str, now: f64) {
         let done = why == "done";
         let run = self.types.walk.as_ref().and_then(|r| r.walk.as_ref());
-        let (past, unread, changed) = run.map_or((0, 0, 0), |w| (w.past(), w.unread.len(), w.changed));
+        let (past, unread, changed, again) = run.map_or((0, 0, 0, 0), |w| (w.past(), w.unread.len(), w.changed, w.again));
         let took = self.types.walk.as_ref().map_or(0.0, |r| now - r.since);
         self.types_say(if done { "done" } else { "stopped" }, (!done).then_some(why), now);
-        let began = self.types.walk.take().is_some_and(|r| r.walk.is_some());
+        let run = self.types.walk.take();
+        if run.as_ref().is_some_and(|r| r.down.is_some()) {
+            win::key_up(win::VK_RIGHT);
+        }
+        let began = run.is_some_and(|r| r.walk.is_some());
         let _ = std::fs::remove_file(self.env.data.join(REQUEST_FILE));
         self.aniilog.soon(); // (what was read goes to the site now)
         if began {
-            log::info!(target: "meter", "Aniilog walk: {why}, {past} forms gone through in {took:.0} s, {unread} not read, {changed} lists changed after they were read");
+            log::info!(target: "meter", "Aniilog walk: {why}, {past} forms gone through in {took:.0} s, {unread} not read, {changed} lists changed after they were read, \
+                {again} gone back for");
             let t = alogs_i18n::t;
             let n = past.to_string();
             let (head, detail) = match why {
@@ -549,6 +577,11 @@ impl Meter {
             self.types_say("running", None, now);
             return true;
         }
+        if run.down.is_some_and(|t| now - t >= HELD_S) {
+            win::key_up(win::VK_RIGHT);
+            run.down = None;
+        }
+        let waits = now < run.next;
         if !front {
             self.types_end(out, "away", now);
             return false;
@@ -557,18 +590,35 @@ impl Meter {
             self.types_end(out, "fight", now);
             return false;
         }
-        if now < run.next || self.game_only(frames, "Aniilog", now) {
+        if waits || self.game_only(frames, "Aniilog", now) {
             return true;
         }
         let (Some(p), Some(table)) = (page_of(im), &self.types.table) else { return true };
+        let (shown, parts) = (frames.frame_time(), self.parts_frame);
+        if let Some(run) = &mut self.types.walk {
+            // (on the way from one to the next, the same picture again says nothing new; on a page where nothing moves there may
+            // be no other)
+            if run.streak && shown.is_some() && shown == run.shown {
+                return true;
+            }
+            run.shown = shown;
+        }
         let v = view(im, &p, table);
+        if parts && v.kind != Some(Kind::Looks) {
+            // (something else is up now: the whole picture says what)
+            if let Some(run) = &mut self.types.walk {
+                run.streak = false;
+            }
+            return true;
+        }
         let (origin, edge) = (self.origin, |s: Spot| (s.x(&p), s.y(&p)));
         let screen = |s: Spot| {
             let (x, y) = edge(s);
             (origin.0 + x.round() as i32, origin.1 + y.round() as i32)
         };
         let Some(run) = &mut self.types.walk else { return false };
-        run.next = now + EVERY_S;
+        run.next = now;
+        run.streak = v.kind == Some(Kind::Looks) && !v.family_list && v.marked.is_some();
         // the pointer rests where nothing is under it; in the world the game moves it, so it counts only on the pages
         if v.kind.is_none() {
             run.rest = None;
@@ -580,8 +630,13 @@ impl Meter {
             }
         } else {
             let (x, y) = screen(pages::REST);
-            win::wiggle_at(x, y);
-            (run.rest, run.next) = (Some((x, y)), now + 0.15);
+            if std::mem::replace(&mut run.mouse, true) {
+                win::move_to(x, y);
+            } else {
+                win::wiggle_at(x, y);
+                run.next = now + 0.3;
+            }
+            run.rest = Some((x, y));
             return true;
         }
         let Some(walk) = &mut run.walk else { return false };
@@ -596,7 +651,17 @@ impl Meter {
                 let (x, y) = screen(s);
                 win::click_at(x, y, false);
             }
-            Act::Right => win::tap_key(win::VK_RIGHT),
+            Act::Right => {
+                if let Some(run) = &mut self.types.walk {
+                    if run.down.is_some() {
+                        win::key_up(win::VK_RIGHT); // (never two presses in one)
+                        std::thread::sleep(std::time::Duration::from_secs_f64(HELD_S));
+                    }
+                    win::key_down(win::VK_RIGHT);
+                    run.down = Some(now);
+                }
+            }
+            Act::Left => win::press_key(win::VK_LEFT),
             Act::Shortcut => win::press_key(ANIILOG_KEY),
             Act::Escape => win::press_key(win::VK_ESCAPE),
             Act::End(e) => {

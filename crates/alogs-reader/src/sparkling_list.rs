@@ -31,8 +31,9 @@ const GROUND: (f64, f64) = (300.0, -47.0);
 pub const PORTRAIT_Y: f64 = 115.0;
 pub const PORTRAIT_STEP: f64 = 171.3;
 pub const PORTRAITS_X: (f64, f64) = (2419.0, 3619.0);
-/// The side of the square a portrait's picture is drawn in.
+/// The side of the square a portrait's picture is drawn in: the marked one, and the others.
 pub const PORTRAIT_SIDE: f64 = 224.0;
+pub const OTHER_SIDE: f64 = 204.0;
 /// The marked one stands on a dark tile that comes down from the window's upper edge, this wide.
 const TILE_W: (i64, i64) = (160, 176);
 const TILE_Y: [f64; 3] = [3.0, 6.0, 10.0];
@@ -162,11 +163,12 @@ pub fn marked(im: &Image, p: &Page) -> Option<f64> {
     found.iter().find(|a| found.iter().filter(|b| (*a - **b).abs() <= 2.0).count() >= 2).copied()
 }
 
-/// The portrait around this middle, `side` px wide, as big as the game's own pictures of them are compared with.
-pub fn portrait(im: &Image, p: &Page, middle: f64, side: usize) -> Image {
-    let r = PORTRAIT_SIDE / 2.0;
+/// The portrait around this middle, drawn `drawn` big, `side` px wide, as big as the game's own pictures of them are compared
+/// with.
+pub fn portrait(im: &Image, p: &Page, middle: f64, drawn: f64, side: usize) -> Image {
+    let r = drawn / 2.0;
     let (x0, y0) = (p.right + (middle - r) * p.k, p.top + (PORTRAIT_Y - r) * p.k);
-    let s = PORTRAIT_SIDE * p.k;
+    let s = drawn * p.k;
     let part = im.crop_i(x0.round() as i64, y0.round() as i64, (x0 + s).round() as i64, (y0 + s).round() as i64).convert(alogs_pil::Mode::Rgb);
     let how = if part.width >= side { alogs_pil::Filter::Box } else { alogs_pil::Filter::Bicubic };
     part.resize(side, side, Some(how))
