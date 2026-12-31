@@ -35,6 +35,7 @@ Plug-ins can also be made **outside aLogs**, by anyone, and installed and update
 | A Holo-Battle Sim run's levels (`extra.stages`, below) | core (the leaderboards send it with the win) | `crates/alogs-meter/src/sim_stages.rs` |
 | A Holo-Battle Sim run's Training Details (`extra.setup.prep`, below) | core (the leaderboards send it with the win) | `crates/alogs-meter/src/sim_details.rs` |
 | The game's list of Battle Parties (each one's name and Aniimo, for the Team Builder's import) | core (sent like the Sim teams, by UID) | `crates/alogs-meter/src/battle_parties.rs` |
+| The game's Aniilog share pictures (Aniilog > Overview > Form Mode > share button), ticked on the player's own checklist. Read from the game's Pictures folder, never in a fight; a place counts only when its form's portrait is there in full colours, and a tick is only ever added, once per character. Kept in `<data>\aniilogs\<uid>.json`; off with `aniilog_ticks` | core (sent with the sign-in of the picture's UID) | `crates/alogs-meter/src/aniilog_export.rs` |
 | The Lost Sanctum layout, nests, key rooms | Sanctum Helper | its own program and repository, github.com/AniiLogs/SanctumHelper; aLogs keeps its page and launcher (`crates/alogs-app/src/sanctum.rs`, `ui/sanctum.js`) |
 
 ## A Holo-Battle Sim run's levels (`extra.stages`)
