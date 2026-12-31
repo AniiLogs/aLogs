@@ -65,7 +65,7 @@
   "mine.types.stopped.moved": "aLogs hat aufgehört, weil die Maus bewegt wurde. Was gelesen wurde, bleibt erhalten.",
   "mine.types.stopped.away": "aLogs hat aufgehört, weil das Spiel nicht mehr im Vordergrund war. Was gelesen wurde, bleibt erhalten.",
   "mine.types.stopped.not_there": "aLogs hat nicht angefangen: Das Spiel war nicht im Vordergrund, oder die Maus wurde weiter bewegt.",
-  "mine.types.stopped.lost": "aLogs konnte dein Aniibuch nicht finden. Öffne das Aniibuch im Spiel selbst und starte noch einmal.",
+  "mine.types.stopped.lost": "aLogs hat gestoppt, weil es nicht ins Spielmenü gekommen ist. Öffne das Menü mit Esc und starte noch einmal.",
   "mine.types.stopped.window": "In einem Spielfenster, das höher als 16:9 ist, kann aLogs das nicht.",
   "mine.types.none": "Noch nichts gelesen.",
   "mine.types.read": "Gelesene Aniimo: {n}. Funkelnde Typen: {types}.",

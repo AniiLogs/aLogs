@@ -65,7 +65,7 @@
   "mine.types.stopped.moved": "aLogs s’est arrêté parce que la souris a bougé. Ce qui a été lu est conservé.",
   "mine.types.stopped.away": "aLogs s’est arrêté parce que le jeu n’était plus au premier plan. Ce qui a été lu est conservé.",
   "mine.types.stopped.not_there": "aLogs n’a pas commencé : le jeu n’était pas au premier plan, ou la souris bougeait encore.",
-  "mine.types.stopped.lost": "aLogs n’a pas trouvé votre Aniimopédia. Ouvrez vous-même l’Aniimopédia dans le jeu et recommencez.",
+  "mine.types.stopped.lost": "aLogs s’est arrêté, car il n’a pas pu accéder au menu du jeu. Ouvrez le menu avec Échap et recommencez.",
   "mine.types.stopped.window": "aLogs ne peut pas le faire dans une fenêtre de jeu plus haute que le 16:9.",
   "mine.types.none": "Rien de lu pour l’instant.",
   "mine.types.read": "Aniimo lus : {n}. Types étincelants : {types}.",

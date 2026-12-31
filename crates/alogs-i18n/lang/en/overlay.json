@@ -105,6 +105,8 @@
   "overlay.walk.detail": "Let go of the mouse. Moving it stops aLogs.",
   "overlay.walk.done.head": "Your Aniilogs are done",
   "overlay.walk.done.detail": "{n} Aniimo read. Types go on your checklist.",
+  "overlay.walk.lost.head": "Couldn't get to the game's menu",
+  "overlay.walk.lost.detail": "aLogs stopped. Open it with Esc and try again.",
   "overlay.walk.stopped.head": "Stopped going through your Aniilogs",
   "overlay.walk.stopped.moved": "You moved the mouse. What was read is kept.",
   "overlay.walk.stopped.detail": "What was read is kept. See My Aniimo in aLogs."

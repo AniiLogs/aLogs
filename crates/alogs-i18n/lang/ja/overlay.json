@@ -103,6 +103,8 @@
   "overlay.walk.detail": "マウスから手を離してください。動かすと停止",
   "overlay.walk.done.head": "アニモ図鑑の確認が完了",
   "overlay.walk.done.detail": "{n}体を読み取り、リストにチェックします",
+  "overlay.walk.lost.head": "ゲームのメニューを開けませんでした",
+  "overlay.walk.lost.detail": "停止しました。Escで開いてください。",
   "overlay.walk.stopped.head": "アニモ図鑑の確認を停止",
   "overlay.walk.stopped.moved": "マウスが動きました。読み取った分は残ります",
   "overlay.walk.stopped.detail": "読み取った分は残ります。マイアニモを確認"

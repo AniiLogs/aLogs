@@ -65,7 +65,7 @@
   "mine.types.stopped.moved": "因滑鼠移動而停止。已讀取的內容會保留。",
   "mine.types.stopped.away": "因遊戲不在前景而停止。已讀取的內容會保留。",
   "mine.types.stopped.not_there": "未能開始：遊戲不在前景，或滑鼠一直在移動。",
-  "mine.types.stopped.lost": "找不到你的伊莫圖鑑。請自己在遊戲中開啟伊莫圖鑑，然後重新開始。",
+  "mine.types.stopped.lost": "因為無法開啟遊戲選單，aLogs 已停止。請按 Esc 開啟選單，然後重新開始。",
   "mine.types.stopped.window": "遊戲視窗比16:9更高時，aLogs無法執行此操作。",
   "mine.types.none": "還沒有讀取任何內容。",
   "mine.types.read": "已讀取：{n} 隻伊莫，{types} 種閃耀類型。",

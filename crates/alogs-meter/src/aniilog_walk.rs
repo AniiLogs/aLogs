@@ -19,11 +19,14 @@ const LAST_S: f64 = 0.7;
 /// A click that changed nothing is made again after so long, and so often at most.
 const AGAIN_S: f64 = 1.5;
 const TRIES: usize = 5;
-/// Something that isn't known, the world or another page: Esc after so long (longer after a click, which may still be opening
-/// its page), so often at most, until the game's menu is there.
+/// Something that isn't known, the world or another page: the Aniilog's own key, and where that does nothing, Esc, which
+/// closes what is open or brings up the game's menu. So often at most; then it stops and says so.
+const LOST_MAX: usize = 3;
+/// How long each of them is waited for: at the beginning, after Esc, after the key, and after a click on one of the pages.
+const START_S: f64 = 1.0;
 const LOST_S: f64 = 2.0;
+const KEY_S: f64 = 2.5;
 const OPENING_S: f64 = 4.0;
-const LOST_MAX: usize = 8;
 /// How long all of it may take.
 const LIMIT_S: f64 = 900.0;
 
@@ -76,6 +79,8 @@ pub enum Act {
     Click(Spot),
     /// The right arrow key: to the next Aniimo of the row.
     Right,
+    /// The game's own key for the Aniilog.
+    Shortcut,
     Escape,
     End(End),
 }
@@ -126,7 +131,8 @@ pub struct Walk {
     did: Option<(For, f64, usize)>,
     acted: f64,
     lost: usize,
-    escaped: bool,
+    /// What was pressed last, on something that isn't known.
+    pressed: Option<Act>,
     /// How often the right arrow key did nothing where a click on the next portrait then did.
     deaf: usize,
     /// How many of the Overview's circles, and of the places for a card, were tried on this Aniilog.
@@ -141,7 +147,7 @@ fn portrait(x: f64) -> Spot {
 impl Walk {
     pub fn new(now: f64) -> Walk {
         Walk { started: now, logs: [Log::default(); LOGS], here: None, past: BTreeSet::new(), last: None, unread: BTreeSet::new(), seen: None, did: None,
-            acted: now, lost: 0, escaped: false, deaf: 0, circles: 0, cards: 0 }
+            acted: now, lost: 0, pressed: None, deaf: 0, circles: 0, cards: 0 }
     }
 
     /// How many forms it has gone past, read or not.
@@ -194,14 +200,25 @@ impl Walk {
             return act(Act::Wait);
         }
         let Some(kind) = v.kind else {
-            if still < LOST_S || (after < OPENING_S && self.did.is_some() && !self.escaped) {
+            let wait = match self.pressed {
+                Some(Act::Shortcut) => KEY_S,
+                Some(_) => LOST_S,
+                None if self.did.is_some() => OPENING_S,
+                None => START_S,
+            };
+            if still < wait.min(LOST_S) || after < wait {
                 return act(Act::Wait);
             }
-            self.lost += 1;
-            (self.acted, self.escaped, self.seen) = (now, true, None);
-            return act(if self.lost > LOST_MAX { Act::End(End::Lost) } else { Act::Escape });
+            let key = self.pressed != Some(Act::Shortcut);
+            if !key {
+                self.lost += 1;
+            }
+            let press = if key { Act::Shortcut } else { Act::Escape };
+            (self.acted, self.pressed, self.seen) = (now, Some(press), None);
+            // (after the last Esc the key once more: it may have closed the last page over the world)
+            return act(if self.lost > LOST_MAX { Act::End(End::Lost) } else { press });
         };
-        self.escaped = false;
+        self.pressed = None;
         if kind != Kind::Menu {
             self.lost = 0;
         }
@@ -426,6 +443,10 @@ mod tests {
         arrow: bool,
         gap: usize,
         from_overview: bool,
+        escapes: usize,
+        /// The Aniilog's key is the usual one, and how often it was pressed.
+        usual_key: bool,
+        shortcuts: usize,
         family: bool,
         at: At,
         /// What was there before the last click, shown until then; the list lags behind the marked portrait until the second.
@@ -457,7 +478,7 @@ mod tests {
                 }).collect()
             });
             let mut g = Game { caught, open: [true, true, dice(4) != 0, dice(3) != 0], looks, cards: std::array::from_fn(|_| dice(3) == 0), family: dice(2) == 0,
-                button: dice(4) != 0, arrow: dice(3) != 0, gap: dice(12) as usize, from_overview: false, at: At::World, old: (At::World, false, 0.0, 0.0), closes: dice(3) == 0, drops: if dice(2) == 0 { 0 } else { 5 + dice(9) as usize }, clicks: 0,
+                button: dice(4) != 0, arrow: dice(3) != 0, gap: dice(12) as usize, from_overview: false, escapes: 0, usual_key: dice(4) != 0, shortcuts: 0, at: At::World, old: (At::World, false, 0.0, 0.0), closes: dice(3) == 0, drops: if dice(2) == 0 { 0 } else { 5 + dice(9) as usize }, clicks: 0,
                 unknown: None, unreadable: None, opens_at: 0.0 };
             for _ in 0..3 {
                 g.cards[dice(pages::CARD_TRIES as u64) as usize] = true;
@@ -469,7 +490,7 @@ mod tests {
             g.at = match dice(9) {
                 6 => At::World,
                 7 => At::Menu,
-                8 => At::Covered(dice(4) as usize + 1),
+                8 => At::Covered(dice(2) as usize + 1),
                 5 => At::Overview(0),
                 0 => At::Cards(0),
                 1 => At::Choose { scrolled: dice(2) == 0 },
@@ -592,7 +613,17 @@ mod tests {
             }
         }
 
+        fn shortcut(&mut self, now: f64) {
+            self.shortcuts += 1;
+            match self.at {
+                At::World if self.usual_key => self.go(At::Cards(0), self.family, now),
+                At::World | At::Covered(_) => {}
+                at => panic!("the key on {at:?}"),
+            }
+        }
+
         fn escape(&mut self, now: f64) {
+            self.escapes += 1;
             let to = match self.at {
                 At::Aniimo { log, .. } if self.from_overview => At::Overview(log),
                 At::Aniimo { log, .. } => At::Cards(log),
@@ -625,6 +656,7 @@ mod tests {
                     g.right(now);
                     now += 0.1;
                 }
+                Act::Shortcut => g.shortcut(now),
                 Act::Escape => g.escape(now),
                 Act::End(e) => return (read, e, now, w),
             }
@@ -685,10 +717,46 @@ mod tests {
     #[test]
     fn it_gives_up_when_the_menu_never_comes() {
         let mut g = Game::new(5);
-        g.opens_at = 1e9;
+        (g.at, g.opens_at) = (At::Covered(99), 1e9);
         let (read, end, took, _) = walk(&mut g);
-        assert_eq!((read.len(), end, g.clicks), (0, End::Lost, 0));
-        assert!((15.0..25.0).contains(&took), "{took}");
+        assert_eq!((read.len(), end, g.clicks, g.escapes, g.shortcuts), (0, End::Lost, 0, 3, 4));
+        assert!((14.0..19.0).contains(&took), "{took}");
+        // more pages over each other than it closes
+        let mut g = Game::new(5);
+        g.at = At::Covered(6);
+        g.old = (g.at, g.family, 0.0, 0.0);
+        let (read, end, ..) = walk(&mut g);
+        assert_eq!((read.len(), end, g.clicks, g.escapes), (0, End::Lost, 0, 3));
+    }
+
+    #[test]
+    fn from_the_world_the_key_opens_it_and_where_it_does_nothing_the_menu_does() {
+        for usual_key in [true, false] {
+            let mut g = Game::new(12);
+            (g.at, g.usual_key) = (At::World, usual_key);
+            g.old = (g.at, g.family, 0.0, 0.0);
+            assert_eq!(walk(&mut g).1, End::Done);
+            assert_eq!(g.shortcuts, 1);
+        }
+    }
+
+    #[test]
+    fn a_menu_that_is_open_is_used_at_once() {
+        for seed in 1..40 {
+            let mut g = Game::new(seed);
+            g.at = At::Menu;
+            g.old = (g.at, g.family, 0.0, 0.0);
+            let mut w = Walk::new(0.0);
+            let mut now = 0.0;
+            let first = loop {
+                match w.step(&g.view(now), now).act {
+                    Act::Wait => now += 0.1,
+                    a => break a,
+                }
+            };
+            assert_eq!(first, Act::Click(pages::MENU_ANIILOG));
+            assert!(now < 1.0, "{now}");
+        }
     }
 
     #[test]
@@ -716,6 +784,7 @@ mod tests {
         let end = loop {
             match w.step(&g.view(now), now).act {
                 Act::Right => g.right(now),
+                Act::Shortcut => g.shortcut(now),
                 Act::Escape => g.escape(now),
                 Act::End(e) => break e,
                 Act::Click(s) => {

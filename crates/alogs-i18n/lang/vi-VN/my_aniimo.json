@@ -65,7 +65,7 @@
   "mine.types.stopped.moved": "Đã dừng vì chuột di chuyển. Những gì đã đọc vẫn được giữ.",
   "mine.types.stopped.away": "Đã dừng vì game không còn ở phía trước. Những gì đã đọc vẫn được giữ.",
   "mine.types.stopped.not_there": "Chưa bắt đầu: game không ở phía trước, hoặc chuột vẫn di chuyển.",
-  "mine.types.stopped.lost": "Không tìm thấy Toàn Thư Aniimo của bạn. Hãy tự mở Toàn Thư Aniimo trong game rồi bắt đầu lại.",
+  "mine.types.stopped.lost": "aLogs đã dừng vì không mở được menu của game. Hãy mở menu bằng Esc rồi bắt đầu lại.",
   "mine.types.stopped.window": "aLogs không làm được việc này trong cửa sổ game cao hơn tỉ lệ 16:9.",
   "mine.types.none": "Chưa đọc được gì.",
   "mine.types.read": "Đã đọc: {n} Aniimo với {types} loại Lấp Lánh.",

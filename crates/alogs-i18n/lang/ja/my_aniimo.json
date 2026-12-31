@@ -65,7 +65,7 @@
   "mine.types.stopped.moved": "マウスが動いたため止まりました。読み取った分は残ります。",
   "mine.types.stopped.away": "ゲームが前面ではなくなったため止まりました。読み取った分は残ります。",
   "mine.types.stopped.not_there": "開始できませんでした。ゲームが前面にないか、マウスが動き続けていました。",
-  "mine.types.stopped.lost": "アニモ図鑑が見つかりませんでした。ゲームで自分でアニモ図鑑を開いて、もう一度始めてください。",
+  "mine.types.stopped.lost": "ゲームのメニューを開けなかったため、停止しました。Escでメニューを開いて、もう一度始めてください。",
   "mine.types.stopped.window": "ゲームウィンドウが16:9より縦に長いと、aLogsはこれを実行できません。",
   "mine.types.none": "まだ何も読み取っていません。",
   "mine.types.read": "読み取り済み：アニモ{n}体、シャイニーの型{types}種。",

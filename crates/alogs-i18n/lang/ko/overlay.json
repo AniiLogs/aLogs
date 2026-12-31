@@ -103,6 +103,8 @@
   "overlay.walk.detail": "마우스에서 손을 떼세요. 움직이면 멈춥니다.",
   "overlay.walk.done.head": "애니모 도감 확인 완료",
   "overlay.walk.done.detail": "애니모 {n}마리 읽음. 체크리스트에 체크합니다.",
+  "overlay.walk.lost.head": "게임 메뉴를 열지 못했습니다",
+  "overlay.walk.lost.detail": "중지했습니다. Esc로 열어 주세요.",
   "overlay.walk.stopped.head": "애니모 도감 확인이 멈춤",
   "overlay.walk.stopped.moved": "마우스가 움직였습니다. 읽은 내용은 남습니다.",
   "overlay.walk.stopped.detail": "읽은 내용은 남습니다. 내 애니모를 보세요."

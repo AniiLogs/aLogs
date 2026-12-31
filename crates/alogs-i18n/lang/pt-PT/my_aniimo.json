@@ -65,7 +65,7 @@
   "mine.types.stopped.moved": "Parou porque o rato se moveu. O que foi lido é mantido.",
   "mine.types.stopped.away": "Parou porque o jogo deixou de estar em primeiro plano. O que foi lido é mantido.",
   "mine.types.stopped.not_there": "Não começou: o jogo não estava em primeiro plano ou o rato continuava a mover-se.",
-  "mine.types.stopped.lost": "O aLogs não encontrou o seu Registro Anii. Abra o Registro Anii no jogo e comece de novo.",
+  "mine.types.stopped.lost": "O aLogs parou porque não conseguiu chegar ao menu do jogo. Abra o menu com Esc e comece de novo.",
   "mine.types.stopped.window": "O aLogs não consegue fazer isto numa janela de jogo mais alta do que 16:9.",
   "mine.types.none": "Ainda nada foi lido.",
   "mine.types.read": "Aniimo lidos: {n}. Tipos de Cintilante: {types}.",

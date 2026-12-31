@@ -65,7 +65,7 @@
   "mine.types.stopped.moved": "因鼠标移动而停止。已读取的内容会保留。",
   "mine.types.stopped.away": "因游戏不在前台而停止。已读取的内容会保留。",
   "mine.types.stopped.not_there": "未能开始：游戏不在前台，或鼠标一直在移动。",
-  "mine.types.stopped.lost": "找不到你的宠物图鉴。请自己在游戏中打开宠物图鉴，然后重新开始。",
+  "mine.types.stopped.lost": "因为无法打开游戏菜单，aLogs 已停止。请按 Esc 打开菜单，然后重新开始。",
   "mine.types.stopped.window": "游戏窗口比16:9更高时，aLogs无法执行此操作。",
   "mine.types.none": "还没有读取任何内容。",
   "mine.types.read": "已读取：{n} 只伊莫，{types} 种闪耀类型。",

@@ -65,7 +65,7 @@
   "mine.types.stopped.moved": "마우스가 움직여서 멈췄습니다. 읽은 내용은 그대로 남습니다.",
   "mine.types.stopped.away": "게임이 더 이상 앞에 없어서 멈췄습니다. 읽은 내용은 그대로 남습니다.",
   "mine.types.stopped.not_there": "시작하지 못했습니다. 게임이 앞에 없었거나 마우스가 계속 움직였습니다.",
-  "mine.types.stopped.lost": "애니모 도감을 찾지 못했습니다. 게임에서 직접 애니모 도감을 열고 다시 시작하세요.",
+  "mine.types.stopped.lost": "게임 메뉴를 열지 못해 중지했습니다. Esc로 메뉴를 열고 다시 시작하세요.",
   "mine.types.stopped.window": "게임 창이 16:9보다 세로로 길면 aLogs가 이 작업을 할 수 없습니다.",
   "mine.types.none": "아직 읽은 것이 없습니다.",
   "mine.types.read": "읽음: 애니모 {n}마리, 스파클 유형 {types}개.",

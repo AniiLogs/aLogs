@@ -65,7 +65,7 @@
   "mine.types.stopped.moved": "Se detuvo porque se movió el ratón. Lo leído se conserva.",
   "mine.types.stopped.away": "Se detuvo porque el juego dejó de estar en primer plano. Lo leído se conserva.",
   "mine.types.stopped.not_there": "No empezó: el juego no estaba en primer plano o el ratón seguía moviéndose.",
-  "mine.types.stopped.lost": "No se encontró tu Aniirregistro. Abre tú el Aniirregistro en el juego y empieza de nuevo.",
+  "mine.types.stopped.lost": "aLogs paró porque no pudo llegar al menú del juego. Abre el menú con Esc y empieza de nuevo.",
   "mine.types.stopped.window": "aLogs no puede hacerlo en una ventana de juego más alta que 16:9.",
   "mine.types.none": "Aún no se ha leído nada.",
   "mine.types.read": "Aniimo leídos: {n}. Tipos de Brillante: {types}.",

@@ -65,7 +65,7 @@
   "mine.types.stopped.moved": "Berhenti karena mouse bergerak. Yang sudah dibaca tetap disimpan.",
   "mine.types.stopped.away": "Berhenti karena game tidak lagi di depan. Yang sudah dibaca tetap disimpan.",
   "mine.types.stopped.not_there": "Tidak dimulai: game tidak di depan, atau mouse terus bergerak.",
-  "mine.types.stopped.lost": "Aniilog-mu tidak ditemukan. Buka sendiri Aniilog di game, lalu mulai lagi.",
+  "mine.types.stopped.lost": "aLogs berhenti karena tidak bisa membuka menu game. Buka menunya dengan Esc, lalu mulai lagi.",
   "mine.types.stopped.window": "aLogs tidak bisa melakukannya di jendela game yang lebih tinggi dari 16:9.",
   "mine.types.none": "Belum ada yang dibaca.",
   "mine.types.read": "Dibaca: {n} Aniimo dengan {types} tipe Sparkling.",

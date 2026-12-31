@@ -65,7 +65,7 @@
   "mine.types.stopped.moved": "It stopped because the mouse moved. What was read is kept.",
   "mine.types.stopped.away": "It stopped because the game was no longer in front. What was read is kept.",
   "mine.types.stopped.not_there": "It didn't start: the game wasn't in front, or the mouse kept moving.",
-  "mine.types.stopped.lost": "It couldn't find your Aniilog. Open the Aniilog in the game yourself and start again.",
+  "mine.types.stopped.lost": "It stopped because it couldn't get to the game's menu. Open the menu with Esc and start again.",
   "mine.types.stopped.window": "aLogs can't do this in a game window taller than 16:9.",
   "mine.types.none": "Nothing read yet.",
   "mine.types.read": "Read: {n} Aniimo with {types} Sparkling types.",

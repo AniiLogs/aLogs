@@ -109,6 +109,8 @@
   "overlay.walk.detail": "Suelta el ratón. Si lo mueves, aLogs se para.",
   "overlay.walk.done.head": "Tus Aniirregistros están listos",
   "overlay.walk.done.detail": "Leídos: {n}. Sus tipos van a tu lista.",
+  "overlay.walk.lost.head": "No se llegó al menú del juego",
+  "overlay.walk.lost.detail": "aLogs paró. Ábrelo con Esc.",
   "overlay.walk.stopped.head": "Recorrido de Aniirregistros detenido",
   "overlay.walk.stopped.moved": "Moviste el ratón. Lo leído se conserva.",
   "overlay.walk.stopped.detail": "Lo leído se conserva. Mira Mis Aniimo."

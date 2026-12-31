@@ -123,6 +123,8 @@
   "overlay.walk.detail": "Отпустите мышь: движение остановит aLogs.",
   "overlay.walk.done.head": "Ваши Анилоги просмотрены",
   "overlay.walk.done.detail": "Прочитано: {n}. Типы попадут в ваш список.",
+  "overlay.walk.lost.head": "Не удалось открыть меню игры",
+  "overlay.walk.lost.detail": "Остановлено. Откройте его: Esc.",
   "overlay.walk.stopped.head": "Просмотр Анилогов остановлен",
   "overlay.walk.stopped.moved": "Мышь сдвинута. Прочитанное сохранено.",
   "overlay.walk.stopped.detail": "Прочитанное сохранено. См. «Мои Анимо»."

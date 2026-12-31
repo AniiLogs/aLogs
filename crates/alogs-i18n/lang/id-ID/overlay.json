@@ -103,6 +103,8 @@
   "overlay.walk.detail": "Lepaskan mouse. Jika bergerak, aLogs berhenti.",
   "overlay.walk.done.head": "Aniilog-mu selesai diperiksa",
   "overlay.walk.done.detail": "{n} Aniimo dibaca. Tipenya masuk daftarmu.",
+  "overlay.walk.lost.head": "Menu game tidak ditemukan",
+  "overlay.walk.lost.detail": "aLogs berhenti. Buka dengan Esc.",
   "overlay.walk.stopped.head": "Pemeriksaan Aniilog berhenti",
   "overlay.walk.stopped.moved": "Mouse bergerak. Yang dibaca tetap disimpan.",
   "overlay.walk.stopped.detail": "Yang dibaca disimpan. Lihat Aniimo-ku."

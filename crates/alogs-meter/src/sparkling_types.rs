@@ -267,7 +267,9 @@ pub fn send(types: &Mutex<Types>, data: &Path, uid: &str, site: &dyn Checklist, 
 
 /// The app's button: `{ "request": <when it was pressed>, "uid": … }`; the file taken away again is "Cancel".
 const REQUEST_FILE: &str = "aniilog_walk.json";
-/// So long the player has to go to the game after pressing it.
+/// The game's key for the Aniilog, unless the player changed it: K.
+const ANIILOG_KEY: u16 = 0x4B;
+/// So long the player has to go to the game after pressing the app's button.
 const COME_S: f64 = 180.0;
 /// The pointer has to rest this long before aLogs takes it, and counts as moved by the player this far (px) from where aLogs
 /// left it.
@@ -496,10 +498,11 @@ impl Meter {
             log::info!(target: "meter", "Aniilog walk: {why}, {past} forms gone through, {unread} not read");
             let t = alogs_i18n::t;
             let n = past.to_string();
-            let (head, detail) = if done {
-                (t("overlay.walk.done.head"), alogs_i18n::tf("overlay.walk.done.detail", &[("n", &n)]))
-            } else {
-                (t("overlay.walk.stopped.head"), t(if why == "moved" { "overlay.walk.stopped.moved" } else { "overlay.walk.stopped.detail" }))
+            let (head, detail) = match why {
+                "done" => (t("overlay.walk.done.head"), alogs_i18n::tf("overlay.walk.done.detail", &[("n", &n)])),
+                "lost" => (t("overlay.walk.lost.head"), t("overlay.walk.lost.detail")),
+                "moved" => (t("overlay.walk.stopped.head"), t("overlay.walk.stopped.moved")),
+                _ => (t("overlay.walk.stopped.head"), t("overlay.walk.stopped.detail")),
             };
             out.out("toast", Value::List(vec![Value::Str(head), Value::Str(detail), Value::Str(if done { "#9be27a" } else { "#f0c674" }.into())]));
         }
@@ -585,6 +588,7 @@ impl Meter {
                 win::click_at(x, y, false);
             }
             Act::Right => win::press_key(win::VK_RIGHT),
+            Act::Shortcut => win::press_key(ANIILOG_KEY),
             Act::Escape => win::press_key(win::VK_ESCAPE),
             Act::End(e) => {
                 self.types_end(out, match e {
