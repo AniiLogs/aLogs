@@ -33,6 +33,9 @@ const RETRY_S: f64 = 30.0;
 const TRIES: u32 = 6;
 /// The site takes this many; more than that, the ones seen longest ago go first.
 pub const BUILDS_MAX: usize = 400;
+/// No Aniimo has more CP than this at level 60 with nothing put into it: the strongest one, caught with the best potential
+/// there is, has 1,693 (game build 4263658). One with less that is in no party was only looked at, and goes before the others.
+const BUILT_CP: i64 = 1700;
 const FACES_KEPT: usize = 128;
 /// The open party's name, above its four (px of a 3840x2160 screen).
 const PARTY_NAME: (f64, f64, f64, f64) = (168.0, 300.0, 826.0, 366.0);
@@ -223,7 +226,7 @@ pub fn put(builds: &mut Vec<Build>, new: &Build, used: &dyn Fn(&Build) -> bool) 
     builds.retain(|b| used(b) || !trained(b));
     builds.push(now);
     while builds.len() > BUILDS_MAX {
-        let oldest = (0..builds.len() - 1).min_by_key(|&i| (used(&builds[i]), builds[i].at)).unwrap_or(0);
+        let oldest = (0..builds.len() - 1).min_by_key(|&i| (used(&builds[i]), builds[i].cp > BUILT_CP, builds[i].at)).unwrap_or(0);
         builds.remove(oldest);
     }
     // (only seen again: nothing new)

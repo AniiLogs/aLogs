@@ -117,6 +117,11 @@ fn kept_on_this_pc_and_never_more_than_the_site_takes() {
     }
     assert_eq!(all.len(), BUILDS_MAX);
     assert!(all.iter().any(|b| b.cp == 1002) && !all.iter().any(|b| b.cp == 1003), "one of a party goes last");
+    let mut all = vec![Build { at: 1, ..turbo(60, 1701, [9; 6]) }, Build { at: 2, ..turbo(60, 1700, [8; 6]) }];
+    for i in 0..BUILDS_MAX as i64 {
+        put(&mut all, &Build { aniimo: format!("Aniimo {i} · Basic Form"), at: 10 + i, ..turbo(1, 188, [1; 6]) }, &|_| false);
+    }
+    assert!(all.len() == BUILDS_MAX && all[0].cp == 1701 && all[1].at == 11, "one nobody built up goes before one that is, however long ago that was seen");
     let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("aniimo-builds");
     let path = store_path(&dir, "100200300");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();

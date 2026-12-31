@@ -7,6 +7,7 @@ window.alogsI18n.ready.then(() => {
   const root = document.querySelector("[data-my-aniimo]");
   const page = root.closest("[data-page-body]");
   const FEW = 6;         // rows of a list before "Show all"
+  const BUILT_CP = 1700; // more than any Aniimo has at level 60 with nothing put into it (alogs-meter: aniimo_page.rs)
   const LOOK_MS = 2000;  // how often the open page looks whether something changed
   const LOGS = [["300001", t("mine.log.breezy_plains")], ["300301", t("mine.log.whisperwake_isles")], ["1000", t("mine.log.season_1")], ["1001", t("mine.log.season_2")]];
   const STATS = [t("mine.stat.hp"), t("mine.stat.atk"), t("mine.stat.pdef"), t("mine.stat.regen"), t("mine.stat.mdef"), t("mine.stat.break")]; // (the game's order)
@@ -107,12 +108,13 @@ window.alogsI18n.ready.then(() => {
   };
   // ✓ and words, never the colour alone
   const mark = (text, known, title, not = "– ") => el("span", { class: `mya-mark${known ? " is-known" : ""}`, title: title || "" }, `${known ? "✓ " : not}${text}`);
-  // a list that never gets long: a few rows, the rest on "Show all"
-  function rows(id, title, items, none, row) {
-    const whole = all.has(id) || items.length <= FEW + 1; // (never a button for one row more)
+  // a list that never gets long: its first rows, the rest on "Show all"
+  function rows(id, title, items, none, row, first = FEW) {
+    const cut = items.length > (first < FEW ? first : FEW + 1); // (never a button for one row more)
+    const shown = all.has(id) || !cut ? items : items.slice(0, first);
     return el("section", { class: "mya-part" }, el("h3", {}, title, items.length ? el("span", { class: "mya-count" }, count.format(items.length)) : null),
-      items.length ? el("div", { class: "mya-list" }, (whole ? items : items.slice(0, FEW)).map(row)) : el("p", { class: "hint" }, none),
-      items.length > FEW + 1 ? button(all.has(id) ? t("mine.less") : t("mine.all", { n: count.format(items.length) }), () => { all.has(id) ? all.delete(id) : all.add(id); draw(); }, { class: "link", "data-mya": `all-${id}`, "aria-expanded": String(all.has(id)) }) : null);
+      items.length ? el("div", { class: "mya-list" }, shown.map(row)) : el("p", { class: "hint" }, none),
+      cut ? button(all.has(id) ? t("mine.less") : t("mine.all", { n: count.format(items.length) }), () => { all.has(id) ? all.delete(id) : all.add(id); draw(); }, { class: "link", "data-mya": `all-${id}`, "aria-expanded": String(all.has(id)) }) : null);
   }
 
   function party(p) {
@@ -177,12 +179,15 @@ window.alogsI18n.ready.then(() => {
     if (view.sent) line.append(" ", el("span", { "data-ago": view.sent }, sentText(view.sent)));
     if (view.team_import && read && view.waits) line.append(" ", view.sent ? t("mine.waits.new") : t("mine.waits"));
     const used = view.builds.filter((b) => b.party), others = view.builds.filter((b) => !b.party);
+    // Of the ones in no party only those that are built up; the others were only looked at. A player with none built up yet sees them.
+    const isBuilt = (b) => b.cp > BUILT_CP, built = others.filter(isBuilt);
+    const first = view.builds.some(isBuilt) ? Math.min(built.length, FEW) : FEW;
     return el("div", { class: "group" }, el("h2", {}, t("mine.teams.title")), toggle("team_import", t("mine.teams.switch"), t("mine.teams.switch.desc")), line,
       rows("parties", t("mine.parties"), view.parties, t("mine.parties.none"), party),
       how(t("mine.how.parties"), t("mine.how.parties.way"), t("mine.names")),
       rows("builds", t("mine.builds"), used, t("mine.builds.none"), build),
       how(t("mine.how.builds"), t("mine.how.builds.way")),
-      others.length ? rows("others", t("mine.others"), others, "", build) : null);
+      others.length ? rows("others", t("mine.others"), [...built, ...others.filter((b) => !isBuilt(b))], "", build, first) : null);
   }
 
   function aniilogs() {
