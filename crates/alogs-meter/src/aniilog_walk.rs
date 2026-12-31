@@ -150,6 +150,11 @@ pub struct Walk {
     pub again: usize,
     /// On the way out of an Aniilog to go through it once more.
     here_again: bool,
+    /// The Aniimo's page that is up was opened by the walk itself, from the Aniilog. (One that was there already may stand
+    /// anywhere in the row with nothing before it in sight: after an arrow key the marked one is at the row's left end.)
+    opened: bool,
+    /// How often a list said something else before it was read, though its Aniimo was marked already.
+    pub late: usize,
     seen: Option<(View, f64)>,
     did: Option<(For, f64, usize)>,
     acted: f64,
@@ -169,7 +174,7 @@ fn portrait(x: f64) -> Spot {
 
 impl Walk {
     pub fn new(now: f64) -> Walk {
-        Walk { started: now, logs: [Log::default(); LOGS], here: None, past: BTreeSet::new(), last: None, unread: BTreeSet::new(), given_up: BTreeSet::new(), on: None, changed: 0, list: None, before: None, ahead: None, behind: None, missed: BTreeSet::new(), again: 0, here_again: false, seen: None, did: None,
+        Walk { started: now, logs: [Log::default(); LOGS], here: None, past: BTreeSet::new(), last: None, unread: BTreeSet::new(), given_up: BTreeSet::new(), on: None, changed: 0, list: None, before: None, ahead: None, behind: None, missed: BTreeSet::new(), again: 0, here_again: false, opened: false, late: 0, seen: None, did: None,
             acted: now, lost: 0, pressed: None, deaf: 0, circles: 0, cards: 0 }
     }
 
@@ -218,6 +223,8 @@ impl Walk {
             self.before = self.list.take();
         }
         if v.owned.is_some() {
+            let marked = v.who.map(|w| w.0);
+            self.late += usize::from(self.list.is_some() && self.list != v.owned && marked.is_some_and(|f| !self.past.contains(&f)));
             self.list = v.owned.clone();
         }
         let since = match &self.seen {
@@ -264,7 +271,7 @@ impl Walk {
         if matches!(kind, Kind::Cards { .. } | Kind::Choose { .. } | Kind::Overview { .. }) {
             // (from here an Aniilog is opened anywhere in it: to its first one again)
             self.logs.iter_mut().for_each(|l| l.begun = false);
-            (self.here_again, self.ahead) = (false, None);
+            (self.here_again, self.ahead, self.opened) = (false, None, false);
             self.missed.extend(self.behind.take());
         }
         let stuck = Act::End(End::Stuck);
@@ -299,6 +306,7 @@ impl Walk {
                     if self.cards < pages::CARD_TRIES {
                         let i = self.cards;
                         self.cards += 1;
+                        self.opened = true;
                         return act(self.click(For::Card(i), pages::card(i), now).unwrap_or(stuck));
                     }
                     // none of those in sight is caught
@@ -320,6 +328,7 @@ impl Walk {
                     if self.circles < 2 * v.caught.len() {
                         let spot = v.caught[self.circles % v.caught.len()];
                         self.circles += 1;
+                        self.opened = true;
                         return act(self.click(For::Circle(self.circles), spot, now).unwrap_or(stuck));
                     }
                     if still < 1.0 {
@@ -378,7 +387,7 @@ impl Walk {
         let Some(marked) = v.marked else {
             return act(if still < UNREAD_S { Act::Wait } else { self.back(kind, now) });
         };
-        if v.family_list {
+        if v.family_list || !self.opened {
             return act(self.back(kind, now));
         }
         // who it is stays unknown only for a portrait that can't be told: gone past, by its place
@@ -595,6 +604,8 @@ mod tests {
                 g.drops = 0; // (a card is only tried once)
             }
             let i = dice(sizes[0]) as usize;
+            // (left there by a click, or by the keys)
+            let row = if dice(2) == 0 { i.saturating_sub(4) } else { i };
             g.at = match dice(9) {
                 6 => At::World,
                 7 => At::Menu,
@@ -602,9 +613,9 @@ mod tests {
                 5 => At::Overview(0),
                 0 => At::Cards(0),
                 1 => At::Choose { scrolled: dice(2) == 0 },
-                2 => At::Aniimo { log: 0, i, top: g.top(0, i.saturating_sub(4)), tab: 3, list: false },
-                3 => At::Aniimo { log: 0, i, top: g.top(0, i.saturating_sub(4)), tab: 0, list: false },
-                _ => At::Aniimo { log: 0, i, top: g.top(0, i.saturating_sub(4)), tab: 0, list: true },
+                2 => At::Aniimo { log: 0, i, top: g.top(0, row), tab: 3, list: false },
+                3 => At::Aniimo { log: 0, i, top: g.top(0, row), tab: 0, list: false },
+                _ => At::Aniimo { log: 0, i, top: g.top(0, row), tab: 0, list: true },
             };
             g.old.0 = g.at;
             g.old.1 = g.family;
@@ -739,20 +750,20 @@ mod tests {
         fn right(&mut self, now: f64) {
             self.clicks += 1;
             self.presses += 1;
-            let At::Aniimo { log, i, top, tab, list } = self.at else { panic!("the arrow key on {:?}", self.at) };
+            let At::Aniimo { log, i, tab, list, .. } = self.at else { panic!("the arrow key on {:?}", self.at) };
             if self.arrow && i + 1 < self.caught[log].len() && (self.drops == 0 || self.clicks % self.drops != 0) {
                 let two = self.jumps > 0 && self.presses % self.jumps == 0 && i + 2 < self.caught[log].len();
                 let i = i + 1 + usize::from(two);
-                let top = if top + 6 < i + 2 { self.top(log, i.saturating_sub(3)) } else { top };
+                let top = self.top(log, i); // (the keys bring the marked one to the row's left end)
                 self.on(At::Aniimo { log, i, top, tab, list }, now);
             }
         }
 
         fn left(&mut self, now: f64) {
             self.clicks += 1;
-            let At::Aniimo { log, i, top, tab, list } = self.at else { panic!("the arrow key on {:?}", self.at) };
+            let At::Aniimo { log, i, tab, list, .. } = self.at else { panic!("the arrow key on {:?}", self.at) };
             if self.arrow && i > 0 && (self.drops == 0 || self.clicks % self.drops != 0) {
-                self.on(At::Aniimo { log, i: i - 1, top: top.min(i - 1), tab, list }, now);
+                self.on(At::Aniimo { log, i: i - 1, top: self.top(log, i - 1), tab, list }, now);
             }
         }
 

@@ -520,7 +520,8 @@ impl Meter {
     pub fn types_end(&mut self, out: &mut dyn Out, why: &'static str, now: f64) {
         let done = why == "done";
         let run = self.types.walk.as_ref().and_then(|r| r.walk.as_ref());
-        let (past, unread, changed, again) = run.map_or((0, 0, 0, 0), |w| (w.past(), w.unread.len(), w.changed, w.again));
+        let (past, unread, again) = run.map_or((0, 0, 0), |w| (w.past(), w.unread.len(), w.again));
+        let (late, changed) = run.map_or((0, 0), |w| (w.late, w.changed));
         let took = self.types.walk.as_ref().map_or(0.0, |r| now - r.since);
         self.types_say(if done { "done" } else { "stopped" }, (!done).then_some(why), now);
         let run = self.types.walk.take();
@@ -531,7 +532,7 @@ impl Meter {
         let _ = std::fs::remove_file(self.env.data.join(REQUEST_FILE));
         self.aniilog.soon(); // (what was read goes to the site now)
         if began {
-            log::info!(target: "meter", "Aniilog walk: {why}, {past} forms gone through in {took:.0} s, {unread} not read, {changed} lists changed after they were read, \
+            log::info!(target: "meter", "Aniilog walk: {why}, {past} forms gone through in {took:.0} s, {unread} not read, {late} lists changed before and {changed} after they were read, \
                 {again} gone back for");
             let t = alogs_i18n::t;
             let n = past.to_string();
