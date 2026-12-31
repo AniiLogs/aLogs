@@ -119,7 +119,7 @@ window.alogsI18n.ready.then(() => {
 
   function party(p) {
     const there = p.places.filter((x) => !x.empty), whole = there.filter((x) => x.read).length;
-    return el("div", { class: "mya-row mya-party" }, el("strong", {}, p.name || t("mine.party.no_name")),
+    return [p.gap ? el("p", { class: "hint mya-gap" }, t("mine.party.gap")) : null, el("div", { class: "mya-row mya-party" }, el("strong", {}, p.name || t("mine.party.no_name")),
       el("span", { class: "mya-faces" }, p.places.map((x) => {
         const box = face(x.name || "");
         box.title = x.name || (x.empty ? t("mine.party.empty") : t("mine.party.unsure"));
@@ -128,7 +128,7 @@ window.alogsI18n.ready.then(() => {
         else if (!view.heads[x.name]) box.append(x.name.slice(0, 1));
         return box;
       })),
-      mark(t("mine.party.builds", { n: whole, of: there.length }), whole === there.length, whole === there.length ? "" : t("mine.party.missing"), ""));
+      mark(t("mine.party.builds", { n: whole, of: there.length }), whole === there.length, whole === there.length ? "" : t("mine.party.missing"), ""))];
   }
 
   const word = (label, value) => `${label}: ${value}`;

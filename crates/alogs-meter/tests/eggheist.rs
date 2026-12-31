@@ -38,4 +38,5 @@ fn eggheist_matches_python() {
     for c in g["current_season"].as_array().unwrap() {
         assert_eq!(json!(e::current_season(c[0].as_str().unwrap())), c[1], "current_season {}", c[0]);
     }
+    assert_eq!((e::current_season("2027-03-03").as_deref(), e::current_season("2027-03-04")), (Some("S2"), None), "no guess after the last known day");
 }

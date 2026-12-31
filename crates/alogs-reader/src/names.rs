@@ -16,6 +16,8 @@ pub const EDGE: u8 = 120;
 pub const MIN_SCORE: f64 = 0.6;
 pub const MIN_MARGIN: f64 = 0.05;
 pub const FITS_KEPT: usize = 1000;
+/// The size a whole line is drawn at to be compared (`NameReader::line_fit`).
+const LINE_PX: f64 = 48.0;
 /// A level digit's fit to the game's digit, and its lead over the next best digit (`NameReader::level`): stricter than
 /// a name's characters, as the level fixes the boss's HP.
 pub const LEVEL_SCORE: f64 = 0.6;
@@ -404,6 +406,14 @@ impl NameReader {
         let Some(g) = self.glyph(ch, px) else { return 0.0 };
         let (a, b) = (part.width as f64 / part.height as f64, g.width as f64 / g.height as f64);
         overlap(part, &g.resize(part.width, part.height, Some(Filter::Nearest)), 1) * a.min(b) / a.max(b)
+    }
+
+    /// How well a line's ink is this text in the game's font, whatever its size: how much of both lies on each other (0 to 1).
+    pub fn line_fit(&self, line: &Image, text: &str) -> f64 {
+        let ink = |m: &Image| cut_one(&m.point(|v| if v > EDGE { 255.0 } else { 0.0 }));
+        let (Some(line), Some(drawn)) = (ink(line), ink(&self.font.field(text, LINE_PX).0)) else { return 0.0 };
+        let (a, b) = (line.width as f64 / line.height as f64, drawn.width as f64 / drawn.height as f64);
+        overlap(&line, &drawn.resize(line.width, line.height, Some(Filter::Nearest)), 1) * a.min(b) / a.max(b)
     }
 
     /// The boss's level in the bar's title box ("Lv. 65 Alpha Stellarys"), read against the game's own font. The level

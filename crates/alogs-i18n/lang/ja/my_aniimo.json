@@ -23,6 +23,7 @@
   "mine.party.unsure": "aLogsはどのアニモか判別できていません",
   "mine.party.builds": "ビルド {n}/{of}",
   "mine.party.missing": "ゲームでこの編成を選び、足りないアニモを最初と2番目のタブでクリックしてください。",
+  "mine.party.gap": "ここに読み取れていない編成があるかもしれません。ゲームでリストをもう一度スクロールしてください。",
   "mine.builds": "編成のアニモのビルド",
   "mine.others": "その他のアニモ",
   "mine.builds.none": "まだビルドを読み取っていません。",

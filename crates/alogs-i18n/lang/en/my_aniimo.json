@@ -23,6 +23,7 @@
   "mine.party.unsure": "aLogs isn't sure which Aniimo this is",
   "mine.party.builds": "{n} of {of} builds",
   "mine.party.missing": "Choose this party in the game and click its missing Aniimo on the first and second tab.",
+  "mine.party.gap": "There may be parties missing here. Scroll through the list in the game once more.",
   "mine.builds": "Builds in your parties",
   "mine.others": "Other Aniimo",
   "mine.builds.none": "No build read yet.",

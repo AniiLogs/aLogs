@@ -152,6 +152,8 @@ struct Shown {
 #[derive(Default)]
 pub struct State {
     tried: f64,
+    /// The page is open, as far as known, until then: the list of parties opens on it.
+    pub up_until: f64,
     /// What the panel showed at the look before, how many looks in a row, and whether it's done with.
     shown: Option<(Shown, u32, bool)>,
     /// The one the first tab showed last, as it was read there.
@@ -356,7 +358,7 @@ impl Meter {
             return;
         };
         let (panel, at) = p.part(im, p.right, PANEL);
-        let said = page::second_tab(&panel, &at, r, ic, kit);
+        let said = page::second_tab(&panel, &at, r, ic, kit, self.game_lang.code_or_english());
         let same = before.as_ref().is_some_and(|s| s.1 == said);
         let looks = before.map_or(0, |s| s.2) + 1;
         let done = same && said != page::Skills::default();
@@ -399,6 +401,9 @@ impl Meter {
 
     /// The open party's four with each one's CP, once two looks show the same column: they belong to a party of the list.
     fn open_party(&mut self, im: &Image, p: &Page, now: f64) {
+        if self.cards_waiting() {
+            return; // (the list it's in is still being read)
+        }
         let small = bp::face(im, p.at(p.left, PARTY));
         let looks = match &mut self.page.column {
             Some((s, _, true)) if bp::same_face(s, &small) => return,

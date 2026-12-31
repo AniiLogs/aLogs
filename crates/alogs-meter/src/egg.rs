@@ -126,8 +126,8 @@ fn thousands(n: i64) -> String {
     if n < 0 { format!("-{out}") } else { out }
 }
 
-fn today() -> String {
-    chrono::Local::now().format("%Y-%m-%d").to_string()
+fn utc_day(now: f64) -> String {
+    chrono::DateTime::from_timestamp(now as i64, 0).unwrap_or_default().format("%Y-%m-%d").to_string()
 }
 
 /// The end screen's numbers by OCR: the whole read has to be a number.
@@ -149,8 +149,10 @@ fn digits(text: Option<&str>) -> Option<i64> {
 }
 
 impl Meter {
+    /// The running season by the game's own dates; past the last known one, the badge seen last (Rank Info can show an old
+    /// season, and the badge of a look before a season change stays).
     fn season_now(&self) -> Option<String> {
-        self.egg.season.clone().or_else(|| e::current_season(&today()))
+        e::current_season(&utc_day(self.env.now())).or_else(|| self.egg.season.clone())
     }
 
     /// A match's rank screen may still come: its hold is on, or the end screen was seen or sent less than
@@ -398,7 +400,7 @@ impl Meter {
                 Some(rel(data, &copy))
             };
             let clock = self.env.record_clock();
-            let season = self.egg.season.clone().map_or(Value::None, Value::Str);
+            let season = self.season_now().map_or(Value::None, Value::Str);
             let mut run = m.clone();
             if let Some(g) = self.game_build_now() {
                 run.insert("game".into(), g);

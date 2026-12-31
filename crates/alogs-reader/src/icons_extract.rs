@@ -8,7 +8,8 @@
 use crate::bundles;
 use crate::icons::{BUFF_SIZE, CACHE_VERSION, HEAD_SIZE, SIM_SIZE, SKILL_SIZE};
 use crate::profile_marks::{BADGE_SIZE, FRAME_SIZE, MOVING, at_rest};
-use alogs_gamedata::gamedata::EnglishText;
+use alogs_gamedata::gamedata::{EnglishText, GameText};
+use alogs_gamedata::gamewords::{LANGS, Script};
 use alogs_gamedata::pmdata::PmData;
 use alogs_pil::{Filter, Image, Mode};
 use alogs_pyval::Value;
@@ -222,12 +223,26 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
     }
     kits.sort_keys();
     let mut item_icons: IndexSet<String> = IndexSet::new();
+    let mut item_names: Vec<(String, Value)> = Vec::new();
     let held: std::collections::HashSet<String> = table(&mut pm, "core_carry_data").unwrap_or_default().into_iter().map(|(id, _)| id.py_str()).collect();
     for (id, r) in table(&mut pm, "item_data").unwrap_or_default() {
         let icon = icon_of(r.get("icon")).to_lowercase();
         if held.contains(&id.py_str()) && !icon.is_empty() {
             kit_art.insert(icon.clone(), HEAD_SIZE);
-            item_icons.insert(icon);
+            if item_icons.insert(icon.clone()) {
+                item_names.push((icon, r.get("itemName").clone()));
+            }
+        }
+    }
+    // what they are called, in each language that the game's own font at hand can write (gamefont.rs)
+    let mut held_names = serde_json::Map::new();
+    for l in LANGS.iter().filter(|l| matches!(l.script, Script::Latin | Script::Cyrillic)) {
+        let Ok(text) = GameText::open_lang(&pm_path, l.code) else { continue };
+        let of = |v: &Value| text.en(v).ok().map(|n| n.trim().to_string()).filter(|n| !n.is_empty());
+        // (an item without a name in the game's text isn't told: its picture alone doesn't do)
+        let names: serde_json::Map<String, J> = item_names.iter().filter_map(|(icon, id)| Some((icon.clone(), J::String(of(id)?)))).collect();
+        if !names.is_empty() {
+            held_names.insert(l.code.into(), names.into());
         }
     }
     kit_art.extend(LETTERS.chars().map(|c| (format!("{LETTER_PREFIX}{c}"), SKILL_SIZE)));
@@ -479,7 +494,7 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
     let meta = json!({
         "version": CACHE_VERSION, "build": bundles::build(&game), "heads": heads, "head_forms": head_forms, "cards": cards, "buffs": buffs, "sim": sim_out,
         "team_fade": art.contains_key(TEAM_FADE), "lead_fade": art.contains_key(LEAD_FADE), "sim_gizmos": sim_gizmos, "sim_gizmo_layers": sim_gizmo_layers,
-        "sim_levels": sim_levels, "offer_pools": offer_pools, "skills": skills, "profile": profile, "kits": kits, "held_items": item_icons,
+        "sim_levels": sim_levels, "offer_pools": offer_pools, "skills": skills, "profile": profile, "kits": kits, "held_items": item_icons, "held_names": held_names,
     });
     std::fs::write(cache_dir.join("icons.json"), meta.to_string()).map_err(|e| e.to_string())?;
     Ok(ok)

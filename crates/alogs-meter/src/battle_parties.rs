@@ -7,14 +7,16 @@
 //! so the cards are found by that same difference (`cards`), and only whole ones, one pitch apart, are read. Where
 //! they don't stand as they should (other window shapes, a layout not known here), nothing is read and nothing sent.
 //!
-//! About three cards show at a time. What each look reads is put together by the parties' Aniimo, their CP and the order
-//! (`merge`): the names are the player's own, can be changed at any time or given twice, and only help. A later look replaces
-//! an earlier one. The list as last known is kept on this PC (`<data>\battle-parties\<uid>.json`), so a
-//! glance at three parties doesn't take the others away.
+//! About three cards show at a time, and one takes longer to read than to scroll past: while the list is open, each look
+//! keeps the pictures of the cards that came by (`battle_parties`), and they are read once it stands still or is closed
+//! (`list_read`). The looks are put together by the parties' Aniimo, their CP and the order (`merge`): the names are the
+//! player's own, can be changed at any time or given twice, and only help. A later look replaces an earlier one. The list as
+//! last known is kept on this PC (`<data>\battle-parties\<uid>.json`), so a glance at three parties doesn't take the
+//! others away.
 
 use crate::edges::Edge::Left;
-use crate::meter::Meter;
-use alogs_pil::ops::{Stat, difference};
+use crate::meter::{Frames, Meter};
+use alogs_pil::ops::{Stat, difference, max_filter, min_filter};
 use alogs_pil::{Filter, Image, Mode};
 use alogs_pyval::{Value, dict};
 use alogs_reader::bar::px;
@@ -22,7 +24,6 @@ use alogs_reader::icons::Match;
 use alogs_reader::prep;
 use indexmap::IndexMap;
 use serde_json::{Value as J, json};
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 /// The game's own most (sys_config_data MAX_FORMATION_COUNT), and how many Aniimo a party has.
@@ -59,8 +60,24 @@ const AHEAD: f64 = 0.15;
 /// A portrait whose small picture differs by less than this from one read before is the same (two forms: see the tests).
 const SAME_FACE: f64 = 4.0;
 const FACES_KEPT: usize = 128;
-/// At most a look this often; sent once nothing new came for this long, or the list is closed.
-pub const EVERY_S: f64 = 1.0;
+/// The list is looked at this often at most while it's open (`OPEN_S` after it was last seen it counts as closed), and each
+/// whole card that comes by is kept as a picture. They are read one at a time, once the list has stood still for a moment
+/// or is closed: reading one takes longer than a card needs to scroll past.
+pub const EVERY_S: f64 = 0.1;
+const OPEN_S: f64 = 1.5;
+pub const STILL_S: f64 = 0.6;
+/// What is kept of a card, from its top left (at 4K 0.7 MB), and how many at most.
+const CARD: (f64, f64, f64, f64) = (160.0, -8.0, 870.0, 331.0);
+const CARDS_KEPT: usize = 48;
+/// How far a point of a card's name or CP may be from the points beside it on another look and still be the same.
+const LINE_OFF: u8 = 48;
+/// The same for its portraits made small (between two Aniimo it's 20 and more; between two forms it can be less, but then
+/// the card's CP is another).
+const FACE_OFF: f64 = 12.0;
+/// A party with an empty place counts once its card was seen like that for this long (portraits can come in a moment after
+/// their card).
+pub const EMPTY_S: f64 = 1.0;
+/// Sent once nothing new came for this long, or the list is closed.
 pub const SETTLED_S: f64 = 4.0;
 /// Not taken (no sign-in, sending off): asked again after this.
 const RETRY_S: f64 = 30.0;
@@ -88,17 +105,95 @@ pub struct Party {
 /// Parties known to follow each other in the list.
 pub type Run = Vec<Party>;
 
+/// A card that came by while the list was open.
+struct Card {
+    /// Until it's read: its picture, and where in it the list's left edge and the card's top and bottom are.
+    pic: Option<(Image, f64, (f64, f64))>,
+    k: f64,
+    /// To know it again: its four portraits made small, a point higher, as it is and a point lower, its name and its CP.
+    faces: [Vec<Image>; 3],
+    lines: [Line; 2],
+    /// First and last seen like that.
+    seen: (f64, f64),
+    /// What it says; None: not told.
+    party: Option<Party>,
+}
+
+/// A line of text as it was drawn, a point more above and below, and the darkest and lightest beside each of its points.
+struct Line {
+    grey: Image,
+    dark: Image,
+    light: Image,
+}
+
+impl Line {
+    fn new(im: &Image, b: (f64, f64, f64, f64)) -> Line {
+        let grey = im.crop_i(b.0 as i64, b.1 as i64 - 1, b.2 as i64, b.3 as i64 + 1).convert(Mode::L);
+        Line { dark: min_filter(&grey, 3), light: max_filter(&grey, 3), grey }
+    }
+
+    /// The same text, this one taken from its row `d` on (1: as it is)?
+    fn is(&self, d: usize, o: &Line) -> bool {
+        if self.grey.size() != o.grey.size() || self.grey.height < 3 {
+            return false;
+        }
+        let (w, n) = (self.grey.width, self.grey.width * (self.grey.height - 2));
+        fn rows(l: &Line, from: usize, n: usize) -> [&[u8]; 3] {
+            [&l.grey, &l.dark, &l.light].map(|i| &i.data[from..from + n])
+        }
+        let (a, b) = (rows(self, d * w, n), rows(o, w, n));
+        let off = |a: &[&[u8]; 3], b: &[&[u8]; 3]| {
+            let around = b[1].iter().zip(b[2]);
+            a[0].iter().zip(around).filter(|(v, (d, l))| **v < d.saturating_sub(LINE_OFF) || **v > l.saturating_add(LINE_OFF)).count()
+        };
+        off(&a, &b).max(off(&b, &a)) <= 2 + n / 8000
+    }
+}
+
+impl Card {
+    fn new(im: &Image, (top, bottom): (f64, f64), u: f64, left: f64, now: f64) -> Card {
+        let k = u / W;
+        let (faces, name) = card_boxes((top, bottom), u, left);
+        let (x, y) = ((left + CARD.0 * k).max(0.0).floor(), (top + CARD.1 * k).max(0.0).floor());
+        let pic = im.crop_i(x as i64, y as i64, (left + CARD.2 * k).ceil() as i64, (top + CARD.3 * k).ceil() as i64);
+        Card {
+            pic: Some((pic, left - x, (top - y, bottom - y))),
+            k,
+            faces: [-1.0, 0.0, 1.0].map(|d| faces.iter().map(|f| face(im, (f.0.0, f.0.1 + d, f.0.2, f.0.3 + d))).collect()),
+            lines: [Line::new(im, name), Line::new(im, total_box(top, k, left))],
+            seen: (now, now),
+            party: None,
+        }
+    }
+
+    /// The same card, though it stands up to a point higher or lower in its frame? (Two parties can have the same four, so
+    /// its name and CP have to be the same to the point.)
+    fn is(&self, o: &Card) -> bool {
+        (0..3).any(|d| self.lines.iter().zip(&o.lines).all(|(a, b)| a.is(d, b)) && self.faces[d].iter().zip(&o.faces[1]).all(|(a, b)| apart(a, b) <= FACE_OFF))
+    }
+}
+
+/// Where a card says the CP of its four together.
+fn total_box(top: f64, k: f64, left: f64) -> (f64, f64, f64, f64) {
+    (left + TOTAL.0 * k, top + TOTAL.1 * k, left + TOTAL.2 * k, top + TOTAL.3 * k)
+}
+
 #[derive(Default)]
 pub struct State {
     tried: f64,
+    /// The list is open, as far as known, until then.
+    open_until: f64,
+    /// The cards that came by since it was opened, in what order the looks had them, the last look and when it was new.
+    cards: Vec<Card>,
+    looks: Vec<Vec<usize>>,
+    last: Vec<(usize, f64)>,
+    moved: f64,
     /// The list as known, in runs whose parties follow each other; loaded once for the account that plays.
     pub runs: Vec<Run>,
     loaded: bool,
     /// The file is there: gone later, the player pressed Forget in aLogs.
     kept: bool,
     faces: Vec<(Image, Place)>,
-    /// A party with an empty place counts once two looks agree (portraits can come in a moment after their card).
-    empties: HashMap<String, Vec<Place>>,
     /// When something new was last read and not sent yet.
     changed_at: Option<f64>,
     /// Not taken for the site last time: asked again from then on.
@@ -392,7 +487,11 @@ pub fn face(im: &Image, b: (f64, f64, f64, f64)) -> Image {
 }
 
 pub fn same_face(a: &Image, b: &Image) -> bool {
-    Stat::new(&difference(a, b), None).mean().iter().copied().fold(0.0, f64::max) <= SAME_FACE
+    apart(a, b) <= SAME_FACE
+}
+
+fn apart(a: &Image, b: &Image) -> f64 {
+    Stat::new(&difference(a, b), None).mean().iter().copied().fold(0.0, f64::max)
 }
 
 impl Meter {
@@ -417,9 +516,9 @@ impl Meter {
         self.team_import() && self.submitter.as_ref().is_none_or(|s| s.takes_teams(self.uid.as_deref().unwrap_or("")))
     }
 
-    /// A look at the open list: its whole cards read and put into what is known.
+    /// A look at the open list: the whole cards that came by are kept, `list_read` reads them.
     pub fn battle_parties(&mut self, im: &Image, now: f64, u: f64, left: f64, h: f64) {
-        let Some(uid) = self.uid.clone().filter(|_| self.fight.is_none() && now - self.parties.tried >= EVERY_S) else { return };
+        let Some(uid) = self.uid.clone().filter(|_| self.fight.is_none() && now - self.parties.tried > EVERY_S / 2.0) else { return };
         self.parties.tried = now;
         // (the open party's four lie under the list: they are looked at again once it is closed, now that it is known)
         self.page.column = None;
@@ -427,37 +526,123 @@ impl Meter {
         if self.icons_state.as_deref() != Some("ready") || self.icons.as_ref().is_none_or(|i| i.heads.is_empty()) {
             return;
         }
-        let Some(cards) = cards(im, u, left, h).filter(|c| !c.is_empty()) else { return };
         self.parties_known(&uid);
-        let (mut names, mut grey, mut pads) = (IndexMap::new(), IndexMap::new(), IndexMap::new());
-        for (i, c) in cards.iter().enumerate() {
-            let b = card_boxes(*c, u, left).1;
-            names.insert(format!("party{i}"), prep::prep_grey(im, b, u / 2000.0, 3.0, 24));
-            grey.insert(format!("party{i}"), prep::grey_crop(im, b, 48));
-            pads.insert(format!("party{i}"), 24);
-        }
-        let text = self.ocr.read(&names, &pads, &grey);
-        let before = list(&self.parties.runs);
-        // cards one pitch apart that were read whole follow each other; anything between two parts them
-        let (mut looks, mut last): (Vec<Run>, f64) = (vec![vec![]], 0.0);
-        for (i, c) in cards.iter().enumerate() {
+        self.list_seen(now);
+        let Some(cards) = cards(im, u, left, h).filter(|c| !c.is_empty()) else { return };
+        // cards one pitch apart follow each other; anything between two parts them
+        let (mut looks, mut last, mut seen): (Vec<Vec<usize>>, f64, Vec<(usize, f64)>) = (vec![vec![]], 0.0, vec![]);
+        for c in cards {
             if c.0 - last > CARD_PITCH * u / W * 1.5 {
                 looks.push(vec![]);
             }
             last = c.0;
-            let name = clean_name(text.get(&format!("party{i}")).map_or("", String::as_str));
-            let places: Vec<Place> = card_boxes(*c, u, left).0.into_iter().map(|p| self.party_face(im, p)).collect();
-            let settled = !places.contains(&Place::Empty) || self.parties.empties.insert(name.clone(), places.clone()).as_ref() == Some(&places);
-            if name.is_empty() || !settled || places.iter().all(|p| *p == Place::Unknown) {
-                looks.push(vec![]);
+            let card = Card::new(im, c, u, left, now);
+            // (two cards on one look are two parties, however much alike)
+            let before = self.parties.cards.iter().enumerate().position(|(i, o)| seen.iter().all(|s| s.0 != i) && o.is(&card));
+            let i = before.unwrap_or(self.parties.cards.len());
+            match before {
+                Some(i) => self.parties.cards[i].seen.1 = now,
+                None => self.parties.cards.push(card),
+            }
+            seen.push((i, c.0));
+            looks.last_mut().unwrap().push(i);
+        }
+        let was = std::mem::replace(&mut self.parties.last, seen);
+        if was.len() != self.parties.last.len() || was.iter().zip(&self.parties.last).any(|(a, b)| a.0 != b.0 || (a.1 - b.1).abs() > 1.0) {
+            self.parties.moved = now;
+            self.parties.looks.extend(looks.into_iter().filter(|l| !l.is_empty()));
+        }
+    }
+
+    /// Cards that came by and aren't read yet?
+    pub fn cards_waiting(&self) -> bool {
+        self.parties.cards.iter().any(|c| c.pic.is_some())
+    }
+
+    /// Is the list open, as far as known?
+    pub fn list_up(&self, now: f64) -> bool {
+        now < self.parties.open_until
+    }
+
+    /// The list, or the Aniimo page that it opens on: whole pictures on every look, so that it is watched from its first moment.
+    pub fn list_or_page_up(&self, now: f64) -> bool {
+        self.list_up(now) || now < self.page.up_until
+    }
+
+    pub fn list_seen(&mut self, now: f64) {
+        self.parties.open_until = self.parties.open_until.max(now + OPEN_S);
+    }
+
+    /// On every look between fights: the open list, without waiting for the screens' text, and a card that came by on it.
+    pub fn list_watch(&mut self, frames: &mut dyn Frames, im: &Image, now: f64) {
+        if self.list_or_page_up(now) && self.frame_full && !self.parts_frame {
+            if !self.battle_parties_up(im) {
+                self.parties.open_until = 0.0;
             } else {
-                let b = (left + TOTAL.0 * u / W, c.0 + TOTAL.1 * u / W, left + TOTAL.2 * u / W, c.0 + TOTAL.3 * u / W);
-                let total = self.name_reader().and_then(|r| alogs_reader::aniimo_page::plain_number(im, b, u / W, r));
-                looks.last_mut().unwrap().push(Party { name, places, total, cp: None });
+                self.list_seen(now);
+                if !self.game_only(frames, "Battle Parties", now) {
+                    let (w, h) = (im.width as f64, im.height as f64);
+                    let u = w.min(h * 16.0 / 9.0);
+                    self.battle_parties(im, now, u, Left.x(w, u), h);
+                }
             }
         }
-        for look in looks {
-            merge(&mut self.parties.runs, look);
+        self.list_read(now);
+    }
+
+    /// The next card that came by is read, and what was read put into what is known.
+    pub fn list_read(&mut self, now: f64) {
+        if self.parties.cards.is_empty() || self.fight.is_some() || self.auto_active() {
+            return; // (a card takes a moment to read)
+        }
+        let open = self.list_up(now);
+        let waiting = self.parties.cards.iter().filter(|c| c.pic.is_some()).count();
+        if waiting > 0 && (!open || now - self.parties.moved >= STILL_S || waiting >= CARDS_KEPT) {
+            self.card_read();
+        }
+        self.cards_put_together(open, now);
+        if !open && self.parties.looks.is_empty() {
+            self.parties.cards.clear();
+            self.parties.last.clear();
+        }
+    }
+
+    fn card_read(&mut self) {
+        let Some(i) = self.parties.cards.iter().position(|c| c.pic.is_some()) else { return };
+        let k = self.parties.cards[i].k;
+        let Some((pic, left, c)) = self.parties.cards[i].pic.take() else { return };
+        let (faces, b) = card_boxes(c, k * W, left);
+        let id = format!("party{i}");
+        let one = |im: Image| IndexMap::from([(id.clone(), im)]);
+        let text = self.ocr.read(&one(prep::prep_grey(&pic, b, k * W / 2000.0, 3.0, 24)), &IndexMap::from([(id.clone(), 24)]), &one(prep::grey_crop(&pic, b, 48)));
+        let name = clean_name(text.get(&id).map_or("", String::as_str));
+        let places: Vec<Place> = faces.into_iter().map(|p| self.party_face(&pic, p)).collect();
+        if !name.is_empty() && places.iter().any(|p| *p != Place::Unknown) {
+            let total = self.name_reader().and_then(|r| alogs_reader::aniimo_page::plain_number(&pic, total_box(c.0, k, left), k, r));
+            self.parties.cards[i].party = Some(Party { name, places, total, cp: None });
+        }
+    }
+
+    /// The looks whose cards are all read, in their order. A card that isn't told parts the ones around it.
+    fn cards_put_together(&mut self, open: bool, now: f64) {
+        let before = list(&self.parties.runs);
+        let mut cards = 0;
+        while let Some(look) = self.parties.looks.first() {
+            // (None: not known yet)
+            let says = |c: &Card| match &c.party {
+                _ if c.pic.is_some() => None,
+                Some(p) if p.places.contains(&Place::Empty) && c.seen.1 - c.seen.0 < EMPTY_S => (!open || now - c.seen.1 > EMPTY_S).then_some(None),
+                p => Some(p.clone()),
+            };
+            let Some(all) = look.iter().map(|&i| says(&self.parties.cards[i])).collect::<Option<Vec<_>>>() else { break };
+            self.parties.looks.remove(0);
+            cards += all.len();
+            for run in all.split(Option::is_none) {
+                merge(&mut self.parties.runs, run.iter().flatten().cloned().collect());
+            }
+        }
+        if cards == 0 {
+            return;
         }
         let after = list(&self.parties.runs);
         if after != before || self.parties.sent.is_none() && self.parties.changed_at.is_none() {
@@ -468,7 +653,7 @@ impl Meter {
         if self.parties.said != Some(said) {
             self.parties.said = Some(said);
             // (how many alone: the names are the player's own words)
-            log::info!(target: "meter", "Battle Parties: {} whole cards on this look, {} parties known, {} of their places not", cards.len(), said.0, said.1);
+            log::info!(target: "meter", "Battle Parties: {} cards came by, {} parties known in {} pieces, {} of their places not", self.parties.cards.len(), said.0, self.parties.runs.len(), said.1);
         }
     }
 
@@ -526,7 +711,7 @@ impl Meter {
             Some(at) => !open || now - at >= SETTLED_S,
             None => self.parties.retry && now >= self.parties.wait_until,
         };
-        if !due || !self.team_import() {
+        if !due || !self.team_import() || self.cards_waiting() {
             return;
         }
         let Some(uid) = self.uid.clone() else { return };

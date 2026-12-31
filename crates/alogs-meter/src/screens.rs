@@ -278,6 +278,7 @@ impl Meter {
 
     /// The game's screens with text, read about once a second (back to back while a fight's bar is hidden).
     pub fn check_battle_data(&mut self, frames: &mut dyn Frames, out: &mut dyn Out, im: &Image, now: f64) {
+        self.list_watch(frames, im, now);
         // (the automatic Battle Data session reads at once too, as in the Python: its second, agreeing read of Battle
         // Data came 1.5 s after the first, with the inputs held meanwhile)
         let quick = self.auto_active() || (self.fight.is_some() && now - self.bar_seen > 0.5);
@@ -350,6 +351,11 @@ impl Meter {
         let parties = spotted.is_none() && self.battle_parties_up(im);
         let page = spotted.is_none() && !parties && self.aniimo_page_up(im);
         let spotted = spotted.or(parties.then_some("Battle Parties")).or(page.then_some("Aniimo page"));
+        if parties {
+            self.list_seen(now);
+        } else if page {
+            self.page.up_until = now + FULL_HOLD_S;
+        }
         self.battle_parties_send(parties || page, now);
         self.aniimo_page_send(parties || page, now);
         self.game_only_gone(self.ss.read_copy, spotted, now);

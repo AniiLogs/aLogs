@@ -23,6 +23,7 @@
   "mine.party.unsure": "aLogs 不确定这是哪只伊莫",
   "mine.party.builds": "配置 {n}/{of}",
   "mine.party.missing": "在游戏中选择这个编队，然后在第一个和第二个标签页点击缺少的伊莫。",
+  "mine.party.gap": "这里可能缺少编队。请在游戏中再滚动一遍列表。",
   "mine.builds": "编队中的配置",
   "mine.others": "其他伊莫",
   "mine.builds.none": "还没有读取配置。",

@@ -149,7 +149,7 @@ impl Meter {
         if self.frame_size.0 == 0 || self.frame_size.1 == 0 {
             return Due::Whole; // (the frame's size comes from a whole one)
         }
-        if self.rs.end_sig.is_some() || self.egg.hold.is_some() || self.sim.tour.is_some() {
+        if self.rs.end_sig.is_some() || self.egg.hold.is_some() || self.sim.tour.is_some() || self.list_or_page_up(now) {
             return Due::Whole;
         }
         // the rank screen can come any moment after a match: whole frames on every look

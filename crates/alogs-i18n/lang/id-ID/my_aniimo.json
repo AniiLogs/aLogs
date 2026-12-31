@@ -23,6 +23,7 @@
   "mine.party.unsure": "aLogs tidak yakin ini Aniimo yang mana",
   "mine.party.builds": "{n} dari {of} build",
   "mine.party.missing": "Pilih roster ini di game, lalu klik Aniimo yang masih kurang di tab pertama dan kedua.",
+  "mine.party.gap": "Mungkin ada roster yang belum terbaca di sini. Gulir daftarnya di game sekali lagi.",
   "mine.builds": "Build di roster-mu",
   "mine.others": "Aniimo lain",
   "mine.builds.none": "Belum ada build yang dibaca.",

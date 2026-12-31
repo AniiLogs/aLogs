@@ -23,6 +23,7 @@
   "mine.party.unsure": "aLogs n’est pas sûr de quel Aniimo il s’agit",
   "mine.party.builds": "{n} builds sur {of}",
   "mine.party.missing": "Choisissez cette composition dans le jeu et cliquez sur les Aniimo manquants dans le premier et le deuxième onglet.",
+  "mine.party.gap": "Il manque peut-être des compositions ici. Faites défiler la liste dans le jeu encore une fois.",
   "mine.builds": "Builds de vos compositions",
   "mine.others": "Autres Aniimo",
   "mine.builds.none": "Aucun build lu pour l’instant.",

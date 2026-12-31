@@ -58,12 +58,14 @@ fn list(v: &Value) -> impl Iterator<Item = &Value> {
 
 /// The parties as they are sent: in the list's order, those with an Aniimo that is known; and which of the four have a
 /// build. One stands at a place only when it is that Aniimo's and has the CP that place has: a player can have several of a
-/// kind, so without the place's CP none does (the same rule as the site's import).
+/// kind, so without the place's CP none does (the same rule as the site's import). The list is read in pieces when it was
+/// scrolled too fast: what may lie between two of them isn't known, and the page says so there (`gap`).
 fn parties(file: &Value, builds: &[Value]) -> Vec<Value> {
     let read = |name: &str, cp: Option<i64>| cp.is_some() && builds.iter().any(|b| b["aniimo"] == name && b["cp"].as_i64() == cp);
-    list(&file["runs"])
-        .flat_map(list)
-        .filter_map(|p| {
+    let mut out: Vec<Value> = vec![];
+    for run in list(&file["runs"]) {
+        let mut gap = !out.is_empty();
+        for p in list(run) {
             let places: Vec<Value> = (0..SLOTS)
                 .map(|i| match p["aniimo"][i].as_str() {
                     Some("") => json!({ "empty": true }),
@@ -72,9 +74,16 @@ fn parties(file: &Value, builds: &[Value]) -> Vec<Value> {
                 })
                 .collect();
             let known = places.iter().any(|x| x["name"].is_string());
-            known.then(|| json!({ "name": p["name"].as_str().unwrap_or(""), "places": places }))
-        })
-        .collect()
+            if known {
+                let mut one = json!({ "name": p["name"].as_str().unwrap_or(""), "places": places });
+                if std::mem::take(&mut gap) {
+                    one["gap"] = json!(true);
+                }
+                out.push(one);
+            }
+        }
+    }
+    out
 }
 
 /// The builds, the newest first. Skills and held items are the names of the game's pictures of them.
@@ -336,6 +345,7 @@ mod tests {
         assert_eq!(parties.len(), 2);
         assert_eq!(parties[0]["places"], json!([{ "name": "Celestis · Prismana", "read": true }, { "name": "Nimbi", "read": false }, { "empty": true }, {}]));
         assert_eq!(parties[1]["places"][0]["read"], false, "its CP isn't known: it can be another one of its kind");
+        assert_eq!((&parties[0]["gap"], &parties[1]["gap"]), (&Value::Null, &json!(true)), "another piece of the list: there may be more between");
         let builds = v["builds"].as_array().unwrap();
         assert_eq!(builds.iter().map(|b| b["aniimo"].as_str().unwrap()).collect::<Vec<_>>(), ["Nimbi", "Helmut", "Celestis · Prismana"]);
         assert_eq!((&builds[0]["item"], &builds[1]["item"], &builds[2]["item"]), (&json!({ "none": true }), &Value::Null, &json!({ "picture": "ui_item", "quality": 5, "level": 15 })));

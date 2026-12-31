@@ -144,6 +144,7 @@ fn an_egg_heist_match_and_its_rank_are_held_until_captured_with_one_notice() {
     assert!(m.egg.hold.is_some() && queued_kind(&m, "eggheist_match").is_empty(), "one read isn't a capture");
     m.egg_result(&mut NoFrames, &mut out, &im, T + 0.5, 1920.0, 0.0, 1080.0, "Adventure Successful");
     let first = queued_kind(&m, "eggheist_match").pop().expect("the match is captured (queued)");
+    assert_eq!(first.get("cycle").as_str(), Some("S2"), "its season by the day it was played, without a look at Rank Info");
     assert_eq!(m.send_waiting, None, "nothing waits for its send");
     let h = m.egg.hold.clone().expect("captured, and aLogs presses Next: held on to the rank screen");
     assert_eq!((h.screen, h.on_to_rank, h.until), ("end screen", true, T + 30.5), "a new time limit from the capture");

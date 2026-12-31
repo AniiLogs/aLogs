@@ -23,6 +23,7 @@
   "mine.party.unsure": "aLogs 不確定這是哪隻伊莫",
   "mine.party.builds": "配置 {n}/{of}",
   "mine.party.missing": "在遊戲中選擇這個隊伍，然後在第一個和第二個分頁點擊缺少的伊莫。",
+  "mine.party.gap": "這裡可能缺少隊伍。請在遊戲中再捲動一遍清單。",
   "mine.builds": "隊伍中的配置",
   "mine.others": "其他伊莫",
   "mine.builds.none": "還沒有讀取配置。",

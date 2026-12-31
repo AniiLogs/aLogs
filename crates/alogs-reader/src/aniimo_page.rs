@@ -534,8 +534,14 @@ const DIAMOND_Y: f64 = -88.5;
 const ITEM: (f64, f64) = (2996.0, 486.0);
 const ITEM_R: f64 = 83.0;
 const ITEM_RING: f64 = 76.0;
-/// The line with the item's name and, at its end, its level ("+15").
-const ITEM_NAME: BoxF = (3090.0, 420.0, 3660.0, 480.0);
+/// The line with the item's name and, at its end, its level ("+15"): it moves up where the sign of the item's contract hangs
+/// under it, else it's in the middle. Above `NAME_TOP` there are letters only when it is up.
+const ITEM_NAMES: [BoxF; 2] = [(3090.0, 420.0, 3660.0, 480.0), (3090.0, 451.5, 3660.0, 511.5)];
+const NAME_TOP: f64 = 450.0;
+/// How well an item's name must fit in the game's font, and how far ahead of every other item's (on real pages the right one
+/// fits 0.71 to 0.82, with the next one 0.33 to 0.50 behind).
+pub const NAME_FITS: f64 = 0.5;
+pub const NAME_AHEAD: f64 = 0.15;
 /// A Rare item can be raised so many levels, an Epic one twice and a Legendary one three times as many.
 const LEVELS_EACH: i64 = 5;
 /// How well a skill's picture must fit, and an item's (with its shadow on the light in its ring).
@@ -594,11 +600,11 @@ fn quality(im: &Image, p: &Page) -> Option<i64> {
     }
 }
 
-/// The number behind the plus sign at the end of a line's mask.
-fn plus_number(mask: &Image, r: &NameReader) -> Option<i64> {
+/// A line's plus sign near its end: from where to where.
+fn plus_sign(mask: &Image) -> Option<(usize, usize)> {
     let signs = characters_at(mask);
     let tall = signs.iter().map(|s| s.2).max()?;
-    let plus = signs.iter().rev().take(4).find(|&&(x0, x1, h)| {
+    signs.iter().rev().take(4).find(|&&(x0, x1, h)| {
         let (w, lit) = (x1 - x0, |x: usize, y: usize| mask.data[y * mask.width + x] > 127);
         // lower than a digit, as wide as high, and nothing in its corners
         let Some(b) = mask.crop_i(x0 as i64, 0, x1 as i64, mask.height as i64).getbbox() else { return false };
@@ -606,28 +612,46 @@ fn plus_number(mask: &Image, r: &NameReader) -> Option<i64> {
         h * 10 <= tall * 9 && (h * 4 / 5..=h * 5 / 4).contains(&w) && low - top >= 6
             && [(x0, top), (x1 - 1, top), (x0, low - 1), (x1 - 1, low - 1)].iter().all(|&(x, y)| !lit(x, y))
             && lit((x0 + x1) / 2, top) && lit(x0, (top + low) / 2)
-    })?;
-    r.number_in(&mask.crop_i(plus.1 as i64, 0, mask.width as i64, mask.height as i64), AHEAD, true, false)
+    }).map(|s| (s.0, s.1))
 }
 
-/// The held item in the box above the skills.
-fn held(im: &Image, p: &Page, r: &NameReader, ic: &Icons) -> Option<Held> {
+/// Which of these names (picture -> name) a line's words are nearest to, in the game's font: how well it fits, how far it is
+/// ahead of the next one, and its picture.
+pub fn named<'a>(words: &Image, names: impl Iterator<Item = (&'a String, &'a String)>, r: &NameReader) -> Option<(f64, f64, &'a str)> {
+    let mut fits: Vec<(f64, &str)> = names.map(|(icon, name)| (r.line_fit(words, name), icon.as_str())).collect();
+    fits.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let next = fits.get(1).map_or(0.0, |f| f.0);
+    fits.first().map(|f| (f.0, f.0 - next, f.1))
+}
+
+/// The held item in the box above the skills. Its name has to agree with its picture (a player can't change it), in a
+/// language the game's font at hand can write.
+fn held(im: &Image, p: &Page, r: &NameReader, ic: &Icons, lang: &str) -> Option<Held> {
     let quality = quality(im, p)?;
     // (its picture lies on the ring's light inside)
     let ground = [253, 246, 236];
     let (_, icon) = picture_at(im, p.around(p.right, ITEM, ITEM_R, ITEM_R), ground, ic.held_items.iter().map(String::as_str), ic, ITEM_FITS, |x, y| x.hypot(y) <= 0.78)?;
-    let b = p.at(p.right, ITEM_NAME);
+    let top = p.at(p.right, (ITEM_NAMES[0].0, ITEM_NAMES[0].1, ITEM_NAMES[0].2, NAME_TOP));
+    let b = p.at(p.right, ITEM_NAMES[usize::from(ink(im, top, self::ground(im, top), false, 90).is_none())]);
     let line = self::ground(im, b);
     // (in a small window the plus sign runs into the digit behind it: only the darkest part of each keeps them apart)
-    let level = [50, 36, 24].into_iter().find_map(|share| plus_number(&ink_within(im, b, line, false, 90, share)?, r))?;
+    let (words, level) = [50, 36, 24].into_iter().find_map(|share| {
+        let mask = ink_within(im, b, line, false, 90, share)?;
+        let (x0, x1) = plus_sign(&mask)?;
+        let part = |a: usize, b: usize| mask.crop_i(a as i64, 0, b as i64, mask.height as i64);
+        Some((part(0, x0), r.number_in(&part(x1, mask.width), AHEAD, true, false)?))
+    })?;
+    if let Some(names) = ic.held_names.get(lang).filter(|n| n.values().all(|t| r.font.covers(t))) {
+        named(&words, names.iter(), r).filter(|n| n.0 >= NAME_FITS && n.1 >= NAME_AHEAD && n.2 == icon)?;
+    }
     if !(0..=LEVELS_EACH * (quality - 2)).contains(&level) {
         return None;
     }
     Some(Held { icon, quality, level })
 }
 
-/// Everything of the panel's second tab. `kit`: the skills this Aniimo can have (`Icons::kits`).
-pub fn second_tab(im: &Image, p: &Page, r: &NameReader, ic: &Icons, kit: &[(String, String)]) -> Skills {
+/// Everything of the panel's second tab. `kit`: the skills this Aniimo can have (`Icons::kits`); `lang`: the game's language.
+pub fn second_tab(im: &Image, p: &Page, r: &NameReader, ic: &Icons, kit: &[(String, String)], lang: &str) -> Skills {
     let skills = SKILLS.map(|at| skill(im, p, at, ic, kit, false));
     let core = |name: &Option<String>| name.as_ref().is_some_and(|n| kit.iter().any(|k| k.0 == *n && k.1 == "core"));
     let core_up = SKILLS.iter().zip(&skills).find(|s| core(s.1)).and_then(|(at, _)| {
@@ -635,7 +659,7 @@ pub fn second_tab(im: &Image, p: &Page, r: &NameReader, ic: &Icons, kit: &[(Stri
         // (it shines white now and then)
         if far(c, [87, 87, 107]) <= 14 { Some(false) } else { (c[1] >= 200 && c[2] >= 200).then_some(true) }
     });
-    Skills { skills, ultimate: skill(im, p, ULTIMATE, ic, kit, true), core_up, item: held(im, p, r, ic) }
+    Skills { skills, ultimate: skill(im, p, ULTIMATE, ic, kit, true), core_up, item: held(im, p, r, ic, lang) }
 }
 
 /// The part of the page the panel is in.

@@ -184,6 +184,8 @@ fn real_pages() {
             now += 1.1;
             m.env.fixed_now.set(Some(now));
             let t = std::time::Instant::now();
+            m.frame_full = true;
+            m.list_watch(&mut NoFrames, &im, now);
             m.read_screen(&mut NoFrames, &mut Quiet, &im, now, &indexmap::IndexMap::new());
             took.push((t.elapsed().as_secs_f64() * 1e3).round());
         }

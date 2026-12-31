@@ -15,7 +15,8 @@ use std::path::Path;
 /// by trial name and recommended level (17 Dec 2026). 15: `head_forms`, the form each portrait shows (25 Dec 2026).
 /// 16: `profile`, the badges, avatar frames and titles of the Profile screen (26 Dec 2026). 17: its moving frames whole
 /// (30 Dec 2026). 18: `kits` and `held_items`, every form's skills and the held items, for the Aniimo page (31 Dec 2026).
-pub const CACHE_VERSION: i64 = 18;
+/// 19: `held_names`, what the held items are called.
+pub const CACHE_VERSION: i64 = 19;
 pub const HEAD_SIZE: usize = 96;
 pub const BUFF_SIZE: usize = 64;
 pub const SIM_SIZE: usize = 96;
@@ -139,6 +140,8 @@ pub struct Icons {
     pub kits: HashMap<String, Vec<(String, String)>>,
     /// The pictures of the Aniimo's held items (three qualities share one).
     pub held_items: Vec<String>,
+    /// The game's language ("en", "de_DE"...) -> such a picture -> the item's name.
+    pub held_names: HashMap<String, HashMap<String, String>>,
     dir: std::path::PathBuf,
     kit_art: RefCell<HashMap<String, Option<Image>>>,
     skill_art: IndexMap<String, Image>,
@@ -270,6 +273,7 @@ impl Icons {
             skills,
             kits: meta.get("kits").and_then(|k| serde_json::from_value(k.clone()).ok()).unwrap_or_default(),
             held_items: meta.get("held_items").and_then(|k| serde_json::from_value(k.clone()).ok()).unwrap_or_default(),
+            held_names: meta.get("held_names").and_then(|k| serde_json::from_value(k.clone()).ok()).unwrap_or_default(),
             dir: cache_dir.to_path_buf(),
             kit_art: RefCell::new(HashMap::new()),
             skill_art,

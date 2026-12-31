@@ -23,6 +23,7 @@
   "mine.party.unsure": "aLogs가 어떤 애니모인지 확신하지 못합니다",
   "mine.party.builds": "빌드 {n}/{of}",
   "mine.party.missing": "게임에서 이 편성을 선택하고 빠진 애니모를 첫 번째와 두 번째 탭에서 클릭하세요.",
+  "mine.party.gap": "여기에 빠진 편성이 있을 수 있습니다. 게임에서 목록을 한 번 더 스크롤하세요.",
   "mine.builds": "편성에 있는 애니모의 빌드",
   "mine.others": "기타 애니모",
   "mine.builds.none": "아직 읽은 빌드가 없습니다.",

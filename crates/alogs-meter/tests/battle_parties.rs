@@ -79,6 +79,9 @@ fn screen((w, h): (usize, usize), teams: &[[Option<usize>; 4]], scroll: f64) -> 
     for (n, team) in teams.iter().enumerate() {
         let top = 438.0 + CARD_PITCH * n as f64 - scroll;
         fill(&mut im, at((168.0, top, 890.0, top + CARD_H)), if n == 1 { [233, 238, 250] } else { [219, 224, 234] });
+        // its name: a bar at a place of its own
+        let x = 290.0 + 24.0 * n as f64;
+        fill(&mut im, at((x, top + 24.0, x + 12.0, top + 64.0)), [60, 62, 90]);
         for (x, who) in PORTRAIT_X.iter().zip(team) {
             let Some(who) = who else { continue };
             let side = (ART.0 * k).round() as usize;
@@ -115,6 +118,29 @@ fn meter(name: &str, names: Vec<&'static str>) -> Meter {
     m.font_tried = true;
     m.uid = Some("100200300".into());
     m
+}
+
+/// The open list at each of these places, 0.1 s apart from `now` on; the time after the last.
+fn scroll(m: &mut Meter, size: (usize, usize), teams: &[[Option<usize>; 4]], tops: &[f64], now: f64) -> f64 {
+    for (i, top) in tops.iter().enumerate() {
+        let (im, t) = (screen(size, teams, *top), now + 0.1 * i as f64);
+        if i == 0 {
+            m.read_screen(&mut NoFrames, &mut Quiet, &im, t, &IndexMap::new());
+        }
+        m.frame_full = true;
+        m.list_watch(&mut NoFrames, &im, t);
+    }
+    now + 0.1 * tops.len() as f64
+}
+
+/// The list closed: what came by is read on the looks after it.
+fn close(m: &mut Meter, now: f64) {
+    let other = Image::new(Mode::Rgb, 1920, 1080, &[120, 105, 118]);
+    for i in 0..40 {
+        m.frame_full = true;
+        m.list_watch(&mut NoFrames, &other, now + 0.1 * f64::from(i));
+    }
+    assert!(!m.cards_waiting());
 }
 
 fn party(name: &str, who: [&str; 4]) -> Party {
@@ -168,44 +194,72 @@ fn other_screens_are_not_the_list() {
 }
 
 #[test]
-fn a_look_reads_the_parties_and_the_next_one_adds_what_came_into_view() {
+fn the_parties_are_read_once_the_list_stands_still_and_more_as_it_goes_on() {
     for (w, h) in SIZES {
-        let mut m = meter(&format!("battle-parties-{h}"), vec!["Alpha", "Beta", "Gamma"]);
-        let look = |m: &mut Meter, scroll: f64, now: f64| m.read_screen(&mut NoFrames, &mut Quiet, &screen((w, h), &TEAMS, scroll), now, &IndexMap::new());
-        look(&mut m, 0.0, NOW);
+        let mut m = meter(&format!("battle-parties-{h}"), vec!["Alpha", "Beta", "Gamma", "Delta", "Beta"]);
         let who = |t: usize| TEAMS[t].map(|i| ANIIMO[i.unwrap()]);
         let want = |n: &[&str]| n.iter().enumerate().map(|(i, n)| party(n, who(i))).collect::<Vec<_>>();
+        let t = scroll(&mut m, (w, h), &TEAMS, &[0.0; 4], NOW);
+        assert!(m.parties.runs.is_empty(), "a moment first: it may be scrolled on at once");
+        let t = scroll(&mut m, (w, h), &TEAMS, &[0.0; 8], t);
         assert_eq!(m.parties.runs, vec![want(&["Alpha", "Beta", "Gamma"])], "{w}x{h}");
-        // under a second later: no look
-        m.ocr = Box::new(FakeOcr(vec!["Gamma", "Delta", "Beta"]));
-        look(&mut m, 700.0, NOW + 0.5);
-        assert_eq!(m.parties.runs[0].len(), 3);
         // two further down: the third is known already, the last two are new (one of them is called as another is)
-        look(&mut m, 700.0, NOW + 1.5);
+        scroll(&mut m, (w, h), &TEAMS, &[700.0; 12], t);
         assert_eq!(m.parties.runs, vec![want(&["Alpha", "Beta", "Gamma", "Delta", "Beta"])], "{w}x{h}");
     }
 }
 
+/// Scrolled from one end to the other within a second and closed at once: every card that came by is read afterwards.
 #[test]
-fn an_empty_place_stays_empty_once_two_looks_say_so() {
+fn nothing_is_missed_while_the_list_is_scrolled() {
+    let names12 = vec!["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12"];
+    // (the seventh and the tenth have the same four)
+    let teams: Vec<[Option<usize>; 4]> = (0..12).map(|n| if n == 9 { 6 } else { n }).map(|n| [Some(n % 6), Some((n + 1 + n / 6) % 6), Some((n + 3) % 6), Some((n + 5 - n / 6) % 6)]).collect();
+    let end = CARD_PITCH * 9.0 + 20.0;
+    for (size, off) in SIZES.into_iter().zip([0.0, 0.3, 0.6, 0.9]) {
+        let mut m = meter(&format!("battle-parties-fast-{}", size.1), names12.clone());
+        // (over 6000 px of a 4K screen a second)
+        let tops: Vec<f64> = (0..).map(|i| f64::from(i) * 611.0 + off).take_while(|t| *t < end).chain([end, end]).collect();
+        let t = scroll(&mut m, size, &teams, &tops, NOW);
+        assert!(m.parties.runs.is_empty(), "nothing is read while it moves");
+        m.battle_parties_send(false, t);
+        assert!(!bp::store_path(&m.env.data, "100200300").exists(), "and nothing kept before it is read");
+        close(&mut m, t);
+        assert_eq!(names(&m.parties.runs), std::slice::from_ref(&names12), "{size:?}");
+        assert_eq!(m.parties.runs[0][9].places, m.parties.runs[0][6].places);
+        m.battle_parties_send(false, t + 5.0);
+        assert_eq!(bp::load(&bp::store_path(&m.env.data, "100200300")), m.parties.runs);
+    }
+    // so fast that no card is on two looks: what lies between isn't known, and isn't made up
+    let mut m = meter("battle-parties-jump", vec!["P1", "P2", "P3", "P9", "P10", "P11"]);
+    let t = scroll(&mut m, SIZES[2], &teams, &[0.0, CARD_PITCH * 8.0], NOW);
+    close(&mut m, t);
+    assert_eq!(names(&m.parties.runs), [["P1", "P2", "P3"], ["P9", "P10", "P11"]]);
+}
+
+#[test]
+fn an_empty_place_stays_empty_once_it_was_seen_long_enough() {
     let mut m = meter("battle-parties-empty", vec!["Alpha", "Beta", "Gamma"]);
     let teams = [[Some(0), Some(1), None, Some(3)], TEAMS[1], [None; 4]];
-    let im = screen((1920, 1080), &teams, 0.0);
-    m.battle_parties(&im, NOW, 1920.0, 0.0, 1080.0);
+    let size = (1920, 1080);
+    let t = scroll(&mut m, size, &teams, &[0.0; 4], NOW);
+    close(&mut m, t);
     assert_eq!(names(&m.parties.runs), [["Beta"]]);
-    m.battle_parties(&im, NOW + 1.2, 1920.0, 0.0, 1080.0);
+    let t = scroll(&mut m, size, &teams, &[0.0; 14], NOW + 10.0);
     assert_eq!(names(&m.parties.runs), [["Alpha", "Beta", "Gamma"]]);
     let sent = bp::payload(&bp::list(&m.parties.runs)).json_dumps();
     assert_eq!(bp::list(&m.parties.runs).len(), 2, "a party without an Aniimo isn't sent: {sent}");
     assert!(sent.contains("\"\""), "{sent}");
     // kept on this PC once the list is closed, and read back
-    m.battle_parties_send(false, NOW + 1.3);
+    close(&mut m, t);
+    m.battle_parties_send(false, t + 5.0);
     let kept = bp::store_path(&m.env.data, "100200300");
     assert_eq!(bp::load(&kept), m.parties.runs);
     // deleted there ("Forget" in aLogs): the meter forgets it too, and starts with what it sees next
     std::fs::remove_file(&kept).unwrap();
     m.ocr = Box::new(FakeOcr(vec!["Other", "Beta", "Gamma"]));
-    m.battle_parties(&screen((1920, 1080), &TEAMS[..1], 0.0), NOW + 5.0, 1920.0, 0.0, 1080.0);
+    let t = scroll(&mut m, size, &TEAMS[..1], &[0.0], NOW + 30.0);
+    close(&mut m, t);
     assert_eq!(names(&m.parties.runs), [["Other"]]);
 }
 
@@ -361,10 +415,12 @@ fn real_screens_with_the_list() {
         let test = t.elapsed().as_secs_f64() * 1e3; // us each
         (m.parties, m.parties.runs) = (Default::default(), vec![]);
         let mut took = vec![];
-        for look in 0..3 {
-            let t = std::time::Instant::now();
-            m.battle_parties(&im, NOW + 10.0 * i as f64 + 2.0 * f64::from(look), u, 0.0, h);
-            took.push((t.elapsed().as_secs_f64() * 1e3).round());
+        for look in 0..14 {
+            let (t, now) = (std::time::Instant::now(), NOW + 10.0 * i as f64 + 0.1 * f64::from(look));
+            m.battle_parties(&im, now, u, 0.0, h);
+            let looked = t.elapsed().as_secs_f64() * 1e3;
+            m.list_read(now);
+            took.push((looked.round(), (t.elapsed().as_secs_f64() * 1e3 - looked).round()));
         }
         println!("{} open {open} (test {test:.1} us), looks {took:?} ms, {}", p.file_name().unwrap().to_string_lossy(), bp::payload(&bp::list(&m.parties.runs)).json_dumps());
     }

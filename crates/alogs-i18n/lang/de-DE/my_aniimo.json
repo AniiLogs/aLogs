@@ -23,6 +23,7 @@
   "mine.party.unsure": "aLogs ist nicht sicher, welches Aniimo das ist",
   "mine.party.builds": "{n} von {of} Builds",
   "mine.party.missing": "Wähle dieses Team im Spiel und klicke die fehlenden Aniimo im ersten und zweiten Reiter an.",
+  "mine.party.gap": "Hier können Kampfteams fehlen. Scrolle im Spiel noch einmal durch die Liste.",
   "mine.builds": "Builds in deinen Kampfteams",
   "mine.others": "Andere Aniimo",
   "mine.builds.none": "Noch kein Build gelesen.",
