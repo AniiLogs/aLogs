@@ -67,8 +67,9 @@ fn payload() -> Value {
     dict([("kind", Value::Str("interlink_run".into())), ("clientRunId", Value::Str("run1".into())), ("players", Value::List(vec![])), ("gameUid", Value::Str("1".into())), ("server", Value::Str("x".into()))])
 }
 
+/// Waits until it is so, 30 s at most: the sender first looks by itself after 5 s, and a busy disk needs its time too.
 fn wait_for(cond: impl Fn() -> bool) {
-    for _ in 0..100 {
+    for _ in 0..600 {
         if cond() {
             return;
         }
