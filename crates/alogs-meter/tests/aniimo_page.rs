@@ -147,6 +147,33 @@ impl alogs_meter::meter::Out for Quiet {
     fn out(&mut self, _: &str, _: alogs_pyval::Value) {}
 }
 
+/// "Forget" pressed in aLogs after the last look: what the meter still has of it never comes back.
+#[test]
+fn forgotten_stays_forgotten() {
+    let data = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("aniimo-forget");
+    let _ = std::fs::remove_dir_all(&data);
+    let env = alogs_meter::env::Env::new(data.join("res"), data.clone());
+    let args = alogs_meter::meter::Args { cfg: alogs_protocol::settings::defaults(), duration: 180.0, level: None, boss_id: None, replay: true, no_submit: true,
+                                          no_debug_frames: true, no_overlay: true, no_auto_click: true, player_log: std::path::PathBuf::new() };
+    let mut m = alogs_meter::meter::Meter::new(env, args, Box::new(alogs_reader::ocr::NoOcr), None);
+    m.uid = Some("100200300".into());
+    let (builds, parties) = (store_path(&data, "100200300"), alogs_meter::battle_parties::store_path(&data, "100200300"));
+    save(&builds, &[turbo(70, 3280, [5; 6]).json()], None).unwrap();
+    let four = ["Turbo", "Leafy", "Glacy", "Hexxin"].map(|n| alogs_meter::battle_parties::Place::Known(format!("{n} · Basic Form"))).to_vec();
+    let party = alogs_meter::battle_parties::Party { name: "Fire".into(), places: four, total: Some(9000), cp: None };
+    alogs_meter::battle_parties::save(&parties, &[vec![party]], None).unwrap();
+    m.teams_known(100.0);
+    assert_eq!((m.page.builds.len(), m.parties.runs.len()), (1, 1));
+    std::fs::remove_file(&builds).unwrap();
+    std::fs::remove_file(&parties).unwrap();
+    (m.page.changed_at, m.parties.changed_at) = (Some(100.0), Some(100.0));
+    for now in [200.0, 300.0] {
+        m.battle_parties_send(false, now);
+        m.aniimo_page_send(false, now);
+        assert!(m.page.builds.is_empty() && m.parties.runs.is_empty() && !builds.exists() && !parties.exists());
+    }
+}
+
 /// By hand: the player's own way through the Aniimo page, a folder of PNGs in order, each looked at three times (private, never in the
 /// repository). `ALOGS_ICONS=... ALOGS_FONT=... ALOGS_OCR=...ocr-helper.exe ALOGS_PAGES=<folder> [ALOGS_HEIGHT=1080] cargo test -p
 /// alogs-meter --release --test aniimo_page -- --ignored --nocapture`

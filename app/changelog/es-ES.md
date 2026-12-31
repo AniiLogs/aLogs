@@ -1,5 +1,23 @@
 # aLogs — notas del parche (Español)
 
+## 0.1.51
+
+### Novedades
+- **Mis Aniimo,** una página propia en la barra lateral: aLogs lee tus alineaciones de combate y las builds de tus Aniimo mientras las miras en el juego, y el Creador de equipos de AniiLogs puede importarlas con sus estadísticas, potencial, personalidad, habilidades y objetos transportados. Allí solo las ves tú. Lo que aLogs no lee con seguridad se queda en blanco. La página te dice qué abrir en el juego, y allí también puedes desactivar el envío.
+- **Tu Aniirregistro marca tu lista de control:** en el juego, ve a Aniirregistro › Vista general › Modo de formas y pulsa el botón de compartir abajo a la derecha, una vez por cada Aniirregistro. aLogs encuentra la imagen, también una que hayas compartido antes, y marca en tu lista de control de AniiLogs las formas que has capturado. Nunca quita una marca, y la imagen se queda en tu PC.
+
+### Mejoras
+- **La parte de abajo de la barra lateral siempre se ve:** con muchos plug-ins, su lista se desplaza, y el aviso de actualización, la línea de estado y tu cuenta siguen a la vista.
+- **Los marcos de avatar con movimiento** ahora también aparecen en tu perfil de AniiLogs. Abre tu Perfil en el juego unos segundos.
+
+### Correcciones
+- **Holosimulador de batalla: una partida perdida ya no cuenta como victoria** cuando aLogs no podía leer el título de la pantalla final.
+- **Los Puntos de estilo de tu perfil de AniiLogs** ya no pierden la última cifra.
+- **Las partidas de Robo de huevos siempre cuentan para la temporada en la que se jugaron.** Muchas se enviaban sin temporada y faltaban en las clasificaciones de esa temporada.
+- **Cada partida de Robo de huevos conserva su resultado,** también cuando un aviso del juego tapa el título de la pantalla final.
+- **Interconexión: una partida que el líder terminó antes de tiempo ya no cuenta como superada** cuando aLogs no llegaba a leer el breve aviso del juego.
+- **Con el juego en un idioma que no sea inglés:** una letra mal leída ya no lleva una partida del Holosimulador de batalla a la clasificación de otro elemento, un rango leído solo en parte ya no te convierte en Especialista en robo de huevos, y los tiempos y recuentos de huevos a partir de 100 ya no se pierden.
+
 ## 0.1.50
 
 ### Novedades

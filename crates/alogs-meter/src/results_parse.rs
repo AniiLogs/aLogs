@@ -98,10 +98,23 @@ pub fn result_stat(text: &str) -> String {
     if clear { got } else { text.to_string() }
 }
 
-/// The number most tiles of an OCR read agree on ("60 60 60" -> 60).
+/// Was the boss still up, although the stars are all there? They are from half of its health on. After the last one the
+/// points rise with its health, by 125 a star at most, and only its end gives another 125 a star (bossrush_grade_data).
+/// For a fight with one boss: with two the points work differently.
+pub fn still_up(stars: Option<i64>, cap: i64, score: Option<i64>) -> bool {
+    stars == Some(cap) && score.is_some_and(|s| (0..=cap * 125).contains(&(s - cap * 1000)))
+}
+
+/// The number most tiles of an OCR read agree on ("60 60 60" -> 60). None of these boxes (stars, seconds, eggs) has a
+/// number of more than four digits: a longer one is its tiles, "120 120 120" put together as German, French and others
+/// group their thousands (`gamewords::regroup`).
 pub fn first_num(s: Option<&str>) -> Option<i64> {
     let t = s.unwrap_or("").replace('O', "0");
-    let nums: Vec<&str> = Regex::new(r"\d+").unwrap().find_iter(&t).map(|m| m.as_str()).collect();
+    let nums: Vec<&str> = Regex::new(r"\d+").unwrap().find_iter(&t).flat_map(|m| {
+        let n = m.as_str();
+        let lead = if n.len() > 4 { (n.len() - 1) % 3 + 1 } else { n.len() };
+        std::iter::once(&n[..lead]).chain((lead..n.len()).step_by(3).map(move |i| &n[i..i + 3]))
+    }).collect();
     let mut best: Option<(usize, i64, &str)> = None;
     for (i, n) in nums.iter().enumerate() {
         let c = nums.iter().filter(|x| *x == n).count();

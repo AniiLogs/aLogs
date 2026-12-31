@@ -121,7 +121,9 @@ fn fight_evidence_goes_with_the_result_screen() {
         let want = jpg(b'4');
         assert!(body.windows(want.len()).any(|w| w == want.as_slice()), "the picture goes as it is");
     }
-    for f in ["logs/screens/fight_x_1.jpg", "logs/screens/fight_x_4.jpg", "logs/screens/fightlog_x.csv.gz"] {
+    let files = ["logs/screens/fight_x_1.jpg", "logs/screens/fight_x_4.jpg", "logs/screens/fightlog_x.csv.gz"];
+    wait_for(|| files.iter().all(|f| !d.join(f).exists())); // (its record goes first, then they)
+    for f in files {
         assert!(!d.join(f).exists(), "{f} removed once sent");
     }
     s.stop.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -247,6 +249,32 @@ fn a_list_the_site_does_not_take_waits_apart() {
     assert!(got.iter().all(|g| g.0.starts_with("POST /leaderboard/characters/battle-parties")));
     assert!(["One", "Two", "Three", "Four"].iter().zip(got.iter()).all(|(n, g)| String::from_utf8_lossy(&g.1).contains(n)));
     s.stop.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Nor does a run wait for one the site can't take now: the lists go after it, and one that fails holds nothing up. With sending
+/// off none is taken at all.
+#[test]
+fn a_list_the_site_fails_on_holds_nothing_up() {
+    let (api, seen) = server(vec![200, 503, 200]);
+    let d = setup(&api, "lists-fail");
+    let s = Submitter::new(d.clone());
+    let list = || Value::List(vec![dict([("aniimo", Value::Str("Turbo · Basic Form".into()))])]);
+    assert!(s.aniimo_builds("1", list()) && s.battle_parties("1", list()));
+    s.enqueue(&dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str("run".into())), ("gameUid", Value::Str("1".into())), ("server", Value::Str("x".into()))]), None, None, None, None);
+    let runner = s.clone();
+    std::thread::spawn(move || runner.run());
+    wait_for(|| seen.lock().unwrap().len() >= 3 && s.pending() == 0);
+    let asked: Vec<String> = seen.lock().unwrap().iter().map(|g| g.0.split_whitespace().nth(1).unwrap_or("").to_string()).collect();
+    assert_eq!(asked, ["/leaderboard/submissions", "/leaderboard/characters/aniimo", "/leaderboard/characters/battle-parties"]);
+    let left: Vec<String> = std::fs::read_dir(d.join("logs/submit_queue")).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+    assert!(left.len() == 1 && left[0].starts_with("aniimo__") && left[0].ends_with(".json") && s.pending() == 0, "kept, and nothing waits for it: {left:?}");
+    assert!(!s.unreachable.load(std::sync::atomic::Ordering::SeqCst), "the site is there");
+    s.stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    let file = alogs_protocol::settings::settings_file(&d);
+    let mut cfg: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+    cfg["leaderboard"]["submit"] = serde_json::json!(false);
+    std::fs::write(&file, cfg.to_string()).unwrap();
+    assert!(!s.takes_teams("1") && !s.aniimo_builds("1", list()));
 }
 
 /// A rejection (400) is the site answering: it doesn't count as the site being down; the next record through clears

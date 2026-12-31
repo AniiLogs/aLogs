@@ -965,7 +965,7 @@ impl Submitter {
 
     /// Do this character's teams go to the site (sending on, its account signed in and its character linked)?
     pub fn takes_teams(&self, uid: &str) -> bool {
-        !self.dev_plugins && !self.silent() && !uid.is_empty() && self.account_of(uid).is_some_and(|a| a.link_character)
+        !self.dev_plugins && !self.silent() && !uid.is_empty() && self.account_of(uid).is_some_and(|a| a.submit && a.link_character)
     }
 
     /// Your own Battle Parties, each with its name and its four Aniimo as species with their form (battle_parties.rs), for
@@ -1391,12 +1391,13 @@ impl Submitter {
             let mut names: Vec<String> =
                 std::fs::read_dir(&self.queue).map(|rd| rd.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect()).unwrap_or_default();
             // an Egg Heist rank goes ahead of the rest: the player's controls wait for it, and the match update read
-            // from the same screen carries pictures (seconds to upload)
+            // from the same screen carries pictures (seconds to upload). Your own lists go last: no run waits for them
             {
                 let mut held = self.held.lock().unwrap();
                 held.retain(|h| names.contains(h));
             }
-            names.sort_by(|a, b| (!a.starts_with("eggheist_season__"), a).cmp(&(!b.starts_with("eggheist_season__"), b)));
+            let turn = |n: &str| if n.starts_with("eggheist_season__") { 0 } else { 1 + i32::from(n.starts_with("parties__") || n.starts_with("aniimo__")) };
+            names.sort_by(|a, b| (turn(a), a).cmp(&(turn(b), b)));
             for name in names {
                 if !name.ends_with(".json") {
                     continue;
@@ -1542,13 +1543,14 @@ impl Submitter {
                             self.drop_proof(&item);
                             continue;
                         }
-                        // your own lists: offered again later by a site that doesn't take them yet, set aside when one is turned down
-                        if ["characters/battle-parties", "characters/aniimo"].contains(&ep.as_str()) && [400, 404, 409, 413, 422].contains(&code) {
-                            if code != 404 {
+                        // your own lists: set aside when one is turned down; by a site that doesn't take them yet, or can't now,
+                        // offered again later
+                        if ["characters/battle-parties", "characters/aniimo"].contains(&ep.as_str()) {
+                            if [400, 409, 413, 422].contains(&code) {
                                 log::warn!(target: "meter", "leaderboard: {name} not taken by the site ({code} {msg}), set aside");
                                 let _ = std::fs::rename(&path, path.with_extension("json.rejected"));
                             } else if self.later.lock().unwrap().insert(name.clone(), now() + LATER_S).is_none() {
-                                log::info!(target: "meter", "leaderboard: {name} waits: the site doesn't take it yet");
+                                log::info!(target: "meter", "leaderboard: {name} waits: the site doesn't take it yet ({code})");
                             }
                             continue;
                         }

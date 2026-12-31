@@ -1,5 +1,23 @@
 # aLogs — notes de version (Français)
 
+## 0.1.51
+
+### Nouveautés
+- **Mes Aniimo,** une page à part entière dans la barre latérale : aLogs lit vos compositions de combat et les builds de vos Aniimo pendant que vous les regardez dans le jeu, et le Créateur d’équipe d’AniiLogs peut les importer avec leurs stats, leur potentiel, leur personnalité, leurs compétences et leurs objets portés. Vous seul pouvez les y voir. Ce qu’aLogs ne lit pas avec certitude reste vide. La page indique quoi ouvrir dans le jeu, et vous pouvez y désactiver l’envoi.
+- **Votre Aniimopédia coche votre liste de contrôle :** dans le jeu, allez dans Aniimopédia › Aperçu › Mode Forme et appuyez sur le bouton de partage en bas à droite, une fois pour chaque Aniimopédia. aLogs trouve l’image, même si vous l’avez partagée plus tôt, et coche les formes capturées sur votre liste de contrôle AniiLogs. Aucune coche n’est jamais retirée, et l’image reste sur votre PC.
+
+### Améliorations
+- **Le bas de la barre latérale reste toujours visible :** avec beaucoup de plug-ins, leur liste défile, et l’avis de mise à jour, la ligne d’état et votre compte restent à l’écran.
+- **Les cadres d’avatar animés** apparaissent désormais aussi sur votre profil AniiLogs. Ouvrez votre Profil dans le jeu quelques secondes.
+
+### Corrections
+- **Simulateur de holo-combat : une partie perdue ne compte plus comme une victoire** quand aLogs n’arrivait pas à lire le titre de l’écran de fin.
+- **Les Points de style de votre profil AniiLogs** ne perdent plus leur dernier chiffre.
+- **Les parties de Chasse aux œufs comptent toujours pour la saison où elles ont été jouées.** Beaucoup étaient envoyées sans saison et manquaient aux classements de cette saison.
+- **Chaque partie de Chasse aux œufs garde son issue,** même quand un message du jeu cache le titre de l'écran de fin.
+- **Nexus : une partie arrêtée trop tôt par le chef ne compte plus comme réussie** quand aLogs avait manqué le court message du jeu.
+- **Avec le jeu dans une autre langue que l’anglais :** une lettre mal lue n’envoie plus une partie du Simulateur de holo-combat dans le classement d’un autre élément, un rang lu seulement en partie ne fait plus de vous un Maître de la chasse aux œufs, et les temps et nombres d’œufs à partir de 100 ne se perdent plus.
+
 ## 0.1.50
 
 ### Nouveautés

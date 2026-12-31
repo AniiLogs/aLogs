@@ -1827,7 +1827,7 @@ impl Meter {
         self.icons_job = Some(rx);
     }
 
-    fn poll_icons(&mut self) {
+    pub(crate) fn poll_icons(&mut self) {
         let Some(rx) = &self.icons_job else { return };
         if let Ok(ic) = rx.try_recv() {
             self.icons_job = None;

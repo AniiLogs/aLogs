@@ -1,5 +1,23 @@
 # aLogs — Patchnotes (Deutsch)
 
+## 0.1.51
+
+### Neu
+- **Meine Aniimo,** eine eigene Seite in der Seitenleiste: aLogs liest deine Kampfteams und die Builds deiner Aniimo, während du sie im Spiel ansiehst, und der Teamplaner auf AniiLogs kann sie mit Werten, Potenzial, Persönlichkeit, Fähigkeiten und getragenen Gegenständen übernehmen. Dort siehst nur du sie. Was aLogs nicht sicher erkennt, bleibt leer. Die Seite sagt dir, was du im Spiel öffnen musst, und dort kannst du das Senden auch ausschalten.
+- **Dein Aniibuch hakt deine Checkliste ab:** Geh im Spiel auf Aniibuch › Übersicht › Formmodus und drück den Teilen-Knopf unten rechts, einmal für jedes Aniibuch. aLogs findet das Bild, auch ein früher geteiltes, und hakt die gefangenen Formen auf deiner AniiLogs-Checkliste ab. Ein Häkchen wird nie entfernt, und das Bild bleibt auf deinem PC.
+
+### Verbessert
+- **Der untere Teil der Seitenleiste ist immer zu sehen:** Bei vielen Plug-ins scrollt deren Liste, und der Update-Hinweis, die Statuszeile und dein Konto bleiben sichtbar.
+- **Bewegte Avatar-Rahmen** erscheinen jetzt auch in deinem AniiLogs-Profil. Öffne dafür im Spiel ein paar Sekunden lang dein Profil.
+
+### Behoben
+- **Holo-Kampfsimulation: Ein verlorener Durchlauf zählt nicht mehr als Sieg,** wenn aLogs den Titel auf dem Endbildschirm nicht lesen konnte.
+- **Die Stilpunkte in deinem AniiLogs-Profil** verlieren ihre letzte Ziffer nicht mehr.
+- **Eierraub-Runden zählen immer für die Saison, in der sie gespielt wurden.** Viele wurden ohne Saison gesendet und fehlten in den Bestenlisten dieser Saison.
+- **Zu jeder Eierraub-Runde steht jetzt, wie sie ausging,** auch wenn eine Meldung des Spiels den Titel des Endbildschirms verdeckt.
+- **Interlink: Ein Kampf, den der Anführer vorzeitig beendet hat, zählt nicht mehr als geschafft,** wenn aLogs die kurze Meldung des Spiels dazu verpasst hat.
+- **Mit dem Spiel in einer anderen Sprache als Englisch:** Ein falsch gelesener Buchstabe bringt einen Durchlauf der Holo-Kampfsimulation nicht mehr in die Bestenliste eines anderen Elements, ein nur teilweise gelesener Rang macht dich nicht mehr zum Eierraub-Meister, und Zeiten und Eierzahlen ab 100 gehen nicht mehr verloren.
+
 ## 0.1.50
 
 ### Neu

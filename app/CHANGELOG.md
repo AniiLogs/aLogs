@@ -5,6 +5,24 @@ changed for them, not how it was done. Group under the headings that apply: **Ne
 The same sections in the app's other languages are in `changelog/<language>.md` (docs/languages.md); this file stays
 the English source, and the GitHub Release notes are English.
 
+## 0.1.51
+
+### New
+- **My Aniimo,** a page of its own in the sidebar: aLogs reads your Battle Parties and your Aniimo's builds while you look at them in the game, and the Team Builder on AniiLogs can import them with their stats, potential, personality, skills and held items. Only you can see them there. What aLogs isn't sure of stays blank. The page says what to open in the game, and you can turn the sending off there.
+- **Your Aniilog ticks your checklist:** in the game, go to Aniilog › Overview › Form Mode and press the share button at the bottom right, once for each Aniilog. aLogs finds the picture, also one you shared before, and ticks the forms you have caught on your AniiLogs checklist. It never takes a tick away, and the picture stays on your PC.
+
+### Improved
+- **The bottom of the sidebar always shows:** with many plug-ins their list scrolls, and the update notice, the status line and your account stay in sight.
+- **Moving avatar frames** show on your AniiLogs profile now too. Open your Profile in the game for a few seconds.
+
+### Fixed
+- **Holo-Battle Sim: a lost run no longer counts as a win** when aLogs couldn't read the title on the end screen.
+- **Style Points on your AniiLogs profile** no longer lose their last digit.
+- **Egg Heist matches always count for the season they were played in.** Many were sent without one and were missing from that season's boards.
+- **Every Egg Heist match keeps how it ended,** also when one of the game's messages covers the end screen's title.
+- **Interlink: a run the leader ended early no longer counts as a clear** when aLogs missed the game's short message about it.
+- **With the game in a language other than English:** one misread letter no longer puts a Holo-Battle Sim run on another element's board, a rank read only in part no longer makes you an Egg Heist Master, and times and egg counts of 100 or more no longer get lost.
+
 ## 0.1.50
 
 ### New

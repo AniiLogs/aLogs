@@ -24,6 +24,7 @@ use alogs_reader::icons::Match;
 use alogs_reader::prep;
 use indexmap::IndexMap;
 use serde_json::{Value as J, json};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 /// The game's own most (sys_config_data MAX_FORMATION_COUNT), and how many Aniimo a party has.
@@ -195,7 +196,7 @@ pub struct State {
     kept: bool,
     faces: Vec<(Image, Place)>,
     /// When something new was last read and not sent yet.
-    changed_at: Option<f64>,
+    pub changed_at: Option<f64>,
     /// Not taken for the site last time: asked again from then on.
     retry: bool,
     wait_until: f64,
@@ -356,8 +357,8 @@ fn newer(old: &Party, new: &Party) -> Party {
 
 /// One look's parties (they follow each other) put into the known list.
 pub fn merge(runs: &mut Vec<Run>, look: Run) {
-    if look.is_empty() {
-        return;
+    if !look.iter().flat_map(|p| &p.places).any(known) {
+        return; // (empty parties alone: nothing to know them again by, and each look at them would push known ones out)
     }
     let mut now = look;
     let mut home = None;
@@ -387,6 +388,42 @@ pub fn merge(runs: &mut Vec<Run>, look: Run) {
     }
 }
 
+/// Can a place of a card be this Aniimo? (Its portrait may have told the Aniimo but not its form.)
+fn can_be(card: &str, name: &str) -> bool {
+    card == name || name.strip_prefix(card).is_some_and(|rest| rest.starts_with(" · "))
+}
+
+/// Parties whose Aniimo were clicked before the list was read, so that `team_open` had none to give their CP to. `clicked`:
+/// Aniimo and CP of the builds read in a party. Where one choice of them alone has the card's Aniimo and together the CP it
+/// says, that is each one's. true: new.
+pub fn add_cps(runs: &mut [Run], clicked: &[(&str, i64)]) -> bool {
+    let mut new = false;
+    for p in runs.iter_mut().flatten().filter(|p| p.cp.is_none() && p.places.len() == SLOTS) {
+        let Some(total) = p.total else { continue };
+        // (all that each place can be; an empty one adds nothing)
+        let could: Vec<BTreeSet<Option<(&str, i64)>>> = p.places.iter().map(|q| match q {
+            Place::Empty => BTreeSet::from([None]),
+            Place::Known(a) => clicked.iter().filter(|c| can_be(a, c.0)).map(|c| Some(*c)).collect(),
+            Place::Unknown => BTreeSet::new(),
+        }).collect();
+        if could.iter().map(BTreeSet::len).product::<usize>() > 10_000 {
+            continue;
+        }
+        let mut ways: Vec<(i64, Vec<Option<(&str, i64)>>)> = vec![(0, vec![])];
+        for place in &could {
+            ways = ways.iter().flat_map(|(sum, w)| place.iter().map(move |c| (sum + c.map_or(0, |c| c.1), w.iter().copied().chain([*c]).collect()))).collect();
+            ways.retain(|w| w.0 <= total);
+        }
+        ways.retain(|w| w.0 == total);
+        if let [(_, one)] = &ways[..] {
+            p.places = one.iter().map(|c| c.map_or(Place::Empty, |c| Place::Known(c.0.to_string()))).collect();
+            p.cp = Some(one.iter().map(|c| c.map(|c| c.1)).collect());
+            new = true;
+        }
+    }
+    new
+}
+
 /// The party open on the Aniimo page, its four from top to bottom with each one's CP (None: an empty place), and its name as
 /// it stands above them. They belong to the party of the list that has these Aniimo and whose card says their CP together, or,
 /// where they were trained since the list was last open, to the only one with these Aniimo and this name. true: new.
@@ -395,10 +432,9 @@ pub fn team_open(runs: &mut [Run], four: &[(Place, Option<i64>)], name: &str) ->
     if four.len() != SLOTS || sum == 0 || four.iter().any(|(p, cp)| known(p) != cp.is_some() || *p == Place::Unknown) {
         return false;
     }
-    // (a card's portrait may have told the Aniimo but not its form)
     let shows = |p: &Place, q: &Place| match (p, q) {
         (Place::Unknown, _) => true,
-        (Place::Known(a), Place::Known(b)) => a == b || b.strip_prefix(a.as_str()).is_some_and(|rest| rest.starts_with(" · ")),
+        (Place::Known(a), Place::Known(b)) => can_be(a, b),
         (p, q) => p == q,
     };
     let same = |p: &Party| p.places.len() == SLOTS && p.places.iter().zip(four).all(|(p, (q, _))| shows(p, q));
@@ -521,7 +557,7 @@ impl Meter {
         let Some(uid) = self.uid.clone().filter(|_| self.fight.is_none() && now - self.parties.tried > EVERY_S / 2.0) else { return };
         self.parties.tried = now;
         // (the open party's four lie under the list: they are looked at again once it is closed, now that it is known)
-        self.page.column = None;
+        (self.page.column, self.page.again) = (None, false);
         self.load_icons();
         if self.icons_state.as_deref() != Some("ready") || self.icons.as_ref().is_none_or(|i| i.heads.is_empty()) {
             return;
@@ -644,6 +680,7 @@ impl Meter {
         if cards == 0 {
             return;
         }
+        self.cps_from_builds(now);
         let after = list(&self.parties.runs);
         if after != before || self.parties.sent.is_none() && self.parties.changed_at.is_none() {
             self.parties.changed_at = Some(now);
@@ -667,6 +704,26 @@ impl Meter {
         } else if self.parties.kept && !path.exists() {
             log::info!(target: "meter", "Battle Parties: what was read was deleted, starting again");
             self.parties = State { loaded: true, tried: self.parties.tried, faces: std::mem::take(&mut self.parties.faces), ..State::default() };
+        }
+    }
+
+    /// Both lists as kept on this PC, as soon as it's known who plays.
+    pub fn teams_known(&mut self, now: f64) {
+        if self.parties.loaded && self.page.loaded {
+            return;
+        }
+        let Some(uid) = self.uid.clone() else { return };
+        self.parties_known(&uid);
+        self.builds_known(&uid);
+        self.cps_from_builds(now);
+    }
+
+    /// `add_cps` with the builds known.
+    pub fn cps_from_builds(&mut self, now: f64) {
+        let clicked: Vec<(&str, i64)> = self.page.builds.iter().filter(|b| b.party).map(|b| (b.aniimo.as_str(), b.cp)).collect();
+        if add_cps(&mut self.parties.runs, &clicked) {
+            self.parties_changed(now);
+            log::info!(target: "meter", "Battle Parties: the CP of each one told by their builds");
         }
     }
 
@@ -715,6 +772,9 @@ impl Meter {
             return;
         }
         let Some(uid) = self.uid.clone() else { return };
+        if self.parties.kept && !store_path(&self.env.data, &uid).exists() {
+            return self.parties_known(&uid); // (forgotten in aLogs since it was read)
+        }
         let all = list(&self.parties.runs);
         if all.is_empty() {
             self.parties.changed_at = None;

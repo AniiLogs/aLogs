@@ -239,3 +239,84 @@ fn run_history_knows_which_middle_fights_have_one_boss() {
         assert_eq!(alogs_history::track::one_boss_in_the_middle(week.parse().unwrap()), one, "week {week}");
     }
 }
+
+/// The place says one fight and the name another: neither is taken.
+#[test]
+fn a_battle_prep_that_says_two_fights_says_none() {
+    let mut m = meter("interlink-weeks-prep-two");
+    let blank = alogs_pil::Image::new(alogs_pil::Mode::Rgb, 1920, 1080, &[20, 20, 60]);
+    for week in fights().chunks(3) {
+        for (place, of) in [("Left", 2), ("Right", 0), ("Center", 0), ("Left", 0), ("Center", 1), ("Right", 2)] {
+            let f = &week[of];
+            m.env.fixed_now.set(Some(f.at));
+            (m.prep_boss, m.egg.stats_seen) = (None, 0.0);
+            m.ocr = Box::new(Told(vec![("n", title(&m, f.first)), ("label", format!("{place} / x"))], Pictures::default()));
+            m.prep_screen(&mut NoFrames, &mut Quiet, &blank, f.at, 1920.0, 0.0, 1080.0, "Best score: 0 | 0");
+            let own = place == ["Left", "Center", "Right"][of];
+            assert_eq!(m.prep_boss.as_ref().map(|p| p.1["puppetId"].as_str()), own.then_some(f.first), "week {} {place} with {}'s name", f.week, f.slot);
+        }
+    }
+}
+
+/// Full stars under the clock are no clear when the points say the boss was still up: the leader ended the run, and the
+/// short line that says so wasn't read.
+#[test]
+fn a_run_ended_with_the_boss_up_is_no_clear() {
+    let side = fights().into_iter().find(|f| f.week == "5002" && f.slot == "left").unwrap();
+    for (score, want) in [("21,340", false), ("22,500", false), ("25,000", true), ("26,120", true)] {
+        assert_eq!(result_of(side.at, side.first, "20", score)["cleared"].as_bool(), Some(want), "{score}");
+    }
+}
+
+/// The leaderboards' part and Run History's know nothing of each other, so each has this rule: they say the same.
+#[test]
+fn both_rules_for_a_boss_still_up_say_the_same() {
+    for cap in [20, 40] {
+        for (stars, score) in (0..=cap).flat_map(|stars| (0..cap * 1300).step_by(125).flat_map(move |s| [(stars, s), (stars, s + 1)])) {
+            let screen = alogs_history::track::Screen { stars: Some(stars), star_cap: Some(cap), score: Some(score), week: Some(5002), ..Default::default() };
+            let history = alogs_history::track::down_by_points(&screen) == Some(false);
+            assert_eq!(alogs_meter::results_parse::still_up(Some(stars), cap, Some(score)), history, "{stars} of {cap} stars, {score}");
+        }
+    }
+    assert!(!alogs_meter::results_parse::still_up(None, 20, Some(21_000)) && !alogs_meter::results_parse::still_up(Some(20), 20, None));
+}
+
+/// A boss this week's list doesn't have: 20 stars can be half of them, in the center. Whether it was a clear isn't said then (the
+/// website knows the boss's place); 40 are all of them anywhere.
+#[test]
+fn a_boss_without_a_place_in_the_week_is_no_sure_clear() {
+    let week = fights().into_iter().find(|f| f.week == "5002").unwrap();
+    let other = fights().into_iter().find(|f| f.week == "5000" && f.slot == "left").unwrap();
+    assert!(!fights().iter().any(|f| f.week == "5002" && f.first == other.first));
+    for (stars, score, want) in [("20", "25,000", None), ("12", "12,300", Some(false)), ("40", "50,000", Some(true))] {
+        let got = result_of(week.at, other.first, stars, score);
+        assert_eq!(got["cleared"].as_bool(), want, "{stars} stars: {got}");
+        assert!(got["star_cap"].is_null(), "{stars} stars: {got}");
+    }
+}
+
+/// What is kept of a run's result: this boss fought at this time, ended in 95 seconds with these stars and this score.
+fn result_of(at: f64, boss: &str, stars: &str, score: &str) -> serde_json::Value {
+    let mut m = meter(&format!("interlink-weeks-up-{boss}-{}", score.replace(',', "")));
+    m.env.fixed_now.set(Some(at));
+    let row = m.catalog.iter().find(|r| r["table"] == "puppet_data" && r["puppetId"] == boss).unwrap().clone();
+    let name = title(&m, boss);
+    m.start_fight(&mut Quiet, row, 60, &name, true, "test");
+    (m.fight.as_mut().unwrap().damage, m.fight.as_mut().unwrap().elapsed) = (50_000_000, 95.0);
+    m.env.fixed_now.set(Some(at + 95.0));
+    m.end_fight(&mut Quiet, "test");
+    let rating = [stars; 3].join(" ");
+    let said = [("rating", rating.as_str()), ("score", score), ("time", "95s 95s 95s"), ("name0", "Quillon"), ("stat0", "Total Damage Dealt / 123456")];
+    m.ocr = Box::new(Told(said.iter().map(|(k, v)| (*k, v.to_string())).collect(), Pictures::default()));
+    let card = alogs_pil::Image::new(alogs_pil::Mode::Rgb, 1920, 1080, &[250, 250, 250]);
+    for look in 0..4 {
+        let now = at + 97.0 + look as f64;
+        m.env.fixed_now.set(Some(now));
+        m.result_screen(&mut NoFrames, &mut Quiet, &card, now, 1920.0, 0.0, 1080.0, "Challenge Complete", None);
+    }
+    let csv = m.last_fight.as_ref().unwrap().0.csv_name.clone();
+    let kept = std::fs::read_to_string(m.env.data.join("logs/fights").join(format!("{csv}.json"))).unwrap();
+    let kept: serde_json::Value = serde_json::from_str(&kept).unwrap();
+    assert_eq!((kept["result"]["rating_stars"].as_i64(), kept["result"]["time_s"].as_i64()), (stars.parse().ok(), Some(95)), "{}", kept["result"]);
+    kept["result"].clone()
+}

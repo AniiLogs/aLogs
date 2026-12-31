@@ -147,11 +147,16 @@ fn ink_within(im: &Image, b: BoxF, ground: Rgb, lighter: bool, least: i32, share
 
 /// A number alone at the right end of a box of any screen (`k` of its px are one of a 4K screen), dark or light on plain ground.
 pub fn plain_number(im: &Image, b: BoxF, k: f64, r: &NameReader) -> Option<i64> {
+    plain_count(im, b, k, r).filter(|&n| n > 0)
+}
+
+/// `plain_number` where it can be 0.
+pub fn plain_count(im: &Image, b: BoxF, k: f64, r: &NameReader) -> Option<i64> {
     let whole_box = (0.0, 0.0, (b.2 - b.0) / k, (b.3 - b.1) / k);
     let (part, _) = Page { k, left: b.0, middle: b.0, right: b.0, top: b.1 }.part(im, b.0, whole_box);
     let all = (0.0, 0.0, part.width as f64, part.height as f64);
     let ground = median((0..part.width as i64).flat_map(|x| [px(&part, x, 1), px(&part, x, part.height as i64 - 2)]).collect());
-    [false, true].into_iter().find_map(|lighter| r.number_in(&ink(&part, all, ground, lighter, 40)?, AHEAD, true, false)).filter(|&n| n > 0)
+    [false, true].into_iter().find_map(|lighter| r.number_in(&ink(&part, all, ground, lighter, 40)?, AHEAD, true, false))
 }
 
 /// How clear the best digit has to be ahead of the next one.

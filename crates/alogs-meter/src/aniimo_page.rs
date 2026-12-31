@@ -165,11 +165,11 @@ pub struct State {
     /// A look read something new: the next one soon (pacing.rs).
     pub again: bool,
     pub builds: Vec<Build>,
-    loaded: bool,
+    pub(crate) loaded: bool,
     /// The file is there: gone later, the player pressed Forget in aLogs.
     kept: bool,
     faces: Vec<(u8, Image, Place)>,
-    changed_at: Option<f64>,
+    pub changed_at: Option<f64>,
     /// Not taken for the site last time: asked again from then on.
     retry: bool,
     wait_until: f64,
@@ -377,6 +377,7 @@ impl Meter {
         if put(&mut self.page.builds, &new, &|b| bp::has(parties, &b.aniimo, b.cp)) {
             self.page.changed_at = Some(now);
             log::info!(target: "meter", "Aniimo page: {what} read ({told} of 5 parts, {}), {} known", if party { "in the open party" } else { "in storage" }, self.page.builds.len());
+            self.cps_from_builds(now);
         }
     }
 
@@ -465,7 +466,7 @@ impl Meter {
     }
 
     /// The builds kept on this PC, read once; gone from there, the player had them forgotten.
-    fn builds_known(&mut self, uid: &str) {
+    pub fn builds_known(&mut self, uid: &str) {
         let path = store_path(&self.env.data, uid);
         if !self.page.loaded {
             self.page.loaded = true;
@@ -495,6 +496,9 @@ impl Meter {
             return;
         }
         let Some(uid) = self.uid.clone() else { return };
+        if self.page.kept && !store_path(&self.env.data, &uid).exists() {
+            return self.builds_known(&uid); // (forgotten in aLogs since it was read)
+        }
         let runs = &self.parties.runs;
         let all: Vec<J> = self.page.builds.iter().map(|b| Build { party: b.party || bp::has(runs, &b.aniimo, b.cp), ..b.clone() }.json()).collect();
         let list = Value::List(all.iter().map(Value::from_json).collect());

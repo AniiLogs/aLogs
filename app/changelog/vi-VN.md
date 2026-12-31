@@ -1,5 +1,23 @@
 # aLogs — patch notes (Tiếng Việt)
 
+## 0.1.51
+
+### Mới
+- **Aniimo của tôi,** một trang riêng ở thanh bên: aLogs đọc Đội Hình Chiến Đấu và build Aniimo của bạn khi bạn xem chúng trong game, và trang Xây dựng đội trên AniiLogs có thể nhập chúng kèm chỉ số, tiềm năng, tính cách, kỹ năng và hành trang. Ở đó chỉ mình bạn thấy. Những gì aLogs không đọc chắc chắn sẽ để trống. Trang cho biết cần mở gì trong game, và bạn có thể tắt việc gửi ở đó.
+- **Toàn Thư Aniimo tự đánh dấu danh sách kiểm tra của bạn:** trong game, vào Toàn Thư Aniimo › Tổng Quan › Hình Thái rồi nhấn nút chia sẻ ở góc dưới bên phải, mỗi Toàn Thư một lần. aLogs tìm ảnh đó, kể cả ảnh bạn đã chia sẻ trước đây, và đánh dấu những hình thái bạn đã bắt được trong danh sách kiểm tra trên AniiLogs. Dấu tích không bao giờ bị bỏ, và ảnh vẫn ở trên PC của bạn.
+
+### Cải thiện
+- **Phần dưới của thanh bên luôn hiển thị:** khi có nhiều plug-in, danh sách của chúng sẽ cuộn, còn thông báo cập nhật, dòng trạng thái và tài khoản của bạn vẫn luôn thấy được.
+- **Khung hình đại diện động** giờ cũng hiện trên hồ sơ AniiLogs của bạn. Mở Trang Cá Nhân của bạn trong game vài giây.
+
+### Sửa lỗi
+- **Mô Phỏng Chiến Đấu Holo: một lượt thua không còn bị tính là thắng** khi aLogs không đọc được tiêu đề trên màn hình kết thúc.
+- **Điểm Phong Cách trên hồ sơ AniiLogs của bạn** không còn bị mất chữ số cuối.
+- **Các trận Trộm Trứng luôn được tính cho mùa giải mà bạn đã chơi.** Trước đây nhiều trận được gửi mà không có mùa giải nên không có trong bảng xếp hạng của mùa giải đó.
+- **Trận Trộm Trứng nào cũng được ghi lại kết quả,** kể cả khi thông báo của trò chơi che tiêu đề màn hình kết thúc.
+- **Liên Kết: một lượt bị đội trưởng kết thúc sớm không còn bị tính là vượt qua** khi aLogs bỏ lỡ thông báo ngắn của trò chơi.
+- **Khi trò chơi dùng ngôn ngữ khác tiếng Anh:** một chữ cái đọc sai không còn đưa lượt Mô Phỏng Chiến Đấu Holo vào bảng xếp hạng của nguyên tố khác, bậc hạng chỉ đọc được một phần không còn biến bạn thành Bậc Thầy Trộm Trứng, và thời gian cùng số trứng từ 100 trở lên không còn bị mất.
+
 ## 0.1.50
 
 ### Mới

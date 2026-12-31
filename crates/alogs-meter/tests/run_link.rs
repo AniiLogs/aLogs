@@ -355,7 +355,9 @@ fn a_held_list_of_sent_runs_holds_up_no_send() {
     let sender = std::thread::spawn(move || runner.run());
     s.enqueue_clip(None, "none", "none", 1, 1, 0.0, 0.0, "logs/screens/none.mp4");
     let gap = site.join().unwrap();
-    assert!(gap < Duration::from_millis(500), "the second record waited {gap:?}");
+    // (the list is still held, and is waited for 10 s: a send that waited too would come after them. The disk alone took up
+    // to 4 s between two sends, with 15 tests writing at once.)
+    assert!(gap < Duration::from_secs(8), "the second record waited {gap:?}");
     for _ in 0..2 {
         rx.recv_timeout(Duration::from_secs(20)).expect("the meter hears of it");
     }

@@ -246,13 +246,21 @@ fn forget(data: &Path, uid: &str) -> Result<(), String> {
     for file in QUEUED.iter().flat_map(|kind| waiting(data, kind, uid)) {
         gone(file)?;
     }
-    // which ticks were given and which pictures read stays: else a tick the player took away on the site would come back
+    // which ticks were given and which pictures read stays: else a tick the player took away on the site would come back, and
+    // the pictures still in the game's folder would be read again when the meter starts next
     let mut kept = crate::read_json(&logs);
-    if !kept["given"].as_array().is_some_and(|g| !g.is_empty()) {
+    if ["given", "read"].iter().all(|k| list(&kept[k]).next().is_none()) {
         return gone(logs);
     }
     (kept["aniilogs"], kept["last"]) = (json!({}), Value::Null);
     alogs_protocol::settings::write_whole(&logs, &kept.to_string()).map_err(|e| e.to_string())
+}
+
+/// A game account that is removed from this PC (accounts.rs): all that is known of its Aniimo goes with it.
+pub fn remove(data: &Path, uid: &str) {
+    for part in PARTS.into_iter().chain(["aniimo-ids"]) {
+        let _ = std::fs::remove_file(file_of(data, part, uid));
+    }
 }
 
 /// Everything the page shows, in one answer.
@@ -429,6 +437,15 @@ mod tests {
         forget(&dir, UID).unwrap();
         assert_eq!(crate::read_json(&file_of(&dir, "aniilogs", UID)), json!({ "v": 1, "read": ["a:1"], "aniilogs": {}, "last": null, "given": ["aniimo:1:standard"] }));
         assert_eq!((&view(&dir)["stored"], &view(&dir)["aniilogs"]), (&json!(false), &json!({})));
+        // nor are the pictures read again, though no tick was given yet
+        put(&dir, "aniilogs", json!({ "v": 1, "read": ["a:1"], "aniilogs": { "1000": { "caught": 3 } }, "last": null, "given": [] }));
+        forget(&dir, UID).unwrap();
+        assert_eq!(crate::read_json(&file_of(&dir, "aniilogs", UID)), json!({ "v": 1, "read": ["a:1"], "aniilogs": {}, "last": null, "given": [] }));
+        // the whole account removed from this PC: nothing of it is left, the other one's stays
+        put(&dir, "battle-parties", json!({}));
+        put(&dir, "aniimo-ids", json!({}));
+        remove(&dir, UID);
+        assert!(["battle-parties", "aniimo-builds", "aniilogs", "aniimo-ids"].iter().all(|p| !file_of(&dir, p, UID).exists()) && other.exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

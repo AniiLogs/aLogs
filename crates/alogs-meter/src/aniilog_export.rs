@@ -22,7 +22,7 @@ use alogs_gamedata::pmdata::PmData;
 use alogs_pil::{Filter, Image, Mode};
 use alogs_protocol::accounts::Accounts;
 use alogs_pyval::Value;
-use alogs_reader::aniimo_page::plain_number;
+use alogs_reader::aniimo_page::plain_count;
 use alogs_reader::gamefont::{FONT_NAME, GameFont};
 use alogs_reader::names::NameReader;
 use alogs_reader::ocr::{Ocr, Reader};
@@ -76,6 +76,8 @@ const SETTLED_S: f64 = 3.0;
 const RETRY_S: f64 = 60.0;
 /// The site refused (not signed in, not linked): asked again after this.
 const REFUSED_S: f64 = 600.0;
+/// A picture on which the OCR helper says nothing at all is let go of after so many looks (it may be the helper).
+const SILENT_MAX: u8 = 3;
 const READ_KEPT: usize = 500;
 
 /// One place of an Aniilog.
@@ -352,7 +354,7 @@ pub fn counts(im: &Image, r: &NameReader) -> Option<[i64; 3]> {
     if up.len() != 3 || down.len() != 3 || up.iter().zip(&down).any(|(a, b)| (a - b).abs() > 2.0) {
         return None;
     }
-    let n = |i: usize| plain_number(im, (up[i] + 19.0, 341.0, up.get(i + 1).map_or(972.0, |x| x - 19.0), 369.0), 0.5, r);
+    let n = |i: usize| plain_count(im, (up[i] + 19.0, 341.0, up.get(i + 1).map_or(972.0, |x| x - 19.0), 369.0), 0.5, r);
     let all = [n(0)?, n(1)?, n(2)?];
     (all[1] <= all[0] && all[2] <= all[0]).then_some(all)
 }
@@ -547,6 +549,10 @@ struct Known {
     refused: Option<u16>,
     /// A picture waits for the game's portraits to be cached.
     needs_icons: bool,
+    /// Something a look needs wasn't there: none before then.
+    look_after: f64,
+    /// The picture the OCR helper said nothing about, and how often.
+    silent: (String, u8),
 }
 
 /// The meter's side of it.
@@ -647,20 +653,23 @@ impl Look {
             k.game = bundles::game(Some(&self.player_log));
             k.game_at = self.now;
         }
-        if let Some((pm, game)) = k.game.clone() {
-            self.look(k, &pm, &game);
+        if let Some((pm, game)) = k.game.clone().filter(|_| self.now >= k.look_after)
+            && let Err(wait) = self.look(k, &pm, &game)
+        {
+            k.look_after = self.now + wait;
         }
         self.send_waiting(k);
     }
 
-    fn look(&self, k: &mut Known, pm: &Path, game: &Path) {
+    /// Err: not possible now, the next look only after so many seconds.
+    fn look(&self, k: &mut Known, pm: &Path, game: &Path) -> Result<(), f64> {
         let path = store_path(&self.data, &self.uid);
         let mut store = Store::load(&path);
         let (found, folders, early) = new_pictures(&game.join("Pictures"), &k.days, &|key| store.has_read(key), self.now);
         if !found.is_empty() {
             if !self.icons_ready && !icons_current(&self.data.join("icons"), game) {
                 k.needs_icons = true;
-                return;
+                return Ok(());
             }
             k.needs_icons = false;
             let build = bundles::build(game);
@@ -669,7 +678,7 @@ impl Look {
                     Ok(a) => k.aniilogs = Some((build, a)),
                     Err(_) => {
                         log::info!(target: "meter", "Aniilog pictures: the game's tables can't be read now");
-                        return;
+                        return Err(RETRY_S);
                     }
                 }
             }
@@ -679,39 +688,37 @@ impl Look {
                 // an older picture of an Aniilog that is read already says nothing new
                 let (least, most) = room(p.height);
                 let older = all.forms.iter().map(|f| f.1.len()).filter(|n| (least..=most).contains(n)).any(|n| store.newest(n).is_some_and(|at| at >= p.at));
-                if !older && !self.read(p, all, &mut store, &mut ocr) {
-                    return;       // (tried again at the next look)
+                if !older {
+                    self.read(p, all, &mut store, &mut ocr, &mut k.silent)?;
                 }
                 store.mark_read(&p.key);
                 if store.save(&path).is_err() {
                     log::info!(target: "meter", "Aniilog pictures: what was read can't be kept");
-                    return;
+                    return Err(RETRY_S);
                 }
             }
         }
         if !early {
             k.days.extend(folders);
         }
+        Ok(())
     }
 
-    /// Reads one picture into the store of its character. false: not possible now.
-    fn read(&self, p: &Picture, all: &Aniilogs, store: &mut Store, ocr: &mut Option<Ocr>) -> bool {
+    /// Reads one picture into the store of its character. Err: as `look`.
+    fn read(&self, p: &Picture, all: &Aniilogs, store: &mut Store, ocr: &mut Option<Ocr>, silent: &mut (String, u8)) -> Result<(), f64> {
         let started = std::time::Instant::now();
         let Some(im) = Image::open_png(&p.path) else {
             // (a file somebody still has open; one that stays broken is let go of)
-            if self.now - (p.at as f64) < REFUSED_S {
-                return false;
-            }
-            return true;
+            return if self.now - (p.at as f64) < REFUSED_S { Err(LOOK_S) } else { Ok(()) };
         };
         let heads = self.data.join("icons").join("heads");
         let Some(reading) = read_places(&im, all, &|icon| Image::open_png(&heads.join(format!("{icon}.png")))) else {
-            return true;          // some other picture of this width
+            return Ok(());        // some other picture of this width
         };
         let say = |store: &mut Store, problem: Problem| {
             log::info!(target: "meter", "Aniilog picture: not read ({})", problem.word());
             store.outcome(p.at, Some(problem));
-            true
+            Ok(())
         };
         let reading = match reading {
             Ok(r) => r,
@@ -722,11 +729,19 @@ impl Look {
         }
         let Some(ocr) = ocr else {
             log::info!(target: "meter", "Aniilog picture: waits, no OCR helper");
-            return false;
+            return Err(REFUSED_S);
         };
         let uid = match read_uid(&im, ocr, &self.known_uids()) {
-            Ok(u) => u,
-            Err(e) => return say(store, e),
+            Some(Ok(u)) => u,
+            Some(Err(e)) => return say(store, e),
+            None => {
+                *silent = (p.key.clone(), if silent.0 == p.key { silent.1 + 1 } else { 1 });
+                if silent.1 >= SILENT_MAX {
+                    return say(store, Problem::Unreadable);
+                }
+                log::info!(target: "meter", "Aniilog picture: waits, the OCR helper said nothing");
+                return Err(RETRY_S);
+            }
         };
         let font = GameFont::load(&self.data.join("gamefont"), Some(&self.player_log), FONT_NAME).ok().map(NameReader::new);
         let totals = font.as_ref().and_then(|r| counts(&im, r));
@@ -738,7 +753,7 @@ impl Look {
         let file = p.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         if uid == self.uid {
             store.take(&file, p.at, &reading, totals);
-            return true;
+            return Ok(());
         }
         // another character that is signed in on this PC: kept as its own
         let path = store_path(&self.data, &uid);
@@ -746,9 +761,9 @@ impl Look {
         if !theirs.has_read(&p.key) && theirs.newest(reading.places).is_none_or(|at| at < p.at) {
             theirs.take(&file, p.at, &reading, totals);
             theirs.mark_read(&p.key);
-            return theirs.save(&path).is_ok();
+            return theirs.save(&path).map_err(|_| RETRY_S);
         }
-        true
+        Ok(())
     }
 
     /// The character that plays, and those with a sign-in here.
@@ -786,12 +801,15 @@ impl Look {
     }
 }
 
-/// Whose picture it is.
-fn read_uid(im: &Image, ocr: &dyn Reader, known: &[String]) -> Result<String, Problem> {
+/// Whose picture it is; None: the OCR helper said nothing at all.
+fn read_uid(im: &Image, ocr: &dyn Reader, known: &[String]) -> Option<Result<String, Problem>> {
     let text = ocr.read(&head_crops(im), &IndexMap::new(), &IndexMap::new());
     let line = |n: &str| text.get(n).map_or("", String::as_str);
+    if line("uid0").is_empty() && line("uid1").is_empty() {
+        return None;
+    }
     let uids = [uid_in(line("uid0")), uid_in(line("uid1"))];
-    whose(&uids, known)
+    Some(whose(&uids, known))
 }
 
 impl Meter {
@@ -811,6 +829,7 @@ impl Meter {
         let Ok(needs_icons) = known.try_lock().map(|k| k.needs_icons) else { return };
         if needs_icons {
             self.load_icons();
+            self.poll_icons(); // (a resting meter's look doesn't)
             if self.icons_state.as_deref() != Some("ready") {
                 return;
             }
@@ -1070,7 +1089,7 @@ mod tests {
             if let Ok(ocr) = std::env::var("ANIILOG_OCR") {
                 let ocr = Ocr::new(Path::new(&ocr)).unwrap();
                 let t = std::time::Instant::now();
-                println!("  UID known: {:?}, {:.2} s", read_uid(&im, &ocr, &known).map(|_| ()), t.elapsed().as_secs_f64());
+                println!("  UID known: {:?}, {:.2} s", read_uid(&im, &ocr, &known).map(|u| u.map(|_| ())), t.elapsed().as_secs_f64());
             }
             n += 1;
         }

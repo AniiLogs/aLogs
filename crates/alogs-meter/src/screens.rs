@@ -121,7 +121,7 @@ pub fn screen_spotted(h: &Heads) -> Option<&'static str> {
         ("result", g(h, "lbl").contains("score") && g(h, "lbl").contains("time")),
         ("Holo-Battle Sim result", g(h, "sv").contains("battle time")),
         ("Training Details", crate::sim_details::training_details(h)),
-        ("challenge", g(h, "cs").contains("challenge")),
+        ("challenge", letters(&g(h, "cs")).contains("challengestat")),
         ("battle prep", g(h, "bs").contains("score")),
         ("Catch Countdown", g(h, "cc").contains("catch")),
         ("Egg Heist rank", head.contains("rank info")),
@@ -353,9 +353,10 @@ impl Meter {
         let spotted = spotted.or(parties.then_some("Battle Parties")).or(page.then_some("Aniimo page"));
         if parties {
             self.list_seen(now);
-        } else if page {
-            self.page.up_until = now + FULL_HOLD_S;
+        } else if page && self.hwnd.is_none_or(|w| frames.is_foreground(w)) {
+            self.page.up_until = now + FULL_HOLD_S; // (nobody opens the list while the game isn't in front)
         }
+        self.teams_known(now);
         self.battle_parties_send(parties || page, now);
         self.aniimo_page_send(parties || page, now);
         self.game_only_gone(self.ss.read_copy, spotted, now);
@@ -450,7 +451,8 @@ impl Meter {
             self.sim_training_details(im, now, u, h);
             return;
         }
-        if g(heads, "cs").contains("challenge") {
+        // (other screens have a "Challenge" in that place too: "Challenge Complete", whose numbers are no week's best)
+        if letters(&g(heads, "cs")).contains("challengestat") {
             self.test_frame(im, "challenge", now);
             self.challenge_stats(frames, out, im, now, u, ux, h);
             return;

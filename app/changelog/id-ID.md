@@ -1,5 +1,23 @@
 # aLogs — patch notes (Bahasa Indonesia)
 
+## 0.1.51
+
+### Baru
+- **Aniimo-ku,** halaman tersendiri di bilah samping: aLogs membaca Roster Tempur dan build Aniimo-mu saat kamu melihatnya di game, lalu Penyusun tim di AniiLogs bisa mengimpornya lengkap dengan statistik, potensi, kepribadian, skill, dan item bawaan. Di sana hanya kamu yang bisa melihatnya. Yang tidak terbaca dengan pasti dibiarkan kosong. Halaman itu memberi tahu apa yang perlu dibuka di game, dan pengirimannya bisa dimatikan di sana.
+- **Aniilog-mu mencentang daftar periksamu:** di game, buka Aniilog › Ringkasan › Mode Bentuk lalu tekan tombol bagikan di kanan bawah, sekali untuk tiap Aniilog. aLogs menemukan gambarnya, termasuk yang pernah kamu bagikan, lalu mencentang bentuk yang sudah kamu tangkap di daftar periksa AniiLogs. Centang tidak pernah dihapus, dan gambarnya tetap di PC-mu.
+
+### Peningkatan
+- **Bagian bawah bilah samping selalu terlihat:** jika plug-in-mu banyak, daftarnya bisa digulir, sementara pemberitahuan pembaruan, baris status, dan akunmu tetap terlihat.
+- **Bingkai avatar bergerak** kini juga muncul di profil AniiLogs-mu. Buka Profilmu di game selama beberapa detik.
+
+### Perbaikan
+- **Sim Tempur Holo: run yang kalah tidak lagi dihitung sebagai kemenangan** saat aLogs tidak bisa membaca judul di layar akhir.
+- **Poin Gaya di profil AniiLogs-mu** tidak lagi kehilangan angka terakhirnya.
+- **Pertandingan Curi Telur selalu dihitung untuk musim saat dimainkan.** Banyak yang terkirim tanpa musim dan tidak muncul di papan peringkat musim itu.
+- **Setiap pertandingan Curi Telur menyimpan hasil akhirnya,** juga saat pesan dari game menutupi judul layar akhir.
+- **Interlink: run yang diakhiri lebih awal oleh ketua tidak lagi dihitung selesai** saat aLogs melewatkan pesan singkat dari game tentang itu.
+- **Saat game memakai bahasa selain Inggris:** satu huruf yang salah terbaca tidak lagi memasukkan run Sim Tempur Holo ke papan peringkat elemen lain, peringkat yang hanya terbaca sebagian tidak lagi menjadikanmu Master Curi Telur, serta waktu dan jumlah telur mulai dari 100 tidak lagi hilang.
+
 ## 0.1.50
 
 ### Baru

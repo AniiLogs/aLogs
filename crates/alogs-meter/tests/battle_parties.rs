@@ -372,6 +372,51 @@ fn each_ones_cp_goes_to_the_party_whose_card_says_their_sum() {
     assert!(sent.contains("[2100, 1000, 1500, 500]"), "{sent}");
 }
 
+/// A party whose four were clicked before the list was read: their builds give each one's CP, where only one choice of them
+/// makes the card's sum.
+#[test]
+fn builds_clicked_before_the_list_was_read_find_their_party() {
+    let who = ["Tempestra", "Tromber", "Dewple", "Tempelody"];
+    let named = |n: &str| format!("{n} · Basic Form");
+    let all: Vec<(String, i64)> = [("Tempestra", 4110), ("Tromber", 3290), ("Dewple", 2380), ("Tempelody", 2520), ("Hexxin", 3000)].map(|(n, cp)| (named(n), cp)).to_vec();
+    let clicked = |more: &[(&str, i64)]| all.iter().cloned().chain(more.iter().map(|(n, cp)| (named(n), *cp))).collect::<Vec<_>>();
+    let add = |runs: &mut Vec<bp::Run>, builds: &[(String, i64)]| bp::add_cps(runs, &builds.iter().map(|(n, cp)| (n.as_str(), *cp)).collect::<Vec<_>>());
+    let water = || vec![vec![at_cp("Water", who, 12300)]];
+    let mut runs = water();
+    // (one card's portrait didn't tell the form)
+    runs[0][0].places[2] = Place::Known("Dewple".into());
+    assert!(add(&mut runs, &clicked(&[])) && !add(&mut runs, &clicked(&[])), "new once");
+    assert_eq!((runs[0][0].cp.clone(), &runs[0][0].places), (Some(vec![Some(4110), Some(3290), Some(2380), Some(2520)]), &party("Water", who).places));
+    // another copy of one of them changes nothing, one that makes the same sum in another way leaves it open
+    let mut runs = water();
+    assert!(add(&mut runs, &clicked(&[("Dewple", 2399)])));
+    let mut runs = water();
+    assert!(!add(&mut runs, &clicked(&[("Dewple", 2480), ("Tempelody", 2420)])) && runs == water(), "{runs:?}");
+    // not their sum, one of the four not clicked, not told or no sum on the card: nothing
+    for p in [at_cp("Water", who, 12301), at_cp("Water", ["Tempestra", "Tromber", "Dewple", "Glacy"], 12300), at_cp("Water", ["Tempestra", "Tromber", "Dewple", "?"], 12300), party("Water", who)] {
+        let mut runs = vec![vec![p.clone()]];
+        assert!(!add(&mut runs, &clicked(&[])) && runs[0][0] == p, "{p:?}");
+    }
+    // an empty place adds nothing
+    let mut runs = vec![vec![at_cp("Two", ["Tempestra", "", "Dewple", ""], 6490)]];
+    assert!(add(&mut runs, &clicked(&[])));
+    assert_eq!(runs[0][0].cp, Some(vec![Some(4110), None, Some(2380), None]));
+}
+
+/// Cards without any Aniimo at the list's end: seen again and again, they never push out what is known.
+#[test]
+fn empty_parties_alone_change_nothing() {
+    let known: bp::Run = (0..13).map(|i| at_cp(&format!("P{i}"), ["Glacy", "Leafy", "Turbo", "Hexxin"], 8000 + i)).collect();
+    let mut runs = vec![known.clone()];
+    let empty = |i: usize| party(&format!("Battle Party {i}"), [""; 4]);
+    for _ in 0..5 {
+        merge(&mut runs, vec![empty(14), empty(15), empty(16)]);
+    }
+    assert_eq!(runs, vec![known.clone()]);
+    merge(&mut runs, vec![known[12].clone(), empty(14), empty(15)]);
+    assert_eq!((runs.len(), runs[0].len()), (1, 15), "after one that is known they have their place");
+}
+
 /// The small pictures that tell a portrait read before from another: every head of the game against every other.
 /// `ALOGS_ICONS=<aLogs data>\icons cargo test -p alogs-meter --release --test battle_parties -- --ignored --nocapture`
 #[test]

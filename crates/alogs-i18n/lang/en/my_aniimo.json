@@ -23,7 +23,7 @@
   "mine.party.unsure": "aLogs isn't sure which Aniimo this is",
   "mine.party.builds": "{n} of {of} builds",
   "mine.party.missing": "Choose this party in the game and click its missing Aniimo on the first and second tab.",
-  "mine.party.gap": "There may be parties missing here. Scroll through the list in the game once more.",
+  "mine.party.gap": "Some parties may still be missing. To read the whole list, in the game:",
   "mine.builds": "Builds in your parties",
   "mine.others": "Other Aniimo",
   "mine.builds.none": "No build read yet.",
@@ -81,10 +81,10 @@
   "mine.how.sim": "To name them, in the game:",
   "mine.how.sim.way": "Open that level's Training Details once with aLogs running. An Aniimo you no longer have stays without a name.",
   "mine.cancel": "Cancel",
-  "mine.forget": "Forget what was read",
-  "mine.forget.what": "aLogs deletes this character's parties, builds and Aniilog results from this PC. What the website has stays there. When you open those pages in the game again, aLogs reads them again.",
-  "mine.forget.yes": "Forget",
-  "mine.forget.done": "Forgotten.",
+  "mine.forget": "Clear this page",
+  "mine.forget.what": "Removes this character's parties, builds and Aniilog results from this PC. The website and your checklist keep what they have. aLogs reads them again when you open or share those pages in the game.",
+  "mine.forget.yes": "Clear",
+  "mine.forget.done": "Cleared.",
   "mine.log.season_1": "Season 1 Keepsakes",
   "mine.log.season_2": "Season 2 Keepsakes"
 }

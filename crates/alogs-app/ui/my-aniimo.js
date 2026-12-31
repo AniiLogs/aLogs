@@ -119,7 +119,7 @@ window.alogsI18n.ready.then(() => {
 
   function party(p) {
     const there = p.places.filter((x) => !x.empty), whole = there.filter((x) => x.read).length;
-    return [p.gap ? el("p", { class: "hint mya-gap" }, t("mine.party.gap")) : null, el("div", { class: "mya-row mya-party" }, el("strong", {}, p.name || t("mine.party.no_name")),
+    return el("div", { class: "mya-row mya-party" }, el("strong", {}, p.name || t("mine.party.no_name")),
       el("span", { class: "mya-faces" }, p.places.map((x) => {
         const box = face(x.name || "");
         box.title = x.name || (x.empty ? t("mine.party.empty") : t("mine.party.unsure"));
@@ -128,7 +128,7 @@ window.alogsI18n.ready.then(() => {
         else if (!view.heads[x.name]) box.append(x.name.slice(0, 1));
         return box;
       })),
-      mark(t("mine.party.builds", { n: whole, of: there.length }), whole === there.length, whole === there.length ? "" : t("mine.party.missing"), ""))];
+      mark(t("mine.party.builds", { n: whole, of: there.length }), whole === there.length, whole === there.length ? "" : t("mine.party.missing"), ""));
   }
 
   const word = (label, value) => `${label}: ${value}`;
@@ -184,7 +184,8 @@ window.alogsI18n.ready.then(() => {
     const first = view.builds.some(isBuilt) ? Math.min(built.length, FEW) : FEW;
     return el("div", { class: "group" }, el("h2", {}, t("mine.teams.title")), toggle("team_import", t("mine.teams.switch"), t("mine.teams.switch.desc")), line,
       rows("parties", t("mine.parties"), view.parties, t("mine.parties.none"), party),
-      how(t("mine.how.parties"), t("mine.how.parties.way"), t("mine.names")),
+      // (one note under the list, wherever in it something may be missing)
+      how(view.parties.some((p) => p.gap) ? t("mine.party.gap") : t("mine.how.parties"), t("mine.how.parties.way"), t("mine.names")),
       rows("builds", t("mine.builds"), used, t("mine.builds.none"), build),
       how(t("mine.how.builds"), t("mine.how.builds.way")),
       others.length ? rows("others", t("mine.others"), [...built, ...others.filter((b) => !isBuilt(b))], "", build, first) : null);
@@ -224,6 +225,9 @@ window.alogsI18n.ready.then(() => {
   }
 
   // ---------------------------------------------------------------- forgetting
+  // what it does stands beside the button: its name alone doesn't tell
+  const clearing = () => el("div", { class: "group" }, el("h2", {}, t("mine.forget")),
+    el("div", { class: "mya-clear" }, el("p", { class: "hint" }, t("mine.forget.what")), button(t("mine.forget.yes"), askForget, { "data-mya": "forget" })));
   function askForget() {
     const uid = view.uid, from = document.activeElement; // (another character may be playing by the time it is answered)
     const close = () => { box.remove(); from?.isConnected && from.focus({ preventScroll: true }); };
@@ -244,7 +248,7 @@ window.alogsI18n.ready.then(() => {
     const main = root.closest("main"), top = main.scrollTop;
     const focused = root.contains(document.activeElement) ? document.activeElement.dataset.mya : null;
     root.replaceChildren(...[head(), el("p", { class: "lead" }, t("mine.lead")), blocked(), teams(), aniilogs(), sim(),
-      view.stored ? el("div", { class: "row end" }, button(t("mine.forget"), askForget, { class: "link mya-forget", "data-mya": "forget" })) : null].filter(Boolean));
+      view.stored ? clearing() : null].filter(Boolean));
     main.scrollTop = top;
     if (focused) [...root.querySelectorAll("[data-mya]")].find((x) => x.dataset.mya === focused)?.focus({ preventScroll: true });
   }

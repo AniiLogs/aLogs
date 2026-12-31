@@ -1,6 +1,37 @@
 // Generated from CHANGELOG.md by `cargo xtask notes` - edit the changelog, not this file.
 window.PATCH_NOTES = [
  {
+  "version": "0.1.51",
+  "intro": "",
+  "sections": [
+   {
+    "heading": "New",
+    "items": [
+     "**My Aniimo,** a page of its own in the sidebar: aLogs reads your Battle Parties and your Aniimo's builds while you look at them in the game, and the Team Builder on AniiLogs can import them with their stats, potential, personality, skills and held items. Only you can see them there. What aLogs isn't sure of stays blank. The page says what to open in the game, and you can turn the sending off there.",
+     "**Your Aniilog ticks your checklist:** in the game, go to Aniilog › Overview › Form Mode and press the share button at the bottom right, once for each Aniilog. aLogs finds the picture, also one you shared before, and ticks the forms you have caught on your AniiLogs checklist. It never takes a tick away, and the picture stays on your PC."
+    ]
+   },
+   {
+    "heading": "Improved",
+    "items": [
+     "**The bottom of the sidebar always shows:** with many plug-ins their list scrolls, and the update notice, the status line and your account stay in sight.",
+     "**Moving avatar frames** show on your AniiLogs profile now too. Open your Profile in the game for a few seconds."
+    ]
+   },
+   {
+    "heading": "Fixed",
+    "items": [
+     "**Holo-Battle Sim: a lost run no longer counts as a win** when aLogs couldn't read the title on the end screen.",
+     "**Style Points on your AniiLogs profile** no longer lose their last digit.",
+     "**Egg Heist matches always count for the season they were played in.** Many were sent without one and were missing from that season's boards.",
+     "**Every Egg Heist match keeps how it ended,** also when one of the game's messages covers the end screen's title.",
+     "**Interlink: a run the leader ended early no longer counts as a clear** when aLogs missed the game's short message about it.",
+     "**With the game in a language other than English:** one misread letter no longer puts a Holo-Battle Sim run on another element's board, a rank read only in part no longer makes you an Egg Heist Master, and times and egg counts of 100 or more no longer get lost."
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.1.50",
   "intro": "",
   "sections": [
@@ -112,36 +143,42 @@ window.PATCH_NOTES = [
     ]
    }
   ]
- },
- {
-  "version": "0.1.46",
-  "intro": "",
-  "sections": [
-   {
-    "heading": "New",
-    "items": [
-     "**A Git Source link for each plug-in** in General Settings › Plug-ins, next to its version. **Details** (it was Settings) now says what the plug-in does and what it can do, above its options."
-    ]
-   },
-   {
-    "heading": "Improved",
-    "items": [
-     "**A plug-in's page has aLogs' own background,** in every theme, so its cards stand out instead of blending in."
-    ]
-   },
-   {
-    "heading": "Fixed",
-    "items": [
-     "**CP on the Party screen in Russian, Spanish and Portuguese:** the game's December 24 update put invisible marks into its texts, and aLogs could no longer find those languages' word for \"CP:\".",
-     "**BREAK of Interlink and Sanctum bosses:** aLogs still used the gauge sizes from before Season 2."
-    ]
-   }
-  ]
  }
 ];
 // The same notes in aLogs' other languages (app/changelog/<language>.md), where translated.
 window.PATCH_NOTES_I18N = {
  "de-DE": [
+  {
+   "version": "0.1.51",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Neu",
+     "items": [
+      "**Meine Aniimo,** eine eigene Seite in der Seitenleiste: aLogs liest deine Kampfteams und die Builds deiner Aniimo, während du sie im Spiel ansiehst, und der Teamplaner auf AniiLogs kann sie mit Werten, Potenzial, Persönlichkeit, Fähigkeiten und getragenen Gegenständen übernehmen. Dort siehst nur du sie. Was aLogs nicht sicher erkennt, bleibt leer. Die Seite sagt dir, was du im Spiel öffnen musst, und dort kannst du das Senden auch ausschalten.",
+      "**Dein Aniibuch hakt deine Checkliste ab:** Geh im Spiel auf Aniibuch › Übersicht › Formmodus und drück den Teilen-Knopf unten rechts, einmal für jedes Aniibuch. aLogs findet das Bild, auch ein früher geteiltes, und hakt die gefangenen Formen auf deiner AniiLogs-Checkliste ab. Ein Häkchen wird nie entfernt, und das Bild bleibt auf deinem PC."
+     ]
+    },
+    {
+     "heading": "Verbessert",
+     "items": [
+      "**Der untere Teil der Seitenleiste ist immer zu sehen:** Bei vielen Plug-ins scrollt deren Liste, und der Update-Hinweis, die Statuszeile und dein Konto bleiben sichtbar.",
+      "**Bewegte Avatar-Rahmen** erscheinen jetzt auch in deinem AniiLogs-Profil. Öffne dafür im Spiel ein paar Sekunden lang dein Profil."
+     ]
+    },
+    {
+     "heading": "Behoben",
+     "items": [
+      "**Holo-Kampfsimulation: Ein verlorener Durchlauf zählt nicht mehr als Sieg,** wenn aLogs den Titel auf dem Endbildschirm nicht lesen konnte.",
+      "**Die Stilpunkte in deinem AniiLogs-Profil** verlieren ihre letzte Ziffer nicht mehr.",
+      "**Eierraub-Runden zählen immer für die Saison, in der sie gespielt wurden.** Viele wurden ohne Saison gesendet und fehlten in den Bestenlisten dieser Saison.",
+      "**Zu jeder Eierraub-Runde steht jetzt, wie sie ausging,** auch wenn eine Meldung des Spiels den Titel des Endbildschirms verdeckt.",
+      "**Interlink: Ein Kampf, den der Anführer vorzeitig beendet hat, zählt nicht mehr als geschafft,** wenn aLogs die kurze Meldung des Spiels dazu verpasst hat.",
+      "**Mit dem Spiel in einer anderen Sprache als Englisch:** Ein falsch gelesener Buchstabe bringt einen Durchlauf der Holo-Kampfsimulation nicht mehr in die Bestenliste eines anderen Elements, ein nur teilweise gelesener Rang macht dich nicht mehr zum Eierraub-Meister, und Zeiten und Eierzahlen ab 100 gehen nicht mehr verloren."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.50",
    "intro": "",
@@ -254,34 +291,40 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.46",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Neu",
-     "items": [
-      "**Ein Link „Git-Quellcode“ für jedes Plug-in** unter Allgemeine Einstellungen › Plug-ins, neben der Version. **Details** (früher Einstellungen) sagt jetzt über den Optionen, was das Plug-in macht und kann."
-     ]
-    },
-    {
-     "heading": "Verbessert",
-     "items": [
-      "**Die Seite eines Plug-ins hat den Hintergrund von aLogs,** in jedem Design. So heben sich ihre Karten ab, statt darin zu verschwinden."
-     ]
-    },
-    {
-     "heading": "Behoben",
-     "items": [
-      "**CP auf dem Team-Bildschirm auf Russisch, Spanisch und Portugiesisch:** Das Spiel-Update vom 24. Dezember hat unsichtbare Zeichen in die Texte gesetzt. aLogs fand dadurch das Wort dieser Sprachen für „CP:“ nicht mehr.",
-      "**BREAK der Bosse in Interlink und Sanctum:** aLogs rechnete noch mit den Balkengrößen von vor Saison 2."
-     ]
-    }
-   ]
   }
  ],
  "es-ES": [
+  {
+   "version": "0.1.51",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Novedades",
+     "items": [
+      "**Mis Aniimo,** una página propia en la barra lateral: aLogs lee tus alineaciones de combate y las builds de tus Aniimo mientras las miras en el juego, y el Creador de equipos de AniiLogs puede importarlas con sus estadísticas, potencial, personalidad, habilidades y objetos transportados. Allí solo las ves tú. Lo que aLogs no lee con seguridad se queda en blanco. La página te dice qué abrir en el juego, y allí también puedes desactivar el envío.",
+      "**Tu Aniirregistro marca tu lista de control:** en el juego, ve a Aniirregistro › Vista general › Modo de formas y pulsa el botón de compartir abajo a la derecha, una vez por cada Aniirregistro. aLogs encuentra la imagen, también una que hayas compartido antes, y marca en tu lista de control de AniiLogs las formas que has capturado. Nunca quita una marca, y la imagen se queda en tu PC."
+     ]
+    },
+    {
+     "heading": "Mejoras",
+     "items": [
+      "**La parte de abajo de la barra lateral siempre se ve:** con muchos plug-ins, su lista se desplaza, y el aviso de actualización, la línea de estado y tu cuenta siguen a la vista.",
+      "**Los marcos de avatar con movimiento** ahora también aparecen en tu perfil de AniiLogs. Abre tu Perfil en el juego unos segundos."
+     ]
+    },
+    {
+     "heading": "Correcciones",
+     "items": [
+      "**Holosimulador de batalla: una partida perdida ya no cuenta como victoria** cuando aLogs no podía leer el título de la pantalla final.",
+      "**Los Puntos de estilo de tu perfil de AniiLogs** ya no pierden la última cifra.",
+      "**Las partidas de Robo de huevos siempre cuentan para la temporada en la que se jugaron.** Muchas se enviaban sin temporada y faltaban en las clasificaciones de esa temporada.",
+      "**Cada partida de Robo de huevos conserva su resultado,** también cuando un aviso del juego tapa el título de la pantalla final.",
+      "**Interconexión: una partida que el líder terminó antes de tiempo ya no cuenta como superada** cuando aLogs no llegaba a leer el breve aviso del juego.",
+      "**Con el juego en un idioma que no sea inglés:** una letra mal leída ya no lleva una partida del Holosimulador de batalla a la clasificación de otro elemento, un rango leído solo en parte ya no te convierte en Especialista en robo de huevos, y los tiempos y recuentos de huevos a partir de 100 ya no se pierden."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.50",
    "intro": "",
@@ -394,34 +437,40 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.46",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Novedades",
-     "items": [
-      "**Un enlace «Código fuente (Git)» para cada plug-in** en Ajustes generales › Plug-ins, junto a su versión. **Detalles** (antes Ajustes) explica ahora qué hace el plug-in y qué ofrece, encima de sus opciones."
-     ]
-    },
-    {
-     "heading": "Mejoras",
-     "items": [
-      "**La página de un plug-in tiene el mismo fondo que aLogs,** en todos los temas, así que sus tarjetas destacan en vez de confundirse con él."
-     ]
-    },
-    {
-     "heading": "Correcciones",
-     "items": [
-      "**PC en la pantalla de Alineación en ruso, español y portugués:** la actualización del juego del 24 de diciembre añadió marcas invisibles a sus textos, y aLogs ya no encontraba la palabra de esos idiomas para «CP:».",
-      "**BREAK de los jefes de Interlink y del Sanctum:** aLogs aún usaba los tamaños de barra anteriores a la temporada 2."
-     ]
-    }
-   ]
   }
  ],
  "fr-FR": [
+  {
+   "version": "0.1.51",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Nouveautés",
+     "items": [
+      "**Mes Aniimo,** une page à part entière dans la barre latérale : aLogs lit vos compositions de combat et les builds de vos Aniimo pendant que vous les regardez dans le jeu, et le Créateur d’équipe d’AniiLogs peut les importer avec leurs stats, leur potentiel, leur personnalité, leurs compétences et leurs objets portés. Vous seul pouvez les y voir. Ce qu’aLogs ne lit pas avec certitude reste vide. La page indique quoi ouvrir dans le jeu, et vous pouvez y désactiver l’envoi.",
+      "**Votre Aniimopédia coche votre liste de contrôle :** dans le jeu, allez dans Aniimopédia › Aperçu › Mode Forme et appuyez sur le bouton de partage en bas à droite, une fois pour chaque Aniimopédia. aLogs trouve l’image, même si vous l’avez partagée plus tôt, et coche les formes capturées sur votre liste de contrôle AniiLogs. Aucune coche n’est jamais retirée, et l’image reste sur votre PC."
+     ]
+    },
+    {
+     "heading": "Améliorations",
+     "items": [
+      "**Le bas de la barre latérale reste toujours visible :** avec beaucoup de plug-ins, leur liste défile, et l’avis de mise à jour, la ligne d’état et votre compte restent à l’écran.",
+      "**Les cadres d’avatar animés** apparaissent désormais aussi sur votre profil AniiLogs. Ouvrez votre Profil dans le jeu quelques secondes."
+     ]
+    },
+    {
+     "heading": "Corrections",
+     "items": [
+      "**Simulateur de holo-combat : une partie perdue ne compte plus comme une victoire** quand aLogs n’arrivait pas à lire le titre de l’écran de fin.",
+      "**Les Points de style de votre profil AniiLogs** ne perdent plus leur dernier chiffre.",
+      "**Les parties de Chasse aux œufs comptent toujours pour la saison où elles ont été jouées.** Beaucoup étaient envoyées sans saison et manquaient aux classements de cette saison.",
+      "**Chaque partie de Chasse aux œufs garde son issue,** même quand un message du jeu cache le titre de l'écran de fin.",
+      "**Nexus : une partie arrêtée trop tôt par le chef ne compte plus comme réussie** quand aLogs avait manqué le court message du jeu.",
+      "**Avec le jeu dans une autre langue que l’anglais :** une lettre mal lue n’envoie plus une partie du Simulateur de holo-combat dans le classement d’un autre élément, un rang lu seulement en partie ne fait plus de vous un Maître de la chasse aux œufs, et les temps et nombres d’œufs à partir de 100 ne se perdent plus."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.50",
    "intro": "",
@@ -534,34 +583,40 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.46",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Nouveautés",
-     "items": [
-      "**Un lien « Code source (Git) » pour chaque plug-in** dans Paramètres généraux › Plug-ins, à côté de sa version. **Détails** (auparavant Paramètres) explique maintenant ce que fait le plug-in et ce qu’il propose, au-dessus de ses options."
-     ]
-    },
-    {
-     "heading": "Améliorations",
-     "items": [
-      "**La page d'un plug-in a le même fond qu'aLogs,** dans tous les thèmes : ses cartes ressortent au lieu de s'y fondre."
-     ]
-    },
-    {
-     "heading": "Corrections",
-     "items": [
-      "**CP sur l’écran de Composition en russe, en espagnol et en portugais :** la mise à jour du jeu du 24 décembre a ajouté des marques invisibles à ses textes, et aLogs ne trouvait plus le mot de ces langues pour « CP: ».",
-      "**BREAK des boss d’Interlink et du Sanctum :** aLogs utilisait encore les tailles de jauge d’avant la saison 2."
-     ]
-    }
-   ]
   }
  ],
  "id-ID": [
+  {
+   "version": "0.1.51",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Baru",
+     "items": [
+      "**Aniimo-ku,** halaman tersendiri di bilah samping: aLogs membaca Roster Tempur dan build Aniimo-mu saat kamu melihatnya di game, lalu Penyusun tim di AniiLogs bisa mengimpornya lengkap dengan statistik, potensi, kepribadian, skill, dan item bawaan. Di sana hanya kamu yang bisa melihatnya. Yang tidak terbaca dengan pasti dibiarkan kosong. Halaman itu memberi tahu apa yang perlu dibuka di game, dan pengirimannya bisa dimatikan di sana.",
+      "**Aniilog-mu mencentang daftar periksamu:** di game, buka Aniilog › Ringkasan › Mode Bentuk lalu tekan tombol bagikan di kanan bawah, sekali untuk tiap Aniilog. aLogs menemukan gambarnya, termasuk yang pernah kamu bagikan, lalu mencentang bentuk yang sudah kamu tangkap di daftar periksa AniiLogs. Centang tidak pernah dihapus, dan gambarnya tetap di PC-mu."
+     ]
+    },
+    {
+     "heading": "Peningkatan",
+     "items": [
+      "**Bagian bawah bilah samping selalu terlihat:** jika plug-in-mu banyak, daftarnya bisa digulir, sementara pemberitahuan pembaruan, baris status, dan akunmu tetap terlihat.",
+      "**Bingkai avatar bergerak** kini juga muncul di profil AniiLogs-mu. Buka Profilmu di game selama beberapa detik."
+     ]
+    },
+    {
+     "heading": "Perbaikan",
+     "items": [
+      "**Sim Tempur Holo: run yang kalah tidak lagi dihitung sebagai kemenangan** saat aLogs tidak bisa membaca judul di layar akhir.",
+      "**Poin Gaya di profil AniiLogs-mu** tidak lagi kehilangan angka terakhirnya.",
+      "**Pertandingan Curi Telur selalu dihitung untuk musim saat dimainkan.** Banyak yang terkirim tanpa musim dan tidak muncul di papan peringkat musim itu.",
+      "**Setiap pertandingan Curi Telur menyimpan hasil akhirnya,** juga saat pesan dari game menutupi judul layar akhir.",
+      "**Interlink: run yang diakhiri lebih awal oleh ketua tidak lagi dihitung selesai** saat aLogs melewatkan pesan singkat dari game tentang itu.",
+      "**Saat game memakai bahasa selain Inggris:** satu huruf yang salah terbaca tidak lagi memasukkan run Sim Tempur Holo ke papan peringkat elemen lain, peringkat yang hanya terbaca sebagian tidak lagi menjadikanmu Master Curi Telur, serta waktu dan jumlah telur mulai dari 100 tidak lagi hilang."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.50",
    "intro": "",
@@ -674,34 +729,40 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.46",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Baru",
-     "items": [
-      "**Tautan “Kode sumber Git” untuk setiap plug-in** di Pengaturan Umum › Plug-in, di samping versinya. **Detail** (dulu Pengaturan) kini menjelaskan apa yang dilakukan plug-in dan apa saja fiturnya, di atas opsinya."
-     ]
-    },
-    {
-     "heading": "Peningkatan",
-     "items": [
-      "**Halaman plug-in memakai latar belakang aLogs sendiri,** di setiap tema, sehingga kartunya terlihat jelas dan tidak menyatu dengan latar."
-     ]
-    },
-    {
-     "heading": "Perbaikan",
-     "items": [
-      "**CP di layar Roster dalam bahasa Rusia, Spanyol, dan Portugis:** pembaruan game 24 Desember menambahkan tanda tak terlihat ke teksnya, sehingga aLogs tidak lagi menemukan kata bahasa-bahasa itu untuk “CP:”.",
-      "**BREAK bos Interlink dan Sanctum:** aLogs masih memakai ukuran bar dari sebelum Musim 2."
-     ]
-    }
-   ]
   }
  ],
  "ja": [
+  {
+   "version": "0.1.51",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新機能",
+     "items": [
+      "**マイアニモ：** サイドバーに専用のページができました。ゲームで出撃編成とアニモのビルドを見ている間に aLogs が読み取り、AniiLogs のチームビルダーにステータス、ポテンシャル、性格、スキル、携帯アイテムごとインポートできます。サイトで見られるのは自分だけです。確実に読み取れないものは空欄のままです。ゲームで何を開けばよいかはページに書いてあり、送信もそこでオフにできます。",
+      "**アニモ図鑑からチェックリストに自動でチェック：** ゲームでアニモ図鑑 › 一覧 › フォームを開き、右下のシェアボタンを図鑑ごとに1回ずつ押してください。aLogs がその画像（以前シェアしたものも）を見つけ、捕まえたフォームを AniiLogs のチェックリストにチェックします。チェックを外すことはなく、画像が送信されることもありません。"
+     ]
+    },
+    {
+     "heading": "改善",
+     "items": [
+      "**サイドバーの下の部分がいつも見えるようになりました：** プラグインが多いときはその一覧だけがスクロールし、アップデートのお知らせ、状態の表示、アカウントは常に表示されます。",
+      "**動くアイコンフレーム**も AniiLogs のプロフィールに表示されるようになりました。ゲームで自分のプロフィールを数秒開いてください。"
+     ]
+    },
+    {
+     "heading": "修正",
+     "items": [
+      "**ホログラフィ訓練：負けたプレイが勝ちとして数えられることがなくなりました。** 終了画面のタイトルを aLogs が読み取れなかったときに起きていました。",
+      "**AniiLogs のプロフィールのスタイルポイント**で、最後の桁が消えることがなくなりました。",
+      "**タマゴ争奪の試合は、必ずプレイしたシーズンで数えられます。** これまでは多くがシーズンなしで送信され、そのシーズンのリーダーボードに出ていませんでした。",
+      "**タマゴ争奪の試合は、必ず結果つきで記録されます。** ゲームのメッセージが終了画面のタイトルに重なっていても大丈夫です。",
+      "**協力バトル：リーダーが途中で終了したプレイが、クリアとして数えられることがなくなりました。** ゲームの短いお知らせを aLogs が見逃したときに起きていました。",
+      "**ゲームの言語が英語以外のとき：** 1 文字の読み間違いで、ホログラフィ訓練のプレイが別の元素のリーダーボードに入ることがなくなりました。ランク名の一部しか読めなかったときに、タマゴハントマスターとして数えられることもありません。100 以上の時間やタマゴの数が失われることもなくなりました。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.50",
    "intro": "",
@@ -814,34 +875,40 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.46",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "新機能",
-     "items": [
-      "**各プラグインに「Git ソース」リンク：** 一般設定 › プラグインのバージョンの横にあります。**詳細**（以前は設定）では、オプションの上に、プラグインの働きと機能が表示されます。"
-     ]
-    },
-    {
-     "heading": "改善",
-     "items": [
-      "**プラグインのページの背景が aLogs と同じになりました。**どのテーマでも、カードが背景に溶け込まず見やすくなります。"
-     ]
-    },
-    {
-     "heading": "修正",
-     "items": [
-      "**ロシア語・スペイン語・ポルトガル語でのチーム画面の CP：** 12月24日のゲーム更新でテキストに見えない文字が入り、aLogs がこれらの言語の「CP:」にあたる言葉を見つけられなくなっていました。",
-      "**Interlink と Sanctum のボスの BREAK：** シーズン2より前のゲージの大きさを使い続けていました。"
-     ]
-    }
-   ]
   }
  ],
  "ko": [
+  {
+   "version": "0.1.51",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "새 기능",
+     "items": [
+      "**내 애니모:** 사이드바에 전용 페이지가 생겼습니다. 게임에서 출전 편성과 애니모 빌드를 보는 동안 aLogs가 읽고, AniiLogs의 팀 빌더에서 능력치, 잠재력, 성격, 스킬, 장착 아이템까지 함께 가져올 수 있습니다. 사이트에서는 본인만 볼 수 있습니다. 확실하지 않은 것은 빈칸으로 둡니다. 게임에서 무엇을 열면 되는지 페이지에 나와 있고, 보내기도 거기에서 끌 수 있습니다.",
+      "**애니모 도감으로 체크리스트 자동 체크:** 게임에서 애니모 도감 › 개요 › 형태 모드를 열고 오른쪽 아래 공유 버튼을 도감마다 한 번씩 누르세요. aLogs가 그 이미지(전에 공유한 것도 포함)를 찾아, 잡은 형태를 AniiLogs 체크리스트에 체크합니다. 체크를 지우는 일은 없으며, 이미지는 보내지 않습니다."
+     ]
+    },
+    {
+     "heading": "개선",
+     "items": [
+      "**사이드바 아래쪽이 항상 보입니다:** 플러그인이 많으면 그 목록만 스크롤되고, 업데이트 알림, 상태 줄, 계정은 계속 보입니다.",
+      "**움직이는 프로필 프레임**도 이제 AniiLogs 프로필에 표시됩니다. 게임에서 내 프로필을 몇 초 동안 열어 두세요."
+     ]
+    },
+    {
+     "heading": "수정",
+     "items": [
+      "**홀로그램 훈련: 패배한 플레이가 더 이상 승리로 집계되지 않습니다.** aLogs가 종료 화면의 제목을 읽지 못했을 때 일어나던 문제입니다.",
+      "**AniiLogs 프로필의 스타일 포인트**가 더 이상 마지막 자리를 잃지 않습니다.",
+      "**알 쟁탈 경기는 항상 플레이한 시즌으로 집계됩니다.** 지금까지는 많은 경기가 시즌 없이 전송되어 그 시즌 리더보드에 나오지 않았습니다.",
+      "**모든 알 쟁탈 경기에 결과가 남습니다.** 게임 메시지가 종료 화면의 제목을 가려도 마찬가지입니다.",
+      "**협동전: 파티장이 일찍 종료한 플레이가 더 이상 클리어로 집계되지 않습니다.** aLogs가 게임의 짧은 알림을 놓쳤을 때 일어나던 문제입니다.",
+      "**게임 언어가 영어가 아닐 때:** 글자 하나를 잘못 읽어 홀로그램 훈련 플레이가 다른 원소의 리더보드에 올라가는 일이 없어졌고, 등급 이름을 일부만 읽었을 때 알 쟁탈 마스터로 집계되는 일도 없어졌습니다. 100 이상의 시간과 알 개수도 더 이상 사라지지 않습니다."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.50",
    "intro": "",
@@ -954,34 +1021,40 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.46",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "새 기능",
-     "items": [
-      "**플러그인마다 ‘Git 소스’ 링크:** 일반 설정 › 플러그인에서 버전 옆에 있습니다. **자세히**(이전의 설정)에서는 이제 옵션 위에 플러그인이 하는 일과 기능이 나옵니다."
-     ]
-    },
-    {
-     "heading": "개선",
-     "items": [
-      "**플러그인 페이지의 배경이 aLogs와 같아졌습니다.** 어떤 테마에서든 카드가 배경에 묻히지 않고 잘 보입니다."
-     ]
-    },
-    {
-     "heading": "수정",
-     "items": [
-      "**러시아어·스페인어·포르투갈어의 편성 화면 CP:** 12월 24일 게임 업데이트로 텍스트에 보이지 않는 문자가 들어가, aLogs가 이 언어들의 ‘CP:’에 해당하는 말을 찾지 못했습니다.",
-      "**Interlink와 Sanctum 보스의 BREAK:** 시즌 2 이전의 게이지 크기를 계속 쓰고 있었습니다."
-     ]
-    }
-   ]
   }
  ],
  "pt-PT": [
+  {
+   "version": "0.1.51",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Novidades",
+     "items": [
+      "**Os meus Aniimo,** uma página própria na barra lateral: o aLogs lê as suas formações de batalha e as builds dos seus Aniimo enquanto as vê no jogo, e o Criador de equipa do AniiLogs pode importá-las com atributos, potencial, personalidade, habilidades e itens transportados. Lá, só você as pode ver. O que o aLogs não ler com certeza fica em branco. A página diz-lhe o que abrir no jogo, e é lá que pode desativar o envio.",
+      "**O seu Registro Anii marca a sua lista de verificação:** no jogo, vá a Registro Anii › Visão geral › Modo forma e prima o botão de partilha em baixo à direita, uma vez para cada Registro Anii. O aLogs encontra a imagem, mesmo uma que já tenha partilhado antes, e marca as formas que capturou na sua lista de verificação do AniiLogs. Nunca retira uma marca, e a imagem fica no seu PC."
+     ]
+    },
+    {
+     "heading": "Melhorias",
+     "items": [
+      "**A parte de baixo da barra lateral está sempre visível:** com muitos plug-ins, a lista deles desliza, e o aviso de atualização, a linha de estado e a sua conta continuam à vista.",
+      "**As molduras de avatar animadas** aparecem agora também no seu perfil do AniiLogs. Abra o seu perfil no jogo durante alguns segundos."
+     ]
+    },
+    {
+     "heading": "Correções",
+     "items": [
+      "**Simulador de Holobatalha: uma partida perdida já não conta como vitória** quando o aLogs não conseguia ler o título no ecrã final.",
+      "**Os Pontos de Estilo no seu perfil do AniiLogs** já não perdem o último algarismo.",
+      "**As partidas do Roubo dos Ovos contam sempre para a temporada em que foram jogadas.** Muitas eram enviadas sem temporada e faltavam nas classificações dessa temporada.",
+      "**Cada partida do Roubo dos Ovos guarda o seu resultado,** mesmo quando uma mensagem do jogo tapa o título do ecrã final.",
+      "**Interligação: uma partida que o líder terminou mais cedo já não conta como concluída** quando o aLogs não apanhava a breve mensagem do jogo.",
+      "**Com o jogo noutra língua que não o inglês:** uma letra mal lida já não leva uma partida do Simulador de Holobatalha para a classificação de outro elemento, um nível lido só em parte já não faz de si Mestre do Roubo dos Ovos, e os tempos e contagens de ovos a partir de 100 já não se perdem."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.50",
    "intro": "",
@@ -1094,34 +1167,40 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.46",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Novidades",
-     "items": [
-      "**Uma ligação “Código-fonte (Git)” para cada plug-in** em Definições gerais › Plug-ins, ao lado da versão. **Detalhes** (antes Definições) explica agora o que o plug-in faz e o que oferece, por cima das opções."
-     ]
-    },
-    {
-     "heading": "Melhorias",
-     "items": [
-      "**A página de um plug-in tem o mesmo fundo do aLogs,** em todos os temas, por isso os seus cartões destacam-se em vez de se confundirem com ele."
-     ]
-    },
-    {
-     "heading": "Correções",
-     "items": [
-      "**PC no ecrã de Formação em russo, espanhol e português:** a atualização do jogo de 24 de dezembro pôs marcas invisíveis nos textos, e o aLogs deixou de encontrar a palavra desses idiomas para “CP:”.",
-      "**BREAK dos chefes do Interlink e do Sanctum:** o aLogs ainda usava os tamanhos de barra de antes da temporada 2."
-     ]
-    }
-   ]
   }
  ],
  "ru-RU": [
+  {
+   "version": "0.1.51",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Новое",
+     "items": [
+      "**Мои Анимо,** отдельная страница в боковой панели: aLogs читает ваши боевые составы и сборки ваших Анимо, пока вы смотрите на них в игре, а Сборщик команды на AniiLogs может перенести их вместе с параметрами, потенциалом, характером, навыками и артефактами. Там их видите только вы. То, в чём aLogs не уверен, остаётся пустым. Страница подсказывает, что открыть в игре, и там же можно отключить отправку.",
+      "**Ваш Анилог отмечает ваш список:** в игре откройте Анилог › Обзор › Режим форм и нажмите кнопку «Поделиться» справа внизу, по одному разу для каждого Анилога. aLogs найдёт картинку, в том числе ту, которой вы поделились раньше, и отметит пойманные формы в вашем списке на AniiLogs. Отметки никогда не снимаются, а картинка остаётся на вашем ПК."
+     ]
+    },
+    {
+     "heading": "Улучшено",
+     "items": [
+      "**Нижняя часть боковой панели всегда видна:** если плагинов много, прокручивается их список, а уведомление об обновлении, строка состояния и ваш аккаунт остаются на виду.",
+      "**Анимированные рамки аватара** теперь тоже появляются в вашем профиле AniiLogs. Откройте в игре свой профиль на несколько секунд."
+     ]
+    },
+    {
+     "heading": "Исправлено",
+     "items": [
+      "**Голосимулятор боя: проигранный забег больше не считается победой,** если aLogs не смог прочитать заголовок на экране завершения.",
+      "**Очки стиля в вашем профиле AniiLogs** больше не теряют последнюю цифру.",
+      "**Матчи «Кражи яиц» всегда засчитываются за тот сезон, в котором сыграны.** Многие отправлялись без сезона и не попадали в таблицы лидеров этого сезона.",
+      "**У каждого матча «Кражи яиц» теперь записан исход,** даже если сообщение игры закрывает заголовок итогового экрана.",
+      "**Командный бой: забег, который лидер завершил досрочно, больше не считается победой,** если aLogs пропустил короткое сообщение игры об этом.",
+      "**Если игра не на английском:** одна неверно прочитанная буква больше не отправляет забег в Голосимуляторе боя в таблицу другой стихии, прочитанный лишь частично ранг больше не делает вас Мастером «Кражи яиц», а время и количество яиц от 100 и выше больше не теряются."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.50",
    "intro": "",
@@ -1234,34 +1313,40 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.46",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Новое",
-     "items": [
-      "**Ссылка «Исходный код (Git)» у каждого плагина** в разделе «Общие настройки › Плагины», рядом с версией. **Подробнее** (раньше «Настройки») теперь рассказывает над параметрами, что плагин делает и умеет."
-     ]
-    },
-    {
-     "heading": "Улучшено",
-     "items": [
-      "**У страницы плагина теперь фон самого aLogs** в любой теме: её карточки выделяются, а не сливаются с ним."
-     ]
-    },
-    {
-     "heading": "Исправлено",
-     "items": [
-      "**БС на экране группы на русском, испанском и португальском:** обновление игры от 24 декабря добавило в тексты невидимые знаки, и aLogs не находил, как в этих языках пишется «CP:».",
-      "**BREAK боссов Interlink и Sanctum:** aLogs всё ещё использовал размеры шкалы до 2-го сезона."
-     ]
-    }
-   ]
   }
  ],
  "th-TH": [
+  {
+   "version": "0.1.51",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "ใหม่",
+     "items": [
+      "**แอนีโมของฉัน** หน้าแยกของตัวเองในแถบด้านข้าง: aLogs จะอ่านปาร์ตี้ต่อสู้และบิลด์ของแอนีโมขณะที่คุณดูในเกม แล้วหน้าจัดทีมบน AniiLogs ก็นำเข้าได้พร้อมค่าสถานะ ศักยภาพ บุคลิกลักษณะ สกิล และไอเทมพกติดตัว บนเว็บไซต์มีเพียงคุณเท่านั้นที่เห็น สิ่งที่อ่านได้ไม่แน่ชัดจะเว้นว่างไว้ หน้านี้บอกว่าต้องเปิดอะไรในเกม และปิดการส่งได้ที่นั่น",
+      "**แอนีล็อกของคุณติ๊กรายการตรวจสอบให้:** ในเกม ไปที่แอนีล็อก › ภาพรวม › โหมดรูปแบบ แล้วกดปุ่มแชร์ที่มุมขวาล่าง หนึ่งครั้งต่อแอนีล็อกแต่ละเล่ม aLogs จะหาภาพเอง รวมถึงภาพที่คุณเคยแชร์ไว้ แล้วติ๊กรูปแบบที่คุณจับได้ในรายการตรวจสอบบน AniiLogs ไม่มีการลบเครื่องหมายออก และภาพจะอยู่ในพีซีของคุณเท่านั้น"
+     ]
+    },
+    {
+     "heading": "ปรับปรุง",
+     "items": [
+      "**ส่วนล่างของแถบด้านข้างมองเห็นได้เสมอ:** เมื่อมีปลั๊กอินมาก รายการปลั๊กอินจะเลื่อนได้ ส่วนการแจ้งอัปเดต บรรทัดสถานะ และบัญชีของคุณจะแสดงอยู่ตลอด",
+      "**กรอบอวาตาร์แบบเคลื่อนไหว** แสดงในโปรไฟล์ AniiLogs ของคุณได้แล้ว เปิดโปรไฟล์ของคุณในเกมสักครู่"
+     ]
+    },
+    {
+     "heading": "แก้ไข",
+     "items": [
+      "**จำลองศึกโฮโล: รอบที่แพ้จะไม่ถูกนับเป็นชัยชนะอีกต่อไป** เมื่อ aLogs อ่านหัวข้อบนหน้าจอจบไม่ได้",
+      "**คะแนนสไตล์ในโปรไฟล์ AniiLogs ของคุณ** ไม่ขาดหลักสุดท้ายอีกแล้ว",
+      "**แมตช์ขโมยไข่นับเข้าซีซันที่เล่นเสมอ** ก่อนหน้านี้หลายแมตช์ถูกส่งโดยไม่มีซีซัน จึงไม่อยู่ในกระดานจัดอันดับของซีซันนั้น",
+      "**แมตช์ขโมยไข่ทุกแมตช์บันทึกผลไว้เสมอ** แม้ข้อความของเกมจะบังชื่อบนหน้าจอจบเกม",
+      "**อินเตอร์ลิงก์: รอบที่หัวหน้าทีมจบก่อนเวลาจะไม่ถูกนับว่าเคลียร์แล้วอีกต่อไป** เมื่อ aLogs พลาดข้อความสั้น ๆ ของเกม",
+      "**เมื่อเกมใช้ภาษาอื่นที่ไม่ใช่ภาษาอังกฤษ:** ตัวอักษรที่อ่านผิดเพียงตัวเดียวจะไม่ทำให้รอบจำลองศึกโฮโลไปอยู่ในกระดานจัดอันดับของธาตุอื่นอีก ชื่อแรงก์ที่อ่านได้เพียงบางส่วนจะไม่ทำให้คุณกลายเป็นปรมาจารย์ขโมยไข่ และเวลากับจำนวนไข่ตั้งแต่ 100 ขึ้นไปจะไม่หายไปอีก"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.50",
    "intro": "",
@@ -1374,34 +1459,40 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.46",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "ใหม่",
-     "items": [
-      "**ลิงก์ “ซอร์สโค้ด Git” ของปลั๊กอินแต่ละตัว** ใน การตั้งค่าทั่วไป › ปลั๊กอิน ข้างหมายเลขเวอร์ชัน และ **รายละเอียด** (เดิมคือการตั้งค่า) บอกเหนือตัวเลือกว่าปลั๊กอินทำอะไรและมีอะไรบ้าง"
-     ]
-    },
-    {
-     "heading": "ปรับปรุง",
-     "items": [
-      "**หน้าของปลั๊กอินใช้พื้นหลังเดียวกับ aLogs** ในทุกธีม การ์ดจึงเห็นได้ชัดและไม่กลืนไปกับพื้นหลัง"
-     ]
-    },
-    {
-     "heading": "แก้ไข",
-     "items": [
-      "**CP บนหน้าปาร์ตี้ในภาษารัสเซีย สเปน และโปรตุเกส:** อัปเดตเกมวันที่ 24 ธันวาคมใส่เครื่องหมายที่มองไม่เห็นลงในข้อความ ทำให้ aLogs หาคำของภาษาเหล่านั้นสำหรับ “CP:” ไม่พบ",
-      "**BREAK ของบอสใน Interlink และ Sanctum:** aLogs ยังใช้ขนาดเกจจากก่อนซีซัน 2"
-     ]
-    }
-   ]
   }
  ],
  "vi-VN": [
+  {
+   "version": "0.1.51",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Mới",
+     "items": [
+      "**Aniimo của tôi,** một trang riêng ở thanh bên: aLogs đọc Đội Hình Chiến Đấu và build Aniimo của bạn khi bạn xem chúng trong game, và trang Xây dựng đội trên AniiLogs có thể nhập chúng kèm chỉ số, tiềm năng, tính cách, kỹ năng và hành trang. Ở đó chỉ mình bạn thấy. Những gì aLogs không đọc chắc chắn sẽ để trống. Trang cho biết cần mở gì trong game, và bạn có thể tắt việc gửi ở đó.",
+      "**Toàn Thư Aniimo tự đánh dấu danh sách kiểm tra của bạn:** trong game, vào Toàn Thư Aniimo › Tổng Quan › Hình Thái rồi nhấn nút chia sẻ ở góc dưới bên phải, mỗi Toàn Thư một lần. aLogs tìm ảnh đó, kể cả ảnh bạn đã chia sẻ trước đây, và đánh dấu những hình thái bạn đã bắt được trong danh sách kiểm tra trên AniiLogs. Dấu tích không bao giờ bị bỏ, và ảnh vẫn ở trên PC của bạn."
+     ]
+    },
+    {
+     "heading": "Cải thiện",
+     "items": [
+      "**Phần dưới của thanh bên luôn hiển thị:** khi có nhiều plug-in, danh sách của chúng sẽ cuộn, còn thông báo cập nhật, dòng trạng thái và tài khoản của bạn vẫn luôn thấy được.",
+      "**Khung hình đại diện động** giờ cũng hiện trên hồ sơ AniiLogs của bạn. Mở Trang Cá Nhân của bạn trong game vài giây."
+     ]
+    },
+    {
+     "heading": "Sửa lỗi",
+     "items": [
+      "**Mô Phỏng Chiến Đấu Holo: một lượt thua không còn bị tính là thắng** khi aLogs không đọc được tiêu đề trên màn hình kết thúc.",
+      "**Điểm Phong Cách trên hồ sơ AniiLogs của bạn** không còn bị mất chữ số cuối.",
+      "**Các trận Trộm Trứng luôn được tính cho mùa giải mà bạn đã chơi.** Trước đây nhiều trận được gửi mà không có mùa giải nên không có trong bảng xếp hạng của mùa giải đó.",
+      "**Trận Trộm Trứng nào cũng được ghi lại kết quả,** kể cả khi thông báo của trò chơi che tiêu đề màn hình kết thúc.",
+      "**Liên Kết: một lượt bị đội trưởng kết thúc sớm không còn bị tính là vượt qua** khi aLogs bỏ lỡ thông báo ngắn của trò chơi.",
+      "**Khi trò chơi dùng ngôn ngữ khác tiếng Anh:** một chữ cái đọc sai không còn đưa lượt Mô Phỏng Chiến Đấu Holo vào bảng xếp hạng của nguyên tố khác, bậc hạng chỉ đọc được một phần không còn biến bạn thành Bậc Thầy Trộm Trứng, và thời gian cùng số trứng từ 100 trở lên không còn bị mất."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.50",
    "intro": "",
@@ -1514,34 +1605,40 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.46",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Mới",
-     "items": [
-      "**Liên kết “Mã nguồn Git” cho từng plug-in** trong Cài đặt chung › Plug-in, cạnh số phiên bản. **Chi tiết** (trước là Cài đặt) giờ cho biết plug-in làm gì và có những gì, phía trên các tùy chọn."
-     ]
-    },
-    {
-     "heading": "Cải thiện",
-     "items": [
-      "**Trang của plug-in dùng chính nền của aLogs** ở mọi giao diện, nên các thẻ nổi bật thay vì lẫn vào nền."
-     ]
-    },
-    {
-     "heading": "Sửa lỗi",
-     "items": [
-      "**CP trên màn hình Đội Hình tiếng Nga, Tây Ban Nha và Bồ Đào Nha:** bản cập nhật game ngày 24 tháng 12 thêm các dấu vô hình vào văn bản, khiến aLogs không còn tìm thấy từ của các ngôn ngữ đó cho “CP:”.",
-      "**BREAK của trùm Interlink và Sanctum:** aLogs vẫn dùng kích thước thanh từ trước Mùa 2."
-     ]
-    }
-   ]
   }
  ],
  "zh-CN": [
+  {
+   "version": "0.1.51",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新增",
+     "items": [
+      "**我的伊莫，**侧边栏中的独立页面：你在游戏中查看出战编队和伊莫的配置时，aLogs 会读取它们，AniiLogs 的队伍构建器就能连同属性、潜力、性格、技能和携带物一起导入。在网站上只有你自己能看到。aLogs 不能确定的内容会留空。页面会告诉你要在游戏中打开什么，也可以在那里关闭发送。",
+      "**用宠物图鉴自动勾选清单：**在游戏中打开宠物图鉴 › 总览 › 形态模式，点击右下角的分享按钮，每本图鉴一次。aLogs 会找到图片（以前分享过的也可以），并在 AniiLogs 的清单中勾选你捕捉到的形态。绝不会取消勾选，图片只留在你的电脑上。"
+     ]
+    },
+    {
+     "heading": "改进",
+     "items": [
+      "**侧边栏底部始终可见：**插件较多时，插件列表可以滚动，而更新提示、状态行和你的账号始终显示。",
+      "**动态头像框**现在也会显示在你的 AniiLogs 个人主页上。在游戏中打开自己的个人主页几秒钟即可。"
+     ]
+    },
+    {
+     "heading": "修复",
+     "items": [
+      "**全息训练：输掉的对局不再算作胜利。**以前 aLogs 没能读出结算画面的标题时会出现这种情况。",
+      "**AniiLogs 个人主页上的风尚值**不再丢失最后一位数字。",
+      "**抢蛋对局始终计入进行时所在的赛季。**以前很多对局发送时没有赛季，因此没有出现在该赛季的排行榜上。",
+      "**每场抢蛋对局都会记录结果，**即使游戏消息挡住了结算画面的标题。",
+      "**全息协战：队长提前结束的对局不再算作通关。**以前 aLogs 没看到游戏的简短提示时会出现这种情况。",
+      "**游戏语言不是英语时：**读错一个字，不再让全息训练的对局进入其他元素的排行榜；段位名称只读出一部分时，不再被当成抢蛋大师；100 及以上的时间和蛋数也不再丢失。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.50",
    "intro": "",
@@ -1654,34 +1751,40 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
+  }
+ ],
+ "zh-TW": [
   {
-   "version": "0.1.46",
+   "version": "0.1.51",
    "intro": "",
    "sections": [
     {
      "heading": "新增",
      "items": [
-      "**每个插件都有“Git 源代码”链接，** 位于常规设置 › 插件中的版本号旁。**详情**（原为设置）现在会在选项上方说明插件的作用和功能。"
+      "**我的伊莫，**側邊欄中的獨立頁面：你在遊戲中查看出戰隊伍和伊莫的配置時，aLogs 會讀取它們，AniiLogs 的隊伍建立器就能連同屬性、潛力、性格、技能和攜帶物一起匯入。在網站上只有你自己看得到。aLogs 無法確定的內容會留空。頁面會告訴你要在遊戲中開啟什麼，也可以在那裡關閉傳送。",
+      "**用伊莫圖鑑自動勾選檢查清單：**在遊戲中開啟伊莫圖鑑 › 總覽 › 型態模式，點擊右下角的分享按鈕，每本圖鑑一次。aLogs 會找到圖片（以前分享過的也可以），並在 AniiLogs 的檢查清單中勾選你捕捉到的型態。絕不會取消勾選，圖片只留在你的電腦上。"
      ]
     },
     {
-     "heading": "改进",
+     "heading": "改進",
      "items": [
-      "**插件页面现在使用 aLogs 自己的背景，**在每个主题中卡片都更清晰，不再与背景混在一起。"
+      "**側邊欄底部始終可見：**外掛較多時，外掛清單可以捲動，而更新提示、狀態列和你的帳號始終顯示。",
+      "**動態頭像框**現在也會顯示在你的 AniiLogs 個人檔案上。在遊戲中開啟自己的個人資訊幾秒鐘即可。"
      ]
     },
     {
-     "heading": "修复",
+     "heading": "修正",
      "items": [
-      "**俄语、西班牙语和葡萄牙语的队伍界面 CP：** 12 月 24 日的游戏更新在文本中加入了不可见字符，aLogs 找不到这些语言中“CP:”对应的词。",
-      "**Interlink 和 Sanctum 首领的 BREAK：** aLogs 之前仍在使用第 2 赛季之前的条长。"
+      "**全像訓練：輸掉的對局不再算作勝利。**以前 aLogs 沒能讀出結算畫面的標題時會出現這種情況。",
+      "**AniiLogs 個人檔案上的風尚值**不再遺失最後一位數字。",
+      "**搶蛋對局始終計入進行時所在的賽季。**以前很多對局傳送時沒有賽季，因此沒有出現在該賽季的排行榜上。",
+      "**每場搶蛋對局都會記錄結果，**即使遊戲訊息擋住了結算畫面的標題。",
+      "**全像協戰：隊長提前結束的對局不再算作通關。**以前 aLogs 沒看到遊戲的簡短提示時會出現這種情況。",
+      "**遊戲語言不是英語時：**讀錯一個字，不再讓全像訓練的對局進入其他元素的排行榜；段位名稱只讀出一部分時，不再被當成搶蛋大師；100 及以上的時間和蛋數也不再遺失。"
      ]
     }
    ]
-  }
- ],
- "zh-TW": [
+  },
   {
    "version": "0.1.50",
    "intro": "",
@@ -1791,31 +1894,6 @@ window.PATCH_NOTES_I18N = {
       "**全像協戰：頭目級雷光貂和頭目級盔衛士的 DPS 與 HP：** 遊戲檔案裡這兩個首領的 HP 仍是以前低得多的數值，因此 aLogs 顯示的隊伍 DPS 還不到實際的一半。現在兩項數值都接近遊戲中的數值。",
       "**只有真的受到攻擊時才提醒「正遭受攻擊」：** 這類提醒大多是因為讀錯了 HP 數字，例如把 15,395 讀成 1,595。現在 HP 條的長度必須與數字一致。你也可以在 DPS 計量器 › 覆蓋層 › 「正遭受攻擊」提醒中將其關閉。",
       "**DPS 計量器：不再把選單和景物誤認為 BOSS 血條：** 計量器現在只在遊戲顯示血條的高度尋找，每次尋找的速度也提高到約三倍。"
-     ]
-    }
-   ]
-  },
-  {
-   "version": "0.1.46",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "新增",
-     "items": [
-      "**每個外掛都有「Git 原始碼」連結，** 位於一般設定 › 外掛中的版本號旁。**詳情**（原為設定）現在會在選項上方說明外掛的作用和功能。"
-     ]
-    },
-    {
-     "heading": "改進",
-     "items": [
-      "**外掛頁面現在使用 aLogs 自己的背景，**在每個主題中卡片都更清晰，不再與背景混在一起。"
-     ]
-    },
-    {
-     "heading": "修正",
-     "items": [
-      "**俄文、西班牙文和葡萄牙文的隊伍畫面 CP：** 12 月 24 日的遊戲更新在文字中加入了看不見的字元，aLogs 找不到這些語言中「CP:」對應的詞。",
-      "**Interlink 和 Sanctum 首領的 BREAK：** aLogs 先前仍在使用第 2 賽季之前的條長。"
      ]
     }
    ]
