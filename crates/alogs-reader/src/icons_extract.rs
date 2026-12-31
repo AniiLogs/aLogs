@@ -7,7 +7,7 @@
 
 use crate::bundles;
 use crate::icons::{BUFF_SIZE, CACHE_VERSION, HEAD_SIZE, SIM_SIZE, SKILL_SIZE};
-use crate::profile_marks::{BADGE_SIZE, FRAME_SIZE, MOVING};
+use crate::profile_marks::{BADGE_SIZE, FRAME_SIZE, MOVING, at_rest};
 use alogs_gamedata::gamedata::EnglishText;
 use alogs_gamedata::pmdata::PmData;
 use alogs_pil::{Filter, Image, Mode};
@@ -231,7 +231,7 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
         }
     }
 
-    // the Profile screen's badges and avatar frames: id -> its picture's name (a moving frame's: its ring's), and its titles
+    // the Profile screen's badges and avatar frames: id -> its picture's name (a moving frame's: its prefab's, its id negative), and its titles
     let mut profile_art: Vec<(i64, &str, String)> = Vec::new();
     for (id, r) in table(&mut pm, "player_badge_data").unwrap_or_default() {
         if let Some(id) = id_of(&id) {
@@ -243,12 +243,15 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
         if id == crate::profile_marks::NO_FRAME && res.is_empty() {
             continue;
         }
-        match MOVING.iter().find(|m| m.0 == res) {
-            Some(m) => profile_art.push((-id, "frames", m.1.to_string())),
-            None => profile_art.push((id, "frames", res)),
-        }
+        let id = if MOVING.iter().any(|m| m.0 == res) { -id } else { id };
+        profile_art.push((id, "frames", res));
     }
-    let profile_wanted: IndexSet<String> = profile_art.iter().map(|p| p.2.clone()).filter(|p| !p.is_empty()).collect();
+    let parts = |low: &str| MOVING.iter().find(|m| m.0 == low).map(|m| m.1);
+    let profile_wanted: IndexSet<String> = profile_art
+        .iter()
+        .flat_map(|p| parts(&p.2).map_or_else(|| vec![p.2.clone()], |all| all.iter().map(|x| x.0.to_string()).collect()))
+        .filter(|p| !p.is_empty())
+        .collect();
     wanted.extend(profile_wanted.iter().cloned());
     let titles: Vec<J> = table(&mut pm, "show_title_data")
         .unwrap_or_default()
@@ -402,17 +405,10 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
         std::fs::create_dir_all(cache_dir.join(sub)).map_err(|e| e.to_string())?;
         let (mut there, mut missing) = (Vec::new(), Vec::new());
         for (id, _, low) in profile_art.iter().filter(|p| p.1 == sub) {
-            let Some((img, _)) = art.get(low) else {
+            let of = |name: &str| art.get(name).map(|a| &a.0);
+            let Some(img) = parts(low).map_or_else(|| of(low).cloned(), |all| at_rest(all, of)) else {
                 missing.push(*id);
                 continue;
-            };
-            let img = match MOVING.iter().find(|m| m.1 == low && *id < 0) {
-                Some((_, _, [x, y, w, h])) => {
-                    let mut all = Image::new(Mode::Rgba, 512, 512, &[0, 0, 0, 0]);
-                    all.paste(&img.resize(*w as usize, *h as usize, Some(Filter::Bicubic)), (x - w / 2.0) as i64, (y - h / 2.0) as i64);
-                    all
-                }
-                None => img.clone(),
             };
             save(&img.resize(size, size, Some(Filter::Box)), cache_dir.join(sub).join(format!("{id}.png")))?;
             there.push(*id);

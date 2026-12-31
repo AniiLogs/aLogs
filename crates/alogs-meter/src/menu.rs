@@ -29,6 +29,43 @@ pub const PROFILE_STATS: [(&str, (f64, f64, f64, f64)); 4] = [
     ("prismanaAniimo", (0.234, 0.553, 0.259, 0.586)),
 ];
 
+/// Their text size in 4K pixels, the full one first: the game draws a number too wide for its place (five digits) smaller,
+/// down to 40/56 of it.
+const STAT_SIZES: [f64; 6] = [nr::STATS_PX_4K, 41.0, 38.5, 36.0, 33.5, 31.1];
+
+/// One of them against the game's font, at any of its sizes. None unless every size that reads it says the same.
+pub fn stat_by_font(r: &nr::NameReader, im: &Image, b: (f64, f64, f64, f64), u: f64, mask: &Image) -> Option<i64> {
+    let mut reads = STAT_SIZES.iter().filter_map(|&px| r.read(im, b, u, 7, px, Some(mask.clone()), "0123456789"));
+    let first = reads.next()?;
+    reads.all(|v| v == first).then(|| first.parse().ok())?
+}
+
+/// How many digits a number's ink is, those that touch on a small screen counted too (a digit is about two thirds as wide
+/// as it is tall).
+pub fn digits_in(mask: &Image) -> usize {
+    nr::characters(mask).iter().map(|c| ((c.width as f64 / (0.72 * mask.height as f64)).round() as usize).max(1)).sum()
+}
+
+/// One of them from the OCR's text after "Count:". Its look-alike letters are digits here ("1224O" is 12240, never 1224),
+/// and it needs as many digits as there are on the screen.
+pub fn stat_by_ocr(text: &str, digits_seen: usize) -> Option<i64> {
+    static COUNT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)count:?").unwrap());
+    let digits: String = COUNT
+        .replace_all(text, "")
+        .chars()
+        .filter(|c| !c.is_whitespace() && !"/,.".contains(*c))
+        .map(|c| match c {
+            'O' | 'o' | 'Q' | 'D' => '0',
+            'I' | 'l' | '|' => '1',
+            'Z' | 'z' => '2',
+            'S' | 's' => '5',
+            'B' => '8',
+            c => c,
+        })
+        .collect();
+    (digits.len() == digits_seen && digits.bytes().all(|c| c.is_ascii_digit())).then(|| digits.parse().ok())?
+}
+
 /// The game shows another name next to your UID than your proven one: a name change card, or a misread. Only the player
 /// knows, so aLogs asks; the old name stays until then.
 #[derive(Clone, Debug)]
@@ -506,32 +543,26 @@ impl Meter {
         let marks = self.menu.marks.agreed(&self.uid.clone().unwrap_or_default(), marks);
         let mut stats: IndexMap<&str, i64> = IndexMap::new();
         let mut unsure = IndexMap::new();
-        let have_reader = self.name_reader().is_some();
+        let mut seen = IndexMap::new();
         for (key, b) in PROFILE_STATS {
             let bx = (ux + u * b.0, h * b.1, ux + u * b.2, h * b.3);
             let (ink, bg) = nr::ink_colour(im, bx, 80, false);
-            let mask = if have_reader { ink.and_then(|ink| nr::ink_mask(im, bx, ink, bg)) } else { None };
-            let v = mask.and_then(|m| self.name_reader().and_then(|r| r.read(im, bx, u, 7, nr::STATS_PX_4K, Some(m), "0123456789")));
-            match v.and_then(|v| v.parse::<i64>().ok()) {
+            let mask = ink.and_then(|ink| nr::ink_mask(im, bx, ink, bg));
+            match mask.as_ref().and_then(|m| stat_by_font(self.name_reader()?, im, bx, u, m)) {
                 Some(n) => {
                     stats.insert(key, n);
                 }
                 None => {
+                    seen.insert(key, mask.map_or(0, |m| digits_in(&m)));
                     unsure.insert(key.to_string(), prep::prep_labelled_dark(im, bx, u / 2000.0, "Count:", 3.0));
                 }
             }
         }
         if !unsure.is_empty() {
-            static COUNT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)count:?").unwrap());
-            static NUM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\d[\d,]*").unwrap());
-            for (key, text) in self.ocr.read(&unsure, &IndexMap::new(), &IndexMap::new()) {
-                let v = COUNT.replace_all(&text, "");
-                let found: Vec<&str> = NUM.find_iter(&v).map(|m| m.as_str()).collect();
-                if found.len() != 1 {
-                    return;
-                }
-                let k = PROFILE_STATS.iter().find(|p| p.0 == key).unwrap().0;
-                stats.insert(k, found[0].replace(',', "").parse().unwrap_or(0));
+            let texts = self.ocr.read(&unsure, &IndexMap::new(), &IndexMap::new());
+            for (key, n) in seen {
+                let Some(v) = texts.get(key).and_then(|t| stat_by_ocr(t, n)) else { return };
+                stats.insert(key, v);
             }
         }
         let mut d = Dict::new();
