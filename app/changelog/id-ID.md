@@ -1,5 +1,10 @@
 # aLogs — patch notes (Bahasa Indonesia)
 
+## 0.1.52
+
+### Baru
+- **Tipe Sparkling-mu mencentang daftar periksamu:** di Aniimo-ku, tekan "Periksa semua Aniilog-ku" lalu beralih ke game. aLogs membuka Aniilog-mu, memeriksa semua Aniimo yang sudah kamu tangkap, dan mencentang setiap tipe Sparkling yang kamu punya: Tipe I sampai X, Sparkling Memukau, dan Sparkling Bayangan. aLogs memakai mouse-mu dan berhenti begitu kamu menggerakkannya. Hanya menambah centang, tidak pernah menghapusnya.
+
 ## 0.1.51
 
 ### Baru

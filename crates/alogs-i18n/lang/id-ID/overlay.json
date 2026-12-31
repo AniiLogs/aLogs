@@ -98,5 +98,12 @@
   "overlay.notice.account.not_signed_in.head": "Run kamu tidak dikirim",
   "overlay.notice.account.not_signed_in.detail": "Pilih login: Pengaturan Umum › Akun",
   "overlay.notice.account.renamed.head": "Apakah kamu ganti nama?",
-  "overlay.notice.account.renamed.detail": "Jawab di Dasbor aLogs"
+  "overlay.notice.account.renamed.detail": "Jawab di Dasbor aLogs",
+  "overlay.walk.head": "Memeriksa Aniilog-mu",
+  "overlay.walk.detail": "Lepaskan mouse. Jika bergerak, aLogs berhenti.",
+  "overlay.walk.done.head": "Aniilog-mu selesai diperiksa",
+  "overlay.walk.done.detail": "{n} Aniimo dibaca. Tipenya masuk daftarmu.",
+  "overlay.walk.stopped.head": "Pemeriksaan Aniilog berhenti",
+  "overlay.walk.stopped.moved": "Mouse bergerak. Yang dibaca tetap disimpan.",
+  "overlay.walk.stopped.detail": "Yang dibaca disimpan. Lihat Aniimo-ku."
 }

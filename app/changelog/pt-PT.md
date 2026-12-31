@@ -1,5 +1,10 @@
 # aLogs — notas de atualização (Português)
 
+## 0.1.52
+
+### Novidades
+- **Os seus tipos de Cintilante marcam a sua lista de verificação:** em Os meus Aniimo, prima «Percorrer os meus Registros Anii» e mude para o jogo. O aLogs abre os seus Registros Anii, percorre todos os Aniimo que capturou e marca cada tipo de Cintilante que tem: do Tipo I ao X, Cintilante Deslumbrante e Cintilante Sombrio. Usa o seu rato e para assim que o mover. Só adiciona marcas e nunca retira nenhuma.
+
 ## 0.1.51
 
 ### Novidades

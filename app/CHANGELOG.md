@@ -5,6 +5,11 @@ changed for them, not how it was done. Group under the headings that apply: **Ne
 The same sections in the app's other languages are in `changelog/<language>.md` (docs/languages.md); this file stays
 the English source, and the GitHub Release notes are English.
 
+## 0.1.52
+
+### New
+- **Your Sparkling types tick your checklist:** on My Aniimo, press “Go through my Aniilogs” and switch to the game. aLogs opens your Aniilogs, goes through every Aniimo you have caught and ticks each Sparkling type you own: Type I to X, Dazzling and Shadow. It uses your mouse, and stops as soon as you move it. It only adds ticks and never takes one away.
+
 ## 0.1.51
 
 ### New

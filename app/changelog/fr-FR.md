@@ -1,5 +1,10 @@
 # aLogs — notes de version (Français)
 
+## 0.1.52
+
+### Nouveautés
+- **Vos types étincelants cochent votre liste de contrôle :** dans Mes Aniimo, appuyez sur « Parcourir mes Aniimopédias » et passez au jeu. aLogs ouvre vos Aniimopédias, parcourt tous les Aniimo que vous avez capturés et coche chaque type étincelant que vous possédez : Type I à X, Éclat étincelant et Ombre étincelante. aLogs utilise votre souris et s’arrête dès que vous la bougez. Cela ne fait qu’ajouter des coches, aucune n’est jamais retirée.
+
 ## 0.1.51
 
 ### Nouveautés

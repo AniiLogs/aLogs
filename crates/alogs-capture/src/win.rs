@@ -197,9 +197,11 @@ mod imp {
     pub fn key(vk: u16) {
         unsafe {
             let scan = MapVirtualKeyW(u32::from(vk), 0) as u8;
-            keybd_event(vk as u8, scan, 0, 0);
+            // (without its mark an arrow is the number pad's 4 or 6 to a game that goes by the keys' own codes)
+            let arrow = if (0x25..=0x28).contains(&vk) { KEYEVENTF_EXTENDEDKEY } else { 0 };
+            keybd_event(vk as u8, scan, arrow, 0);
             std::thread::sleep(std::time::Duration::from_millis(60));
-            keybd_event(vk as u8, scan, KEYEVENTF_KEYUP, 0);
+            keybd_event(vk as u8, scan, arrow | KEYEVENTF_KEYUP, 0);
         }
     }
 }
@@ -252,6 +254,7 @@ const LEFTDOWN: u32 = 0x2;
 const LEFTUP: u32 = 0x4;
 const WHEEL: u32 = 0x0800;
 pub const VK_ESCAPE: u16 = 0x1B;
+pub const VK_RIGHT: u16 = 0x27;
 
 fn sleep(ms: u64) {
     std::thread::sleep(std::time::Duration::from_millis(ms));

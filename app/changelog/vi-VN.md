@@ -1,5 +1,10 @@
 # aLogs — patch notes (Tiếng Việt)
 
+## 0.1.52
+
+### Mới
+- **Các loại Lấp Lánh tự đánh dấu danh sách kiểm tra của bạn:** ở Aniimo của tôi, nhấn "Xem qua các Toàn Thư Aniimo của tôi" rồi chuyển sang game. aLogs mở các Toàn Thư Aniimo của bạn, xem qua mọi Aniimo bạn đã bắt và đánh dấu từng loại Lấp Lánh bạn có: Loại I đến X, Lấp Lánh Chói Lóa và Lấp Lánh Tối Tăm. aLogs dùng chuột của bạn và dừng ngay khi bạn di chuyển chuột. Chỉ thêm dấu tích, không bao giờ bỏ đi.
+
 ## 0.1.51
 
 ### Mới

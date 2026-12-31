@@ -203,6 +203,8 @@ pub struct Meter {
     pub page: crate::aniimo_page::State,
     /// The Aniilog's share pictures (aniilog_export.rs).
     pub aniilog: crate::aniilog_export::State,
+    /// The Sparkling types of each form, and the walk through the Aniilogs that reads them all (sparkling_types.rs).
+    pub types: crate::sparkling_types::State,
     /// The Holo-Battle Sim run's levels, kept for its win (sim_stages.rs).
     pub stages: crate::sim_stages::Stages,
     /// Run History: the player's own local record (history.rs).
@@ -425,6 +427,7 @@ impl Meter {
             parties: Default::default(),
             page: Default::default(),
             aniilog: Default::default(),
+            types: Default::default(),
             stages: Default::default(),
             history: Default::default(),
             egg: Default::default(),
@@ -1430,6 +1433,9 @@ impl Meter {
         }
         // the Gizmo tour first, before any bar search (its list's lines looked like boss bars)
         if self.sim.tour.is_some() && self.frame_full && self.sim_tour_step(frames, out, &im, now) {
+            return;
+        }
+        if self.types.asked() && (self.frame_full || !self.types.walking()) && self.types_walk(frames, out, &im, now) {
             return;
         }
         if self.bar.is_none() && self.holosim_space {

@@ -1,5 +1,10 @@
 # aLogs — notas del parche (Español)
 
+## 0.1.52
+
+### Novedades
+- **Tus tipos de Brillante marcan tu lista de control:** en Mis Aniimo, pulsa «Recorrer mis Aniirregistros» y cambia al juego. aLogs abre tus Aniirregistros, recorre todos los Aniimo que has capturado y marca cada tipo de Brillante que tienes: del Tipo I al X, Brillante reluciente y Brillante sombrío. Usa tu ratón y se detiene en cuanto lo mueves. Solo añade marcas y nunca quita ninguna.
+
 ## 0.1.51
 
 ### Novedades

@@ -17,6 +17,7 @@
 //! is kept in `<data>\aniilogs\<uid>.json`. Everything runs on a thread of its own at the lowest priority.
 
 use crate::meter::Meter;
+use crate::sparkling_types::{self, Types};
 use crate::submit::Submitter;
 use alogs_gamedata::pmdata::PmData;
 use alogs_pil::{Filter, Image, Mode};
@@ -562,6 +563,13 @@ pub struct State {
     known: Arc<Mutex<Known>>,
 }
 
+impl State {
+    /// The next look right away: something new waits for the site.
+    pub fn soon(&mut self) {
+        self.next = 0.0;
+    }
+}
+
 struct Look {
     data: PathBuf,
     res: PathBuf,
@@ -569,6 +577,8 @@ struct Look {
     uid: String,
     submitter: Arc<Submitter>,
     icons_ready: bool,
+    /// The types read from the Aniilog's lists (sparkling_types.rs), once none is open.
+    types: Option<Arc<Mutex<Types>>>,
     now: f64,
 }
 
@@ -659,6 +669,7 @@ impl Look {
             k.look_after = self.now + wait;
         }
         self.send_waiting(k);
+        self.send_types(k);
     }
 
     /// Err: not possible now, the next look only after so many seconds.
@@ -801,6 +812,28 @@ impl Look {
     }
 }
 
+impl Look {
+    fn send_types(&self, k: &mut Known) {
+        let Some(types) = self.types.as_ref().filter(|_| self.now >= k.send_after) else { return };
+        if !self.submitter.account_of(&self.uid).is_some_and(|a| a.submit && a.link_character) {
+            return;
+        }
+        match sparkling_types::send(types, &self.data, &self.uid, &Site(&self.submitter), self.now as i64) {
+            Ok(None) => {}
+            Ok(Some(n)) => {
+                k.refused = None;
+                log::info!(target: "meter", "Sparkling types: {n} new ticks on the checklist");
+            }
+            Err(code) => {
+                k.send_after = self.now + if code == 0 || code >= 500 { RETRY_S } else { REFUSED_S };
+                if k.refused.replace(code) != Some(code) {
+                    log::info!(target: "meter", "Sparkling types: the checklist wasn't reached ({code}), tried again later");
+                }
+            }
+        }
+    }
+}
+
 /// Whose picture it is; None: the OCR helper said nothing at all.
 fn read_uid(im: &Image, ocr: &dyn Reader, known: &[String]) -> Option<Result<String, Problem>> {
     let text = ocr.read(&head_crops(im), &IndexMap::new(), &IndexMap::new());
@@ -835,7 +868,7 @@ impl Meter {
             }
         }
         let look = Look { data: self.env.data.clone(), res: self.env.res.clone(), player_log: self.args.player_log.clone(), uid, submitter,
-            icons_ready: needs_icons, now };
+            icons_ready: needs_icons, types: self.types.quiet(now).then(|| self.types.types.clone()), now };
         let _ = std::thread::Builder::new().name("aniilog".into()).spawn(move || {
             alogs_capture::input::background_thread();
             let mut k = known.lock().unwrap_or_else(|e| e.into_inner());
@@ -1108,7 +1141,7 @@ mod tests {
         }
         let now = unix(SystemTime::now());
         for uid in known {
-            let look = super::Look { data: dir.clone(), res: res.clone(), player_log: PathBuf::new(), uid: uid.clone(), submitter: Submitter::new(dir.clone()), icons_ready: true, now };
+            let look = super::Look { data: dir.clone(), res: res.clone(), player_log: PathBuf::new(), uid: uid.clone(), submitter: Submitter::new(dir.clone()), types: None, icons_ready: true, now };
             let mut k = Known::default();
             for _ in 0..2 {
                 let t = std::time::Instant::now();

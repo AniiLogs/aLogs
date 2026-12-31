@@ -104,5 +104,12 @@
   "overlay.notice.account.not_signed_in.head": "Tus partidas no se están enviando",
   "overlay.notice.account.not_signed_in.detail": "Elige sesión: Ajustes generales › Cuenta",
   "overlay.notice.account.renamed.head": "¿Has cambiado de nombre?",
-  "overlay.notice.account.renamed.detail": "Responde en el Panel de aLogs"
+  "overlay.notice.account.renamed.detail": "Responde en el Panel de aLogs",
+  "overlay.walk.head": "Recorriendo tus Aniirregistros",
+  "overlay.walk.detail": "Suelta el ratón. Si lo mueves, aLogs se para.",
+  "overlay.walk.done.head": "Tus Aniirregistros están listos",
+  "overlay.walk.done.detail": "Leídos: {n}. Sus tipos van a tu lista.",
+  "overlay.walk.stopped.head": "Recorrido de Aniirregistros detenido",
+  "overlay.walk.stopped.moved": "Moviste el ratón. Lo leído se conserva.",
+  "overlay.walk.stopped.detail": "Lo leído se conserva. Mira Mis Aniimo."
 }

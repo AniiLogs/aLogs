@@ -98,5 +98,12 @@
   "overlay.notice.account.not_signed_in.head": "Lượt chơi của bạn không được gửi",
   "overlay.notice.account.not_signed_in.detail": "Chọn ở Cài đặt chung › Tài khoản",
   "overlay.notice.account.renamed.head": "Bạn đã đổi tên phải không?",
-  "overlay.notice.account.renamed.detail": "Trả lời ở Bảng điều khiển aLogs"
+  "overlay.notice.account.renamed.detail": "Trả lời ở Bảng điều khiển aLogs",
+  "overlay.walk.head": "Đang xem qua các Toàn Thư Aniimo",
+  "overlay.walk.detail": "Buông chuột ra. Di chuột sẽ dừng aLogs.",
+  "overlay.walk.done.head": "Đã xem xong các Toàn Thư Aniimo",
+  "overlay.walk.done.detail": "Đã đọc {n} Aniimo. Sẽ đánh dấu danh sách.",
+  "overlay.walk.stopped.head": "Đã dừng xem các Toàn Thư Aniimo",
+  "overlay.walk.stopped.moved": "Chuột di chuyển. Phần đã đọc được giữ.",
+  "overlay.walk.stopped.detail": "Phần đã đọc được giữ. Xem Aniimo của tôi."
 }

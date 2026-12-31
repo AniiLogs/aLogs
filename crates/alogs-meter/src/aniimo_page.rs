@@ -259,7 +259,7 @@ pub fn save(path: &Path, builds: &[J], sent: Option<f64>) -> std::io::Result<()>
 }
 
 /// Where the page is in this window; None in one higher than 16:9, where its places aren't known.
-fn page_of(im: &Image) -> Option<Page> {
+pub(crate) fn page_of(im: &Image) -> Option<Page> {
     let (w, h) = (im.width as f64, im.height as f64);
     let u = w.min(h * 16.0 / 9.0);
     (h * 16.0 / 9.0 <= w + 4.0).then(|| Page { k: u / 3840.0, left: Left.x(w, u), middle: Middle.x(w, u), right: Right.x(w, u), top: 0.0 })

@@ -98,5 +98,12 @@
   "overlay.notice.account.not_signed_in.head": "기록이 전송되지 않고 있습니다",
   "overlay.notice.account.not_signed_in.detail": "로그인 선택: 일반 설정 › 계정",
   "overlay.notice.account.renamed.head": "이름을 바꾸셨나요?",
-  "overlay.notice.account.renamed.detail": "aLogs 대시보드에서 답해 주세요"
+  "overlay.notice.account.renamed.detail": "aLogs 대시보드에서 답해 주세요",
+  "overlay.walk.head": "애니모 도감을 살펴보는 중",
+  "overlay.walk.detail": "마우스에서 손을 떼세요. 움직이면 멈춥니다.",
+  "overlay.walk.done.head": "애니모 도감 확인 완료",
+  "overlay.walk.done.detail": "애니모 {n}마리 읽음. 체크리스트에 체크합니다.",
+  "overlay.walk.stopped.head": "애니모 도감 확인이 멈춤",
+  "overlay.walk.stopped.moved": "마우스가 움직였습니다. 읽은 내용은 남습니다.",
+  "overlay.walk.stopped.detail": "읽은 내용은 남습니다. 내 애니모를 보세요."
 }
