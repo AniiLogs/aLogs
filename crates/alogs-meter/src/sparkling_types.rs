@@ -125,6 +125,10 @@ pub fn see(im: &Image, p: &Page, t: &Table) -> Option<Seen> {
 
 /// What the list says a character has of a form, by the game's own numbers of its looks.
 fn owned(row: &Row, looks: &[bool]) -> Option<Vec<i64>> {
+    // (Irisalis and Tempestra: a look of their own that the list doesn't show, only the usual one)
+    if looks.is_empty() && row.looks.iter().all(|l| *l == 0) {
+        return Some(vec![]);
+    }
     (row.looks.len() == looks.len() && !row.looks.contains(&0)).then(|| row.looks.iter().zip(looks).filter(|(_, own)| **own).map(|(l, _)| *l).collect())
 }
 
@@ -212,6 +216,9 @@ impl Types {
     pub fn take(&mut self, form: i64, owned: &[i64], now: i64) -> bool {
         let given = set(&self.v["given"]);
         let mut waiting = set(&self.v["waiting"]);
+        // (what was read of it before and isn't sent yet gives way)
+        let own = format!("aniimo:{form}:");
+        waiting.retain(|i| !i.starts_with(&own));
         waiting.extend(ids(form, owned).filter(|i| !given.contains(i)));
         let key = form.to_string();
         let new = self.v["forms"][&key] != json!(owned);
@@ -275,7 +282,8 @@ const COME_S: f64 = 180.0;
 /// left it.
 const REST_S: f64 = 0.8;
 const MOVED_PX: i32 = 12;
-const EVERY_S: f64 = 0.1;
+/// How often the walk looks.
+pub const EVERY_S: f64 = 0.03;
 /// A list counts once it stood so long unchanged; one that says the same as the form's before, longer.
 const STOOD_S: f64 = 0.25;
 const SAME_S: f64 = 0.6;
@@ -489,13 +497,14 @@ impl Meter {
     pub fn types_end(&mut self, out: &mut dyn Out, why: &'static str, now: f64) {
         let done = why == "done";
         let run = self.types.walk.as_ref().and_then(|r| r.walk.as_ref());
-        let (past, unread) = run.map_or((0, 0), |w| (w.past(), w.unread.len()));
+        let (past, unread, changed) = run.map_or((0, 0, 0), |w| (w.past(), w.unread.len(), w.changed));
+        let took = self.types.walk.as_ref().map_or(0.0, |r| now - r.since);
         self.types_say(if done { "done" } else { "stopped" }, (!done).then_some(why), now);
         let began = self.types.walk.take().is_some_and(|r| r.walk.is_some());
         let _ = std::fs::remove_file(self.env.data.join(REQUEST_FILE));
         self.aniilog.soon(); // (what was read goes to the site now)
         if began {
-            log::info!(target: "meter", "Aniilog walk: {why}, {past} forms gone through, {unread} not read");
+            log::info!(target: "meter", "Aniilog walk: {why}, {past} forms gone through in {took:.0} s, {unread} not read, {changed} lists changed after they were read");
             let t = alogs_i18n::t;
             let n = past.to_string();
             let (head, detail) = match why {
@@ -572,7 +581,7 @@ impl Meter {
         } else {
             let (x, y) = screen(pages::REST);
             win::wiggle_at(x, y);
-            (run.rest, run.next) = (Some((x, y)), now + 0.4);
+            (run.rest, run.next) = (Some((x, y)), now + 0.15);
             return true;
         }
         let Some(walk) = &mut run.walk else { return false };
@@ -587,7 +596,7 @@ impl Meter {
                 let (x, y) = screen(s);
                 win::click_at(x, y, false);
             }
-            Act::Right => win::press_key(win::VK_RIGHT),
+            Act::Right => win::tap_key(win::VK_RIGHT),
             Act::Shortcut => win::press_key(ANIILOG_KEY),
             Act::Escape => win::press_key(win::VK_ESCAPE),
             Act::End(e) => {

@@ -194,13 +194,13 @@ mod imp {
     pub fn mouse(flags: u32, dx: i32, dy: i32, data: i32) {
         unsafe { mouse_event(flags, dx, dy, data, 0) };
     }
-    pub fn key(vk: u16) {
+    pub fn key(vk: u16, ms: u64) {
         unsafe {
             let scan = MapVirtualKeyW(u32::from(vk), 0) as u8;
             // (without its mark an arrow is the number pad's 4 or 6 to a game that goes by the keys' own codes)
             let arrow = if (0x25..=0x28).contains(&vk) { KEYEVENTF_EXTENDEDKEY } else { 0 };
             keybd_event(vk as u8, scan, arrow, 0);
-            std::thread::sleep(std::time::Duration::from_millis(60));
+            std::thread::sleep(std::time::Duration::from_millis(ms));
             keybd_event(vk as u8, scan, arrow | KEYEVENTF_KEYUP, 0);
         }
     }
@@ -239,7 +239,7 @@ mod imp {
     }
     pub fn set_cursor(_: i32, _: i32) {}
     pub fn mouse(_: u32, _: i32, _: i32, _: i32) {}
-    pub fn key(_: u16) {}
+    pub fn key(_: u16, _: u64) {}
 }
 
 pub use imp::{client_rect, find_window, hide_from_capture, move_to, window_copy, window_modules, window_pid, is_window};
@@ -294,7 +294,12 @@ pub fn wiggle_at(x: i32, y: i32) {
 
 /// One key press (with its scan code) to the window in front.
 pub fn press_key(vk: u16) {
-    imp::key(vk);
+    imp::key(vk, 60);
+}
+
+/// The same, held only as long as a game that draws 30 pictures a second needs to see it.
+pub fn tap_key(vk: u16) {
+    imp::key(vk, 35);
 }
 
 /// Where the pointer is now, in screen px.

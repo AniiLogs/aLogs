@@ -8,10 +8,12 @@ use std::collections::BTreeSet;
 
 /// The game's four Aniilogs, as "Select Aniilog" shows them.
 pub const LOGS: usize = 4;
-/// So long after a click nothing that is seen counts: the page is still changing.
+/// So long after a click nothing that is seen counts: the page is still changing. (After the arrow key nothing changes but
+/// the row and the list, in one step: the game marks the next Aniimo and fills the list, and only their pictures come later.)
 const AFTER_S: f64 = 0.25;
-/// A list that says the same as the form's before could still be that one.
-const SAME_LIST_S: f64 = 0.4;
+const AFTER_KEY_S: f64 = 0.04;
+/// A list that says the same as the form's before could still be that one, so soon after this one was marked.
+const SAME_LIST_S: f64 = 0.12;
 /// A list, or a portrait, that can't be read is let go of after so long.
 const UNREAD_S: f64 = 1.5;
 /// The last portrait of the row: nothing comes after it for so long.
@@ -123,10 +125,13 @@ pub struct Walk {
     logs: [Log; LOGS],
     /// The Aniilog that is open, as far as is known.
     here: Option<usize>,
-    /// The forms gone past, the last list, and the forms whose list couldn't be read.
+    /// The forms gone past, the last one's list, and the forms whose list couldn't be read.
     past: BTreeSet<i64>,
-    last: Option<Vec<i64>>,
+    last: Option<(i64, Vec<i64>)>,
     pub unread: BTreeSet<i64>,
+    /// The form that is marked, since when, and how often a list said something else after it was read.
+    on: Option<(i64, f64)>,
+    pub changed: usize,
     seen: Option<(View, f64)>,
     did: Option<(For, f64, usize)>,
     acted: f64,
@@ -146,7 +151,7 @@ fn portrait(x: f64) -> Spot {
 
 impl Walk {
     pub fn new(now: f64) -> Walk {
-        Walk { started: now, logs: [Log::default(); LOGS], here: None, past: BTreeSet::new(), last: None, unread: BTreeSet::new(), seen: None, did: None,
+        Walk { started: now, logs: [Log::default(); LOGS], here: None, past: BTreeSet::new(), last: None, unread: BTreeSet::new(), on: None, changed: 0, seen: None, did: None,
             acted: now, lost: 0, pressed: None, deaf: 0, circles: 0, cards: 0 }
     }
 
@@ -188,6 +193,11 @@ impl Walk {
         if now - self.started > LIMIT_S {
             return act(Act::End(End::TimeUp));
         }
+        if let Some((f, _)) = v.who
+            && self.on.is_none_or(|o| o.0 != f)
+        {
+            self.on = Some((f, now));
+        }
         let since = match &self.seen {
             Some((was, since)) if was.same(v) => *since,
             _ => {
@@ -196,7 +206,8 @@ impl Walk {
             }
         };
         let (still, after) = (now - since, now - self.acted);
-        if after < AFTER_S {
+        let arrow = matches!(self.did, Some((For::Next(_), _, n)) if n % 3 == 1) && self.deaf < 3;
+        if after < if arrow { AFTER_KEY_S } else { AFTER_S } {
             return act(Act::Wait);
         }
         let Some(kind) = v.kind else {
@@ -364,10 +375,11 @@ impl Walk {
                 }
                 self.unread.insert(form); // (its list doesn't open)
             } else {
+                let new = self.on.is_none_or(|(f, t)| f != form || now - t < SAME_LIST_S);
                 match &v.owned {
-                    Some(o) if self.last.as_ref() == Some(o) && now - self.acted < SAME_LIST_S => return act(Act::Wait),
+                    Some(o) if new && self.last.as_ref().is_some_and(|l| l.1 == *o) => return act(Act::Wait),
                     Some(o) => {
-                        self.last = Some(o.clone());
+                        self.last = Some((form, o.clone()));
                         read = Some((form, o.clone()));
                     }
                     None if still < UNREAD_S => return act(Act::Wait),
@@ -377,6 +389,11 @@ impl Walk {
                 }
             }
             self.past.insert(form);
+        } else if let Some(o) = v.owned.as_ref().filter(|o| self.last.as_ref().is_some_and(|l| l.0 == form && l.1 != **o)) {
+            // (it is still there and says something else now: that counts)
+            self.changed += 1;
+            self.last = Some((form, o.clone()));
+            read = Some((form, o.clone()));
         }
         Step { read, act: self.onward(form, v, Some(log), still, now) }
     }
@@ -449,8 +466,11 @@ mod tests {
         shortcuts: usize,
         family: bool,
         at: At,
-        /// What was there before the last click, shown until then; the list lags behind the marked portrait until the second.
+        /// What was there before the last click, shown until then; a new page is nothing known until the second.
         old: (At, bool, f64, f64),
+        /// How long after an Aniimo is marked its portrait and its list's signs aren't there yet, and the list is the old one's.
+        blank: f64,
+        stale: f64,
         closes: bool,
         drops: usize,
         clicks: usize,
@@ -478,7 +498,7 @@ mod tests {
                 }).collect()
             });
             let mut g = Game { caught, open: [true, true, dice(4) != 0, dice(3) != 0], looks, cards: std::array::from_fn(|_| dice(3) == 0), family: dice(2) == 0,
-                button: dice(4) != 0, arrow: dice(3) != 0, gap: dice(12) as usize, from_overview: false, escapes: 0, usual_key: dice(4) != 0, shortcuts: 0, at: At::World, old: (At::World, false, 0.0, 0.0), closes: dice(3) == 0, drops: if dice(2) == 0 { 0 } else { 5 + dice(9) as usize }, clicks: 0,
+                button: dice(4) != 0, arrow: dice(3) != 0, gap: dice(12) as usize, from_overview: false, blank: dice(30) as f64 / 100.0, stale: dice(10) as f64 / 100.0, escapes: 0, usual_key: dice(4) != 0, shortcuts: 0, at: At::World, old: (At::World, false, 0.0, 0.0), closes: dice(3) == 0, drops: if dice(2) == 0 { 0 } else { 5 + dice(9) as usize }, clicks: 0,
                 unknown: None, unreadable: None, opens_at: 0.0 };
             for _ in 0..3 {
                 g.cards[dice(pages::CARD_TRIES as u64) as usize] = true;
@@ -531,13 +551,15 @@ mod tests {
             };
             let At::Aniimo { log, i, top, list, .. } = at else { unreachable!() };
             let form = self.caught[log][i];
+            let same_page = matches!(self.old.0, At::Aniimo { list: true, .. }) && now >= self.old.2;
             let shown = match self.old.0 {
-                At::Aniimo { log, i, list: true, .. } if now < self.old.3 => self.caught[log][i],
+                At::Aniimo { log, i, .. } if same_page && now < self.old.2 + self.stale => self.caught[log][i],
                 _ => form,
             };
+            let blank = same_page && self.stale == 0.0 && now < self.old.2 + self.blank;
             let x = |i: usize| FIRST_X + PORTRAIT_STEP * (i - top) as f64;
-            View { kind: Some(kind), family_list: list && family, marked: Some(x(i)), who: Some((form, log)).filter(|_| self.unknown != Some(form)),
-                owned: Some(self.looks[&shown].clone()).filter(|_| list && !family && self.unreadable != Some(form)),
+            View { kind: Some(kind), family_list: list && family, marked: Some(x(i)), who: Some((form, log)).filter(|_| self.unknown != Some(form) && !blank),
+                owned: Some(self.looks[&shown].clone()).filter(|_| list && !family && !blank && self.unreadable != Some(form)),
                 next: Some(x(i + 1)).filter(|_| i + 1 < self.caught[log].len() && i + 1 - top < 7), first: Some(FIRST_X).filter(|_| i > top), ..View::default() }
         }
 
@@ -549,6 +571,12 @@ mod tests {
         fn go(&mut self, at: At, family: bool, now: f64) {
             self.old = (self.at, self.family, now + 0.12, now + 0.35);
             (self.at, self.family) = (at, family);
+        }
+
+        /// From one Aniimo to the next: there in two or three pictures.
+        fn on(&mut self, at: At, now: f64) {
+            self.old = (self.at, self.family, now + 0.03, now + 0.03);
+            self.at = at;
         }
 
         fn click(&mut self, s: Spot, now: f64) {
@@ -609,7 +637,7 @@ mod tests {
             if self.arrow && i + 1 < self.caught[log].len() && (self.drops == 0 || self.clicks % self.drops != 0) {
                 let i = i + 1;
                 let top = if top + 6 < i + 2 { self.top(log, i.saturating_sub(3)) } else { top };
-                self.go(At::Aniimo { log, i, top, tab, list }, self.family, now);
+                self.on(At::Aniimo { log, i, top, tab, list }, now);
             }
         }
 
@@ -644,7 +672,7 @@ mod tests {
         loop {
             let step = w.step(&g.view(now), now);
             if let Some((form, looks)) = step.read {
-                assert!(read.insert(form, looks).is_none(), "{form} was read twice");
+                assert_ne!(read.insert(form, looks.clone()), Some(looks), "{form} was read twice");
             }
             match step.act {
                 Act::Wait => {}
@@ -654,13 +682,13 @@ mod tests {
                 }
                 Act::Right => {
                     g.right(now);
-                    now += 0.1;
+                    now += 0.035;
                 }
                 Act::Shortcut => g.shortcut(now),
                 Act::Escape => g.escape(now),
                 Act::End(e) => return (read, e, now, w),
             }
-            now += 0.1;
+            now += 0.035;
         }
     }
 
@@ -681,9 +709,10 @@ mod tests {
     }
 
     #[test]
-    fn a_big_aniilog_takes_a_second_for_each_form() {
+    fn all_326_forms_take_a_minute_and_a_half() {
         let mut g = Game::new(1);
         (g.open, g.drops, g.closes, g.family, g.arrow) = ([true; LOGS], 0, false, false, true);
+        (g.blank, g.stale) = (0.05, 0.0);
         for (l, n) in [195i64, 102, 20, 9].into_iter().enumerate() {
             g.caught[l] = (0..n).map(|i| 1000 * (l as i64 + 1) + i).collect();
         }
@@ -693,7 +722,7 @@ mod tests {
         g.old = (g.at, false, 0.0, 0.0);
         let (read, end, took, _) = walk(&mut g);
         assert_eq!((read.len(), end), (326, End::Done));
-        assert!(took < 330.0, "{took} s");
+        assert!(took < 100.0, "{took} s");
         println!("326 forms in {took:.0} s, {} clicks", g.clicks);
     }
 

@@ -169,26 +169,33 @@ pub fn kind(im: &Image, p: &Page) -> Option<Kind> {
         };
         return Some(Kind::Choose { family, scrolled });
     }
-    // an Aniimo's pages: the column of signs at the left, darker than what is beside it, under the light title bar
+    // An Aniimo's pages. The Aniimo itself stands before all of them, and its wings and flames come through the bars at the
+    // top and the left (Infergon's did, and the page was lost): so the two the walk stays on go by their own parts alone.
+    // The list of looks: the cross that closes it, and its light panel.
+    const CROSS: Rgb = [54, 73, 116];
+    if [(3643.0, 334.0), (3625.0, 316.0), (3661.0, 352.0), (3625.0, 352.0), (3661.0, 316.0)].iter().all(|&(x, y)| near(right(x, y), CROSS, 40))
+        && [(3643.0, 305.0), (3643.0, 363.0), (3500.0, 334.0)].iter().all(|&(x, y)| lum(right(x, y)) > 190.0)
+        && [(2790.0, 1200.0), (3680.0, 1700.0)].iter().all(|&(x, y)| lum(right(x, y)) > 165.0)
+    {
+        return Some(Kind::Looks);
+    }
+    // "Field Notes": the first sign is the chosen one (light), and the form's name is there, a light bar with a dark round
+    // sign at its left
+    let first = [(140.0, 343.0), (242.0, 343.0)].iter().all(|&(x, y)| lum(left(x, y)) > 205.0);
+    let name = [(3100.0, 1945.0), (3300.0, 1945.0), (3500.0, 1945.0), (3580.0, 1975.0)].iter().all(|&(x, y)| lum(right(x, y)) > 205.0) && lum(right(2950.0, 1945.0)) < 110.0;
+    if first && name {
+        return Some(Kind::Notes);
+    }
+    // another one: the column of signs at the left, darker than what is beside it, under the light title bar
     // (as long as it has signs, and the chosen one's place is light)
     let column = slate(left(140.0, 700.0)) && slate(left(242.0, 700.0)) && [500.0, 900.0].iter().any(|&y| slate(left(140.0, y)) && slate(left(242.0, y)));
     let beside = [(100.0, 700.0), (282.0, 700.0)].iter().all(|&(x, y)| lum(left(x, y)) > lum(left(140.0, 700.0)) + 30.0);
     // (left of the middle, where aLogs' own notices are)
     let bar = [(1000.0, 118.0), (1300.0, 118.0)].iter().all(|&(x, y)| lum(middle(x, y)) > 195.0);
-    if !(column && beside && bar) {
-        return menu(&right).then_some(Kind::Menu);
+    if column && beside && bar {
+        return Some(Kind::Other);
     }
-    // the cross that closes the list of looks
-    const CROSS: Rgb = [54, 73, 116];
-    if [(3643.0, 334.0), (3625.0, 316.0), (3661.0, 352.0), (3625.0, 352.0), (3661.0, 316.0)].iter().all(|&(x, y)| near(right(x, y), CROSS, 40))
-        && [(3643.0, 305.0), (3643.0, 363.0)].iter().all(|&(x, y)| lum(right(x, y)) > 190.0)
-    {
-        return Some(Kind::Looks);
-    }
-    // the first sign is the chosen one (light), and the form's name is there: a light bar with a dark round sign at its left
-    let first = [(140.0, 343.0), (242.0, 343.0)].iter().all(|&(x, y)| lum(left(x, y)) > 205.0);
-    let name = [(3100.0, 1945.0), (3300.0, 1945.0), (3500.0, 1945.0), (3580.0, 1975.0)].iter().all(|&(x, y)| lum(right(x, y)) > 205.0) && lum(right(2950.0, 1945.0)) < 110.0;
-    Some(if first && name { Kind::Notes } else { Kind::Other })
+    menu(&right).then_some(Kind::Menu)
 }
 
 /// On "Aniilog Overview": the forms of the first rows that the player has, in the Aniilog's order. (A form that isn't caught
@@ -196,8 +203,13 @@ pub fn kind(im: &Image, p: &Page) -> Option<Kind> {
 pub fn caught_circles(im: &Image, p: &Page) -> Vec<Spot> {
     let at = |x: f64, y: f64| lum(px(im, (p.middle + x * p.k).round() as i64, (p.top + y * p.k).round() as i64));
     let light = |x: f64, y: f64| at(x, y + DISC) > 190.0 && at(x - 0.64 * DISC, y + 0.77 * DISC) > 150.0;
+    // (the page's own ground is as light further down, but nothing is drawn on it)
+    let drawn = |x: f64, y: f64| {
+        let c = [(0.0, 0.0), (-45.0, 0.0), (45.0, 0.0), (0.0, -45.0), (0.0, 45.0), (-30.0, 30.0), (30.0, 30.0), (-30.0, -25.0), (30.0, -25.0)].map(|(dx, dy)| at(x + dx, y + dy));
+        c.iter().copied().fold(f64::MIN, f64::max) - c.iter().copied().fold(f64::MAX, f64::min) > 25.0
+    };
     let all = CIRCLES.iter().flat_map(|&(n, x0, y)| (0..n).map(move |i| (x0 + CIRCLE_STEP * i as f64, y)));
-    all.filter(|&(x, y)| light(x, y)).map(|(x, y)| Spot(Hang::Middle, x, y)).collect()
+    all.filter(|&(x, y)| light(x, y) && drawn(x, y)).map(|(x, y)| Spot(Hang::Middle, x, y)).collect()
 }
 
 /// The button "Overview" beside the Aniilog's title: a dark pill, as far to the right as the title is long. (Not there while
@@ -333,11 +345,22 @@ mod tests {
                 let (disc, face) = if dark.contains(&i) { ([68, 70, 74], [30, 30, 32]) } else { ([224, 224, 226], [120, 90, 60]) };
                 c.fill(Hang::Middle, x - 110.0..x + 110.0, y - 122.0..y + 122.0, disc);
                 c.fill(Hang::Middle, x - 60.0..x + 60.0, y - 122.0..y + 70.0, face);
+                c.fill(Hang::Middle, x - 50.0..x - 20.0, y - 40.0..y - 10.0, [20, 20, 30]);
             }
             assert_eq!(c.kind(), Some(Kind::Overview { family: false }), "{h} {wide}");
             let caught = caught_circles(&c.im, &c.p);
             assert_eq!(caught.len(), 26 - dark.len(), "{h} {wide}");
             assert_eq!(caught[0], Spot(Hang::Middle, 714.0 + CIRCLE_STEP, 402.0));
+            // an Aniilog of one row, on ground as light as the discs
+            let mut c = Pic::new(h, wide, FORM);
+            c.fill(Hang::Middle, 0.0..3840.0, 560.0..2160.0, [226, 224, 246]);
+            c.switch(false);
+            for i in 0..9 {
+                let x = 714.0 + CIRCLE_STEP * f64::from(i);
+                c.fill(Hang::Middle, x - 110.0..x + 110.0, 280.0..524.0, [224, 224, 226]);
+                c.fill(Hang::Middle, x - 60.0..x + 10.0, 300.0..480.0, [120, 90, 60]);
+            }
+            assert_eq!((c.kind(), caught_circles(&c.im, &c.p).len()), (Some(Kind::Overview { family: false }), 9), "{h} {wide}");
         }
     }
 
