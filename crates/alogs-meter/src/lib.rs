@@ -3,6 +3,7 @@
 
 pub mod account;
 pub mod aniimo_ids;
+pub mod battle_parties;
 pub mod clips;
 pub mod diag;
 pub mod edges;

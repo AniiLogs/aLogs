@@ -34,6 +34,7 @@ Plug-ins can also be made **outside aLogs**, by anyone, and installed and update
 | Deciding and sending runs, proof automation, character link, online status | Leaderboards | `crates/alogs-meter/src/leaderboards.rs`, `submit.rs` |
 | A Holo-Battle Sim run's levels (`extra.stages`, below) | core (the leaderboards send it with the win) | `crates/alogs-meter/src/sim_stages.rs` |
 | A Holo-Battle Sim run's Training Details (`extra.setup.prep`, below) | core (the leaderboards send it with the win) | `crates/alogs-meter/src/sim_details.rs` |
+| The game's list of Battle Parties (each one's name and Aniimo, for the Team Builder's import) | core (sent like the Sim teams, by UID) | `crates/alogs-meter/src/battle_parties.rs` |
 | The Lost Sanctum layout, nests, key rooms | Sanctum Helper | its own program and repository, github.com/AniiLogs/SanctumHelper; aLogs keeps its page and launcher (`crates/alogs-app/src/sanctum.rs`, `ui/sanctum.js`) |
 
 ## A Holo-Battle Sim run's levels (`extra.stages`)
