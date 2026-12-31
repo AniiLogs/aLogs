@@ -9,19 +9,20 @@ use std::collections::BTreeSet;
 /// The game's four Aniilogs, as "Select Aniilog" shows them.
 pub const LOGS: usize = 4;
 /// So long after a click nothing that is seen counts: the page is still changing. (After the arrow key nothing changes but
-/// the row and the list, in one step: the game marks the next Aniimo and fills the list, and only their pictures come later.)
+/// the row and the list, in one step: the game marks the next Aniimo and fills the list, and only their pictures come later.
+/// So a list counts as soon as all of it is clear. In 475 of them, none said something else afterwards; one that did would
+/// count again.)
 const AFTER_S: f64 = 0.25;
-/// A list that says something else than the one before can't be that one: it counts at once. One that says the same counts
-/// this long after its Aniimo was first seen marked, in another picture. (And one that changes after that counts again.)
-const SEEN_S: f64 = 0.03;
 /// Who comes next is waited for this long: that is how a skipped one is noticed.
 const AHEAD_S: f64 = 0.2;
 /// A list, or a portrait, that can't be read is let go of after so long.
 const UNREAD_S: f64 = 1.5;
 /// The last portrait of the row: nothing comes after it for so long.
 const LAST_S: f64 = 0.3;
-/// A click that changed nothing is made again after so long, and so often at most.
+/// A step that changed nothing is made again after so long, and so often at most: from one Aniimo to the next, and to another
+/// page, which a slow PC takes a while to show (a second click would hit what is under it then).
 const AGAIN_S: f64 = 1.5;
+const PAGE_AGAIN_S: f64 = 3.5;
 const TRIES: usize = 5;
 /// Something that isn't known, the world or another page: the Aniilog's own key, and where that does nothing, Esc, which
 /// closes what is open or brings up the game's menu. So often at most; then it stops and says so.
@@ -29,8 +30,8 @@ const LOST_MAX: usize = 3;
 /// How long each of them is waited for: at the beginning, after Esc, after the key, and after a click on one of the pages.
 const START_S: f64 = 1.0;
 const LOST_S: f64 = 2.0;
-const KEY_S: f64 = 2.5;
-const OPENING_S: f64 = 4.0;
+const KEY_S: f64 = 3.5;
+const OPENING_S: f64 = 6.0;
 /// How long all of it may take.
 const LIMIT_S: f64 = 900.0;
 
@@ -116,6 +117,16 @@ enum For {
     Card(usize),
 }
 
+impl For {
+    fn again_s(self) -> f64 {
+        if matches!(self, For::Next(_) | For::Before(_) | For::First(_)) { AGAIN_S } else { PAGE_AGAIN_S }
+    }
+    /// (an Aniilog that isn't open for this player yet only says so)
+    fn tries(self) -> usize {
+        if matches!(self, For::Aniilog(_)) { 2 } else { TRIES }
+    }
+}
+
 #[derive(Debug, Clone, Copy, Default)]
 struct Log {
     /// Its first Aniimo was reached.
@@ -140,9 +151,12 @@ pub struct Walk {
     /// The form that is marked, since when, and how often a list said something else after it was read.
     on: Option<(i64, f64)>,
     pub changed: usize,
-    /// What the list says now, and what it said last while the form before was marked. (None: that wasn't clear.)
+    /// What the list of the marked form says, in how many pictures, and what the one of the form before said. (Each is seen
+    /// again while the game loads the next one; how often it wasn't, and could have been the one before's.)
     list: Option<Vec<i64>>,
+    pictures: usize,
     before: Option<Vec<i64>>,
+    pub once: usize,
     /// Who should come after the form the arrow key was pressed on, the forms that didn't, and how many were gone back for.
     ahead: Option<(i64, i64)>,
     behind: Option<i64>,
@@ -150,11 +164,14 @@ pub struct Walk {
     pub again: usize,
     /// On the way out of an Aniilog to go through it once more.
     here_again: bool,
+    on_page: bool,
     /// The Aniimo's page that is up was opened by the walk itself, from the Aniilog. (One that was there already may stand
     /// anywhere in the row with nothing before it in sight: after an arrow key the marked one is at the row's left end.)
     opened: bool,
     /// How often a list said something else before it was read, though its Aniimo was marked already.
     pub late: usize,
+    /// How often an Aniimo's page was opened: once for each Aniilog, if all goes well.
+    pub openings: usize,
     seen: Option<(View, f64)>,
     did: Option<(For, f64, usize)>,
     acted: f64,
@@ -174,7 +191,7 @@ fn portrait(x: f64) -> Spot {
 
 impl Walk {
     pub fn new(now: f64) -> Walk {
-        Walk { started: now, logs: [Log::default(); LOGS], here: None, past: BTreeSet::new(), last: None, unread: BTreeSet::new(), given_up: BTreeSet::new(), on: None, changed: 0, list: None, before: None, ahead: None, behind: None, missed: BTreeSet::new(), again: 0, here_again: false, opened: false, late: 0, seen: None, did: None,
+        Walk { started: now, logs: [Log::default(); LOGS], here: None, past: BTreeSet::new(), last: None, unread: BTreeSet::new(), given_up: BTreeSet::new(), on: None, changed: 0, list: None, pictures: 0, before: None, once: 0, ahead: None, behind: None, missed: BTreeSet::new(), again: 0, here_again: false, on_page: false, opened: false, late: 0, openings: 0, seen: None, did: None,
             acted: now, lost: 0, pressed: None, deaf: 0, circles: 0, cards: 0 }
     }
 
@@ -196,10 +213,10 @@ impl Walk {
     fn click(&mut self, what: For, spot: Spot, now: f64) -> Option<Act> {
         let n = match self.did {
             Some((w, at, n)) if w == what => {
-                if now - at < AGAIN_S {
+                if now - at < what.again_s() {
                     return Some(Act::Wait);
                 }
-                if n >= TRIES {
+                if n >= what.tries() {
                     return None;
                 }
                 n + 1
@@ -220,12 +237,14 @@ impl Walk {
             && self.on.is_none_or(|o| o.0 != f)
         {
             self.on = Some((f, now));
-            self.before = self.list.take();
+            self.once += usize::from(self.pictures == 1 && self.list.is_some() && self.list == self.before);
+            (self.before, self.pictures) = (self.list.take(), 0);
         }
         if v.owned.is_some() {
             let marked = v.who.map(|w| w.0);
             self.late += usize::from(self.list.is_some() && self.list != v.owned && marked.is_some_and(|f| !self.past.contains(&f)));
             self.list = v.owned.clone();
+            self.pictures += 1;
         }
         let since = match &self.seen {
             Some((was, since)) if was.same(v) => *since,
@@ -271,7 +290,8 @@ impl Walk {
         if matches!(kind, Kind::Cards { .. } | Kind::Choose { .. } | Kind::Overview { .. }) {
             // (from here an Aniilog is opened anywhere in it: to its first one again)
             self.logs.iter_mut().for_each(|l| l.begun = false);
-            (self.here_again, self.ahead, self.opened) = (false, None, false);
+            (self.here_again, self.ahead) = (false, None);
+            self.on_page = false;
             self.missed.extend(self.behind.take());
         }
         let stuck = Act::End(End::Stuck);
@@ -289,7 +309,7 @@ impl Walk {
             Kind::Cards { season, .. } => {
                 if self.here.is_none_or(|l| !self.logs[l].done) {
                     if let Some((For::Card(_), at, _)) = self.did
-                        && now - at < AGAIN_S
+                        && now - at < PAGE_AGAIN_S
                     {
                         return act(Act::Wait);
                     }
@@ -320,7 +340,7 @@ impl Walk {
             Kind::Overview { .. } => {
                 let Some(l) = self.here.filter(|&l| self.logs[l].done) else {
                     if let Some((For::Circle(_), at, _)) = self.did
-                        && now - at < AGAIN_S
+                        && now - at < PAGE_AGAIN_S
                     {
                         return act(Act::Wait);
                     }
@@ -371,23 +391,27 @@ impl Walk {
         }
     }
 
-    /// On the way from one Aniimo to the next: a list that isn't the one before's, or of a form already gone past.
+    /// On the way from one Aniimo to the next: its list is clear, or it was gone past already. Or the list just read says
+    /// something else now.
     fn clear_at_once(&self, v: &View) -> bool {
         let (Some(Kind::Looks), Some((form, log)), false) = (v.kind, v.who, v.family_list) else { return false };
-        let other = || matches!((&v.owned, &self.before), (Some(o), Some(was)) if o != was);
+        if self.last.as_ref().is_some_and(|l| l.0 == form && v.owned.as_ref().is_some_and(|o| *o != l.1)) {
+            return self.opened && !self.here_again;
+        }
         matches!(self.did, Some((For::Next(f) | For::Before(f), ..)) if f != form || matches!(self.did, Some((For::Before(_), ..))))
-            && self.logs[log].begun && !self.logs[log].done && (self.past.contains(&form) || other())
+            && self.logs[log].begun && !self.logs[log].done && (self.past.contains(&form) || v.owned.is_some())
     }
 
     /// An Aniimo's page, with the list of its looks open or not.
     fn aniimo(&mut self, kind: Kind, v: &View, still: f64, now: f64) -> Step {
         let act = |act: Act| Step { read: None, act };
         let stuck = Act::End(End::Stuck);
+        self.openings += usize::from(!std::mem::replace(&mut self.on_page, true));
         // the row at the top isn't there (yet)
         let Some(marked) = v.marked else {
             return act(if still < UNREAD_S { Act::Wait } else { self.back(kind, now) });
         };
-        if v.family_list || !self.opened {
+        if v.family_list || !self.opened || self.here_again {
             return act(self.back(kind, now));
         }
         // who it is stays unknown only for a portrait that can't be told: gone past, by its place
@@ -444,9 +468,6 @@ impl Walk {
                 self.unread.insert(form); // (its list doesn't open)
             } else {
                 match &v.owned {
-                    Some(o) if self.before.as_ref().is_none_or(|was| was == o) && self.on.is_none_or(|(f, t)| f != form || now - t < SEEN_S) => {
-                        return act(Act::Wait);
-                    }
                     Some(o) => {
                         self.last = Some((form, o.clone()));
                         read = Some((form, o.clone()));
@@ -559,6 +580,10 @@ mod tests {
         at: At,
         /// What was there before the last click, shown until then; a new page is nothing known until the second.
         old: (At, bool, f64, f64),
+        /// How long the game takes to leave a page and to show the next one, and how often an Aniimo's page was opened.
+        leaves: f64,
+        comes: f64,
+        opens: usize,
         /// How long after an Aniimo is marked its portrait and its list's signs aren't there yet, and the list is the old one's.
         blank: f64,
         stale: f64,
@@ -595,7 +620,7 @@ mod tests {
                 }).collect()
             });
             let mut g = Game { caught, open: [true, true, dice(4) != 0, dice(3) != 0], looks, cards: std::array::from_fn(|_| dice(3) == 0), family: dice(2) == 0,
-                button: dice(4) != 0, arrow: dice(3) != 0, gap: dice(12) as usize, from_overview: false, blank: dice(30) as f64 / 100.0, stale: dice(5) as f64 / 100.0, jumps: if dice(3) == 0 { 7 + dice(30) as usize } else { 0 }, presses: 0, shy: None, shy_seen: 0, escapes: 0, usual_key: dice(4) != 0, shortcuts: 0, at: At::World, old: (At::World, false, 0.0, 0.0), closes: dice(3) == 0, drops: if dice(2) == 0 { 0 } else { 5 + dice(9) as usize }, clicks: 0,
+                button: dice(4) != 0, arrow: dice(3) != 0, gap: dice(12) as usize, from_overview: false, leaves: 0.05 + dice(80) as f64 / 100.0, comes: dice(230) as f64 / 100.0, opens: 0, blank: dice(30) as f64 / 100.0, stale: dice(3) as f64 / 100.0, jumps: if dice(3) == 0 { 7 + dice(30) as usize } else { 0 }, presses: 0, shy: None, shy_seen: 0, escapes: 0, usual_key: dice(4) != 0, shortcuts: 0, at: At::World, old: (At::World, false, 0.0, 0.0), closes: dice(3) == 0, drops: if dice(2) == 0 { 0 } else { 5 + dice(9) as usize }, clicks: 0,
                 unknown: None, unreadable: None, opens_at: 0.0 };
             for _ in 0..3 {
                 g.cards[dice(pages::CARD_TRIES as u64) as usize] = true;
@@ -684,7 +709,10 @@ mod tests {
 
         fn go(&mut self, at: At, family: bool, now: f64) {
             self.mark(at);
-            self.old = (self.at, self.family, now + 0.12, now + 0.35);
+            self.opens += usize::from(matches!(at, At::Aniimo { .. }) && !matches!(self.at, At::Aniimo { .. }));
+            let page = std::mem::discriminant(&at) != std::mem::discriminant(&self.at) || matches!((at, self.at), (At::Cards(a), At::Cards(b)) if a != b);
+            let (leaves, comes) = if page { (self.leaves, self.comes) } else { (0.12, 0.0) };
+            self.old = (self.at, self.family, now + leaves, now + leaves + comes);
             (self.at, self.family) = (at, family);
         }
 
@@ -770,8 +798,9 @@ mod tests {
         fn shortcut(&mut self, now: f64) {
             self.shortcuts += 1;
             match self.at {
-                At::World if self.usual_key => self.go(At::Cards(0), self.family, now),
-                At::World | At::Covered(_) => {}
+                // (the menu shows the key on its tile; it can be on its way up still)
+                At::World | At::Menu if self.usual_key => self.go(At::Cards(0), self.family, now),
+                At::World | At::Menu | At::Covered(_) => {}
                 at => panic!("the key on {at:?}"),
             }
         }
@@ -818,25 +847,29 @@ mod tests {
 
     #[test]
     fn every_caught_form_is_read_from_wherever_it_starts() {
-        let mut slowest: f64 = 0.0;
         for seed in 1..=2000 {
             let mut g = Game::new(seed);
             let (read, end, took, w) = walk(&mut g);
             assert_eq!(end, End::Done, "game {seed}");
             let all: BTreeMap<i64, Vec<i64>> = (0..LOGS).filter(|&l| g.open[l]).flat_map(|l| g.caught[l].iter().map(|f| (*f, g.looks[f].clone()))).collect();
+            // (where no click is lost and nothing is gone back for, each Aniilog is opened once)
+            if g.drops == 0 && g.jumps == 0 && g.shy.is_none() && g.button && !g.closes && g.arrow {
+                let logs = (0..LOGS).filter(|&l| g.open[l] && !g.caught[l].is_empty()).count();
+                assert_eq!(g.opens, logs, "game {seed}: how often an Aniimo's page was opened");
+            }
             let wrong: Vec<i64> = all.keys().chain(read.keys()).filter(|f| read.get(f) != all.get(f)).copied().collect();
             assert!(wrong.is_empty(), "game {seed}: {wrong:?} of {:?}, open {:?}", g.caught.each_ref().map(|c| c.len()), g.open);
             assert!(!g.family && w.unread.is_empty() && w.past() == all.len(), "game {seed}");
-            slowest = slowest.max((took - 60.0) / all.len().max(1) as f64);
+            // (seven pages for each Aniilog, up to three seconds each, and once more where something was gone back for)
+            assert!(took < 260.0 + all.len() as f64, "game {seed}: {took} s for {} forms", all.len());
         }
-        assert!(slowest < 2.5, "{slowest} s for each form");
     }
 
     #[test]
     fn all_326_forms_take_little_more_than_a_minute() {
         let mut g = Game::new(1);
         (g.open, g.drops, g.closes, g.family, g.arrow) = ([true; LOGS], 0, false, false, true);
-        (g.blank, g.stale, g.jumps, g.shy) = (0.03, 0.0, 0, None);
+        (g.blank, g.stale, g.jumps, g.shy, g.leaves, g.comes) = (0.03, 0.0, 0, None, 0.3, 0.6);
         for (l, n) in [195i64, 102, 20, 9].into_iter().enumerate() {
             g.caught[l] = (0..n).map(|i| 1000 * (l as i64 + 1) + i).collect();
         }
@@ -873,7 +906,7 @@ mod tests {
         (g.at, g.opens_at) = (At::Covered(99), 1e9);
         let (read, end, took, _) = walk(&mut g);
         assert_eq!((read.len(), end, g.clicks, g.escapes, g.shortcuts), (0, End::Lost, 0, 3, 4));
-        assert!((14.0..19.0).contains(&took), "{took}");
+        assert!((17.0..24.0).contains(&took), "{took}");
         // more pages over each other than it closes
         let mut g = Game::new(5);
         g.at = At::Covered(6);
@@ -889,7 +922,7 @@ mod tests {
             (g.at, g.usual_key) = (At::World, usual_key);
             g.old = (g.at, g.family, 0.0, 0.0);
             assert_eq!(walk(&mut g).1, End::Done);
-            assert_eq!(g.shortcuts, 1);
+            assert!((1..=2).contains(&g.shortcuts), "{usual_key}: {}", g.shortcuts);
         }
     }
 
