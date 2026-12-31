@@ -105,5 +105,14 @@
   "overlay.notice.account.not_signed_in.head": "Deine Läufe werden nicht gesendet",
   "overlay.notice.account.not_signed_in.detail": "Allgemeine Einstellungen › Konto",
   "overlay.notice.account.renamed.head": "Hast du deinen Namen geändert?",
-  "overlay.notice.account.renamed.detail": "Antworte in der aLogs-Übersicht"
+  "overlay.notice.account.renamed.detail": "Antworte in der aLogs-Übersicht",
+  "overlay.walk.head": "Deine Aniibücher werden durchgegangen",
+  "overlay.walk.detail": "Maus loslassen. Bewegen stoppt aLogs.",
+  "overlay.walk.done.head": "Deine Aniibücher sind fertig",
+  "overlay.walk.done.detail": "Gelesen: {n}. Typen kommen in die Checkliste.",
+  "overlay.walk.lost.head": "Spielmenü nicht gefunden",
+  "overlay.walk.lost.detail": "aLogs hat gestoppt. Öffne es mit Esc.",
+  "overlay.walk.stopped.head": "Durchgang der Aniibücher gestoppt",
+  "overlay.walk.stopped.moved": "Maus bewegt. Gelesenes bleibt erhalten.",
+  "overlay.walk.stopped.detail": "Gelesenes bleibt. Siehe „Meine Aniimo“."
 }

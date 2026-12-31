@@ -105,5 +105,14 @@
   "overlay.notice.account.not_signed_in.head": "As suas partidas não são enviadas",
   "overlay.notice.account.not_signed_in.detail": "Veja Definições gerais › Conta",
   "overlay.notice.account.renamed.head": "Mudou de nome?",
-  "overlay.notice.account.renamed.detail": "Responda no Painel do aLogs"
+  "overlay.notice.account.renamed.detail": "Responda no Painel do aLogs",
+  "overlay.walk.head": "A percorrer os seus Registros Anii",
+  "overlay.walk.detail": "Largue o rato. Se o mover, o aLogs para.",
+  "overlay.walk.done.head": "Os seus Registros Anii estão prontos",
+  "overlay.walk.done.detail": "Lidos: {n}. Os tipos vão para a sua lista.",
+  "overlay.walk.lost.head": "Menu do jogo não encontrado",
+  "overlay.walk.lost.detail": "O aLogs parou. Abra-o com Esc.",
+  "overlay.walk.stopped.head": "Leitura dos Registros Anii parada",
+  "overlay.walk.stopped.moved": "Moveu o rato. O que foi lido é mantido.",
+  "overlay.walk.stopped.detail": "O que foi lido fica. Veja Os meus Aniimo."
 }

@@ -98,5 +98,14 @@
   "overlay.notice.account.not_signed_in.head": "記録は送信されていません",
   "overlay.notice.account.not_signed_in.detail": "一般設定 › アカウントでログインを選択",
   "overlay.notice.account.renamed.head": "名前を変更しましたか？",
-  "overlay.notice.account.renamed.detail": "aLogsのダッシュボードで回答"
+  "overlay.notice.account.renamed.detail": "aLogsのダッシュボードで回答",
+  "overlay.walk.head": "アニモ図鑑を確認中",
+  "overlay.walk.detail": "マウスから手を離してください。動かすと停止",
+  "overlay.walk.done.head": "アニモ図鑑の確認が完了",
+  "overlay.walk.done.detail": "{n}体を読み取り、リストにチェックします",
+  "overlay.walk.lost.head": "ゲームのメニューを開けませんでした",
+  "overlay.walk.lost.detail": "停止しました。Escで開いてください。",
+  "overlay.walk.stopped.head": "アニモ図鑑の確認を停止",
+  "overlay.walk.stopped.moved": "マウスが動きました。読み取った分は残ります",
+  "overlay.walk.stopped.detail": "読み取った分は残ります。マイアニモを確認"
 }

@@ -1,8 +1,9 @@
 # aLogs — Patchnotes (Deutsch)
 
-## 0.1.51
+## 0.1.52
 
 ### Neu
+- **Deine funkelnden Typen haken deine Checkliste ab:** Drück auf der Seite „Meine Aniimo“ auf „Meine Aniibücher durchgehen“ und wechsle zum Spiel. aLogs öffnet deine Aniibücher, geht alle Aniimo durch, die du gefangen hast, und hakt jeden funkelnden Typ ab, den du besitzt: Typ I bis X, Zauberfunkeln und Schattenfunkeln. Dabei bewegt aLogs deine Maus und hört auf, sobald du sie selbst bewegst. Es kommen nur Häkchen dazu, und nie wird eines entfernt.
 - **Meine Aniimo,** eine eigene Seite in der Seitenleiste: aLogs liest deine Kampfteams und die Builds deiner Aniimo, während du sie im Spiel ansiehst, und der Teamplaner auf AniiLogs kann sie mit Werten, Potenzial, Persönlichkeit, Fähigkeiten und getragenen Gegenständen übernehmen. Dort siehst nur du sie. Was aLogs nicht sicher erkennt, bleibt leer. Die Seite sagt dir, was du im Spiel öffnen musst, und dort kannst du das Senden auch ausschalten.
 - **Dein Aniibuch hakt deine Checkliste ab:** Geh im Spiel auf Aniibuch › Übersicht › Formmodus und drück den Teilen-Knopf unten rechts, einmal für jedes Aniibuch. aLogs findet das Bild, auch ein früher geteiltes, und hakt die gefangenen Formen auf deiner AniiLogs-Checkliste ab. Ein Häkchen wird nie entfernt, und das Bild bleibt auf deinem PC.
 

@@ -98,5 +98,14 @@
   "overlay.notice.account.not_signed_in.head": "你的紀錄沒有被傳送",
   "overlay.notice.account.not_signed_in.detail": "在一般設定 › 帳號中選擇登入",
   "overlay.notice.account.renamed.head": "你改名了嗎？",
-  "overlay.notice.account.renamed.detail": "請在 aLogs 儀表板回答"
+  "overlay.notice.account.renamed.detail": "請在 aLogs 儀表板回答",
+  "overlay.walk.head": "正在查看你的伊莫圖鑑",
+  "overlay.walk.detail": "請放開滑鼠。移動滑鼠會讓 aLogs 停止。",
+  "overlay.walk.done.head": "你的伊莫圖鑑已查看完畢",
+  "overlay.walk.done.detail": "已讀取 {n} 隻伊莫，將勾選到檢查清單。",
+  "overlay.walk.lost.head": "無法開啟遊戲選單",
+  "overlay.walk.lost.detail": "已停止。請按 Esc 開啟選單。",
+  "overlay.walk.stopped.head": "已停止查看伊莫圖鑑",
+  "overlay.walk.stopped.moved": "你移動了滑鼠。已讀取的內容會保留。",
+  "overlay.walk.stopped.detail": "已讀取的內容會保留。請查看「我的伊莫」。"
 }

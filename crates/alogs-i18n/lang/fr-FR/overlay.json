@@ -105,5 +105,14 @@
   "overlay.notice.account.not_signed_in.head": "Vos parties ne sont pas envoyées",
   "overlay.notice.account.not_signed_in.detail": "Voir Paramètres généraux › Compte",
   "overlay.notice.account.renamed.head": "Avez-vous changé de nom ?",
-  "overlay.notice.account.renamed.detail": "Répondez dans aLogs"
+  "overlay.notice.account.renamed.detail": "Répondez dans aLogs",
+  "overlay.walk.head": "Parcours de vos Aniimopédias",
+  "overlay.walk.detail": "Lâchez la souris. La bouger arrête aLogs.",
+  "overlay.walk.done.head": "Vos Aniimopédias sont terminées",
+  "overlay.walk.done.detail": "Lus : {n}. Leurs types vont sur votre liste.",
+  "overlay.walk.lost.head": "Menu du jeu introuvable",
+  "overlay.walk.lost.detail": "aLogs s’est arrêté. Ouvrez-le avec Échap.",
+  "overlay.walk.stopped.head": "Parcours des Aniimopédias arrêté",
+  "overlay.walk.stopped.moved": "Souris bougée. Ce qui a été lu est conservé.",
+  "overlay.walk.stopped.detail": "Ce qui a été lu est gardé. Voir Mes Aniimo."
 }

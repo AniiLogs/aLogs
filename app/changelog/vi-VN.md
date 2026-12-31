@@ -1,8 +1,9 @@
 # aLogs — patch notes (Tiếng Việt)
 
-## 0.1.51
+## 0.1.52
 
 ### Mới
+- **Các loại Lấp Lánh tự đánh dấu danh sách kiểm tra của bạn:** ở Aniimo của tôi, nhấn "Xem qua các Toàn Thư Aniimo của tôi" rồi chuyển sang game. aLogs mở các Toàn Thư Aniimo của bạn, xem qua mọi Aniimo bạn đã bắt và đánh dấu từng loại Lấp Lánh bạn có: Loại I đến X, Lấp Lánh Chói Lóa và Lấp Lánh Tối Tăm. aLogs dùng chuột của bạn và dừng ngay khi bạn di chuyển chuột. Chỉ thêm dấu tích, không bao giờ bỏ đi.
 - **Aniimo của tôi,** một trang riêng ở thanh bên: aLogs đọc Đội Hình Chiến Đấu và build Aniimo của bạn khi bạn xem chúng trong game, và trang Xây dựng đội trên AniiLogs có thể nhập chúng kèm chỉ số, tiềm năng, tính cách, kỹ năng và hành trang. Ở đó chỉ mình bạn thấy. Những gì aLogs không đọc chắc chắn sẽ để trống. Trang cho biết cần mở gì trong game, và bạn có thể tắt việc gửi ở đó.
 - **Toàn Thư Aniimo tự đánh dấu danh sách kiểm tra của bạn:** trong game, vào Toàn Thư Aniimo › Tổng Quan › Hình Thái rồi nhấn nút chia sẻ ở góc dưới bên phải, mỗi Toàn Thư một lần. aLogs tìm ảnh đó, kể cả ảnh bạn đã chia sẻ trước đây, và đánh dấu những hình thái bạn đã bắt được trong danh sách kiểm tra trên AniiLogs. Dấu tích không bao giờ bị bỏ, và ảnh vẫn ở trên PC của bạn.
 

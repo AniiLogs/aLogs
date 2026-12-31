@@ -3,6 +3,7 @@
 
 pub mod account;
 pub mod aniilog_export;
+pub mod aniilog_walk;
 pub mod aniimo_ids;
 pub mod aniimo_page;
 pub mod battle_parties;
@@ -35,6 +36,7 @@ pub mod payloads;
 pub mod profile_marks;
 pub mod results;
 pub mod skill_uses;
+pub mod sparkling_types;
 pub mod sent_runs;
 pub mod submit;
 pub mod results_parse;

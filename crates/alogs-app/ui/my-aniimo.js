@@ -13,6 +13,8 @@ window.alogsI18n.ready.then(() => {
   const STATS = [t("mine.stat.hp"), t("mine.stat.atk"), t("mine.stat.pdef"), t("mine.stat.regen"), t("mine.stat.mdef"), t("mine.stat.break")]; // (the game's order)
   const PROBLEM = { species: t("mine.problem.species"), other_uid: t("mine.problem.other_uid"), unreadable: t("mine.problem.unreadable"), unknown_aniilog: t("mine.problem.unknown_aniilog") };
 
+  const WALK = { moved: t("mine.types.stopped.moved"), away: t("mine.types.stopped.away"), not_there: t("mine.types.stopped.not_there"), lost: t("mine.types.stopped.lost"), window: t("mine.types.stopped.window"), cancelled: "" };
+
   let view = null;                             // my_aniimo_view's answer
   let failed = false, asked = 0, looking = false;
   const all = new Set();                       // the lists shown whole
@@ -209,10 +211,28 @@ window.alogsI18n.ready.then(() => {
     const problem = view.last?.problem ? PROBLEM[view.last.problem] || PROBLEM.unreadable : null;
     const when = problem && number(view.last.at) ? `${day.format(new Date(view.last.at * 1000))}: ` : "";
     return el("div", { class: "group" }, el("h2", {}, t("mine.log.title")), toggle("aniilog_ticks", t("mine.log.switch"), t("mine.log.switch.desc")),
-      view.aniilog_ticks ? null : el("p", { class: "mya-status" }, t("mine.off")),
+      view.aniilog_ticks ? null : el("p", { class: "mya-status" }, t("mine.off")), types(), el("h3", { class: "mya-h3" }, t("mine.log.pictures")),
       problem ? el("p", { class: "note-warn", role: "status" }, when + problem) : null, list,
       hidden ? el("p", { class: "hint" }, t("mine.log.sparkling.why")) : null,
       how(t("mine.how.log"), t("mine.how.log.way")));
+  }
+
+  // the meter goes through the game's Aniilogs: this asks for it and says how it stands
+  function types() {
+    const s = view.types, walk = s.walk || {}, on = walk.state === "waiting" || walk.state === "running";
+    const text = walk.state === "running" ? t("mine.types.running", { n: count.format(walk.past || 0) }) : walk.state === "waiting" ? t("mine.types.waiting")
+      : walk.state === "stopped" ? WALK[walk.why] ?? t("mine.types.stopped") : "";
+    const ask = async () => {
+      try { await invoke("my_aniimo_walk", { uid: view.uid, on: !on }); } catch (error) { toast(t("mine.failed", { error: String(error) }), true); }
+      await load();
+    };
+    const read = !s.forms ? t("mine.types.none") : t("mine.types.read", { n: count.format(s.forms), types: count.format(s.types) });
+    const ticks = s.waits ? t("mine.waits") : number(s.ticks) ? `${t("mine.log.ticks", { n: count.format(s.ticks) })}.` : "";
+    return el("section", { class: "mya-part mya-types" }, el("h3", {}, t("mine.types")),
+      el("div", { class: "mya-clear" }, el("p", { class: "hint" }, t("mine.types.what")),
+        button(on ? t("mine.cancel") : t("mine.types.start"), ask, { "data-mya": "walk", disabled: !on && (!!view.block || !view.aniilog_ticks || !view.uid) })),
+      el("p", { class: "mya-status", role: "status" }, [text, ...(on ? [] : [read, ticks])].filter(Boolean).join(" ")),
+      how(t("mine.how.types"), t("mine.how.types.way")));
   }
 
   function sim() {

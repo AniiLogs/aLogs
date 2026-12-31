@@ -194,12 +194,12 @@ mod imp {
     pub fn mouse(flags: u32, dx: i32, dy: i32, data: i32) {
         unsafe { mouse_event(flags, dx, dy, data, 0) };
     }
-    pub fn key(vk: u16) {
+    pub fn key(vk: u16, up: bool) {
         unsafe {
             let scan = MapVirtualKeyW(u32::from(vk), 0) as u8;
-            keybd_event(vk as u8, scan, 0, 0);
-            std::thread::sleep(std::time::Duration::from_millis(60));
-            keybd_event(vk as u8, scan, KEYEVENTF_KEYUP, 0);
+            // (without its mark an arrow is the number pad's 4 or 6 to a game that goes by the keys' own codes)
+            let arrow = if (0x25..=0x28).contains(&vk) { KEYEVENTF_EXTENDEDKEY } else { 0 };
+            keybd_event(vk as u8, scan, arrow | if up { KEYEVENTF_KEYUP } else { 0 }, 0);
         }
     }
 }
@@ -237,7 +237,7 @@ mod imp {
     }
     pub fn set_cursor(_: i32, _: i32) {}
     pub fn mouse(_: u32, _: i32, _: i32, _: i32) {}
-    pub fn key(_: u16) {}
+    pub fn key(_: u16, _: bool) {}
 }
 
 pub use imp::{client_rect, find_window, hide_from_capture, move_to, window_copy, window_modules, window_pid, is_window};
@@ -252,6 +252,8 @@ const LEFTDOWN: u32 = 0x2;
 const LEFTUP: u32 = 0x4;
 const WHEEL: u32 = 0x0800;
 pub const VK_ESCAPE: u16 = 0x1B;
+pub const VK_LEFT: u16 = 0x25;
+pub const VK_RIGHT: u16 = 0x27;
 
 fn sleep(ms: u64) {
     std::thread::sleep(std::time::Duration::from_millis(ms));
@@ -291,7 +293,18 @@ pub fn wiggle_at(x: i32, y: i32) {
 
 /// One key press (with its scan code) to the window in front.
 pub fn press_key(vk: u16) {
-    imp::key(vk);
+    key_down(vk);
+    sleep(60);
+    key_up(vk);
+}
+
+/// Its two halves, for a script that doesn't wait for a key: whoever presses one lets go of it.
+pub fn key_down(vk: u16) {
+    imp::key(vk, false);
+}
+
+pub fn key_up(vk: u16) {
+    imp::key(vk, true);
 }
 
 /// Where the pointer is now, in screen px.

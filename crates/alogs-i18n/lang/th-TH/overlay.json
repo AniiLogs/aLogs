@@ -98,5 +98,14 @@
   "overlay.notice.account.not_signed_in.head": "ยังไม่มีการส่งผลการเล่นของคุณ",
   "overlay.notice.account.not_signed_in.detail": "เลือกได้ที่การตั้งค่าทั่วไป › บัญชี",
   "overlay.notice.account.renamed.head": "คุณเปลี่ยนชื่อหรือเปล่า?",
-  "overlay.notice.account.renamed.detail": "ตอบได้ที่แดชบอร์ดของ aLogs"
+  "overlay.notice.account.renamed.detail": "ตอบได้ที่แดชบอร์ดของ aLogs",
+  "overlay.walk.head": "กำลังไล่ดูแอนีล็อกของคุณ",
+  "overlay.walk.detail": "ปล่อยเมาส์ หากขยับ aLogs จะหยุด",
+  "overlay.walk.done.head": "ไล่ดูแอนีล็อกของคุณเสร็จแล้ว",
+  "overlay.walk.done.detail": "อ่านแอนีโม {n} ตัว จะติ๊กในรายการตรวจสอบ",
+  "overlay.walk.lost.head": "เปิดเมนูของเกมไม่ได้",
+  "overlay.walk.lost.detail": "หยุดแล้ว กด Esc เพื่อเปิดเมนู",
+  "overlay.walk.stopped.head": "หยุดไล่ดูแอนีล็อกแล้ว",
+  "overlay.walk.stopped.moved": "คุณขยับเมาส์ สิ่งที่อ่านแล้วยังเก็บไว้",
+  "overlay.walk.stopped.detail": "สิ่งที่อ่านแล้วยังเก็บไว้ ดูที่แอนีโมของฉัน"
 }

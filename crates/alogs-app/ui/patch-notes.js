@@ -1,12 +1,13 @@
 // Generated from CHANGELOG.md by `cargo xtask notes` - edit the changelog, not this file.
 window.PATCH_NOTES = [
  {
-  "version": "0.1.51",
+  "version": "0.1.52",
   "intro": "",
   "sections": [
    {
     "heading": "New",
     "items": [
+     "**Your Sparkling types tick your checklist:** on My Aniimo, press “Go through my Aniilogs” and switch to the game. aLogs opens your Aniilogs, goes through every Aniimo you have caught and ticks each Sparkling type you own: Type I to X, Dazzling and Shadow. It uses your mouse, and stops as soon as you move it. It only adds ticks and never takes one away.",
      "**My Aniimo,** a page of its own in the sidebar: aLogs reads your Battle Parties and your Aniimo's builds while you look at them in the game, and the Team Builder on AniiLogs can import them with their stats, potential, personality, skills and held items. Only you can see them there. What aLogs isn't sure of stays blank. The page says what to open in the game, and you can turn the sending off there.",
      "**Your Aniilog ticks your checklist:** in the game, go to Aniilog › Overview › Form Mode and press the share button at the bottom right, once for each Aniilog. aLogs finds the picture, also one you shared before, and ticks the forms you have caught on your AniiLogs checklist. It never takes a tick away, and the picture stays on your PC."
     ]
@@ -149,12 +150,13 @@ window.PATCH_NOTES = [
 window.PATCH_NOTES_I18N = {
  "de-DE": [
   {
-   "version": "0.1.51",
+   "version": "0.1.52",
    "intro": "",
    "sections": [
     {
      "heading": "Neu",
      "items": [
+      "**Deine funkelnden Typen haken deine Checkliste ab:** Drück auf der Seite „Meine Aniimo“ auf „Meine Aniibücher durchgehen“ und wechsle zum Spiel. aLogs öffnet deine Aniibücher, geht alle Aniimo durch, die du gefangen hast, und hakt jeden funkelnden Typ ab, den du besitzt: Typ I bis X, Zauberfunkeln und Schattenfunkeln. Dabei bewegt aLogs deine Maus und hört auf, sobald du sie selbst bewegst. Es kommen nur Häkchen dazu, und nie wird eines entfernt.",
       "**Meine Aniimo,** eine eigene Seite in der Seitenleiste: aLogs liest deine Kampfteams und die Builds deiner Aniimo, während du sie im Spiel ansiehst, und der Teamplaner auf AniiLogs kann sie mit Werten, Potenzial, Persönlichkeit, Fähigkeiten und getragenen Gegenständen übernehmen. Dort siehst nur du sie. Was aLogs nicht sicher erkennt, bleibt leer. Die Seite sagt dir, was du im Spiel öffnen musst, und dort kannst du das Senden auch ausschalten.",
       "**Dein Aniibuch hakt deine Checkliste ab:** Geh im Spiel auf Aniibuch › Übersicht › Formmodus und drück den Teilen-Knopf unten rechts, einmal für jedes Aniibuch. aLogs findet das Bild, auch ein früher geteiltes, und hakt die gefangenen Formen auf deiner AniiLogs-Checkliste ab. Ein Häkchen wird nie entfernt, und das Bild bleibt auf deinem PC."
      ]
@@ -295,12 +297,13 @@ window.PATCH_NOTES_I18N = {
  ],
  "es-ES": [
   {
-   "version": "0.1.51",
+   "version": "0.1.52",
    "intro": "",
    "sections": [
     {
      "heading": "Novedades",
      "items": [
+      "**Tus tipos de Brillante marcan tu lista de control:** en Mis Aniimo, pulsa «Recorrer mis Aniirregistros» y cambia al juego. aLogs abre tus Aniirregistros, recorre todos los Aniimo que has capturado y marca cada tipo de Brillante que tienes: del Tipo I al X, Brillante reluciente y Brillante sombrío. Usa tu ratón y se detiene en cuanto lo mueves. Solo añade marcas y nunca quita ninguna.",
       "**Mis Aniimo,** una página propia en la barra lateral: aLogs lee tus alineaciones de combate y las builds de tus Aniimo mientras las miras en el juego, y el Creador de equipos de AniiLogs puede importarlas con sus estadísticas, potencial, personalidad, habilidades y objetos transportados. Allí solo las ves tú. Lo que aLogs no lee con seguridad se queda en blanco. La página te dice qué abrir en el juego, y allí también puedes desactivar el envío.",
       "**Tu Aniirregistro marca tu lista de control:** en el juego, ve a Aniirregistro › Vista general › Modo de formas y pulsa el botón de compartir abajo a la derecha, una vez por cada Aniirregistro. aLogs encuentra la imagen, también una que hayas compartido antes, y marca en tu lista de control de AniiLogs las formas que has capturado. Nunca quita una marca, y la imagen se queda en tu PC."
      ]
@@ -441,12 +444,13 @@ window.PATCH_NOTES_I18N = {
  ],
  "fr-FR": [
   {
-   "version": "0.1.51",
+   "version": "0.1.52",
    "intro": "",
    "sections": [
     {
      "heading": "Nouveautés",
      "items": [
+      "**Vos types étincelants cochent votre liste de contrôle :** dans Mes Aniimo, appuyez sur « Parcourir mes Aniimopédias » et passez au jeu. aLogs ouvre vos Aniimopédias, parcourt tous les Aniimo que vous avez capturés et coche chaque type étincelant que vous possédez : Type I à X, Éclat étincelant et Ombre étincelante. aLogs utilise votre souris et s’arrête dès que vous la bougez. Cela ne fait qu’ajouter des coches, aucune n’est jamais retirée.",
       "**Mes Aniimo,** une page à part entière dans la barre latérale : aLogs lit vos compositions de combat et les builds de vos Aniimo pendant que vous les regardez dans le jeu, et le Créateur d’équipe d’AniiLogs peut les importer avec leurs stats, leur potentiel, leur personnalité, leurs compétences et leurs objets portés. Vous seul pouvez les y voir. Ce qu’aLogs ne lit pas avec certitude reste vide. La page indique quoi ouvrir dans le jeu, et vous pouvez y désactiver l’envoi.",
       "**Votre Aniimopédia coche votre liste de contrôle :** dans le jeu, allez dans Aniimopédia › Aperçu › Mode Forme et appuyez sur le bouton de partage en bas à droite, une fois pour chaque Aniimopédia. aLogs trouve l’image, même si vous l’avez partagée plus tôt, et coche les formes capturées sur votre liste de contrôle AniiLogs. Aucune coche n’est jamais retirée, et l’image reste sur votre PC."
      ]
@@ -587,12 +591,13 @@ window.PATCH_NOTES_I18N = {
  ],
  "id-ID": [
   {
-   "version": "0.1.51",
+   "version": "0.1.52",
    "intro": "",
    "sections": [
     {
      "heading": "Baru",
      "items": [
+      "**Tipe Sparkling-mu mencentang daftar periksamu:** di Aniimo-ku, tekan \"Periksa semua Aniilog-ku\" lalu beralih ke game. aLogs membuka Aniilog-mu, memeriksa semua Aniimo yang sudah kamu tangkap, dan mencentang setiap tipe Sparkling yang kamu punya: Tipe I sampai X, Sparkling Memukau, dan Sparkling Bayangan. aLogs memakai mouse-mu dan berhenti begitu kamu menggerakkannya. Hanya menambah centang, tidak pernah menghapusnya.",
       "**Aniimo-ku,** halaman tersendiri di bilah samping: aLogs membaca Roster Tempur dan build Aniimo-mu saat kamu melihatnya di game, lalu Penyusun tim di AniiLogs bisa mengimpornya lengkap dengan statistik, potensi, kepribadian, skill, dan item bawaan. Di sana hanya kamu yang bisa melihatnya. Yang tidak terbaca dengan pasti dibiarkan kosong. Halaman itu memberi tahu apa yang perlu dibuka di game, dan pengirimannya bisa dimatikan di sana.",
       "**Aniilog-mu mencentang daftar periksamu:** di game, buka Aniilog › Ringkasan › Mode Bentuk lalu tekan tombol bagikan di kanan bawah, sekali untuk tiap Aniilog. aLogs menemukan gambarnya, termasuk yang pernah kamu bagikan, lalu mencentang bentuk yang sudah kamu tangkap di daftar periksa AniiLogs. Centang tidak pernah dihapus, dan gambarnya tetap di PC-mu."
      ]
@@ -733,12 +738,13 @@ window.PATCH_NOTES_I18N = {
  ],
  "ja": [
   {
-   "version": "0.1.51",
+   "version": "0.1.52",
    "intro": "",
    "sections": [
     {
      "heading": "新機能",
      "items": [
+      "**シャイニーの型からチェックリストに自動でチェック：** マイアニモで「アニモ図鑑を順に確認」を押して、ゲームに切り替えてください。aLogs がアニモ図鑑を開き、捕まえたアニモをすべて順に確認して、持っているシャイニーの型（Ⅰ型～Ⅹ型、光シャイニー、影シャイニー）にチェックを入れます。マウスは aLogs が操作し、自分で動かすとすぐに止まります。チェックを追加するだけで、外すことはありません。",
       "**マイアニモ：** サイドバーに専用のページができました。ゲームで出撃編成とアニモのビルドを見ている間に aLogs が読み取り、AniiLogs のチームビルダーにステータス、ポテンシャル、性格、スキル、携帯アイテムごとインポートできます。サイトで見られるのは自分だけです。確実に読み取れないものは空欄のままです。ゲームで何を開けばよいかはページに書いてあり、送信もそこでオフにできます。",
       "**アニモ図鑑からチェックリストに自動でチェック：** ゲームでアニモ図鑑 › 一覧 › フォームを開き、右下のシェアボタンを図鑑ごとに1回ずつ押してください。aLogs がその画像（以前シェアしたものも）を見つけ、捕まえたフォームを AniiLogs のチェックリストにチェックします。チェックを外すことはなく、画像が送信されることもありません。"
      ]
@@ -879,12 +885,13 @@ window.PATCH_NOTES_I18N = {
  ],
  "ko": [
   {
-   "version": "0.1.51",
+   "version": "0.1.52",
    "intro": "",
    "sections": [
     {
      "heading": "새 기능",
      "items": [
+      "**스파클 유형으로 체크리스트 자동 체크:** 내 애니모에서 \"내 애니모 도감 살펴보기\"를 누르고 게임으로 전환하세요. aLogs가 애니모 도감을 열고, 잡은 애니모를 모두 살펴보며 가진 스파클 유형을 체크합니다: Ⅰ형~Ⅹ형, 찬란한 스파클, 그림자 스파클. aLogs가 마우스를 사용하며, 직접 마우스를 움직이면 바로 멈춥니다. 체크를 추가하기만 하며, 지우지 않습니다.",
       "**내 애니모:** 사이드바에 전용 페이지가 생겼습니다. 게임에서 출전 편성과 애니모 빌드를 보는 동안 aLogs가 읽고, AniiLogs의 팀 빌더에서 능력치, 잠재력, 성격, 스킬, 장착 아이템까지 함께 가져올 수 있습니다. 사이트에서는 본인만 볼 수 있습니다. 확실하지 않은 것은 빈칸으로 둡니다. 게임에서 무엇을 열면 되는지 페이지에 나와 있고, 보내기도 거기에서 끌 수 있습니다.",
       "**애니모 도감으로 체크리스트 자동 체크:** 게임에서 애니모 도감 › 개요 › 형태 모드를 열고 오른쪽 아래 공유 버튼을 도감마다 한 번씩 누르세요. aLogs가 그 이미지(전에 공유한 것도 포함)를 찾아, 잡은 형태를 AniiLogs 체크리스트에 체크합니다. 체크를 지우는 일은 없으며, 이미지는 보내지 않습니다."
      ]
@@ -1025,12 +1032,13 @@ window.PATCH_NOTES_I18N = {
  ],
  "pt-PT": [
   {
-   "version": "0.1.51",
+   "version": "0.1.52",
    "intro": "",
    "sections": [
     {
      "heading": "Novidades",
      "items": [
+      "**Os seus tipos de Cintilante marcam a sua lista de verificação:** em Os meus Aniimo, prima «Percorrer os meus Registros Anii» e mude para o jogo. O aLogs abre os seus Registros Anii, percorre todos os Aniimo que capturou e marca cada tipo de Cintilante que tem: do Tipo I ao X, Cintilante Deslumbrante e Cintilante Sombrio. Usa o seu rato e para assim que o mover. Só adiciona marcas e nunca retira nenhuma.",
       "**Os meus Aniimo,** uma página própria na barra lateral: o aLogs lê as suas formações de batalha e as builds dos seus Aniimo enquanto as vê no jogo, e o Criador de equipa do AniiLogs pode importá-las com atributos, potencial, personalidade, habilidades e itens transportados. Lá, só você as pode ver. O que o aLogs não ler com certeza fica em branco. A página diz-lhe o que abrir no jogo, e é lá que pode desativar o envio.",
       "**O seu Registro Anii marca a sua lista de verificação:** no jogo, vá a Registro Anii › Visão geral › Modo forma e prima o botão de partilha em baixo à direita, uma vez para cada Registro Anii. O aLogs encontra a imagem, mesmo uma que já tenha partilhado antes, e marca as formas que capturou na sua lista de verificação do AniiLogs. Nunca retira uma marca, e a imagem fica no seu PC."
      ]
@@ -1171,12 +1179,13 @@ window.PATCH_NOTES_I18N = {
  ],
  "ru-RU": [
   {
-   "version": "0.1.51",
+   "version": "0.1.52",
    "intro": "",
    "sections": [
     {
      "heading": "Новое",
      "items": [
+      "**Ваши искристые типы отмечают ваш список:** на странице «Мои Анимо» нажмите «Просмотреть мои Анилоги» и переключитесь на игру. aLogs откроет ваши Анилоги, просмотрит всех пойманных Анимо и отметит каждый искристый тип, который у вас есть: типы I–X, сверкающую искристость и теневую искристость. aLogs управляет вашей мышью и остановится, как только вы ею двинете. Отметки только добавляются и никогда не снимаются.",
       "**Мои Анимо,** отдельная страница в боковой панели: aLogs читает ваши боевые составы и сборки ваших Анимо, пока вы смотрите на них в игре, а Сборщик команды на AniiLogs может перенести их вместе с параметрами, потенциалом, характером, навыками и артефактами. Там их видите только вы. То, в чём aLogs не уверен, остаётся пустым. Страница подсказывает, что открыть в игре, и там же можно отключить отправку.",
       "**Ваш Анилог отмечает ваш список:** в игре откройте Анилог › Обзор › Режим форм и нажмите кнопку «Поделиться» справа внизу, по одному разу для каждого Анилога. aLogs найдёт картинку, в том числе ту, которой вы поделились раньше, и отметит пойманные формы в вашем списке на AniiLogs. Отметки никогда не снимаются, а картинка остаётся на вашем ПК."
      ]
@@ -1317,12 +1326,13 @@ window.PATCH_NOTES_I18N = {
  ],
  "th-TH": [
   {
-   "version": "0.1.51",
+   "version": "0.1.52",
    "intro": "",
    "sections": [
     {
      "heading": "ใหม่",
      "items": [
+      "**ประเภทส่องประกายของคุณติ๊กรายการตรวจสอบให้:** ที่หน้าแอนีโมของฉัน กด \"ไล่ดูแอนีล็อกของฉัน\" แล้วสลับไปที่เกม aLogs จะเปิดแอนีล็อกของคุณ ไล่ดูแอนีโมทุกตัวที่คุณจับได้ แล้วติ๊กประเภทส่องประกายทุกแบบที่คุณมี: ประเภท I ถึง X ส่องประกายตระการตา และส่องประกายเงามืด aLogs จะใช้เมาส์ของคุณ และหยุดทันทีที่คุณขยับเมาส์ เพิ่มเครื่องหมายเท่านั้น ไม่มีการลบออก",
       "**แอนีโมของฉัน** หน้าแยกของตัวเองในแถบด้านข้าง: aLogs จะอ่านปาร์ตี้ต่อสู้และบิลด์ของแอนีโมขณะที่คุณดูในเกม แล้วหน้าจัดทีมบน AniiLogs ก็นำเข้าได้พร้อมค่าสถานะ ศักยภาพ บุคลิกลักษณะ สกิล และไอเทมพกติดตัว บนเว็บไซต์มีเพียงคุณเท่านั้นที่เห็น สิ่งที่อ่านได้ไม่แน่ชัดจะเว้นว่างไว้ หน้านี้บอกว่าต้องเปิดอะไรในเกม และปิดการส่งได้ที่นั่น",
       "**แอนีล็อกของคุณติ๊กรายการตรวจสอบให้:** ในเกม ไปที่แอนีล็อก › ภาพรวม › โหมดรูปแบบ แล้วกดปุ่มแชร์ที่มุมขวาล่าง หนึ่งครั้งต่อแอนีล็อกแต่ละเล่ม aLogs จะหาภาพเอง รวมถึงภาพที่คุณเคยแชร์ไว้ แล้วติ๊กรูปแบบที่คุณจับได้ในรายการตรวจสอบบน AniiLogs ไม่มีการลบเครื่องหมายออก และภาพจะอยู่ในพีซีของคุณเท่านั้น"
      ]
@@ -1463,12 +1473,13 @@ window.PATCH_NOTES_I18N = {
  ],
  "vi-VN": [
   {
-   "version": "0.1.51",
+   "version": "0.1.52",
    "intro": "",
    "sections": [
     {
      "heading": "Mới",
      "items": [
+      "**Các loại Lấp Lánh tự đánh dấu danh sách kiểm tra của bạn:** ở Aniimo của tôi, nhấn \"Xem qua các Toàn Thư Aniimo của tôi\" rồi chuyển sang game. aLogs mở các Toàn Thư Aniimo của bạn, xem qua mọi Aniimo bạn đã bắt và đánh dấu từng loại Lấp Lánh bạn có: Loại I đến X, Lấp Lánh Chói Lóa và Lấp Lánh Tối Tăm. aLogs dùng chuột của bạn và dừng ngay khi bạn di chuyển chuột. Chỉ thêm dấu tích, không bao giờ bỏ đi.",
       "**Aniimo của tôi,** một trang riêng ở thanh bên: aLogs đọc Đội Hình Chiến Đấu và build Aniimo của bạn khi bạn xem chúng trong game, và trang Xây dựng đội trên AniiLogs có thể nhập chúng kèm chỉ số, tiềm năng, tính cách, kỹ năng và hành trang. Ở đó chỉ mình bạn thấy. Những gì aLogs không đọc chắc chắn sẽ để trống. Trang cho biết cần mở gì trong game, và bạn có thể tắt việc gửi ở đó.",
       "**Toàn Thư Aniimo tự đánh dấu danh sách kiểm tra của bạn:** trong game, vào Toàn Thư Aniimo › Tổng Quan › Hình Thái rồi nhấn nút chia sẻ ở góc dưới bên phải, mỗi Toàn Thư một lần. aLogs tìm ảnh đó, kể cả ảnh bạn đã chia sẻ trước đây, và đánh dấu những hình thái bạn đã bắt được trong danh sách kiểm tra trên AniiLogs. Dấu tích không bao giờ bị bỏ, và ảnh vẫn ở trên PC của bạn."
      ]
@@ -1609,12 +1620,13 @@ window.PATCH_NOTES_I18N = {
  ],
  "zh-CN": [
   {
-   "version": "0.1.51",
+   "version": "0.1.52",
    "intro": "",
    "sections": [
     {
      "heading": "新增",
      "items": [
+      "**用闪耀类型自动勾选清单：**在“我的伊莫”中点击“逐一查看我的宠物图鉴”，然后切换到游戏。aLogs 会打开你的宠物图鉴，逐一查看你捕捉到的所有伊莫，并勾选你拥有的每种闪耀类型：Ⅰ型至Ⅹ型、炫之闪耀和影之闪耀。期间会使用你的鼠标，你一移动鼠标就会停止。只会添加勾选，绝不会取消。",
       "**我的伊莫，**侧边栏中的独立页面：你在游戏中查看出战编队和伊莫的配置时，aLogs 会读取它们，AniiLogs 的队伍构建器就能连同属性、潜力、性格、技能和携带物一起导入。在网站上只有你自己能看到。aLogs 不能确定的内容会留空。页面会告诉你要在游戏中打开什么，也可以在那里关闭发送。",
       "**用宠物图鉴自动勾选清单：**在游戏中打开宠物图鉴 › 总览 › 形态模式，点击右下角的分享按钮，每本图鉴一次。aLogs 会找到图片（以前分享过的也可以），并在 AniiLogs 的清单中勾选你捕捉到的形态。绝不会取消勾选，图片只留在你的电脑上。"
      ]
@@ -1755,12 +1767,13 @@ window.PATCH_NOTES_I18N = {
  ],
  "zh-TW": [
   {
-   "version": "0.1.51",
+   "version": "0.1.52",
    "intro": "",
    "sections": [
     {
      "heading": "新增",
      "items": [
+      "**用閃耀類型自動勾選檢查清單：**在「我的伊莫」中點擊「逐一查看我的伊莫圖鑑」，然後切換到遊戲。aLogs 會開啟你的伊莫圖鑑，逐一查看你捕捉到的所有伊莫，並勾選你擁有的每種閃耀類型：Ⅰ型至Ⅹ型、炫之閃耀和影之閃耀。期間會使用你的滑鼠，你一移動滑鼠就會停止。只會加上勾選，絕不會取消。",
       "**我的伊莫，**側邊欄中的獨立頁面：你在遊戲中查看出戰隊伍和伊莫的配置時，aLogs 會讀取它們，AniiLogs 的隊伍建立器就能連同屬性、潛力、性格、技能和攜帶物一起匯入。在網站上只有你自己看得到。aLogs 無法確定的內容會留空。頁面會告訴你要在遊戲中開啟什麼，也可以在那裡關閉傳送。",
       "**用伊莫圖鑑自動勾選檢查清單：**在遊戲中開啟伊莫圖鑑 › 總覽 › 型態模式，點擊右下角的分享按鈕，每本圖鑑一次。aLogs 會找到圖片（以前分享過的也可以），並在 AniiLogs 的檢查清單中勾選你捕捉到的型態。絕不會取消勾選，圖片只留在你的電腦上。"
      ]

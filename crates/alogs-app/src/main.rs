@@ -1376,7 +1376,7 @@ fn main() {
             history::history_view, history::history_stamp, history::history_space, history::history_switch, history::history_delete, history::history_delete_all, history::history_delete_part, history::history_older, history::history_keep_days, history::history_export, history::history_open_folder, history::history_copy,
             history::history_open_site, history::history_pick_folder, history::history_move, history::history_moving, history::history_move_stop, history::history_boss_picture,
             history::site::history_site_look, history::site::history_site_get, history::site::history_site_at, history::site::history_site_stop, history::site::history_site_asked,
-            my_aniimo::my_aniimo_view, my_aniimo::my_aniimo_stamp, my_aniimo::my_aniimo_switch, my_aniimo::my_aniimo_forget,
+            my_aniimo::my_aniimo_view, my_aniimo::my_aniimo_stamp, my_aniimo::my_aniimo_switch, my_aniimo::my_aniimo_walk, my_aniimo::my_aniimo_forget,
             plugins::plugins,
             plugin_host::plugin_hosting, plugin_host::plugin_lights, plugin_host::plugin_open_folder, plugin_host::plugin_notes, plugin_host::plugin_update, plugin_host::plugin_check, plugin_host::plugin_state, plugin_host::plugin_viewing, plugin_host::plugin_command, plugin_host::plugin_save,
             elevated_session::elevation_state, elevated_session::elevate_helpers,
