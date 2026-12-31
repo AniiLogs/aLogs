@@ -200,6 +200,8 @@ pub struct Meter {
     pub auto: crate::leaderboards::AutoState,
     pub sim: crate::sim::SimState,
     pub parties: crate::battle_parties::State,
+    /// The Aniilog's share pictures (aniilog_export.rs).
+    pub aniilog: crate::aniilog_export::State,
     /// The Holo-Battle Sim run's levels, kept for its win (sim_stages.rs).
     pub stages: crate::sim_stages::Stages,
     /// Run History: the player's own local record (history.rs).
@@ -420,6 +422,7 @@ impl Meter {
             auto: Default::default(),
             sim: Default::default(),
             parties: Default::default(),
+            aniilog: Default::default(),
             stages: Default::default(),
             history: Default::default(),
             egg: Default::default(),
