@@ -23,6 +23,8 @@ window.alogsI18n.ready.then(() => {
       parts: [["resources", t("mine.list.home.resources")], ["building", t("mine.list.home.building")], ["mutants", t("mine.list.home.mutants")], ["furniture", t("mine.list.home.furniture")]] },
     { id: "badges", name: t("mine.list.badges"), what: t("mine.list.badges.what"), start: t("mine.list.badges.start"), update: t("mine.list.badges.update"), lost: t("mine.list.badges.lost"),
       parts: [["twining", t("mine.list.badges.twining")], ["victory", t("mine.list.badges.victory")], ["discovery", t("mine.list.badges.discovery")], ["splendor", t("mine.list.badges.splendor")], ["keepsakes", t("mine.list.badges.keepsakes")]] },
+    { id: "profile", name: t("mine.list.profile"), what: t("mine.list.profile.what"), start: t("mine.list.profile.start"), update: t("mine.list.profile.update"), lost: t("mine.list.profile.lost"),
+      parts: [["avatars", t("mine.list.profile.avatars")], ["frames", t("mine.list.profile.frames")], ["titles", t("mine.list.profile.titles")], ["cards", t("mine.list.profile.cards")]] },
   ];
 
   let view = null;                             // my_aniimo_view's answer
