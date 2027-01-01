@@ -564,10 +564,10 @@ pub fn pages(im: &Image, s: &Sheet) -> Option<Pages> {
             return Some(Pages { of: n, nth, book: false, to: (0..n).map(|i| s.at(hang, TURN.0 + place(i, n, NUMBER_STEP), TURN.1)).collect() });
         }
     }
-    // a book: a dot for each page (the open one's is white) between two arrows
+    // a book: a dot for each page (the open one's is white) between two arrows. In a small window one is two points wide
     let dot = |x: f64| {
-        let at = |dx: i64, dy: i64| dark(px(&part, (HALF + x).round() as i64 + dx, 70 + dy));
-        at(0, 0) && at(-3, 0) && at(3, 0) && !at(0, 13) && !at(0, -13) && !at(13, 0) && !at(-13, 0)
+        let at = |dx: i64, dy: i64| lum(px(&part, (HALF + x).round() as i64 + dx, 70 + dy));
+        (-3..=3).filter(|dx| at(*dx, 0) <= 105).count() >= 3 && [(0, 13), (0, -13), (13, 0), (-13, 0)].into_iter().all(|(dx, dy)| at(dx, dy) >= 150)
     };
     // an arrow that leads somewhere is a light sign with a dark tip; one that doesn't only a thin ring with a grey one
     let arrow = |x: f64| {
