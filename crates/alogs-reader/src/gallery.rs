@@ -1,0 +1,287 @@
+//! Lists of pictures: avatars and their frames, titles, profile cards, treasures, clothes. The pictures stand in an even grid that
+//! can be scrolled. What the player has is in full colour and is told by the game's own picture of it; what they don't have is dim
+//! and has a lock.
+
+use crate::journal::{End, Sheet, Side};
+use alogs_pil::{Filter, Image, Mode};
+
+/// What shows of a picture in its place, around its middle, in px of a 4K screen.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Shows {
+    Round(f64),
+    /// Left, up, right, down.
+    Box(f64, f64, f64, f64),
+    /// The same, but for a name that is written over its middle: so far to each side, and up and down.
+    Around((f64, f64, f64, f64), (f64, f64)),
+}
+
+/// How a list lies on its page, in px of a 4K screen. The list goes on down to the window's lower end, whatever its shape.
+#[derive(Clone, Copy, Debug)]
+pub struct Grid {
+    pub side: Side,
+    /// The middles of its columns, and how far apart its rows are.
+    pub columns: &'static [f64],
+    pub pitch: f64,
+    /// Where its first row can be seen from, and where it ends.
+    pub top: f64,
+    pub low: f64,
+    /// How large a picture is drawn, and what shows of it.
+    pub size: (f64, f64),
+    pub shows: Shows,
+    /// Where the lock is, from the picture's middle.
+    pub lock: (f64, f64),
+}
+
+/// The pictures are compared at a third of a 4K screen's size; where the rows stand is looked for at a twelfth.
+const FINE: f64 = 3.0;
+const COARSE: usize = 4;
+/// So much a picture differs from the one it is, in the middle of all its points and colours: measured up to 18. Another one
+/// differs by 38 at least.
+const FITS: f64 = 24.0;
+const AHEAD: f64 = 8.0;
+/// A picture that differs by more says nothing about where the rows stand.
+const CAP: f64 = 45.0;
+/// So many pictures are looked at closely in each place.
+const CLOSEST: usize = 5;
+
+type Colour = [i16; 3];
+
+/// A picture in small: all its points.
+struct Small {
+    wide: usize,
+    high: usize,
+    points: Vec<Colour>,
+}
+
+impl Small {
+    fn of(im: &Image) -> Small {
+        Small { wide: im.width, high: im.height, points: im.data.chunks_exact(3).map(|p| [p[0].into(), p[1].into(), p[2].into()]).collect() }
+    }
+
+    fn smaller(&self, by: usize) -> Small {
+        let (wide, high) = (self.wide / by, self.high / by);
+        let n = (by * by) as i32;
+        let point = |x: usize, y: usize| {
+            let mut sum = [0i32; 3];
+            for v in y * by..(y + 1) * by {
+                for p in &self.points[v * self.wide + x * by..][..by] {
+                    (0..3).for_each(|k| sum[k] += i32::from(p[k]));
+                }
+            }
+            sum.map(|s| ((s + n / 2) / n) as i16)
+        };
+        Small { wide, high, points: (0..high).flat_map(|y| (0..wide).map(move |x| (x, y))).map(|(x, y)| point(x, y)).collect() }
+    }
+}
+
+/// One of the game's pictures, as it is drawn in its place: the points that are all its own.
+#[derive(Clone, Debug)]
+struct Look {
+    wide: usize,
+    high: usize,
+    points: Vec<(u16, u16, Colour)>,
+}
+
+impl Look {
+    fn of(art: &Image, grid: &Grid, smaller: f64) -> Option<Look> {
+        let (wide, high) = ((grid.size.0 / smaller).round().max(2.0) as usize, (grid.size.1 / smaller).round().max(2.0) as usize);
+        let small = art.convert(Mode::Rgba).resize(wide, high, Some(Filter::Box));
+        let shows = |x: usize, y: usize| {
+            let (dx, dy) = ((x as f64 + 0.5 - wide as f64 / 2.0) * smaller, (y as f64 + 0.5 - high as f64 / 2.0) * smaller);
+            match grid.shows {
+                Shows::Round(r) => dx.hypot(dy) <= r,
+                Shows::Box(left, up, right, down) => (-left..=right).contains(&dx) && (-up..=down).contains(&dy),
+                Shows::Around((left, up, right, down), (w, h)) => (-left..=right).contains(&dx) && (-up..=down).contains(&dy) && (dx.abs() > w || dy.abs() > h),
+            }
+        };
+        let points: Vec<(u16, u16, Colour)> = small.data.chunks_exact(4).enumerate().filter(|(i, p)| p[3] > 240 && shows(i % wide, i / wide))
+            .map(|(i, p)| ((i % wide) as u16, (i / wide) as u16, [p[0].into(), p[1].into(), p[2].into()])).collect();
+        (points.len() >= 8).then_some(Look { wide, high, points })
+    }
+
+    /// How much what is there differs from it, with its middle at this point. Over `most`: some number above it.
+    fn differs(&self, s: &Small, (x, y): (f64, f64), most: f64) -> f64 {
+        let (left, top) = ((x - self.wide as f64 / 2.0).round(), (y - self.high as f64 / 2.0).round());
+        if left < 0.0 || top < 0.0 || left as usize + self.wide > s.wide || top as usize + self.high > s.high {
+            return 255.0;
+        }
+        let (left, top, n) = (left as usize, top as usize, (3 * self.points.len()) as f64);
+        let (mut sum, limit) = (0i32, (most * n) as i32);
+        for some in self.points.chunks(64) {
+            for (u, v, c) in some {
+                let p = s.points[(top + usize::from(*v)) * s.wide + left + usize::from(*u)];
+                sum += i32::from((p[0] - c[0]).abs()) + i32::from((p[1] - c[1]).abs()) + i32::from((p[2] - c[2]).abs());
+            }
+            if sum > limit {
+                return most + 1.0;
+            }
+        }
+        f64::from(sum) / n
+    }
+}
+
+/// The game's pictures of everything one list can hold. A picture that wasn't found is never told.
+#[derive(Clone, Debug)]
+pub struct Album {
+    pub grid: Grid,
+    /// Each at both sizes. (Of a thin ring nothing is left at the smaller one: it is always looked at closely.)
+    looks: Vec<Option<(Look, Option<Look>)>>,
+}
+
+impl Album {
+    pub fn of<'a>(grid: Grid, art: impl Iterator<Item = Option<&'a Image>>) -> Album {
+        let both = |a: &Image| Look::of(a, &grid, FINE).map(|l| (l, Look::of(a, &grid, FINE * COARSE as f64)));
+        Album { grid, looks: art.map(|a| a.and_then(both)).collect() }
+    }
+
+    /// How many of its pictures weren't found.
+    pub fn missing(&self) -> usize {
+        self.looks.iter().filter(|l| l.is_none()).count()
+    }
+}
+
+/// What stands in one place of the grid.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum What {
+    /// The player has it: which of the album.
+    Have(usize),
+    Locked,
+    /// Neither: nothing is there, or it isn't clear.
+    Unknown,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Cell {
+    pub row: usize,
+    pub column: usize,
+    /// Its middle, in px of a 4K screen from the window's upper end.
+    pub y: f64,
+    pub what: What,
+}
+
+impl Grid {
+    fn low(&self, s: &Sheet) -> f64 {
+        self.low + s.high - 2160.0
+    }
+
+    fn left(&self) -> f64 {
+        self.columns[0] - self.size.0 / 2.0 - 6.0
+    }
+
+    fn up(&self) -> (f64, f64) {
+        match self.shows {
+            Shows::Round(r) => (r, r),
+            Shows::Box(_, up, _, down) | Shows::Around((_, up, _, down), _) => (up, down),
+        }
+    }
+
+    /// A place of the list in the window: a column, and how far down.
+    pub fn at(&self, s: &Sheet, column: usize, y: f64) -> (f64, f64) {
+        s.at((self.side, End::Top), self.columns[column], y)
+    }
+
+    /// Over the list, but beside its pictures: one that the pointer is on is drawn larger.
+    pub fn beside(&self, s: &Sheet) -> (f64, f64) {
+        let last = self.columns[self.columns.len() - 1] + self.size.0.min(2.0 * self.lock.0.abs() + 60.0) / 2.0;
+        s.at((self.side, End::Top), last + 18.0, (self.top + self.low(s)) / 2.0)
+    }
+
+    fn middles(&self, s: &Sheet, first: f64) -> impl Iterator<Item = f64> {
+        let (top, low, (up, down)) = (self.top, self.low(s), self.up());
+        let pitch = self.pitch;
+        (0..).map(move |r| first + pitch * f64::from(r)).take_while(move |y| y + down <= low + 2.0).filter(move |y| y - up >= top - 2.0)
+    }
+}
+
+/// What the list shows. None: nothing in it is told, neither a picture nor a lock.
+pub fn look(im: &Image, s: &Sheet, album: &Album) -> Option<Vec<Cell>> {
+    let g = &album.grid;
+    let (left, right) = (g.left(), g.columns[g.columns.len() - 1] + (g.size.0 / 2.0).max(g.lock.0 + 30.0) + 6.0);
+    let (top, low) = (g.top - 40.0, g.low(s) + 6.0);
+    let ((x0, y0), (x1, y1)) = (s.at((g.side, End::Top), left, top), s.at((g.side, End::Top), right, low));
+    if x0 < 0.0 || x1 > im.width as f64 || y0 < 0.0 || y1 > im.height as f64 {
+        return None;
+    }
+    let (wide, high) = (((right - left) / FINE).round() as usize, ((low - top) / FINE).round() as usize);
+    let larger = x1 - x0 < wide as f64;
+    let fine = im.try_resize_full(wide, high, Some(if larger { Filter::Bilinear } else { Filter::Box }), Some([x0, y0, x1, y1]), None).ok()?;
+    let fine = Small::of(&fine.convert(Mode::Rgb));
+    let rough = fine.smaller(COARSE);
+    let far = FINE * COARSE as f64;
+    let on = |x: f64, y: f64, by: f64| ((x - left) / by, (y - top) / by);
+    let thin: Vec<usize> = album.looks.iter().enumerate().filter(|(_, l)| l.as_ref().is_some_and(|l| l.1.is_none())).map(|(i, _)| i).collect();
+    let closest = |x: f64, y: f64| {
+        let mut all: Vec<(f64, usize)> = album.looks.iter().enumerate().filter_map(|(i, l)| Some((l.as_ref()?.1.as_ref()?.differs(&rough, on(x, y, far), CAP + 12.0), i))).filter(|d| d.0 <= CAP + 12.0).collect();
+        all.sort_by(|a, b| a.0.total_cmp(&b.0));
+        all.truncate(CLOSEST);
+        all.extend(thin.iter().map(|i| (CAP, *i)));
+        all
+    };
+    let locked = |x: f64, y: f64| lock(&fine, on(x + g.lock.0, y + g.lock.1, FINE));
+    // where the rows stand, roughly: where the most pictures fit best, and the most locks are
+    let locks: Vec<f64> = (0..(g.pitch / FINE).ceil() as usize).map(|i| {
+        let first = g.top + FINE * i as f64;
+        g.middles(s, first).map(|y| g.columns.iter().filter(|x| locked(**x, y)).count()).sum::<usize>() as f64
+    }).collect();
+    let steps = (g.pitch / far).ceil() as usize;
+    let mut best: (f64, f64) = (0.0, 0.0);
+    for i in 0..steps {
+        let first = g.top + far * i as f64;
+        let pictures: f64 = g.middles(s, first).flat_map(|y| g.columns.iter().map(move |x| (*x, y))).map(|(x, y)| closest(x, y).first().map_or(0.0, |c| (CAP - c.0).max(0.0))).sum();
+        let near = (4 * i).saturating_sub(2)..(4 * i + 3).min(locks.len());
+        let weight = pictures + CAP / 2.0 * locks[near].iter().copied().fold(0.0, f64::max);
+        if weight > best.0 {
+            best = (weight, first);
+        }
+    }
+    if best.0 == 0.0 {
+        return None;
+    }
+    // ... and exactly
+    let mut exact: (f64, f64) = (0.0, 0.0);
+    for first in (-5..=5).map(|i| best.1 + FINE * f64::from(i)) {
+        let mut weight = 0.0;
+        for y in g.middles(s, first) {
+            for x in g.columns {
+                let fits = closest(*x, y).iter().filter_map(|c| Some(album.looks[c.1].as_ref()?.0.differs(&fine, on(*x, y, FINE), CAP))).fold(CAP, f64::min);
+                weight += CAP - fits + if locked(*x, y) { CAP / 2.0 } else { 0.0 };
+            }
+        }
+        if weight > exact.0 {
+            exact = (weight, first);
+        }
+    }
+    if exact.0 < CAP / 3.0 {
+        return None;
+    }
+    let mut cells = vec![];
+    for (row, y) in g.middles(s, exact.1).enumerate() {
+        for (column, x) in g.columns.iter().enumerate() {
+            // (a point more or less to each side: the places aren't known any better)
+            let near = |l: &Look| (-1..=1).flat_map(|u| (-1..=1).map(move |v| (u, v))).map(|(u, v)| { let (a, b) = on(*x, y, FINE); l.differs(&fine, (a + f64::from(u), b + f64::from(v)), CAP) }).fold(255.0, f64::min);
+            let mut all: Vec<(f64, usize)> = closest(*x, y).into_iter().filter_map(|c| Some((near(&album.looks[c.1].as_ref()?.0), c.1))).collect();
+            all.sort_by(|a, b| a.0.total_cmp(&b.0));
+            // (some lists show in full colour what is locked too: a lock anywhere near is one)
+            let lock = || (-4..=4).any(|u| (-4..=4).any(|v| locked(*x + FINE * f64::from(u), y + FINE * f64::from(v))));
+            let what = match all[..] {
+                _ if lock() => What::Locked,
+                [(d, i), ref rest @ ..] if d <= FITS && rest.first().is_none_or(|n| n.0 - d >= AHEAD) => What::Have(i),
+                _ => What::Unknown,
+            };
+            cells.push(Cell { row, column, y, what });
+        }
+    }
+    Some(cells)
+}
+
+/// The lock: white, on a dark round ground.
+fn lock(fine: &Small, (x, y): (f64, f64)) -> bool {
+    let at = |u: f64, v: f64| {
+        let (a, b) = ((x + u).round(), (y + v).round());
+        (a >= 0.0 && b >= 0.0 && (a as usize) < fine.wide && (b as usize) < fine.high).then(|| fine.points[b as usize * fine.wide + a as usize])
+    };
+    // (its lower part is solid, and there is ground all around it)
+    let white = [(-2.0, 1.0), (2.0, 1.0), (-2.0, 3.0), (2.0, 3.0), (0.0, 4.0)].iter().filter(|(u, v)| at(*u, *v).is_some_and(|p| p.iter().all(|c| *c >= 185))).count();
+    let dark = (0..12).filter(|i| { let a = f64::from(*i) * std::f64::consts::TAU / 12.0; at(6.8 * a.cos(), 6.8 * a.sin()).is_some_and(|p| p.iter().all(|c| *c <= 125)) }).count();
+    white >= 4 && dark >= 11
+}
