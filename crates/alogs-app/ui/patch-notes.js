@@ -7,7 +7,7 @@ window.PATCH_NOTES = [
    {
     "heading": "New",
     "items": [
-     "**Your Home Index ticks your checklist too:** on My Collections, open the new tab “Checklists”, press “Go through my Home Index” and go to your Homeland in the game. aLogs opens the Home Index, reads Resource Product, Building Materials, Mutant Plant and Furniture, and ticks everything you have collected."
+     "**Five more lists tick your checklist:** on My Collections, the new tab “Checklists” has a button each for your Home Index, Badges, Profile (avatars, frames, titles and cards), the Display Case of Operation: Egg Heist, and Appearance (clothes, accessories and hairstyles). aLogs opens the list in the game, goes through it and ticks what you have. It only looks: nothing is claimed, put on or moved. For the Home Index you have to be in your Homeland."
     ]
    }
   ]
@@ -128,7 +128,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Neu",
      "items": [
-      "**Auch dein Heimatindex hakt deine Checkliste ab:** Öffne unter „Meine Sammlungen“ den neuen Tab „Checklisten“, drücke „Meinen Heimatindex durchgehen“ und geh im Spiel in deine Heimstatt. aLogs öffnet den Heimatindex, liest Ressourcenprodukt, Baumaterialien, Mutantenpflanze und Möbel und hakt alles ab, was du gesammelt hast."
+      "**Fünf weitere Listen haken deine Checkliste ab:** Unter „Meine Sammlungen“ hat der neue Tab „Checklisten“ je einen Knopf für Heimatindex, Abzeichen, Profil (Avatare, Rahmen, Titel und Karten), die Vitrine von Operation: Eierraub und Erscheinungsbild (Kleidung, Accessoires und Frisuren). aLogs öffnet die Liste im Spiel, geht sie durch und hakt ab, was du hast. aLogs schaut nur: Nichts wird abgeholt, angezogen oder verschoben. Für den Heimatindex musst du in deiner Heimstatt sein."
      ]
     }
    ]
@@ -247,7 +247,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Novedades",
      "items": [
-      "**Tu Índice del hogar también marca tu lista de control:** en «Mis colecciones», abre la nueva pestaña «Listas», pulsa «Recorrer mi Índice del hogar» y ve a tu Tierra natal en el juego. aLogs abre el Índice del hogar, lee Recurso, Materiales de construcción, Planta mutante y Muebles y marca todo lo que has conseguido."
+      "**Cinco listas más marcan tu lista de control:** en «Mis colecciones», la nueva pestaña «Listas» tiene un botón para cada una: Índice del hogar, Medallas, Perfil (avatares, marcos, títulos y tarjetas), la Vitrina de Operación: Robo de huevos y Apariencia (ropa, accesorios y peinados). aLogs abre la lista en el juego, la recorre y marca lo que tienes. Solo mira: no reclama, pone ni mueve nada. Para el Índice del hogar tienes que estar en tu Tierra natal."
      ]
     }
    ]
@@ -366,7 +366,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Nouveautés",
      "items": [
-      "**Votre Index du logis coche aussi votre liste de contrôle :** dans « Mes collections », ouvrez le nouvel onglet « Listes », appuyez sur « Parcourir mon Index du logis » et allez dans votre Foyer en jeu. aLogs ouvre l’Index du logis, lit Produit de ressources, Matériaux de construction, Plante mutante et Meubles, et coche tout ce que vous avez obtenu."
+      "**Cinq listes de plus cochent votre liste de contrôle :** dans « Mes collections », le nouvel onglet « Listes » a un bouton pour chacune : Index du logis, Badges, Profil (avatars, cadres, titres et cartes), la Vitrine d’Opération : Chasse aux œufs et Apparence (vêtements, accessoires et coiffures). aLogs ouvre la liste dans le jeu, la parcourt et coche ce que vous avez. aLogs ne fait que regarder : rien n’est récupéré, enfilé ni déplacé. Pour l’Index du logis, vous devez être dans votre Foyer."
      ]
     }
    ]
@@ -485,7 +485,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Baru",
      "items": [
-      "**Indeks Rumah-mu juga mencentang daftar periksamu:** di “Koleksiku”, buka tab baru “Daftar Periksa”, tekan “Periksa Indeks Rumah-ku”, lalu pergi ke Rumah-mu di game. aLogs membuka Indeks Rumah, membaca Produk Sumber Daya, Materi Bangunan, Tanaman Mutan, dan Furnitur, lalu mencentang semua yang sudah kamu kumpulkan."
+      "**Lima daftar lagi mencentang daftar periksamu:** di “Koleksiku”, tab baru “Daftar Periksa” punya satu tombol untuk masing-masing: Indeks Rumah, Lencana, Profil (avatar, bingkai, gelar, dan kartu), Lemari Pajangan Operasi: Curi Telur, dan Penampilan (baju, aksesori, dan gaya rambut). aLogs membuka daftarnya di game, memeriksanya, lalu mencentang yang kamu punya. aLogs hanya melihat: tidak ada yang diklaim, dipakai, atau dipindahkan. Untuk Indeks Rumah kamu harus berada di Rumah-mu."
      ]
     }
    ]
@@ -604,7 +604,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "新機能",
      "items": [
-      "**ホーム図鑑からもチェックリストにチェックが入ります：** 「マイコレクション」の新しいタブ「チェックリスト」で「ホーム図鑑を順に確認」を押し、ゲームで自分のホームに移動してください。aLogsがホーム図鑑を開き、資源産物、建設素材、変異植物、家具を読み取って、集めたものすべてにチェックを入れます。"
+      "**さらに5つのリストからチェックリストにチェックが入ります：**「マイコレクション」の新しいタブ「チェックリスト」に、ホーム図鑑、バッジ、名刺（アイコン、フレーム、称号、カード）、タマゴ争奪大作戦の展示ケース、外観（服、アクセサリー、髪型）のボタンがあります。aLogsがゲームでそのリストを開いて順に確認し、持っているものにチェックを入れます。見るだけで、受け取り、着替え、移動は一切しません。ホーム図鑑は自分のホームにいるときだけ確認できます。"
      ]
     }
    ]
@@ -723,7 +723,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "새 기능",
      "items": [
-      "**홈 도감으로도 체크리스트를 체크합니다:** ‘내 컬렉션’에서 새 탭 ‘체크리스트’를 열고 ‘내 홈 도감 살펴보기’를 누른 뒤 게임에서 내 홈으로 이동하세요. aLogs가 홈 도감을 열고 자원 생산물, 건설 재료, 변이 식물, 가구를 읽어 모은 것을 모두 체크합니다."
+      "**다섯 가지 목록으로도 체크리스트를 체크합니다:** “내 컬렉션”의 새 탭 “체크리스트”에 홈 도감, 배지, 프로필(프로필 이미지, 프레임, 칭호, 카드), 애니모 알 쟁탈전의 진열장, 스킨(옷, 액세서리, 헤어) 버튼이 있습니다. aLogs가 게임에서 목록을 열어 살펴보고 가진 것을 체크합니다. 보기만 하므로 받거나 입거나 옮기는 것은 없습니다. 홈 도감은 내 홈에 있어야 합니다."
      ]
     }
    ]
@@ -842,7 +842,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Novidades",
      "items": [
-      "**O seu Índice do Lar também marca a sua lista de verificação:** em “As minhas coleções”, abra o novo separador “Listas”, prima “Percorrer o meu Índice do Lar” e vá para a sua Terra Natal no jogo. O aLogs abre o Índice do Lar, lê Produto de Recurso, Materiais de Construção, Planta Mutante e Móveis e marca tudo o que já obteve."
+      "**Mais cinco listas marcam a sua lista de verificação:** em «As minhas coleções», o novo separador «Listas» tem um botão para cada uma: Índice do Lar, Insígnias, Perfil (avatares, molduras, títulos e cartões), a Vitrine de Operação: Roubo dos Ovos e Aparência (roupas, acessórios e penteados). O aLogs abre a lista no jogo, percorre-a e marca o que tem. Só olha: nada é resgatado, vestido ou movido. Para o Índice do Lar tem de estar na sua Terra Natal."
      ]
     }
    ]
@@ -961,7 +961,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Новое",
      "items": [
-      "**«Карточка дома» тоже отмечает ваш список:** в «Моих коллекциях» откройте новую вкладку «Списки», нажмите «Просмотреть мою „Карточку дома“» и перейдите в игре в свою «Родину». aLogs откроет «Карточку дома», прочитает разделы «Ресурсная продукция», «Строительные материалы», «Мутировавшее растение» и «Мебель» и отметит всё, что вы собрали."
+      "**Ещё пять списков отмечают ваш список:** в «Моих коллекциях» на новой вкладке «Списки» есть кнопка для каждого: «Карточка дома», «Значки», «Профиль» (аватары, рамки, звания и карточки), витрина операции «Кража яиц» и «Внешность» (одежда, аксессуары и причёски). aLogs открывает список в игре, просматривает его и отмечает то, что у вас есть. aLogs только смотрит: ничего не забирает, не надевает и не перемещает. Для «Карточки дома» вы должны быть в своей «Родине»."
      ]
     }
    ]
@@ -1080,7 +1080,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "ใหม่",
      "items": [
-      "**ดัชนีบ้านก็ติ๊กรายการตรวจสอบของคุณได้:** ที่ “คอลเลกชันของฉัน” เปิดแท็บใหม่ “รายการตรวจสอบ” กด “ไล่ดูดัชนีบ้านของฉัน” แล้วไปที่ดินแดนบ้านเกิดของคุณในเกม aLogs จะเปิดดัชนีบ้าน อ่านผลิตภัณฑ์ทรัพยากร วัสดุก่อสร้าง พืชกลายพันธุ์ และเฟอร์นิเจอร์ แล้วติ๊กทุกอย่างที่คุณสะสมแล้ว"
+      "**อีกห้ารายการช่วยติ๊กรายการตรวจสอบของคุณ:** ที่ “คอลเลกชันของฉัน” แท็บใหม่ “รายการตรวจสอบ” มีปุ่มสำหรับแต่ละรายการ: ดัชนีบ้าน เหรียญตรา โปรไฟล์ (อวาตาร์ กรอบ ตำแหน่ง และการ์ด) ตู้จัดแสดงของปฏิบัติการ: ขโมยไข่ และรูปลักษณ์ (เสื้อผ้า เครื่องประดับ และทรงผม) aLogs จะเปิดรายการในเกม ไล่ดู แล้วติ๊กสิ่งที่คุณมี aLogs แค่ดูเท่านั้น ไม่รับ ไม่สวม และไม่ย้ายอะไร สำหรับดัชนีบ้าน คุณต้องอยู่ในดินแดนบ้านเกิดของคุณ"
      ]
     }
    ]
@@ -1199,7 +1199,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Mới",
      "items": [
-      "**Danh Mục Gia Viên cũng đánh dấu danh sách kiểm tra của bạn:** trong “Bộ sưu tập của tôi”, mở thẻ mới “Danh sách”, nhấn “Xem qua Danh Mục Gia Viên của tôi” rồi đến RV Gia Viên của bạn trong game. aLogs mở Danh Mục Gia Viên, đọc Sản Phẩm Tài Nguyên, Vật Liệu Xây Dựng, Thực Vật Biến Dị và Nội Thất rồi đánh dấu mọi thứ bạn đã thu thập."
+      "**Thêm năm danh sách đánh dấu danh sách kiểm tra của bạn:** trong “Bộ sưu tập của tôi”, thẻ mới “Danh sách” có một nút cho mỗi danh sách: Danh Mục Gia Viên, Huy Hiệu, Trang Cá Nhân (hình đại diện, khung, danh hiệu và thẻ), Tủ Trưng Bày của Chiến Dịch Trộm Trứng và Ngoại Hình (quần áo, phụ kiện và kiểu tóc). aLogs mở danh sách trong game, xem qua rồi đánh dấu những gì bạn có. aLogs chỉ xem: không nhận, không mặc và không di chuyển gì cả. Với Danh Mục Gia Viên, bạn phải ở trong RV Gia Viên của mình."
      ]
     }
    ]
@@ -1318,7 +1318,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "新增",
      "items": [
-      "**家园图鉴也能勾选你的清单：** 在“我的收藏”中打开新的“清单”标签页，点击“逐一查看我的家园图鉴”，然后在游戏中前往自己的家园。aLogs 会打开家园图鉴，读取资源产物、建造材料、变异植物和家具，并勾选你已收集的一切。"
+      "**又有五个列表能勾选你的清单：**“我的收藏”中新的“清单”标签页为每个列表提供了一个按钮：家园图鉴、徽章、个人名片（头像、头像框、称号和名片）、抢蛋大作战的展柜，以及外观（服装、配饰和发型）。aLogs 会在游戏中打开该列表，逐一查看，并勾选你拥有的内容。aLogs 只是查看：不会领取、穿戴或移动任何东西。查看家园图鉴时，你需要在自己的家园中。"
      ]
     }
    ]
@@ -1437,7 +1437,7 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "新增",
      "items": [
-      "**家園圖鑑也能勾選你的檢查清單：** 在「我的收藏」中開啟新的「檢查清單」分頁，點擊「逐一查看我的家園圖鑑」，然後在遊戲中前往自己的家園。aLogs 會開啟家園圖鑑，讀取資源產物、建造材料、變異植物和傢俱，並勾選你已收集的一切。"
+      "**又有五個列表能勾選你的檢查清單：**「我的收藏」中新的「檢查清單」分頁為每個列表提供了一個按鈕：家園圖鑑、徽章、個人名片（頭像、頭像框、稱號和名片）、搶蛋大作戰的展櫃，以及造型（服裝、配飾和髮型）。aLogs 會在遊戲中開啟該列表，逐一查看，並勾選你擁有的內容。aLogs 只是查看：不會領取、穿戴或移動任何東西。查看家園圖鑑時，你需要在自己的家園中。"
      ]
     }
    ]

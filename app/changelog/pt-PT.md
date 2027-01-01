@@ -3,7 +3,7 @@
 ## 0.1.56
 
 ### Novidades
-- **O seu Índice do Lar também marca a sua lista de verificação:** em “As minhas coleções”, abra o novo separador “Listas”, prima “Percorrer o meu Índice do Lar” e vá para a sua Terra Natal no jogo. O aLogs abre o Índice do Lar, lê Produto de Recurso, Materiais de Construção, Planta Mutante e Móveis e marca tudo o que já obteve.
+- **Mais cinco listas marcam a sua lista de verificação:** em «As minhas coleções», o novo separador «Listas» tem um botão para cada uma: Índice do Lar, Insígnias, Perfil (avatares, molduras, títulos e cartões), a Vitrine de Operação: Roubo dos Ovos e Aparência (roupas, acessórios e penteados). O aLogs abre a lista no jogo, percorre-a e marca o que tem. Só olha: nada é resgatado, vestido ou movido. Para o Índice do Lar tem de estar na sua Terra Natal.
 
 ## 0.1.55
 

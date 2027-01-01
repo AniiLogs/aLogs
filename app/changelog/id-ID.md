@@ -3,7 +3,7 @@
 ## 0.1.56
 
 ### Baru
-- **Indeks Rumah-mu juga mencentang daftar periksamu:** di “Koleksiku”, buka tab baru “Daftar Periksa”, tekan “Periksa Indeks Rumah-ku”, lalu pergi ke Rumah-mu di game. aLogs membuka Indeks Rumah, membaca Produk Sumber Daya, Materi Bangunan, Tanaman Mutan, dan Furnitur, lalu mencentang semua yang sudah kamu kumpulkan.
+- **Lima daftar lagi mencentang daftar periksamu:** di “Koleksiku”, tab baru “Daftar Periksa” punya satu tombol untuk masing-masing: Indeks Rumah, Lencana, Profil (avatar, bingkai, gelar, dan kartu), Lemari Pajangan Operasi: Curi Telur, dan Penampilan (baju, aksesori, dan gaya rambut). aLogs membuka daftarnya di game, memeriksanya, lalu mencentang yang kamu punya. aLogs hanya melihat: tidak ada yang diklaim, dipakai, atau dipindahkan. Untuk Indeks Rumah kamu harus berada di Rumah-mu.
 
 ## 0.1.55
 

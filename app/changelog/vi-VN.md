@@ -3,7 +3,7 @@
 ## 0.1.56
 
 ### Mới
-- **Danh Mục Gia Viên cũng đánh dấu danh sách kiểm tra của bạn:** trong “Bộ sưu tập của tôi”, mở thẻ mới “Danh sách”, nhấn “Xem qua Danh Mục Gia Viên của tôi” rồi đến RV Gia Viên của bạn trong game. aLogs mở Danh Mục Gia Viên, đọc Sản Phẩm Tài Nguyên, Vật Liệu Xây Dựng, Thực Vật Biến Dị và Nội Thất rồi đánh dấu mọi thứ bạn đã thu thập.
+- **Thêm năm danh sách đánh dấu danh sách kiểm tra của bạn:** trong “Bộ sưu tập của tôi”, thẻ mới “Danh sách” có một nút cho mỗi danh sách: Danh Mục Gia Viên, Huy Hiệu, Trang Cá Nhân (hình đại diện, khung, danh hiệu và thẻ), Tủ Trưng Bày của Chiến Dịch Trộm Trứng và Ngoại Hình (quần áo, phụ kiện và kiểu tóc). aLogs mở danh sách trong game, xem qua rồi đánh dấu những gì bạn có. aLogs chỉ xem: không nhận, không mặc và không di chuyển gì cả. Với Danh Mục Gia Viên, bạn phải ở trong RV Gia Viên của mình.
 
 ## 0.1.55
 

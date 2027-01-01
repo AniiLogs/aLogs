@@ -3,7 +3,7 @@
 ## 0.1.56
 
 ### Nouveautés
-- **Votre Index du logis coche aussi votre liste de contrôle :** dans « Mes collections », ouvrez le nouvel onglet « Listes », appuyez sur « Parcourir mon Index du logis » et allez dans votre Foyer en jeu. aLogs ouvre l’Index du logis, lit Produit de ressources, Matériaux de construction, Plante mutante et Meubles, et coche tout ce que vous avez obtenu.
+- **Cinq listes de plus cochent votre liste de contrôle :** dans « Mes collections », le nouvel onglet « Listes » a un bouton pour chacune : Index du logis, Badges, Profil (avatars, cadres, titres et cartes), la Vitrine d’Opération : Chasse aux œufs et Apparence (vêtements, accessoires et coiffures). aLogs ouvre la liste dans le jeu, la parcourt et coche ce que vous avez. aLogs ne fait que regarder : rien n’est récupéré, enfilé ni déplacé. Pour l’Index du logis, vous devez être dans votre Foyer.
 
 ## 0.1.55
 

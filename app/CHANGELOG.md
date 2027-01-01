@@ -8,7 +8,7 @@ the English source, and the GitHub Release notes are English.
 ## 0.1.56
 
 ### New
-- **Your Home Index ticks your checklist too:** on My Collections, open the new tab “Checklists”, press “Go through my Home Index” and go to your Homeland in the game. aLogs opens the Home Index, reads Resource Product, Building Materials, Mutant Plant and Furniture, and ticks everything you have collected.
+- **Five more lists tick your checklist:** on My Collections, the new tab “Checklists” has a button each for your Home Index, Badges, Profile (avatars, frames, titles and cards), the Display Case of Operation: Egg Heist, and Appearance (clothes, accessories and hairstyles). aLogs opens the list in the game, goes through it and ticks what you have. It only looks: nothing is claimed, put on or moved. For the Home Index you have to be in your Homeland.
 
 ## 0.1.55
 

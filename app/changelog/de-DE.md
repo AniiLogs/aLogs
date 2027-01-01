@@ -3,7 +3,7 @@
 ## 0.1.56
 
 ### Neu
-- **Auch dein Heimatindex hakt deine Checkliste ab:** Öffne unter „Meine Sammlungen“ den neuen Tab „Checklisten“, drücke „Meinen Heimatindex durchgehen“ und geh im Spiel in deine Heimstatt. aLogs öffnet den Heimatindex, liest Ressourcenprodukt, Baumaterialien, Mutantenpflanze und Möbel und hakt alles ab, was du gesammelt hast.
+- **Fünf weitere Listen haken deine Checkliste ab:** Unter „Meine Sammlungen“ hat der neue Tab „Checklisten“ je einen Knopf für Heimatindex, Abzeichen, Profil (Avatare, Rahmen, Titel und Karten), die Vitrine von Operation: Eierraub und Erscheinungsbild (Kleidung, Accessoires und Frisuren). aLogs öffnet die Liste im Spiel, geht sie durch und hakt ab, was du hast. aLogs schaut nur: Nichts wird abgeholt, angezogen oder verschoben. Für den Heimatindex musst du in deiner Heimstatt sein.
 
 ## 0.1.55
 

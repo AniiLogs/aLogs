@@ -3,7 +3,7 @@
 ## 0.1.56
 
 ### Novedades
-- **Tu Índice del hogar también marca tu lista de control:** en «Mis colecciones», abre la nueva pestaña «Listas», pulsa «Recorrer mi Índice del hogar» y ve a tu Tierra natal en el juego. aLogs abre el Índice del hogar, lee Recurso, Materiales de construcción, Planta mutante y Muebles y marca todo lo que has conseguido.
+- **Cinco listas más marcan tu lista de control:** en «Mis colecciones», la nueva pestaña «Listas» tiene un botón para cada una: Índice del hogar, Medallas, Perfil (avatares, marcos, títulos y tarjetas), la Vitrina de Operación: Robo de huevos y Apariencia (ropa, accesorios y peinados). aLogs abre la lista en el juego, la recorre y marca lo que tienes. Solo mira: no reclama, pone ni mueve nada. Para el Índice del hogar tienes que estar en tu Tierra natal.
 
 ## 0.1.55
 
