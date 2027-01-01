@@ -9,6 +9,7 @@ pub mod boss;
 pub mod bundles;
 pub mod cooldown;
 pub mod cyrillic;
+pub mod display_case;
 pub mod gallery;
 pub mod game_art;
 pub mod gamefont;

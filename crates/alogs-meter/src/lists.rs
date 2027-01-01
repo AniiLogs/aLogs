@@ -4,6 +4,7 @@
 
 use crate::aniilog_export::{Checklist, Site};
 use crate::badges::BadgeWay;
+use crate::display_case::CaseWay;
 use crate::home_index::HomeWay;
 use crate::profile_lists::ProfileWay;
 use crate::meter::{Frames, HOMELAND_SCENE, Meter, Out};
@@ -30,10 +31,12 @@ pub enum List {
     Badges,
     /// What they can put on their profile.
     Profile,
+    /// The treasures they have put into Operation: Egg Heist's Display Case.
+    Case,
 }
 
 impl List {
-    const ALL: [List; 3] = [List::Home, List::Badges, List::Profile];
+    const ALL: [List; 4] = [List::Home, List::Badges, List::Profile, List::Case];
 
     /// As the request and the file call it.
     pub fn name(self) -> &'static str {
@@ -41,6 +44,7 @@ impl List {
             List::Home => "home",
             List::Badges => "badges",
             List::Profile => "profile",
+            List::Case => "case",
         }
     }
 
@@ -50,6 +54,7 @@ impl List {
             List::Home => "Home Index",
             List::Badges => "Badges",
             List::Profile => "Profile lists",
+            List::Case => "Display Case",
         }
     }
 
@@ -63,6 +68,7 @@ impl List {
             List::Home => HomeWay::load(pm, lang, fonts, player_log).map(|w| Box::new(w) as Box<dyn Way>),
             List::Badges => BadgeWay::load(pm, lang, fonts, player_log).map(|w| Box::new(w) as Box<dyn Way>),
             List::Profile => ProfileWay::load(pm, lang, fonts, player_log).map(|w| Box::new(w) as Box<dyn Way>),
+            List::Case => CaseWay::load(pm, lang, fonts, player_log).map(|w| Box::new(w) as Box<dyn Way>),
         }
     }
 }

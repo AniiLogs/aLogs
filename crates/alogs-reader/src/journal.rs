@@ -268,7 +268,7 @@ fn rough(line: &Image, drawn: &Image) -> f64 {
 const ROUGH: f64 = 0.3;
 
 /// How well two lines are this name, broken in two. Drawn is only what can be it by the lengths of both.
-fn two_fit(shown: [&Image; 2], name: &str, r: &NameReader) -> f64 {
+pub(crate) fn two_fit(shown: [&Image; 2], name: &str, r: &NameReader) -> f64 {
     let long = |text: &str| r.font.width(text, TEXT_PX);
     let first = shown[0].width as f64 / (shown[0].width + shown[1].width) as f64;
     let parts = breaks(name).into_iter().filter(|i| *i < name.len()).map(|i| [name[..i].trim(), name[i..].trim()]);

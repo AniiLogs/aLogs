@@ -2,7 +2,7 @@
 //! can be scrolled. What the player has is in full colour and is told by the game's own picture of it; what they don't have is dim
 //! and has a lock.
 
-use crate::journal::{End, Sheet, Side};
+use crate::journal::{End, Hang, Sheet, Side};
 use alogs_pil::{Filter, Image, Mode};
 
 /// What shows of a picture in its place, around its middle, in px of a 4K screen.
@@ -272,6 +272,57 @@ pub fn look(im: &Image, s: &Sheet, album: &Album) -> Option<Vec<Cell>> {
         }
     }
     Some(cells)
+}
+
+/// One of the game's signs in its one place on a page.
+#[derive(Clone, Debug)]
+pub struct Mark {
+    hang: Hang,
+    at: (f64, f64),
+    size: (f64, f64),
+    look: Look,
+    /// What of its box it leaves free.
+    ground: Vec<(u16, u16)>,
+}
+
+/// A sign is compared at half a 4K screen's size, and looked for so many points around its place.
+const HALF: f64 = 2.0;
+const AROUND: i32 = 3;
+
+impl Mark {
+    /// In px of a 4K screen: its middle, and how large it is drawn.
+    pub fn of(art: &Image, hang: Hang, at: (f64, f64), size: (f64, f64)) -> Option<Mark> {
+        let shows = Shows::Box(size.0 / 2.0, size.1 / 2.0, size.0 / 2.0, size.1 / 2.0);
+        let grid = Grid { side: hang.0, columns: &[0.0], pitch: size.1, top: 0.0, low: 0.0, size, shows, lock: (0.0, 0.0) };
+        let look = Look::of(art, &grid, HALF)?;
+        let small = art.convert(Mode::Rgba).resize(look.wide, look.high, Some(Filter::Box));
+        let ground = small.data.chunks_exact(4).enumerate().filter(|(_, p)| p[3] < 10).map(|(i, _)| ((i % look.wide) as u16, (i / look.wide) as u16)).collect();
+        Some(Mark { hang, at, size, look, ground })
+    }
+
+    /// How much what stands there differs from it, and how much lighter it is than the ground around it (0: it leaves nothing free).
+    pub fn seen(&self, im: &Image, s: &Sheet) -> (f64, f64) {
+        let (w, h) = (self.size.0 / 2.0 + 12.0, self.size.1 / 2.0 + 12.0);
+        let part = s.part(im, self.hang, (self.at.0 - w, self.at.1 - h, self.at.0 + w, self.at.1 + h));
+        let small = Small::of(&part.resize((2.0 * w / HALF).round() as usize, (2.0 * h / HALF).round() as usize, Some(Filter::Box)));
+        let (x, y) = (small.wide as f64 / 2.0, small.high as f64 / 2.0);
+        let near = (-AROUND..=AROUND).flat_map(|u| (-AROUND..=AROUND).map(move |v| (f64::from(u), f64::from(v))));
+        let (d, u, v) = near.map(|(u, v)| (self.look.differs(&small, (x + u, y + v), 255.0), u, v)).min_by(|a, b| a.0.total_cmp(&b.0)).unwrap_or((255.0, 0.0, 0.0));
+        let (left, top) = ((x + u - self.look.wide as f64 / 2.0).round() as usize, (y + v - self.look.high as f64 / 2.0).round() as usize);
+        let light = |all: &mut dyn Iterator<Item = (u16, u16)>| {
+            let (mut sum, mut n) = (0i64, 0i64);
+            for (a, b) in all {
+                if let Some(p) = small.points.get((top + usize::from(b)) * small.wide + left + usize::from(a)) {
+                    sum += i64::from(p[0]) + i64::from(p[1]) + i64::from(p[2]);
+                    n += 3;
+                }
+            }
+            (n > 0).then(|| sum as f64 / n as f64)
+        };
+        let own = light(&mut self.look.points.iter().map(|p| (p.0, p.1)));
+        let free = light(&mut self.ground.iter().copied());
+        (d, own.zip(free).map_or(0.0, |(a, b)| a - b))
+    }
 }
 
 /// Is there a lock in this place of the page?
