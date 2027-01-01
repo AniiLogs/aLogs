@@ -6,6 +6,8 @@ pub mod aniilog_export;
 pub mod aniilog_walk;
 pub mod aniimo_ids;
 pub mod aniimo_page;
+pub mod badge_walk;
+pub mod badges;
 pub mod battle_parties;
 pub mod clips;
 pub mod diag;

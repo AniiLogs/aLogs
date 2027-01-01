@@ -77,7 +77,7 @@ fn mtime(p: &Path) -> f64 {
 }
 
 /// icons.py `whole`: a sprite as the game draws it, its drawn part put back where it sits in the whole rect.
-fn whole(sprite: &alogs_unity::V, img: Image) -> Image {
+pub(crate) fn whole(sprite: &alogs_unity::V, img: Image) -> Image {
     let img = img.convert(Mode::Rgba);
     let rect = sprite.get("m_Rect");
     let off = sprite.get("m_RD").get("textureRectOffset");

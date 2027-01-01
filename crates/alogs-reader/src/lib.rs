@@ -3,11 +3,13 @@
 
 pub mod aniilog_pages;
 pub mod aniimo_page;
+pub mod badges;
 pub mod bar;
 pub mod boss;
 pub mod bundles;
 pub mod cooldown;
 pub mod cyrillic;
+pub mod game_art;
 pub mod gamefont;
 pub mod hangul;
 pub mod home_index;
