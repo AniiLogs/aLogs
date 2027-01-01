@@ -893,7 +893,7 @@ mod tests {
                     let (entry, nth) = self.old.map_or((self.entry, self.nth), |o| (o.0, o.1));
                     let own = self.own(p, entry);
                     let book = p == 0;
-                    let marked = self.marked.map_or(nth, |m| m.0).min(own.len() - 1);
+                    let marked = self.marked.map_or(nth, |m| m.0).min(own.len().saturating_sub(1));
                     let pages = Pages { of: own.len(), nth: marked, book, to: if book { vec![(2667.0, 1980.0); own.len()] } else { (0..own.len()).map(|i| (1000.0 + i as f64, 1980.0)).collect() } };
                     // (another entry's page is none of this one's)
                     let open = opening.filter(|c| *c == entry && !unclear(&mut self.dice, self.blind)).and_then(|_| own.get(nth).copied());
