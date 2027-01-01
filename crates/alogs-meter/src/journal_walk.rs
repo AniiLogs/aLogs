@@ -23,13 +23,14 @@ const STOOD: usize = 3;
 /// The same thing is done again after so long without an answer, and so often at most.
 const AGAIN_S: f64 = 1.6;
 const TRIES: usize = 5;
-/// Nothing of the Journal is in sight: so long it may be on its way, and so long a key's answer may take.
+/// Nothing of the Journal is in sight: so long it may be on its way.
 const START_S: f64 = 0.3;
 const LOST_S: f64 = 2.0;
-const KEY_S: f64 = 3.5;
-const ESCAPE_S: f64 = 1.3;
-/// The Log's key is pressed so often, with Esc in between.
+/// The Log's key is pressed so often, with Esc in between. Its answer may take so long: the first time not as long (the Log comes
+/// within a second, and over another open page the key does nothing), then longer, for a PC that is slow.
 const CALLS: usize = 3;
+const KEY_S: [f64; CALLS] = [2.0, 3.5, 5.0];
+const ESCAPE_S: f64 = 1.3;
 /// What isn't clear on a page that stands still gets so long, and the rows of a page that opens.
 const UNCLEAR_S: f64 = 1.2;
 const COMES_S: f64 = 0.5;
@@ -403,7 +404,7 @@ impl Walk {
         let wait = match (self.calls, self.escaped) {
             (0, _) if self.doing.is_none() && !self.counted => START_S,
             (0, _) => LOST_S,
-            (_, false) => KEY_S,
+            (n, false) => KEY_S[n.min(CALLS) - 1],
             _ => ESCAPE_S,
         };
         if looks + 1 < STOOD || now - since < wait {
