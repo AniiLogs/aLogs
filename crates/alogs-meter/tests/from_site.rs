@@ -83,11 +83,18 @@ fn what_was_read_later_counts_whichever_pc_it_was() {
     }
     // one trained on the other PC since takes the place of the old one; one trained here stays
     let used = |_: &Build| false;
-    let (before, after) = (build("Turbo", 100, 2500, 5), build("Turbo", 200, 3000, 9));
+    let (before, after) = (build("Turbo", 100, 2500, 5), Build { potential: Some([5, 9, 5, 9, 5, 5]), ..build("Turbo", 200, 3000, 5) });
     for (here, site) in [(&before, &after), (&after, &before)] {
         let mut all = vec![here.clone()];
         from_site::aniimo(&mut all, vec![site.clone()], &used);
         assert_eq!(all, [after.clone()]);
+    }
+    // another one of its kind, read on the other PC: both stay
+    let another = build("Turbo", 200, 2530, 6);
+    for (here, site) in [(&before, &another), (&another, &before)] {
+        let mut all = vec![here.clone()];
+        from_site::aniimo(&mut all, vec![site.clone()], &used);
+        assert_eq!(all, [before.clone(), another.clone()]);
     }
     // the same one: what was told later counts, what only the other PC read stays
     let (stats, mut skills) = (build("Turbo", 300, 3000, 9), build("Turbo", 200, 3000, 9));
