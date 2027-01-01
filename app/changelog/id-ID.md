@@ -1,5 +1,10 @@
 # aLogs — patch notes (Bahasa Indonesia)
 
+## 0.1.56
+
+### Baru
+- **Indeks Rumah-mu juga mencentang daftar periksamu:** di “Koleksiku”, buka tab baru “Daftar Periksa”, tekan “Periksa Indeks Rumah-ku”, lalu pergi ke Rumah-mu di game. aLogs membuka Indeks Rumah, membaca Produk Sumber Daya, Materi Bangunan, Tanaman Mutan, dan Furnitur, lalu mencentang semua yang sudah kamu kumpulkan.
+
 ## 0.1.55
 
 ### Baru

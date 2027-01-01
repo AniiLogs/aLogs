@@ -1,6 +1,18 @@
 // Generated from CHANGELOG.md by `cargo xtask notes` - edit the changelog, not this file.
 window.PATCH_NOTES = [
  {
+  "version": "0.1.56",
+  "intro": "",
+  "sections": [
+   {
+    "heading": "New",
+    "items": [
+     "**Your Home Index ticks your checklist too:** on My Collections, open the new tab “Checklists”, press “Go through my Home Index” and go to your Homeland in the game. aLogs opens the Home Index, reads Resource Product, Building Materials, Mutant Plant and Furniture, and ticks everything you have collected."
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.1.55",
   "intro": "",
   "sections": [
@@ -104,34 +116,23 @@ window.PATCH_NOTES = [
     ]
    }
   ]
- },
- {
-  "version": "0.1.50",
-  "intro": "",
-  "sections": [
-   {
-    "heading": "New",
-    "items": [
-     "**Run History,** a page of its own in the sidebar: aLogs keeps your Interlink fights and Holo-Battle Sim runs on your PC, cleared or not, with the time, the numbers, your team and pictures of the results. It works without a sign-in and with the leaderboards off, and nothing in it is ever sent. Runs aLogs still has from before are added. Under **Options** you choose what is kept, in which folder, and for how long (always, unless you choose a number of days).",
-     "**Get your runs from AniiLogs:** Run History can copy your runs and their pictures from your AniiLogs account to your PC: all of them, or only those since the season began, of the last days or between two dates. It asks the first time you open the page; later you find it under **Options**.",
-     "**Your own order in the sidebar:** drag its entries to where you want them, in General Settings › Themes › Sidebar. The plug-ins on the Dashboard follow.",
-     "**Plug-ins that open an app of their own** can fill the whole page now, and a light in the sidebar shows whether that app is running."
-    ]
-   },
-   {
-    "heading": "Fixed",
-    "items": [
-     "**aLogs' settings no longer get lost:** if their file couldn't be read for a moment, the next change could replace all of it with that one setting. Now the file stays as it is.",
-     "**A setting changed twice in a row keeps the second choice:** while the first change was still being saved, the second was forgotten and the first came back.",
-     "**Interlink: the highlight \"Least Hits Taken\"** was read as \"Most Hits Taken\", its opposite. Now it's right in every language of the game."
-    ]
-   }
-  ]
  }
 ];
 // The same notes in aLogs' other languages (app/changelog/<language>.md), where translated.
 window.PATCH_NOTES_I18N = {
  "de-DE": [
+  {
+   "version": "0.1.56",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Neu",
+     "items": [
+      "**Auch dein Heimatindex hakt deine Checkliste ab:** Öffne unter „Meine Sammlungen“ den neuen Tab „Checklisten“, drücke „Meinen Heimatindex durchgehen“ und geh im Spiel in deine Heimstatt. aLogs öffnet den Heimatindex, liest Ressourcenprodukt, Baumaterialien, Mutantenpflanze und Möbel und hakt alles ab, was du gesammelt hast."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.55",
    "intro": "",
@@ -236,32 +237,21 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.50",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Neu",
-     "items": [
-      "**Durchlauf-Chronik,** eine eigene Seite in der Seitenleiste: aLogs bewahrt deine Interlink-Kämpfe und deine Durchläufe der Holo-Kampfsimulation auf deinem PC auf, geschafft oder nicht, mit der Zeit, den Werten, deinem Team und Bildern der Ergebnisse. Das geht ohne Anmeldung und auch mit ausgeschalteten Bestenlisten, und nichts davon wird je gesendet. Frühere Durchläufe, die aLogs noch hat, kommen dazu. Unter **Optionen** wählst du, was aufbewahrt wird, in welchem Ordner und wie lange (immer, solange du keine Anzahl Tage wählst).",
-      "**Hol dir deine Durchläufe von AniiLogs:** Die Durchlauf-Chronik kann deine Durchläufe und ihre Bilder von deinem AniiLogs-Konto auf deinen PC kopieren: alle oder nur die seit Saisonbeginn, aus den letzten Tagen oder aus der Zeit zwischen zwei Daten. Sie fragt dich, wenn du die Seite zum ersten Mal öffnest; später findest du das unter **Optionen**.",
-      "**Deine eigene Reihenfolge in der Seitenleiste:** Zieh die Einträge dorthin, wo du sie haben willst, unter Allgemeine Einstellungen › Designs › Seitenleiste. Die Plug-ins in der Übersicht richten sich danach.",
-      "**Plug-ins, die eine eigene App öffnen,** können jetzt die ganze Seite ausfüllen, und ein Lämpchen in der Seitenleiste zeigt, ob diese App läuft."
-     ]
-    },
-    {
-     "heading": "Behoben",
-     "items": [
-      "**Die Einstellungen von aLogs gehen nicht mehr verloren:** Ließ sich ihre Datei einen Moment lang nicht lesen, konnte die nächste Änderung alles darin durch diese eine Einstellung ersetzen. Jetzt bleibt die Datei, wie sie ist.",
-      "**Änderst du eine Einstellung zweimal kurz hintereinander, bleibt die zweite Wahl:** Während die erste Änderung noch gespeichert wurde, ging die zweite verloren, und die erste kam zurück.",
-      "**Interlink: Das Highlight „Wenigste erlittene Treffer“** wurde als „Meiste erlittene Treffer“ gelesen, also als das Gegenteil. Jetzt stimmt es in jeder Sprache des Spiels."
-     ]
-    }
-   ]
   }
  ],
  "es-ES": [
+  {
+   "version": "0.1.56",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Novedades",
+     "items": [
+      "**Tu Índice del hogar también marca tu lista de control:** en «Mis colecciones», abre la nueva pestaña «Listas», pulsa «Recorrer mi Índice del hogar» y ve a tu Tierra natal en el juego. aLogs abre el Índice del hogar, lee Recurso, Materiales de construcción, Planta mutante y Muebles y marca todo lo que has conseguido."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.55",
    "intro": "",
@@ -366,32 +356,21 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.50",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Novedades",
-     "items": [
-      "**Historial de partidas,** una página propia en la barra lateral: aLogs guarda en tu PC tus combates de Interconexión y tus partidas del Holosimulador de batalla, superados o no, con el tiempo, los números, tu equipo e imágenes de los resultados. Funciona sin iniciar sesión y con las clasificaciones desactivadas, y nada de lo que contiene se envía nunca. Se añaden las partidas anteriores que aLogs aún conserva. En **Opciones** eliges qué se guarda, en qué carpeta y durante cuánto tiempo (siempre, salvo que elijas un número de días).",
-      "**Trae tus partidas de AniiLogs:** el Historial de partidas puede copiar tus partidas y sus imágenes de tu cuenta de AniiLogs a tu PC: todas, o solo las jugadas desde que empezó la temporada, en los últimos días o entre dos fechas. Te lo pregunta la primera vez que abres la página; después lo encuentras en **Opciones**.",
-      "**Tu propio orden en la barra lateral:** arrastra sus entradas adonde quieras, en Ajustes generales › Temas › Barra lateral. Los plug-ins del Panel siguen el mismo orden.",
-      "**Los plug-ins que abren su propia aplicación** ahora pueden ocupar toda la página, y una luz en la barra lateral indica si esa aplicación está en marcha."
-     ]
-    },
-    {
-     "heading": "Correcciones",
-     "items": [
-      "**Los ajustes de aLogs ya no se pierden:** si su archivo no se podía leer por un momento, el siguiente cambio podía sustituir todo su contenido por ese único ajuste. Ahora el archivo se queda como está.",
-      "**Un ajuste cambiado dos veces seguidas conserva la segunda elección:** mientras el primer cambio aún se estaba guardando, el segundo se olvidaba y volvía el primero.",
-      "**Interconexión: el destacado «Menor cantidad de golpes recibidos»** se leía como «Mayor cantidad de golpes recibidos», justo lo contrario. Ahora se lee bien en todos los idiomas del juego."
-     ]
-    }
-   ]
   }
  ],
  "fr-FR": [
+  {
+   "version": "0.1.56",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Nouveautés",
+     "items": [
+      "**Votre Index du logis coche aussi votre liste de contrôle :** dans « Mes collections », ouvrez le nouvel onglet « Listes », appuyez sur « Parcourir mon Index du logis » et allez dans votre Foyer en jeu. aLogs ouvre l’Index du logis, lit Produit de ressources, Matériaux de construction, Plante mutante et Meubles, et coche tout ce que vous avez obtenu."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.55",
    "intro": "",
@@ -496,32 +475,21 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.50",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Nouveautés",
-     "items": [
-      "**Historique des parties,** une page à part entière dans la barre latérale : aLogs conserve sur votre PC vos combats du Nexus et vos parties du Simulateur de holo-combat, réussis ou non, avec le temps, les chiffres, votre équipe et des images des résultats. Cela fonctionne sans connexion à un compte et même avec les classements désactivés, et rien de ce qui s’y trouve n’est jamais envoyé. Les parties antérieures qu’aLogs a encore y sont ajoutées. Dans **Options**, vous choisissez ce qui est conservé, dans quel dossier et pendant combien de temps (toujours, sauf si vous choisissez un nombre de jours).",
-      "**Récupérez vos parties depuis AniiLogs :** l’Historique des parties peut copier vos parties et leurs images de votre compte AniiLogs sur votre PC : toutes, ou seulement celles jouées depuis le début de la saison, ces derniers jours ou entre deux dates. Il vous le propose à la première ouverture de la page ; ensuite, vous le trouverez dans **Options**.",
-      "**Votre propre ordre dans la barre latérale :** faites glisser ses entrées là où vous les voulez, dans Paramètres généraux › Thèmes › Barre latérale. Les plug-ins du Tableau de bord suivent le même ordre.",
-      "**Les plug-ins qui ouvrent leur propre application** peuvent désormais occuper toute la page, et un voyant dans la barre latérale indique si cette application est en cours d’exécution."
-     ]
-    },
-    {
-     "heading": "Corrections",
-     "items": [
-      "**Les paramètres d’aLogs ne se perdent plus :** si leur fichier était illisible pendant un instant, la modification suivante pouvait remplacer tout son contenu par ce seul réglage. Désormais, le fichier reste tel quel.",
-      "**Un réglage modifié deux fois de suite garde le second choix :** pendant que la première modification était encore en cours d’enregistrement, la seconde était oubliée et la première revenait.",
-      "**Nexus : le point fort « Moins de coups subis »** était lu comme « Plus de coups subis », son contraire. Il est désormais lu correctement dans toutes les langues du jeu."
-     ]
-    }
-   ]
   }
  ],
  "id-ID": [
+  {
+   "version": "0.1.56",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Baru",
+     "items": [
+      "**Indeks Rumah-mu juga mencentang daftar periksamu:** di “Koleksiku”, buka tab baru “Daftar Periksa”, tekan “Periksa Indeks Rumah-ku”, lalu pergi ke Rumah-mu di game. aLogs membuka Indeks Rumah, membaca Produk Sumber Daya, Materi Bangunan, Tanaman Mutan, dan Furnitur, lalu mencentang semua yang sudah kamu kumpulkan."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.55",
    "intro": "",
@@ -626,32 +594,21 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.50",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Baru",
-     "items": [
-      "**Riwayat Run,** halaman tersendiri di bilah samping: aLogs menyimpan pertarungan Interlink dan run Sim Tempur Holo milikmu di PC-mu, selesai atau tidak, lengkap dengan waktu, angka, timmu, dan gambar hasilnya. Halaman ini berfungsi tanpa masuk akun dan saat papan peringkat dimatikan, dan isinya tidak pernah dikirim. Run lama yang masih dimiliki aLogs ikut ditambahkan. Di **Opsi** kamu memilih apa yang disimpan, di folder mana, dan berapa lama (selalu, kecuali kamu memilih jumlah hari).",
-      "**Ambil run kamu dari AniiLogs:** Riwayat Run bisa menyalin run kamu beserta gambarnya dari akun AniiLogs-mu ke PC-mu: semuanya, atau hanya run sejak musim dimulai, dari beberapa hari terakhir, atau di antara dua tanggal. Tawarannya muncul saat kamu pertama kali membuka halaman ini; setelah itu kamu bisa menemukannya di **Opsi**.",
-      "**Urutan bilah samping sesuai keinginanmu:** seret entrinya ke tempat yang kamu mau, di Pengaturan Umum › Tema › Bilah samping. Plug-in di Dasbor mengikuti urutan itu.",
-      "**Plug-in yang membuka aplikasinya sendiri** kini bisa memenuhi seluruh halaman, dan lampu di bilah samping menunjukkan apakah aplikasi itu sedang berjalan."
-     ]
-    },
-    {
-     "heading": "Perbaikan",
-     "items": [
-      "**Pengaturan aLogs tidak lagi hilang:** jika filenya sesaat tidak bisa dibaca, perubahan berikutnya sebelumnya bisa mengganti seluruh isinya dengan satu pengaturan itu saja. Sekarang file itu tetap seperti semula.",
-      "**Pengaturan yang diubah dua kali berturut-turut mempertahankan pilihan kedua:** sebelumnya, saat perubahan pertama masih disimpan, yang kedua terlupakan dan yang pertama kembali.",
-      "**Interlink: sorotan \"Pukulan yang Paling Sedikit Diterima\"** terbaca sebagai \"Pukulan yang Paling Banyak Diterima\", kebalikannya. Sekarang sudah benar di semua bahasa game."
-     ]
-    }
-   ]
   }
  ],
  "ja": [
+  {
+   "version": "0.1.56",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新機能",
+     "items": [
+      "**ホーム図鑑からもチェックリストにチェックが入ります：** 「マイコレクション」の新しいタブ「チェックリスト」で「ホーム図鑑を順に確認」を押し、ゲームで自分のホームに移動してください。aLogsがホーム図鑑を開き、資源産物、建設素材、変異植物、家具を読み取って、集めたものすべてにチェックを入れます。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.55",
    "intro": "",
@@ -756,32 +713,21 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.50",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "新機能",
-     "items": [
-      "**プレイ履歴：** サイドバーに専用のページができました。協力バトルとホログラフィ訓練のプレイを、クリアできてもできなくても、タイム、数値、チーム、リザルト画像と一緒に aLogs がこの PC に残します。ログインしていなくても、リーダーボードがオフでも使え、ここにあるものが送信されることは決してありません。aLogs に残っている以前のプレイも追加されます。何を残すか、どのフォルダーに保存するか、どのくらいの期間残すか（日数を選ばなければずっと）は**オプション**で選べます。",
-      "**AniiLogs から自分のプレイを取得：** プレイ履歴で、AniiLogs アカウントにある自分のプレイとその画像を PC にコピーできます。すべてのプレイのほか、シーズン開始以降、直近の数日間、指定した2つの日付の間のものだけを選ぶこともできます。初めてページを開いたときに確認が表示され、その後は**オプション**から行えます。",
-      "**サイドバーを好きな順番に：** 一般設定 › テーマ › サイドバーで、項目を好きな位置にドラッグできます。ダッシュボードのプラグインも同じ順番になります。",
-      "**専用のアプリを開くプラグイン**が、ページ全体を使って表示できるようになりました。そのアプリが起動中かどうかは、サイドバーのランプでわかります。"
-     ]
-    },
-    {
-     "heading": "修正",
-     "items": [
-      "**aLogs の設定が消えなくなりました：** 設定ファイルを一時的に読み込めなかったとき、次に設定を変更すると、ファイルの中身がすべてその1つの設定に置き換わることがありました。今後、ファイルはそのまま残ります。",
-      "**設定を続けて2回変更しても、2回目の選択が残ります：** これまでは、1回目の変更を保存している間に行った2回目の変更が失われ、1回目の内容に戻っていました。",
-      "**協力バトル：ハイライト「最少被撃回数」**が、正反対の「最大被撃回数」として読み取られていました。ゲームのどの言語でも正しく読み取られるようになりました。"
-     ]
-    }
-   ]
   }
  ],
  "ko": [
+  {
+   "version": "0.1.56",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "새 기능",
+     "items": [
+      "**홈 도감으로도 체크리스트를 체크합니다:** ‘내 컬렉션’에서 새 탭 ‘체크리스트’를 열고 ‘내 홈 도감 살펴보기’를 누른 뒤 게임에서 내 홈으로 이동하세요. aLogs가 홈 도감을 열고 자원 생산물, 건설 재료, 변이 식물, 가구를 읽어 모은 것을 모두 체크합니다."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.55",
    "intro": "",
@@ -886,32 +832,21 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.50",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "새 기능",
-     "items": [
-      "**플레이 기록:** 사이드바에 전용 페이지가 생겼습니다. aLogs가 협동전과 홀로그램 훈련 플레이를 클리어 여부와 관계없이 시간, 수치, 내 팀, 결과 이미지와 함께 PC에 보관합니다. 로그인하지 않아도, 리더보드를 꺼 두어도 작동하며, 여기에 있는 것은 절대 전송되지 않습니다. aLogs에 남아 있는 이전 플레이도 추가됩니다. 무엇을 어느 폴더에 얼마 동안 보관할지는(일수를 고르지 않으면 항상 보관) **옵션**에서 고릅니다.",
-      "**AniiLogs에서 내 플레이 가져오기:** 플레이 기록에서 AniiLogs 계정에 있는 내 플레이와 이미지를 PC로 복사할 수 있습니다. 전부 가져오거나, 시즌 시작 이후, 최근 며칠 또는 두 날짜 사이의 플레이만 가져올 수 있습니다. 페이지를 처음 열 때 물어보며, 나중에는 **옵션**에서 할 수 있습니다.",
-      "**사이드바를 원하는 순서로:** 일반 설정 › 테마 › 사이드바에서 항목을 원하는 자리로 끌어다 놓으세요. 대시보드의 플러그인도 같은 순서를 따릅니다.",
-      "**자체 앱을 여는 플러그인**이 이제 페이지 전체를 채울 수 있고, 그 앱이 실행 중인지 사이드바의 표시등으로 알 수 있습니다."
-     ]
-    },
-    {
-     "heading": "수정",
-     "items": [
-      "**aLogs의 설정이 더는 사라지지 않습니다:** 설정 파일을 잠시 읽지 못하면, 다음에 설정을 바꿀 때 파일 전체가 그 설정 하나로 바뀔 수 있었습니다. 이제 파일은 그대로 남습니다.",
-      "**설정을 연달아 두 번 바꾸면 두 번째 선택이 유지됩니다:** 전에는 첫 번째 변경이 저장되는 동안 다시 바꾸면 두 번째 선택이 사라지고 첫 번째 선택으로 돌아갔습니다.",
-      "**협동전: 하이라이트 \"피격 횟수 최소\"**가 정반대인 \"최대 피격 횟수\"로 읽혔습니다. 이제 게임의 모든 언어에서 올바르게 읽습니다."
-     ]
-    }
-   ]
   }
  ],
  "pt-PT": [
+  {
+   "version": "0.1.56",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Novidades",
+     "items": [
+      "**O seu Índice do Lar também marca a sua lista de verificação:** em “As minhas coleções”, abra o novo separador “Listas”, prima “Percorrer o meu Índice do Lar” e vá para a sua Terra Natal no jogo. O aLogs abre o Índice do Lar, lê Produto de Recurso, Materiais de Construção, Planta Mutante e Móveis e marca tudo o que já obteve."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.55",
    "intro": "",
@@ -1016,32 +951,21 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.50",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Novidades",
-     "items": [
-      "**Histórico de partidas,** uma página própria na barra lateral: o aLogs guarda no seu PC os seus combates de Interligação e as suas partidas do Simulador de Holobatalha, concluídos ou não, com o tempo, os números, a sua equipa e imagens dos resultados. Funciona sem iniciar sessão e com as classificações desativadas, e nada do que lá está é enviado, nunca. As partidas anteriores que o aLogs ainda tem são adicionadas. Em **Opções** escolhe o que é guardado, em que pasta e durante quanto tempo (sempre, a não ser que escolha um número de dias).",
-      "**Obtenha as suas partidas do AniiLogs:** o Histórico de partidas pode copiar as suas partidas e as respetivas imagens da sua conta AniiLogs para o seu PC: todas, ou só as que jogou desde o início da temporada, nos últimos dias ou entre duas datas. Pergunta-lhe se o quer fazer da primeira vez que abrir a página; mais tarde, encontra essa possibilidade em **Opções**.",
-      "**A sua própria ordem na barra lateral:** arraste as entradas para onde quiser, em Definições gerais › Temas › Barra lateral. Os plug-ins no Painel seguem a mesma ordem.",
-      "**Os plug-ins que abrem uma aplicação própria** já podem ocupar a página inteira, e uma luz na barra lateral mostra se essa aplicação está em execução."
-     ]
-    },
-    {
-     "heading": "Correções",
-     "items": [
-      "**As definições do aLogs já não se perdem:** se, por um momento, não fosse possível ler o ficheiro onde estão guardadas, a alteração seguinte podia substituí-lo por completo, deixando lá só essa definição. Agora o ficheiro fica como está.",
-      "**Uma definição alterada duas vezes seguidas mantém a segunda escolha:** enquanto a primeira alteração ainda estava a ser guardada, a segunda era esquecida e a primeira voltava.",
-      "**Interligação: o destaque «Menor número de golpes sofridos»** era lido como «Maior número de golpes sofridos», o seu oposto. Agora está certo em todos os idiomas do jogo."
-     ]
-    }
-   ]
   }
  ],
  "ru-RU": [
+  {
+   "version": "0.1.56",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Новое",
+     "items": [
+      "**«Карточка дома» тоже отмечает ваш список:** в «Моих коллекциях» откройте новую вкладку «Списки», нажмите «Просмотреть мою „Карточку дома“» и перейдите в игре в свою «Родину». aLogs откроет «Карточку дома», прочитает разделы «Ресурсная продукция», «Строительные материалы», «Мутировавшее растение» и «Мебель» и отметит всё, что вы собрали."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.55",
    "intro": "",
@@ -1146,32 +1070,21 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.50",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Новое",
-     "items": [
-      "**История забегов,** отдельная страница в боковой панели: aLogs сохраняет на вашем ПК ваши командные бои и забеги в Голосимуляторе боя, с победой или без, со временем, цифрами, вашей командой и картинками результатов. Она работает без входа в аккаунт и с выключенными таблицами лидеров, и ничего из неё никогда не отправляется. Прежние забеги, которые ещё сохранились у aLogs, тоже добавляются. В разделе **Настройки** на этой странице вы выбираете, что хранить, в какой папке и как долго (всегда, если не выбрать число дней).",
-      "**Загрузите свои забеги с AniiLogs:** История забегов может скопировать ваши забеги и их картинки из вашего аккаунта AniiLogs на ваш ПК: все или только забеги с начала сезона, за последние дни или за период между двумя датами. Она предложит это, когда вы впервые откроете страницу; позже это можно сделать там же, в разделе **Настройки**.",
-      "**Свой порядок в боковой панели:** перетащите её пункты на нужные места в разделе «Общие настройки › Темы › Боковая панель». Плагины на Панели встанут в том же порядке.",
-      "**Плагины, которые открывают собственное приложение,** теперь могут занимать всю страницу, а огонёк в боковой панели показывает, запущено ли это приложение."
-     ]
-    },
-    {
-     "heading": "Исправлено",
-     "items": [
-      "**Настройки aLogs больше не теряются:** если файл с ними в какой-то момент не удавалось прочитать, следующее изменение могло заменить всё его содержимое одной этой настройкой. Теперь файл остаётся как есть.",
-      "**Если изменить настройку два раза подряд, остаётся второй выбор:** пока первое изменение ещё сохранялось, второе терялось, а первое возвращалось.",
-      "**Командный бой: отметка «Минимальное число попаданий»** читалась как противоположная, «Максимальное число попаданий». Теперь она читается верно на всех языках игры."
-     ]
-    }
-   ]
   }
  ],
  "th-TH": [
+  {
+   "version": "0.1.56",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "ใหม่",
+     "items": [
+      "**ดัชนีบ้านก็ติ๊กรายการตรวจสอบของคุณได้:** ที่ “คอลเลกชันของฉัน” เปิดแท็บใหม่ “รายการตรวจสอบ” กด “ไล่ดูดัชนีบ้านของฉัน” แล้วไปที่ดินแดนบ้านเกิดของคุณในเกม aLogs จะเปิดดัชนีบ้าน อ่านผลิตภัณฑ์ทรัพยากร วัสดุก่อสร้าง พืชกลายพันธุ์ และเฟอร์นิเจอร์ แล้วติ๊กทุกอย่างที่คุณสะสมแล้ว"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.55",
    "intro": "",
@@ -1276,32 +1189,21 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.50",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "ใหม่",
-     "items": [
-      "**ประวัติรอบการเล่น** หน้าแยกของตัวเองในแถบด้านข้าง: aLogs จะเก็บการต่อสู้อินเตอร์ลิงก์และรอบจำลองศึกโฮโลของคุณไว้ในพีซี ไม่ว่าจะเคลียร์ได้หรือไม่ พร้อมเวลา ตัวเลข ทีมของคุณ และรูปผลลัพธ์ ใช้ได้โดยไม่ต้องเข้าสู่ระบบและแม้ปิดกระดานจัดอันดับไว้ และสิ่งที่เก็บไว้ในนั้นจะไม่ถูกส่งไปที่ใดเลย รอบจากก่อนหน้านี้ที่ aLogs ยังมีอยู่จะถูกเพิ่มเข้ามาด้วย ที่ **ตัวเลือก** คุณเลือกได้ว่าจะเก็บอะไร เก็บไว้ในโฟลเดอร์ใด และเก็บไว้นานเท่าไร (ตลอดไป เว้นแต่คุณจะเลือกจำนวนวัน)",
-      "**ดึงรอบของคุณจาก AniiLogs:** ประวัติรอบการเล่นคัดลอกรอบของคุณพร้อมรูปภาพจากบัญชี AniiLogs ของคุณมาไว้ในพีซีได้ จะเอาทั้งหมด หรือเฉพาะรอบตั้งแต่เริ่มซีซัน รอบในช่วงไม่กี่วันล่าสุด หรือรอบในช่วงวันที่เริ่มต้นถึงวันที่สิ้นสุดที่กำหนดก็ได้ โดยจะถามเมื่อคุณเปิดหน้านี้ครั้งแรก หลังจากนั้นหาได้ที่ **ตัวเลือก**",
-      "**จัดลำดับแถบด้านข้างได้เอง:** ลากรายการไปไว้ตรงที่ต้องการได้ที่การตั้งค่าทั่วไป › ธีม › แถบด้านข้าง ปลั๊กอินบนแดชบอร์ดจะเรียงตามลำดับนี้ด้วย",
-      "**ปลั๊กอินที่เปิดแอปของตัวเอง** แสดงเต็มหน้าได้แล้ว และมีไฟในแถบด้านข้างบอกว่าแอปนั้นกำลังทำงานอยู่หรือไม่"
-     ]
-    },
-    {
-     "heading": "แก้ไข",
-     "items": [
-      "**การตั้งค่าของ aLogs จะไม่หายอีกต่อไป:** ก่อนหน้านี้ หากอ่านไฟล์การตั้งค่าไม่ได้ชั่วขณะ การเปลี่ยนครั้งถัดไปอาจทำให้ทั้งไฟล์เหลือเพียงการตั้งค่านั้นรายการเดียว ตอนนี้ไฟล์จะยังคงเหมือนเดิม",
-      "**เปลี่ยนการตั้งค่าเดิมสองครั้งติดกัน ค่าที่เลือกครั้งที่สองจะคงอยู่:** ก่อนหน้านี้ หากครั้งแรกยังบันทึกไม่เสร็จ ครั้งที่สองจะหายไปและค่าจากครั้งแรกจะกลับมา",
-      "**อินเตอร์ลิงก์: ไฮไลต์ \"รับการโจมตีน้อยสุด\"** เคยถูกอ่านเป็น \"รับการโจมตีสูงสุด\" ซึ่งตรงกันข้าม ตอนนี้อ่านได้ถูกต้องในทุกภาษาของเกมแล้ว"
-     ]
-    }
-   ]
   }
  ],
  "vi-VN": [
+  {
+   "version": "0.1.56",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Mới",
+     "items": [
+      "**Danh Mục Gia Viên cũng đánh dấu danh sách kiểm tra của bạn:** trong “Bộ sưu tập của tôi”, mở thẻ mới “Danh sách”, nhấn “Xem qua Danh Mục Gia Viên của tôi” rồi đến RV Gia Viên của bạn trong game. aLogs mở Danh Mục Gia Viên, đọc Sản Phẩm Tài Nguyên, Vật Liệu Xây Dựng, Thực Vật Biến Dị và Nội Thất rồi đánh dấu mọi thứ bạn đã thu thập."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.55",
    "intro": "",
@@ -1406,32 +1308,21 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.50",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Mới",
-     "items": [
-      "**Lịch Sử Lượt Chơi,** một trang riêng ở thanh bên: aLogs giữ các trận Liên Kết và lượt Mô Phỏng Chiến Đấu Holo của bạn trên PC, dù vượt qua hay không, kèm thời gian, số liệu, đội của bạn và ảnh kết quả. Trang này hoạt động cả khi bạn không đăng nhập và khi bảng xếp hạng đang tắt, và những gì trong đó không bao giờ được gửi đi. Các lượt trước đây mà aLogs vẫn còn giữ cũng được thêm vào. Trong **Tùy chọn**, bạn chọn những gì được giữ, giữ ở thư mục nào và giữ trong bao lâu (luôn luôn, trừ khi bạn chọn số ngày).",
-      "**Lấy các lượt của bạn từ AniiLogs:** Lịch Sử Lượt Chơi có thể sao chép các lượt của bạn cùng ảnh của chúng từ tài khoản AniiLogs về PC: tất cả, hoặc chỉ những lượt từ đầu mùa, trong những ngày gần đây hoặc trong khoảng giữa hai ngày bạn chọn. Trang sẽ hỏi khi bạn mở lần đầu; sau đó bạn có thể tìm thấy tính năng này trong **Tùy chọn**.",
-      "**Thứ tự của riêng bạn ở thanh bên:** kéo các mục đến chỗ bạn muốn, trong Cài đặt chung › Chủ đề › Thanh bên. Các plug-in trên Bảng điều khiển cũng theo thứ tự đó.",
-      "**Các plug-in mở ứng dụng riêng** giờ có thể chiếm trọn trang, và một đèn báo ở thanh bên cho biết ứng dụng đó có đang chạy hay không."
-     ]
-    },
-    {
-     "heading": "Sửa lỗi",
-     "items": [
-      "**Cài đặt của aLogs không còn bị mất:** trước đây, nếu có lúc không đọc được tệp cài đặt, lần thay đổi tiếp theo có thể thay toàn bộ tệp bằng đúng một cài đặt đó. Giờ tệp được giữ nguyên.",
-      "**Đổi một cài đặt hai lần liên tiếp sẽ giữ lựa chọn thứ hai:** trước đây, khi thay đổi đầu còn đang được lưu, thay đổi thứ hai bị bỏ qua và lựa chọn đầu quay trở lại.",
-      "**Liên Kết: điểm nổi bật \"Trúng Đòn Ít Nhất\"** trước đây bị đọc thành \"Trúng Đòn Nhiều Nhất\", tức là ngược lại. Giờ thì đúng trong mọi ngôn ngữ của game."
-     ]
-    }
-   ]
   }
  ],
  "zh-CN": [
+  {
+   "version": "0.1.56",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新增",
+     "items": [
+      "**家园图鉴也能勾选你的清单：** 在“我的收藏”中打开新的“清单”标签页，点击“逐一查看我的家园图鉴”，然后在游戏中前往自己的家园。aLogs 会打开家园图鉴，读取资源产物、建造材料、变异植物和家具，并勾选你已收集的一切。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.55",
    "intro": "",
@@ -1536,32 +1427,21 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
+  }
+ ],
+ "zh-TW": [
   {
-   "version": "0.1.50",
+   "version": "0.1.56",
    "intro": "",
    "sections": [
     {
      "heading": "新增",
      "items": [
-      "**对局记录，**侧边栏中的独立页面：aLogs 会把你的全息协战战斗和全息训练对局保存在你的电脑上，无论是否通关，包括用时、数据、队伍和结算图片。无需登录，关闭排行榜时也能使用，其中的内容绝不会发送。aLogs 里还留有的早期对局也会添加进来。在**选项**中可以选择保存哪些内容、保存到哪个文件夹，以及保留多久（不选择天数就始终保留）。",
-      "**从 AniiLogs 获取你的对局：** 对局记录可以把你 AniiLogs 账号中的对局及其图片复制到你的电脑上：可以复制全部对局，也可以只复制本赛季开始以来、最近几天或两个日期之间的对局。第一次打开该页面时会询问你，之后可以在**选项**中找到。",
-      "**自定义侧边栏的顺序：** 在“常规设置 › 主题 › 侧边栏”中，把各项拖到你想要的位置。仪表盘上的插件也会按此顺序排列。",
-      "**会打开独立应用的插件**现在可以占满整个页面，侧边栏中的指示灯会显示该应用是否正在运行。"
-     ]
-    },
-    {
-     "heading": "修复",
-     "items": [
-      "**aLogs 的设置不再丢失：** 以前如果设置文件一时无法读取，下一次更改可能会让整个文件只剩下那一项设置。现在文件会保持原样。",
-      "**连续两次更改同一项设置时，会保留第二次的选择：** 以前如果第一次更改还在保存，第二次更改就会丢失，设置又变回第一次的选择。",
-      "**全息协战：亮点“被击中次数最少”**以前会被读成意思相反的“被击中次数最多”。现在无论游戏使用哪种语言，都能正确读取。"
+      "**家園圖鑑也能勾選你的檢查清單：** 在「我的收藏」中開啟新的「檢查清單」分頁，點擊「逐一查看我的家園圖鑑」，然後在遊戲中前往自己的家園。aLogs 會開啟家園圖鑑，讀取資源產物、建造材料、變異植物和傢俱，並勾選你已收集的一切。"
      ]
     }
    ]
-  }
- ],
- "zh-TW": [
+  },
   {
    "version": "0.1.55",
    "intro": "",
@@ -1663,29 +1543,6 @@ window.PATCH_NOTES_I18N = {
       "**每場搶蛋對局都會記錄結果，**即使遊戲訊息擋住了結算畫面的標題。",
       "**全像協戰：隊長提前結束的對局不再算作通關。**以前 aLogs 沒看到遊戲的簡短提示時會出現這種情況。",
       "**遊戲語言不是英語時：**讀錯一個字，不再讓全像訓練的對局進入其他元素的排行榜；段位名稱只讀出一部分時，不再被當成搶蛋大師；100 及以上的時間和蛋數也不再遺失。"
-     ]
-    }
-   ]
-  },
-  {
-   "version": "0.1.50",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "新增",
-     "items": [
-      "**對局紀錄，**側邊欄中的獨立頁面：aLogs 會把你的全像協戰戰鬥和全像訓練對局保存在你的電腦上，無論是否通關，包括用時、數據、隊伍和結算圖片。不需登入，關閉排行榜時也能使用，其中的內容絕不會傳送。aLogs 裡還留有的早期對局也會加進來。在**選項**中可以選擇保存哪些內容、保存到哪個資料夾，以及保留多久（不選擇天數就一律保留）。",
-      "**從 AniiLogs 取得你的對局：** 對局紀錄可以把你 AniiLogs 帳號中的對局及其圖片複製到你的電腦上：可以複製全部對局，也可以只複製本賽季開始以來、最近幾天或兩個日期之間的對局。第一次開啟該頁面時會詢問你，之後可以在**選項**中找到。",
-      "**自訂側邊欄的順序：** 在「一般設定 › 主題 › 側邊欄」中，把各項目拖曳到你想要的位置。儀表板上的外掛也會依此順序排列。",
-      "**會開啟獨立應用程式的外掛**現在可以占滿整個頁面，側邊欄中的指示燈會顯示該應用程式是否正在執行。"
-     ]
-    },
-    {
-     "heading": "修正",
-     "items": [
-      "**aLogs 的設定不再遺失：** 以前如果設定檔一時無法讀取，下一次變更可能會讓整個檔案只剩下那一項設定。現在檔案會保持原樣。",
-      "**連續兩次變更同一項設定時，會保留第二次的選擇：** 以前如果第一次變更還在儲存，第二次變更就會遺失，設定又變回第一次的選擇。",
-      "**全像協戰：亮點「被擊中次數最少」**以前會被讀成意思相反的「被擊中次數最多」。現在無論遊戲使用哪種語言，都能正確讀取。"
      ]
     }
    ]

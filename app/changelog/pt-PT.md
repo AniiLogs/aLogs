@@ -1,5 +1,10 @@
 # aLogs — notas de atualização (Português)
 
+## 0.1.56
+
+### Novidades
+- **O seu Índice do Lar também marca a sua lista de verificação:** em “As minhas coleções”, abra o novo separador “Listas”, prima “Percorrer o meu Índice do Lar” e vá para a sua Terra Natal no jogo. O aLogs abre o Índice do Lar, lê Produto de Recurso, Materiais de Construção, Planta Mutante e Móveis e marca tudo o que já obteve.
+
 ## 0.1.55
 
 ### Novidades

@@ -5,6 +5,11 @@ changed for them, not how it was done. Group under the headings that apply: **Ne
 The same sections in the app's other languages are in `changelog/<language>.md` (docs/languages.md); this file stays
 the English source, and the GitHub Release notes are English.
 
+## 0.1.56
+
+### New
+- **Your Home Index ticks your checklist too:** on My Collections, open the new tab “Checklists”, press “Go through my Home Index” and go to your Homeland in the game. aLogs opens the Home Index, reads Resource Product, Building Materials, Mutant Plant and Furniture, and ticks everything you have collected.
+
 ## 0.1.55
 
 ### New

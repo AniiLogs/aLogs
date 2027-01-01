@@ -1,5 +1,10 @@
 # aLogs — Patchnotes (Deutsch)
 
+## 0.1.56
+
+### Neu
+- **Auch dein Heimatindex hakt deine Checkliste ab:** Öffne unter „Meine Sammlungen“ den neuen Tab „Checklisten“, drücke „Meinen Heimatindex durchgehen“ und geh im Spiel in deine Heimstatt. aLogs öffnet den Heimatindex, liest Ressourcenprodukt, Baumaterialien, Mutantenpflanze und Möbel und hakt alles ab, was du gesammelt hast.
+
 ## 0.1.55
 
 ### Neu

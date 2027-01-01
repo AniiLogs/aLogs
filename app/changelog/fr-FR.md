@@ -1,5 +1,10 @@
 # aLogs — notes de version (Français)
 
+## 0.1.56
+
+### Nouveautés
+- **Votre Index du logis coche aussi votre liste de contrôle :** dans « Mes collections », ouvrez le nouvel onglet « Listes », appuyez sur « Parcourir mon Index du logis » et allez dans votre Foyer en jeu. aLogs ouvre l’Index du logis, lit Produit de ressources, Matériaux de construction, Plante mutante et Meubles, et coche tout ce que vous avez obtenu.
+
 ## 0.1.55
 
 ### Nouveautés

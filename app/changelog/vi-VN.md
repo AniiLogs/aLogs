@@ -1,5 +1,10 @@
 # aLogs — patch notes (Tiếng Việt)
 
+## 0.1.56
+
+### Mới
+- **Danh Mục Gia Viên cũng đánh dấu danh sách kiểm tra của bạn:** trong “Bộ sưu tập của tôi”, mở thẻ mới “Danh sách”, nhấn “Xem qua Danh Mục Gia Viên của tôi” rồi đến RV Gia Viên của bạn trong game. aLogs mở Danh Mục Gia Viên, đọc Sản Phẩm Tài Nguyên, Vật Liệu Xây Dựng, Thực Vật Biến Dị và Nội Thất rồi đánh dấu mọi thứ bạn đã thu thập.
+
 ## 0.1.55
 
 ### Mới

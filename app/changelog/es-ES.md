@@ -1,5 +1,10 @@
 # aLogs — notas del parche (Español)
 
+## 0.1.56
+
+### Novedades
+- **Tu Índice del hogar también marca tu lista de control:** en «Mis colecciones», abre la nueva pestaña «Listas», pulsa «Recorrer mi Índice del hogar» y ve a tu Tierra natal en el juego. aLogs abre el Índice del hogar, lee Recurso, Materiales de construcción, Planta mutante y Muebles y marca todo lo que has conseguido.
+
 ## 0.1.55
 
 ### Novedades
