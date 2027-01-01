@@ -15,7 +15,7 @@ use crate::screens::SCREEN_BOXES;
 /// After a match's end screen: whole frames, and pictures of what comes next, to see the rank screen.
 pub const EGG_AFTER_S: f64 = 45.0;
 /// The screens read only from the game window alone when the picture is a copy of the screen.
-pub const GAME_ONLY_SCREENS: [&str; 15] = ["Aniilog", "Journey Journal", "result", "Holo-Battle Sim result", "Training Details", "challenge", "battle prep", "Egg Heist rank", "profile", "party", "Egg Heist", "menu", "Battle Data", "player card", "Battle Parties"];
+pub const GAME_ONLY_SCREENS: [&str; 16] = ["Aniilog", "Journey Journal", "Home Index", "result", "Holo-Battle Sim result", "Training Details", "challenge", "battle prep", "Egg Heist rank", "profile", "party", "Egg Heist", "menu", "Battle Data", "player card", "Battle Parties"];
 pub const GAME_ONLY_HOLD_S: f64 = 3.0;
 pub const GAME_ONLY_WAIT_S: f64 = 1.5;
 /// How long after a screen is spotted in a copy of the screen the game window's pictures can still say it's gone.
@@ -149,7 +149,7 @@ impl Meter {
         if self.frame_size.0 == 0 || self.frame_size.1 == 0 {
             return Due::Whole; // (the frame's size comes from a whole one)
         }
-        if self.rs.end_sig.is_some() || self.egg.hold.is_some() || self.sim.tour.is_some() || self.list_or_page_up(now) || self.types.up(now) || self.tour.walking() || self.journal.walking() {
+        if self.rs.end_sig.is_some() || self.egg.hold.is_some() || self.sim.tour.is_some() || self.list_or_page_up(now) || self.types.up(now) || self.tour.walking() || self.journal.walking() || self.lists.walking() {
             return Due::Whole;
         }
         // the rank screen can come any moment after a match: whole frames on every look
@@ -261,7 +261,7 @@ impl Meter {
     /// runs: it is closed lazily), Egg Heist's hold, the walks through the Aniilogs, the Battle Parties and the Journal. Each of these ends by itself within a minute or two.
     pub fn script_has_the_screen(&self, now: f64) -> bool {
         let auto = self.auto.auto_until != 0.0 && now <= self.auto.auto_until;
-        self.sim.ctl.is_some() || self.sim.tour.is_some() || auto || self.egg.hold.is_some() || self.types.walking() || self.tour.walking() || self.journal.walking()
+        self.sim.ctl.is_some() || self.sim.tour.is_some() || auto || self.egg.hold.is_some() || self.types.walking() || self.tour.walking() || self.journal.walking() || self.lists.walking()
     }
 
     pub fn game_only_wanted(&self, now: f64) -> bool {

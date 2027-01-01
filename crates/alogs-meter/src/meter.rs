@@ -206,6 +206,7 @@ pub struct Meter {
     /// The Sparkling types of each form, and the walk through the Aniilogs that reads them all (sparkling_types.rs).
     pub types: crate::sparkling_types::State,
     pub journal: crate::journal::State,
+    pub lists: crate::lists::State,
     /// The walk through the Battle Parties that reads every build (party_tour.rs).
     pub tour: crate::party_tour::State,
     /// The Holo-Battle Sim run's levels, kept for its win (sim_stages.rs).
@@ -432,6 +433,7 @@ impl Meter {
             aniilog: Default::default(),
             types: Default::default(),
             journal: Default::default(),
+            lists: Default::default(),
             tour: Default::default(),
             stages: Default::default(),
             history: Default::default(),
@@ -1451,6 +1453,9 @@ impl Meter {
             return;
         }
         if self.journal.asked() && (self.frame_full || !self.journal.walking()) && self.journal_walk(frames, out, &im, now) {
+            return;
+        }
+        if self.lists.asked() && (self.frame_full || !self.lists.walking()) && self.lists_walk(frames, out, &im, now) {
             return;
         }
         if self.bar.is_none() && self.holosim_space {

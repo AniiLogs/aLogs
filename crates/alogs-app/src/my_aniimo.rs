@@ -19,6 +19,10 @@ const WALK: &str = "aniilog_walk.json";
 const JOURNAL: &str = "journal";
 const JOURNAL_PARTS: [&str; 3] = ["writings", "landscapes", "curio"];
 const JOURNAL_WALK: &str = "journal_walk.json";
+/// The game's other lists with their parts, what was found in them, and the request to go through one of them (alogs-meter: lists.rs).
+const LISTS: &str = "lists";
+const LIST_PARTS: [(&str, &[&str]); 1] = [("home", &["resources", "building", "mutants", "furniture"])];
+const LIST_WALK: &str = "list_walk.json";
 /// The request to go through the Battle Parties, and how that stands (alogs-meter: party_tour.rs).
 const TOUR: &str = "party_walk.json";
 const TOUR_STATE: &str = "party_walk_state.json";
@@ -27,7 +31,7 @@ const ASKED_S: f64 = 200.0;
 /// How long a walk can take at most, with some time to spare (alogs-meter: party_walk.rs, aniilog_walk.rs).
 const LONGEST_S: f64 = 900.0;
 /// The page's switches, at the top of settings.json; they are on until the player says otherwise.
-const SWITCHES: [&str; 3] = ["team_import", "aniilog_ticks", "journal_ticks"];
+const SWITCHES: [&str; 4] = ["team_import", "aniilog_ticks", "journal_ticks", "list_ticks"];
 /// Its lists in the meter's queue (submit.rs), in the order of the first two folders.
 const QUEUED: [&str; 2] = ["parties__", "aniimo__"];
 const SLOTS: usize = 4;
@@ -181,7 +185,10 @@ fn head(icons: &Value, name: &str) -> Option<String> {
 /// How a walk through the game's pages stands. That comes from the meter (`said`); until it has seen a request, or when none is
 /// there any more, the request itself says it.
 fn walk_of(data: &Path, request: &str, said: &Value) -> Value {
-    let asked = crate::read_json(&data.join(request))["request"].as_f64();
+    walk_asked(crate::read_json(&data.join(request))["request"].as_f64(), said)
+}
+
+fn walk_asked(asked: Option<f64>, said: &Value) -> Value {
     let on = said["state"] == "waiting" || said["state"] == "running";
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64());
     match asked {
@@ -224,6 +231,25 @@ fn journal(data: &Path, uid: &str) -> Value {
     json!({ "parts": parts, "ticks": f["ticks"], "waits": list(&f["waiting"]).next().is_some(), "at": f["at"], "walk": walk_of(data, JOURNAL_WALK, &f["walk"]) })
 }
 
+/// The other lists as the page shows them, each like the Journal.
+fn lists(data: &Path, uid: &str) -> Value {
+    let f = crate::read_json(&file_of(data, LISTS, uid));
+    let asked = crate::read_json(&data.join(LIST_WALK));
+    let given: BTreeSet<&str> = list(&f["given"]).filter_map(Value::as_str).collect();
+    let one = |(name, parts): (&str, &[&str])| {
+        let of = &f["lists"][name];
+        let read: Map<String, Value> = parts.iter().filter_map(|part| {
+            let p = &of["parts"][*part];
+            p["have"].as_u64().map(|have| (part.to_string(), json!({ "have": have, "of": p["of"].as_u64(), "unsure": p["unsure"].as_u64().unwrap_or(0) })))
+        }).collect();
+        let waits = parts.iter().flat_map(|part| list(&of["parts"][*part]["ids"])).filter_map(Value::as_str).any(|id| !given.contains(id));
+        // (there is one request for all of them)
+        let walk = walk_asked(asked["request"].as_f64().filter(|_| asked["list"] == name), &of["walk"]);
+        (name.to_string(), json!({ "parts": read, "ticks": of["ticks"], "waits": waits, "at": of["at"], "walk": walk }))
+    };
+    Value::Object(LIST_PARTS.into_iter().map(one).collect())
+}
+
 /// How many Sparkling ones an Aniilog has by its picture and by the types that were read of its forms together: the picture shows
 /// only the look that is picked.
 fn with_types(logs: &mut Value, areas: &Value) {
@@ -251,9 +277,9 @@ fn view_of(data: &Path, settings: &Value, playing: Option<String>, dev_mode: boo
     let icons = crate::read_json(&data.join("icons").join("icons.json"));
     let mut v = json!({
         "uid": uid, "block": block(settings, &accounts, uid.as_deref(), dev_mode),
-        "team_import": on(settings, SWITCHES[0]), "aniilog_ticks": on(settings, SWITCHES[1]), "journal_ticks": on(settings, SWITCHES[2]),
+        "team_import": on(settings, SWITCHES[0]), "aniilog_ticks": on(settings, SWITCHES[1]), "journal_ticks": on(settings, SWITCHES[2]), "list_ticks": on(settings, SWITCHES[3]),
         "game": crate::accounts::game_runs(data),
-        "parties": [], "builds": [], "aniilogs": {}, "types": {}, "journal": { "parts": {} }, "tour": null, "heads": {}, "pictures": {}, "stored": false,
+        "parties": [], "builds": [], "aniilogs": {}, "types": {}, "journal": { "parts": {} }, "lists": {}, "tour": null, "heads": {}, "pictures": {}, "stored": false,
     });
     let Some(uid) = uid else { return v };
     let [party_file, build_file, log_file] = PARTS.map(|p| crate::read_json(&file_of(data, p, &uid)));
@@ -295,10 +321,11 @@ fn view_of(data: &Path, settings: &Value, playing: Option<String>, dev_mode: boo
     v["last"] = log_file["last"].clone();
     v["types"] = types(data, &uid);
     v["journal"] = journal(data, &uid);
+    v["lists"] = lists(data, &uid);
     v["tour"] = tour(data, &uid);
     v["sim"] = json!(sim(cache(&uid).as_deref(), &learned, &icons));
     v["stored"] = json!(!party_file.is_null() || !build_file.is_null() || log_file["aniilogs"].as_object().is_some_and(|a| !a.is_empty())
-        || v["types"]["forms"] != 0 || v["journal"]["parts"].as_object().is_some_and(|p| !p.is_empty()));
+        || v["types"]["forms"] != 0 || [&v["journal"]].into_iter().chain(v["lists"].as_object().into_iter().flat_map(|l| l.values())).any(|l| l["parts"].as_object().is_some_and(|p| !p.is_empty())));
     v["parties"] = json!(parties);
     v["builds"] = json!(builds);
     v
@@ -317,9 +344,9 @@ fn waiting(data: &Path, kind: &str, uid: &str) -> Vec<PathBuf> {
 /// Whose page it would be and when each file it is made of last changed: nothing is read for it but accounts.json.
 fn stamp_of(data: &Path, playing: Option<String>, dev_mode: bool, cache: impl Fn(&str) -> Option<PathBuf>) -> String {
     let uid = whose(playing, &Accounts::load(data));
-    let mut files: Vec<PathBuf> = ["settings.json", "accounts.json", "icons/icons.json", WALK, TOUR, TOUR_STATE, JOURNAL_WALK].iter().map(|f| data.join(f)).collect();
+    let mut files: Vec<PathBuf> = ["settings.json", "accounts.json", "icons/icons.json", WALK, TOUR, TOUR_STATE, JOURNAL_WALK, LIST_WALK].iter().map(|f| data.join(f)).collect();
     if let Some(u) = &uid {
-        files.extend(PARTS.iter().chain(&["aniimo-ids", TYPES, JOURNAL]).map(|p| file_of(data, p, u)));
+        files.extend(PARTS.iter().chain(&["aniimo-ids", TYPES, JOURNAL, LISTS]).map(|p| file_of(data, p, u)));
         files.extend(cache(u));
     }
     let mut out = format!("{} {dev_mode} {} {}", uid.unwrap_or_default(), crate::accounts::game_runs(data), QUEUED.iter().map(|kind| in_queue(data, kind).len()).sum::<usize>());
@@ -346,8 +373,8 @@ fn forget(data: &Path, uid: &str) -> Result<(), String> {
     for file in QUEUED.iter().flat_map(|kind| waiting(data, kind, uid)) {
         gone(file)?;
     }
-    // (the meter keeps these two in its hands: it lets go of what it knows when the file says nothing)
-    for (part, holds) in [(TYPES, "forms"), (JOURNAL, "parts")] {
+    // (the meter keeps these in its hands: it lets go of what it knows when the file says nothing)
+    for (part, holds) in [(TYPES, "forms"), (JOURNAL, "parts"), (LISTS, "lists")] {
         let file = file_of(data, part, uid);
         let given = crate::read_json(&file)["given"].clone();
         if list(&given).next().is_none() {
@@ -370,7 +397,7 @@ fn forget(data: &Path, uid: &str) -> Result<(), String> {
 
 /// A game account that is removed from this PC (accounts.rs): all that is known of its collections goes with it.
 pub fn remove(data: &Path, uid: &str) {
-    for part in PARTS.into_iter().chain(["aniimo-ids", TYPES, JOURNAL]) {
+    for part in PARTS.into_iter().chain(["aniimo-ids", TYPES, JOURNAL, LISTS]) {
         let _ = std::fs::remove_file(file_of(data, part, uid));
     }
     crate::own_lists::remove(data, uid);
@@ -410,11 +437,15 @@ pub fn my_aniimo_switch(what: String, on: bool) -> Result<(), String> {
 }
 
 /// "Go through my Aniilogs", or `parties`: "Go through my Battle Parties" (`update`: only what changed), or `journal`: "Go
-/// through my Journal". The meter finds the request and starts once the game is in front; taken away again, it stops. Never without the game running.
+/// through my Journal", or `list`: one of the other lists. The meter finds the request and starts once the game is in front; taken away again, it stops. Never without the game running.
 #[tauri::command(async)]
-pub fn my_aniimo_walk(uid: String, on: bool, parties: Option<bool>, update: Option<bool>, journal: Option<bool>) -> Result<(), String> {
+pub fn my_aniimo_walk(uid: String, on: bool, parties: Option<bool>, update: Option<bool>, journal: Option<bool>, list: Option<String>) -> Result<(), String> {
     let data = crate::data_dir();
+    if list.as_deref().is_some_and(|l| LIST_PARTS.iter().all(|(name, _)| *name != l)) {
+        return Err("no such list".into());
+    }
     let file = data.join(match (journal, parties) {
+        _ if list.is_some() => LIST_WALK,
         (Some(true), _) => JOURNAL_WALK,
         (_, Some(true)) => TOUR,
         _ => WALK,
@@ -432,7 +463,7 @@ pub fn my_aniimo_walk(uid: String, on: bool, parties: Option<bool>, update: Opti
         return Err(alogs_i18n::t("mine.walk.no_game"));
     }
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64());
-    alogs_protocol::settings::write_whole(&file, &json!({ "request": now, "uid": uid, "update": update == Some(true) }).to_string()).map_err(|e| e.to_string())
+    alogs_protocol::settings::write_whole(&file, &json!({ "request": now, "uid": uid, "update": update == Some(true), "list": list }).to_string()).map_err(|e| e.to_string())
 }
 
 /// Deletes what was read for this character from this PC. The site keeps what it has.
@@ -693,6 +724,41 @@ mod tests {
     }
 
     #[test]
+    fn the_other_lists_and_the_walks_through_them() {
+        let dir = folder("lists");
+        std::fs::create_dir_all(dir.join(LISTS)).unwrap();
+        assert_eq!(view(&dir)["lists"]["home"], json!({ "parts": {}, "ticks": null, "waits": false, "at": null, "walk": null }), "nothing read yet");
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs_f64();
+        let before = stamp_of(&dir, Some(UID.into()), false, |_| None);
+        put(&dir, LISTS, json!({ "v": 1, "lists": { "home": { "parts": { "building": { "have": 2, "of": 9, "ids": ["home:5"], "unsure": 1 }, "furniture": "half", "other": { "have": 1 } },
+            "at": 40, "ticks": 4, "walk": { "state": "done", "n": 5, "at": now as i64 } } }, "given": ["home:6"] }));
+        assert_ne!(before, stamp_of(&dir, Some(UID.into()), false, |_| None), "the page looks again");
+        let v = view(&dir);
+        let home = &v["lists"]["home"];
+        assert_eq!((&home["parts"], &home["ticks"], &home["waits"], &home["at"]), (&json!({ "building": { "have": 2, "of": 9, "unsure": 1 } }), &json!(4), &json!(true), &json!(40)));
+        assert_eq!((&home["walk"]["state"], &v["stored"], &v["list_ticks"]), (&json!("done"), &json!(true), &json!(true)));
+        // asked for: only that list's walk waits, and no other one does
+        let before = stamp_of(&dir, Some(UID.into()), false, |_| None);
+        let ask = |list: &str| std::fs::write(dir.join(LIST_WALK), json!({ "request": now + 2.5, "uid": UID, "list": list }).to_string()).unwrap();
+        ask("home");
+        assert_ne!(before, stamp_of(&dir, Some(UID.into()), false, |_| None));
+        let v = view(&dir);
+        assert_eq!((&v["lists"]["home"]["walk"], &v["journal"]["walk"], &v["types"]["walk"], &v["tour"]), (&json!({ "state": "waiting" }), &Value::Null, &Value::Null, &Value::Null));
+        ask("another");
+        assert_eq!(view(&dir)["lists"]["home"]["walk"]["state"], "done");
+        std::fs::remove_file(dir.join(LIST_WALK)).unwrap();
+        // cleared: only which ticks were given stays
+        put(&dir, LISTS, json!({ "v": 1, "lists": { "home": { "parts": { "building": { "have": 1, "of": 9, "ids": ["home:6"] } } } }, "given": ["home:6"] }));
+        assert_eq!(view(&dir)["lists"]["home"]["waits"], false);
+        forget(&dir, UID).unwrap();
+        assert_eq!(crate::read_json(&file_of(&dir, LISTS, UID)), json!({ "v": 1, "lists": {}, "waiting": [], "given": ["home:6"] }));
+        assert_eq!((&view(&dir)["lists"]["home"]["parts"], &view(&dir)["stored"]), (&json!({}), &json!(false)));
+        remove(&dir, UID);
+        assert!(!file_of(&dir, LISTS, UID).exists());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn the_walk_through_the_battle_parties() {
         let dir = folder("tour");
         // the buttons are there for a running game alone: its window is seen, a moment ago
@@ -742,7 +808,7 @@ mod tests {
     fn the_switches_are_on_until_switched_and_a_page_that_saves_everything_keeps_them() {
         assert!(on(&json!({}), "team_import") && !on(&json!({ "team_import": false }), "team_import"));
         let mut page = json!({ "app": {}, "team_import": true });
-        keep_own(&mut page, &json!({ "team_import": false, "journal_ticks": false }));
-        assert_eq!(page, json!({ "app": {}, "team_import": false, "journal_ticks": false }));
+        keep_own(&mut page, &json!({ "team_import": false, "journal_ticks": false, "list_ticks": false }));
+        assert_eq!(page, json!({ "app": {}, "team_import": false, "journal_ticks": false, "list_ticks": false }));
     }
 }

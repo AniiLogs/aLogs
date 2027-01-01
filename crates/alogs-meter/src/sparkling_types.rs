@@ -624,7 +624,7 @@ impl Meter {
             }
             let rested = now - run.pointer.1 >= REST_S;
             // never in the middle of a run
-            let run_on = self.tour.walking() || self.journal.walking() || self.place(now).is_some_and(|p| p != "world") || self.auto_active() || self.sim.tour.is_some() || self.sim.ctl.is_some();
+            let run_on = self.tour.walking() || self.journal.walking() || self.lists.walking() || self.place(now).is_some_and(|p| p != "world") || self.auto_active() || self.sim.tour.is_some() || self.sim.ctl.is_some();
             if !self.types_table(now) || !rested || run_on || self.fight.is_some() || self.egg.hold.is_some() {
                 return false;
             }

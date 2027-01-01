@@ -16,7 +16,12 @@ window.alogsI18n.ready.then(() => {
   const WALK = { moved: t("mine.types.stopped.moved"), away: t("mine.types.stopped.away"), not_there: t("mine.types.stopped.not_there"), lost: t("mine.types.stopped.lost"), window: t("mine.types.stopped.window"), no_game: t("mine.walk.no_game"), cancelled: "" };
 
   const JOURNAL = [["writings", t("mine.journal.writings")], ["landscapes", t("mine.journal.landscapes")], ["curio", t("mine.journal.curio")]]; // (the game's order)
-  const TABS = [["parties", t("mine.parties")], ["aniilog", t("mine.tab.aniilog")], ["journal", t("mine.tab.journal")], ["sim", t("mine.tab.sim")]];
+  const TABS = [["parties", t("mine.parties")], ["aniilog", t("mine.tab.aniilog")], ["journal", t("mine.tab.journal")], ["lists", t("mine.tab.lists")], ["sim", t("mine.tab.sim")]];
+  // the game's other lists for the checklist, with their parts (the game's order)
+  const LISTS = [
+    { id: "home", name: t("mine.list.home"), what: t("mine.list.home.what"), start: t("mine.list.home.start"), update: t("mine.list.home.update"), waiting: t("mine.list.home.waiting"), lost: t("mine.list.home.lost"),
+      parts: [["resources", t("mine.list.home.resources")], ["building", t("mine.list.home.building")], ["mutants", t("mine.list.home.mutants")], ["furniture", t("mine.list.home.furniture")]] },
+  ];
 
   let view = null;                             // my_aniimo_view's answer
   let tab = TABS[0][0];                        // the open one
@@ -99,7 +104,7 @@ window.alogsI18n.ready.then(() => {
   };
   function blocked() {
     const [text, way] = BLOCK[view.block] || [];
-    if (!text || !(view.team_import || view.aniilog_ticks || view.journal_ticks)) return null;
+    if (!text || !(view.team_import || view.aniilog_ticks || view.journal_ticks || view.list_ticks)) return null;
     return el("div", { class: "mya-notice", role: "status" }, el("span", {}, text), way ? el("div", { class: "row" }, button(way[0], way[1], { "data-mya": "way" })) : null);
   }
 
@@ -227,17 +232,21 @@ window.alogsI18n.ready.then(() => {
   }
 
   // the meter goes through the game's pages by itself: the button that asks for it or takes it back, and how it stands.
-  // `what`: the tab it belongs to; `update`: only what changed
+  // `what`: the tab it belongs to, or one of the lists; `update`: only what changed
   function walk(what, state, switched, start, running, update = false) {
     const isOn = (w) => w?.state === "waiting" || w?.state === "running";
-    const on = isOn(state), parties = what === "parties", journal = what === "journal";
+    const on = isOn(state), parties = what === "parties", journal = what === "journal", list = LISTS.find(({ id }) => id === what);
     // there is only one at a time, and another tab's isn't seen here
-    const other = [["parties", view.tour], ["aniilog", view.types.walk], ["journal", view.journal.walk]].find(([id, w]) => id !== what && isOn(w));
-    const text = !on && other ? t("mine.walk.other", { name: TABS.find(([id]) => id === other[0])[1] })
-      : state?.state === "running" ? t(running, { n: count.format(state.past ?? state.n ?? 0) }) : state?.state === "waiting" ? t("mine.types.waiting")
-      : state?.state === "stopped" ? (journal ? { ...WALK, lost: t("mine.journal.lost"), window: null } : WALK)[state.why] ?? t("mine.types.stopped") : ""; // (the Journal works in every window)
+    const tabOf = (id) => TABS.find((x) => x[0] === id)[1];
+    const other = [["parties", view.tour, tabOf("parties")], ["aniilog", view.types.walk, tabOf("aniilog")], ["journal", view.journal.walk, tabOf("journal")], ...LISTS.map(({ id, name }) => [id, view.lists[id]?.walk, name])]
+      .find(([id, w]) => id !== what && isOn(w));
+    // (the Journal and the lists work in every window)
+    const why = list ? { ...WALK, lost: list.lost, data: t("mine.list.data"), window: null } : journal ? { ...WALK, lost: t("mine.journal.lost"), window: null } : WALK;
+    const text = !on && other ? t("mine.walk.other", { name: other[2] })
+      : state?.state === "running" ? t(running, { n: count.format(state.past ?? state.n ?? 0) }) : state?.state === "waiting" ? list?.waiting ?? t("mine.types.waiting")
+      : state?.state === "stopped" ? why[state.why] ?? t("mine.types.stopped") : "";
     const ask = async () => {
-      try { await invoke("my_aniimo_walk", { uid: view.uid, on: !on, parties, update, journal }); } catch (error) { toast(t("mine.failed", { error: String(error) }), true); }
+      try { await invoke("my_aniimo_walk", { uid: view.uid, on: !on, parties, update, journal, list: list?.id ?? null }); } catch (error) { toast(t("mine.failed", { error: String(error) }), true); }
       await load();
     };
     // never without the game: there is nothing to go through, and the mouse would be taken for it
@@ -259,25 +268,41 @@ window.alogsI18n.ready.then(() => {
       how(t("mine.how.types"), t("mine.how.types.way")));
   }
 
+  // one part of a list of the game's: how much of it the player has, as a number and a bar
+  function part(name, p) {
+    if (!p) return el("div", { class: "mya-row mya-journal" }, el("strong", {}, name), el("span", { class: "mya-num" }, t("mine.none")));
+    const bar = el("span"), of = number(p.of) && p.of > 0;
+    bar.style.width = `${of ? Math.min(100, (p.have / p.of) * 100) : 0}%`;
+    return el("div", { class: "mya-row mya-journal" }, el("strong", {}, name),
+      el("span", {}, of ? t("mine.journal.of", { n: count.format(p.have), of: count.format(p.of) }) : count.format(p.have), p.unsure > 0 ? el("small", {}, t("mine.log.unsure", { n: count.format(p.unsure) })) : null),
+      of ? el("div", { class: "update-progress", "aria-hidden": "true" }, bar) : null);
+  }
+  // when it was read, and what came of it
+  const readAt = (read, j) => [!read ? t("mine.none") : number(j.at) ? t("mine.journal.read", { when: day.format(new Date(j.at * 1000)) }) : "", j.waits ? t("mine.waits") : number(j.ticks) ? `${t("mine.log.ticks", { n: count.format(j.ticks) })}.` : ""];
+
   // the pages of the game's Journey Journal, by its own three parts
   function journal() {
     const j = view.journal, { on, text, button: start } = walk("journal", j.walk, view.journal_ticks, t("mine.journal.start"), "mine.journal.running");
     const read = JOURNAL.some(([id]) => j.parts[id]);
-    const said = [!read ? t("mine.none") : number(j.at) ? t("mine.journal.read", { when: day.format(new Date(j.at * 1000)) }) : "", j.waits ? t("mine.waits") : number(j.ticks) ? `${t("mine.log.ticks", { n: count.format(j.ticks) })}.` : ""];
-    const row = ([id, name]) => {
-      const p = j.parts[id];
-      if (!p) return el("div", { class: "mya-row mya-journal" }, el("strong", {}, name), el("span", { class: "mya-num" }, t("mine.none")));
-      const bar = el("span"), of = number(p.of) && p.of > 0;
-      bar.style.width = `${of ? Math.min(100, (p.have / p.of) * 100) : 0}%`;
-      return el("div", { class: "mya-row mya-journal" }, el("strong", {}, name),
-        el("span", {}, of ? t("mine.journal.of", { n: count.format(p.have), of: count.format(p.of) }) : count.format(p.have), p.unsure > 0 ? el("small", {}, t("mine.log.unsure", { n: count.format(p.unsure) })) : null),
-        of ? el("div", { class: "update-progress", "aria-hidden": "true" }, bar) : null);
-    };
     return el("div", { class: "group" }, el("h2", {}, t("mine.journal.title")), toggle("journal_ticks", t("mine.journal.switch"), t("mine.log.switch.desc")),
       view.journal_ticks ? null : el("p", { class: "mya-status" }, t("mine.off")),
       el("div", { class: "mya-clear" }, el("p", { class: "hint" }, t("mine.journal.what")), start),
-      el("p", { class: "mya-status", role: "status" }, [text, ...(on ? [] : said)].filter(Boolean).join(" ")),
-      read ? el("div", { class: "mya-list" }, JOURNAL.map(row)) : null);
+      el("p", { class: "mya-status", role: "status" }, [text, ...(on ? [] : readAt(read, j))].filter(Boolean).join(" ")),
+      read ? el("div", { class: "mya-list" }, JOURNAL.map(([id, name]) => part(name, j.parts[id]))) : null);
+  }
+
+  // the game's other lists for the checklist, each with a button of its own
+  function lists() {
+    const one = ({ id, name, what, start, update, parts }) => {
+      const l = view.lists[id] || { parts: {} }, read = parts.some(([p]) => l.parts[p]);
+      const { on, text, button: go } = walk(id, l.walk, view.list_ticks, read ? update : start, "mine.list.running");
+      return el("section", { class: "mya-part" }, el("h3", {}, name),
+        el("div", { class: "mya-clear" }, el("p", { class: "hint" }, what), go),
+        el("p", { class: "mya-status", role: "status" }, [text, ...(on ? [] : readAt(read, l))].filter(Boolean).join(" ")),
+        read ? el("div", { class: "mya-list" }, parts.map(([p, called]) => part(called, l.parts[p]))) : null);
+    };
+    return el("div", { class: "group" }, toggle("list_ticks", t("mine.lists.switch"), t("mine.log.switch.desc")),
+      view.list_ticks ? null : el("p", { class: "mya-status" }, t("mine.off")), LISTS.map(one));
   }
 
   function sim() {
@@ -310,7 +335,7 @@ window.alogsI18n.ready.then(() => {
 
   // ---------------------------------------------------------------- drawing
   // The title and the tabs stay as they are, only what is under them is drawn again.
-  const PANELS = { parties: teams, aniilog: aniilogs, journal, sim };
+  const PANELS = { parties: teams, aniilog: aniilogs, journal, lists, sim };
   const body = el("div", { role: "tabpanel" });
   const tabs = el("div", { class: "tabs", role: "tablist", "aria-label": t("nav.my_aniimo") },
     TABS.map(([id, name]) => button(name, () => choose(id), { role: "tab", "data-tab": id })));

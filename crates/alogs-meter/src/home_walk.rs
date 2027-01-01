@@ -23,6 +23,8 @@ const KEY_S: [f64; CALLS] = [2.0, 3.5, 5.0];
 const ESCAPE_S: f64 = 1.3;
 /// What isn't clear on a page that stands still gets so long.
 const UNCLEAR_S: f64 = 1.0;
+/// The same, back from a piece's own page.
+const BACK_S: f64 = 0.3;
 /// A group without a collected piece looks like the next one: it has to stand longer.
 const NONE_S: f64 = 0.45;
 /// A list that isn't moved by so many turns of the wheel has ended; each gets so long.
@@ -33,7 +35,7 @@ const ROUNDS: usize = 2;
 /// The longest groups' list needs fewer turns.
 const LISTS_MAX: usize = 12;
 /// Nobody's Home Index takes so long.
-const LIMIT_S: f64 = 600.0;
+const LIMIT_S: f64 = 800.0;
 /// A group's sign stands within so many px of its place.
 const NEAR: f64 = 30.0;
 
@@ -44,6 +46,8 @@ pub enum Up {
     Nothing,
     Covers(Covers),
     Page(View),
+    /// A piece's own page, and which one it is.
+    Own(Option<usize>),
 }
 
 /// A category's page, as far as the walk wants it read.
@@ -85,6 +89,8 @@ pub enum Act {
     Tab(usize),
     /// A group, by its sign's middle.
     Group(f64),
+    /// A card, by its column and its upper edge: it opens the piece's own page.
+    Card(usize, f64),
     /// The wheel, in notches, below 0 is down: over the groups' list, or over the cards.
     Groups(i32),
     Cards(i32),
@@ -100,6 +106,7 @@ enum For {
     Part(usize),
     Tab(usize),
     Group(usize, usize),
+    Card(usize, usize),
 }
 
 /// How a category was read.
@@ -109,6 +116,8 @@ pub struct Found {
     pub have: usize,
     pub of: usize,
     pub ids: BTreeSet<i64>,
+    /// Whole sets. (The game's number may count them or not: its files don't say.)
+    pub sets: BTreeSet<i64>,
     /// How many of them couldn't be told.
     pub unsure: usize,
 }
@@ -119,6 +128,8 @@ struct Read {
     pieces: BTreeSet<usize>,
     /// White cards whose name stayed unclear, or rows that may have gone by.
     unclear: usize,
+    /// Cards whose own pages don't say either which piece it is: another one has the same name.
+    untold: usize,
 }
 
 pub struct Walk {
@@ -137,6 +148,11 @@ pub struct Walk {
     before: Option<Vec<Card>>,
     stuck: usize,
     turned: f64,
+    /// The card whose own page was asked for, by its row and its column; what such pages said of the cards in sight; and of any card
+    /// of the group, told by the nearest one with a clear name and how many places behind it.
+    open: Option<(usize, usize)>,
+    opened: BTreeMap<(usize, usize), Option<usize>>,
+    near: BTreeMap<(usize, i64), Option<usize>>,
     /// How often the groups' list was turned for the group that comes next.
     lists: usize,
     last: Option<(Up, f64, usize)>,
@@ -148,6 +164,7 @@ pub struct Walk {
     /// For the log.
     pub again: usize,
     pub repeated: usize,
+    pub own: usize,
 }
 
 impl Walk {
@@ -166,6 +183,9 @@ impl Walk {
             before: None,
             stuck: 0,
             turned: now,
+            open: None,
+            opened: BTreeMap::new(),
+            near: BTreeMap::new(),
             lists: 0,
             last: None,
             doing: None,
@@ -175,6 +195,7 @@ impl Walk {
             want: Want::default(),
             again: 0,
             repeated: 0,
+            own: 0,
         }
     }
 
@@ -185,11 +206,21 @@ impl Walk {
 
     /// How many pieces are found so far.
     pub fn past(&self) -> usize {
-        self.found.iter().flatten().map(|f| f.ids.len()).sum::<usize>() + self.pieces()
+        self.found.iter().flatten().map(|f| f.ids.len() + f.sets.len()).sum::<usize>() + self.read.values().map(|r| r.pieces.len()).sum::<usize>()
     }
 
-    fn pieces(&self) -> usize {
-        self.read.values().map(|r| r.pieces.len()).sum()
+    /// The pieces, or the whole sets, that were found in this category.
+    fn ids(&self, part: usize, ix: &Index, sets: bool) -> BTreeSet<i64> {
+        let of = |t: usize, g: usize| &ix.parts[part][t].groups[g];
+        self.read.iter().filter(|((t, g), _)| of(*t, *g).sets == sets).flat_map(|((t, g), r)| r.pieces.iter().map(move |p| of(*t, *g).pieces[*p].id)).collect()
+    }
+
+    /// How many of them are missing, with so many known to the game: None, more were found than there can be.
+    fn missing(&self, part: usize, ix: &Index, have: usize) -> Option<usize> {
+        let (pieces, sets) = (self.ids(part, ix, false).len(), self.ids(part, ix, true).len());
+        // (a card that couldn't be told is missing, also where the whole sets make up for it by chance)
+        let blank: usize = self.read.values().map(|r| r.untold + r.unclear).sum();
+        have.checked_sub(pieces).map(|n| if n >= sets { (n - sets).max(blank.min(n)) } else { n })
     }
 
     fn stands(&mut self, up: &Up, now: f64) -> f64 {
@@ -239,12 +270,8 @@ impl Walk {
     pub fn partly(&self, ix: &Index) -> Option<(usize, Found)> {
         let part = self.part.filter(|p| self.found[*p].is_none())?;
         let (have, of) = self.counts[part]?;
-        let ids = self.ids(part, ix);
-        (!ids.is_empty() && ids.len() <= have).then_some((part, Found { have, of, ids, unsure: 0 }))
-    }
-
-    fn ids(&self, part: usize, ix: &Index) -> BTreeSet<i64> {
-        self.read.iter().flat_map(|((t, g), r)| r.pieces.iter().map(move |p| ix.parts[part][*t].groups[*g].pieces[*p].id)).collect()
+        let (ids, sets) = (self.ids(part, ix, false), self.ids(part, ix, true));
+        (!(ids.is_empty() && sets.is_empty()) && ids.len() <= have).then_some((part, Found { have, of, ids, sets, unsure: 0 }))
     }
 
     pub fn step(&mut self, up: &Up, ix: &Index, now: f64) -> Act {
@@ -259,6 +286,7 @@ impl Walk {
             Up::Nothing => self.call(now),
             Up::Covers(c) if stood >= STOOD_S => self.covers(c, stood, now),
             Up::Page(v) if stood >= STOOD_S => self.page(v, ix, stood, now),
+            Up::Own(piece) if stood >= STOOD_S => self.own_page(*piece, stood, now),
             _ => Act::Wait,
         }
     }
@@ -313,6 +341,7 @@ impl Walk {
     /// Another group is to be opened now. `up`: what is known of how the groups' list stands.
     fn opens(&mut self, up: Option<f64>) {
         (self.up, self.before, self.stuck) = (up, None, 0);
+        (self.open, self.opened, self.near) = (None, BTreeMap::new(), BTreeMap::new());
         self.want = Want { part: self.part, ..Want::default() };
     }
 
@@ -361,35 +390,58 @@ impl Walk {
             self.want.names = Some((tab, group));
             return Act::Wait;
         }
-        let white: Vec<&Card> = v.page.cards.iter().filter(|c| c.has).collect();
-        let grey = white.len() < v.page.cards.len();
-        let unclear = white.iter().filter(|c| c.whole && c.piece.is_none()).count();
-        if unclear > 0 && stood < UNCLEAR_S || white.is_empty() && stood < NONE_S {
+        // the wheel was turned: did the list move?
+        if let Some(before) = &self.before {
+            let stands = still(before, &v.page.cards);
+            if stands && now - self.turned < TURN_S {
+                return Act::Wait;
+            }
+            self.stuck = if stands { self.stuck + 1 } else { 0 };
+        }
+        let moved = self.before.take().is_some() && self.stuck == 0;
+        if moved {
+            self.opened.clear();
+        }
+        let cards = self.filled(&v.page.cards);
+        let white: Vec<&Card> = cards.iter().filter(|c| c.has).collect();
+        let grey = white.len() < cards.len();
+        let r = self.read.entry((tab, group)).or_default();
+        // (a piece that was there before has to be there still: else some may have gone by)
+        if moved && !white.iter().filter_map(|c| c.piece).any(|p| r.pieces.contains(&p)) {
+            r.unclear += 1;
+        }
+        r.pieces.extend(white.iter().filter_map(|c| c.piece));
+        // names that aren't clear: a moment later they may be, and one that is cut short stands whole on the piece's own page
+        let unclear: Vec<&&Card> = white.iter().filter(|c| c.whole && c.piece.is_none()).collect();
+        let wait = if self.opened.is_empty() { UNCLEAR_S } else { BACK_S };
+        if !unclear.is_empty() && stood < wait || white.is_empty() && stood < NONE_S {
             return Act::Wait;
         }
-        if let Some(before) = &self.before {
-            if still(before, &v.page.cards) {
-                if now - self.turned < TURN_S {
-                    return Act::Wait;
-                }
-                self.stuck += 1;
-            } else {
-                self.stuck = 0;
-                // (a piece that was there before has to be there still: else some may have gone by)
-                let was = self.read.get(&(tab, group)).map(|r| r.pieces.clone()).unwrap_or_default();
-                if !white.iter().filter_map(|c| c.piece).any(|p| was.contains(&p)) {
-                    self.read.entry((tab, group)).or_default().unclear += 1;
-                }
+        if g.own_page && let Some(c) = unclear.iter().find(|c| !self.was_open(&v.page.cards, c)) {
+            let place = (c.row, c.column);
+            // (nothing opens: then it stays unclear)
+            if matches!(self.doing, Some((For::Card(r, k), at, n)) if (r, k) == place && n >= 2 && now - at >= AGAIN_S) {
+                self.opened.insert(place, None);
+                return Act::Wait;
+            }
+            self.open = Some(place);
+            return self.act(For::Card(place.0, place.1), Act::Card(c.column, c.top), now);
+        }
+        // (the list is the same one still when the next pieces come into sight: what its cards are is known by their neighbours)
+        let (told, unclear) = (self.opened.clone(), unclear.len());
+        for (i, c) in v.page.cards.iter().enumerate() {
+            if let Some(piece) = told.get(&(c.row, c.column)) {
+                self.near.extend(anchors(&v.page.cards, i).map(|k| (k, *piece)));
             }
         }
         let r = self.read.entry((tab, group)).or_default();
-        r.pieces.extend(white.iter().filter_map(|c| c.piece));
         if self.stuck == 0 {
-            r.unclear += unclear;
+            if g.own_page { r.untold += told.values().filter(|p| p.is_none()).count() } else { r.unclear += unclear }
         }
         let all = r.pieces.len() >= g.pieces.len();
+        // (as many without its whole sets: then there is nothing more in it)
         let have = self.counts[part].or(v.page.count).map(|c| c.0);
-        if have == Some(self.pieces()) {
+        if have == Some(self.ids(part, ix, false).len()) {
             return self.close(part, ix, now);
         }
         // what the player has stands first: the first grey card ends it, once the white ones before it were whole
@@ -402,6 +454,29 @@ impl Walk {
         Act::Cards(-1)
     }
 
+    /// The cards with what their own pages said.
+    fn filled(&self, cards: &[Card]) -> Vec<Card> {
+        let known = |i: usize, c: &Card| self.opened.get(&(c.row, c.column)).copied().or_else(|| anchors(cards, i).find_map(|k| self.near.get(&k).copied())).flatten();
+        cards.iter().enumerate().map(|(i, c)| Card { piece: c.piece.or_else(|| if c.has && c.whole { known(i, c) } else { None }), ..*c }).collect()
+    }
+
+    /// Its own page was open before.
+    fn was_open(&self, cards: &[Card], c: &Card) -> bool {
+        let at = cards.iter().position(|o| (o.row, o.column) == (c.row, c.column));
+        self.opened.contains_key(&(c.row, c.column)) || at.is_some_and(|i| anchors(cards, i).any(|k| self.near.contains_key(&k)))
+    }
+
+    fn own_page(&mut self, piece: Option<usize>, stood: f64, now: f64) -> Act {
+        if let Some(place) = self.open {
+            if piece.is_none() && stood < UNCLEAR_S {
+                return Act::Wait;
+            }
+            self.opened.insert(place, piece);
+            (self.open, self.own) = (None, self.own + 1);
+        }
+        self.act(For::Back, Act::Escape, now)
+    }
+
     /// The group is read: on to the next one, or back to the page before.
     fn next(&mut self, part: usize, ix: &Index, now: f64) -> Act {
         let tabs = &ix.parts[part];
@@ -412,13 +487,14 @@ impl Walk {
                 (self.tab, self.group, self.up) = (self.tab + 1, 0, Some(0.0));
             } else {
                 // it doesn't add up: once more, what wasn't clear, or, where all was, everything
-                if self.round + 1 >= ROUNDS {
+                let missing = self.counts[part].map(|c| self.missing(part, ix, c.0));
+                // (what only another piece of the same name can be isn't told by a second look either)
+                let untold: usize = self.read.values().map(|r| r.untold).sum();
+                if matches!(missing, Some(Some(n)) if n <= untold) || self.round + 1 >= ROUNDS {
                     return self.close(part, ix, now);
                 }
                 (self.round, self.again) = (self.round + 1, self.again + 1);
-                let found = self.pieces();
-                let more = self.counts[part].is_some_and(|c| found > c.0);
-                if more || self.read.values().all(|r| r.unclear == 0) {
+                if missing == Some(None) || self.read.values().all(|r| r.unclear == 0) {
                     self.read.clear();
                 }
                 (self.tab, self.group) = (0, 0);
@@ -432,7 +508,7 @@ impl Walk {
                 continue;
             }
             let r = self.read.entry((self.tab, self.group)).or_default();
-            r.unclear = 0;
+            (r.unclear, r.untold) = (0, 0);
             let up = self.up;
             self.opens(up);
             return Act::Wait;
@@ -446,11 +522,13 @@ impl Walk {
 
     /// The category is gone through.
     fn close(&mut self, part: usize, ix: &Index, now: f64) -> Act {
-        let ids = self.ids(part, ix);
+        let (ids, sets) = (self.ids(part, ix, false), self.ids(part, ix, true));
         let (have, of) = self.counts[part].unwrap_or((ids.len(), ix.of(part)));
-        // (more than the game says: one of them is wrong, and nobody can say which)
-        let ids = if ids.len() > have { BTreeSet::new() } else { ids };
-        self.found[part] = Some(Found { have, of, unsure: have - ids.len(), ids });
+        self.found[part] = Some(match self.missing(part, ix, have) {
+            Some(unsure) => Found { have, of, ids, sets, unsure },
+            // (more than the game says: one of them is wrong, and nobody can say which)
+            None => Found { have, of, unsure: have, ..Found::default() },
+        });
         self.read.clear();
         self.want = Want::default();
         self.doing = None;
@@ -460,6 +538,13 @@ impl Walk {
 
 /// The category whose groups have no round signs: Mutant Plant.
 pub const PLATES: usize = 2;
+
+/// The nearest cards with a clear name before this one and behind it, and how many places it stands behind them: what the player
+/// has always stands in the same order.
+fn anchors(cards: &[Card], i: usize) -> impl Iterator<Item = (usize, i64)> {
+    let known = |j: usize| cards[j].piece.map(|p| (p, i as i64 - j as i64));
+    (0..i).rev().find_map(known).into_iter().chain((i + 1..cards.len()).find_map(known))
+}
 
 /// The same cards at the same places. (A list moved by a whole row looks the same but for its names.)
 fn still(a: &[Card], b: &[Card]) -> bool {
@@ -508,6 +593,7 @@ mod tests {
                 name: format!("group {g}"),
                 pieces: (0..*n).map(|_| { id += 1; Piece { id, name: format!("piece {id}") } }).collect(),
                 sets: sets && g == 0,
+                own_page: true,
             }).collect(),
         };
         Index {
@@ -526,6 +612,8 @@ mod tests {
         Menu,
         Covers,
         Part(usize),
+        /// The page of one piece of the open group.
+        Own(usize, usize),
     }
 
     /// The game's Home Index as it behaves: pages take their time, after a click the group's sign is there at once, its cards
@@ -535,6 +623,11 @@ mod tests {
         has: BTreeSet<i64>,
         /// Not out yet: never shown, and not counted.
         later: BTreeSet<i64>,
+        /// Their names are cut short on the cards; and those that another one of the same group has too.
+        cut: BTreeSet<i64>,
+        twins: BTreeSet<i64>,
+        /// Its numbers count the whole sets too.
+        with_sets: bool,
         at: At,
         to: Option<(At, f64)>,
         slow: f64,
@@ -563,9 +656,11 @@ mod tests {
             let later: BTreeSet<i64> = all.iter().copied().filter(|_| dice.one_in(90)).collect();
             let share = [0, 2, 20, 45, 80, 100][dice.below(6) as usize];
             let has = all.iter().copied().filter(|i| !later.contains(i) && dice.below(100) < share).collect();
+            let cut: BTreeSet<i64> = { let n = [0, 8, 25][dice.below(3) as usize]; all.iter().copied().filter(|_| dice.one_in(n)).collect() };
+            let twins = cut.iter().copied().filter(|_| dice.one_in(25)).collect();
             let (slow, notch) = (0.05 + dice.below(60) as f64 / 100.0, [512.0, 700.0, 862.0, 300.0][dice.below(4) as usize]);
             let at = [At::Home, At::Home, At::Menu, At::Covers, At::Part(dice.below(4) as usize)][dice.below(5) as usize];
-            Game { ix, has, later, at, to: None, slow, tab: 0, group: 0, old: None, y: 0.0, goal: 0.0, list: 0.0, notch, blind: [0, 60, 15][dice.below(3) as usize], key: true, dice, clicks: 0 }
+            Game { ix, has, later, cut, twins, with_sets: dice.one_in(2), at, to: None, slow, tab: 0, group: 0, old: None, y: 0.0, goal: 0.0, list: 0.0, notch, blind: [0, 60, 15][dice.below(3) as usize], key: true, dice, clicks: 0 }
         }
 
         fn shown(&self, p: usize, (t, g): (usize, usize)) -> Vec<(usize, bool)> {
@@ -577,12 +672,17 @@ mod tests {
 
         fn count(&self, p: usize) -> (usize, usize) {
             let all: Vec<i64> = self.ix.parts[p].iter().flat_map(|t| &t.groups).flat_map(|g| &g.pieces).map(|x| x.id).filter(|i| !self.later.contains(i)).collect();
-            (all.iter().filter(|i| self.has.contains(i)).count(), all.len())
+            let set = |i: &i64| self.ix.parts[p].iter().flat_map(|t| &t.groups).any(|g| g.sets && g.pieces.iter().any(|x| x.id == *i));
+            (all.iter().filter(|i| self.has.contains(i) && (self.with_sets || !set(i))).count(), all.len())
         }
 
         fn tick(&mut self, now: f64, dt: f64) {
             if let Some((to, when)) = self.to && now >= when {
-                (self.at, self.to, self.tab, self.group, self.y, self.goal, self.list, self.old) = (to, None, 0, 0, 0.0, 0.0, 0.0, None);
+                // (a piece's own page lies over the others: behind it nothing changes)
+                if !matches!((self.at, to), (At::Part(_), At::Own(..)) | (At::Own(..), At::Part(_))) {
+                    (self.tab, self.group, self.y, self.goal, self.list, self.old) = (0, 0, 0.0, 0.0, 0.0, None);
+                }
+                (self.at, self.to) = (to, None);
             }
             self.y += (self.goal - self.y) * (dt * 9.0).min(1.0);
             if (self.goal - self.y).abs() < 2.0 {
@@ -599,6 +699,10 @@ mod tests {
             }
             match self.at {
                 At::Home | At::Menu => Up::Nothing,
+                At::Own(p, piece) => {
+                    let id = self.ix.parts[p][self.tab].groups[self.group].pieces[piece].id;
+                    Up::Own((!self.twins.contains(&id) && !self.dice.one_in(self.blind)).then_some(piece))
+                }
                 At::Covers => Up::Covers(Covers { cards: [(1.0, 1.0), (2.0, 1.0), (3.0, 1.0), (4.0, 1.0)], counts: std::array::from_fn(|p| (!self.dice.one_in(self.blind)).then(|| self.count(p))) }),
                 At::Part(p) => {
                     let open = (self.tab, self.group);
@@ -612,7 +716,8 @@ mod tests {
                             continue;
                         }
                         let whole = top >= 226.0 && top + high <= LOW + 4.0;
-                        let named = want.names.is_some() && whole && has && !self.dice.one_in(self.blind * 4);
+                        let cut = self.cut.contains(&self.ix.parts[p][of.0].groups[of.1].pieces[piece].id);
+                        let named = want.names.is_some() && whole && has && !cut && !self.dice.one_in(self.blind * 4);
                         // (the names of another group aren't any of this one's)
                         cards.push(Card { row: 0, column: n % columns, top, whole, has, piece: (named && want.names == Some(of)).then_some(piece) });
                     }
@@ -650,6 +755,16 @@ mod tests {
                 (Act::Escape, At::Home) => self.to = Some((At::Menu, now + self.slow)),
                 (Act::Escape, At::Menu | At::Covers) => self.to = Some((At::Home, now + self.slow)),
                 (Act::Escape, At::Part(_)) => self.to = Some((At::Covers, now + self.slow)),
+                (Act::Escape, At::Own(p, _)) => self.to = Some((At::Part(p), now + self.slow / 2.0)),
+                (Act::Card(column, top), At::Part(p)) => {
+                    let (columns, down, high) = if self.ix.parts[p][self.tab].groups[self.group].sets { (3, 539.0, 485.0) } else { (7, 512.0, 458.0) };
+                    let place = |n: usize| TOP + down * (n / columns) as f64 - self.y;
+                    let shown = self.shown(p, (self.tab, self.group));
+                    let hit = (0..shown.len()).find(|n| n % columns == column && (place(*n)..place(*n) + high).contains(&(top + high * 0.4)));
+                    if let Some(n) = hit.filter(|_| !self.dice.one_in(self.blind)) {
+                        self.to = Some((At::Own(p, shown[n].0), now + self.slow / 2.0));
+                    }
+                }
                 (Act::Click((x, _)), At::Covers) => self.to = Some((At::Part(x as usize - 1), now + self.slow)),
                 (Act::Tab(t), At::Part(_)) => {
                     if t != self.tab {
@@ -701,24 +816,27 @@ mod tests {
 
     #[test]
     fn every_players_home_index_is_read_whole() {
-        let (mut slowest, mut missed) = (0.0f64, 0);
-        for seed in 0..300 {
+        let (mut slowest, mut missed, mut twins) = (0.0f64, 0, 0);
+        // (without optimizing it takes ten times as long)
+        for seed in 0..if cfg!(debug_assertions) { 40 } else { 300 } {
             let mut g = Game::new(seed);
             let (w, end, took) = walk(&mut g);
             let about = format!("game {seed}: {} pieces, {:.2} s a page, {} px a notch, blind {}", g.has.len(), g.slow, g.notch, g.blind);
             assert_eq!(end, Stop::Done, "{about} after {took:.0} s");
             for (p, f) in w.found.iter().enumerate() {
                 let f = f.as_ref().expect("read");
-                assert!(f.ids.is_subset(&g.has), "{about}, part {p}: a piece the player hasn't got");
+                assert!(f.ids.is_subset(&g.has) && f.sets.is_subset(&g.has), "{about}, part {p}: a piece the player hasn't got");
                 assert_eq!((f.have, f.of), g.count(p), "{about}, part {p}");
-                assert_eq!(f.ids.len() + f.unsure, f.have, "{about}, part {p}");
-                missed += f.unsure;
+                let theirs = g.ix.parts[p].iter().flat_map(|t| &t.groups).flat_map(|x| &x.pieces).filter(|x| g.has.contains(&x.id)).count();
+                assert!(f.unsure > 0 || f.ids.len() + f.sets.len() == theirs, "{about}, part {p}: {} and {} of {theirs}", f.ids.len(), f.sets.len());
+                missed += theirs - f.ids.len() - f.sets.len();
+                twins += g.ix.parts[p].iter().flat_map(|t| &t.groups).flat_map(|x| &x.pieces).filter(|x| g.has.contains(&x.id) && g.twins.contains(&x.id)).count();
                 if f.unsure > 0 { println!("{about}, part {p}: {} of {} missed, {} rounds, {took:.0} s", f.unsure, f.have, w.again); }
             }
             slowest = slowest.max(took);
         }
-        println!("the slowest took {slowest:.0} s, {missed} pieces weren't told");
-        assert!(slowest < 500.0 && missed < 20, "the slowest took {slowest:.0} s, {missed} pieces weren't told");
+        println!("the slowest took {slowest:.0} s, {missed} pieces weren't told, {twins} of them can't be");
+        assert!(slowest < 700.0 && missed < twins + 20, "the slowest took {slowest:.0} s, {missed} pieces weren't told, {twins} of them can't be");
     }
 
     #[test]

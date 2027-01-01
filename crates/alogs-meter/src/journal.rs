@@ -242,17 +242,22 @@ pub struct Tools {
     pub letters: NameReader,
 }
 
+/// The game's letters, as these words need them.
+pub(crate) fn letters<'a>(fonts: &Path, player_log: &Path, words: impl Iterator<Item = &'a str>) -> Result<NameReader, String> {
+    let load = |name: &str| GameFont::load(fonts, Some(player_log), name);
+    let mut font = load(FONT_NAME)?;
+    // (Chinese, Japanese and Korean stand in two other files of the game)
+    let (lacks, all) = words.fold((0, 0), |(l, a), w| (l + usize::from(!font.covers(w)), a + 1));
+    if lacks * 4 > all {
+        font.others = ASIAN_FONTS.iter().map(|f| load(f)).collect::<Result<_, _>>()?;
+    }
+    Ok(NameReader::new(font))
+}
+
 impl Tools {
     pub fn load(pm: &Path, lang: &str, fonts: &Path, player_log: &Path) -> Result<Tools, String> {
         let journal = words(pm, lang)?;
-        let load = |name: &str| GameFont::load(fonts, Some(player_log), name);
-        let mut font = load(FONT_NAME)?;
-        // (Chinese, Japanese and Korean stand in two other files of the game)
-        let (lacks, all) = journal.parts.iter().flatten().fold((0, 0), |(l, a), e| (l + usize::from(!font.covers(&e.name)), a + 1));
-        if lacks * 4 > all {
-            font.others = ASIAN_FONTS.iter().map(|f| load(f)).collect::<Result<_, _>>()?;
-        }
-        let letters = NameReader::new(font);
+        let letters = letters(fonts, player_log, journal.parts.iter().flatten().map(|e| e.name.as_str()))?;
         Ok(Tools { lang: lang.into(), words: Drawn::new(journal, &letters), letters })
     }
 }
@@ -539,7 +544,7 @@ impl Meter {
         }
         let rested = now - run.pointer.1 >= REST_S;
         // never in the middle of a run, nor while something else is gone through
-        let run_on = self.types.walking() || self.tour.walking() || self.place(now).is_some_and(|p| p != "world") || self.auto_active() || self.sim.tour.is_some() || self.sim.ctl.is_some();
+        let run_on = self.types.walking() || self.tour.walking() || self.lists.walking() || self.place(now).is_some_and(|p| p != "world") || self.auto_active() || self.sim.tour.is_some() || self.sim.ctl.is_some();
         if !self.journal_tools(now) || !rested || run_on || self.fight.is_some() || self.egg.hold.is_some() {
             return false;
         }

@@ -29,6 +29,8 @@ pub struct Group {
     pub pieces: Vec<Piece>,
     /// Whole sets, on wider cards.
     pub sets: bool,
+    /// A piece's own page has its name at the upper right: furniture and parts of buildings. (Crops and goods have another page.)
+    pub own_page: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -131,8 +133,6 @@ const ORANGE: Rgb = [255, 156, 81];
 /// What is chosen, a tab or a group, is as dark as this.
 const DARK: Rgb = [62, 64, 83];
 const TEXT: Rgb = [62, 63, 80];
-/// A card's colour: of a piece the player has, and of any other.
-const GREY: Rgb = [124, 126, 141];
 
 /// The last tab's middle, and how far apart tabs are.
 const TAB: (f64, f64) = (3466.0, 121.0);
@@ -158,10 +158,12 @@ struct Grid {
     high: f64,
     /// A card's name, from its upper left corner.
     name: BoxF,
+    /// The ground of what the player hasn't got.
+    grey: Rgb,
 }
 
-const SMALL: Grid = Grid { x: 704.0, wide: 349.0, step: 405.0, down: 512.0, high: 458.0, name: (8.0, 368.0, 341.0, 450.0) };
-const WIDE: Grid = Grid { x: 896.0, wide: 756.0, step: 806.5, down: 539.0, high: 485.0, name: (16.0, 396.0, 560.0, 474.0) };
+const SMALL: Grid = Grid { x: 704.0, wide: 349.0, step: 405.0, down: 512.0, high: 458.0, name: (8.0, 368.0, 341.0, 450.0), grey: [126, 126, 138] };
+const WIDE: Grid = Grid { x: 896.0, wide: 756.0, step: 806.5, down: 539.0, high: 485.0, name: (16.0, 396.0, 560.0, 474.0), grey: [144, 144, 154] };
 /// One line of a card's name is never higher than this; two are.
 const ONE_LINE: usize = 46;
 /// More columns than any window has.
@@ -241,7 +243,7 @@ fn at(im: &Image, x: usize, y: usize) -> Rgb {
 fn cards(im: &Image, s: &Sheet, g: &Grid, end: f64) -> Vec<Card> {
     let hang = (Side::Left, End::Top);
     let white = |p: Rgb| p.iter().min().is_some_and(|v| *v >= 242);
-    let grey = |p: Rgb| far(p, GREY) <= 18;
+    let grey = |p: Rgb| far(p, g.grey) <= 12;
     // down the first column, beside its pictures
     let strip = s.part(im, hang, (g.x + 3.0, LIST_TOP, g.x + 17.0, end));
     let so = |is: &dyn Fn(Rgb) -> bool, y: usize| (0..strip.width).filter(|x| is(at(&strip, *x, y))).count() * 10 >= strip.width * 6;
@@ -311,6 +313,12 @@ pub fn rest_at(s: &Sheet) -> (f64, f64) {
     s.at((Side::Left, End::Top), 1500.0, 120.0)
 }
 
+/// Where a card is clicked.
+pub fn card_at(s: &Sheet, sets: bool, column: usize, top: f64) -> (f64, f64) {
+    let g = if sets { WIDE } else { SMALL };
+    s.at((Side::Left, End::Top), g.x + g.step * column as f64 + g.wide / 2.0, top + g.high * 0.4)
+}
+
 /// Where a group's sign stands while the list isn't moved, and how far apart they are. `plates`: groups without a round sign.
 pub fn sign_at(group: usize, plates: bool) -> f64 {
     if plates { PLATE.1 + PLATE_STEP * group as f64 } else { SIGN.1 + SIGN_STEP * group as f64 }
@@ -346,6 +354,44 @@ pub fn moved_up(im: &Image, s: &Sheet, groups: &[Group], r: &NameReader) -> Opti
     (near * 2 > by.len()).then(|| if half.abs() <= 16.0 { 0.0 } else { half })
 }
 
+// ---- a piece's own page
+
+/// The arrows to the piece before and the one behind, by their ink's left and right ends; both go from 1024 to 1088.
+const ARROWS: [(f64, f64); 2] = [(149.0, 187.0), (3642.0, 3681.0)];
+/// A piece's name there, and the line a long one goes on in: no other writing stands there.
+const WHOLE_NAME: BoxF = (2440.0, 262.0, 3640.0, 440.0);
+const SECOND: (usize, usize) = (80, 142);
+
+/// A click on a card opens it: the whole name stands there, which the card may have cut short. None: this isn't such a page;
+/// Some(None): its name isn't clear.
+pub fn own_page(im: &Image, s: &Sheet, group: &Group, d: &mut Drawn, r: &NameReader) -> Option<Option<usize>> {
+    let dark = |p: Rgb| far(p, TEXT) <= 44;
+    let arrow = |i: usize| {
+        let (side, (from, to)) = (if i == 0 { Side::Left } else { Side::Right }, ARROWS[i]);
+        let inked = |x: f64, y: f64| share(&s.part(im, (side, End::Half), (x - 5.0, y - 5.0, x + 5.0, y + 5.0)), dark);
+        // (its point is at the outer side, its ends at the inner one)
+        let (tip, ends, beside) = if i == 0 { (from + 9.0, to - 7.0, to + 14.0) } else { (to - 9.0, from + 7.0, from - 14.0) };
+        inked(tip, 1056.0) >= 0.5 && inked(ends, 1031.0) >= 0.5 && inked(ends, 1081.0) >= 0.5 && inked(ends, 1056.0) <= 0.1 && inked(beside, 1031.0) <= 0.1
+    };
+    if !(0..2).all(arrow) {
+        return None;
+    }
+    let part = s.part(im, (Side::Right, End::Top), WHOLE_NAME);
+    let Some(mask) = ink(&part, TEXT) else { return Some(None) };
+    let lit = |y: usize| mask.data[y * mask.width..(y + 1) * mask.width].iter().any(|v| *v > 127);
+    let rows: Vec<(usize, usize)> = runs(mask.height, 2, 18, lit).into_iter().filter(|(a, b)| b - a <= 90 && *a > 0).collect();
+    let line = |(a, b): (usize, usize)| ink_of(&mask.crop_i(0, a as i64, mask.width as i64, b as i64 + 1));
+    let Some(first) = rows.first().copied().filter(|f| f.0 < SECOND.0).and_then(line) else { return Some(None) };
+    let second = rows.get(1).copied().filter(|f| (SECOND.0..SECOND.1).contains(&f.0) && f.1 + 1 < mask.height).and_then(line);
+    let Some(second) = second else {
+        let drawn: Vec<Option<Image>> = group.pieces.iter().map(|p| r.drawn(&p.name)).collect();
+        let texts: Vec<(&str, Option<&Image>)> = group.pieces.iter().zip(&drawn).map(|(p, d)| (p.name.as_str(), d.as_ref())).collect();
+        return Some(said(&first, &texts, r));
+    };
+    let shown = [first, second];
+    Some(clear(group.pieces.iter().enumerate().map(|(i, p)| (name_fits(&shown, i, &p.name, d, r), i)), FITS, AHEAD))
+}
+
 // ---- which piece a card is
 
 /// The pieces' names of the group that is looked at, drawn as far as they were needed.
@@ -379,7 +425,7 @@ fn name_fits(shown: &[Image], piece: usize, name: &str, d: &mut Drawn, r: &NameR
         ([a, b], None) => {
             let first = a.width as f64 / (a.width + b.width) as f64;
             let at: Vec<usize> = breaks(name).into_iter().filter(|i| *i < name.len() && (long(&name[..*i]) / (long(&name[..*i]) + long(&name[*i..])) - first).abs() < 0.07).collect();
-            let fit = |d: &mut Drawn, i: usize| Some((like(a, d.part(piece, (0, i), name, r)?) + like(b, d.part(piece, (i, name.len()), name, r)?)) / 2.0);
+            let fit = |d: &mut Drawn, i: usize| Some(like(a, d.part(piece, (0, i), name, r)?).min(like(b, d.part(piece, (i, name.len()), name, r)?)));
             at.into_iter().filter_map(|i| fit(d, i)).fold(0.0, f64::max)
         }
         ([a, _], Some(b)) => {
@@ -388,13 +434,14 @@ fn name_fits(shown: &[Image], piece: usize, name: &str, d: &mut Drawn, r: &NameR
             let mut best = 0.0f64;
             for i in breaks(name).into_iter().filter(|i| *i < name.len()) {
                 let want = b.width as f64 * long(&name[..i]) / a.width as f64;
-                let Some(end) = ends.iter().copied().filter(|e| *e > i).min_by(|x, y| (long(&name[i..*x]) - want).abs().total_cmp(&(long(&name[i..*y]) - want).abs())) else { continue };
-                if end == name.len() || (long(&name[i..end]) - want).abs() > want * 0.05 {
+                let near: Vec<usize> = ends.iter().copied().filter(|e| *e > i && *e < name.len() && (long(&name[i..*e]) - want).abs() <= want * 0.12).collect();
+                if near.is_empty() {
                     continue;
                 }
                 let Some(one) = d.part(piece, (0, i), name, r).map(|t| like(a, t)).filter(|f| *f >= FITS) else { continue };
-                let two = d.part(piece, (i, end), name, r).map_or(0.0, |t| like(&b, t));
-                best = best.max((one + two) / 2.0);
+                // (where exactly it was cut shows only in how well it fits)
+                let two = near.into_iter().filter_map(|end| d.part(piece, (i, end), name, r).map(|t| like(&b, t))).fold(0.0, f64::max);
+                best = best.max(one.min(two));
             }
             best
         }

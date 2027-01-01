@@ -24,6 +24,7 @@ pub mod hits;
 pub mod housekeeping;
 pub mod home_index;
 pub mod home_walk;
+pub mod lists;
 pub mod journal;
 pub mod journal_walk;
 pub mod language;
