@@ -19,6 +19,8 @@ pub struct Level {
     pub loose: bool,
     /// Its picture shimmers in all colours.
     pub prismatic: bool,
+    /// Nobody can get it (yet).
+    pub never: bool,
 }
 
 /// A badge in its place, the lowest level first.
@@ -33,6 +35,13 @@ pub struct Case {
     pub kind: usize,
     pub big: Option<Badge>,
     pub badges: Vec<Badge>,
+}
+
+impl Case {
+    /// Its badges in the order of their places, the big one first.
+    pub fn all(&self) -> impl Iterator<Item = &Badge> {
+        self.big.iter().chain(&self.badges)
+    }
 }
 
 /// The five paths with their boxes, and the words on the three tabs of the Character screen: this is the second one's page.
@@ -212,8 +221,18 @@ pub fn page(im: &Image, s: &Sheet, ready: &Ready) -> Option<Page> {
     };
     // which box it is, its own badges say
     let here = |v: &Vec<Seen>| v.iter().filter(|s| matches!(s, Seen::Level(_))).count();
-    let all: Vec<(usize, Vec<Seen>)> = ready.paths[path].iter().enumerate().map(|(i, c)| (i, c.iter().map(|p| seen(im, s, p)).collect())).collect();
-    let case = all.into_iter().filter(|(_, v)| here(v) > 0).max_by_key(|(i, v)| (here(v), std::cmp::Reverse(*i)));
+    let mut case: Option<(usize, Vec<Seen>)> = None;
+    for (i, places) in ready.paths[path].iter().enumerate() {
+        let v: Vec<Seen> = places.iter().map(|p| seen(im, s, p)).collect();
+        let n = here(&v);
+        if n > case.as_ref().map_or(0, |c| here(&c.1)) {
+            case = Some((i, v));
+        }
+        // (two of them in their places are no coincidence)
+        if n >= 2 {
+            break;
+        }
+    }
     Some(Page { path, before: arrow(ARROWS[0]), behind: arrow(ARROWS[1]), case })
 }
 

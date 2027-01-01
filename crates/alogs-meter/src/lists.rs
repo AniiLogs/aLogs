@@ -3,6 +3,7 @@
 //! and the keys, what is known of a character, and how that gets onto the checklist.
 
 use crate::aniilog_export::{Checklist, Site};
+use crate::badges::BadgeWay;
 use crate::home_index::HomeWay;
 use crate::meter::{Frames, HOMELAND_SCENE, Meter, Out};
 use crate::party_tour::{Hand, near, time};
@@ -25,15 +26,17 @@ use std::time::SystemTime;
 pub enum List {
     /// What was ever in the player's Homeland.
     Home,
+    Badges,
 }
 
 impl List {
-    const ALL: [List; 1] = [List::Home];
+    const ALL: [List; 2] = [List::Home, List::Badges];
 
     /// As the request and the file call it.
     pub fn name(self) -> &'static str {
         match self {
             List::Home => "home",
+            List::Badges => "badges",
         }
     }
 
@@ -41,6 +44,7 @@ impl List {
     pub fn screen(self) -> &'static str {
         match self {
             List::Home => "Home Index",
+            List::Badges => "Badges",
         }
     }
 
@@ -52,6 +56,7 @@ impl List {
     fn way(self, pm: &Path, lang: &str, fonts: &Path, player_log: &Path) -> Result<Box<dyn Way>, String> {
         match self {
             List::Home => HomeWay::load(pm, lang, fonts, player_log).map(|w| Box::new(w) as Box<dyn Way>),
+            List::Badges => BadgeWay::load(pm, lang, fonts, player_log).map(|w| Box::new(w) as Box<dyn Way>),
         }
     }
 }

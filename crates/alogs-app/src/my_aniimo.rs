@@ -21,7 +21,7 @@ const JOURNAL_PARTS: [&str; 3] = ["writings", "landscapes", "curio"];
 const JOURNAL_WALK: &str = "journal_walk.json";
 /// The game's other lists with their parts, what was found in them, and the request to go through one of them (alogs-meter: lists.rs).
 const LISTS: &str = "lists";
-const LIST_PARTS: [(&str, &[&str]); 1] = [("home", &["resources", "building", "mutants", "furniture"])];
+const LIST_PARTS: [(&str, &[&str]); 2] = [("home", &["resources", "building", "mutants", "furniture"]), ("badges", &["twining", "victory", "discovery", "splendor", "keepsakes"])];
 const LIST_WALK: &str = "list_walk.json";
 /// The request to go through the Battle Parties, and how that stands (alogs-meter: party_tour.rs).
 const TOUR: &str = "party_walk.json";

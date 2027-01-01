@@ -21,6 +21,8 @@ window.alogsI18n.ready.then(() => {
   const LISTS = [
     { id: "home", name: t("mine.list.home"), what: t("mine.list.home.what"), start: t("mine.list.home.start"), update: t("mine.list.home.update"), waiting: t("mine.list.home.waiting"), lost: t("mine.list.home.lost"),
       parts: [["resources", t("mine.list.home.resources")], ["building", t("mine.list.home.building")], ["mutants", t("mine.list.home.mutants")], ["furniture", t("mine.list.home.furniture")]] },
+    { id: "badges", name: t("mine.list.badges"), what: t("mine.list.badges.what"), start: t("mine.list.badges.start"), update: t("mine.list.badges.update"), lost: t("mine.list.badges.lost"),
+      parts: [["twining", t("mine.list.badges.twining")], ["victory", t("mine.list.badges.victory")], ["discovery", t("mine.list.badges.discovery")], ["splendor", t("mine.list.badges.splendor")], ["keepsakes", t("mine.list.badges.keepsakes")]] },
   ];
 
   let view = null;                             // my_aniimo_view's answer

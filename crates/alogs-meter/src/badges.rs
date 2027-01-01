@@ -1,13 +1,19 @@
 //! The Badges of the Character screen, for the player's checklist: which badges a character has, and at which level.
 
+use crate::badge_walk::{self as walk, Up, Walk};
+use crate::lists::{Act, Found, Seen, Stop, Way};
+use crate::aniimo_page::page_of;
+use alogs_capture::win;
 use alogs_gamedata::gamewords::{GameText, xdf_of};
 use alogs_gamedata::whole::Whole;
 use alogs_pil::Image;
 use alogs_pyval::Value;
-use alogs_reader::badges::{Badge, Badges, Case, Level, PATHS};
+use alogs_reader::aniilog_pages::{self, Kind};
+use alogs_reader::badges::{self as pages, Badge, Badges, Case, Level, PATHS, Ready};
 use alogs_reader::game_art;
-use alogs_reader::journal::plain;
-use std::collections::{HashMap, HashSet};
+use alogs_reader::journal::{Sheet, plain};
+use alogs_reader::names::NameReader;
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
 /// The bundles that hold the badges' pictures.
@@ -50,7 +56,7 @@ fn badges_of(table: &dyn Fn(&str) -> Option<Value>, word: &dyn Fn(u32) -> Option
             let id = id.as_i64()?;
             let of = row(&all, id);
             names.insert(id, game_art::name_of(of.get("icon").as_str()?));
-            Some(Level { id, art: None, loose: false, prismatic: of.get("quality").as_i64() == Some(4) })
+            Some(Level { id, art: None, loose: false, prismatic: of.get("quality").as_i64() == Some(4), never: !gettable(&of) })
         }).collect();
         Badge { levels }
     };
@@ -74,8 +80,117 @@ fn badges_of(table: &dyn Fn(&str) -> Option<Value>, word: &dyn Fn(u32) -> Option
 }
 
 /// Can this badge be had at all?
-pub fn gettable(of: &Value) -> bool {
+fn gettable(of: &Value) -> bool {
     let first = of.get("condition").as_dict().and_then(|d| d.values().next().cloned()).unwrap_or(Value::None);
     let number = |k: i64| first.as_dict().and_then(|d| d.get(&Value::Int(k)).and_then(Value::as_i64));
     number(1).zip(number(2)) != Some(NEVER)
+}
+
+// ---- as one of the lists that are gone through (lists.rs)
+
+/// The paths in the file, as the app's page has them.
+const NAMES: [&str; PATHS] = ["twining", "victory", "discovery", "splendor", "keepsakes"];
+/// The game's key for the Character screen, unless the player changed it: I.
+const KEY: u16 = 0x49;
+const TAB: usize = 1;
+
+pub struct BadgeWay {
+    badges: Badges,
+    ready: Ready,
+    letters: NameReader,
+    walk: Walk,
+    up: Up,
+    sheet: Option<Sheet>,
+}
+
+impl BadgeWay {
+    pub fn load(pm: &Path, lang: &str, fonts: &Path, player_log: &Path) -> Result<BadgeWay, String> {
+        let icons = fonts.with_file_name("icons");
+        let badges = read(pm, lang, player_log, &icons)?;
+        let letters = crate::journal::letters(fonts, player_log, badges.tabs.iter().map(String::as_str))?;
+        Ok(BadgeWay::new(badges, letters))
+    }
+
+    pub fn new(badges: Badges, letters: NameReader) -> BadgeWay {
+        BadgeWay { ready: Ready::of(&badges), badges, letters, walk: Walk::new(0.0), up: Up::Nothing, sheet: None }
+    }
+
+    fn look(&self, im: &Image, s: &Sheet) -> Option<Up> {
+        if let Some(p) = pages::page(im, s, &self.ready) {
+            return Some(Up::Page(p));
+        }
+        pages::open_tab(im, s, &self.badges.tabs, &self.letters).filter(|t| *t != TAB).map(|_| Up::OtherTab)
+    }
+}
+
+impl Way for BadgeWay {
+    fn begin(&mut self, now: f64) {
+        self.walk = Walk::new(now);
+    }
+
+    fn see(&mut self, im: &Image) -> Option<Seen> {
+        let sheets = Sheet::of((im.width, im.height));
+        let found = sheets.iter().find_map(|s| Some((self.look(im, s)?, *s)));
+        let menu = || page_of(im).is_some_and(|p| aniilog_pages::kind(im, &p) == Some(Kind::Menu));
+        let (up, s) = match found {
+            Some(f) => f,
+            None => (if menu() { Up::Menu } else { Up::Nothing }, *sheets.first()?),
+        };
+        let seen = Seen { up: !matches!(up, Up::Nothing | Up::Menu), rest: pages::rest_at(&s) };
+        (self.up, self.sheet) = (up, Some(s));
+        Some(seen)
+    }
+
+    fn step(&mut self, now: f64) -> Act {
+        let Some(s) = self.sheet else { return Act::Wait };
+        match self.walk.step(&self.up, now) {
+            walk::Act::Wait => Act::Wait,
+            walk::Act::Tab => Act::Click(pages::tab_at(&s, TAB)),
+            walk::Act::Path(p) => Act::Click(pages::path_at(&s, p)),
+            walk::Act::Arrow(behind) => Act::Click(pages::arrow_at(&s, behind)),
+            walk::Act::Shortcut => Act::Key(KEY),
+            walk::Act::Escape => Act::Key(win::VK_ESCAPE),
+            walk::Act::End(e) => Act::End(match e {
+                walk::Stop::Done => Stop::Done,
+                walk::Stop::Lost => Stop::Lost,
+                walk::Stop::Stuck => Stop::Stuck,
+                walk::Stop::TimeUp => Stop::TimeUp,
+            }),
+        }
+    }
+
+    fn made(&mut self, now: f64) {
+        self.walk.made(now);
+    }
+
+    fn repeats(&self) -> bool {
+        self.walk.repeats()
+    }
+
+    fn past(&self) -> usize {
+        self.walk.past()
+    }
+
+    /// Every level is a tick of its own: who has a badge in gold had it in bronze and silver before.
+    fn parts(&self) -> Vec<(&'static str, Found)> {
+        (0..PATHS).filter(|p| self.walk.done[*p] || !self.walk.read[*p].is_empty()).map(|path| {
+            let boxes = &self.badges.paths[path];
+            let of = boxes.iter().flat_map(Case::all).flat_map(|b| &b.levels).filter(|l| !l.never).count();
+            let (mut ids, mut unsure) = (BTreeSet::new(), 0);
+            for (i, seen) in &self.walk.read[path] {
+                for (badge, s) in boxes[*i].all().zip(seen) {
+                    match s {
+                        pages::Seen::Level(l) => ids.extend(badge.levels[..=*l].iter().map(|l| format!("badge:{}", l.id))),
+                        pages::Seen::Unclear => unsure += 1,
+                        pages::Seen::Hole => {}
+                    }
+                }
+            }
+            (NAMES[path], Found { have: ids.len() + unsure, of: of.max(ids.len() + unsure), ids, unsure })
+        }).collect()
+    }
+
+    fn says(&self) -> String {
+        format!("{} clicks made again, {} times something over the page closed", self.walk.repeated, self.walk.shows)
+    }
 }
