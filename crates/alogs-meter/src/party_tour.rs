@@ -631,8 +631,10 @@ impl Meter {
             self.parties_known(&uid);
             self.builds_known(&uid);
         }
-        let whole = |b: &&Build| b.stats.is_some() && b.potential.is_some() && b.personality.is_some() && b.star.is_some() && b.second.as_ref().is_some_and(Skills::whole);
-        let stored = self.page.builds.iter().filter(whole).map(|b| (b.aniimo.clone(), b.cp)).collect();
+        // (both tabs were read; a skill whose picture fits two stays unclear however often it is looked at)
+        let told = |s: &Skills| s.ultimate.is_some() && s.skills.iter().any(Option::is_some) && (s.no_item || s.item.is_some());
+        let known = |b: &&Build| b.stats.is_some() && b.potential.is_some() && b.personality.is_some() && b.star.is_some() && b.second.as_ref().is_some_and(told);
+        let stored = self.page.builds.iter().filter(known).map(|b| (b.aniimo.clone(), b.cp)).collect();
         if let Some(r) = &mut self.tour.run {
             if r.update {
                 r.stored = stored;
