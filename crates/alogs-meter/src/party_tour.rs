@@ -388,6 +388,11 @@ impl Meter {
                 return true;
             }
         }
+        if act != Act::Wait
+            && let Some(walk) = self.tour.run.as_mut().and_then(|r| r.walk.as_mut())
+        {
+            walk.made(self.env.now());
+        }
         if let Some(r) = &mut self.tour.run
             && past > r.told
         {

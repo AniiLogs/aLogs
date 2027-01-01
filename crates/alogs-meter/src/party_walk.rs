@@ -32,9 +32,10 @@ pub fn card(top: f64) -> Spot {
     Spot(Hang::Left, 300.0, top + 290.0)
 }
 
-/// So long after a click, or after the wheel, nothing that is seen counts, and what is seen then counts once it stood so long.
-const AFTER_S: f64 = 0.12;
-const WHEEL_S: f64 = 0.25;
+/// So long after a click was made, or the wheel turned, nothing that is seen counts, and what is seen then counts once it stood
+/// so long.
+const AFTER_S: f64 = 0.05;
+const WHEEL_S: f64 = 0.15;
 const STILL_S: f64 = 0.1;
 /// An Aniimo whose panel can't be read whole is let go of after so long, and so are a place whose Aniimo isn't clear and a
 /// party that shows none.
@@ -279,6 +280,14 @@ impl Walk {
             (_, Some(a)) => format!("{a:?}"),
             (Some((what, _, n)), _) => format!("{what:?}{}", if *n > 1 { " again" } else { "" }),
             _ => String::new(),
+        }
+    }
+
+    /// The step was made only now: a click takes a moment itself, and the wheel longer.
+    pub fn made(&mut self, now: f64) {
+        self.acted = now;
+        if let Some(d) = &mut self.did {
+            d.1 = now;
         }
     }
 
@@ -633,6 +642,8 @@ mod tests {
         shown: Option<usize>,
         /// How far the list is scrolled, and by how much a notch of the wheel moves it.
         scroll: f64,
+        scroll_to: (f64, f64),
+        lags: f64,
         notch: f64,
         /// Nothing is known of a page while it comes up until then; the panel's pictures are there only after so long.
         until: f64,
@@ -702,13 +713,14 @@ mod tests {
             let some = |dice: &mut dyn FnMut(u64) -> u64, of: u64| (0..kinds as usize).filter(|_| dice(of) == 0).collect::<BTreeSet<usize>>();
             let (nobody, partly) = (some(&mut dice, 25), some(&mut dice, 8));
             let takes_empty = parties[in_use].is_empty();
-            let mut g = Game { takes_empty, chosen: (!parties[open].is_empty()).then_some(0), shown: parties[open].first().copied(), parties, open, in_use, slow: dice(5) as f64 / 10.0, in_use_from: (in_use, 0.0), at, tab: dice(3) as usize, scroll: 0.0,
+            let mut g = Game { takes_empty, chosen: (!parties[open].is_empty()).then_some(0), shown: parties[open].first().copied(), parties, open, in_use, slow: dice(5) as f64 / 10.0, in_use_from: (in_use, 0.0), at, tab: dice(3) as usize, scroll: 0.0, scroll_to: (0.0, 0.0), lags: dice(14) as f64 / 100.0,
                 notch: [348.5, 174.0, 120.0, 90.0, 350.0, 233.0][dice(6) as usize], until: 0.0, comes: dice(200) as f64 / 100.0, loads: 0.05 + dice(60) as f64 / 100.0, panel_at: 0.0,
                 drops: [0, 0, 0, 5, 7, 11][dice(6) as usize], clicks: 0, wheel: true, usual_key: dice(5) != 0, nobody, partly, bare: if dice(3) == 0 { dice(250) as f64 / 100.0 } else { 0.0 }, bare_until: 0.0,
                 flickers: (dice(12) == 0).then(|| dice(kinds) as usize), two_names: (dice(12) == 0).then(|| dice(kinds) as usize), read: BTreeSet::new(), escapes: 0, shortcuts: 0, chosen_parties: 0 };
             g.to_the_one_in_use();
             if dice(3) == 0 {
                 g.scroll = (dice(3000) as f64).min(g.end());
+                g.scroll_to.0 = g.scroll;
             }
             g
         }
@@ -726,6 +738,7 @@ mod tests {
         /// The open list stands so that two cards before the one in use can be seen.
         fn to_the_one_in_use(&mut self) {
             self.scroll = (self.open.saturating_sub(1) as f64 * CARD_PITCH).min(self.end());
+            self.scroll_to = (self.scroll, 0.0);
         }
 
         fn view(&self, walk: &Walk, now: f64) -> View {
@@ -816,10 +829,10 @@ mod tests {
             self.bare_until = self.until + self.bare;
         }
 
-        fn wheel(&mut self, by: i32) {
+        fn wheel(&mut self, by: i32, now: f64) {
             assert_eq!(self.at, At::Page { list: true }, "the wheel beside the list");
             if !self.lost() && self.wheel {
-                self.scroll = (self.scroll - f64::from(by) * self.notch).clamp(0.0, self.end());
+                self.scroll_to = ((self.scroll_to.0 - f64::from(by) * self.notch).clamp(0.0, self.end()), now + self.lags);
             }
         }
 
@@ -847,6 +860,9 @@ mod tests {
     fn walk(g: &mut Game) -> (End, f64, Walk) {
         let (mut w, mut now) = (Walk::new(0.0), 0.0);
         loop {
+            if now >= g.scroll_to.1 {
+                g.scroll = g.scroll_to.0;
+            }
             if now >= g.in_use_from.1 {
                 g.in_use = g.in_use_from.0;
             }
@@ -860,10 +876,12 @@ mod tests {
                 Act::Click(s) => {
                     g.click(s, now);
                     now += 0.2;
+                    w.made(now);
                 }
                 Act::Wheel(by) => {
-                    g.wheel(by);
                     now += 0.1 + 0.03 * f64::from(by.abs());
+                    g.wheel(by, now);
+                    w.made(now);
                 }
                 Act::Shortcut => g.shortcut(now),
                 Act::Escape => g.escape(now),
@@ -906,7 +924,7 @@ mod tests {
         let mut g = Game::new(1);
         g.parties = vec![vec![0, 1, 2, 3], vec![1, 4, 5, 6], vec![7, 8, 9, 4], vec![10, 11, 4, 12], vec![3, 4, 13, 14], vec![0, 4, 15, 16], vec![17, 4, 18, 8], vec![2, 11, 4, 19],
             vec![20, 21, 22, 23], vec![0, 4, 15, 16], vec![3, 9, 4, 1], vec![], vec![], vec![], vec![]];
-        (g.open, g.in_use_from, g.slow) = (0, (0, 0.0), 0.1);
+        (g.open, g.in_use_from, g.slow, g.scroll_to, g.lags) = (0, (0, 0.0), 0.1, (0.0, 0.0), 0.05);
         (g.in_use, g.at, g.tab, g.drops, g.notch, g.loads, g.scroll) = (0, At::Page { list: false }, 0, 0, 348.5, 0.12, 0.0);
         (g.chosen, g.shown) = (Some(0), Some(0));
         (g.nobody, g.partly, g.bare, g.flickers, g.two_names) = (BTreeSet::new(), BTreeSet::new(), 0.0, None, None);
@@ -946,7 +964,7 @@ mod tests {
     fn a_player_without_any_party_is_done_at_once() {
         let mut g = Game::new(7);
         g.parties = vec![vec![]; 8];
-        (g.open, g.in_use_from) = (0, (0, 0.0));
+        (g.open, g.in_use_from, g.scroll_to) = (0, (0, 0.0), (0.0, 0.0));
         (g.in_use, g.chosen, g.shown, g.at, g.drops, g.scroll) = (0, None, None, At::Page { list: false }, 0, 0.0);
         let (end, took, w) = walk(&mut g);
         assert_eq!((end, w.aniimo().count(), g.in_use), (End::Done, 0, 0));
