@@ -25,6 +25,10 @@ window.alogsI18n.ready.then(() => {
       parts: [["twining", t("mine.list.badges.twining")], ["victory", t("mine.list.badges.victory")], ["discovery", t("mine.list.badges.discovery")], ["splendor", t("mine.list.badges.splendor")], ["keepsakes", t("mine.list.badges.keepsakes")]] },
     { id: "profile", name: t("mine.list.profile"), what: t("mine.list.profile.what"), start: t("mine.list.profile.start"), update: t("mine.list.profile.update"), lost: t("mine.list.profile.lost"),
       parts: [["avatars", t("mine.list.profile.avatars")], ["frames", t("mine.list.profile.frames")], ["titles", t("mine.list.profile.titles")], ["cards", t("mine.list.profile.cards")]] },
+    { id: "case", name: t("mine.list.case"), what: t("mine.list.case.what"), start: t("mine.list.case.start"), update: t("mine.list.case.update"), lost: t("mine.list.case.lost"),
+      parts: [1, 2].map((n) => [`s${n}`, t("mine.list.case.season", { n })]) },
+    { id: "wardrobe", name: t("mine.list.wardrobe"), what: t("mine.list.wardrobe.what"), start: t("mine.list.wardrobe.start"), update: t("mine.list.wardrobe.update"), lost: t("mine.list.wardrobe.lost"),
+      parts: [["clothing", t("mine.list.wardrobe.clothing")], ["accessories", t("mine.list.wardrobe.accessories")], ["hair", t("mine.list.wardrobe.hair")], ["effects", t("mine.list.wardrobe.effects")]] },
   ];
 
   let view = null;                             // my_aniimo_view's answer
