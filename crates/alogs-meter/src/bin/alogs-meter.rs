@@ -729,6 +729,7 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
             m.ocr_recheck(t);
             m.types_tick(&mut console, t);
             m.tour_tick(&mut console, t);
+            m.from_site(t);
             m.aniilog_tick(t);
             write_status(&m, submitter.as_deref(), &live, t);
         }

@@ -36,6 +36,7 @@ mod hidhide;
 mod history;
 mod languages;
 mod my_aniimo;
+mod own_lists;
 mod network;
 mod overlay_button;
 mod pad_icons;

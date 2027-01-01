@@ -212,7 +212,7 @@ pub struct State {
     pub opened: BTreeMap<usize, Vec<(Place, Option<i64>)>>,
     /// The list as known, in runs whose parties follow each other; loaded once for the account that plays.
     pub runs: Vec<Run>,
-    loaded: bool,
+    pub(crate) loaded: bool,
     /// The file is there: gone later, the player pressed Forget in aLogs.
     kept: bool,
     faces: Vec<(Image, Place)>,
@@ -222,7 +222,7 @@ pub struct State {
     retry: bool,
     wait_until: f64,
     /// The list as last sent.
-    sent: Option<Vec<Party>>,
+    pub(crate) sent: Option<Vec<Party>>,
     said: Option<(usize, usize)>,
 }
 
@@ -601,6 +601,10 @@ pub fn save(path: &Path, runs: &[Run], sent: Option<f64>) -> std::io::Result<()>
 
 /// The list as last kept, [] without a file that can be read.
 pub fn load(path: &Path) -> Vec<Run> {
+    runs_of(&std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str::<J>(&t).ok()).unwrap_or(J::Null))
+}
+
+pub(crate) fn runs_of(v: &J) -> Vec<Run> {
     let place = |v: &J| match v.as_str() {
         Some("") => Place::Empty,
         Some(n) => Place::Known(n.to_string()),
@@ -611,7 +615,6 @@ pub fn load(path: &Path) -> Vec<Run> {
         let cp = v.get("cp").and_then(J::as_array).map(|c| c.iter().map(J::as_i64).collect::<Vec<_>>()).filter(|c| c.len() == SLOTS);
         (places.len() == SLOTS).then_some(Party { name: v.get("name")?.as_str()?.to_string(), places, total: v.get("total").and_then(J::as_i64), cp })
     };
-    let v = std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str::<J>(&t).ok()).unwrap_or(J::Null);
     let runs = v.get("runs").and_then(J::as_array).cloned().unwrap_or_default();
     runs.iter().filter_map(|r| r.as_array()?.iter().map(party).collect::<Option<Run>>()).filter(|r| !r.is_empty()).collect()
 }
@@ -838,6 +841,7 @@ impl Meter {
         let Some(uid) = self.uid.clone() else { return };
         self.parties_known(&uid);
         self.builds_known(&uid);
+        self.page.site_since = Some(now);
         self.cps_from_builds(now);
     }
 
@@ -906,7 +910,7 @@ impl Meter {
             self.parties.changed_at = None;
             return;
         }
-        let taken = self.parties.sent.as_ref() == Some(&all) || self.submitter.as_ref().is_some_and(|s| s.battle_parties(&uid, payload(&all)));
+        let taken = !self.site_waits(now) && (self.parties.sent.as_ref() == Some(&all) || self.submitter.as_ref().is_some_and(|s| s.battle_parties(&uid, payload(&all))));
         if self.parties.changed_at.is_none() && !taken {
             self.parties.wait_until = now + RETRY_S; // (kept already)
             return;

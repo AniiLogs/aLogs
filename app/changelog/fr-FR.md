@@ -3,10 +3,11 @@
 ## 0.1.53
 
 ### Nouveautés
-- **Vos compositions de combat remplissent d’elles-mêmes le Créateur d’équipe :** dans Mes Aniimo, appuyez sur « Parcourir mes compositions de combat » et passez au jeu. aLogs ouvre vos compositions une à une et clique sur chaque Aniimo, et le Créateur d’équipe d’AniiLogs peut importer tous vos builds. À la fin, la composition que vous aviez avant est de nouveau déployée. Par la suite, « Mettre à jour » n’ouvre que les compositions où un Aniimo ou sa CP a changé. aLogs utilise votre souris et s’arrête dès que vous la bougez.
+- **Vos compositions de combat remplissent d’elles-mêmes le Créateur d’équipe :** dans Mes Aniimo, appuyez sur « Parcourir mes compositions de combat » et passez au jeu. aLogs ouvre vos compositions une à une et clique sur chaque Aniimo, et le Créateur d’équipe d’AniiLogs peut importer tous vos builds. À la fin, la composition que vous aviez avant est de nouveau déployée. Ensuite, le bouton s’appelle « Mettre à jour mes compositions de combat » et n’ouvre que celles où un Aniimo ou sa CP a changé. aLogs utilise votre souris et s’arrête dès que vous la bougez.
 
 ### Améliorations
 - **N’importe quel Aniimo de votre stockage peut aussi y aller :** choisissez-le dans le jeu et ouvrez son premier onglet (stats) et son deuxième onglet (compétences), dans n’importe quel ordre. aLogs l’ajoute, ou le met à jour si vous l’avez entraîné depuis ou si vous avez changé une compétence ou son objet porté.
+- **Sur un autre PC,** aLogs récupère vos compositions de combat et vos Aniimo depuis votre compte et continue à partir de là. Avant, la première liste d’un nouveau PC remplaçait l’autre.
 - **Les boutons de Mes Aniimo qui utilisent votre souris** ne marchent que pendant que le jeu tourne.
 
 ## 0.1.52

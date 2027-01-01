@@ -246,7 +246,9 @@ pub struct State {
     /// Not taken for the site last time: asked again from then on.
     retry: bool,
     wait_until: f64,
-    sent: Option<Vec<J>>,
+    pub(crate) sent: Option<Vec<J>>,
+    /// Since when it is waited for what the site has of the player's lists (from_site.rs); None: not (any more).
+    pub(crate) site_since: Option<f64>,
 }
 
 /// Do two readings of one value go together? One that wasn't told does with any.
@@ -279,14 +281,25 @@ pub fn of_parties(builds: &[Build]) -> Vec<(&str, i64)> {
 /// something read before says otherwise (another of its kind with the same CP by chance). One it can have been before it was
 /// trained is taken out, except while a party still has it (`used`: another copy of the player's).
 pub fn put(builds: &mut Vec<Build>, new: &Build, used: &dyn Fn(&Build) -> bool) -> bool {
+    let before = builds.clone();
+    put_in(builds, new, used);
+    // (only seen again: nothing new)
+    let plain = |all: &[Build]| {
+        let mut all: Vec<Build> = all.iter().map(|b| Build { at: 0, ..b.clone() }).collect();
+        all.sort_by(|a, b| (&a.aniimo, a.cp, a.level, &a.potential).cmp(&(&b.aniimo, b.cp, b.level, &b.potential)));
+        all
+    };
+    plain(&before) != plain(builds)
+}
+
+pub(crate) fn put_in(builds: &mut Vec<Build>, new: &Build, used: &dyn Fn(&Build) -> bool) {
     // (with the same CP the potentials are the same: six at their highest next to lower ones are the game's preview of the
     // highest level, never the Aniimo's own)
     let one = |b: &Build| (&b.aniimo, b.level, b.cp) == (&new.aniimo, new.level, new.cp);
     let top = |b: &Build| b.potential == Some([page::POTENTIAL_MAX; page::STATS]);
     if top(new) && builds.iter().any(|b| one(b) && b.potential.is_some() && !top(b)) {
-        return false;
+        return;
     }
-    let before = builds.clone();
     if new.potential.is_some() && !top(new) {
         builds.retain(|b| !(one(b) && top(b)));
     }
@@ -298,7 +311,7 @@ pub fn put(builds: &mut Vec<Build>, new: &Build, used: &dyn Fn(&Build) -> bool) 
     let sure = |i: &&usize| new.potential.is_some() && builds[**i].potential == new.potential;
     let old = if fits.len() == 1 { fits.first() } else { fits.iter().find(sure) }.copied();
     if old.is_none() && !fits.is_empty() && new.potential.is_none() {
-        return false; // (several it could be: no telling which)
+        return; // (several it could be: no telling which)
     }
     let mut now = new.clone();
     if let Some(i) = old {
@@ -319,13 +332,6 @@ pub fn put(builds: &mut Vec<Build>, new: &Build, used: &dyn Fn(&Build) -> bool) 
         let oldest = (0..builds.len() - 1).min_by_key(|&i| (used(&builds[i]), builds[i].cp > BUILT_CP, builds[i].at)).unwrap_or(0);
         builds.remove(oldest);
     }
-    // (only seen again: nothing new)
-    let plain = |all: &[Build]| {
-        let mut all: Vec<Build> = all.iter().map(|b| Build { at: 0, ..b.clone() }).collect();
-        all.sort_by(|a, b| (&a.aniimo, a.cp, a.level, &a.potential).cmp(&(&b.aniimo, b.cp, b.level, &b.potential)));
-        all
-    };
-    plain(&before) != plain(builds)
 }
 
 pub fn store_path(data: &Path, uid: &str) -> PathBuf {
@@ -333,7 +339,10 @@ pub fn store_path(data: &Path, uid: &str) -> PathBuf {
 }
 
 pub fn load(path: &Path) -> Vec<Build> {
-    let v = std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str::<J>(&t).ok()).unwrap_or(J::Null);
+    builds_of(&std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str::<J>(&t).ok()).unwrap_or(J::Null))
+}
+
+pub(crate) fn builds_of(v: &J) -> Vec<Build> {
     v.get("aniimo").and_then(J::as_array).into_iter().flatten().filter_map(Build::from).collect()
 }
 
@@ -597,6 +606,12 @@ impl Meter {
         }
     }
 
+    /// The whole list as it is kept and sent.
+    pub(crate) fn builds_to_send(&self) -> Vec<J> {
+        let runs = &self.parties.runs;
+        self.page.builds.iter().map(|b| Build { party: b.party || bp::has(runs, &b.aniimo, b.cp), ..b.clone() }.json()).collect()
+    }
+
     /// What was read goes once nothing new came for a moment, or the page is closed (`open`), and only when it isn't what went
     /// last.
     pub fn aniimo_page_send(&mut self, open: bool, now: f64) {
@@ -618,10 +633,9 @@ impl Meter {
         if self.page.kept && !store_path(&self.env.data, &uid).exists() {
             return self.builds_known(&uid); // (forgotten in aLogs since it was read)
         }
-        let runs = &self.parties.runs;
-        let all: Vec<J> = self.page.builds.iter().map(|b| Build { party: b.party || bp::has(runs, &b.aniimo, b.cp), ..b.clone() }.json()).collect();
+        let all = self.builds_to_send();
         let list = Value::List(all.iter().map(Value::from_json).collect());
-        let taken = self.page.sent.as_ref() == Some(&all) || self.submitter.as_ref().is_some_and(|s| s.aniimo_builds(&uid, list));
+        let taken = !self.site_waits(now) && (self.page.sent.as_ref() == Some(&all) || self.submitter.as_ref().is_some_and(|s| s.aniimo_builds(&uid, list)));
         if self.page.changed_at.is_none() && !taken {
             self.page.wait_until = now + RETRY_S; // (kept already)
             return;

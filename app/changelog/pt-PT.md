@@ -3,10 +3,11 @@
 ## 0.1.53
 
 ### Novidades
-- **As suas formações de batalha preenchem sozinhas o Criador de equipa:** em Os meus Aniimo, prima «Percorrer as minhas formações de batalha» e mude para o jogo. O aLogs abre as suas formações uma a uma e clica em cada Aniimo, e assim o Criador de equipa do AniiLogs pode importar todas as suas builds. No fim, a formação que tinha antes volta a estar posicionada. Mais tarde, «Atualizar» só abre as formações em que um Aniimo ou a sua CP mudou. Usa o seu rato e para assim que o mover.
+- **As suas formações de batalha preenchem sozinhas o Criador de equipa:** em Os meus Aniimo, prima «Percorrer as minhas formações de batalha» e mude para o jogo. O aLogs abre as suas formações uma a uma e clica em cada Aniimo, e assim o Criador de equipa do AniiLogs pode importar todas as suas builds. No fim, a formação que tinha antes volta a estar posicionada. Depois disso, o botão diz «Atualizar as minhas formações de batalha» e só abre aquelas em que um Aniimo ou a sua CP mudou. Usa o seu rato e para assim que o mover.
 
 ### Melhorias
 - **Qualquer Aniimo do seu armazenamento também pode entrar:** escolha-o no jogo e abra o primeiro separador (atributos) e o segundo separador (habilidades), por qualquer ordem. O aLogs adiciona-o, ou atualiza-o se entretanto o treinou ou lhe trocou uma habilidade ou o item transportado.
+- **Noutro PC,** o aLogs vai buscar as suas formações de batalha e os seus Aniimo à sua conta e continua a partir daí. Antes, a primeira lista de um PC novo substituía a outra.
 - **Os botões de Os meus Aniimo que usam o seu rato** só funcionam com o jogo aberto.
 
 ## 0.1.52

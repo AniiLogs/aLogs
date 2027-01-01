@@ -85,7 +85,9 @@ pub fn at_start() {
 /// With every look for the game: who plays is noted (and a first account gets the sign-in that waited for it).
 pub fn tick() {
     static LAST: Mutex<Option<String>> = Mutex::new(None);
-    let now = playing();
+    let status = crate::read_json(&crate::data_dir().join("status.json"));
+    let now = playing_in(&status, crate::plugin_host::now_ms() as f64 / 1000.0);
+    crate::own_lists::tick(now.as_deref().map(|uid| (uid, status["pid"].as_u64().unwrap_or(0))));
     let logged_in = std::mem::replace(&mut *LAST.lock().unwrap_or_else(|e| e.into_inner()), now.clone()) != now;
     let Some(uid) = now else { return };
     let data = crate::data_dir();

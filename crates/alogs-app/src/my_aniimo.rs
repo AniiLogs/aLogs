@@ -60,6 +60,11 @@ fn block(settings: &Value, accounts: &Accounts, uid: Option<&str>, dev_mode: boo
     (!board["link_character"].as_bool().unwrap_or(true)).then_some("link")
 }
 
+/// Are this character's lists sent, and so to be fetched too?
+pub fn sends(data: &Path, settings: &Value, uid: &str) -> bool {
+    on(settings, SWITCHES[0]) && block(settings, &Accounts::load(data), Some(uid), crate::plugin_host::dev_mode()).is_none()
+}
+
 fn list(v: &Value) -> impl Iterator<Item = &Value> {
     v.as_array().into_iter().flatten()
 }
@@ -287,6 +292,7 @@ fn forget(data: &Path, uid: &str) -> Result<(), String> {
     let [parties, builds, logs] = PARTS.map(|part| file_of(data, part, uid));
     gone(parties)?;
     gone(builds)?;
+    crate::own_lists::cleared(data, uid, crate::plugin_host::now_ms() as f64 / 1000.0)?;
     for file in QUEUED.iter().flat_map(|kind| waiting(data, kind, uid)) {
         gone(file)?;
     }
@@ -314,6 +320,7 @@ pub fn remove(data: &Path, uid: &str) {
     for part in PARTS.into_iter().chain(["aniimo-ids", TYPES]) {
         let _ = std::fs::remove_file(file_of(data, part, uid));
     }
+    crate::own_lists::remove(data, uid);
     if crate::read_json(&data.join(TOUR_STATE))["uid"] == uid {
         let _ = std::fs::remove_file(data.join(TOUR_STATE));
     }

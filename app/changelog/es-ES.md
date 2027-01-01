@@ -3,10 +3,11 @@
 ## 0.1.53
 
 ### Novedades
-- **Tus alineaciones de combate llenan solas el Creador de equipos:** en Mis Aniimo, pulsa «Recorrer mis alineaciones de combate» y cambia al juego. aLogs abre tus alineaciones una a una y hace clic en cada Aniimo, y así el Creador de equipos de AniiLogs puede importar todas tus builds. Al final vuelve a quedar activa la alineación que tenías antes. Más adelante, «Actualizar» solo abre las alineaciones en las que ha cambiado un Aniimo o su CP. Usa tu ratón y se detiene en cuanto lo mueves.
+- **Tus alineaciones de combate llenan solas el Creador de equipos:** en Mis Aniimo, pulsa «Recorrer mis alineaciones de combate» y cambia al juego. aLogs abre tus alineaciones una a una y hace clic en cada Aniimo, y así el Creador de equipos de AniiLogs puede importar todas tus builds. Al final vuelve a quedar activa la alineación que tenías antes. Después, el botón dice «Actualizar mis alineaciones de combate» y solo abre aquellas en las que ha cambiado un Aniimo o su CP. Usa tu ratón y se detiene en cuanto lo mueves.
 
 ### Mejoras
 - **Cualquier Aniimo de tu almacenamiento también puede entrar:** elígelo en el juego y abre su primera pestaña (estadísticas) y su segunda pestaña (habilidades), en cualquier orden. aLogs lo añade, o lo actualiza si desde entonces lo has entrenado o le has cambiado una habilidad o el objeto transportado.
+- **En otro PC,** aLogs toma tus alineaciones de combate y tus Aniimo de tu cuenta y sigue desde ahí. Antes, la primera lista de un PC nuevo sustituía a la otra.
 - **Los botones de Mis Aniimo que usan tu ratón** solo funcionan con el juego abierto.
 
 ## 0.1.52

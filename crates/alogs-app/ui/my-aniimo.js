@@ -184,12 +184,10 @@ window.alogsI18n.ready.then(() => {
     // Of the ones in no party only those that are built up; the others were only looked at. A player with none built up yet sees them.
     const isBuilt = (b) => b.cp > BUILT_CP, built = others.filter(isBuilt);
     const first = view.builds.some(isBuilt) ? Math.min(built.length, FEW) : FEW;
-    const tour = walk(view.tour, view.types.walk, true, view.team_import, t("mine.tour.start"), "mine.tour.running");
-    // (something to update is there once a build was read)
-    const update = !tour.on && view.builds.some((b) => b.party) ? button(t("mine.tour.update"), () => tour.ask(true), { "data-mya": "update", disabled: !tour.may }) : null;
+    // one button: with something read already, on this PC or another one of the player's, it only looks for what changed
+    const tour = walk(view.tour, view.types.walk, true, view.team_import, t(read ? "mine.tour.update" : "mine.tour.start"), "mine.tour.running", !!read);
     return el("div", { class: "group" }, el("h2", {}, t("mine.teams.title")), toggle("team_import", t("mine.teams.switch"), t("mine.teams.switch.desc")), line,
-      el("div", { class: "mya-clear" }, el("p", { class: "hint" }, t("mine.tour.what")), el("div", { class: "mya-walks" }, update, tour.button)),
-      update ? el("p", { class: "hint mya-walk-note" }, t("mine.tour.update.what")) : null,
+      el("div", { class: "mya-clear" }, el("p", { class: "hint" }, t(read ? "mine.tour.update.what" : "mine.tour.what")), tour.button),
       tour.text ? el("p", { class: "mya-status", role: "status" }, tour.text) : null,
       rows("parties", t("mine.parties"), view.parties, t("mine.parties.none"), party),
       // (one note under the list, wherever in it something may be missing)
@@ -225,20 +223,20 @@ window.alogsI18n.ready.then(() => {
   }
 
   // the meter goes through the game's pages by itself: the button that asks for it or takes it back, and how it stands.
-  // `other`: the other walk's state, for there is only one at a time
-  function walk(state, other, parties, switched, start, running) {
+  // `other`: the other walk's state, for there is only one at a time; `update`: only what changed
+  function walk(state, other, parties, switched, start, running, update = false) {
     const isOn = (w) => w?.state === "waiting" || w?.state === "running";
     const on = isOn(state);
     const text = state?.state === "running" ? t(running, { n: count.format(state.past || 0) }) : state?.state === "waiting" ? t("mine.types.waiting")
       : state?.state === "stopped" ? WALK[state.why] ?? t("mine.types.stopped") : "";
-    const ask = async (update) => {
+    const ask = async () => {
       try { await invoke("my_aniimo_walk", { uid: view.uid, on: !on, parties, update }); } catch (error) { toast(t("mine.failed", { error: String(error) }), true); }
       await load();
     };
     // never without the game: there is nothing to go through, and the mouse would be taken for it
     const may = view.game && !isOn(other) && !view.block && switched && !!view.uid;
-    return { on, may, ask, text: text || (view.game || view.block || !switched ? "" : t("mine.walk.no_game")),
-      button: button(on ? t("mine.cancel") : start, () => ask(false), { "data-mya": parties ? "tour" : "walk", disabled: !on && !may }) };
+    return { on, text: text || (view.game || view.block || !switched ? "" : t("mine.walk.no_game")),
+      button: button(on ? t("mine.cancel") : start, ask, { "data-mya": parties ? "tour" : "walk", disabled: !on && !may }) };
   }
 
   // the Sparkling types, out of the game's Aniilogs
