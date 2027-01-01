@@ -62,3 +62,4 @@ pub mod sim_details;
 pub mod sim_stages;
 pub mod sim_tour;
 pub mod team;
+pub mod wardrobe;

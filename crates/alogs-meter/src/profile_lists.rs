@@ -139,7 +139,7 @@ impl Profile {
         let Some(l) = self.lists.iter().find(|l| page == Page::Edit { sign: l.at.sign, second: l.at.second, under: l.at.under }) else { return format!("{page:?}") };
         let name = |i: usize| if let Shelf::Words(w) = &l.shelf { w[i].clone() } else { l.ticks[i].clone().unwrap_or_else(|| "-".into()) };
         let cells = l.shelf.look(im, s, r).unwrap_or_default();
-        let told: Vec<String> = cells.iter().map(|c| match c.what { What::Have(i) => name(i), What::Locked => "x".into(), What::Unknown => "?".into() }).collect();
+        let told: Vec<String> = cells.iter().map(|c| match c.what { What::Have(i) => name(i), What::Locked => "x".into(), What::Unknown => "?".into(), What::Empty => "_".into() }).collect();
         format!("{:?} {}", l.at, told.join(" | "))
     }
 }

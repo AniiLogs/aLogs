@@ -30,6 +30,10 @@ pub struct Grid {
     pub shows: Shows,
     /// Where the lock is, from the picture's middle.
     pub lock: (f64, f64),
+    /// What a picture leaves free of its place is darker than this, where there is a place at all (None: that says nothing here).
+    pub ground: Option<f64>,
+    /// Where the pointer waits in nothing's way, when that isn't beside the last column.
+    pub wait: Option<f64>,
 }
 
 /// The pictures are compared at a third of a 4K screen's size; where the rows stand is looked for at a twelfth.
@@ -41,8 +45,16 @@ const FITS: f64 = 24.0;
 const AHEAD: f64 = 8.0;
 /// A picture that differs by more says nothing about where the rows stand.
 const CAP: f64 = 45.0;
+/// The strip of a place over its picture, from its middle: to each side there can be signs, and the finest things have a light
+/// ground further down.
+const OVER: (f64, f64, f64, f64) = (-45.0, -138.0, 15.0, -120.0);
+/// A ground that is known, and how much a point of a picture has to cover of it to count.
+const GROUND: [u8; 3] = [63, 64, 83];
+const THROUGH: u8 = 110;
+/// So little of it is solid then, in px of a 4K screen.
+const SOLID: f64 = 540.0;
 /// So many pictures are looked at closely in each place.
-const CLOSEST: usize = 5;
+const CLOSEST: usize = 8;
 
 type Colour = [i16; 3];
 
@@ -80,6 +92,8 @@ struct Look {
     wide: usize,
     high: usize,
     points: Vec<(u16, u16, Colour)>,
+    /// What it leaves free in its upper half, where that says something.
+    free: Vec<(u16, u16)>,
 }
 
 impl Look {
@@ -94,9 +108,24 @@ impl Look {
                 Shows::Around((left, up, right, down), (w, h)) => (-left..=right).contains(&dx) && (-up..=down).contains(&dy) && (dx.abs() > w || dy.abs() > h),
             }
         };
-        let points: Vec<(u16, u16, Colour)> = small.data.chunks_exact(4).enumerate().filter(|(i, p)| p[3] > 240 && shows(i % wide, i / wide))
-            .map(|(i, p)| ((i % wide) as u16, (i / wide) as u16, [p[0].into(), p[1].into(), p[2].into()])).collect();
-        (points.len() >= 8).then_some(Look { wide, high, points })
+        // (of a picture that is nearly all see-through, that counts too where the ground is known: as it looks on it)
+        let solid = small.data.chunks_exact(4).enumerate().filter(|(i, p)| p[3] > 240 && shows(i % wide, i / wide)).count() as f64 * smaller * smaller;
+        let least = if grid.ground.is_some() && solid < SOLID { THROUGH } else { 240 };
+        let on_ground = |p: &[u8]| [0, 1, 2].map(|k| { let a = i32::from(p[3]); ((i32::from(p[k]) * a + i32::from(GROUND[k]) * (255 - a)) / 255) as i16 });
+        let points: Vec<(u16, u16, Colour)> = small.data.chunks_exact(4).enumerate().filter(|(i, p)| p[3] > least && shows(i % wide, i / wide))
+            .map(|(i, p)| ((i % wide) as u16, (i / wide) as u16, if p[3] > 240 { [p[0].into(), p[1].into(), p[2].into()] } else { on_ground(p) })).collect();
+        let free = if grid.ground.is_some() { small.data.chunks_exact(4).enumerate().filter(|(i, p)| p[3] < 10 && i / wide < high / 2 && shows(i % wide, i / wide)).map(|(i, _)| ((i % wide) as u16, (i / wide) as u16)).collect() } else { vec![] };
+        (points.len() >= 8).then_some(Look { wide, high, points, free })
+    }
+
+    /// How light what it leaves free is, with its middle at this point.
+    fn around(&self, s: &Small, (x, y): (f64, f64)) -> f64 {
+        let (left, top) = ((x - self.wide as f64 / 2.0).round(), (y - self.high as f64 / 2.0).round());
+        if self.free.is_empty() || left < 0.0 || top < 0.0 || left as usize + self.wide > s.wide || top as usize + self.high > s.high {
+            return 0.0;
+        }
+        let light = |(u, v): &(u16, u16)| { let p = s.points[(top as usize + usize::from(*v)) * s.wide + left as usize + usize::from(*u)]; i64::from(p[0]) + i64::from(p[1]) + i64::from(p[2]) };
+        self.free.iter().map(light).sum::<i64>() as f64 / (3 * self.free.len()) as f64
     }
 
     /// How much what is there differs from it, with its middle at this point. Over `most`: some number above it.
@@ -148,6 +177,8 @@ pub enum What {
     Locked,
     /// Neither: nothing is there, or it isn't clear.
     Unknown,
+    /// Nothing is there for certain. (Only lists whose places have a ground of their own say so.)
+    Empty,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -157,6 +188,8 @@ pub struct Cell {
     /// Its middle, in px of a 4K screen from the window's upper end.
     pub y: f64,
     pub what: What,
+    /// The pictures that come nearest to what isn't clear, and by how much they differ: the best one first.
+    pub near: [Option<(usize, f64)>; 4],
 }
 
 impl Grid {
@@ -183,7 +216,7 @@ impl Grid {
     /// Over the list, but beside its pictures: one that the pointer is on is drawn larger.
     pub fn beside(&self, s: &Sheet) -> (f64, f64) {
         let last = self.columns[self.columns.len() - 1] + self.size.0.min(2.0 * self.lock.0.abs() + 60.0) / 2.0;
-        s.at((self.side, End::Top), last + 18.0, (self.top + self.low(s)) / 2.0)
+        s.at((self.side, End::Top), self.wait.unwrap_or(last + 18.0), (self.top + self.low(s)) / 2.0)
     }
 
     fn middles(&self, s: &Sheet, first: f64) -> impl Iterator<Item = f64> {
@@ -254,6 +287,18 @@ pub fn look(im: &Image, s: &Sheet, album: &Album) -> Option<Vec<Cell>> {
     if exact.0 < CAP / 3.0 {
         return None;
     }
+    // how light a place is over its picture, where nothing else lies
+    let over = |x: f64, y: f64| {
+        let ((a, b), (c, d)) = (on(x + OVER.0, y + OVER.1, FINE), on(x + OVER.2, y + OVER.3, FINE));
+        let (mut sum, mut n) = (0i64, 0i64);
+        for v in b.max(0.0) as usize..(d as usize).min(fine.high) {
+            for p in &fine.points[v * fine.wide + a.max(0.0) as usize..v * fine.wide + (c as usize).min(fine.wide)] {
+                sum += i64::from(p[0]) + i64::from(p[1]) + i64::from(p[2]);
+                n += 3;
+            }
+        }
+        if n == 0 { 0.0 } else { sum as f64 / n as f64 }
+    };
     let mut cells = vec![];
     for (row, y) in g.middles(s, exact.1).enumerate() {
         for (column, x) in g.columns.iter().enumerate() {
@@ -265,10 +310,15 @@ pub fn look(im: &Image, s: &Sheet, album: &Album) -> Option<Vec<Cell>> {
             let lock = || (-4..=4).any(|u| (-4..=4).any(|v| locked(*x + FINE * f64::from(u), y + FINE * f64::from(v))));
             let what = match all[..] {
                 _ if lock() => What::Locked,
-                [(d, i), ref rest @ ..] if d <= FITS && rest.first().is_none_or(|n| n.0 - d >= AHEAD) => What::Have(i),
+                _ if g.ground.is_some_and(|most| over(*x, y) > most) => What::Empty,
+                [(d, i), ref rest @ ..] if d <= FITS && rest.first().is_none_or(|n| n.0 - d >= AHEAD) && g.ground.is_none_or(|most| album.looks[i].as_ref().is_some_and(|l| l.0.around(&fine, on(*x, y, FINE)) <= most)) => What::Have(i),
                 _ => What::Unknown,
             };
-            cells.push(Cell { row, column, y, what });
+            let mut near = [None; 4];
+            if what == What::Unknown {
+                near.iter_mut().zip(&all).for_each(|(n, (d, i))| *n = Some((*i, *d)));
+            }
+            cells.push(Cell { row, column, y, what, near });
         }
     }
     Some(cells)
@@ -293,7 +343,7 @@ impl Mark {
     /// In px of a 4K screen: its middle, and how large it is drawn.
     pub fn of(art: &Image, hang: Hang, at: (f64, f64), size: (f64, f64)) -> Option<Mark> {
         let shows = Shows::Box(size.0 / 2.0, size.1 / 2.0, size.0 / 2.0, size.1 / 2.0);
-        let grid = Grid { side: hang.0, columns: &[0.0], pitch: size.1, top: 0.0, low: 0.0, size, shows, lock: (0.0, 0.0) };
+        let grid = Grid { side: hang.0, columns: &[0.0], pitch: size.1, top: 0.0, low: 0.0, size, shows, lock: (0.0, 0.0), ground: None, wait: None };
         let look = Look::of(art, &grid, HALF)?;
         let small = art.convert(Mode::Rgba).resize(look.wide, look.high, Some(Filter::Box));
         let ground = small.data.chunks_exact(4).enumerate().filter(|(_, p)| p[3] < 10).map(|(i, _)| ((i % look.wide) as u16, (i / look.wide) as u16)).collect();

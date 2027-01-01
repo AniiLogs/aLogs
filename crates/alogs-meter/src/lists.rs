@@ -10,6 +10,7 @@ use crate::profile_lists::ProfileWay;
 use crate::meter::{Frames, HOMELAND_SCENE, Meter, Out};
 use crate::party_tour::{Hand, near, time};
 use crate::submit::Submitter;
+use crate::wardrobe::WardrobeWay;
 use alogs_capture::win;
 use alogs_gamelog::scene_of;
 use alogs_pil::Image;
@@ -33,10 +34,12 @@ pub enum List {
     Profile,
     /// The treasures they have put into Operation: Egg Heist's Display Case.
     Case,
+    /// Their clothes, accessories and hairstyles.
+    Wardrobe,
 }
 
 impl List {
-    const ALL: [List; 4] = [List::Home, List::Badges, List::Profile, List::Case];
+    const ALL: [List; 5] = [List::Home, List::Badges, List::Profile, List::Case, List::Wardrobe];
 
     /// As the request and the file call it.
     pub fn name(self) -> &'static str {
@@ -45,6 +48,7 @@ impl List {
             List::Badges => "badges",
             List::Profile => "profile",
             List::Case => "case",
+            List::Wardrobe => "wardrobe",
         }
     }
 
@@ -55,6 +59,7 @@ impl List {
             List::Badges => "Badges",
             List::Profile => "Profile lists",
             List::Case => "Display Case",
+            List::Wardrobe => "Wardrobe",
         }
     }
 
@@ -69,6 +74,7 @@ impl List {
             List::Badges => BadgeWay::load(pm, lang, fonts, player_log).map(|w| Box::new(w) as Box<dyn Way>),
             List::Profile => ProfileWay::load(pm, lang, fonts, player_log).map(|w| Box::new(w) as Box<dyn Way>),
             List::Case => CaseWay::load(pm, lang, fonts, player_log).map(|w| Box::new(w) as Box<dyn Way>),
+            List::Wardrobe => WardrobeWay::load(pm, player_log).map(|w| Box::new(w) as Box<dyn Way>),
         }
     }
 }

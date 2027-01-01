@@ -110,11 +110,11 @@ pub fn edit_at(s: &Sheet) -> (f64, f64) {
 
 // ---- the lists
 
-pub const AVATAR_GRID: Grid = Grid { side: Side::Left, columns: &[510.0, 749.5, 989.0, 1228.5], pitch: 230.4, top: 697.0, low: 1795.0, size: (240.0, 240.0), shows: Shows::Round(88.0), lock: (61.5, -61.5) };
+pub const AVATAR_GRID: Grid = Grid { side: Side::Left, columns: &[510.0, 749.5, 989.0, 1228.5], pitch: 230.4, top: 697.0, low: 1795.0, size: (240.0, 240.0), shows: Shows::Round(88.0), lock: (61.5, -61.5), ground: None, wait: None };
 pub const FRAME_GRID: Grid = Grid { columns: &[499.0, 738.0, 977.5, 1217.0], size: (144.0, 144.0), shows: Shows::Box(72.0, 72.0, 72.0, 72.0), ..AVATAR_GRID };
 /// (its lower part lies in shadow, with the name on it)
-pub const CARD_GRID: Grid = Grid { side: Side::Left, columns: &[864.0], pitch: 408.6, top: 254.0, low: 1807.0, size: (998.0, 422.0), shows: Shows::Box(440.0, 178.0, 440.0, 60.0), lock: (408.0, -147.0) };
-pub const BASE_GRID: Grid = Grid { side: Side::Left, columns: &[870.0], pitch: 165.3, top: 575.0, low: 1850.0, size: (432.0, 127.0), shows: Shows::Box(216.0, 64.0, 216.0, 64.0), lock: (437.5, -53.0) };
+pub const CARD_GRID: Grid = Grid { side: Side::Left, columns: &[864.0], pitch: 408.6, top: 254.0, low: 1807.0, size: (998.0, 422.0), shows: Shows::Box(440.0, 178.0, 440.0, 60.0), lock: (408.0, -147.0), ground: None, wait: None };
+pub const BASE_GRID: Grid = Grid { side: Side::Left, columns: &[870.0], pitch: 165.3, top: 575.0, low: 1850.0, size: (432.0, 127.0), shows: Shows::Box(216.0, 64.0, 216.0, 64.0), lock: (437.5, -53.0), ground: None, wait: None };
 /// (wider, with its name written across: its left end is the same)
 pub const OVERALL_GRID: Grid = Grid { columns: &[834.0], top: 434.0, shows: Shows::Box(216.0, 64.0, -86.0, 64.0), lock: (473.5, -56.0), ..BASE_GRID };
 /// Titles that are only words: each in a row of its own.
@@ -169,7 +169,7 @@ fn words(im: &Image, s: &Sheet, names: &[String], r: &NameReader) -> Option<Vec<
                     let line = ink(&s.part(im, hang, (WORDS_X.0 - 60.0, a - 10.0, WORDS_X.1, b + 10.0)), WHITE).and_then(|m| ink_of(&m));
                     if !friend {
                         let what = line.and_then(|l| said(&l, &texts, r)).map_or(What::Unknown, What::Have);
-                        cells.push(Cell { row: 0, column: 0, y: (a + b) / 2.0, what });
+                        cells.push(Cell { row: 0, column: 0, y: (a + b) / 2.0, what, near: [None; 4] });
                     }
                 }
                 from = None;
@@ -180,7 +180,7 @@ fn words(im: &Image, s: &Sheet, names: &[String], r: &NameReader) -> Option<Vec<
     let mut y = top;
     while y < low {
         if lock_at(im, s, Side::Left, (WORDS_LOCK, y)) {
-            cells.push(Cell { row: 0, column: 0, y: y + 56.0, what: What::Locked });
+            cells.push(Cell { row: 0, column: 0, y: y + 56.0, what: What::Locked, near: [None; 4] });
             y += 60.0;
         }
         y += 3.0;

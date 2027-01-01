@@ -60,7 +60,7 @@ pub enum Page {
 }
 
 /// The list at the left of the details.
-const LIST: Grid = Grid { side: Side::Left, columns: &[411.0], pitch: 298.0, top: 243.0, low: 2032.0, size: (538.0, 268.0), shows: Shows::Box(260.0, 90.0, 260.0, 90.0), lock: (-230.0, -95.0) };
+const LIST: Grid = Grid { side: Side::Left, columns: &[411.0], pitch: 298.0, top: 243.0, low: 2032.0, size: (538.0, 268.0), shows: Shows::Box(260.0, 90.0, 260.0, 90.0), lock: (-230.0, -95.0), ground: None, wait: None };
 /// On the first page: the sign on the button that leads to the case.
 const BUTTON: (f64, f64) = (203.5, 1767.0);
 /// Beside a treasure's name, and where the name is.
