@@ -7,9 +7,11 @@
 //! which page it is, is told by its title and text. At the end a part's pages are counted: only when there are as many as the
 //! game says is the part read for certain.
 //!
-//! A notch of the wheel moves the list for most of a second, and it is read on its way. What is still to come of the turns before
-//! is known: what they move it, less what it was seen to move. All of it together never takes the lowest row that was read out of
-//! sight, so nothing goes by unseen, however late the next picture comes.
+//! A notch of the wheel moves the list for most of a second, and it is read on its way. A turn while it still goes adds nothing to
+//! the one before: the list goes on for one turn from where it is then. So it is turned again and again while it goes, and no turn
+//! takes the lowest row that was read out of sight: nothing goes by unseen, however late the next picture comes. In a part where
+//! no entry has to be opened it goes as fast as it can, and only has to show some of the same rows from one look to the next.
+//! Where it doesn't, rows may have gone by: then the list is gone through more slowly, and again when the numbers don't agree.
 
 use alogs_reader::journal::{Covers, Journal, List, PARTS, PITCH, Pages, Row};
 use std::collections::{BTreeMap, BTreeSet};
@@ -36,6 +38,13 @@ const SEEN: usize = 2;
 /// So far a notch moves the list, in px of a 4K screen, until it is seen to be another way.
 const NOTCH: f64 = 862.0;
 const NOTCHES_MAX: i32 = 6;
+/// Where nothing has to be opened the wheel is turned by so many notches at once.
+const FREE: i32 = 3;
+/// It is turned again once the list went so much of the way the last turn takes it, or goes for so long: before it gets slower.
+const ON_ITS_WAY: f64 = 0.3;
+const ON_ITS_WAY_S: f64 = 0.25;
+/// A picture may be so old when what is done for it arrives in the game.
+const LATE_S: f64 = 0.15;
 /// A row with its middle above this is about to leave at the list's upper end.
 const HIGH: f64 = 370.0;
 /// Less than this is no move; and slower than this (in a second), with no more than this to come, a row can be clicked.
@@ -46,8 +55,8 @@ const TO_COME_PX: f64 = 60.0;
 const MOVES_S: f64 = 0.45;
 /// A list that isn't moved by so many turns has ended.
 const STUCK: usize = 2;
-/// A part that doesn't add up is gone through so often: down the list, and up again.
-const ROUNDS: usize = 2;
+/// A part that doesn't add up is gone through again, until it was gone through a step at a time; so often at most.
+const ROUNDS_MAX: usize = 4;
 /// Nobody's Journal takes so long.
 const LIMIT_S: f64 = 300.0;
 
@@ -108,6 +117,17 @@ pub struct Found {
     pub unsure: usize,
 }
 
+/// How a list is gone through.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Pace {
+    /// As fast as it goes, as long as one look and the next show some of the same rows.
+    Free,
+    /// What was read and what is still to be read stays in sight.
+    Close,
+    /// A step at a time, from a list that stands.
+    Steps,
+}
+
 /// A part's list on the way through it.
 #[derive(Debug)]
 struct Way {
@@ -126,8 +146,12 @@ struct Way {
     speed: f64,
     last: f64,
     notch: f64,
-    /// So far it may still go by itself, at most.
+    /// So far it may still go by itself, at most; how far it went since the last turn; and how far that one takes it, and when it was.
     owed: f64,
+    since: f64,
+    turned: (f64, f64),
+    /// A turn adds to the one before after all.
+    adds: bool,
     /// Since it stood: how far it went, and after how many notches. And how far the last one alone moved it.
     gone: f64,
     sent: i32,
@@ -135,10 +159,13 @@ struct Way {
     stuck: usize,
     /// Rows may have gone by unseen.
     jumped: bool,
+    pace: Pace,
+    /// This time it goes a step at a time from the start.
+    careful: bool,
 }
 
 impl Way {
-    fn new(now: f64) -> Way {
+    fn new(now: f64, pace: Pace) -> Way {
         Way {
             ids: BTreeSet::new(),
             seen: BTreeMap::new(),
@@ -151,11 +178,16 @@ impl Way {
             last: now,
             notch: NOTCH,
             owed: 0.0,
+            since: 0.0,
+            turned: (0.0, now),
+            adds: false,
             gone: 0.0,
             sent: 0,
             less: None,
             stuck: 0,
             jumped: false,
+            pace,
+            careful: false,
         }
     }
 
@@ -173,6 +205,7 @@ impl Way {
         let Some(by) = moved(before, rows).map(|by| if self.down() { by } else { -by }) else {
             if named(rows) {
                 (self.jumped, self.before, self.speed, self.last) = (true, Some((rows.to_vec(), now)), f64::MAX, now);
+                self.pace = if self.pace == Pace::Free { Pace::Close } else { Pace::Steps };
             }
             return;
         };
@@ -182,6 +215,8 @@ impl Way {
         }
         (self.before, self.last, self.stuck) = (Some((rows.to_vec(), now)), now, 0);
         self.gone += by;
+        self.since += by;
+        self.adds |= self.sent > 1 && self.since > 1.5 * self.turned.0;
         self.owed = (self.owed - by.max(0.0)).max(0.0);
         if self.sent > 0 && self.gone > self.notch * f64::from(self.sent) + STILL_PX {
             self.notch = self.gone / f64::from(self.sent);
@@ -191,6 +226,14 @@ impl Way {
     /// A row is clicked. The game fills the list anew for that, and an entry with nothing new in it any more goes down to its place.
     fn clicked(&mut self) {
         (self.before, self.speed, self.owed, self.gone, self.sent, self.less) = (None, 0.0, TO_COME_PX, 0.0, 0, None);
+    }
+
+    /// The wheel is turned now.
+    fn turn(&mut self, notches: i32, now: f64) {
+        self.turned = (f64::from(notches) * self.notch, now);
+        self.owed = self.turned.0 + if self.adds { self.owed } else { 0.0 };
+        (self.since, self.last) = (0.0, now);
+        self.sent += notches;
     }
 
     /// Can a row be clicked where it is?
@@ -259,7 +302,7 @@ impl Walk {
             counts: [None; PARTS],
             counted: false,
             found: Default::default(),
-            way: Way::new(now),
+            way: Way::new(now, Pace::Close),
             opened: None,
             last: None,
             doing: None,
@@ -397,7 +440,8 @@ impl Walk {
                 _ => {
                     let act = self.act(For::Part(part), Act::Click(c.cards[part]), now);
                     if matches!(act, Act::Click(_)) {
-                        (self.part, self.way, self.opened) = (Some(part), Way::new(now), None);
+                        let pace = if j.parts[part].iter().all(|e| e.pages.len() == 1) { Pace::Free } else { Pace::Close };
+                        (self.part, self.way, self.opened) = (Some(part), Way::new(now, pace), None);
                     } else {
                         self.part = Some(part);
                     }
@@ -528,7 +572,7 @@ impl Walk {
         w.rests(now);
         if w.stuck >= STUCK {
             let agrees = have.map_or(!w.jumped, |n| w.ids.len() == n);
-            if agrees || w.round + 1 >= ROUNDS {
+            if agrees || w.careful && !w.jumped || w.round + 1 >= ROUNDS_MAX {
                 return self.close(part, have, now);
             }
             self.again += 1;
@@ -536,7 +580,10 @@ impl Walk {
             if have.is_some_and(|n| w.ids.len() > n) {
                 (w.ids, w.seen, w.read) = Default::default();
             }
-            (w.round, w.stuck, w.unclear) = (w.round + 1, 0, BTreeSet::new());
+            // (nothing went by and it still doesn't add up: a name wasn't clear, which wants a list that stands)
+            w.pace = if w.jumped { w.pace } else { Pace::Steps };
+            w.careful = w.pace == Pace::Steps;
+            (w.round, w.stuck, w.unclear, w.jumped) = (w.round + 1, 0, BTreeSet::new(), false);
             return Act::Wait;
         }
         // as far as a row that was read stays in sight, and every one that is still to be read
@@ -546,20 +593,21 @@ impl Walk {
         } else {
             middles(true).next().map(|m| list.low - middles(false).fold(m, f64::max))
         };
-        // what was gone past too quickly once is gone through a step at a time: only from a list that stands, and not as far
-        let slowly = w.jumped || w.round > 0;
-        if slowly && !w.calm(now) {
+        let steps = w.pace == Pace::Steps;
+        let on_its_way = w.since >= ON_ITS_WAY * w.turned.0 || w.since > STILL_PX && now - w.turned.1 >= ON_ITS_WAY_S;
+        if steps && !w.calm(now) || w.sent > 0 && !on_its_way {
             return Act::Wait;
         }
-        let far = room.map_or(0.0, |r| if slowly { r * 0.6 } else { r - w.owed });
+        // (it may have gone on since the picture)
+        let on = if w.adds { w.owed } else { w.owed.min(w.speed * LATE_S) };
+        let far = room.map_or(0.0, |r| if steps { r * 0.6 } else { r - on });
         // (a name that stays unclear on a list that stands doesn't get clearer)
-        let least = i32::from(slowly || w.sent == 0) * i32::from(middles(false).next().is_none() || now - w.last >= MOVES_S);
-        let turns = ((far / w.notch) as i32).clamp(least, NOTCHES_MAX);
+        let least = i32::from(steps || w.sent == 0) * i32::from(middles(false).next().is_none() || now - w.last >= MOVES_S);
+        let turns = if w.pace == Pace::Free { FREE } else { ((far / w.notch) as i32).clamp(least, NOTCHES_MAX) };
         if turns < 1 {
             return Act::Wait;
         }
-        w.owed += f64::from(turns) * w.notch;
-        (w.sent, w.last) = (w.sent + turns, now);
+        w.turn(turns, now);
         Act::Wheel(if w.down() { -turns } else { turns })
     }
 
@@ -570,7 +618,7 @@ impl Walk {
         // (more than the game says: one of them is wrong, and nobody can say which)
         let ids = if ids.len() > have { BTreeSet::new() } else { ids };
         self.found[part] = Some(Found { have, unsure: have - ids.len(), ids });
-        (self.way, self.opened, self.doing) = (Way::new(now), None, None);
+        (self.way, self.opened, self.doing) = (Way::new(now, Pace::Close), None, None);
         self.act(For::Back, Act::Escape, now)
     }
 }
@@ -643,12 +691,13 @@ mod tests {
     }
 
     /// How the wheel moves a list: each turn adds to where it goes, slower and slower; or it goes on from where it is; or each turn
-    /// is a push, and it rolls out.
+    /// is a push, and it rolls out. Or as it was measured in the game: on from where it is, at one speed for most of the way.
     #[derive(Clone, Copy, Debug, PartialEq)]
     enum Glide {
         Adds,
         Anew,
         Rolls,
+        Even,
     }
 
     /// The game's Journal as it behaves: pages take their time to come, lists glide, a click on a page that is still coming does
@@ -664,6 +713,8 @@ mod tests {
         glide: Glide,
         takes: f64,
         lag: f64,
+        /// Several notches in one turn take it no further than one.
+        flat: bool,
         later: Vec<(f64, f64)>,
         y: f64,
         from: (f64, f64),
@@ -705,11 +756,12 @@ mod tests {
             let slow = 0.05 + dice.below(90) as f64 / 100.0;
             let notch = [90.0, 179.25, 300.0, 538.0, 862.0, 862.0, 1050.0, 1400.0][dice.below(8) as usize];
             let at = [At::World, At::World, At::Menu, At::Log, At::Covers, At::Part(dice.below(3) as usize)][dice.below(6) as usize];
-            let glide = [Glide::Adds, Glide::Anew, Glide::Rolls][dice.below(3) as usize];
+            let glide = [Glide::Adds, Glide::Anew, Glide::Rolls, Glide::Even, Glide::Even][dice.below(5) as usize];
             let (fresh, stops) = ([0, 0, 15, 100][dice.below(4) as usize], dice.one_in(2));
             let new = has_new(&has, |_| dice.below(100) < fresh);
             let (takes, lag) = (0.1 + dice.below(80) as f64 / 100.0, dice.below(30) as f64 / 100.0);
-            Game { j, has, at, to: None, slow, notch, glide, takes, lag, later: vec![], y: 0.0, from: (0.0, 0.0), goal: 0.0, speed: 0.0, new, order: vec![], stops, entry: 0, nth: 0, old: None, marked: None, comes: None, blind: [0, 40, 12][dice.below(3) as usize], key: true, dice, clicks: 0 }
+            let flat = dice.one_in(2);
+            Game { j, has, at, to: None, slow, notch, glide, takes, lag, flat, later: vec![], y: 0.0, from: (0.0, 0.0), goal: 0.0, speed: 0.0, new, order: vec![], stops, entry: 0, nth: 0, old: None, marked: None, comes: None, blind: [0, 40, 12][dice.below(3) as usize], key: true, dice, clicks: 0 }
         }
 
         fn shown(&self, part: usize) -> Vec<usize> {
@@ -779,10 +831,11 @@ mod tests {
                 self.later.remove(0);
                 match self.glide {
                     Glide::Adds => self.goal += by,
-                    Glide::Anew => self.goal = self.y + by,
+                    Glide::Anew | Glide::Even => self.goal = self.y + by,
                     Glide::Rolls => (self.y, self.speed) = (self.y + by / 6.0, self.speed + by * 5.0 / 3.0),
                 }
-                if let At::Part(p) = self.at {
+                // (in the game it goes on as fast until it is at its end)
+                if let (At::Part(p), true) = (self.at, self.glide != Glide::Even) {
                     self.goal = self.goal.clamp(0.0, self.end(p));
                 }
                 self.from = (self.y, now);
@@ -791,8 +844,9 @@ mod tests {
                 self.y += self.speed * (1.0 - (-2.0 * dt).exp()) / 2.0;
                 self.speed = if self.speed.abs() < 2.0 { 0.0 } else { self.speed * (-2.0 * dt).exp() };
             } else {
-                let left = (1.0 - (now - self.from.1) / self.takes).clamp(0.0, 1.0);
-                self.y = self.goal - (self.goal - self.from.0) * left.powi(3);
+                let past = ((now - self.from.1) / self.takes).clamp(0.0, 1.0);
+                let share = if self.glide == Glide::Even { (past - past.powi(7) / 7.0) * 7.0 / 6.0 } else { 1.0 - (1.0 - past).powi(3) };
+                self.y = self.from.0 + (self.goal - self.from.0) * share;
             }
             if let At::Part(p) = self.at {
                 let y = self.y.clamp(0.0, self.end(p));
@@ -894,7 +948,7 @@ mod tests {
                     let page = self.own(p, self.entry)[to];
                     self.new.remove(&page);
                 }
-                (Act::Wheel(n), At::Part(_)) => self.later.push((now + self.lag, -f64::from(n) * self.notch)),
+                (Act::Wheel(n), At::Part(_)) => self.later.push((now + self.lag, -f64::from(if self.flat { n.signum() } else { n }) * self.notch)),
                 (Act::Wait, _) | (Act::Shortcut, At::World | At::Menu) => {}
                 (a, at) => panic!("{a:?} on {at:?}"),
             }
@@ -946,22 +1000,30 @@ mod tests {
             }
             slowest = slowest.max(took);
         }
-        assert!(slowest < 200.0 && missed < 200, "the slowest took {slowest:.0} s, {missed} pages weren't told");
+        assert!(slowest < 240.0 && missed < 20, "the slowest took {slowest:.0} s, {missed} pages weren't told");
+    }
+
+    /// As the game does it: a page comes in half a second, a notch moves the list nearly five rows in 0.7 s.
+    fn usual(seed: u64, flat: bool) -> Game {
+        let mut g = Game::new(seed, journal());
+        (g.slow, g.blind, g.at, g.new) = (0.5, 0, At::World, BTreeSet::new());
+        (g.notch, g.glide, g.takes, g.lag, g.flat) = (862.4, Glide::Even, 0.7, 0.03, flat);
+        // less than half of the writings, every landscape, most of the curios
+        let some = |(part, entries): (usize, &Vec<Entry>)| -> Vec<i64> { entries.iter().flat_map(|e| &e.pages).map(|p| p.id).filter(|i| [i % 9 < 4, true, i % 6 != 0][part]).collect() };
+        g.has = g.j.parts.iter().enumerate().flat_map(some).collect();
+        g
     }
 
     #[test]
     fn the_whole_journal_in_the_usual_time() {
-        // as the game does it: pages come in half a second, a notch moves the list five rows in 0.7 s
-        let mut g = Game::new(5, journal());
-        (g.slow, g.blind, g.at) = (0.5, 0, At::World);
-        (g.notch, g.glide, g.takes, g.lag) = (862.4, Glide::Adds, 0.7, 0.03);
-        // less than half of the writings, every landscape, most of the curios
-        let some = |(part, entries): (usize, &Vec<Entry>)| -> Vec<i64> { entries.iter().flat_map(|e| &e.pages).map(|p| p.id).filter(|i| [i % 9 < 4, true, i % 6 != 0][part]).collect() };
-        g.has = g.j.parts.iter().enumerate().flat_map(some).collect();
-        let (w, end, took) = walk(&mut g);
-        assert_eq!(end, Stop::Done);
-        assert!(w.again == 0 && w.repeated == 0, "{} {}", w.again, w.repeated);
-        assert!(took < 20.0, "{took:.1} s");
+        for (flat, most) in [(true, 21.0), (false, 16.0)] {
+            let mut g = usual(5, flat);
+            let (w, end, took) = walk(&mut g);
+            assert_eq!(end, Stop::Done);
+            assert!(w.again == 0 && w.repeated == 0, "{} {}", w.again, w.repeated);
+            println!("{took:.1} s, lists on their way {:?}", w.went.len());
+            assert!(took < most, "{took:.1} s");
+        }
     }
 
     #[test]
