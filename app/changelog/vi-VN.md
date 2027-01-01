@@ -9,6 +9,7 @@
 - **Aniimo nào trong kho cũng thêm được:** chọn nó trong game rồi mở thẻ đầu tiên (chỉ số) và thẻ thứ hai (kỹ năng), thứ tự nào cũng được. aLogs sẽ thêm nó, hoặc cập nhật nếu từ đó bạn đã huấn luyện nó, đổi kỹ năng hay hành trang.
 - **Trên một PC khác,** aLogs lấy các Đội Hình Chiến Đấu và Aniimo của bạn từ tài khoản rồi tiếp tục từ đó. Trước đây, danh sách đầu tiên từ PC mới sẽ thay thế danh sách kia.
 - **Các nút ở Aniimo của tôi có dùng chuột của bạn** chỉ hoạt động khi game đang chạy.
+- **Lấp Lánh tính theo loại:** aLogs đánh dấu Lấp Lánh trong danh sách kiểm tra của bạn ngay khi biết một loại của Aniimo đó. Ảnh Toàn Thư Aniimo chỉ cho biết Chói Lóa và Tối Tăm; “Xem qua các Toàn Thư Aniimo của tôi” đọc mọi loại. Các dòng ở “Ảnh Toàn Thư Aniimo” nay cũng tính cả chúng.
 
 ### Sửa lỗi
 - **Liên Kết khi trò chơi dùng ngôn ngữ khác tiếng Anh:** đồng đội AI không còn bị tính là người chơi. Trước đây, một lượt chơi đơn lại nằm trong các đội bốn người.

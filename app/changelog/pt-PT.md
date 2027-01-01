@@ -9,6 +9,7 @@
 - **Qualquer Aniimo do seu armazenamento também pode entrar:** escolha-o no jogo e abra o primeiro separador (atributos) e o segundo separador (habilidades), por qualquer ordem. O aLogs adiciona-o, ou atualiza-o se entretanto o treinou ou lhe trocou uma habilidade ou o item transportado.
 - **Noutro PC,** o aLogs vai buscar as suas formações de batalha e os seus Aniimo à sua conta e continua a partir daí. Antes, a primeira lista de um PC novo substituía a outra.
 - **Os botões de Os meus Aniimo que usam o seu rato** só funcionam com o jogo aberto.
+- **Cintilante depende do tipo:** o aLogs marca Cintilante na sua lista de verificação assim que conhece um dos tipos do Aniimo. Uma imagem do Registro Anii só revela o Deslumbrante e o Sombrio; “Percorrer os meus Registros Anii” lê todos os tipos. As linhas em “Imagens do Registro Anii” agora também os contam.
 
 ### Correções
 - **Interligação com o jogo noutra língua que não o inglês:** os aliados de IA já não contam como jogadores. Antes, uma partida a solo aparecia entre as equipas de quatro.

@@ -108,15 +108,20 @@ pub struct Reading {
     pub sparkling: Vec<i64>,
     pub dazzling: Vec<i64>,
     pub shadow: Vec<i64>,
+    /// The Sparkling ones that have no types in the game: theirs comes only through Aniimo Transmog.
+    pub typeless: Vec<i64>,
     /// Places clearly not caught yet.
     pub missing: usize,
 }
 
 impl Reading {
-    /// The checklist's ids for all this. (A Dazzling or Shadow one is the form's Sparkling too, as the game counts it.)
+    /// The checklist's ids for all this. Sparkling is ticked with one of its types, as on the site: of them a picture tells only
+    /// Dazzling and Shadow, the others stand in the form's own list (sparkling_types.rs). Forms without any types are ticked by
+    /// their look.
     fn ids(&self) -> impl Iterator<Item = String> {
         let of = |forms: &[i64], state: &str| -> Vec<String> { forms.iter().map(|f| format!("aniimo:{f}:{state}")).collect() };
-        [of(&self.caught, "standard"), of(&self.sparkling, "sparkling"), of(&self.dazzling, "dazzling"), of(&self.shadow, "shadow")].into_iter().flatten()
+        let told: Vec<i64> = self.sparkling.iter().copied().filter(|f| [&self.dazzling, &self.shadow, &self.typeless].iter().any(|l| l.contains(f))).collect();
+        [of(&self.caught, "standard"), of(&told, "sparkling"), of(&self.dazzling, "dazzling"), of(&self.shadow, "shadow")].into_iter().flatten()
     }
 }
 
@@ -144,6 +149,8 @@ impl Problem {
 pub struct Aniilogs {
     pub forms: Vec<(String, Vec<Form>)>,
     pub species: Vec<usize>,
+    /// The forms whose Sparkling has types.
+    pub typed: BTreeSet<i64>,
 }
 
 /// From the game's tables, as PetResearchUtils.tryGetPetInfos_allForm lists them: every form of the area whose Aniimo
@@ -161,7 +168,8 @@ pub fn aniilogs(pm: &mut PmData) -> Result<Aniilogs, String> {
             _ => vec![],
         }
     };
-    let mut out = Aniilogs::default();
+    let typed = sparkling_types::looks_of(pm)?.into_iter().filter(|(_, looks)| looks.iter().any(|l| (1..=12).contains(l))).map(|(form, _)| form).collect();
+    let mut out = Aniilogs { typed, ..Aniilogs::default() };
     for area in AREAS {
         let mut all: Vec<(i64, Form)> = ids(forms.get(area))
             .into_iter()
@@ -319,6 +327,9 @@ pub fn read_places(im: &Image, all: &Aniilogs, art: &dyn Fn(&str) -> Option<Imag
             out.caught.push(form.id);
             if shine == Some(Shine::Shadow) || ring(im, c) > GLOW {
                 out.sparkling.push(form.id);
+                if !all.typed.contains(&form.id) {
+                    out.typeless.push(form.id);
+                }
                 match shine {
                     Some(Shine::Dazzling) => out.dazzling.push(form.id),
                     Some(Shine::Shadow) => out.shadow.push(form.id),
@@ -451,7 +462,7 @@ impl Store {
         waiting.extend(r.ids().filter(|i| !given.contains(i)));
         let mut one = json!({ "file": file, "at": at, "places": r.places, "caught": r.caught.len(), "sparkling": r.sparkling.len(),
             "dazzling": r.dazzling.len(), "shadow": r.shadow.len(), "missing": r.missing, "unsure": r.places - r.caught.len() - r.missing,
-            "ticks": waiting.len(), "waiting": waiting });
+            "looks": { "sparkling": r.sparkling, "dazzling": r.dazzling, "shadow": r.shadow, "typeless": r.typeless }, "ticks": waiting.len(), "waiting": waiting });
         if let Some(c) = counts {
             one["totals"] = json!(c);
         }
@@ -901,7 +912,8 @@ mod tests {
 
     fn some_aniilogs() -> Aniilogs {
         let of = |from: usize, n: usize| (0..n).map(|i| Form { id: (from + i) as i64, icon: (from + i).to_string() }).collect();
-        Aniilogs { forms: vec![("1000".into(), of(100, 20)), ("1001".into(), of(200, 9))], species: vec![17, 8] }
+        // (all have types but the one that gets its look only through Aniimo Transmog)
+        Aniilogs { forms: vec![("1000".into(), of(100, 20)), ("1001".into(), of(200, 9))], species: vec![17, 8], typed: (100..209).filter(|f| *f != 111).collect() }
     }
 
     /// How a place is drawn: `Plain` = caught, `Veiled` = only discovered.
@@ -966,13 +978,14 @@ mod tests {
     fn only_portraits_in_full_colours_are_caught_and_only_a_glow_is_sparkling() {
         let mut looks = vec![CAUGHT; 20];
         (looks[1], looks[9], looks[19]) = (Place::Caught(Shine::Sparkling), Place::Caught(Shine::Veiled), Place::NotFound);
-        (looks[4], looks[7]) = (Place::Caught(Shine::Dazzling), Place::Caught(Shine::Shadow));
+        (looks[4], looks[7], looks[11]) = (Place::Caught(Shine::Dazzling), Place::Caught(Shine::Shadow), Place::Caught(Shine::Sparkling));
         let r = read_places(&picture(100, &looks), &some_aniilogs(), &art).unwrap().unwrap();
         assert_eq!((r.area.as_str(), r.places, r.caught.len()), ("1000", 20, 18));
         assert!(!r.caught.contains(&109) && !r.caught.contains(&119));
-        assert_eq!((&r.sparkling, &r.dazzling, &r.shadow), (&vec![101, 104, 107], &vec![104], &vec![107]));
-        let ids: Vec<String> = r.ids().filter(|i| i.starts_with("aniimo:107:")).collect();
-        assert_eq!(ids, ["aniimo:107:standard", "aniimo:107:sparkling", "aniimo:107:shadow"]);
+        assert_eq!((&r.sparkling, &r.dazzling, &r.shadow, &r.typeless), (&vec![101, 104, 107, 111], &vec![104], &vec![107], &vec![111]));
+        let ids = |form: &str| r.ids().filter_map(|i| i.strip_prefix(&format!("aniimo:{form}:")).map(String::from)).collect::<Vec<_>>();
+        assert_eq!((ids("107"), ids("104")), (vec!["standard".to_string(), "sparkling".into(), "shadow".into()], vec!["standard".to_string(), "sparkling".into(), "dazzling".into()]));
+        assert_eq!((ids("101"), ids("111")), (vec!["standard".to_string()], vec!["standard".to_string(), "sparkling".into()]), "which type it is isn't told; the other one has none");
     }
 
     #[test]
@@ -1024,7 +1037,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("alogs-aniilog-{}", std::process::id()));
         let path = store_path(&dir, "123456789");
         let mut store = Store::load(&path);
-        let r = |caught: &[i64], sparkling: &[i64]| Reading { area: "1000".into(), places: 20, caught: caught.to_vec(), sparkling: sparkling.to_vec(), missing: 5, ..Default::default() };
+        let r = |caught: &[i64], sparkling: &[i64]| Reading { area: "1000".into(), places: 20, caught: caught.to_vec(), sparkling: sparkling.to_vec(), typeless: sparkling.to_vec(), missing: 5, ..Default::default() };
         store.take("a.png", 100, &r(&[1, 2, 3], &[2]), Some([3, 1, 0]));
         let site = Fake { has: RefCell::new(["aniimo:1:standard".to_string()].into()), ..Default::default() };
         // not reached: it waits, also over a restart

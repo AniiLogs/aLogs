@@ -43,8 +43,9 @@ pub struct Row {
 /// What the list is compared with.
 pub struct Table {
     pub rows: Vec<Row>,
-    /// How many forms each Aniilog has.
+    /// How many forms each Aniilog has, and the game's number of it.
     pub areas: Vec<usize>,
+    pub names: Vec<String>,
 }
 
 /// Each form's Sparkling looks, smallest number first, as the list sorts them.
@@ -84,7 +85,7 @@ impl Table {
                 }
             }
         }
-        Table { rows, areas: all.forms.iter().map(|a| a.1.len()).collect() }
+        Table { rows, areas: all.forms.iter().map(|a| a.1.len()).collect(), names: all.forms.iter().map(|a| a.0.clone()).collect() }
     }
 
     /// Whose portrait this is. None: not clearly anybody's.
@@ -228,6 +229,30 @@ impl Types {
         new
     }
 
+    /// Which forms of each Aniilog have a Sparkling look, a Dazzling and a Shadow one, for the app's page: an Aniilog's picture shows
+    /// only the look that is picked.
+    pub fn sort_in(&mut self, table: &Table) {
+        let mut areas: serde_json::Map<String, J> = table.names.iter().map(|n| (n.clone(), json!({ "sparkling": [], "dazzling": [], "shadow": [] }))).collect();
+        for r in &table.rows {
+            let owned: BTreeSet<String> = ids(r.id, &self.owned(r.id)).filter_map(|i| i.rsplit(':').next().map(String::from)).collect();
+            for (look, forms) in areas[&table.names[r.area]].as_object_mut().into_iter().flatten() {
+                if owned.contains(look) && let Some(forms) = forms.as_array_mut() {
+                    forms.push(json!(r.id));
+                }
+            }
+        }
+        self.v["areas"] = J::Object(areas);
+    }
+
+    fn owned(&self, form: i64) -> Vec<i64> {
+        self.v["forms"][form.to_string()].as_array().into_iter().flatten().filter_map(J::as_i64).collect()
+    }
+
+    /// Forms were read before it was kept which Aniilog they are in.
+    fn unsorted(&self) -> bool {
+        self.v["areas"].is_null() && self.v["forms"].as_object().is_some_and(|f| !f.is_empty())
+    }
+
     pub fn waiting(&self) -> BTreeSet<String> {
         set(&self.v["waiting"])
     }
@@ -307,6 +332,8 @@ pub struct State {
     /// The last request dealt with, and the walk that is on.
     asked: f64,
     walk: Option<Running>,
+    /// Whose forms are known to be sorted by Aniilog (`Types::sort_in`).
+    sorted: Option<String>,
 }
 
 struct Running {
@@ -468,6 +495,9 @@ impl Meter {
     fn types_take(&mut self, form: i64, owned: &[i64], now: f64) {
         let mut t = lock(&self.types.types);
         let new = t.take(form, owned, now as i64);
+        if let Some(table) = self.types.table.as_ref().filter(|_| new) {
+            t.sort_in(table);
+        }
         if new && self.types.walk.is_none() {
             t.save(&self.env.data);
             log::info!(target: "meter", "Sparkling types: one form's list read, {} of its looks caught", owned.len());
@@ -484,6 +514,7 @@ impl Meter {
         if self.types.table.is_some() && now > self.types.up_until + KEPT_S && self.types.walk.is_none() {
             (self.types.table, self.types.last) = (None, None);
         }
+        self.types_sort(now);
         let path = self.env.data.join(REQUEST_FILE);
         let asked = std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str::<J>(&t).ok());
         let Some((request, uid)) = asked.as_ref().and_then(|a| Some((a["request"].as_f64()?, a["uid"].as_str()?))) else {
@@ -520,6 +551,24 @@ impl Meter {
                 shown: None, streak: false, mouse: false });
             self.types_say("waiting", None, now);
         }
+    }
+
+    /// Forms that an older aLogs read are sorted by Aniilog, once.
+    fn types_sort(&mut self, now: f64) {
+        if self.uid.is_none() || self.types.sorted == self.uid || self.fight.is_some() || self.types.walk.is_some() || !self.types_mine() {
+            return;
+        }
+        if lock(&self.types.types).unsorted() {
+            if !self.types_table(now) {
+                return;
+            }
+            let mut t = lock(&self.types.types);
+            if let Some(table) = &self.types.table {
+                t.sort_in(table);
+                t.save(&self.env.data);
+            }
+        }
+        self.types.sorted = self.uid.clone();
     }
 
     /// How the walk stands, for the app's page.
@@ -743,6 +792,26 @@ mod tests {
         assert_eq!(ids(1005100, &[]).count(), 0);
         // (a look this doesn't know is no tick)
         assert_eq!(ids(1005100, &[13]).count(), 0);
+    }
+
+    /// The app's rows count by Aniilog: what any type says of a form, once.
+    #[test]
+    fn the_forms_are_sorted_by_their_aniilog() {
+        let all = crate::aniilog_export::Aniilogs {
+            forms: vec![("300001".into(), [1, 2, 3].map(|id| crate::aniilog_export::Form { id, icon: id.to_string() }).to_vec()),
+                        ("1000".into(), [4, 5].map(|id| crate::aniilog_export::Form { id, icon: id.to_string() }).to_vec())],
+            species: vec![],
+            typed: BTreeSet::new(),
+        };
+        let table = Table::of(&all, &HashMap::new(), &|_| Some(Image::new(alogs_pil::Mode::Rgba, 64, 64, &[90, 60, 30, 255])));
+        assert_eq!((table.rows.len(), &table.names[..]), (5, &["300001".to_string(), "1000".to_string()][..]));
+        let mut t = Types { uid: "1".into(), v: json!({ "v": 1, "forms": { "1": [1, 10], "2": [], "4": [12], "5": [11, 3], "77": [1] }, "waiting": [], "given": [] }), stamp: None };
+        assert!(t.unsorted());
+        t.sort_in(&table);
+        assert_eq!(t.v["areas"], json!({ "300001": { "sparkling": [1], "dazzling": [], "shadow": [] }, "1000": { "sparkling": [4, 5], "dazzling": [5], "shadow": [4] } }));
+        assert!(!t.unsorted());
+        t.v = json!({ "v": 1, "forms": {} });
+        assert!(!t.unsorted(), "nothing was read yet");
     }
 
     #[test]

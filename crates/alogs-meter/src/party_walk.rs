@@ -37,6 +37,11 @@ pub fn card(top: f64) -> Spot {
 /// so long.
 const AFTER_S: f64 = 0.03;
 const WHEEL_S: f64 = 0.12;
+/// Turned past an end, the list goes back: where it turns it stands still for a moment too, but not for so long more.
+const TURNS_S: f64 = 0.055;
+/// Pulled past its top, nothing in it is clicked for so long; staying there longer, that is where it stands.
+const PAST_S: f64 = 1.5;
+const BACK_S: f64 = 1.0;
 const STILL_S: f64 = 0.04;
 /// What the panel says of the Aniimo clicked last is waited for so long where something in it isn't clear, and so long where it
 /// says nothing of this one at all: then it is clicked again, so often at most.
@@ -123,8 +128,9 @@ pub enum Up {
     Menu,
     /// The Aniimo page, but not its part with the parties.
     Elsewhere,
-    /// The list of parties is open, with these cards in sight (none while it moves); `end`: no other one comes after them.
-    List { cards: Vec<Card>, end: bool },
+    /// The list of parties is open, with these cards in sight (none while it moves); `end`: no other one comes after them; `past`:
+    /// it is pulled down past its top, and goes back by itself.
+    List { cards: Vec<Card>, end: bool, past: bool },
     /// The open party, and which of the panel's tabs is open.
     Party { rows: [Row; SLOTS], tab: Option<usize> },
 }
@@ -166,7 +172,7 @@ fn alike(a: &[Card], b: &[Card]) -> bool {
 
 fn same(a: &Up, b: &Up) -> bool {
     match (a, b) {
-        (Up::List { cards: a, end: x }, Up::List { cards: b, end: y }) => x == y && alike(a, b),
+        (Up::List { cards: a, end: x, past: p }, Up::List { cards: b, end: y, past: q }) => (x, p) == (y, q) && alike(a, b),
         (a, b) => a == b,
     }
 }
@@ -445,7 +451,21 @@ impl Walk {
             Up::Elsewhere => self.click(For::Combat, COMBAT, now),
             // (moving still; or it isn't as it's known here)
             Up::List { cards, .. } if cards.iter().all(|c| c.cut) => if still < 2.0 * UNSURE_S { Act::Wait } else { Act::End(End::Stuck) },
-            Up::List { cards, end } => self.list(cards, *end, v, still, now),
+            // (turned all the way up and just below its top: on its way back there)
+            Up::List { cards, past: false, .. } if still < BACK_S && matches!(self.way, Way::Top(n) if n > 0) && self.by == TO_TOP
+                && cards.first().is_some_and(|c| !c.cut && (TOP.1..TOP.1 + 110.0).contains(&c.top)) => Act::Wait,
+            Up::List { cards, end, past } => {
+                let before = past.then(|| self.clone());
+                let act = self.list(cards, *end, *past, v, still, now);
+                // (it goes back to its top by itself: what is clicked now would be another card by then)
+                match before.filter(|_| still < PAST_S && matches!(act, Act::Click(_))) {
+                    Some(before) => {
+                        *self = before;
+                        Act::Wait
+                    }
+                    None => act,
+                }
+            }
             Up::Party { .. } if still < STILL_S => Act::Wait,
             Up::Party { rows, tab } => self.party(rows, *tab, v, still, now),
         }
@@ -586,8 +606,8 @@ impl Walk {
         }
     }
 
-    fn list(&mut self, cards: &[Card], end: bool, v: &View, still: f64, now: f64) -> Act {
-        if self.was.is_some() && now - self.acted < WHEEL_S {
+    fn list(&mut self, cards: &[Card], end: bool, past: bool, v: &View, still: f64, now: f64) -> Act {
+        if self.was.is_some() && (now - self.acted < WHEEL_S || still < TURNS_S) {
             return Act::Wait;
         }
         let which = |i: usize| match cards[i].kind {
@@ -640,8 +660,9 @@ impl Walk {
             // the game opens the list so that the one before the open party is in sight: where that isn't there, it is the first
             let first = cards.first().is_some_and(|c| !c.cut && c.open && n == 0);
             let top = cards.first().is_some_and(|c| !c.cut && (TOP.0..=TOP.1).contains(&c.top));
-            // (lined up like that it can stand anywhere: it counts where the wheel moved it all the way, or twice didn't move it)
-            if !(top && (first || n > 0 && (self.flat > 1 || self.flat == 0 && self.by == TO_TOP))) && n < 6 {
+            // (lined up like that it can stand anywhere: it counts where the wheel moved it all the way. Where the wheel did nothing
+            // twice, or pulled it past its top, it is there wherever it stands)
+            if !(past || self.flat > 1 || top && (first || n > 0 && self.flat == 0 && self.by == TO_TOP)) && n < 4 {
                 self.way = Way::Top(n + 1);
                 return self.turn(if self.flat == 1 { 4 } else { TO_TOP }, cards, now);
             }
@@ -797,6 +818,10 @@ mod tests {
         /// The game takes the wheel so much later; it shows a picture every so many seconds, which is seen so much later; and how
         /// long one look takes.
         lag: f64,
+        /// So far the list can be pulled past its ends; it stays there so long, and goes back so fast.
+        pull: f64,
+        holds: f64,
+        back: f64,
         frame: f64,
         late: f64,
         look: f64,
@@ -875,6 +900,7 @@ mod tests {
             let takes_empty = parties[in_use].is_empty();
             let mut g = Game { takes_empty, aligned: dice(5) != 0, chosen: (!parties[open].is_empty()).then_some(0), shown: parties[open].first().copied(), parties, open, in_use, slow: dice(5) as f64 / 10.0, in_use_from: (in_use, 0.0), at,
                 tab: dice(3) as usize, scroll: 0.0, glides: (0.0, 0.0, 0.0), notch: [862.0, 862.0, 790.0, 930.0, 600.0][dice(5) as usize], more: [130.0, 130.0, 90.0, 220.0][dice(4) as usize],
+                pull: [0.0, 60.0, 150.0, 220.0][dice(4) as usize], holds: dice(50) as f64 / 100.0, back: 0.1 + dice(20) as f64 / 100.0,
                 lag: dice(90) as f64 / 1000.0, frame: [0.016, 0.025, 0.033, 0.05][dice(4) as usize], late: 0.01 + dice(50) as f64 / 1000.0, look: 0.012 + dice(40) as f64 / 1000.0,
                 until: 0.0, comes: dice(200) as f64 / 100.0, loads: 0.02 + dice(40) as f64 / 100.0, panel_at: 0.0, pops: dice(70) as f64 / 100.0, pops_at: 0.0,
                 drops: [0, 0, 0, 5, 7, 11][dice(6) as usize], clicks: 0, wheel: true, usual_key: dice(5) != 0, nobody, partly, bare: if dice(3) == 0 { dice(250) as f64 / 100.0 } else { 0.0 }, bare_until: 0.0,
@@ -919,9 +945,16 @@ mod tests {
         /// The list glides on: fast at first, and slower and slower.
         fn goes_on(&mut self, now: f64) {
             let (from, to, since) = self.glides;
-            self.scroll = to + (from - to) * (-(now - since).max(0.0) / 0.1).exp();
-            if (self.scroll - to).abs() < 1.0 {
-                self.scroll = to;
+            let (t, rest) = ((now - since).max(0.0), to.clamp(0.0, self.end()));
+            self.scroll = to + (from - to) * (-t / 0.1).exp();
+            // (pulled past an end, it stays there for a moment and goes back)
+            let back = t - 0.5 - self.holds;
+            if to != rest && back > 0.0 {
+                let w = 2.0 * back / self.back;
+                self.scroll = rest + (to - rest) * (1.0 + w) * (-w).exp();
+            }
+            if (self.scroll - rest).abs() < 1.0 && (to == rest || back > 0.0) {
+                self.scroll = rest;
             }
         }
 
@@ -941,7 +974,7 @@ mod tests {
                 At::Page { list: true } => {
                     let tops = self.tops();
                     if !stand.still(&tops, now) {
-                        return view(Up::List { cards: vec![], end: false }, Read::Nothing);
+                        return view(Up::List { cards: vec![], end: false, past: false }, Read::Nothing);
                     }
                     let kind = |i: usize| if self.parties[i].is_empty() { Kind::Empty } else { Kind::Party(i) };
                     let whole = |i: usize| tops[i] >= SIGHT.0 && tops[i] + CARD_H <= SIGHT.1;
@@ -953,7 +986,7 @@ mod tests {
                     // (what a card says is known a moment after it came into sight)
                     let seen = cards.iter().filter(|c| !c.open).filter_map(|c| if let Kind::Party(id) = c.kind { Some(id) } else { None });
                     let unsure = seen.filter(|id| now - *told.entry(*id).or_insert(now) < 0.15).collect();
-                    View { unsure, ..view(Up::List { cards, end }, Read::Nothing) }
+                    View { unsure, ..view(Up::List { cards, end, past: tops[0] >= 541.0 }, Read::Nothing) }
                 }
                 At::Page { .. } => {
                     let four = &self.parties[self.open];
@@ -1037,7 +1070,7 @@ mod tests {
             self.goes_on(now);
             if !self.lost() && self.wheel {
                 let far = (self.notch + self.more * f64::from(by.abs() - 1)) * f64::from(-by.signum());
-                self.glides = (self.scroll, (self.scroll + far).clamp(0.0, self.end()), now + self.lag);
+                self.glides = (self.scroll, (self.scroll + far).clamp(-self.pull, self.end() + self.pull), now + self.lag);
             }
         }
 
@@ -1152,6 +1185,7 @@ mod tests {
         (g.chosen, g.shown) = (g.parties[in_use].first().map(|_| 0), g.parties[in_use].first().copied());
         (g.nobody, g.partly, g.bare, g.flickers, g.two_names) = (BTreeSet::new(), BTreeSet::new(), 0.0, None, None);
         (g.lag, g.frame, g.late, g.look) = (0.03, 0.025, 0.03, 0.035);
+        (g.pull, g.holds, g.back) = (200.0, 0.3, 0.3);
         g
     }
 
@@ -1162,7 +1196,8 @@ mod tests {
             let (end, took, w) = walk(&mut g);
             println!("24 Aniimo in 11 parties, number {} in use: {took:.0} s, {} clicks, {} parties opened, {} turns of the wheel", in_use + 1, g.clicks, w.openings, w.turns);
             assert_eq!((end, w.aniimo().count(), g.in_use), (End::Done, 24, in_use));
-            assert!(took < 36.0, "{took} s");
+            // (number 12 is an empty one: the whole list is looked through first)
+            assert!(took < if in_use == 11 { 38.0 } else { 30.0 }, "{took} s");
         }
     }
 

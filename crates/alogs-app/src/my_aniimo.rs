@@ -201,6 +201,27 @@ fn types(data: &Path, uid: &str) -> Value {
         "waits": own(&f["waiting"]) > 0, "at": f["at"], "walk": walk })
 }
 
+/// How many Sparkling ones an Aniilog has by its picture and by the types that were read of its forms together: the picture shows
+/// only the look that is picked.
+fn with_types(logs: &mut Value, areas: &Value) {
+    for (area, a) in logs.as_object_mut().into_iter().flatten().filter(|(_, a)| a.is_object()) {
+        for look in ["sparkling", "dazzling", "shadow"] {
+            let forms: BTreeSet<i64> = list(&a["looks"][look]).chain(list(&areas[area.as_str()][look])).filter_map(Value::as_i64).collect();
+            // (a picture that an older aLogs read says only how many it shows)
+            let n = (forms.len() as i64).max(a[look].as_i64().unwrap_or(0));
+            a[look] = json!(n);
+            // (what the game counted in the picture can be older than the types)
+            if look == "sparkling" && a["totals"][1].as_i64().is_some_and(|t| t < n) {
+                a["totals"][1] = json!(n);
+            }
+        }
+        // (the picture shows them, and no type of theirs is known: not ticked)
+        let ids = |v: &Value| list(v).filter_map(Value::as_i64).collect::<BTreeSet<i64>>();
+        let told: BTreeSet<i64> = ["dazzling", "shadow", "typeless"].iter().flat_map(|l| ids(&a["looks"][l])).chain(ids(&areas[area.as_str()]["sparkling"])).collect();
+        a["untold"] = json!(ids(&a["looks"]["sparkling"]).difference(&told).count());
+    }
+}
+
 fn view_of(data: &Path, settings: &Value, playing: Option<String>, dev_mode: bool, cache: impl Fn(&str) -> Option<PathBuf>) -> Value {
     let accounts = Accounts::load(data);
     let uid = whose(playing, &accounts);
@@ -247,6 +268,7 @@ fn view_of(data: &Path, settings: &Value, playing: Option<String>, dev_mode: boo
     v["sent"] = json!(parties_sent.max(builds_sent));
     v["waits"] = json!(waits);
     v["aniilogs"] = if log_file["aniilogs"].is_object() { log_file["aniilogs"].clone() } else { json!({}) };
+    with_types(&mut v["aniilogs"], &crate::read_json(&file_of(data, TYPES, &uid))["areas"]);
     v["last"] = log_file["last"].clone();
     v["types"] = types(data, &uid);
     v["tour"] = tour(data, &uid);
@@ -558,6 +580,21 @@ mod tests {
         types(json!({ "v": 1, "forms": { "7": [6] }, "waiting": [], "given": ["aniimo:7:type6"] }));
         ask(now - 300.0);
         assert_eq!(view(&dir)["types"]["walk"], json!({ "state": "stopped", "why": "not_there" }));
+        // an Aniilog's row counts what its picture shows and what was read of its forms, each form once
+        let rows = json!({ "1000": { "caught": 20, "places": 20, "sparkling": 2, "dazzling": 0, "shadow": 1, "totals": [20, 3, 1], "looks": { "sparkling": [7, 9], "dazzling": [], "shadow": [9] } },
+            "1001": { "caught": 8, "places": 9, "sparkling": 5, "dazzling": 1, "shadow": 0, "totals": [8, 7, 6] }, "300001": 3 });
+        put(&dir, "aniilogs", json!({ "v": 1, "read": [], "aniilogs": rows, "last": null, "given": [] }));
+        types(json!({ "v": 1, "forms": { "7": [6], "8": [11], "9": [] }, "waiting": [], "given": ["aniimo:7:type6"],
+            "areas": { "1000": { "sparkling": [7, 8, 10, 11], "dazzling": [8], "shadow": [] }, "1001": { "sparkling": [20], "dazzling": [], "shadow": [] } } }));
+        let v = view(&dir)["aniilogs"].clone();
+        let row = |a: &str| (v[a]["sparkling"].clone(), v[a]["dazzling"].clone(), v[a]["shadow"].clone(), v[a]["totals"][1].clone());
+        assert_eq!(row("1000"), (json!(5), json!(1), json!(1), json!(5)), "7 and 9 in the picture, 7, 8, 10 and 11 by their types");
+        assert_eq!(row("1001"), (json!(5), json!(1), json!(0), json!(7)), "an older picture says only how many");
+        assert_eq!((&v["1000"]["untold"], &v["1001"]["untold"]), (&json!(0), &json!(0)), "9 is a Shadow one");
+        types(json!({ "v": 1, "forms": {}, "waiting": [], "given": [] }));
+        assert_eq!(view(&dir)["aniilogs"]["1000"]["untold"], json!(1), "of 7 the picture tells no type");
+        put(&dir, "aniilogs", json!({}));
+        types(json!({ "v": 1, "forms": { "7": [6] }, "waiting": [], "given": ["aniimo:7:type6"] }));
         // cleared: only which ticks were given stays
         std::fs::remove_file(dir.join(WALK)).unwrap();
         forget(&dir, UID).unwrap();

@@ -15,7 +15,8 @@ window.PATCH_NOTES = [
     "items": [
      "**Any Aniimo from your storage can go there too:** choose it in the game and open its first tab (stats) and its second tab (skills), in any order. aLogs adds it, or updates it if you trained it or changed a skill or its held item since.",
      "**On another PC,** aLogs gets your Battle Parties and Aniimo from your account and goes on from there. Before, the first list from a new PC replaced the other one.",
-     "**The buttons on My Aniimo that use your mouse** only work while the game is running."
+     "**The buttons on My Aniimo that use your mouse** only work while the game is running.",
+     "**Sparkling goes by its type:** aLogs ticks Sparkling on your checklist as soon as it knows one of the Aniimo’s types. An Aniilog picture only tells Dazzling and Shadow; “Go through my Aniilogs” reads every type. The rows under “Aniilog pictures” now count those too."
     ]
    },
    {
@@ -157,7 +158,8 @@ window.PATCH_NOTES_I18N = {
      "items": [
       "**Jedes Aniimo aus deinem Lager kann auch dorthin:** Wähl es im Spiel aus und öffne seinen ersten Reiter (Werte) und seinen zweiten Reiter (Fähigkeiten), in beliebiger Reihenfolge. aLogs fügt es hinzu oder aktualisiert es, wenn du es seitdem trainiert oder eine Fähigkeit oder seinen getragenen Gegenstand gewechselt hast.",
       "**Auf einem anderen PC** holt sich aLogs deine Kampfteams und Aniimo aus deinem Konto und macht von dort aus weiter. Bisher hat die erste Liste eines neuen PCs die andere ersetzt.",
-      "**Die Knöpfe auf der Seite „Meine Aniimo“, die deine Maus benutzen,** funktionieren nur, während das Spiel läuft."
+      "**Die Knöpfe auf der Seite „Meine Aniimo“, die deine Maus benutzen,** funktionieren nur, während das Spiel läuft.",
+      "**Funkelnd richtet sich nach dem Typ:** aLogs hakt Funkelnd auf deiner Checkliste ab, sobald es einen Typ des Aniimo kennt. Ein Aniibuch-Bild verrät nur Zauberfunkeln und Schattenfunkeln; „Meine Aniibücher durchgehen“ liest jeden Typ. Die Zeilen unter „Aniibuch-Bilder“ zählen diese jetzt mit."
      ]
     },
     {
@@ -297,7 +299,8 @@ window.PATCH_NOTES_I18N = {
      "items": [
       "**Cualquier Aniimo de tu almacenamiento también puede entrar:** elígelo en el juego y abre su primera pestaña (estadísticas) y su segunda pestaña (habilidades), en cualquier orden. aLogs lo añade, o lo actualiza si desde entonces lo has entrenado o le has cambiado una habilidad o el objeto transportado.",
       "**En otro PC,** aLogs toma tus alineaciones de combate y tus Aniimo de tu cuenta y sigue desde ahí. Antes, la primera lista de un PC nuevo sustituía a la otra.",
-      "**Los botones de Mis Aniimo que usan tu ratón** solo funcionan con el juego abierto."
+      "**Los botones de Mis Aniimo que usan tu ratón** solo funcionan con el juego abierto.",
+      "**Brillante depende de su tipo:** aLogs marca Brillante en tu lista de control en cuanto conoce uno de los tipos del Aniimo. Una imagen del Aniirregistro solo revela el reluciente y el sombrío; «Recorrer mis Aniirregistros» lee todos los tipos. Las filas de «Imágenes del Aniirregistro» ahora también los cuentan."
      ]
     },
     {
@@ -437,7 +440,8 @@ window.PATCH_NOTES_I18N = {
      "items": [
       "**N’importe quel Aniimo de votre stockage peut aussi y aller :** choisissez-le dans le jeu et ouvrez son premier onglet (stats) et son deuxième onglet (compétences), dans n’importe quel ordre. aLogs l’ajoute, ou le met à jour si vous l’avez entraîné depuis ou si vous avez changé une compétence ou son objet porté.",
       "**Sur un autre PC,** aLogs récupère vos compositions de combat et vos Aniimo depuis votre compte et continue à partir de là. Avant, la première liste d’un nouveau PC remplaçait l’autre.",
-      "**Les boutons de Mes Aniimo qui utilisent votre souris** ne marchent que pendant que le jeu tourne."
+      "**Les boutons de Mes Aniimo qui utilisent votre souris** ne marchent que pendant que le jeu tourne.",
+      "**Étincelant dépend de son type :** aLogs coche Étincelant dans votre liste de contrôle dès qu’il connaît un des types de l’Aniimo. Une image de l’Aniimopédia ne révèle que l’Éclat étincelant et l’Ombre étincelante ; « Parcourir mes Aniimopédias » lit tous les types. Les lignes de « Images de l’Aniimopédia » les comptent maintenant aussi."
      ]
     },
     {
@@ -577,7 +581,8 @@ window.PATCH_NOTES_I18N = {
      "items": [
       "**Aniimo mana pun dari penyimpananmu juga bisa masuk:** pilih di game, lalu buka tab pertamanya (statistik) dan tab keduanya (skill), urutannya bebas. aLogs menambahkannya, atau memperbaruinya jika sejak itu kamu melatihnya atau mengganti skill atau item bawaannya.",
       "**Di PC lain,** aLogs mengambil Roster Tempur dan Aniimo-mu dari akunmu dan melanjutkan dari sana. Sebelumnya, daftar pertama dari PC baru menggantikan daftar yang lain.",
-      "**Tombol di Aniimo-ku yang memakai mouse-mu** hanya berfungsi saat game berjalan."
+      "**Tombol di Aniimo-ku yang memakai mouse-mu** hanya berfungsi saat game berjalan.",
+      "**Sparkling mengikuti tipenya:** aLogs mencentang Sparkling di daftar periksamu begitu salah satu tipe Aniimo itu diketahui. Gambar Aniilog hanya menunjukkan Sparkling Memukau dan Sparkling Bayangan; “Periksa semua Aniilog-ku” membaca setiap tipe. Baris di “Gambar Aniilog” kini ikut menghitungnya."
      ]
     },
     {
@@ -717,7 +722,8 @@ window.PATCH_NOTES_I18N = {
      "items": [
       "**ボックスのどのアニモも追加できます：** ゲームで選んで、最初のタブ（ステータス）と2番目のタブ（スキル）を開いてください。順番は自由です。aLogs が追加し、その後に育成したり、スキルや携帯アイテムを替えたりした場合は更新します。",
       "**別のPCでは、** aLogs がアカウントから出撃編成とアニモを読み込んで、その続きから始めます。これまでは、新しいPCの最初のリストがもう一方のリストを置き換えていました。",
-      "**マウスを使うマイアニモのボタンは、** ゲームの起動中だけ使えます。"
+      "**マウスを使うマイアニモのボタンは、** ゲームの起動中だけ使えます。",
+      "**シャイニーは型で決まります：** アニモの型が1つでも分かると、aLogs がチェックリストのシャイニーにチェックを入れます。図鑑の画像から分かるのは光シャイニーと影シャイニーだけで、「アニモ図鑑を順に確認」ならすべての型を読み取ります。「アニモ図鑑の画像」の行にも、その分が数えられるようになりました。"
      ]
     },
     {
@@ -857,7 +863,8 @@ window.PATCH_NOTES_I18N = {
      "items": [
       "**박스에 있는 애니모도 추가할 수 있습니다:** 게임에서 애니모를 선택하고 첫 번째 탭(능력치)과 두 번째 탭(스킬)을 순서에 상관없이 여세요. aLogs가 추가하고, 그 뒤에 육성했거나 스킬 또는 장착 아이템을 바꿨다면 업데이트합니다.",
       "**다른 PC에서는** aLogs가 계정에서 출전 편성과 애니모를 가져와 이어서 진행합니다. 전에는 새 PC의 첫 목록이 다른 목록을 대체했습니다.",
-      "**마우스를 사용하는 내 애니모의 버튼은** 게임이 실행 중일 때만 작동합니다."
+      "**마우스를 사용하는 내 애니모의 버튼은** 게임이 실행 중일 때만 작동합니다.",
+      "**스파클은 유형으로 정해집니다:** 애니모의 유형을 하나라도 알게 되면 aLogs가 체크리스트의 스파클을 체크합니다. 도감 이미지로는 찬란한 스파클과 그림자 스파클만 알 수 있고, ‘내 애니모 도감 살펴보기’ 버튼은 모든 유형을 읽습니다. 이제 ‘애니모 도감 이미지’ 줄에도 함께 집계됩니다."
      ]
     },
     {
@@ -997,7 +1004,8 @@ window.PATCH_NOTES_I18N = {
      "items": [
       "**Qualquer Aniimo do seu armazenamento também pode entrar:** escolha-o no jogo e abra o primeiro separador (atributos) e o segundo separador (habilidades), por qualquer ordem. O aLogs adiciona-o, ou atualiza-o se entretanto o treinou ou lhe trocou uma habilidade ou o item transportado.",
       "**Noutro PC,** o aLogs vai buscar as suas formações de batalha e os seus Aniimo à sua conta e continua a partir daí. Antes, a primeira lista de um PC novo substituía a outra.",
-      "**Os botões de Os meus Aniimo que usam o seu rato** só funcionam com o jogo aberto."
+      "**Os botões de Os meus Aniimo que usam o seu rato** só funcionam com o jogo aberto.",
+      "**Cintilante depende do tipo:** o aLogs marca Cintilante na sua lista de verificação assim que conhece um dos tipos do Aniimo. Uma imagem do Registro Anii só revela o Deslumbrante e o Sombrio; “Percorrer os meus Registros Anii” lê todos os tipos. As linhas em “Imagens do Registro Anii” agora também os contam."
      ]
     },
     {
@@ -1137,7 +1145,8 @@ window.PATCH_NOTES_I18N = {
      "items": [
       "**Туда может попасть и любой Анимо из хранилища:** выберите его в игре и откройте его первую вкладку (параметры) и вторую вкладку (навыки) в любом порядке. aLogs добавит его или обновит, если с тех пор вы его тренировали, сменили навык или артефакт.",
       "**На другом ПК** aLogs берёт ваши боевые составы и Анимо из вашего аккаунта и продолжает с этого места. Раньше первый список с нового ПК заменял прежний.",
-      "**Кнопки на странице «Мои Анимо», которые управляют мышью,** работают, только пока игра открыта."
+      "**Кнопки на странице «Мои Анимо», которые управляют мышью,** работают, только пока игра открыта.",
+      "**Искристость определяется типом:** aLogs отмечает искристого в вашем списке, как только знает хотя бы один его тип. По картинке из Анилога видны только сверкающая и теневая искристость, а кнопка «Просмотреть мои Анилоги» считывает все типы. Строки в разделе «Картинки из Анилога» теперь учитывают и их."
      ]
     },
     {
@@ -1277,7 +1286,8 @@ window.PATCH_NOTES_I18N = {
      "items": [
       "**แอนีโมตัวไหนในที่เก็บก็เพิ่มได้เช่นกัน:** เลือกแอนีโมในเกม แล้วเปิดแท็บแรก (ค่าสถานะ) และแท็บที่สอง (สกิล) จะเปิดแท็บไหนก่อนก็ได้ aLogs จะเพิ่มให้ หรืออัปเดตให้ถ้าหลังจากนั้นคุณฝึกมัน หรือเปลี่ยนสกิลหรือไอเทมพกติดตัว",
       "**บนพีซีเครื่องอื่น** aLogs จะดึงปาร์ตี้ต่อสู้และแอนีโมของคุณจากบัญชีแล้วทำต่อจากนั้น ก่อนหน้านี้รายการแรกจากพีซีเครื่องใหม่จะเข้าไปแทนที่รายการเดิม",
-      "**ปุ่มในหน้าแอนีโมของฉันที่ใช้เมาส์ของคุณ** ใช้ได้เฉพาะตอนที่เกมกำลังทำงาน"
+      "**ปุ่มในหน้าแอนีโมของฉันที่ใช้เมาส์ของคุณ** ใช้ได้เฉพาะตอนที่เกมกำลังทำงาน",
+      "**ส่องประกายดูจากประเภท:** aLogs จะติ๊กส่องประกายในรายการตรวจสอบของคุณทันทีที่รู้ประเภทใดประเภทหนึ่งของแอนีโมตัวนั้น ภาพแอนีล็อกบอกได้แค่ส่องประกายตระการตาและส่องประกายเงามืด ส่วนปุ่ม “ไล่ดูแอนีล็อกของฉัน” จะอ่านทุกประเภท แถวใน “ภาพแอนีล็อก” นับรวมส่วนนี้ด้วยแล้ว"
      ]
     },
     {
@@ -1417,7 +1427,8 @@ window.PATCH_NOTES_I18N = {
      "items": [
       "**Aniimo nào trong kho cũng thêm được:** chọn nó trong game rồi mở thẻ đầu tiên (chỉ số) và thẻ thứ hai (kỹ năng), thứ tự nào cũng được. aLogs sẽ thêm nó, hoặc cập nhật nếu từ đó bạn đã huấn luyện nó, đổi kỹ năng hay hành trang.",
       "**Trên một PC khác,** aLogs lấy các Đội Hình Chiến Đấu và Aniimo của bạn từ tài khoản rồi tiếp tục từ đó. Trước đây, danh sách đầu tiên từ PC mới sẽ thay thế danh sách kia.",
-      "**Các nút ở Aniimo của tôi có dùng chuột của bạn** chỉ hoạt động khi game đang chạy."
+      "**Các nút ở Aniimo của tôi có dùng chuột của bạn** chỉ hoạt động khi game đang chạy.",
+      "**Lấp Lánh tính theo loại:** aLogs đánh dấu Lấp Lánh trong danh sách kiểm tra của bạn ngay khi biết một loại của Aniimo đó. Ảnh Toàn Thư Aniimo chỉ cho biết Chói Lóa và Tối Tăm; “Xem qua các Toàn Thư Aniimo của tôi” đọc mọi loại. Các dòng ở “Ảnh Toàn Thư Aniimo” nay cũng tính cả chúng."
      ]
     },
     {
@@ -1557,7 +1568,8 @@ window.PATCH_NOTES_I18N = {
      "items": [
       "**盒子里的任何伊莫也能加入：**在游戏中选择它，打开它的第一个标签页（属性）和第二个标签页（技能），先后顺序不限。aLogs 会添加它；如果之后你培养过它，或更换了技能或携带物，就会更新它。",
       "**在另一台电脑上，**aLogs 会从你的账号获取你的出战编队和伊莫，并从那里继续。以前，新电脑的第一份列表会取代另一份。",
-      "**“我的伊莫”中会使用鼠标的按钮，**只有游戏运行时才能使用。"
+      "**“我的伊莫”中会使用鼠标的按钮，**只有游戏运行时才能使用。",
+      "**闪耀以类型为准：**只要知道伊莫的任一闪耀类型，aLogs 就会在你的清单上勾选闪耀。宠物图鉴图片只能看出炫之闪耀和影之闪耀；“逐一查看我的宠物图鉴”会读取所有类型。“宠物图鉴图片”中的各行现在也会计入这些。"
      ]
     },
     {
@@ -1697,7 +1709,8 @@ window.PATCH_NOTES_I18N = {
      "items": [
       "**盒子裡的任何伊莫也能加入：**在遊戲中選擇它，開啟它的第一個分頁（屬性）和第二個分頁（技能），先後順序不限。aLogs 會加入它；如果之後你培養過它，或更換了技能或攜帶物，就會更新它。",
       "**在另一台電腦上，**aLogs 會從你的帳號取得你的出戰隊伍和伊莫，並從那裡繼續。以前，新電腦的第一份清單會取代另一份。",
-      "**「我的伊莫」中會使用滑鼠的按鈕，**只有遊戲執行時才能使用。"
+      "**「我的伊莫」中會使用滑鼠的按鈕，**只有遊戲執行時才能使用。",
+      "**閃耀以類型為準：**只要知道伊莫的任一閃耀類型，aLogs 就會在你的檢查清單上勾選閃耀。伊莫圖鑑圖片只能看出炫之閃耀和影之閃耀；「逐一查看我的伊莫圖鑑」會讀取所有類型。「伊莫圖鑑圖片」中的各行現在也會計入這些。"
      ]
     },
     {

@@ -247,19 +247,20 @@ fn darker(im: &Image, x0: f64, k: f64, y: i64) -> Option<i32> {
 }
 
 /// Is the list of Battle Parties open? Looks at the frame's top part alone: the ground at both sides of the cards all the
-/// way down, and cards beside it for most of it.
+/// way down, and cards beside it for most of it. Pulled down past its top (`past_top`), they begin lower: there are only
+/// the ground's dots above them, each of them in sight on one look or two.
 pub fn list_open(im: &Image, u: f64, left: f64, h: f64) -> bool {
-    const LOOKS: i32 = 24;
-    let mut card = 0;
-    for i in 0..LOOKS {
-        let y = h * (LIST_TOP.0 + (LIST_TOP.1 - LIST_TOP.0) * f64::from(i) / f64::from(LOOKS - 1));
+    const LOOKS: usize = 24;
+    let mut card = [false; LOOKS];
+    for (i, c) in card.iter_mut().enumerate() {
+        let y = h * (LIST_TOP.0 + (LIST_TOP.1 - LIST_TOP.0) * i as f64 / (LOOKS - 1) as f64);
         match darker(im, left, u / W, y as i64) {
             None => return false,
-            Some(d) if (DARKER..=150).contains(&d) => card += 1,
-            _ => {}
+            Some(d) => *c = (DARKER..=150).contains(&d),
         }
     }
-    card * 3 >= LOOKS * 2
+    let most = |rows: &[bool]| rows.iter().filter(|c| **c).count() * 3 >= rows.len() * 2;
+    most(&card) || card.windows(3).position(|w| w == [true; 3]).is_some_and(|above| above <= LOOKS / 2 && most(&card[above..]))
 }
 
 /// The whole cards from top to bottom, (top, bottom) in px. None when they don't stand one pitch apart: not the list as
@@ -337,6 +338,22 @@ pub fn none_after(im: &Image, whole: &[(f64, f64)], u: f64, left: f64, h: f64) -
     let from = last.1 + (CARD_PITCH - CARD_H) * k + if in_use(im, *last, u, left) { IN_USE_FOOT * k } else { 0.0 };
     let (near, far) = (from + 14.0 * k, from + 40.0 * k);
     far < h * LIST.1 - 38.0 * k && (0..=6).all(|i| darker(im, left, k, (near + (far - near) * f64::from(i) / 6.0) as i64).is_some_and(|d| d < 18))
+}
+
+/// Is the list pulled down past its top? After many turns of the wheel it stands lower for a moment, as on a rubber band, with
+/// nothing but its ground above the first card, and goes back by itself. (False also where it's too little ground to tell: the word
+/// below the one in use is nearly as light.)
+pub fn past_top(im: &Image, whole: &[(f64, f64)], u: f64, left: f64, h: f64) -> bool {
+    let k = u / W;
+    let Some(first) = whole.first() else { return false };
+    let (from, to) = (h * LIST_TOP.0 + 2.0 * k, first.0 - 14.0 * k);
+    if to - from < (CARD_PITCH - CARD_H + IN_USE_FOOT) * k {
+        return false;
+    }
+    let rows = ((to - from) / (12.0 * k)).floor();
+    let dark: Option<Vec<i32>> = (0..=rows as i32).map(|i| darker(im, left, k, (from + (to - from) * f64::from(i) / rows) as i64)).collect();
+    // (the lightest card is a little darker than the ground all the way, its dots only here and there)
+    dark.is_some_and(|d| d.iter().all(|d| *d < 32) && !d.windows(3).any(|w| w.iter().all(|d| *d >= DARKER)))
 }
 
 /// The row of the line under a party's name; None on a card without one.

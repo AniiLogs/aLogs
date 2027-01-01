@@ -370,12 +370,12 @@ impl Meter {
         let mut v = View { known: self.tour.run.as_mut().map(Running::known).unwrap_or_default(), ..View::default() };
         match part(im, p) {
             Some(0) if bp::list_open(im, u, left, h) => {
-                let (cards, end) = self.tour_cards(im, (u, left, h), at, now);
+                let (cards, end, past) = self.tour_cards(im, (u, left, h), at, now);
                 if let Some(run) = &mut self.tour.run {
                     (run.rows, run.says) = (None, None);
                     v.unsure = unread(&cards, run).collect();
                 }
-                v.up = Up::List { cards, end };
+                v.up = Up::List { cards, end, past };
             }
             Some(0) => {
                 let (rows, tab, read) = self.tour_party(im, p, at, now);
@@ -391,14 +391,15 @@ impl Meter {
         v
     }
 
-    /// The open list's cards, once they stand still, and whether no other one comes after them.
-    fn tour_cards(&mut self, im: &Image, (u, left, h): (f64, f64, f64), at: f64, now: f64) -> (Vec<Card>, bool) {
+    /// The open list's cards, once they stand still, whether no other one comes after them, and whether it is pulled past its top.
+    fn tour_cards(&mut self, im: &Image, (u, left, h): (f64, f64, f64), at: f64, now: f64) -> (Vec<Card>, bool, bool) {
+        let nothing = (vec![], false, false);
         let whole = bp::cards(im, u, left, h).unwrap_or_default();
         let k = u / 3840.0;
         let tops: Vec<f64> = whole.iter().map(|c| c.0 / k).collect();
-        let Some(run) = &mut self.tour.run else { return (vec![], false) };
+        let Some(run) = &mut self.tour.run else { return nothing };
         if !run.stand.still(&tops, at) {
-            return (vec![], false);
+            return nothing;
         }
         let seen = self.cards_seen(im, now, u, left, h).to_vec();
         let card = |c: &(f64, f64)| {
@@ -411,13 +412,13 @@ impl Meter {
         let mut cards: Vec<Card> = whole.iter().filter_map(card).collect();
         // (one that isn't clear: the next look)
         if cards.len() != whole.len() {
-            return (vec![], false);
+            return nothing;
         }
         if let Some((top, above)) = bp::open_cut(im, &whole, u, left, h).filter(|_| cards.iter().all(|c| !c.open)) {
             let cut = Card { kind: Kind::Empty, top: top / k, open: true, in_use: false, cut: true };
             cards.insert(if above { 0 } else { cards.len() }, cut);
         }
-        (cards, bp::none_after(im, &whole, u, left, h))
+        (cards, bp::none_after(im, &whole, u, left, h), bp::past_top(im, &whole, u, left, h))
     }
 
     /// The open party: who stands where, the panel's tab, and what it says of the one that was clicked last.

@@ -199,13 +199,13 @@ window.alogsI18n.ready.then(() => {
   }
 
   function aniilogs() {
-    let hidden = false; // the game shows fewer Sparkling than there are
+    let hidden = false; // the game shows fewer Sparkling than there are, or no type of theirs
     const row = ([id, name]) => {
       const a = view.aniilogs[id];
       if (!a || typeof a !== "object") return el("div", { class: "mya-row mya-log is-none" }, el("strong", {}, name), el("span", {}, t("mine.log.none")));
       const total = Array.isArray(a.totals) && number(a.totals[1]) ? a.totals[1] : null;
       const fewer = total !== null && number(a.sparkling) && a.sparkling < total;
-      hidden ||= fewer;
+      hidden ||= fewer || a.untold > 0;
       return el("div", { class: "mya-row mya-log" }, el("span", { class: "mya-name" }, el("strong", {}, name), number(a.at) ? el("small", {}, day.format(new Date(a.at * 1000))) : null),
         el("span", {}, number(a.caught) && number(a.places) ? t("mine.log.caught", { n: count.format(a.caught), of: count.format(a.places) }) : "", a.unsure > 0 ? el("small", {}, t("mine.log.unsure", { n: count.format(a.unsure) })) : null),
         el("span", { class: fewer ? "is-fewer" : "" }, number(a.sparkling) ? (total === null ? t("mine.log.sparkling", { n: count.format(a.sparkling) }) : t("mine.log.sparkling.of", { n: count.format(a.sparkling), of: count.format(total) })) : "",

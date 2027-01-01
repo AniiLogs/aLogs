@@ -171,6 +171,15 @@ fn whole_cards_are_found_wherever_the_list_was_scrolled_to() {
             let got = cards(&im, u, 0.0, h as f64).unwrap();
             assert_eq!(got.len(), want.len(), "{w}x{h} at {scroll}: {got:?}");
             assert!(got.iter().zip(&want).all(|(g, t)| (g.0 / k - t).abs() < 4.0), "{w}x{h} at {scroll}: {got:?}, {want:?}");
+            assert!(!bp::past_top(&im, &got, u, 0.0, h as f64), "{w}x{h} at {scroll}");
+        }
+        // pulled down past its top: nothing but the list's ground above the first card
+        for (pulled, past) in [(0.0, false), (20.0, false), (60.0, false), (130.0, true), (210.0, true)] {
+            let im = screen((w, h), &TEAMS, -pulled);
+            let got = cards(&im, u, 0.0, h as f64).unwrap();
+            assert!((got[0].0 / k - 438.0 - pulled).abs() < 4.0, "{w}x{h} pulled by {pulled}: {got:?}");
+            assert!(list_open(&im, u, 0.0, h as f64), "{w}x{h} pulled by {pulled}");
+            assert_eq!(bp::past_top(&im, &got, u, 0.0, h as f64), past, "{w}x{h} pulled by {pulled}");
         }
     }
 }
@@ -221,6 +230,18 @@ fn the_party_in_use_an_empty_one_and_the_card_that_sells_another_are_told_apart(
             empty(put, 441.0 + 2.0 * CARD_PITCH + 52.5);
         });
         near(&told(&first), &[(441.0, true, true, true), (844.0, false, false, true), (1194.0, false, false, false)]);
+        // (of the one in use only its last part is still in sight above the next one, or the blue word below it)
+        for gone in [250.0, 290.0, 310.0, 330.0, 345.0, 360.0] {
+            let under = page(&|put| {
+                party(put, 441.0 - gone, [178, 212, 246], [164, 198, 231]);
+                foot(put, 441.0 - gone);
+                party(put, 441.0 - gone + CARD_PITCH + 52.5, GREY, [173, 177, 191]);
+                put((143.0, 380.0, 916.0, 404.0), [120, 105, 118]);
+                put((143.0, 0.0, 916.0, 404.0), [120, 105, 118]);
+            });
+            let all = cards(&under, u, 0.0, h as f64).unwrap();
+            assert!(!bp::past_top(&under, &all, u, 0.0, h as f64), "{w}x{h}, scrolled by {gone}");
+        }
         // an empty one is open, another one in use
         let other = page(&|put| {
             party(put, 500.0, GREY, [173, 177, 191]);
