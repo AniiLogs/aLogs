@@ -58,6 +58,7 @@
   "mine.tour.start": "Meine Kampfteams durchgehen",
   "mine.tour.what": "aLogs öffnet deine Kampfteams im Spiel nacheinander und klickt jedes Aniimo darin an, im Reiter mit den Werten und in dem mit den Fähigkeiten. Das dauert etwa eine Minute. Am Ende ist wieder das Team im Einsatz, das du vorher hattest. Dabei bewegt aLogs deine Maus und hört auf, sobald du sie selbst bewegst.",
   "mine.tour.running": "Deine Kampfteams werden durchgegangen. Aniimo bisher: {n}.",
+  "mine.tour.other": "Jetzt ist ein anderes Team im Einsatz.",
   "mine.tour.update": "Meine Kampfteams aktualisieren",
   "mine.tour.update.what": "aLogs geht im Spiel deine Kampfteams durch und öffnet nur die, in denen sich ein Aniimo oder seine CP geändert haben. Am Ende ist wieder das Team im Einsatz, das du vorher hattest. Dabei bewegt aLogs deine Maus und hört auf, sobald du sie selbst bewegst. Hast du nur eine Fähigkeit oder einen getragenen Gegenstand getauscht, öffne dieses Aniimo selbst und sieh dir beide Reiter an.",
   "mine.walk.no_game": "Starte zuerst Aniimo: Das geht nur, während das Spiel läuft.",

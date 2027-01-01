@@ -252,6 +252,32 @@ fn a_list_the_site_does_not_take_waits_apart() {
     s.stop.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// A list from another day still waits to be sent: by now another PC may have sent more. It goes only once it is known what the
+/// site has, and is taken out where this PC's list is put to that.
+#[test]
+fn a_list_from_another_day_waits_until_it_is_known_what_the_site_has() {
+    let (api, seen) = server(vec![200, 200]);
+    let d = setup(&api, "lists-left");
+    let list = || Value::List(vec![dict([("aniimo", Value::Str("Turbo · Basic Form".into()))])]);
+    {
+        let s = Submitter::new(d.clone());
+        assert!(s.aniimo_builds("1", list()) && s.battle_parties("1", list()));
+    }
+    let left = || std::fs::read_dir(d.join("logs/submit_queue")).unwrap().flatten().count();
+    let s = Submitter::new(d.clone());
+    s.enqueue(&dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str("run".into())), ("gameUid", Value::Str("1".into())), ("server", Value::Str("x".into()))]), None, None, None, None);
+    let runner = s.clone();
+    std::thread::spawn(move || runner.run());
+    wait_for(|| !seen.lock().unwrap().is_empty());
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    assert_eq!((seen.lock().unwrap().len(), left()), (1, 2), "the run alone");
+    assert_eq!((s.lists_left("2"), s.lists_left("1"), s.lists_left("1")), ([false, false], [true, true], [false, false]));
+    assert_eq!(left(), 0);
+    assert!(s.battle_parties("1", list()));
+    wait_for(|| seen.lock().unwrap().len() >= 2);
+    s.stop.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// Nor does a run wait for one the site can't take now: the lists go after it, and one that fails holds nothing up. With sending
 /// off none is taken at all.
 #[test]

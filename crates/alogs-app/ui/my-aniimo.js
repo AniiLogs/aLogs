@@ -235,7 +235,9 @@ window.alogsI18n.ready.then(() => {
     };
     // never without the game: there is nothing to go through, and the mouse would be taken for it
     const may = view.game && !isOn(other) && !view.block && switched && !!view.uid;
-    return { on, text: text || (view.game || view.block || !switched ? "" : t("mine.walk.no_game")),
+    // (a click on a party puts it in use: stopped halfway, that is another one than before)
+    const now = parties && !on && state?.home === false ? t("mine.tour.other") : "";
+    return { on, text: [text, now].filter(Boolean).join(" ") || (view.game || view.block || !switched ? "" : t("mine.walk.no_game")),
       button: button(on ? t("mine.cancel") : start, ask, { "data-mya": parties ? "tour" : "walk", disabled: !on && !may }) };
   }
 

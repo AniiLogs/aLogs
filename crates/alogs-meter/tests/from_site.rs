@@ -121,7 +121,7 @@ fn the_same_list_needs_nothing_and_an_old_answer_is_not_the_one_waited_for() {
     m.page.changed_at = Some(now + 6.0);
     m.aniimo_page_send(false, now + 7.0);
     assert_eq!(sent(), json!((now + 7.0) as i64));
-    // nothing there, and nonsense: the waiting is over, and nothing is lost
+    // nothing there, and nonsense: nothing is lost, and what this PC has goes there
     let (mut m, data) = meter("nothing");
     m.teams_known(now);
     m.page.builds.push(builds[0].clone());
@@ -129,6 +129,60 @@ fn the_same_list_needs_nothing_and_an_old_answer_is_not_the_one_waited_for() {
         std::fs::create_dir_all(data.join(FOLDER)).unwrap();
         std::fs::write(from_site::path(&data, UID), text).unwrap();
         m.from_site(now + 2.0);
-        assert_eq!((m.page.builds.len(), m.page.changed_at), (1, None));
+        assert_eq!((m.page.builds.len(), m.page.changed_at, m.parties.changed_at), (1, Some(now + 2.0), None));
     }
+}
+
+/// So much was changed in a party that only its name tells it, and it has no neighbour that is known.
+#[test]
+fn a_party_changed_on_another_pc_does_not_stand_there_twice() {
+    let (old, new) = (party("Fire", [("Turbo", 3000), ("Leafy", 2000), ("", 0), ("", 0)]), party("Fire", [("Turbo", 3000), ("Glacy", 2500), ("", 0), ("", 0)]));
+    let (water, ice) = (party("Water", [("Hexxin", 1000), ("Leafy", 2000), ("", 0), ("", 0)]), party("Ice", [("Puffby", 900), ("", 0), ("", 0), ("", 0)]));
+    // alone on both, whichever is later
+    for newer in [true, false] {
+        let (here, site) = if newer { (&old, &new) } else { (&new, &old) };
+        let mut runs: Vec<Run> = vec![vec![here.clone()]];
+        from_site::parties(&mut runs, vec![vec![site.clone()]], newer);
+        assert_eq!(runs, [[new.clone()]], "{newer}");
+    }
+    // a piece of the list here, the whole one there: its place in the list stays
+    let mut runs: Vec<Run> = vec![vec![old.clone()], vec![ice.clone()]];
+    from_site::parties(&mut runs, vec![vec![water.clone(), new.clone(), ice.clone()]], true);
+    assert_eq!(runs, [[water.clone(), new.clone(), ice.clone()]]);
+    let mut runs: Vec<Run> = vec![vec![new.clone()]];
+    from_site::parties(&mut runs, vec![vec![water.clone(), old.clone(), ice.clone()]], false);
+    assert_eq!(runs, [[water.clone(), new.clone(), ice.clone()]]);
+    // two that the player gave the same name are two
+    let twin = Party { name: "Fire".into(), ..ice.clone() };
+    let mut runs: Vec<Run> = vec![vec![old.clone(), twin.clone()]];
+    from_site::parties(&mut runs, vec![vec![old.clone(), twin.clone()]], true);
+    assert_eq!(runs, [[old.clone(), twin.clone()]]);
+}
+
+/// The site gives the list back poorer than it got it: it doesn't know an Aniimo of today's game update, and where no form was
+/// told it has the basic one.
+#[test]
+fn this_pcs_own_list_back_from_the_site_takes_nothing_away() {
+    let now = 1_800_000_000.0;
+    let mut fire = party("Fire", [("Turbo", 3000), ("Novel", 2000), ("", 0), ("", 0)]);
+    fire.places[0] = Place::Known("Turbo".into());
+    let poorer = Party { places: vec![Place::Known("Turbo · Basic Form".into()), Place::Unknown, Place::Empty, Place::Empty], cp: Some(vec![Some(3000), None, None, None]), total: None, ..fire.clone() };
+    let (mut m, data) = meter("own");
+    bp::save(&bp::store_path(&data, UID), &[vec![fire.clone()]], Some(50.0)).unwrap();
+    m.teams_known(now);
+    // (the site's clock is ahead: its list looks later)
+    leave(&data, &answer(now + 1.0, 4e9, &[poorer.clone()], &[]));
+    m.from_site(now + 2.0);
+    assert_eq!((&m.parties.runs, m.parties.changed_at), (&vec![vec![fire.clone()]], None), "nothing changed, nothing to send");
+    // another PC changed something else in it since: what the site doesn't know stays as this one read it
+    let water = party("Water", [("Hexxin", 1000), ("Leafy", 2000), ("", 0), ("", 0)]);
+    fire.places[0] = Place::Known("Turbo · Basic Form".into());
+    bp::save(&bp::store_path(&data, UID), &[vec![fire.clone()]], Some(50.0)).unwrap();
+    let args = Args { cfg: alogs_protocol::settings::defaults(), duration: 180.0, level: None, boss_id: None, replay: false, no_submit: true, no_debug_frames: true, no_overlay: true, no_auto_click: true, player_log: PathBuf::new() };
+    let mut m = Meter::new(Env::new(data.join("res"), data.clone()), args, Box::new(alogs_reader::ocr::NoOcr), None);
+    m.uid = Some(UID.into());
+    m.teams_known(now);
+    leave(&data, &answer(now + 1.0, 60.0, &[poorer, water.clone()], &[]));
+    m.from_site(now + 2.0);
+    assert_eq!(m.parties.runs, vec![vec![fire, water]]);
 }

@@ -139,6 +139,27 @@ pub struct View {
     pub unsure: BTreeSet<usize>,
 }
 
+/// The list's cards stand still when two pictures so far apart have them at the same place, but for so much (px of a 4K screen).
+/// It glides on for a while after a turn of the wheel, and between two pictures right after each other that is hardly seen.
+const STANDS_S: f64 = 0.045;
+const STANDS_PX: f64 = 4.0;
+
+#[derive(Debug, Clone, Default)]
+pub struct Stand {
+    tops: Vec<f64>,
+    since: f64,
+}
+
+impl Stand {
+    /// The cards' upper edges in a picture that the game showed at this time.
+    pub fn still(&mut self, tops: &[f64], at: f64) -> bool {
+        if self.tops.len() != tops.len() || self.tops.iter().zip(tops).any(|(a, b)| (a - b).abs() > STANDS_PX) {
+            (self.tops, self.since) = (tops.to_vec(), at);
+        }
+        !tops.is_empty() && at - self.since >= STANDS_S
+    }
+}
+
 fn alike(a: &[Card], b: &[Card]) -> bool {
     a.len() == b.len() && a.iter().zip(b).all(|(a, b)| (a.kind, a.open, a.in_use, a.cut) == (b.kind, b.open, b.in_use, b.cut) && (a.top - b.top).abs() <= 3.0)
 }
@@ -219,9 +240,17 @@ pub struct Walk {
     /// How often the party that was open at the beginning was looked for in the list.
     looked: usize,
     by_way: bool,
+    /// Which way it is looked for among empty ones, and how often in a row the wheel did nothing for that.
     down: bool,
+    dull: usize,
+    /// How often it was looked for by several notches at once.
+    far: i32,
     by: i32,
     home: Option<Home>,
+    /// It was seen to be in use; or the whole list shows no party that is, so the empty one that is open is.
+    sure: bool,
+    /// The list is looked through for the one in use, and nothing is opened yet.
+    through: bool,
     /// Who stood in the open party at the beginning, if that was the one in use, and how often the one at the end was another.
     first: Option<[Option<usize>; SLOTS]>,
     astray: usize,
@@ -256,7 +285,7 @@ pub struct Walk {
 
 impl Walk {
     pub fn new(now: f64) -> Walk {
-        Walk { started: now, order: vec![], way: Way::Top(0), was: None, flat: 0, seeks: 0, looked: 0, by_way: false, down: false, by: 0, home: None, first: None, astray: 0, moved: false, open: None, gone: false,
+        Walk { started: now, order: vec![], way: Way::Top(0), was: None, flat: 0, seeks: 0, looked: 0, by_way: false, down: false, dull: 0, far: 0, by: 0, home: None, sure: false, through: false, first: None, astray: 0, moved: false, open: None, gone: false,
             done: BTreeSet::new(), given_up: BTreeSet::new(), got: BTreeMap::new(), kept: BTreeSet::new(), on: None, on_since: now, opened_at: f64::MIN, clicks: BTreeMap::new(), blank: 0, unclear: 0, openings: 0,
             turns: 0, seen: None, did: None, acted: now, lost: 0, pressed: None }
     }
@@ -366,6 +395,8 @@ impl Walk {
         Act::Wheel(by)
     }
 
+    /// The next step by this picture, which the game showed at this time: one from before the last click says nothing of what came of
+    /// it, and a picture is seen only a moment after the game showed it.
     pub fn step(&mut self, v: &View, now: f64) -> Act {
         if now - self.started > LIMIT_S {
             return Act::End(End::TimeUp);
@@ -567,10 +598,15 @@ impl Walk {
             }
         };
         let open = cards.iter().position(|c| c.open);
-        if !self.moved && matches!(self.home, None | Some(Home::After(None, _)))
-            && let Some(i) = cards.iter().position(|c| c.in_use).or(open)
-        {
-            self.home = Some(which(i));
+        if !self.moved {
+            if let Some(i) = cards.iter().position(|c| c.in_use) {
+                if self.home.is_some_and(|h| h != which(i)) {
+                    self.first = None;
+                }
+                (self.home, self.sure) = (Some(which(i)), true);
+            } else if let Some(i) = open.filter(|_| matches!(self.home, None | Some(Home::After(None, _)))) {
+                self.home = Some(which(i));
+            }
         }
         if let Some(i) = open.filter(|i| !cards[*i].cut) {
             self.open = if let Home::Party(id) = which(i) { Some(id) } else { None };
@@ -612,6 +648,18 @@ impl Walk {
             (self.way, self.flat) = (Way::Down, 0);
         }
         self.order(cards);
+        // (an empty party is open: another one can be in use all the same, and only the whole list says so. Then from its top again)
+        if self.way == Way::Down && !self.moved && !self.sure && !matches!(self.home, Some(Home::Party(_))) {
+            if !end && self.flat < 2 && self.order.len() < PARTIES_MAX {
+                self.through = true;
+                return self.turn(-1, cards, now);
+            }
+            self.sure = true;
+        }
+        if std::mem::take(&mut self.through) {
+            self.way = Way::Top(1);
+            return self.turn(TO_TOP, cards, now);
+        }
         if self.way == Way::Down {
             if let Some(c) = cards.iter().find(|c| matches!(c.kind, Kind::Party(id) if self.waits(id, &v.known))).copied() {
                 // (what it says may make opening it needless)
@@ -666,16 +714,34 @@ impl Walk {
     fn seek(&mut self, id: usize, cards: &[Card], now: f64) -> Act {
         self.seeks += 1;
         let place = |id: usize| self.order.iter().position(|o| *o == id);
-        let first = cards.iter().find_map(|c| if let Kind::Party(c) = c.kind { place(c) } else { None });
+        // (of the open one a part is enough: it is known which one was opened)
+        let first = cards.iter().find_map(|c| match c.kind {
+            Kind::Party(c) => place(c),
+            Kind::Empty if c.cut && c.open => self.open.and_then(place),
+            Kind::Empty => None,
+        });
         let turns = |cards: usize| 1 + ((cards as f64 * CARD_PITCH - NOTCH).max(0.0) / MORE).round() as i32;
         let by = match (first, place(id)) {
+            // (it is the one that is half in sight)
+            (Some(f), Some(want)) if want == f => if cards[0].cut { 1 } else { -1 },
             // (near the top: to the top, where it is in sight)
             (Some(f), Some(want)) if want < f && want < 3 => turns(f + 3).min(TO_TOP),
-            (Some(f), Some(want)) if want < f => turns(f - want).min(TO_TOP),
-            (Some(f), Some(want)) => -turns(want - f - 1).min(TO_TOP),
-            // (only empty ones in sight: they mostly come last; where the wheel does nothing any more, the other way)
+            // (where that went past it before, not so far)
+            (Some(f), Some(want)) => {
+                let by = if want < f { turns(f - want) } else { turns(want - f - 1) }.min(TO_TOP);
+                self.far = if self.seeks == 1 { 1 } else { self.far + 1 };
+                (1 + (by - 1) / self.far) * if want < f { 1 } else { -1 }
+            }
+            // (only empty ones in sight: they mostly come last; where the wheel does nothing any more, twice, the other way)
             _ => {
-                self.down ^= self.flat > 0;
+                if self.seeks == 1 {
+                    (self.down, self.dull) = (false, 0);
+                } else if self.flat == 0 {
+                    self.dull = 0;
+                } else {
+                    self.dull += 1;
+                    self.down ^= self.dull % 2 == 0;
+                }
                 if self.down { -1 } else if self.seeks < 4 { 1 } else { TO_TOP }
             }
         };
@@ -706,6 +772,7 @@ mod tests {
     }
 
     /// The game's Aniimo page, as far as the walk has to do with it.
+    #[derive(Clone)]
     struct Game {
         /// Each party's Aniimo; fewer than 16 of them: a card that sells another one comes after them.
         parties: Vec<Vec<usize>>,
@@ -727,6 +794,12 @@ mod tests {
         glides: (f64, f64, f64),
         notch: f64,
         more: f64,
+        /// The game takes the wheel so much later; it shows a picture every so many seconds, which is seen so much later; and how
+        /// long one look takes.
+        lag: f64,
+        frame: f64,
+        late: f64,
+        look: f64,
         /// Nothing is known of a page while it comes up until then; the panel's pictures are there only after so long.
         until: f64,
         comes: f64,
@@ -785,8 +858,10 @@ mod tests {
                 parties[0].clear();
             }
             let in_use = dice(cards as u64) as usize;
-            // (the game puts an empty one in use too, and the page opens with the one in use)
-            let open = in_use;
+            // (the page opens with the one in use. Another one is open only where an empty one was clicked and the game left the one
+            // before in use)
+            let empty: Vec<usize> = (0..cards).filter(|&i| parties[i].is_empty()).collect();
+            let open = if dice(8) == 0 && !empty.is_empty() && !parties[in_use].is_empty() { empty[dice(empty.len() as u64) as usize] } else { in_use };
             let at = match dice(9) {
                 0 => At::World,
                 1 => At::Menu,
@@ -800,6 +875,7 @@ mod tests {
             let takes_empty = parties[in_use].is_empty();
             let mut g = Game { takes_empty, aligned: dice(5) != 0, chosen: (!parties[open].is_empty()).then_some(0), shown: parties[open].first().copied(), parties, open, in_use, slow: dice(5) as f64 / 10.0, in_use_from: (in_use, 0.0), at,
                 tab: dice(3) as usize, scroll: 0.0, glides: (0.0, 0.0, 0.0), notch: [862.0, 862.0, 790.0, 930.0, 600.0][dice(5) as usize], more: [130.0, 130.0, 90.0, 220.0][dice(4) as usize],
+                lag: dice(90) as f64 / 1000.0, frame: [0.016, 0.025, 0.033, 0.05][dice(4) as usize], late: 0.01 + dice(50) as f64 / 1000.0, look: 0.012 + dice(40) as f64 / 1000.0,
                 until: 0.0, comes: dice(200) as f64 / 100.0, loads: 0.02 + dice(40) as f64 / 100.0, panel_at: 0.0, pops: dice(70) as f64 / 100.0, pops_at: 0.0,
                 drops: [0, 0, 0, 5, 7, 11][dice(6) as usize], clicks: 0, wheel: true, usual_key: dice(5) != 0, nobody, partly, bare: if dice(3) == 0 { dice(250) as f64 / 100.0 } else { 0.0 }, bare_until: 0.0,
                 flickers: (dice(12) == 0).then(|| dice(kinds) as usize), two_names: (dice(12) == 0).then(|| dice(kinds) as usize), read: BTreeSet::new(), told: Default::default(), escapes: 0, shortcuts: 0,
@@ -849,7 +925,7 @@ mod tests {
             }
         }
 
-        fn view(&self, walk: &Walk, moving: &mut Vec<f64>, now: f64) -> View {
+        fn view(&self, walk: &Walk, stand: &mut Stand, now: f64) -> View {
             let read: BTreeSet<usize> = walk.aniimo().collect();
             let known = (0..self.parties.len()).filter(|&p| !self.parties[p].is_empty() && self.parties[p].iter().all(|a| read.contains(a))).collect();
             let view = |up: Up, read: Read| View { up, read, known, unsure: BTreeSet::new() };
@@ -864,10 +940,7 @@ mod tests {
                 At::Page { .. } if now < self.pops_at => view(Up::Party { rows: Default::default(), tab: None }, Read::Nothing),
                 At::Page { list: true } => {
                     let tops = self.tops();
-                    // (cards count once they hardly move)
-                    let slow = moving.len() == tops.len() && moving.iter().zip(&tops).all(|(a, b)| (a - b).abs() <= 12.0);
-                    *moving = tops.clone();
-                    if !slow {
+                    if !stand.still(&tops, now) {
                         return view(Up::List { cards: vec![], end: false }, Read::Nothing);
                     }
                     let kind = |i: usize| if self.parties[i].is_empty() { Kind::Empty } else { Kind::Party(i) };
@@ -964,7 +1037,7 @@ mod tests {
             self.goes_on(now);
             if !self.lost() && self.wheel {
                 let far = (self.notch + self.more * f64::from(by.abs() - 1)) * f64::from(-by.signum());
-                self.glides = (self.scroll, (self.scroll + far).clamp(0.0, self.end()), now);
+                self.glides = (self.scroll, (self.scroll + far).clamp(0.0, self.end()), now + self.lag);
             }
         }
 
@@ -990,17 +1063,31 @@ mod tests {
 
     /// Walks through a whole made-up game: how it ended and when.
     fn walk(g: &mut Game) -> (End, f64, Walk) {
-        let (mut w, mut now, mut moving) = (Walk::new(0.0), 0.0, vec![]);
+        let (mut w, mut now, mut stand) = (Walk::new(0.0), 0.0, Stand::default());
+        // (its pictures, each with its time; the newest one that can be seen by now is looked at, and no one twice)
+        let mut pictures: Vec<(f64, Game)> = vec![];
+        let mut looked = f64::MIN;
         loop {
             g.goes_on(now);
             if now >= g.in_use_from.1 {
                 g.in_use = g.in_use_from.0;
             }
-            let v = g.view(&w, &mut moving, now);
-            if let (Up::Party { tab: Some(t), .. }, Some(a), true) = (&v.up, g.shown, v.read > Read::Nothing) {
+            if pictures.last().is_none_or(|p| now - p.0 >= g.frame) {
+                pictures.push((now, g.clone()));
+            }
+            let newest = pictures.iter().rposition(|p| p.0 <= now - g.late);
+            pictures.drain(..newest.unwrap_or(0));
+            let Some((at, shows)) = pictures.first().filter(|p| newest.is_some() && p.0 > looked) else {
+                now += g.look;
+                continue;
+            };
+            looked = *at;
+            let v = shows.view(&w, &mut stand, *at);
+            if let (Up::Party { tab: Some(t), .. }, Some(a), true) = (&v.up, shows.shown, v.read > Read::Nothing) {
                 g.read.insert((a, *t));
             }
-            let step = w.step(&v, now);
+            g.told = shows.told.clone();
+            let step = w.step(&v, *at);
             match step {
                 Act::Wait => {}
                 Act::Click(s) => {
@@ -1022,7 +1109,7 @@ mod tests {
                     return (e, now, w);
                 }
             }
-            now += 0.05;
+            now += g.look;
         }
     }
 
@@ -1051,7 +1138,7 @@ mod tests {
             assert!(took < 45.0 + 5.0 * all.len() as f64 + 4.0 * g.parties.len() as f64, "game {seed}: {took} s for {} Aniimo in {} parties", all.len(), g.parties.len());
         }
         println!("{empty_again} of {empty} empty parties were found again, and all but {astray} of the others");
-        assert!(astray < 5);
+        assert_eq!(astray, 0);
     }
 
     /// A usual list: eleven parties, and many Aniimo in several of them.
@@ -1064,6 +1151,7 @@ mod tests {
         g.to_the_open_one();
         (g.chosen, g.shown) = (g.parties[in_use].first().map(|_| 0), g.parties[in_use].first().copied());
         (g.nobody, g.partly, g.bare, g.flickers, g.two_names) = (BTreeSet::new(), BTreeSet::new(), 0.0, None, None);
+        (g.lag, g.frame, g.late, g.look) = (0.03, 0.025, 0.03, 0.035);
         g
     }
 
@@ -1081,11 +1169,11 @@ mod tests {
     #[test]
     fn with_everything_known_it_only_looks_through_the_list() {
         let mut g = eleven(0);
-        let (mut w, mut now, mut moving) = (Walk::new(0.0), 0.0, vec![]);
+        let (mut w, mut now, mut stand) = (Walk::new(0.0), 0.0, Stand::default());
         (0..24).for_each(|a| w.has(a));
         let end = loop {
             g.goes_on(now);
-            let mut v = g.view(&w, &mut moving, now);
+            let mut v = g.view(&w, &mut stand, now);
             v.known = (0..11).collect();
             match w.step(&v, now) {
                 Act::Wait => {}

@@ -474,7 +474,7 @@ impl Meter {
             ]);
             members.push(m.as_dict().cloned().unwrap());
         }
-        bots_in_scraps(&mut members);
+        bots_in_scraps(&mut members, &|slot, name| self.ps.ai_signs.contains_key(&(slot, Teammates::fold(name))));
         let bt = g(&t, "boss");
         let boss = self.cycle_boss(bt.trim_matches(|c| c == ' ' || c == '/' || c == '|'));
         let row = if boss.is_empty() { None } else { self.stage_first(self.cycle_row(&boss)) };

@@ -58,6 +58,7 @@
   "mine.tour.start": "Percorrer as minhas formações de batalha",
   "mine.tour.what": "O aLogs abre uma a uma as suas formações de batalha no jogo e clica em cada Aniimo, no separador dos atributos e no das habilidades. Demora cerca de um minuto. No fim, a formação que tinha antes volta a estar posicionada. Usa o seu rato e para assim que o mover.",
   "mine.tour.running": "A percorrer as suas formações de batalha. Aniimo até agora: {n}.",
+  "mine.tour.other": "Agora está posicionada outra formação.",
   "mine.tour.update": "Atualizar as minhas formações de batalha",
   "mine.tour.update.what": "O aLogs percorre as suas formações de batalha no jogo e só abre aquelas em que um Aniimo ou a sua CP mudou. No fim, a formação que tinha antes volta a estar posicionada. Usa o seu rato e para assim que o mover. Se só trocou uma habilidade ou um item transportado, abra esse Aniimo e mostre os dois separadores.",
   "mine.walk.no_game": "Inicie primeiro o Aniimo: isto só funciona com o jogo aberto.",

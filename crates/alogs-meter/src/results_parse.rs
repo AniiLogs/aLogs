@@ -24,14 +24,28 @@ pub fn no_value_stat(label: &str) -> bool {
 /// The result screen's highlights, all the game has (the tenth is LAST_STRIKE).
 pub const RESULT_STATS: [&str; 9] = alogs_gamedata::gamewords::HIGHLIGHTS;
 pub const EGG_MODES: [&str; 2] = ["Egg Heist Team Mode", "Egg Heist"];
-/// The four Interlink bots as the game calls them in each of its languages (avatar_robot_data for sys_config_data's
-/// BossRushPlayerBotList ids 301001-301004): a player's screens show them in the language their game runs in.
-pub const BOTS: [&[&str]; 4] = [
-    &["Flora", "フルーラ", "플로라", "Флора", "ฟลอร่า", "芙洛拉"],
-    &["Mario", "マリオ", "마리오", "Марио", "มาริโอ", "马里奥", "馬里奧"],
-    &["Leonard", "レナード", "레너드", "Леонард", "เลนเนิร์ด", "伦纳德", "倫納德"],
-    &["Tammy", "タイミ", "태미", "Тэмми", "แทมมี่", "苔米"],
+/// The four Interlink bots as the game calls them (avatar_robot_data for sys_config_data's BossRushPlayerBotList ids
+/// 301001-301004): a player's screens show them in the language their game runs in. In the order of BOT_LANGUAGES, before them
+/// the name in all others.
+pub const BOTS: [[&str; 7]; 4] = [
+    ["Flora", "フルーラ", "플로라", "Флора", "ฟลอร่า", "芙洛拉", "芙洛拉"],
+    ["Mario", "マリオ", "마리오", "Марио", "มาริโอ", "马里奥", "馬里奧"],
+    ["Leonard", "レナード", "레너드", "Леонард", "เลนเนิร์ด", "伦纳德", "倫納德"],
+    ["Tammy", "タイミ", "태미", "Тэмми", "แทมมี่", "苔米", "苔米"],
 ];
+const BOT_LANGUAGES: [&str; 6] = ["ja", "ko", "ru", "th", "zh_CN", "zh_TW"];
+const KANA: usize = 1;
+/// What was read of two of the Japanese names where not all of it was, as `bot_fold` leaves it, and whose that is (the site knows
+/// the same ones).
+const SCRAPS: [(&str, usize); 9] = [("タイ", 3), ("タ", 3), ("ダ", 3), ("自", 3), ("タe", 3), ("タ自", 3), ("タ往", 3), ("夛孑ミ", 3), ("フルーっ", 0)];
+
+/// What they are called in the language the game runs in (its code: game_lang.rs); `english`: `load_bot_names`.
+pub fn bots_in(lang: &str, english: &[String]) -> Vec<String> {
+    match BOT_LANGUAGES.iter().position(|l| lang.starts_with(l)) {
+        Some(i) => BOTS.iter().map(|b| bot_fold(b[i + 1])).collect(),
+        None => english.to_vec(),
+    }
+}
 
 /// Their English names as the game's data has them now (game_cycles.json in the data folder), else the ones above.
 pub fn load_bot_names(data: &std::path::Path) -> Vec<String> {
@@ -76,16 +90,19 @@ pub fn is_bot_name(bots: &[String], name: &str) -> bool {
 }
 
 /// One look at the Party screen: what is only a scrap of a Japanese bot's name ("タイ", "夕自") is that bot beside two that
-/// are sure, where its card was read and shows no CP (`bare`). Alone it could be somebody's name.
-pub fn bots_in_scraps(members: &mut [Dict]) {
+/// are sure, where its card was read and shows no CP (`bare`), and the seat was read like that before (`again`). Alone it
+/// could be somebody's name, and one look can miss a CP.
+pub fn bots_in_scraps(members: &mut [Dict], again: &dyn Fn(i64, &str) -> bool) {
     let sure: Vec<&str> = members.iter().filter(|m| m.at("ai_sign").truthy()).filter_map(|m| bot_called(&s(m.at("name")))).collect();
+    let beside = BOTS.iter().filter(|b| sure.contains(&b[KANA])).count() >= 2;
     let scrap = |name: &str| {
         let n = bot_fold(name);
-        BOTS.iter().filter(|b| !b.iter().any(|b| sure.contains(b))).map(|b| b[1]).find(|b| n.chars().count() <= 3 && !n.is_empty() && n.chars().next() == bot_fold(b).chars().next())
+        SCRAPS.iter().find(|p| p.0 == n).map(|p| BOTS[p.1][KANA]).filter(|called| !sure.contains(called))
     };
     for m in members.iter_mut() {
         let bare = m.pop("bare").is_some_and(|b| b.truthy()) && m.at("cp").is_none() && !m.at("self").truthy() && !m.at("ai_sign").truthy();
-        if let Some(called) = scrap(&s(m.at("name"))).filter(|_| bare && sure.len() >= 2) {
+        let name = s(m.at("name"));
+        if let Some(called) = scrap(&name).filter(|_| beside && bare && again(m.at("slot").as_i64().unwrap_or(0), &name)) {
             m.insert("name".into(), Value::Str(called.into()));
             m.insert("ai".into(), Value::Bool(true));
             m.insert("ai_sign".into(), Value::Bool(true));
@@ -895,7 +912,8 @@ pub fn party_slots(team: &Teammates, players: &mut [Dict], party: Option<&[Value
 
 /// After `party_slots`, on the result screen and Battle Data: a slot is a bot only when it has a bot's name and its
 /// Party entry (the one of that name, else the one of its slot) is a bot; a bot's name whose Party entry is a player
-/// is a player. A slot with a bot's name and no Party entry (no Party read) is a bot.
+/// is a player. A slot with a bot's name and no Party entry (no Party read) is a bot only where it's just what the game calls
+/// them in its own language (`bots`: bots_in): in another one it is somebody's name.
 pub fn settle_bots(players: &mut [Dict], party: Option<&[Value]>, bots: &[String]) {
     let party = party.unwrap_or(&[]);
     let same = |a: &str, b: &str| bot_called(a).map_or_else(|| bot_fold(a) == bot_fold(b), |called| bot_called(b) == Some(called));
@@ -906,12 +924,14 @@ pub fn settle_bots(players: &mut [Dict], party: Option<&[Value]>, bots: &[String
             continue;
         }
         let slot = p.at("slot").as_i64();
-        let entry = party
-            .iter()
-            .find(|m| same(&name, &s(m.get("name"))))
-            .or_else(|| party.iter().find(|m| m.get("slot").as_i64() == slot && m.get("name").truthy()));
-        // no Party entry: the name is all there is to go on (a bot's name was never a player's in the owner's runs)
-        let ai = entry.is_none_or(|m| m.get("ai").truthy());
+        let seat = party.iter().find(|m| m.get("slot").as_i64() == slot);
+        let entry = party.iter().find(|m| same(&name, &s(m.get("name")))).or(seat.filter(|m| m.get("name").truthy()));
+        // no Party entry: the name is all there is to go on, and that no CP was seen at that seat (a bot's name was never a
+        // player's in the owner's runs)
+        let ai = match entry {
+            Some(m) => m.get("ai").truthy(),
+            None => bots.iter().any(|b| bot_fold(b) == bot_fold(&name)) && seat.is_none_or(|m| m.get("cp").is_none()),
+        };
         p.insert("ai".into(), Value::Bool(ai));
         if let Some(called) = bot_called(&name).filter(|_| ai) {
             p.insert("name".into(), Value::Str(called.into()));

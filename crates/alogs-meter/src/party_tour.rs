@@ -12,7 +12,7 @@ use crate::aniimo_page::{Build, page_of};
 use crate::battle_parties::{self as bp, Party, Place, SLOTS};
 use crate::edges::Edge::Left;
 use crate::meter::{Frames, Meter, Out};
-use crate::party_walk::{Act, Card, End, Kind, LIST, Read, Row, Up, View, Walk};
+use crate::party_walk::{Act, Card, End, Kind, LIST, Read, Row, Stand, Up, View, Walk};
 use alogs_capture::win;
 use alogs_pil::Image;
 use alogs_pyval::Value;
@@ -24,7 +24,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// The app's button: `{ "request": <when it was pressed>, "uid": …, "update": bool }`; the file taken away again is "Cancel".
 const REQUEST_FILE: &str = "party_walk.json";
-/// How it stands, for the app's page: `{ "uid", "state": waiting | running | done | stopped, "why", "update", "past", "parties", "at" }`.
+/// How it stands, for the app's page: `{ "uid", "state": waiting | running | done | stopped, "why", "update", "past", "parties", "home", "at" }`
+/// (`home`: the party from before is in use).
 const STATE_FILE: &str = "party_walk_state.json";
 /// The game's key for the Aniimo page, unless the player changed it: P.
 const ANIIMO_KEY: u16 = 0x50;
@@ -43,9 +44,14 @@ const PRESS_MS: u64 = 25;
 const STAYS_S: f64 = 0.036;
 /// So often a card is looked at whose pictures aren't all there yet.
 const CARD_LOOKS: usize = 4;
-/// The list's cards count once they move less than this from one look to the next (px of a 4K screen): a click on a card's
-/// middle is still on it then.
-const GLIDES: f64 = 12.0;
+/// A click made once more, after the first one did nothing: the pointer moves a little and stays this long before.
+const SLOW_S: f64 = 0.06;
+/// Two looks at the same picture: the game showed it at the same time, but for so much. Another one is waited for so long. Not every
+/// PC says when that was: there it is the same one where all of these points are the same, and that is waited out only so long.
+const SAME_S: f64 = 0.004;
+const OTHER_S: f64 = 0.4;
+const POINTS: (usize, usize) = (48, 27);
+const ALIKE_S: f64 = 0.12;
 /// The panel can still show the Aniimo before for a moment: where it says just what it said of that one, it counts only once this
 /// one is marked at the left, so long after the click; and the same held item so long after it.
 const MARKED_S: f64 = 0.3;
@@ -116,6 +122,10 @@ struct Hand {
     let_go: f64,
 }
 
+fn near(a: (i32, i32), b: (i32, i32)) -> bool {
+    (a.0 - b.0).abs() <= MOVED_PX && (a.1 - b.1).abs() <= MOVED_PX
+}
+
 impl Hand {
     /// To this place, but never before the game has seen the last click.
     fn to(&mut self, at: (i32, i32)) {
@@ -127,15 +137,20 @@ impl Hand {
         (self.at, self.since) = (Some(at), time());
     }
 
-    fn click(&mut self, at: (i32, i32), slow: bool) {
+    /// false: not made, because somebody moved the mouse meanwhile, or the game isn't in front any more.
+    fn click(&mut self, at: (i32, i32), slow: bool, game: usize) -> bool {
         self.to(at);
         if slow {
-            win::click_at(at.0, at.1, true);
-        } else {
-            pause(self.since + HOVER_S - time());
-            win::press_here(PRESS_MS);
+            win::wiggle_at(at.0, at.1);
+            self.since = time();
         }
+        pause(self.since + if slow { SLOW_S } else { HOVER_S } - time());
+        if !near(win::pointer(), at) || !win::is_foreground(game) {
+            return false;
+        }
+        win::press_here(if slow { 2 * PRESS_MS } else { PRESS_MS });
         self.let_go = time();
+        true
     }
 }
 
@@ -147,6 +162,28 @@ fn time() -> f64 {
 fn pause(s: f64) {
     if s > 0.0 {
         std::thread::sleep(std::time::Duration::from_secs_f64(s.min(1.0)));
+    }
+}
+
+/// A picture of the game: when it was shown, where that is known, a few points of it, and since when it is looked at.
+struct Shown {
+    at: Option<f64>,
+    points: Vec<[u8; 3]>,
+    since: f64,
+}
+
+impl Shown {
+    fn of(im: &Image, at: Option<f64>, now: f64) -> Shown {
+        let place = |i: usize, n: usize, size: usize| ((2 * i + 1) * size / (2 * n)) as i64;
+        let points = (0..POINTS.1).flat_map(|y| (0..POINTS.0).map(move |x| (x, y))).map(|(x, y)| px(im, place(x, POINTS.0, im.width), place(y, POINTS.1, im.height))).collect();
+        Shown { at, points, since: now }
+    }
+
+    /// Is this the same one again? And is another one still waited for?
+    fn again(&self, now: &Shown) -> (bool, bool) {
+        let time = self.at.zip(now.at).is_some_and(|(a, b)| (a - b).abs() < SAME_S);
+        let same = time || self.points == now.points;
+        (same, same && now.since - self.since < if time { OTHER_S } else { ALIKE_S })
     }
 }
 
@@ -171,8 +208,9 @@ struct Running {
     looks: BTreeMap<usize, usize>,
     /// The parties all of whose Aniimo were read, with their fours, and for how many cards and Aniimo that was worked out.
     known: ((usize, usize), BTreeMap<usize, Four>),
-    /// Where the list's cards stood at the look before.
-    tops: Vec<f64>,
+    /// Whether the list's cards stand still; and the picture looked at last.
+    stand: Stand,
+    shown: Option<Shown>,
     /// Its steps with their times, for the log.
     steps: String,
     /// Who stands where in the open party, once that is clear; the four as they go to the party's entry; and those of each party
@@ -190,7 +228,7 @@ struct Running {
 impl Running {
     fn new(now: f64, update: bool) -> Running {
         Running { since: now, update, stored: BTreeSet::new(), walk: None, hand: Hand::default(), pointer: (win::pointer(), now), next: 0.0, mouse: false, told: 0, who: vec![], cards: BTreeMap::new(), looks: BTreeMap::new(),
-            known: ((0, 0), BTreeMap::new()), tops: vec![], steps: String::new(), rows: None, four: None, opened: BTreeMap::new(), says: None, before: [None, None], later: BTreeMap::new() }
+            known: ((0, 0), BTreeMap::new()), stand: Stand::default(), shown: None, steps: String::new(), rows: None, four: None, opened: BTreeMap::new(), says: None, before: [None, None], later: BTreeMap::new() }
     }
 
     fn number(&mut self, aniimo: &str, cp: i64, level: Option<i64>) -> usize {
@@ -258,6 +296,18 @@ impl Meter {
             return;
         };
         if request == self.tour.asked {
+            // (without the game's window, or a picture of it, no look is taken that could end it)
+            let front = self.hwnd.is_some_and(win::is_foreground);
+            let why = match &self.tour.run {
+                None => None,
+                Some(_) if self.hwnd.is_none() => Some("no_game"),
+                Some(_) if !self.reads_teams() => Some("off"),
+                Some(r) if r.walk.is_some() => (!front).then_some("away"),
+                Some(r) => (now - r.since > COME_S).then_some("not_there"),
+            };
+            if let Some(why) = why {
+                self.tour_end(out, why, now);
+            }
             return;
         }
         self.tour.asked = request;
@@ -278,8 +328,8 @@ impl Meter {
     /// How the walk stands, for the app's page.
     fn tour_say(&mut self, state: &str, why: Option<&str>, now: f64) {
         let run = self.tour.run.as_ref();
-        let (past, parties) = run.and_then(|r| r.walk.as_ref()).map_or((0, 0), |w| (w.aniimo().count(), w.parties()));
-        let said = json!({ "uid": self.uid, "state": state, "why": why, "update": run.is_some_and(|r| r.update), "past": past, "parties": parties, "at": now as i64 });
+        let (past, parties, home) = run.and_then(|r| r.walk.as_ref()).map_or((0, 0, true), |w| (w.aniimo().count(), w.parties(), w.at_home()));
+        let said = json!({ "uid": self.uid, "state": state, "why": why, "update": run.is_some_and(|r| r.update), "past": past, "parties": parties, "home": home, "at": now as i64 });
         if let Err(e) = alogs_protocol::settings::write_whole(&self.env.data.join(STATE_FILE), &said.to_string()) {
             log::info!(target: "meter", "Battle Party walk: how it stands wasn't written ({e})");
         }
@@ -311,15 +361,16 @@ impl Meter {
         out.out("toast", Value::List(vec![Value::Str(head), Value::Str(detail), Value::Str(if done && home { "#9be27a" } else { "#f0c674" }.into())]));
     }
 
-    /// Everything the walk goes by, out of one picture of the game; what the panel says is read and kept on the way.
-    fn tour_view(&mut self, im: &Image, p: &Page, now: f64) -> View {
+    /// Everything the walk goes by, out of one picture of the game (`at`: when it showed that); what the panel says is read and kept
+    /// on the way.
+    fn tour_view(&mut self, im: &Image, p: &Page, at: f64, now: f64) -> View {
         let (w, h) = (im.width as f64, im.height as f64);
         let u = w.min(h * 16.0 / 9.0);
         let left = Left.x(w, u);
         let mut v = View { known: self.tour.run.as_mut().map(Running::known).unwrap_or_default(), ..View::default() };
         match part(im, p) {
             Some(0) if bp::list_open(im, u, left, h) => {
-                let (cards, end) = self.tour_cards(im, (u, left, h), now);
+                let (cards, end) = self.tour_cards(im, (u, left, h), at, now);
                 if let Some(run) = &mut self.tour.run {
                     (run.rows, run.says) = (None, None);
                     v.unsure = unread(&cards, run).collect();
@@ -327,7 +378,7 @@ impl Meter {
                 v.up = Up::List { cards, end };
             }
             Some(0) => {
-                let (rows, tab, read) = self.tour_party(im, p, now);
+                let (rows, tab, read) = self.tour_party(im, p, at, now);
                 (v.up, v.read) = (Up::Party { rows, tab }, read);
             }
             Some(_) => v.up = Up::Elsewhere,
@@ -340,13 +391,13 @@ impl Meter {
         v
     }
 
-    /// The open list's cards, once they hardly move, and whether no other one comes after them.
-    fn tour_cards(&mut self, im: &Image, (u, left, h): (f64, f64, f64), now: f64) -> (Vec<Card>, bool) {
+    /// The open list's cards, once they stand still, and whether no other one comes after them.
+    fn tour_cards(&mut self, im: &Image, (u, left, h): (f64, f64, f64), at: f64, now: f64) -> (Vec<Card>, bool) {
         let whole = bp::cards(im, u, left, h).unwrap_or_default();
-        let (tops, k) = (whole.iter().map(|c| c.0).collect::<Vec<_>>(), u / 3840.0);
+        let k = u / 3840.0;
+        let tops: Vec<f64> = whole.iter().map(|c| c.0 / k).collect();
         let Some(run) = &mut self.tour.run else { return (vec![], false) };
-        let was = std::mem::replace(&mut run.tops, tops.clone());
-        if tops.is_empty() || was.len() != tops.len() || was.iter().zip(&tops).any(|(a, b)| (a - b).abs() > GLIDES * k) {
+        if !run.stand.still(&tops, at) {
             return (vec![], false);
         }
         let seen = self.cards_seen(im, now, u, left, h).to_vec();
@@ -370,18 +421,19 @@ impl Meter {
     }
 
     /// The open party: who stands where, the panel's tab, and what it says of the one that was clicked last.
-    fn tour_party(&mut self, im: &Image, p: &Page, now: f64) -> ([Row; SLOTS], Option<usize>, Read) {
+    fn tour_party(&mut self, im: &Image, p: &Page, at: f64, now: f64) -> ([Row; SLOTS], Option<usize>, Read) {
         let tab = page::tab(im, p);
         let Some(run) = &self.tour.run else { return Default::default() };
         let on = run.walk.as_ref().and_then(Walk::on);
         // (from one Aniimo to the next only the panel changes; who is marked matters only where that stays unclear)
-        let (rows, fresh) = match run.rows.filter(|_| on.is_some_and(|o| now - o.1 < MARKED_S)) {
+        let (rows, fresh) = match run.rows.filter(|_| on.is_some_and(|o| at - o.1 < MARKED_S)) {
             Some(rows) => (rows, false),
             None => (self.tour_rows(im, p), true),
         };
-        let one = on.or_else(|| rows.iter().position(|r| r.chosen).map(|i| (i, now)));
-        let read = match (tab, one) {
-            (Some(t), Some((i, since))) if let Some(who) = rows[i].who => self.panel_says(im, p, t, who, now - since, fresh && rows[i].chosen, now),
+        let one = on.or_else(|| rows.iter().position(|r| r.chosen).map(|i| (i, at)));
+        let read = match (tab, one.filter(|o| at >= o.1)) {
+            // (a picture from before the click shows the one before)
+            (Some(t), Some((i, since))) if let Some(who) = rows[i].who => self.panel_says(im, p, t, who, at - since, fresh && rows[i].chosen, now),
             _ => Read::Nothing,
         };
         (rows, tab.map(|t| usize::from(t == Tab::Skills)), read)
@@ -491,16 +543,25 @@ impl Meter {
             return true;
         }
         let Some(p) = page_of(im) else { return true };
-        let v = self.tour_view(im, &p, now);
+        // (the same picture again says nothing new: what stands still is told by two. Where nothing on the screen moves, no other one
+        // comes for a while, and then it does)
+        let Some(run) = &mut self.tour.run else { return false };
+        let shown = Shown::of(im, frames.frame_time(), now);
+        let (same, waits) = run.shown.as_ref().map_or((false, false), |was| was.again(&shown));
+        if waits {
+            return true;
+        }
+        let at = shown.at.filter(|_| !same).unwrap_or(now);
+        run.shown = Some(shown);
+        let v = self.tour_view(im, &p, at, now);
         let origin = self.origin;
         let screen = |s: Spot| (origin.0 + s.x(&p).round() as i32, origin.1 + s.y(&p).round() as i32);
         let Some(run) = &mut self.tour.run else { return false };
         // the pointer stays where aLogs left it; in the world the game moves it, so that counts only on the pages
         if v.up == Up::Nothing {
             run.hand.at = None;
-        } else if let Some((x, y)) = run.hand.at {
-            let at = win::pointer();
-            if (at.0 - x).abs() > MOVED_PX || (at.1 - y).abs() > MOVED_PX {
+        } else if let Some(left) = run.hand.at {
+            if !near(win::pointer(), left) {
                 self.tour_end(out, "moved", now);
                 return false;
             }
@@ -514,7 +575,8 @@ impl Meter {
             return true;
         }
         let Some(walk) = &mut run.walk else { return false };
-        let act = walk.step(&v, now);
+        let before = walk.clone();
+        let act = walk.step(&v, at);
         let past = walk.aniimo().count();
         if act != Act::Wait && run.steps.len() < STEPS_MAX {
             let what = if let Act::Wheel(by) = act { format!("Wheel({by})") } else { walk.did() };
@@ -542,7 +604,7 @@ impl Meter {
                 let next = match &v.up {
                     Up::Party { .. } if run.rows.is_some() => {
                         let mut ahead = walk.clone();
-                        match ahead.step(&View { read: Read::All, ..v.clone() }, now + 0.1) {
+                        match ahead.step(&View { read: Read::All, ..v.clone() }, at + 0.1) {
                             Act::Click(s) => Some(screen(s)),
                             _ => None,
                         }
@@ -567,7 +629,12 @@ impl Meter {
             }
             Act::Click(s) => {
                 let slow = walk.again();
-                run.hand.click(screen(s), slow);
+                if !run.hand.click(screen(s), slow, self.hwnd.unwrap_or(0)) {
+                    *walk = before; // (that click wasn't made)
+                    let away = !self.hwnd.is_some_and(win::is_foreground);
+                    self.tour_end(out, if away { "away" } else { "moved" }, now);
+                    return false;
+                }
             }
             Act::Wheel(by) => {
                 let (x, y) = screen(LIST);
@@ -643,5 +710,32 @@ impl Meter {
         }
         self.tour_say("running", None, now);
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use alogs_pil::Mode;
+
+    #[test]
+    fn the_same_picture_twice_is_one_look() {
+        let mut im = Image::new(Mode::Rgb, 1280, 720, &[0, 0, 0]);
+        let look = |im: &Image, at: Option<f64>, now: f64| Shown::of(im, at, now);
+        let first = look(&im, Some(10.0), 10.03);
+        assert_eq!(first.points.len(), POINTS.0 * POINTS.1);
+        // (the time is made of whole milliseconds twice)
+        assert_eq!(first.again(&look(&im, Some(10.001), 10.05)), (true, true));
+        assert_eq!(first.again(&look(&im, Some(10.0), 10.5)), (true, false), "nothing on the screen moves: it counts again");
+        // no word of when it was shown, or a wrong one: the same points
+        assert_eq!(first.again(&look(&im, None, 10.05)), (true, true));
+        assert_eq!(first.again(&look(&im, Some(10.03), 10.06)), (true, true));
+        assert_eq!(first.again(&look(&im, Some(10.03), 10.2)), (true, false));
+        // another one
+        let (x, y) = (im.width / 2 + im.width / POINTS.0 / 2, im.height / 2);
+        let at = (y * im.width + x) * 3;
+        im.data[at..at + 3].fill(9);
+        assert_eq!(first.again(&look(&im, None, 10.05)), (false, false));
+        assert_eq!(first.again(&look(&im, Some(10.025), 10.05)), (false, false));
     }
 }

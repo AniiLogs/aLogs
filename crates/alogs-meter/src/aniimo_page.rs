@@ -173,6 +173,11 @@ impl Pair {
         self.first = self.first.take().filter(|f| f.0.cp.is_some() || still(&f.0));
     }
 
+    /// Did its tile say its CP beside the first tab, and doesn't now? Misread this once, or the storage has another order by now.
+    fn said_more(&self, who: &Chosen) -> bool {
+        who.cp.is_none() && self.first.as_ref().is_some_and(|f| f.0.cp.is_some() && f.0.still(who))
+    }
+
     /// The first tab changed over to another Aniimo.
     fn other(&mut self) {
         self.second = self.second.take().filter(|s| s.0.cp.is_some());
@@ -180,7 +185,7 @@ impl Pair {
 
     /// The first tab was read: what can be kept now.
     fn first(&mut self, who: Chosen, new: Build) -> Option<Build> {
-        let second = self.second.take().filter(|s| s.0.still(&who)).map(|s| s.1);
+        let second = self.second.take().filter(|s| s.0.still(&who) && s.0.cp.is_none_or(|cp| cp == new.cp)).map(|s| s.1);
         let sure = who.cp == Some(new.cp) || second.as_ref().is_some_and(own);
         let new = Build { second, ..new };
         self.first = Some((who, new.clone(), sure));
@@ -189,7 +194,10 @@ impl Pair {
 
     /// The same for the second tab. (`builds`: the ones known already; it can be one of them by its CP alone.)
     fn second(&mut self, who: Chosen, said: page::Skills, builds: &[Build]) -> Option<Build> {
-        if let Some((_, b, sure)) = self.first.as_mut().filter(|f| f.0.still(&who)) {
+        // (a tile that says a CP is the one whose first tab said the same. One that says none is it only where it said none then
+        // too, and was looked at all the time: in another order another one of this kind can lie at the same place)
+        let one = |f: &(Chosen, Build, bool)| f.0.still(&who) && who.cp.map_or(f.0.cp.is_none(), |cp| cp == f.1.cp);
+        if let Some((_, b, sure)) = self.first.as_mut().filter(|f| one(f)) {
             *sure |= own(&said);
             return sure.then(|| Build { second: Some(said), ..b.clone() });
         }
@@ -249,6 +257,9 @@ pub struct State {
     pub(crate) sent: Option<Vec<J>>,
     /// Since when it is waited for what the site has of the player's lists (from_site.rs); None: not (any more).
     pub(crate) site_since: Option<f64>,
+    /// It said so since the meter runs; and somebody was signed in for the lists a second ago.
+    pub(crate) site_said: bool,
+    pub(crate) signed_in: bool,
 }
 
 /// Do two readings of one value go together? One that wasn't told does with any.
@@ -482,7 +493,7 @@ impl Meter {
         }
         let before = before.filter(|s| !s.3);
         let looks = before.map_or(0, |s| s.2) + 1;
-        let done = same && said != page::Skills::default();
+        let done = same && said != page::Skills::default() && (looks >= TRIES || !self.page.pair.said_more(&who));
         self.page.again = !done && looks < TRIES;
         self.page.second = Some((who.clone(), said.clone(), looks, done || looks >= TRIES));
         if done {
@@ -726,5 +737,27 @@ mod tests {
         pair.second(a.clone(), skills(3), &[]);
         pair.other();
         assert_eq!(pair.first(a.clone(), stats(&a, 2500)), None);
+    }
+
+    /// The storage gets another order, and another one of the same kind lies at the same place.
+    #[test]
+    fn one_of_the_same_kind_at_the_same_place_is_not_taken_for_it() {
+        let (says, silent, other) = (tile("Turbo · Basic Form", Some(3280), 1495), tile("Turbo · Basic Form", None, 1495), tile("Turbo · Basic Form", Some(2500), 1495));
+        let mut pair = Pair::default();
+        assert!(pair.first(says.clone(), stats(&says, 3280)).is_some());
+        // (its tile said the CP: now it doesn't, which one look can miss too)
+        assert!(pair.said_more(&silent) && !pair.said_more(&says) && !pair.said_more(&tile("Leafy · Basic Form", None, 1495)));
+        assert_eq!(pair.second(silent.clone(), skills(3), &[]), None);
+        // the other way round: none was said at the first tab, and then another one
+        let mut pair = Pair::default();
+        pair.first(silent.clone(), stats(&silent, 3280));
+        assert_eq!(pair.second(other.clone(), skills(3), &[]), None);
+        let mut pair = Pair::default();
+        pair.first(silent.clone(), stats(&silent, 3280));
+        assert_eq!(pair.second(says.clone(), skills(3), &[]), Some(Build { second: Some(skills(3)), ..stats(&says, 3280) }));
+        // and the second tab first
+        let mut pair = Pair::default();
+        pair.second(other, skills(3), &[]);
+        assert_eq!(pair.first(silent.clone(), stats(&silent, 3280)), None);
     }
 }

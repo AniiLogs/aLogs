@@ -426,6 +426,16 @@ fn each_ones_cp_goes_to_the_party_whose_card_says_their_sum() {
     let mut unsure = four([4000, 3000, 1500, 500]);
     unsure[1].0 = Place::Unknown;
     assert!(!bp::team_open(&mut runs, &unsure, "Fire"));
+    // a place whose CP wasn't read isn't an empty one where the card shows somebody, known or not
+    for there in [Place::Unknown, Place::Known("Turbo · Basic Form".into())] {
+        let mut one = vec![vec![at_cp("Fire", who, 9000)]];
+        one[0][0].places[1] = there;
+        let mut three = four([4000, 3000, 1500, 500]);
+        three[1] = (Place::Empty, None);
+        assert!(!bp::team_open(&mut one, &three, "Fire"));
+        one[0][0].places[1] = Place::Empty;
+        assert!(bp::team_open(&mut one, &three, "Fire"));
+    }
     // a card whose portrait didn't tell the form: the page does
     runs[0][0].places[1] = Place::Known("Turbo".into());
     assert!(bp::team_open(&mut runs, &four([4000, 3000, 1500, 500]), "Fire"));

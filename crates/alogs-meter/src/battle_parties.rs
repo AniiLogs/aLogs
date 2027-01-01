@@ -488,7 +488,7 @@ pub fn merge(runs: &mut Vec<Run>, look: Run) {
 }
 
 /// Can a place of a card be this Aniimo? (Its portrait may have told the Aniimo but not its form.)
-fn can_be(card: &str, name: &str) -> bool {
+pub(crate) fn can_be(card: &str, name: &str) -> bool {
     card == name || name.strip_prefix(card).is_some_and(|rest| rest.starts_with(" · "))
 }
 
@@ -531,8 +531,9 @@ pub fn team_open(runs: &mut [Run], four: &[(Place, Option<i64>)], name: &str) ->
     if four.len() != SLOTS || sum == 0 || four.iter().any(|(p, cp)| known(p) != cp.is_some() || *p == Place::Unknown) {
         return false;
     }
+    // (a place without a CP is an empty one only where the card shows it empty: else its CP wasn't read)
     let shows = |p: &Place, q: &Place| match (p, q) {
-        (Place::Unknown, _) => true,
+        (Place::Unknown, q) => *q != Place::Empty,
         (Place::Known(a), Place::Known(b)) => can_be(a, b),
         (p, q) => p == q,
     };

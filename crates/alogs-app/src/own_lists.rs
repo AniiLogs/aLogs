@@ -14,6 +14,8 @@ use std::time::{Duration, Instant};
 const FOLDER: &str = "from-site";
 /// Nobody signed in for who plays, or the site didn't answer: asked again after so long.
 const AGAIN: Duration = Duration::from_secs(30);
+/// The same where the site didn't take the sign-in: until the player signs in again.
+const SIGNED_OUT: Duration = Duration::from_secs(120);
 
 fn file(data: &Path, uid: &str, end: &str) -> PathBuf {
     data.join(FOLDER).join(format!("{uid}.{end}"))
@@ -36,13 +38,14 @@ pub fn remove(data: &Path, uid: &str) {
     }
 }
 
-/// Asks the site for both lists of this game account and leaves them for the meter; how many that are. Also left when there
-/// are none: the meter sends nothing of its own before it knows.
-fn fetch(data: &Path, uid: &str, site: &dyn Site, now: f64) -> Result<(usize, usize), Fault> {
+/// Asks the site for both lists of this game account and leaves them for the meter with this number; how many that are. Also left
+/// when there are none: the meter sends nothing of its own before it knows.
+fn fetch(data: &Path, uid: &str, meter: u64, site: &dyn Site, now: f64) -> Result<(usize, usize), Fault> {
     let ask = |what: &str| match site.ask_site(what, &[], &|| true) {
-        Ok(text) => Ok(serde_json::from_slice::<Value>(&text).unwrap_or(Value::Null)),
-        // (a site that has no such thing, or not for the app: nothing to wait for)
-        Err(Fault::SignIn | Fault::None) => Ok(Value::Null),
+        // (something else than the site can answer too, a hotel's page for one)
+        Ok(text) => serde_json::from_slice::<Value>(&text).map_err(|_| Fault::Away),
+        // (a site that has no such thing: nothing to wait for)
+        Err(Fault::None) => Ok(Value::Null),
         Err(e) => Err(e),
     };
     let (parties, aniimo) = (ask("characters/battle-parties")?, ask("characters/aniimo")?);
@@ -55,7 +58,7 @@ fn fetch(data: &Path, uid: &str, site: &dyn Site, now: f64) -> Result<(usize, us
     let aniimo = list(&aniimo["characters"]).find(own);
     let builds: Vec<&Value> = aniimo.into_iter().flat_map(|c| list(&c["aniimo"])).filter(|b| b["aniimo"].is_string() && b["at"].as_i64().unwrap_or(0) > since).collect();
     let said = json!({
-        "version": 1, "asked": now,
+        "version": 1, "asked": now, "meter": meter,
         "parties": { "sent": sent, "runs": if run.is_empty() { json!([]) } else { json!([run]) } },
         "aniimo": { "sent": aniimo.map(|c| &c["updatedAt"]), "aniimo": builds },
     });
@@ -90,14 +93,15 @@ pub fn tick(playing: Option<(&str, u64)>) {
         let settings = crate::read_settings();
         let site = site_runs::of(&uid, &data, &settings).filter(|_| crate::my_aniimo::sends(&data, &settings, &uid));
         let now = crate::plugin_host::now_ms() as f64 / 1000.0;
-        match site.map(|site| fetch(&data, &uid, &site, now)) {
+        match site.map(|site| fetch(&data, &uid, meter, &site, now)) {
             Some(Ok((parties, aniimo))) => crate::app_log(&format!("own lists: {parties} Battle Parties and {aniimo} Aniimo from the site")),
             other => {
+                let after = if matches!(other, Some(Err(Fault::SignIn))) { SIGNED_OUT } else { AGAIN };
                 if let Some(Err(e)) = other {
                     crate::app_log(&format!("own lists: no answer from the site ({e:?}), asked again"));
                 }
                 if let Some(a) = ASKED.lock().unwrap_or_else(|e| e.into_inner()).as_mut().filter(|a| a.0 == (uid.clone(), meter)) {
-                    a.1 = Some(Instant::now() + AGAIN);
+                    a.1 = Some(Instant::now() + after);
                 }
             }
         }
@@ -140,27 +144,26 @@ mod tests {
         let site = Fake(Ok(json!({ "parties": [party(UID, "Mine", 50), party("999", "Another's", 60)] })),
                         Ok(json!({ "characters": [{ "gameUid": "999", "updatedAt": 60, "aniimo": [build(60)] }, { "gameUid": UID, "updatedAt": 55, "aniimo": [build(40), build(50)] }] })));
         let left = || serde_json::from_str::<Value>(&std::fs::read_to_string(file(&data, UID, "json")).unwrap()).unwrap();
-        assert_eq!(fetch(&data, UID, &site, 100.0), Ok((1, 2)));
+        assert_eq!(fetch(&data, UID, 7, &site, 100.0), Ok((1, 2)));
         let v = left();
         assert_eq!((&v["asked"], &v["parties"]["sent"], &v["parties"]["runs"][0][0]["name"], &v["aniimo"]["sent"]), (&json!(100.0), &json!(50), &json!("Mine"), &json!(55)));
         assert_eq!(v["parties"]["runs"].as_array().unwrap().len(), 1);
         // cleared since: only what was read after that
         cleared(&data, UID, 45.0).unwrap();
         assert!(!file(&data, UID, "json").exists());
-        assert_eq!(fetch(&data, UID, &site, 100.0), Ok((1, 1)));
+        assert_eq!(fetch(&data, UID, 7, &site, 100.0), Ok((1, 1)));
         cleared(&data, UID, 70.0).unwrap();
-        assert_eq!((fetch(&data, UID, &site, 100.0), left()["parties"]["runs"].clone()), (Ok((0, 0)), json!([])));
+        assert_eq!((fetch(&data, UID, 7, &site, 100.0), left()["parties"]["runs"].clone()), (Ok((0, 0)), json!([])));
         remove(&data, UID);
         assert!(!file(&data, UID, "json").exists() && !file(&data, UID, "cleared").exists());
         // a site without it, or without the names: the meter needn't wait; one that is busy or away is asked again
-        for none in [Fault::SignIn, Fault::None] {
-            assert_eq!((fetch(&data, UID, &Fake(Err(none), Err(none)), 7.0), left()["asked"].clone()), (Ok((0, 0)), json!(7.0)));
-        }
+        assert_eq!(fetch(&data, UID, 7, &Fake(Err(Fault::None), Err(Fault::None)), 7.0), Ok((0, 0)));
+        assert_eq!((left()["asked"].clone(), left()["meter"].clone()), (json!(7.0), json!(7)));
         let plain = Fake(Ok(json!({ "parties": [{ "gameUid": UID, "name": "Mine", "updatedAt": 50, "forms": ["1", "", "", ""], "cp": [] }] })), Ok(json!({ "characters": [{ "gameUid": UID, "updatedAt": 5, "aniimo": [{ "form": "1", "at": 4 }] }] })));
-        assert_eq!(fetch(&data, UID, &plain, 8.0), Ok((0, 0)));
+        assert_eq!(fetch(&data, UID, 7, &plain, 8.0), Ok((0, 0)));
         remove(&data, UID);
-        for later in [Fault::Busy, Fault::Away, Fault::NotItsOwn] {
-            assert_eq!(fetch(&data, UID, &Fake(Ok(json!({})), Err(later)), 9.0), Err(later));
+        for later in [Fault::Busy, Fault::Away, Fault::NotItsOwn, Fault::SignIn] {
+            assert_eq!(fetch(&data, UID, 7, &Fake(Ok(json!({})), Err(later)), 9.0), Err(later));
             assert!(!file(&data, UID, "json").exists());
         }
         let _ = std::fs::remove_dir_all(&data);

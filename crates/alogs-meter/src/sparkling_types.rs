@@ -493,6 +493,18 @@ impl Meter {
             return;
         };
         if request == self.types.asked {
+            // (without the game's window, or a picture of it, no look is taken that could end it)
+            let front = self.hwnd.is_some_and(win::is_foreground);
+            let why = match &self.types.walk {
+                None => None,
+                Some(_) if self.hwnd.is_none() => Some("no_game"),
+                Some(_) if !self.reads_types() => Some("off"),
+                Some(r) if r.walk.is_some() => (!front).then_some("away"),
+                Some(r) => (now - r.since > COME_S).then_some("not_there"),
+            };
+            if let Some(why) = why {
+                self.types_end(out, why, now);
+            }
             return;
         }
         self.types.asked = request;

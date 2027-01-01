@@ -759,6 +759,12 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
     // update kept
     m.end_auto("meter closed");
     m.egg_hold_end("meter closed");
+    if m.types.asked() {
+        m.types_end(&mut console, "closed", now());
+    }
+    if m.tour.asked() {
+        m.tour_end(&mut console, "closed", now());
+    }
     m.hold.stop();
     m.told_inactive.stop(); // (a game left told it is inactive would read no controller until it's clicked away from and back)
     m.end_fight(&mut console, "meter closed");

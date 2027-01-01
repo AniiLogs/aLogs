@@ -138,7 +138,7 @@ fn a_bot_sign_needs_a_bot_name_and_no_cp() {
 /// The game shows the four in the language it runs in, with the headset sign behind the name.
 #[test]
 fn the_bots_are_known_in_every_language() {
-    use alogs_meter::results_parse::{BOTS, bot_called, bot_sign, settle_bots};
+    use alogs_meter::results_parse::{BOTS, bot_called, bot_sign, bots_in, settle_bots};
     for called in BOTS.iter().flat_map(|b| b.iter()) {
         assert_eq!(bot_called(called), Some(*called));
         assert_eq!((bot_sign(&[], called, true, None), bot_sign(&[], called, true, Some(3010))), (Some(true), Some(false)), "{called}");
@@ -153,28 +153,48 @@ fn the_bots_are_known_in_every_language() {
     let mut players = vec![member(1, "フルーラ闪", false), member(2, "シンディ日", false)];
     settle_bots(&mut players, Some(&[Value::Dict(member(1, "フルーラ", true)), Value::Dict(member(2, "シンディ日", false))]), &[]);
     assert_eq!(players.iter().map(|p| (p.at("name").py_str(), p.at("ai").truthy())).collect::<Vec<_>>(), [("フルーラ".to_string(), true), ("シンディ日".to_string(), false)]);
+    // the Party screen wasn't read: only what the game calls them in its own language, letter for letter
+    let english: Vec<String> = ["flora", "mario", "leonard", "tammy"].map(String::from).to_vec();
+    for (lang, name, ai) in [("ja_JP", "マリオ", true), ("ja_JP", "マリオ君", false), ("ja_JP", "Mario", false), ("en", "マリオ", false), ("en", "Mario", true), ("de_DE", "Tammy", true),
+                             ("ru_RU", "Марио", true), ("ru_RU", "Mario", false), ("zh_TW", "倫納德", true), ("zh_CN", "倫納德", false)] {
+        let mut one = vec![member(1, name, false)];
+        settle_bots(&mut one, None, &bots_in(lang, &english));
+        assert_eq!((one[0].at("ai").truthy(), one[0].at("name").py_str()), (ai, name.to_string()), "{lang} {name}");
+    }
+    // that seat was read without its name, but with a CP: a player
+    let mut seat = member(1, "", false);
+    seat.insert("cp".into(), Value::Int(3010));
+    let mut one = vec![member(1, "Mario", false)];
+    settle_bots(&mut one, Some(&[Value::Dict(seat)]), &english);
+    assert!(!one[0].at("ai").truthy());
 }
 
 #[test]
 fn a_scrap_of_a_bots_name_counts_beside_two_that_are_sure() {
     use alogs_meter::results_parse::bots_in_scraps;
-    let look = |names: [&str; 3], cp: Option<i64>| {
+    let look_at = |names: [&str; 3], cp: Option<i64>, before: bool| {
         let mut all: Vec<alogs_pyval::Dict> = names.iter().enumerate().map(|(i, n)| signed(i as i64 + 1, n, Some(alogs_meter::results_parse::bot_called(n).is_some()), false)).collect();
         for m in &mut all {
             m.insert("bare".into(), Value::Bool(cp.is_none()));
         }
         all[0].insert("cp".into(), cp.map_or(Value::None, Value::Int));
-        bots_in_scraps(&mut all);
+        bots_in_scraps(&mut all, &|slot, name| before && (slot, name) == (1, names[0]));
         assert!(all.iter().all(|m| m.get_str("bare").is_none()));
         (all[0].at("name").py_str(), all[0].at("ai_sign").truthy())
     };
+    let look = |names: [&str; 3], cp: Option<i64>| look_at(names, cp, true);
     for scrap in ["タイ", "タ", "夕自", "夕往", "タE"] {
         assert_eq!(look([scrap, "マリオ", "フルーラ"], None), ("タイミ".to_string(), true), "{scrap}");
         assert_eq!(look([scrap, "マリオ", "Briar"], None), (scrap.to_string(), false), "only one is sure");
         assert_eq!(look([scrap, "マリオ", "フルーラ"], Some(3000)), (scrap.to_string(), false), "a CP: a player");
         assert_eq!(look([scrap, "タイミ", "フルーラ"], None), (scrap.to_string(), false), "that one is there already");
+        assert_eq!(look_at([scrap, "マリオ", "フルーラ"], None, false), (scrap.to_string(), false), "one look alone can miss a CP");
     }
-    assert_eq!(look(["Briar", "マリオ", "フルーラ"], None), ("Briar".to_string(), false));
+    // somebody's own name, however short
+    for name in ["Briar", "マオ", "レオ", "タオ", "フウ"] {
+        assert_eq!(look([name, "マリオ", "フルーラ"], None), (name.to_string(), false));
+    }
+    assert_eq!(look(["タ", "Mario", "Flora"], None), ("タ".to_string(), false), "the game isn't in Japanese");
 }
 
 #[test]

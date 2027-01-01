@@ -20,6 +20,8 @@ const TOUR: &str = "party_walk.json";
 const TOUR_STATE: &str = "party_walk_state.json";
 /// A request nobody took up after so long: the meter lets go of it after three minutes itself (COME_S).
 const ASKED_S: f64 = 200.0;
+/// How long a walk can take at most, with some time to spare (alogs-meter: party_walk.rs, aniilog_walk.rs).
+const LONGEST_S: f64 = 900.0;
 /// The page's two switches, at the top of settings.json; both are on until the player says otherwise.
 const SWITCHES: [&str; 2] = ["team_import", "aniilog_ticks"];
 /// Its lists in the meter's queue (submit.rs), in the order of the first two folders.
@@ -176,6 +178,8 @@ fn walk_of(data: &Path, request: &str, said: &Value) -> Value {
             if now - at < ASKED_S { json!({ "state": "waiting" }) } else { json!({ "state": "stopped", "why": "not_there" }) }
         }
         None if on => Value::Null,
+        // (the meter ended without a word: a walk never takes so long)
+        _ if on && said["at"].as_f64().is_some_and(|t| now - t > LONGEST_S) => json!({ "state": "stopped" }),
         _ => said.clone(),
     }
 }
@@ -583,6 +587,11 @@ mod tests {
         let said = json!({ "uid": UID, "state": "running", "why": null, "past": 7, "parties": 11, "at": now as i64 + 1 });
         write(TOUR_STATE, said.clone());
         assert_eq!(view(&dir)["tour"], said);
+        // (the meter ended without a word, a while ago)
+        write(TOUR, json!({ "request": now - 1500.0, "uid": UID }));
+        write(TOUR_STATE, json!({ "uid": UID, "state": "running", "past": 7, "at": now as i64 - 1000 }));
+        assert_eq!(view(&dir)["tour"], json!({ "state": "stopped" }));
+        write(TOUR_STATE, said);
         // (the meter was closed in the middle of it)
         std::fs::remove_file(dir.join(TOUR)).unwrap();
         assert_eq!(view(&dir)["tour"], Value::Null);
