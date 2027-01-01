@@ -626,7 +626,7 @@ impl Meter {
             Act::Click(at) => click(at),
             Act::Row(middle) => click(pages::row_at(&sheet, middle)),
             Act::Wheel(by) => {
-                if run.hand.at == Some(over) && time() - run.hand.since >= ON_LIST_S {
+                if run.hand.at == Some(over) && time() - run.hand.since >= ON_LIST_S && !walk.slips() {
                     win::wheel(by);
                 } else {
                     win::scroll_at(over.0, over.1, by, true);

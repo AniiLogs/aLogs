@@ -128,7 +128,7 @@ struct Way {
     notch: f64,
     /// So far it may still go by itself, at most.
     owed: f64,
-    /// Since it stood: how far it went, and after how many notches. And what a notch may be when it goes on after that.
+    /// Since it stood: how far it went, and after how many notches. And how far the last one alone moved it.
     gone: f64,
     sent: i32,
     less: Option<f64>,
@@ -183,9 +183,6 @@ impl Way {
         (self.before, self.last, self.stuck) = (Some((rows.to_vec(), now)), now, 0);
         self.gone += by;
         self.owed = (self.owed - by.max(0.0)).max(0.0);
-        if let Some(less) = self.less.take() {
-            self.notch = less;
-        }
         if self.sent > 0 && self.gone > self.notch * f64::from(self.sent) + STILL_PX {
             self.notch = self.gone / f64::from(self.sent);
         }
@@ -208,8 +205,11 @@ impl Way {
         }
         if self.gone < STILL_PX {
             (self.stuck, self.less) = (self.stuck + 1, None);
-        } else if self.sent == 1 && self.gone < self.notch - STILL_PX {
-            // (or the list has ended: that shows when it doesn't go on)
+        } else if self.sent == 1 {
+            // (the list's end cuts one short: two have to agree)
+            if self.less.is_some_and(|l| (l - self.gone).abs() < 2.0 * STILL_PX) {
+                self.notch = self.gone;
+            }
             self.less = Some(self.gone);
         }
         (self.owed, self.gone, self.sent) = (0.0, 0.0, 0);
@@ -238,7 +238,8 @@ pub struct Walk {
     last: Option<(Up, f64, usize)>,
     /// What was done last, when, and how often.
     doing: Option<(For, f64, usize)>,
-    nothing: Option<f64>,
+    /// Since when nothing of the Journal is up, and in how many pictures.
+    nothing: Option<(f64, usize)>,
     calls: usize,
     escaped: bool,
     /// For the log: how often a part was gone through again, how many clicks were made again, and how the lists moved (when, px).
@@ -318,6 +319,11 @@ impl Walk {
         self.doing.is_some_and(|d| d.2 > 1)
     }
 
+    /// A turn of the wheel didn't move the list: the next one has to be made so that the game can't miss it.
+    pub fn slips(&self) -> bool {
+        self.way.stuck > 0
+    }
+
     /// The entry that is being opened: the signs and the title of the open page matter now.
     pub fn opening(&self) -> Option<usize> {
         self.opened.as_ref().map(|o| o.entry)
@@ -349,18 +355,18 @@ impl Walk {
 
     /// Nothing of the Journal is up: the Log's key, and where that does nothing, Esc first.
     fn call(&mut self, now: f64) -> Act {
-        let first = self.nothing.is_none();
-        let since = *self.nothing.get_or_insert(now);
+        let (since, looks) = self.nothing.unwrap_or((now, 0));
+        self.nothing = Some((since, looks + 1));
         let wait = match (self.calls, self.escaped) {
             (0, _) if self.doing.is_none() && !self.counted => START_S,
             (0, _) => LOST_S,
             (_, false) => KEY_S,
             _ => ESCAPE_S,
         };
-        if first || now - since < wait {
+        if looks + 1 < STOOD || now - since < wait {
             return Act::Wait;
         }
-        self.nothing = Some(now);
+        self.nothing = Some((now, 0));
         if self.calls > 0 && !self.escaped {
             if self.calls >= CALLS {
                 return Act::End(Stop::Lost);
@@ -472,9 +478,10 @@ impl Walk {
             w.doing = None;
             None
         };
-        // (the open entry's row may have gone down the list, out of sight or nearly)
+        // (the open entry's row may have gone down the list, out of sight or nearly; and its name isn't clear at once. The open
+        // page tells as well that it is this entry's)
         let chosen = list.rows.iter().find(|r| r.chosen && r.whole).map(|r| r.entry);
-        if chosen != Some(Some(entry)) && !(chosen.is_none() && open.is_some()) {
+        if chosen != Some(Some(entry)) && !(chosen.flatten().is_none() && open.is_some()) {
             return match list.rows.iter().find(|r| r.entry == Some(entry)) {
                 Some(r) if chosen != Some(None) => {
                     self.opened = Some(o);
@@ -673,6 +680,8 @@ mod tests {
         old: Option<(usize, usize, f64)>,
         /// The page that is marked as the open one still, until then.
         marked: Option<(usize, f64)>,
+        /// Until then the chosen row's name isn't clear.
+        comes: Option<f64>,
         blind: u64,
         key: bool,
         dice: Dice,
@@ -700,7 +709,7 @@ mod tests {
             let (fresh, stops) = ([0, 0, 15, 100][dice.below(4) as usize], dice.one_in(2));
             let new = has_new(&has, |_| dice.below(100) < fresh);
             let (takes, lag) = (0.1 + dice.below(80) as f64 / 100.0, dice.below(30) as f64 / 100.0);
-            Game { j, has, at, to: None, slow, notch, glide, takes, lag, later: vec![], y: 0.0, from: (0.0, 0.0), goal: 0.0, speed: 0.0, new, order: vec![], stops, entry: 0, nth: 0, old: None, marked: None, blind: [0, 40, 12][dice.below(3) as usize], key: true, dice, clicks: 0 }
+            Game { j, has, at, to: None, slow, notch, glide, takes, lag, later: vec![], y: 0.0, from: (0.0, 0.0), goal: 0.0, speed: 0.0, new, order: vec![], stops, entry: 0, nth: 0, old: None, marked: None, comes: None, blind: [0, 40, 12][dice.below(3) as usize], key: true, dice, clicks: 0 }
         }
 
         fn shown(&self, part: usize) -> Vec<usize> {
@@ -763,7 +772,7 @@ mod tests {
                     (self.y, self.goal, self.speed, self.nth, self.old) = (0.0, 0.0, 0.0, 0, None);
                     self.from = (0.0, now);
                     self.sort(p, None);
-                    self.entry = self.order.first().copied().unwrap_or(0);
+                    (self.entry, self.comes) = (self.order.first().copied().unwrap_or(0), Some(now + 0.3));
                 }
             }
             while let Some((_, by)) = self.later.first().copied().filter(|l| now >= l.0) {
@@ -797,6 +806,9 @@ mod tests {
             if self.marked.is_some_and(|m| now >= m.1) {
                 self.marked = None;
             }
+            if self.comes.is_some_and(|c| now >= c) {
+                self.comes = None;
+            }
         }
 
         /// What is up, as the meter reads it while the walk opens this entry.
@@ -818,7 +830,8 @@ mod tests {
                         let middle = at - self.y;
                         if middle > 190.0 && middle < 240.0 + VIEW {
                             let whole = middle > 285.0 && middle < 145.0 + VIEW;
-                            let entry = (whole && !unclear(&mut self.dice, self.blind * 4)).then_some(e);
+                            let comes = e == self.entry && self.comes.is_some();
+                            let entry = (whole && !comes && !unclear(&mut self.dice, self.blind * 4)).then_some(e);
                             rows.push(Row { middle, whole, chosen: e == self.entry, entry });
                         }
                     }
@@ -857,6 +870,7 @@ mod tests {
                     let (entry, at) = hit.expect("a row");
                     assert!((at - self.y - middle).abs() < 70.0, "a click between two rows");
                     if entry != self.entry {
+                        self.comes = Some(now + 0.3);
                         self.old = Some((self.entry, self.nth, now + self.slow / 3.0));
                         (self.entry, self.nth, self.marked) = (entry, 0, Some((self.nth, now + self.slow / 3.0 + 0.017)));
                     }
@@ -969,6 +983,7 @@ mod tests {
         for seed in 0..60 {
             let mut g = Game::new(seed, journal());
             g.has = g.j.parts.iter().flatten().flat_map(|e| &e.pages).map(|p| p.id).collect();
+            g.notch = g.notch.min(1050.0);
             let (w, end, _) = through(&mut g, true);
             assert_eq!(end, Stop::Done, "game {seed}");
             let found: BTreeSet<i64> = w.found.iter().flatten().flat_map(|f| f.ids.iter().copied()).collect();
