@@ -506,7 +506,7 @@ impl Meter {
                 run.who[who].level = Some(level);
                 let second = run.later.remove(&who);
                 let told = [f.gender.is_some(), f.star.is_some(), f.personality.is_some(), f.potential.is_some(), f.stats.is_some()];
-                let new = Build { gender: f.gender, star: f.star, perfect: f.ribbon.and_then(page::perfect), grade: f.ribbon.and_then(page::grade), personality: f.personality, potential: f.potential, stats: f.stats, second, ..build(level) };
+                let new = Build { gender: f.gender, star: f.star, perfect: f.grade.map(|g| g == 4), grade: f.grade, personality: f.personality, potential: f.potential, stats: f.stats, second, ..build(level) };
                 self.keep(new, "stats", told.iter().filter(|t| **t).count(), now);
             }
             Says::Second(s) => {

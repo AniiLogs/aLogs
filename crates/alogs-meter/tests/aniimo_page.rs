@@ -29,6 +29,19 @@ fn a_reading_completes_the_one_before() {
     assert_eq!(all, [Build { at: 300, party: true, ..full }]);
 }
 
+/// The site's copy of a look, or one that an older aLogs sent, can know less of it than this PC does: nothing is taken away. A
+/// later look that tells less is a new one: its skill may be the other one with that picture.
+#[test]
+fn a_copy_of_the_same_look_takes_nothing_away() {
+    let second = |ids: [Option<&str>; 2]| Some(Skills { ids: ids.map(|i| i.map(str::to_string)), talent: ids[0].map(|_| "ui_feature_made_up".to_string()), ..skills("ui_skillicon_wind_twin", 15) });
+    let here = Build { perfect: Some(false), grade: Some(2), second: second([Some("10"), Some("21")]), ..turbo(70, 3280, [5, 18, 5, 17, 9, 5]) };
+    let mut all = vec![here.clone()];
+    assert!(!put(&mut all, &Build { grade: None, second: second([None, None]), ..here.clone() }, NOBODY), "nothing new");
+    assert_eq!(all, [here.clone()]);
+    assert!(put(&mut all, &Build { at: here.at + 50, second: second([None, None]), ..here.clone() }, NOBODY));
+    assert_eq!((&all[0].second, all[0].grade), (&second([None, None]), Some(2)));
+}
+
 #[test]
 fn the_second_tab_goes_to_its_own_build_and_the_last_look_counts() {
     let first = turbo(70, 3280, [5, 18, 5, 17, 9, 5]);

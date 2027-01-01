@@ -351,7 +351,19 @@ pub(crate) fn put_in(builds: &mut Vec<Build>, new: &Build, used: &dyn Fn(&Build)
         now.potential = now.potential.or(old.potential);
         now.stats = now.stats.or(old.stats);
         // (skills and held item can be changed: the last look at them counts, as a whole)
-        now.second = now.second.or(old.second);
+        now.second = match (now.second, old.second) {
+            // (the site's copy of this very look, or an older aLogs', doesn't have all of it)
+            (Some(mut s), Some(o)) if now.at == old.at => {
+                for i in 0..2 {
+                    if s.ids[i].is_none() && s.skills[i] == o.skills[i] {
+                        s.ids[i] = o.ids[i].clone();
+                    }
+                }
+                s.talent = s.talent.or(o.talent);
+                Some(s)
+            }
+            (s, o) => s.or(o),
+        };
     }
     builds.retain(|b| used(b) || !trained(b, &now));
     builds.push(now);
@@ -471,7 +483,7 @@ impl Meter {
             return;
         };
         let f = shown.first;
-        let new = Build { aniimo: who.aniimo.clone(), at: now as i64, party: who.party(), level, cp, gender: f.gender, star: f.star, perfect: f.ribbon.and_then(page::perfect), grade: f.ribbon.and_then(page::grade), personality: f.personality,
+        let new = Build { aniimo: who.aniimo.clone(), at: now as i64, party: who.party(), level, cp, gender: f.gender, star: f.star, perfect: f.grade.map(|g| g == 4), grade: f.grade, personality: f.personality,
                           potential: f.potential, stats: f.stats, second: None };
         let Some(new) = self.page.pair.first(who, new) else { return };
         let told = [new.gender.is_some(), new.star.is_some(), new.personality.is_some(), new.potential.is_some(), new.stats.is_some()];
@@ -527,8 +539,8 @@ impl Meter {
         if put(&mut self.page.builds, &new, &|b| bp::has(parties, &b.aniimo, b.cp)) {
             self.page.changed_at = Some(now);
             log::info!(target: "meter", "Aniimo page: {what} read ({told} of 5 parts, {}), {} known", if party { "in the open party" } else { "in storage" }, self.page.builds.len());
-            if what != "skills" && new.perfect == Some(false) && new.grade.is_none() {
-                log::info!(target: "meter", "Aniimo page: a grade whose ribbon isn't known yet");
+            if what != "skills" && new.stats.is_some() && new.grade.is_none() {
+                log::info!(target: "meter", "Aniimo page: its grade wasn't clear");
             }
             self.cps_from_builds(now);
         }

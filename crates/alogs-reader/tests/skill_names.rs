@@ -2,7 +2,7 @@
 //! with one picture. Made-up names, the synthetic font, a label drawn as the game draws it.
 
 use alogs_pil::{Image, Mode};
-use alogs_reader::aniimo_page::{Held, NAME_AHEAD, NAME_FITS, Page, Skills, element, grade, perfect, second_tab, titled};
+use alogs_reader::aniimo_page::{Held, NAME_AHEAD, NAME_FITS, Page, Skills, element, grade, second_tab, titled};
 use alogs_reader::gamefont::{FONT_NAME, GameFont};
 use alogs_reader::icons::{CACHE_VERSION, Icons, KitSkill};
 use alogs_reader::icons_extract::{ELEMENT_PREFIX, ELEMENTS};
@@ -96,12 +96,42 @@ fn nothing_is_left_to_read_when_each_part_was_told() {
     assert!(Skills { no_item: false, item: Some(Held { icon: "i".into(), quality: 5, level: 1 }), ..of(Some("wave"), Some("bounce")) }.told(&kit, true));
 }
 
+/// The ribbon's own colours are the game's; it lies on a ground that is another one with every scene behind it.
 #[test]
 fn the_grade_by_its_ribbon() {
-    assert_eq!((perfect([252, 236, 158]), grade([252, 236, 158])), (Some(true), Some(4)));
-    assert_eq!((perfect([151, 191, 255]), grade([151, 191, 255])), (Some(false), Some(2)), "Good");
-    assert_eq!((perfect([190, 150, 250]), grade([190, 150, 250])), (Some(false), None), "a colour not seen yet: not a Perfect one, and that is all");
-    assert_eq!((perfect([236, 214, 150]), grade([236, 214, 150])), (None, None), "nearly the Perfect one's");
+    let page = |ground: [u8; 3], ribbon: Option<[u8; 3]>, word: f64, k: f64| {
+        let mut im = Image::new(Mode::Rgb, (3840.0 * k) as usize, (1000.0 * k) as usize, &ground);
+        let w = im.width;
+        let mut fill = |b: (f64, f64, f64, f64), c: [u8; 3]| {
+            for y in (b.1 * k) as usize..(b.3 * k) as usize {
+                for x in (b.0 * k) as usize..(b.2 * k) as usize {
+                    im.data[(y * w + x) * 3..(y * w + x) * 3 + 3].copy_from_slice(&c);
+                }
+            }
+        };
+        if let Some(c) = ribbon {
+            fill((2940.0, 617.0, 3288.0, 693.0), c);
+            fill((2940.0, 639.0, 2940.0 + word, 680.0), [61, 88, 150]);
+        }
+        grade(&im, &Page { k, left: 0.0, middle: 0.0, right: 0.0, top: 0.0 })
+    };
+    // (the three other ribbons are half see-through in the game's files: full, over white and as the real "Good" one looks)
+    let over = |c: [u8; 3], o: [u8; 3]| std::array::from_fn(|i| ((u32::from(c[i]) + u32::from(o[i])) / 2) as u8);
+    for k in [1.0, 0.667, 0.5] {
+        for ground in [[226, 226, 228], [200, 205, 190], [214, 200, 222]] {
+            for word in [110.0, 190.0, 340.0] {
+                for (is, c) in [(1, [43, 179, 49]), (2, [83, 177, 255]), (3, [159, 83, 255])] {
+                    for shown in [c, over(c, [255, 255, 255]), over(c, [219, 205, 255])] {
+                        assert_eq!(page(ground, Some(shown), word, k), Some(is), "{shown:?} on {ground:?} at {k}");
+                    }
+                }
+                assert_eq!(page(ground, Some([151, 191, 255]), word, k), Some(2), "as it was seen");
+                assert_eq!(page(ground, Some([255, 238, 148]), word, k), Some(4));
+            }
+            assert_eq!(page(ground, None, 0.0, k), None, "no ribbon on {ground:?}");
+        }
+        assert_eq!(page([150, 190, 250], None, 0.0, k), None, "a scene as blue as the ribbon");
+    }
 }
 
 // ---- The element's sign under a skill's

@@ -97,6 +97,9 @@ const NAME_Y: (f64, f64) = (402.0, 470.0);
 const NAME_X: (f64, f64) = (2948.0, 3470.0);
 /// The ribbon that says how good it is, right of its word.
 const RIBBON: [(f64, f64); 4] = [(3180.0, 632.0), (3180.0, 676.0), (3262.0, 640.0), (3262.0, 668.0)];
+/// Along its upper edge, over the word however long that is; and the ground above and below it.
+const RIBBON_TOP: [(f64, f64); 4] = [(3180.0, 625.0), (3210.0, 625.0), (3240.0, 625.0), (3262.0, 625.0)];
+const RIBBON_GROUND: [(f64, f64); 4] = [(3180.0, 604.0), (3262.0, 604.0), (3180.0, 708.0), (3262.0, 708.0)];
 
 fn lum(p: Rgb) -> i32 {
     (299 * i32::from(p[0]) + 587 * i32::from(p[1]) + 114 * i32::from(p[2])) / 1000
@@ -487,26 +490,25 @@ pub fn star(im: &Image, p: &Page, ic: &Icons) -> Option<((i64, i64), f64, f64)> 
     Some((fits[0].1, fits[0].0, fits[0].0 - fits[1].0))
 }
 
-/// The ribbon under the head with the word for how good it is: its colour, where it is there. Each of the game's four grades
-/// (1 Common, 2 Good, 3 Elite, 4 Perfect) has its own.
-pub fn ribbon(im: &Image, p: &Page) -> Option<Rgb> {
-    let c = RIBBON.map(|(x, y)| p.dot(im, p.right, x, y));
-    let strong = |c: Rgb| c.iter().max().zip(c.iter().min()).is_some_and(|(a, b)| a - b >= 60);
-    (c.iter().all(|c| yellow(*c)) || strong(c[0]) && c.iter().all(|o| far(*o, c[0]) <= 6)).then_some(c[0])
-}
-fn yellow(c: Rgb) -> bool {
-    c[0] >= 244 && c[1] >= 226 && (120..=200).contains(&c[2])
-}
-const GOOD: Rgb = [151, 191, 255];
-
-/// Is it a "Perfect" one, by its ribbon's colour? None where that is near the yellow one's and still isn't it.
-pub fn perfect(ribbon: Rgb) -> Option<bool> {
-    if yellow(ribbon) { Some(true) } else { (far(ribbon, [250, 235, 160]) > 60).then_some(false) }
-}
-
-/// The grade, of those whose colour is known: the ribbons of "Common" and "Elite" weren't seen yet.
-pub fn grade(ribbon: Rgb) -> Option<i64> {
-    if yellow(ribbon) { Some(4) } else { (far(ribbon, GOOD) <= 12).then_some(2) }
+/// How good it is, by the colour of the ribbon with the word for it under the head: 1 Common (green), 2 Good (blue), 3 Elite
+/// (purple), 4 Perfect (yellow). None where no ribbon of one colour stands out from the ground above and below it.
+pub fn grade(im: &Image, p: &Page) -> Option<i64> {
+    let dots = |at: &[(f64, f64)]| -> Vec<Rgb> { at.iter().map(|&(x, y)| p.dot(im, p.right, x, y)).collect() };
+    let yellow = |c: &Rgb| c[0] >= 244 && c[1] >= 226 && (120..=200).contains(&c[2]);
+    if [&RIBBON[..], &RIBBON_TOP[..]].iter().any(|at| dots(at).iter().all(yellow)) {
+        return Some(4);
+    }
+    let c = dots(&RIBBON_TOP);
+    if c.iter().any(|o| far(*o, c[0]) > 8) || dots(&RIBBON_GROUND).iter().any(|g| far(*g, c[0]) < 24) {
+        return None;
+    }
+    let [r, g, b] = c[0].map(i32::from);
+    match () {
+        () if b >= g + 30 && g >= r + 20 => Some(2),
+        () if b >= r + 30 && r >= g + 20 => Some(3),
+        () if g >= r + 30 && g >= b + 20 => Some(1),
+        () => None,
+    }
 }
 
 /// Where the game has a switch that shows the stats and potentials of the highest level instead of the real ones. It isn't
@@ -530,8 +532,8 @@ pub struct Stats {
     pub personality: Option<String>,
     pub gender: Option<char>,
     pub star: Option<(i64, i64)>,
-    /// The ribbon with its grade (`perfect`, `grade`).
-    pub ribbon: Option<Rgb>,
+    /// 1 Common, 2 Good, 3 Elite, 4 Perfect.
+    pub grade: Option<i64>,
 }
 
 /// How clearly a Star-Up sign must fit, and be ahead of the next.
@@ -548,7 +550,7 @@ pub fn first_tab(im: &Image, p: &Page, r: &NameReader, ic: &Icons) -> Stats {
         personality: personality(im, p, ic).filter(|l| !l.is_empty()),
         gender: gender(im, p),
         star: star(im, p, ic).filter(|s| s.0.0 == 7 || (s.1 >= STAR_FITS && s.2 >= STAR_AHEAD)).map(|s| s.0),
-        ribbon: ribbon(im, p),
+        grade: grade(im, p),
     }
 }
 
@@ -703,12 +705,15 @@ fn skill(im: &Image, p: &Page, at: (f64, f64), ic: &Icons, r: &NameReader, can: 
         return (None, None);
     }
     let b = p.around(p.right, at, SKILL_R, SKILL_R);
-    // its name decides, which nobody can change; the picture has to be that skill's too
+    // its name decides, which nobody can change; the picture has to be one of that skill's too (an enhanced one can have another
+    // than before, by the same name)
     if let Some((_, _, k)) = titled(im, p, at, can, names, r).filter(|t| t.0 >= NAME_FITS && t.1 >= NAME_AHEAD) {
-        let shown = ic.kit_picture(&k.icon).map(|art| drawn(&art, disc));
-        let fits = shown.is_some_and(|art| looks(im, b).iter().any(|l| alike(l, &art, skill_seen) >= SKILL_FITS));
-        let twice = can.iter().any(|o| o.id != k.id && names.get(&o.name) == names.get(&k.name));
-        return if fits { (Some(k.icon.clone()), (!twice).then(|| k.id.clone())) } else { (None, None) };
+        let named: Vec<&&KitSkill> = can.iter().filter(|o| names.get(&o.name) == names.get(&k.name)).collect();
+        let looks = looks(im, b);
+        let fit = |o: &KitSkill| ic.kit_picture(&o.icon).map(|art| drawn(&art, disc)).map_or(-1.0, |art| looks.iter().map(|l| alike(l, &art, skill_seen)).fold(-1.0, f64::max));
+        let best = named.iter().map(|o| (fit(o), *o)).max_by(|a, b| a.0.total_cmp(&b.0)).filter(|f| f.0 >= SKILL_FITS);
+        let twice = named.iter().any(|o| o.id != k.id);
+        return best.map_or((None, None), |(_, o)| (Some(o.icon.clone()), (!twice).then(|| o.id.clone())));
     }
     let mut pictures: Vec<&str> = can.iter().map(|k| k.icon.as_str()).collect();
     pictures.sort_unstable();
