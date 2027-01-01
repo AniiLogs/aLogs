@@ -107,6 +107,7 @@
   "mine.journal.what": "aLogs ouvre votre Journal de voyage dans le jeu, lit Écrits, Paysages et Curiosités et coche chaque page que vous avez trouvée. Cela prend moins d’une minute. aLogs utilise votre souris et votre clavier, et s’arrête dès que vous bougez la souris.",
   "mine.journal.start": "Parcourir mon Journal de voyage",
   "mine.journal.running": "Parcours de votre Journal de voyage. Pages jusqu’ici : {n}.",
+  "mine.journal.lost": "Journal de voyage introuvable. aLogs s’est arrêté. Ouvrez le Journal en jeu.",
   "mine.journal.writings": "Écrits",
   "mine.journal.landscapes": "Paysages",
   "mine.journal.curio": "Curiosités",

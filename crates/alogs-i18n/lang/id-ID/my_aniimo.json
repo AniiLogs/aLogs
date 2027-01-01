@@ -107,6 +107,7 @@
   "mine.journal.what": "aLogs membuka Jurnal Perjalanan-mu di game, membaca Tulisan, Lanskap, dan Barang Antik, lalu mencentang setiap halaman yang sudah kamu temukan. Ini butuh kurang dari satu menit. aLogs memakai mouse dan keyboard-mu, dan berhenti begitu kamu menggerakkan mouse.",
   "mine.journal.start": "Periksa Jurnal Perjalanan-ku",
   "mine.journal.running": "Memeriksa Jurnal Perjalanan-mu: {n} halaman sejauh ini.",
+  "mine.journal.lost": "Jurnal Perjalanan tidak ditemukan. aLogs berhenti. Buka Log-mu di game.",
   "mine.journal.writings": "Tulisan",
   "mine.journal.landscapes": "Lanskap",
   "mine.journal.curio": "Barang Antik",

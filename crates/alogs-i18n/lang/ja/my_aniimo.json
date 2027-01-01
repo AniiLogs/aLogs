@@ -107,6 +107,7 @@
   "mine.journal.what": "aLogsがゲームで旅路メモを開き、書物、絵画、珍品を読み取って、見つけたページすべてにチェックを入れます。1分もかかりません。マウスとキーボードはaLogsが操作し、自分でマウスを動かすとすぐに止まります。",
   "mine.journal.start": "旅路メモを順に確認",
   "mine.journal.running": "旅路メモを確認中：これまでに{n}ページ。",
+  "mine.journal.lost": "旅路メモを開けませんでした。停止。ゲームでクエストブックを開いてください。",
   "mine.journal.writings": "書物",
   "mine.journal.landscapes": "絵画",
   "mine.journal.curio": "珍品",

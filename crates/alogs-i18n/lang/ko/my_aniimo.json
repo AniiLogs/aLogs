@@ -107,6 +107,7 @@
   "mine.journal.what": "aLogs가 게임에서 여정 기록을 열고 문헌, 풍경, 비보를 읽어 찾은 페이지를 모두 체크합니다. 1분도 걸리지 않습니다. aLogs가 마우스와 키보드를 사용하며, 직접 마우스를 움직이면 바로 멈춥니다.",
   "mine.journal.start": "내 여정 기록 살펴보기",
   "mine.journal.running": "여정 기록을 살펴보는 중: 지금까지 {n}페이지.",
+  "mine.journal.lost": "여정 기록을 열지 못했습니다. 중지했습니다. 게임에서 퀘스트 수첩을 여세요.",
   "mine.journal.writings": "문헌",
   "mine.journal.landscapes": "풍경",
   "mine.journal.curio": "비보",

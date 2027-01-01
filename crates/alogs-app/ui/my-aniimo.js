@@ -235,7 +235,7 @@ window.alogsI18n.ready.then(() => {
     const other = [["parties", view.tour], ["aniilog", view.types.walk], ["journal", view.journal.walk]].find(([id, w]) => id !== what && isOn(w));
     const text = !on && other ? t("mine.walk.other", { name: TABS.find(([id]) => id === other[0])[1] })
       : state?.state === "running" ? t(running, { n: count.format(state.past ?? state.n ?? 0) }) : state?.state === "waiting" ? t("mine.types.waiting")
-      : state?.state === "stopped" ? (journal && state.why === "window" ? null : WALK[state.why]) ?? t("mine.types.stopped") : ""; // (the Journal works in every window)
+      : state?.state === "stopped" ? (journal ? { ...WALK, lost: t("mine.journal.lost"), window: null } : WALK)[state.why] ?? t("mine.types.stopped") : ""; // (the Journal works in every window)
     const ask = async () => {
       try { await invoke("my_aniimo_walk", { uid: view.uid, on: !on, parties, update, journal }); } catch (error) { toast(t("mine.failed", { error: String(error) }), true); }
       await load();

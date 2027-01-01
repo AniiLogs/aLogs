@@ -107,6 +107,7 @@
   "mine.journal.what": "aLogs 會在遊戲中開啟你的旅途札記，讀取書文、繪景和奇物，並勾選你找到的每一頁。用時不到一分鐘。期間會使用你的滑鼠和鍵盤，你一移動滑鼠就會停止。",
   "mine.journal.start": "逐一查看我的旅途札記",
   "mine.journal.running": "正在查看你的旅途札記：目前 {n} 頁。",
+  "mine.journal.lost": "無法開啟旅途札記。已停止。請在遊戲中開啟任務手冊後重試。",
   "mine.journal.writings": "書文",
   "mine.journal.landscapes": "繪景",
   "mine.journal.curio": "奇物",

@@ -107,6 +107,7 @@
   "mine.journal.what": "aLogs abre tu Diario de viaje en el juego, lee Escritos, Paisajes y Rareza y marca cada página que has encontrado. Tarda menos de un minuto. Usa tu ratón y tu teclado, y se detiene en cuanto mueves el ratón.",
   "mine.journal.start": "Recorrer mi Diario de viaje",
   "mine.journal.running": "Recorriendo tu Diario de viaje. Páginas hasta ahora: {n}.",
+  "mine.journal.lost": "No se llegó al Diario de viaje. aLogs paró. Abre tu Registro en el juego.",
   "mine.journal.writings": "Escritos",
   "mine.journal.landscapes": "Paisajes",
   "mine.journal.curio": "Rareza",

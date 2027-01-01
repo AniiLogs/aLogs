@@ -107,6 +107,7 @@
   "mine.journal.what": "aLogs mở Nhật Ký Hành Trình của bạn trong game, đọc Bài Viết, Phong Cảnh và Bảo Vật rồi đánh dấu mọi trang bạn đã tìm thấy. Việc này mất chưa đến một phút. aLogs dùng chuột và bàn phím của bạn, và dừng ngay khi bạn di chuyển chuột.",
   "mine.journal.start": "Xem qua Nhật Ký Hành Trình của tôi",
   "mine.journal.running": "Đang xem qua Nhật Ký Hành Trình của bạn: {n} trang cho đến giờ.",
+  "mine.journal.lost": "Không mở được Nhật Ký Hành Trình. aLogs đã dừng. Hãy mở Nhật Ký trong game.",
   "mine.journal.writings": "Bài Viết",
   "mine.journal.landscapes": "Phong Cảnh",
   "mine.journal.curio": "Bảo Vật",

@@ -107,6 +107,7 @@
   "mine.journal.what": "aLogs opens your Journey Journal in the game, reads Writings, Landscapes and Curio, and ticks every page you have found. This takes less than a minute. It uses your mouse and keyboard, and stops as soon as you move the mouse.",
   "mine.journal.start": "Go through my Journal",
   "mine.journal.running": "Going through your Journal: {n} pages so far.",
+  "mine.journal.lost": "Couldn't get to the Journey Journal. aLogs stopped. Open your Log in the game and try again.",
   "mine.journal.writings": "Writings",
   "mine.journal.landscapes": "Landscapes",
   "mine.journal.curio": "Curio",

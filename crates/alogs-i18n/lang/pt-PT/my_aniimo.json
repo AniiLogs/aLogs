@@ -107,6 +107,7 @@
   "mine.journal.what": "O aLogs abre o seu Diário da Jornada no jogo, lê Escritos, Paisagens e Curiosidade e marca cada página que encontrou. Demora menos de um minuto. Usa o seu rato e o seu teclado, e para assim que mover o rato.",
   "mine.journal.start": "Percorrer o meu Diário da Jornada",
   "mine.journal.running": "A percorrer o seu Diário da Jornada. Páginas até agora: {n}.",
+  "mine.journal.lost": "Diário da Jornada não encontrado. O aLogs parou. Abra o Registro no jogo.",
   "mine.journal.writings": "Escritos",
   "mine.journal.landscapes": "Paisagens",
   "mine.journal.curio": "Curiosidade",

@@ -107,6 +107,7 @@
   "mine.journal.what": "aLogs öffnet dein Reisetagebuch im Spiel, liest Schriften, Landschaften und Kuriosität und hakt jede Seite ab, die du gefunden hast. Das dauert weniger als eine Minute. Dabei benutzt aLogs deine Maus und Tastatur und hört auf, sobald du die Maus bewegst.",
   "mine.journal.start": "Mein Reisetagebuch durchgehen",
   "mine.journal.running": "Dein Reisetagebuch wird durchgegangen. Seiten bisher: {n}.",
+  "mine.journal.lost": "Reisetagebuch nicht gefunden. Gestoppt. Öffne dein Logbuch im Spiel.",
   "mine.journal.writings": "Schriften",
   "mine.journal.landscapes": "Landschaften",
   "mine.journal.curio": "Kuriosität",
