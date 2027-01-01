@@ -1,5 +1,5 @@
-// The page My Aniimo: what aLogs read from the game for the Team Builder and the player's own checklist, what is still
-// missing and how to add it. Everything comes from my_aniimo.rs in one answer; this only draws it. The names in it come
+// The page My Collections: what aLogs read from the game for the Team Builder and the player's own checklist, what is still
+// missing and how to add it, each kind in a tab. Everything comes from my_aniimo.rs in one answer; this only draws it. The names in it come
 // from the screen: they are only ever text.
 window.alogsI18n.ready.then(() => {
   const { invoke, convertFileSrc } = window.__TAURI__.core;
@@ -15,7 +15,11 @@ window.alogsI18n.ready.then(() => {
 
   const WALK = { moved: t("mine.types.stopped.moved"), away: t("mine.types.stopped.away"), not_there: t("mine.types.stopped.not_there"), lost: t("mine.types.stopped.lost"), window: t("mine.types.stopped.window"), no_game: t("mine.walk.no_game"), cancelled: "" };
 
+  const JOURNAL = [["writings", t("mine.journal.writings")], ["landscapes", t("mine.journal.landscapes")], ["curio", t("mine.journal.curio")]]; // (the game's order)
+  const TABS = [["parties", t("mine.parties")], ["aniilog", t("mine.tab.aniilog")], ["journal", t("mine.tab.journal")], ["sim", t("mine.tab.sim")]];
+
   let view = null;                             // my_aniimo_view's answer
+  let tab = TABS[0][0];                        // the open one
   let failed = false, asked = 0, looking = false;
   const all = new Set();                       // the lists shown whole
   let open = "";                               // the build opened in place
@@ -95,7 +99,7 @@ window.alogsI18n.ready.then(() => {
   };
   function blocked() {
     const [text, way] = BLOCK[view.block] || [];
-    if (!text || !(view.team_import || view.aniilog_ticks)) return null;
+    if (!text || !(view.team_import || view.aniilog_ticks || view.journal_ticks)) return null;
     return el("div", { class: "mya-notice", role: "status" }, el("span", {}, text), way ? el("div", { class: "row" }, button(way[0], way[1], { "data-mya": "way" })) : null);
   }
 
@@ -185,7 +189,7 @@ window.alogsI18n.ready.then(() => {
     const isBuilt = (b) => b.cp > BUILT_CP, built = others.filter(isBuilt);
     const first = view.builds.some(isBuilt) ? Math.min(built.length, FEW) : FEW;
     // one button: with something read already, on this PC or another one of the player's, it only looks for what changed
-    const tour = walk(view.tour, view.types.walk, true, view.team_import, t(read ? "mine.tour.update" : "mine.tour.start"), "mine.tour.running", !!read);
+    const tour = walk("parties", view.tour, view.team_import, t(read ? "mine.tour.update" : "mine.tour.start"), "mine.tour.running", !!read);
     return el("div", { class: "group" }, el("h2", {}, t("mine.teams.title")), toggle("team_import", t("mine.teams.switch"), t("mine.teams.switch.desc")), line,
       el("div", { class: "mya-clear" }, el("p", { class: "hint" }, t(read ? "mine.tour.update.what" : "mine.tour.what")), tour.button),
       tour.text ? el("p", { class: "mya-status", role: "status" }, tour.text) : null,
@@ -223,33 +227,57 @@ window.alogsI18n.ready.then(() => {
   }
 
   // the meter goes through the game's pages by itself: the button that asks for it or takes it back, and how it stands.
-  // `other`: the other walk's state, for there is only one at a time; `update`: only what changed
-  function walk(state, other, parties, switched, start, running, update = false) {
+  // `what`: the tab it belongs to; `update`: only what changed
+  function walk(what, state, switched, start, running, update = false) {
     const isOn = (w) => w?.state === "waiting" || w?.state === "running";
-    const on = isOn(state);
-    const text = state?.state === "running" ? t(running, { n: count.format(state.past || 0) }) : state?.state === "waiting" ? t("mine.types.waiting")
-      : state?.state === "stopped" ? WALK[state.why] ?? t("mine.types.stopped") : "";
+    const on = isOn(state), parties = what === "parties", journal = what === "journal";
+    // there is only one at a time, and another tab's isn't seen here
+    const other = [["parties", view.tour], ["aniilog", view.types.walk], ["journal", view.journal.walk]].find(([id, w]) => id !== what && isOn(w));
+    const text = !on && other ? t("mine.walk.other", { name: TABS.find(([id]) => id === other[0])[1] })
+      : state?.state === "running" ? t(running, { n: count.format(state.past ?? state.n ?? 0) }) : state?.state === "waiting" ? t("mine.types.waiting")
+      : state?.state === "stopped" ? (journal && state.why === "window" ? null : WALK[state.why]) ?? t("mine.types.stopped") : ""; // (the Journal works in every window)
     const ask = async () => {
-      try { await invoke("my_aniimo_walk", { uid: view.uid, on: !on, parties, update }); } catch (error) { toast(t("mine.failed", { error: String(error) }), true); }
+      try { await invoke("my_aniimo_walk", { uid: view.uid, on: !on, parties, update, journal }); } catch (error) { toast(t("mine.failed", { error: String(error) }), true); }
       await load();
     };
     // never without the game: there is nothing to go through, and the mouse would be taken for it
-    const may = view.game && !isOn(other) && !view.block && switched && !!view.uid;
+    const may = view.game && !other && !view.block && switched && !!view.uid;
     // (a click on a party puts it in use: stopped halfway, that is another one than before)
     const now = parties && !on && state?.home === false ? t("mine.tour.other") : "";
     return { on, text: [text, now].filter(Boolean).join(" ") || (view.game || view.block || !switched ? "" : t("mine.walk.no_game")),
-      button: button(on ? t("mine.cancel") : start, ask, { "data-mya": parties ? "tour" : "walk", disabled: !on && !may }) };
+      button: button(on ? t("mine.cancel") : start, ask, { "data-mya": `walk-${what}`, disabled: !on && !may }) };
   }
 
   // the Sparkling types, out of the game's Aniilogs
   function types() {
-    const s = view.types, { on, text, button: start } = walk(s.walk, view.tour, false, view.aniilog_ticks, t("mine.types.start"), "mine.types.running");
+    const s = view.types, { on, text, button: start } = walk("aniilog", s.walk, view.aniilog_ticks, t("mine.types.start"), "mine.types.running");
     const read = !s.forms ? t("mine.types.none") : t("mine.types.read", { n: count.format(s.forms), types: count.format(s.types) });
     const ticks = s.waits ? t("mine.waits") : number(s.ticks) ? `${t("mine.log.ticks", { n: count.format(s.ticks) })}.` : "";
     return el("section", { class: "mya-part mya-types" }, el("h3", {}, t("mine.types")),
       el("div", { class: "mya-clear" }, el("p", { class: "hint" }, t("mine.types.what")), start),
       el("p", { class: "mya-status", role: "status" }, [text, ...(on ? [] : [read, ticks])].filter(Boolean).join(" ")),
       how(t("mine.how.types"), t("mine.how.types.way")));
+  }
+
+  // the pages of the game's Journey Journal, by its own three parts
+  function journal() {
+    const j = view.journal, { on, text, button: start } = walk("journal", j.walk, view.journal_ticks, t("mine.journal.start"), "mine.journal.running");
+    const read = JOURNAL.some(([id]) => j.parts[id]);
+    const said = [!read ? t("mine.none") : number(j.at) ? t("mine.journal.read", { when: day.format(new Date(j.at * 1000)) }) : "", j.waits ? t("mine.waits") : number(j.ticks) ? `${t("mine.log.ticks", { n: count.format(j.ticks) })}.` : ""];
+    const row = ([id, name]) => {
+      const p = j.parts[id];
+      if (!p) return el("div", { class: "mya-row mya-journal" }, el("strong", {}, name), el("span", { class: "mya-num" }, t("mine.none")));
+      const bar = el("span"), of = number(p.of) && p.of > 0;
+      bar.style.width = `${of ? Math.min(100, (p.have / p.of) * 100) : 0}%`;
+      return el("div", { class: "mya-row mya-journal" }, el("strong", {}, name),
+        el("span", {}, of ? t("mine.journal.of", { n: count.format(p.have), of: count.format(p.of) }) : count.format(p.have), p.unsure > 0 ? el("small", {}, t("mine.log.unsure", { n: count.format(p.unsure) })) : null),
+        of ? el("div", { class: "update-progress", "aria-hidden": "true" }, bar) : null);
+    };
+    return el("div", { class: "group" }, el("h2", {}, t("mine.journal.title")), toggle("journal_ticks", t("mine.journal.switch"), t("mine.log.switch.desc")),
+      view.journal_ticks ? null : el("p", { class: "mya-status" }, t("mine.off")),
+      el("div", { class: "mya-clear" }, el("p", { class: "hint" }, t("mine.journal.what")), start),
+      el("p", { class: "mya-status", role: "status" }, [text, ...(on ? [] : said)].filter(Boolean).join(" ")),
+      read ? el("div", { class: "mya-list" }, JOURNAL.map(row)) : null);
   }
 
   function sim() {
@@ -281,13 +309,36 @@ window.alogsI18n.ready.then(() => {
   }
 
   // ---------------------------------------------------------------- drawing
+  // The title and the tabs stay as they are, only what is under them is drawn again.
+  const PANELS = { parties: teams, aniilog: aniilogs, journal, sim };
+  const body = el("div", { role: "tabpanel" });
+  const tabs = el("div", { class: "tabs", role: "tablist", "aria-label": t("nav.my_aniimo") },
+    TABS.map(([id, name]) => button(name, () => choose(id), { role: "tab", "data-tab": id })));
+  const frame = [head(), el("p", { class: "lead" }, t("mine.lead")), tabs, body];
+  function markTab() {
+    for (const b of tabs.children) b.setAttribute("aria-selected", String(b.dataset.tab === tab));
+    body.setAttribute("aria-label", TABS.find(([id]) => id === tab)[1]);
+  }
+  function choose(id) {
+    if (id === tab) return;
+    tab = id;
+    markTab();
+    if (!view || failed) return;
+    // scrolled down in the one before: this one is seen from its start, the tabs stay where they are
+    const main = root.closest("main"), start = main.scrollTop + body.getBoundingClientRect().top - tabs.getBoundingClientRect().bottom;
+    const top = Math.min(main.scrollTop, Math.max(0, start));
+    draw();
+    main.scrollTop = top;
+  }
   function draw() {
     const main = root.closest("main"), top = main.scrollTop;
-    const focused = root.contains(document.activeElement) ? document.activeElement.dataset.mya : null;
-    root.replaceChildren(...[head(), el("p", { class: "lead" }, t("mine.lead")), blocked(), teams(), aniilogs(), sim(),
-      view.stored ? clearing() : null].filter(Boolean));
+    const focused = body.contains(document.activeElement) ? document.activeElement.dataset.mya : null;
+    if (!body.isConnected) root.replaceChildren(...frame);
+    body.replaceChildren(...[blocked(), PANELS[tab](), view.stored ? clearing() : null].filter(Boolean));
     main.scrollTop = top;
-    if (focused) [...root.querySelectorAll("[data-mya]")].find((x) => x.dataset.mya === focused)?.focus({ preventScroll: true });
+    if (focused) [...body.querySelectorAll("[data-mya]")].find((x) => x.dataset.mya === focused)?.focus({ preventScroll: true });
   }
+  markTab();
+  root.replaceChildren(...frame); // (there before the first answer: another page can lead straight to a tab)
   document.querySelector('.nav [data-page="my-aniimo"]').addEventListener("click", () => void load());
 });

@@ -57,7 +57,7 @@ const DEFAULTS_JSON: &str = r#"{
  "notifications": {"place": "top-right", "comes": "fade", "goes": "fade", "moves": 0.3, "stays": 3.5, "locked": true, "button": true},
  "network": {"overlay_ping": true},
  "history": {"enabled": true, "off": [], "without": [], "dir": "", "dir_id": "", "paused": false, "site_asked": false},
- "team_import": true, "aniilog_ticks": true,
+ "team_import": true, "aniilog_ticks": true, "journal_ticks": true,
  "user_set": []
 }"#;
 

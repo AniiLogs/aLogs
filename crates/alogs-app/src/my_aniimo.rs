@@ -1,4 +1,4 @@
-//! The page My Aniimo (ui/my-aniimo.js): what the meter read from the game for the Team Builder and the player's own
+//! The page My Collections (ui/my-aniimo.js): what the meter read from the game for the Team Builder and the player's own
 //! checklist, and what is still missing. The meter writes one file per character and part (`PARTS`); this only reads
 //! them, tolerant of what isn't there yet or isn't known here, and deletes them when the player asks. Everything is about
 //! the character being played, or with the game closed the one played last (docs/accounts.md), never "the" sign-in.
@@ -15,6 +15,10 @@ const PARTS: [&str; 3] = ["battle-parties", "aniimo-builds", "aniilogs"];
 /// The Sparkling types of each form (alogs-meter: sparkling_types.rs), and the request to go through the Aniilogs for them.
 const TYPES: &str = "sparkling-types";
 const WALK: &str = "aniilog_walk.json";
+/// The pages of the Journey Journal that were found, its three parts, and the request to go through it for them.
+const JOURNAL: &str = "journal";
+const JOURNAL_PARTS: [&str; 3] = ["writings", "landscapes", "curio"];
+const JOURNAL_WALK: &str = "journal_walk.json";
 /// The request to go through the Battle Parties, and how that stands (alogs-meter: party_tour.rs).
 const TOUR: &str = "party_walk.json";
 const TOUR_STATE: &str = "party_walk_state.json";
@@ -22,8 +26,8 @@ const TOUR_STATE: &str = "party_walk_state.json";
 const ASKED_S: f64 = 200.0;
 /// How long a walk can take at most, with some time to spare (alogs-meter: party_walk.rs, aniilog_walk.rs).
 const LONGEST_S: f64 = 900.0;
-/// The page's two switches, at the top of settings.json; both are on until the player says otherwise.
-const SWITCHES: [&str; 2] = ["team_import", "aniilog_ticks"];
+/// The page's switches, at the top of settings.json; they are on until the player says otherwise.
+const SWITCHES: [&str; 3] = ["team_import", "aniilog_ticks", "journal_ticks"];
 /// Its lists in the meter's queue (submit.rs), in the order of the first two folders.
 const QUEUED: [&str; 2] = ["parties__", "aniimo__"];
 const SLOTS: usize = 4;
@@ -45,7 +49,7 @@ fn digits(uid: &str) -> bool {
     !uid.is_empty() && uid.len() <= 24 && uid.bytes().all(|b| b.is_ascii_digit())
 }
 
-/// Why nothing is sent for this character, whatever the two switches say; the same questions, in the same order, as the
+/// Why nothing is sent for this character, whatever the switches say; the same questions, in the same order, as the
 /// meter's own (submit.rs `takes_teams`).
 fn block(settings: &Value, accounts: &Accounts, uid: Option<&str>, dev_mode: bool) -> Option<&'static str> {
     let Some(uid) = uid else { return Some("nobody") };
@@ -208,6 +212,18 @@ fn types(data: &Path, uid: &str) -> Value {
         "waits": own(&f["waiting"]) > 0, "at": f["at"], "walk": walk })
 }
 
+/// The Journey Journal as the page shows it: of each part that was read how many pages were found, of how many, and how many
+/// weren't clear; never which ones.
+fn journal(data: &Path, uid: &str) -> Value {
+    let f = crate::read_json(&file_of(data, JOURNAL, uid));
+    let part = |name: &str| {
+        let p = &f["parts"][name];
+        p["have"].as_u64().map(|have| (name.to_string(), json!({ "have": have, "of": p["of"].as_u64(), "unsure": p["unsure"].as_u64().unwrap_or(0) })))
+    };
+    let parts: Map<String, Value> = JOURNAL_PARTS.into_iter().filter_map(part).collect();
+    json!({ "parts": parts, "ticks": f["ticks"], "waits": list(&f["waiting"]).next().is_some(), "at": f["at"], "walk": walk_of(data, JOURNAL_WALK, &f["walk"]) })
+}
+
 /// How many Sparkling ones an Aniilog has by its picture and by the types that were read of its forms together: the picture shows
 /// only the look that is picked.
 fn with_types(logs: &mut Value, areas: &Value) {
@@ -235,9 +251,9 @@ fn view_of(data: &Path, settings: &Value, playing: Option<String>, dev_mode: boo
     let icons = crate::read_json(&data.join("icons").join("icons.json"));
     let mut v = json!({
         "uid": uid, "block": block(settings, &accounts, uid.as_deref(), dev_mode),
-        "team_import": on(settings, SWITCHES[0]), "aniilog_ticks": on(settings, SWITCHES[1]),
+        "team_import": on(settings, SWITCHES[0]), "aniilog_ticks": on(settings, SWITCHES[1]), "journal_ticks": on(settings, SWITCHES[2]),
         "game": crate::accounts::game_runs(data),
-        "parties": [], "builds": [], "aniilogs": {}, "types": {}, "tour": null, "heads": {}, "pictures": {}, "stored": false,
+        "parties": [], "builds": [], "aniilogs": {}, "types": {}, "journal": { "parts": {} }, "tour": null, "heads": {}, "pictures": {}, "stored": false,
     });
     let Some(uid) = uid else { return v };
     let [party_file, build_file, log_file] = PARTS.map(|p| crate::read_json(&file_of(data, p, &uid)));
@@ -278,10 +294,11 @@ fn view_of(data: &Path, settings: &Value, playing: Option<String>, dev_mode: boo
     with_types(&mut v["aniilogs"], &crate::read_json(&file_of(data, TYPES, &uid))["areas"]);
     v["last"] = log_file["last"].clone();
     v["types"] = types(data, &uid);
+    v["journal"] = journal(data, &uid);
     v["tour"] = tour(data, &uid);
     v["sim"] = json!(sim(cache(&uid).as_deref(), &learned, &icons));
     v["stored"] = json!(!party_file.is_null() || !build_file.is_null() || log_file["aniilogs"].as_object().is_some_and(|a| !a.is_empty())
-        || v["types"]["forms"] != 0);
+        || v["types"]["forms"] != 0 || v["journal"]["parts"].as_object().is_some_and(|p| !p.is_empty()));
     v["parties"] = json!(parties);
     v["builds"] = json!(builds);
     v
@@ -300,9 +317,9 @@ fn waiting(data: &Path, kind: &str, uid: &str) -> Vec<PathBuf> {
 /// Whose page it would be and when each file it is made of last changed: nothing is read for it but accounts.json.
 fn stamp_of(data: &Path, playing: Option<String>, dev_mode: bool, cache: impl Fn(&str) -> Option<PathBuf>) -> String {
     let uid = whose(playing, &Accounts::load(data));
-    let mut files: Vec<PathBuf> = ["settings.json", "accounts.json", "icons/icons.json", WALK, TOUR, TOUR_STATE].iter().map(|f| data.join(f)).collect();
+    let mut files: Vec<PathBuf> = ["settings.json", "accounts.json", "icons/icons.json", WALK, TOUR, TOUR_STATE, JOURNAL_WALK].iter().map(|f| data.join(f)).collect();
     if let Some(u) = &uid {
-        files.extend(PARTS.iter().chain(&["aniimo-ids", TYPES]).map(|p| file_of(data, p, u)));
+        files.extend(PARTS.iter().chain(&["aniimo-ids", TYPES, JOURNAL]).map(|p| file_of(data, p, u)));
         files.extend(cache(u));
     }
     let mut out = format!("{} {dev_mode} {} {}", uid.unwrap_or_default(), crate::accounts::game_runs(data), QUEUED.iter().map(|kind| in_queue(data, kind).len()).sum::<usize>());
@@ -329,14 +346,17 @@ fn forget(data: &Path, uid: &str) -> Result<(), String> {
     for file in QUEUED.iter().flat_map(|kind| waiting(data, kind, uid)) {
         gone(file)?;
     }
-    // (the meter keeps this one in its hands: it lets go of what it knows when the file says nothing)
-    let types = file_of(data, TYPES, uid);
-    let given = crate::read_json(&types)["given"].clone();
-    if list(&given).next().is_none() {
-        gone(types)?;
-    } else {
-        let kept = json!({ "v": 1, "forms": {}, "waiting": [], "given": given });
-        alogs_protocol::settings::write_whole(&types, &kept.to_string()).map_err(|e| e.to_string())?;
+    // (the meter keeps these two in its hands: it lets go of what it knows when the file says nothing)
+    for (part, holds) in [(TYPES, "forms"), (JOURNAL, "parts")] {
+        let file = file_of(data, part, uid);
+        let given = crate::read_json(&file)["given"].clone();
+        if list(&given).next().is_none() {
+            gone(file)?;
+        } else {
+            let mut kept = json!({ "v": 1, "waiting": [], "given": given });
+            kept[holds] = json!({});
+            alogs_protocol::settings::write_whole(&file, &kept.to_string()).map_err(|e| e.to_string())?;
+        }
     }
     // which ticks were given and which pictures read stays: else a tick the player took away on the site would come back, and
     // the pictures still in the game's folder would be read again when the meter starts next
@@ -348,9 +368,9 @@ fn forget(data: &Path, uid: &str) -> Result<(), String> {
     alogs_protocol::settings::write_whole(&logs, &kept.to_string()).map_err(|e| e.to_string())
 }
 
-/// A game account that is removed from this PC (accounts.rs): all that is known of its Aniimo goes with it.
+/// A game account that is removed from this PC (accounts.rs): all that is known of its collections goes with it.
 pub fn remove(data: &Path, uid: &str) {
-    for part in PARTS.into_iter().chain(["aniimo-ids", TYPES]) {
+    for part in PARTS.into_iter().chain(["aniimo-ids", TYPES, JOURNAL]) {
         let _ = std::fs::remove_file(file_of(data, part, uid));
     }
     crate::own_lists::remove(data, uid);
@@ -380,7 +400,7 @@ pub fn my_aniimo_stamp() -> String {
     stamp_of(&crate::data_dir(), crate::accounts::playing(), crate::plugin_host::dev_mode(), client_cache::cache_file)
 }
 
-/// One of the page's two switches. The meter picks it up by itself.
+/// One of the page's switches. The meter picks it up by itself.
 #[tauri::command(async)]
 pub fn my_aniimo_switch(what: String, on: bool) -> Result<(), String> {
     if !SWITCHES.contains(&what.as_str()) {
@@ -389,12 +409,16 @@ pub fn my_aniimo_switch(what: String, on: bool) -> Result<(), String> {
     crate::write_setting(&format!("/{what}"), json!(on))
 }
 
-/// "Go through my Aniilogs", or `parties`: "Go through my Battle Parties" (`update`: only what changed). The meter finds the
-/// request and starts once the game is in front; taken away again, it stops. Never without the game running.
+/// "Go through my Aniilogs", or `parties`: "Go through my Battle Parties" (`update`: only what changed), or `journal`: "Go
+/// through my Journal". The meter finds the request and starts once the game is in front; taken away again, it stops. Never without the game running.
 #[tauri::command(async)]
-pub fn my_aniimo_walk(uid: String, on: bool, parties: Option<bool>, update: Option<bool>) -> Result<(), String> {
+pub fn my_aniimo_walk(uid: String, on: bool, parties: Option<bool>, update: Option<bool>, journal: Option<bool>) -> Result<(), String> {
     let data = crate::data_dir();
-    let file = data.join(if parties == Some(true) { TOUR } else { WALK });
+    let file = data.join(match (journal, parties) {
+        (Some(true), _) => JOURNAL_WALK,
+        (_, Some(true)) => TOUR,
+        _ => WALK,
+    });
     if !on {
         return match std::fs::remove_file(file) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
@@ -417,7 +441,7 @@ pub fn my_aniimo_forget(uid: String) -> Result<(), String> {
     forget(&crate::data_dir(), &uid)
 }
 
-/// The app's page saves all settings at once from its own copy: these two are only changed in here, so they stay as the
+/// The app's page saves all settings at once from its own copy: these are only changed in here, so they stay as the
 /// file has them.
 pub fn keep_own(settings: &mut Value, file: &Value) {
     if let Some(s) = settings.as_object_mut() {
@@ -634,6 +658,41 @@ mod tests {
     }
 
     #[test]
+    fn the_journey_journal_and_the_walk_through_it() {
+        let dir = folder("journal");
+        std::fs::create_dir_all(dir.join(JOURNAL)).unwrap();
+        assert_eq!(view(&dir)["journal"], json!({ "parts": {}, "ticks": null, "waits": false, "at": null, "walk": null }), "nothing read yet");
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs_f64();
+        let before = stamp_of(&dir, Some(UID.into()), false, |_| None);
+        put(&dir, JOURNAL, json!({ "v": 1, "parts": { "writings": { "have": 2, "of": 9, "ids": [5, 6], "unsure": 1 }, "landscapes": { "have": 3, "of": 3, "ids": [7, 8, 9] }, "curio": "half" },
+            "waiting": ["page:5"], "given": ["page:6"], "at": 40, "sent": 41, "ticks": 4, "walk": { "state": "stopped", "why": "moved", "n": 5, "at": now as i64 } }));
+        assert_ne!(before, stamp_of(&dir, Some(UID.into()), false, |_| None), "the page looks again");
+        let v = view(&dir);
+        assert_eq!(v["journal"]["parts"], json!({ "writings": { "have": 2, "of": 9, "unsure": 1 }, "landscapes": { "have": 3, "of": 3, "unsure": 0 } }));
+        assert_eq!((&v["journal"]["ticks"], &v["journal"]["waits"], &v["journal"]["at"], &v["journal"]["walk"]["why"]), (&json!(4), &json!(true), &json!(40), &json!("moved")));
+        assert_eq!((&v["stored"], &v["types"]["walk"]), (&json!(true), &Value::Null), "the Aniilogs' walk is another one");
+        // asked for: the page waits for the meter, and only the Journal does
+        let before = stamp_of(&dir, Some(UID.into()), false, |_| None);
+        std::fs::write(dir.join(JOURNAL_WALK), json!({ "request": now + 2.5, "uid": UID }).to_string()).unwrap();
+        assert_ne!(before, stamp_of(&dir, Some(UID.into()), false, |_| None));
+        let v = view(&dir);
+        assert_eq!((&v["journal"]["walk"], &v["types"]["walk"], &v["tour"]), (&json!({ "state": "waiting" }), &Value::Null, &Value::Null));
+        std::fs::remove_file(dir.join(JOURNAL_WALK)).unwrap();
+        // cleared: only which ticks were given stays, and with none nothing
+        forget(&dir, UID).unwrap();
+        assert_eq!(crate::read_json(&file_of(&dir, JOURNAL, UID)), json!({ "v": 1, "parts": {}, "waiting": [], "given": ["page:6"] }));
+        assert_eq!((&view(&dir)["journal"]["parts"], &view(&dir)["stored"]), (&json!({}), &json!(false)));
+        put(&dir, JOURNAL, json!({ "v": 1, "parts": { "curio": { "have": 0, "of": 4 } }, "waiting": [], "given": [] }));
+        assert_eq!(view(&dir)["stored"], true);
+        forget(&dir, UID).unwrap();
+        assert!(!file_of(&dir, JOURNAL, UID).exists());
+        put(&dir, JOURNAL, json!({ "v": 1, "parts": {}, "given": ["page:6"] }));
+        remove(&dir, UID);
+        assert!(!file_of(&dir, JOURNAL, UID).exists());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn the_walk_through_the_battle_parties() {
         let dir = folder("tour");
         // the buttons are there for a running game alone: its window is seen, a moment ago
@@ -683,7 +742,7 @@ mod tests {
     fn the_switches_are_on_until_switched_and_a_page_that_saves_everything_keeps_them() {
         assert!(on(&json!({}), "team_import") && !on(&json!({ "team_import": false }), "team_import"));
         let mut page = json!({ "app": {}, "team_import": true });
-        keep_own(&mut page, &json!({ "team_import": false }));
-        assert_eq!(page, json!({ "app": {}, "team_import": false }));
+        keep_own(&mut page, &json!({ "team_import": false, "journal_ticks": false }));
+        assert_eq!(page, json!({ "app": {}, "team_import": false, "journal_ticks": false }));
     }
 }
