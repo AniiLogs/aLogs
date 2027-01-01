@@ -106,13 +106,20 @@ fn stamps(im: &Image, n: usize) -> Vec<(bool, bool)> {
     Meter::bd_stamps(im, u, ux, h, n, dy)
 }
 
-/// Two looks at one picture: the card settled on.
-fn owner(im: &Image, n: usize) -> Option<usize> {
+/// Two looks at one picture: the cards settled on.
+fn owners(im: &Image, n: usize) -> Vec<usize> {
     let (mut v, s) = (Votes::new(), stamps(im, n));
     vote_last_strike(&mut v, &s);
-    assert_eq!(last_strike(&v, n), None, "one look is not enough");
+    assert!(last_strike(&v, n).is_empty(), "one look is not enough");
     vote_last_strike(&mut v, &s);
     last_strike(&v, n)
+}
+
+/// The one card settled on.
+fn owner(im: &Image, n: usize) -> Option<usize> {
+    let all = owners(im, n);
+    assert!(all.len() <= 1, "{all:?}");
+    all.first().copied()
 }
 
 #[test]
@@ -152,7 +159,8 @@ fn nothing_else_is_taken_for_the_stamp() {
             assert_eq!(look(&[Letters(1)]), None, "letters without the glow, colour {t}");
             assert_eq!(look(&[Notice(1), Notice(2)]), None, "a notice over the cards, colour {t}");
             assert_eq!(look(&[Stamp(1, 0.3)]), None, "only fading in, colour {t}");
-            assert_eq!(look(&[Stamp(0, 1.0), Stamp(2, 1.0)]), None, "two stamps, colour {t}");
+            // (a run with two bosses: two players can have it)
+            assert_eq!(owners(&screen(4, dy, &[t], &[Stamp(0, 1.0), Stamp(2, 1.0)]), 4), [0, 2], "two stamps, colour {t}");
             // (and beside the real one they change nothing)
             assert_eq!(look(&[Stamp(3, 1.0), Red(1)]), Some(3), "beside something red, colour {t}");
         }
@@ -160,18 +168,20 @@ fn nothing_else_is_taken_for_the_stamp() {
 }
 
 #[test]
-fn looks_that_disagree_name_nobody() {
+fn each_card_counts_for_itself_and_two_have_it_at_most() {
     let look = |lit: &[usize], n: usize| (0..n).map(|i| (lit.contains(&i), lit.contains(&i))).collect::<Vec<_>>();
     let settled = |looks: &[Vec<(bool, bool)>]| {
         let mut v = Votes::new();
         looks.iter().for_each(|l| vote_last_strike(&mut v, l));
         last_strike(&v, 4)
     };
-    assert_eq!(settled(&[look(&[], 4), look(&[2], 4), look(&[2], 4), look(&[], 4)]), Some(2), "a look without it says nothing");
-    assert_eq!(settled(&[look(&[2], 4), look(&[2], 4), look(&[1], 4)]), None, "another card");
-    assert_eq!(settled(&[look(&[2], 4), look(&[2], 4), look(&[1, 2], 4)]), None, "two cards at once");
-    assert_eq!(settled(&[look(&[2], 3), look(&[2], 3)]), None, "seen on three cards, and there are four");
-    assert_eq!(settled(&[vec![(false, false), (true, false)], vec![(false, false), (true, false)]]), None, "the glow alone");
+    let none: [usize; 0] = [];
+    assert_eq!(settled(&[look(&[], 4), look(&[2], 4), look(&[2], 4), look(&[], 4)]), [2], "a look without it says nothing");
+    assert_eq!(settled(&[look(&[2], 4), look(&[2], 4), look(&[1], 4)]), [2], "one look at another card isn't enough");
+    assert_eq!(settled(&[look(&[2], 4), look(&[1, 2], 4), look(&[1, 2], 4)]), [1, 2], "two bosses, the second stamp a little later");
+    assert_eq!(settled(&[look(&[0, 1, 2], 4), look(&[0, 1, 2], 4)]), none, "never three");
+    assert_eq!(settled(&[look(&[2], 3), look(&[2], 3)]), none, "seen on three cards, and there are four");
+    assert_eq!(settled(&[vec![(false, false), (true, false)], vec![(false, false), (true, false)]]), none, "the glow alone");
 }
 
 struct Blank;
@@ -224,6 +234,8 @@ fn the_card_read_on_the_page_keeps_it_in_the_runs_file() {
     assert_eq!(marks(&s), ["None", "True"], "{}", s.json_dumps());
     assert_eq!(s.get("battle_data").get("players").as_list().unwrap()[1].get("avg_dps").as_i64(), Some(21));
     assert_eq!(marks(&after("strike-once", &[bare.clone(), stamped])), ["None", "None"], "one look");
+    let both = screen(2, 0.0, &[0, 1], &[Stamp(0, 1.0), Stamp(1, 1.0)]);
+    assert_eq!(marks(&after("strike-both", &[bare.clone(), both.clone(), both])), ["True", "True"], "two bosses");
     let none = after("strike-none", &[bare.clone(), bare.clone(), bare]);
     assert!(!none.json_dumps().contains("last_strike"), "no field without a stamp");
 }

@@ -1274,7 +1274,7 @@ impl Meter {
         if let Some(dy) = Self::bd_cards_in_place(im, u, ux, h, n) {
             rp::vote_last_strike(&mut self.rs.bd_votes, &Self::bd_stamps(im, u, ux, h, n, dy));
         }
-        if let Some(i) = rp::last_strike(&self.rs.bd_votes, n) {
+        for i in rp::last_strike(&self.rs.bd_votes, n) {
             cards[i].insert("last_strike".into(), Value::Bool(true));
         }
         let (bcrops, grey) = Self::bd_names(im, n, u, ux, h, dy);
