@@ -181,10 +181,15 @@ impl Card {
         }
     }
 
-    /// The same card, though it stands up to a point higher or lower in its frame? (Two parties can have the same four, so
-    /// its name and CP have to be the same to the point.)
+    /// The same card, though it stands up to a point higher or lower in its frame? Its name and CP have to be the same to the
+    /// point: two parties can have the same four. (Its portraits needn't be: what shines behind them comes a moment later.)
     fn is(&self, o: &Card) -> bool {
-        (0..3).any(|d| self.lines.iter().zip(&o.lines).all(|(a, b)| a.is(d, b)) && self.faces[d].iter().zip(&o.faces[1]).all(|(a, b)| apart(a, b) <= FACE_OFF))
+        (0..3).any(|d| self.lines.iter().zip(&o.lines).all(|(a, b)| a.is(d, b)))
+    }
+
+    /// And do its portraits look the same too?
+    fn shows(&self, o: &Card) -> bool {
+        self.faces.iter().any(|f| f.iter().zip(&o.faces[1]).all(|(a, b)| apart(a, b) <= FACE_OFF))
     }
 }
 
@@ -305,6 +310,33 @@ pub fn in_use(im: &Image, (_, bottom): (f64, f64), u: f64, left: f64) -> bool {
     let blue = |c: [u8; 3]| i32::from(c[2]) - i32::from(c[0]) >= 60 && light(c) < 600;
     let seen = (y0 as i64..y1 as i64).flat_map(|y| (x0 as i64..x1 as i64).map(move |x| (x, y))).filter(|(x, y)| blue(px(im, *x, *y))).count();
     seen as f64 >= 250.0 * k * k
+}
+
+/// The party that is open, where its card is only partly in sight: its upper edge, and whether that is above the whole cards.
+pub fn open_cut(im: &Image, whole: &[(f64, f64)], u: f64, left: f64, h: f64) -> Option<(f64, bool)> {
+    let k = u / W;
+    let blue = |y: f64| [300.0, 420.0, 540.0, 660.0].iter().all(|x| {
+        let c = px(im, (left + x * k) as i64, y as i64);
+        i32::from(c[2]) - i32::from(c[0]) >= 42
+    });
+    let (first, last) = (whole.first()?, whole.last()?);
+    let (gap, step) = ((CARD_PITCH - CARD_H) * k, CARD_PITCH * k);
+    let below = [last.1 + gap + 18.0 * k, last.1 + gap + 30.0 * k];
+    if below[1] < h * LIST.1 - 38.0 * k && below.into_iter().all(blue) {
+        return Some((last.0 + step, false));
+    }
+    let above = [first.0 - gap - 18.0 * k, first.0 - gap - 30.0 * k];
+    (above[1] > h * LIST.0 + 45.0 * k && above.into_iter().all(blue)).then_some((first.0 - step, true))
+}
+
+/// Does no other party come after the last whole card? What is below it then is as light as the list's ground: the card that sells
+/// another party, or nothing. (False also where too little of it is in sight.)
+pub fn none_after(im: &Image, whole: &[(f64, f64)], u: f64, left: f64, h: f64) -> bool {
+    let k = u / W;
+    let Some(last) = whole.last() else { return false };
+    let from = last.1 + (CARD_PITCH - CARD_H) * k + if in_use(im, *last, u, left) { IN_USE_FOOT * k } else { 0.0 };
+    let (near, far) = (from + 14.0 * k, from + 40.0 * k);
+    far < h * LIST.1 - 38.0 * k && (0..=6).all(|i| darker(im, left, k, (near + (far - near) * f64::from(i) / 6.0) as i64).is_some_and(|d| d < 18))
 }
 
 /// The row of the line under a party's name; None on a card without one.
@@ -643,8 +675,10 @@ impl Meter {
             // (two cards on one look are two parties, however much alike)
             let before = self.parties.cards.iter().enumerate().position(|(i, o)| seen.iter().all(|s| s.0 != i) && o.is(&card));
             let i = before.unwrap_or(self.parties.cards.len());
-            match before {
-                Some(i) => self.parties.cards[i].seen.1 = now,
+            match before.map(|i| &mut self.parties.cards[i]) {
+                Some(o) if o.shows(&card) => o.seen.1 = now,
+                // (its pictures have come since: it is read by these)
+                Some(o) => (o.pic, o.faces, o.lines, o.seen.1) = (card.pic, card.faces, card.lines, now),
                 None => self.parties.cards.push(card),
             }
             seen.push((i, c.0));
@@ -809,8 +843,7 @@ impl Meter {
 
     /// `add_cps` with the builds known.
     pub fn cps_from_builds(&mut self, now: f64) {
-        let clicked: Vec<(&str, i64)> = self.page.builds.iter().filter(|b| b.party).map(|b| (b.aniimo.as_str(), b.cp)).collect();
-        if add_cps(&mut self.parties.runs, &clicked) {
+        if add_cps(&mut self.parties.runs, &crate::aniimo_page::of_parties(&self.page.builds)) {
             self.parties_changed(now);
             log::info!(target: "meter", "Battle Parties: the CP of each one told by their builds");
         }
@@ -819,6 +852,10 @@ impl Meter {
     /// Something of the list was learned elsewhere (the open party's CPs: aniimo_page.rs).
     pub fn parties_changed(&mut self, now: f64) {
         self.parties.changed_at = Some(now);
+        let runs = &self.parties.runs;
+        if crate::aniimo_page::tidy(&mut self.page.builds, &|b| has(runs, &b.aniimo, b.cp)) {
+            self.page.changed_at = Some(now);
+        }
     }
 
     /// Who a portrait shows; one seen before is known again without looking through every Aniimo.

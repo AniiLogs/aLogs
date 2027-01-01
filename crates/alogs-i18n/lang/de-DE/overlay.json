@@ -118,6 +118,7 @@
   "overlay.tour.head": "Deine Kampfteams werden durchgegangen",
   "overlay.tour.done.head": "Deine Kampfteams sind fertig",
   "overlay.tour.done.detail": "{n} Aniimo für den Teamplaner gelesen.",
+  "overlay.tour.same": "Nichts hat sich geändert.",
   "overlay.tour.lost.head": "Aniimo-Seite nicht gefunden",
   "overlay.tour.lost.detail": "Gestoppt. Öffne sie und starte neu.",
   "overlay.tour.stopped.head": "Durchgang der Kampfteams gestoppt",

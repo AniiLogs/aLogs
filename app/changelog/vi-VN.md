@@ -3,7 +3,11 @@
 ## 0.1.53
 
 ### Mới
-- **Các Đội Hình Chiến Đấu tự vào trang Xây dựng đội:** ở Aniimo của tôi, nhấn "Xem qua các Đội Hình Chiến Đấu của tôi" rồi chuyển sang game. aLogs lần lượt mở các đội hình của bạn và nhấp vào từng Aniimo, nhờ đó trang Xây dựng đội trên AniiLogs có thể nhập mọi build của bạn. Cuối cùng, đội hình bạn dùng trước đó được triển khai lại. aLogs dùng chuột của bạn và dừng ngay khi bạn di chuyển chuột.
+- **Các Đội Hình Chiến Đấu tự vào trang Xây dựng đội:** ở Aniimo của tôi, nhấn "Xem qua các Đội Hình Chiến Đấu của tôi" rồi chuyển sang game. aLogs lần lượt mở các đội hình của bạn và nhấp vào từng Aniimo, nhờ đó trang Xây dựng đội trên AniiLogs có thể nhập mọi build của bạn. Cuối cùng, đội hình bạn dùng trước đó được triển khai lại. Về sau, "Cập nhật" chỉ mở những đội hình có Aniimo hoặc CP thay đổi. aLogs dùng chuột của bạn và dừng ngay khi bạn di chuyển chuột.
+
+### Cải thiện
+- **Aniimo nào trong kho cũng thêm được:** chọn nó trong game rồi mở thẻ đầu tiên (chỉ số) và thẻ thứ hai (kỹ năng), thứ tự nào cũng được. aLogs sẽ thêm nó, hoặc cập nhật nếu từ đó bạn đã huấn luyện nó, đổi kỹ năng hay hành trang.
+- **Các nút ở Aniimo của tôi có dùng chuột của bạn** chỉ hoạt động khi game đang chạy.
 
 ## 0.1.52
 

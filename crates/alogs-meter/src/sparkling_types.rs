@@ -500,6 +500,8 @@ impl Meter {
             self.types_end(out, "off", now);
         } else if !(-5.0..COME_S).contains(&(now - request)) {
             let _ = std::fs::remove_file(&path); // (from before the meter started)
+        } else if self.hwnd.is_none() {
+            self.types_end(out, "no_game", now);
         } else {
             log::info!(target: "meter", "Aniilog walk: asked for, waiting for the game");
             self.types.walk = Some(Running { since: now, walk: None, rest: None, pointer: (win::pointer(), now), next: 0.0, told: 0, down: None,

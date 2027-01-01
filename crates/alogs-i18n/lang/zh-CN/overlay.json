@@ -111,6 +111,7 @@
   "overlay.tour.head": "正在查看你的出战编队",
   "overlay.tour.done.head": "你的出战编队已查看完毕",
   "overlay.tour.done.detail": "已为队伍构建器读取 {n} 只伊莫。",
+  "overlay.tour.same": "没有任何变化。",
   "overlay.tour.lost.head": "无法打开伊莫页面",
   "overlay.tour.lost.detail": "已停止。请打开该页面后重试。",
   "overlay.tour.stopped.head": "已停止查看出战编队",

@@ -111,6 +111,7 @@
   "overlay.tour.head": "Đang xem qua các đội hình",
   "overlay.tour.done.head": "Đã xem xong các đội hình",
   "overlay.tour.done.detail": "Đã đọc {n} Aniimo cho Xây dựng đội.",
+  "overlay.tour.same": "Không có gì thay đổi.",
   "overlay.tour.lost.head": "Không mở được trang Aniimo",
   "overlay.tour.lost.detail": "aLogs đã dừng. Hãy mở rồi thử lại.",
   "overlay.tour.stopped.head": "Đã dừng xem các đội hình",

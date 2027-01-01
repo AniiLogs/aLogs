@@ -11,6 +11,7 @@ use std::sync::Mutex;
 static WRITING: Mutex<()> = Mutex::new(());
 /// The meter writes status.json about once a second: older than this, it says nothing about who plays now.
 const FRESH_S: f64 = 30.0;
+const WINDOW_FRESH_S: f64 = 6.0;
 
 fn digits(uid: &str) -> bool {
     !uid.is_empty() && uid.len() <= 24 && uid.bytes().all(|b| b.is_ascii_digit())
@@ -20,6 +21,13 @@ fn digits(uid: &str) -> bool {
 fn playing_in(status: &Value, now: f64) -> Option<String> {
     let fresh = status["time"].as_f64().is_some_and(|t| (now - t).abs() < FRESH_S);
     status["character"]["uid"].as_str().filter(|u| fresh && digits(u)).map(str::to_string)
+}
+
+/// Is the game's window there, the standalone one or Steam's, by the meter's word a moment ago?
+pub fn game_runs(data: &Path) -> bool {
+    let status = crate::read_json(&data.join("status.json"));
+    let now = crate::plugin_host::now_ms() as f64 / 1000.0;
+    status["game_window"] == true && status["time"].as_f64().is_some_and(|t| (now - t).abs() < WINDOW_FRESH_S)
 }
 
 pub fn playing() -> Option<String> {

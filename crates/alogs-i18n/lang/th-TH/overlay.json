@@ -111,6 +111,7 @@
   "overlay.tour.head": "กำลังไล่ดูปาร์ตี้ต่อสู้ของคุณ",
   "overlay.tour.done.head": "ไล่ดูปาร์ตี้ต่อสู้ของคุณเสร็จแล้ว",
   "overlay.tour.done.detail": "อ่านแอนีโม {n} ตัวสำหรับจัดทีมแล้ว",
+  "overlay.tour.same": "ไม่มีอะไรเปลี่ยน",
   "overlay.tour.lost.head": "เปิดหน้าแอนีโมไม่ได้",
   "overlay.tour.lost.detail": "หยุดแล้ว เปิดหน้านั้นแล้วลองใหม่",
   "overlay.tour.stopped.head": "หยุดไล่ดูปาร์ตี้ต่อสู้แล้ว",

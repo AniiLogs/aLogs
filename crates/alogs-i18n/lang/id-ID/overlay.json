@@ -111,6 +111,7 @@
   "overlay.tour.head": "Memeriksa Roster Tempur-mu",
   "overlay.tour.done.head": "Roster Tempur-mu selesai diperiksa",
   "overlay.tour.done.detail": "{n} Aniimo dibaca untuk Penyusun tim.",
+  "overlay.tour.same": "Tidak ada yang berubah.",
   "overlay.tour.lost.head": "Halaman Aniimo tidak ditemukan",
   "overlay.tour.lost.detail": "aLogs berhenti. Buka lalu coba lagi.",
   "overlay.tour.stopped.head": "Pemeriksaan Roster Tempur berhenti",

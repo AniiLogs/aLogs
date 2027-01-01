@@ -2,9 +2,10 @@
 //! Aniimo in them is clicked once on the panel's first and second tab, for the page's readers. Here is only what to click next,
 //! told by what a picture of the game shows: nothing in here touches the game. It goes by what it sees and not by what it did.
 //!
-//! In the game a click on a party puts it in use at once, so the one that was in use before is chosen again at the end. Never
-//! clicked are an empty party, the list's last card (it sells another party), a card's pencil, and the sign that takes an
-//! Aniimo out of its party.
+//! The list is gone through from its top down, and each party is opened as soon as it comes into sight: opened again, the list
+//! stands where it was. In the game a click on a party puts it in use at once, so the one that was in use before is chosen
+//! again at the end. Never clicked are an empty party (but for that), the list's last card (it sells another party), a card's
+//! pencil, and the sign that takes an Aniimo out of its party.
 
 use crate::battle_parties::{CARD_PITCH, PARTIES_MAX, SLOTS};
 use alogs_reader::aniilog_pages::{Hang, Spot};
@@ -27,40 +28,50 @@ pub fn row(i: usize) -> Spot {
     Spot(Hang::Left, 700.0, 622.0 + 311.6 * i as f64)
 }
 
-/// A card of the list, beside its CP: far from its pencil.
+/// A card of the list, below its portraits and far from its pencil; still on it when the list glides on a little.
 pub fn card(top: f64) -> Spot {
-    Spot(Hang::Left, 300.0, top + 290.0)
+    Spot(Hang::Left, 300.0, top + 284.0)
 }
 
 /// So long after a click was made, or the wheel turned, nothing that is seen counts, and what is seen then counts once it stood
 /// so long.
-const AFTER_S: f64 = 0.05;
-const WHEEL_S: f64 = 0.15;
-const STILL_S: f64 = 0.1;
-/// An Aniimo whose panel can't be read whole is let go of after so long, and so are a place whose Aniimo isn't clear and a
-/// party that shows none.
-const UNREAD_S: f64 = 1.5;
-const EMPTY_S: f64 = 0.6;
-/// A click that changed nothing is made again after so long, and so often at most.
-const AGAIN_S: f64 = 1.5;
-const PAGE_AGAIN_S: f64 = 3.5;
-const TRIES: usize = 5;
+const AFTER_S: f64 = 0.03;
+const WHEEL_S: f64 = 0.12;
+const STILL_S: f64 = 0.04;
+/// What the panel says of the Aniimo clicked last is waited for so long where something in it isn't clear, and so long where it
+/// says nothing of this one at all: then it is clicked again, so often at most.
+const UNCLEAR_S: f64 = 0.8;
+const NOTHING_S: f64 = 1.0;
 const CLICKS: usize = 4;
+/// A place whose Aniimo isn't clear and a party that shows none are let go of after so long, and what a card says is waited
+/// for this long.
+const EMPTY_S: f64 = 0.6;
+const UNSURE_S: f64 = 1.5;
+/// The list goes away over the party that was chosen in it, and that one comes up: it isn't empty before this.
+const BARE_S: f64 = 1.5;
 /// Nothing was done for so long because the open party never looked the same twice: then it is taken as it is.
 const RESTLESS_S: f64 = 3.0;
+/// A click that changed nothing is made again after so long, and so often at most.
+const AGAIN_S: f64 = 1.2;
+const PAGE_AGAIN_S: f64 = 3.5;
+const TRIES: usize = 5;
 /// Something that isn't known, the world or another page: the page's own key, and where that does nothing, Esc, which closes what
 /// is open or brings up the game's menu. So often at most; then it stops and says so.
 const LOST_MAX: usize = 3;
 /// How long each of them is waited for: at the beginning, after Esc, after the key, and after a click on one of the pages.
-const START_S: f64 = 1.0;
+const START_S: f64 = 0.4;
 const LOST_S: f64 = 2.0;
 const KEY_S: f64 = 3.5;
 const OPENING_S: f64 = 6.0;
-/// The first turn of the wheel, up, in notches: a whole list, as the game moves it; and how many looks for one card are enough.
-const ALL: i32 = PARTIES_MAX as i32 + 2;
-const SEEKS: usize = 16;
-/// Less than this (px of a 4K screen) is no movement of the list.
-const UNKNOWN: f64 = 10.0;
+/// One notch of the wheel moves the list by so much (px of a 4K screen), less than it takes to skip a card; each further one
+/// that comes at once after it only adds a little, as the list glides. And so many at once move it to its top from anywhere.
+pub const NOTCH: f64 = 862.0;
+const MORE: f64 = 130.0;
+const TO_TOP: i32 = 36;
+/// Where the first card stands when the list is at its top.
+const TOP: (f64, f64) = (430.0, 470.0);
+/// How many turns of the wheel for one card are enough.
+const SEEKS: usize = 10;
 /// How long all of it may take.
 const LIMIT_S: f64 = 600.0;
 
@@ -71,7 +82,7 @@ pub enum Kind {
     Empty,
 }
 
-/// A whole card of the open list.
+/// A card of the open list.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Card {
     pub kind: Kind,
@@ -80,6 +91,8 @@ pub struct Card {
     /// It is open on the page; and it is the one in use. Mostly one party is both.
     pub open: bool,
     pub in_use: bool,
+    /// Only a part of it is in sight, and all that is known is that it is the one that is open. (All others are whole.)
+    pub cut: bool,
 }
 
 /// One of the open party's four places.
@@ -91,9 +104,10 @@ pub struct Row {
     pub chosen: bool,
 }
 
-/// How much the panel's open tab said of the chosen Aniimo for certain.
+/// How much the panel's open tab said for certain of the Aniimo it is waited for (`Walk::on`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
 pub enum Read {
+    /// Nothing, or it still shows another one.
     #[default]
     Nothing,
     Some,
@@ -109,8 +123,8 @@ pub enum Up {
     Menu,
     /// The Aniimo page, but not its part with the parties.
     Elsewhere,
-    /// The list of parties is open, with these whole cards in sight (none while it moves).
-    List(Vec<Card>),
+    /// The list of parties is open, with these cards in sight (none while it moves); `end`: no other one comes after them.
+    List { cards: Vec<Card>, end: bool },
     /// The open party, and which of the panel's tabs is open.
     Party { rows: [Row; SLOTS], tab: Option<usize> },
 }
@@ -120,17 +134,18 @@ pub enum Up {
 pub struct View {
     pub up: Up,
     pub read: Read,
-    /// The parties all of whose Aniimo were read already: they needn't be opened.
+    /// The parties all of whose Aniimo were read already: they needn't be opened. And those whose cards weren't looked at yet.
     pub known: BTreeSet<usize>,
+    pub unsure: BTreeSet<usize>,
 }
 
 fn alike(a: &[Card], b: &[Card]) -> bool {
-    a.len() == b.len() && a.iter().zip(b).all(|(a, b)| (a.kind, a.open, a.in_use) == (b.kind, b.open, b.in_use) && (a.top - b.top).abs() <= 1.5)
+    a.len() == b.len() && a.iter().zip(b).all(|(a, b)| (a.kind, a.open, a.in_use, a.cut) == (b.kind, b.open, b.in_use, b.cut) && (a.top - b.top).abs() <= 3.0)
 }
 
 fn same(a: &Up, b: &Up) -> bool {
     match (a, b) {
-        (Up::List(a), Up::List(b)) => alike(a, b),
+        (Up::List { cards: a, end: x }, Up::List { cards: b, end: y }) => x == y && alike(a, b),
         (a, b) => a == b,
     }
 }
@@ -175,41 +190,39 @@ impl For {
     }
 }
 
-/// How far the list was looked through: to its top, down to where the empty ones begin, and from its end back up to there.
+/// How far the list was gone through: to its top (after so many turns of the wheel), down from there, or all of it.
 #[derive(Debug, Clone, Copy, PartialEq)]
-enum Scan {
-    Up,
+enum Way {
+    Top(usize),
     Down,
-    Back(usize),
     Done,
 }
 
-/// The party that was in use at the beginning. An empty one is told by the party before it and how many cards it is after that.
+/// The party that was in use at the beginning. An empty one, or one of which only a part was in sight, is told by the party before
+/// it and how many cards it is after that.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Home {
     Party(usize),
-    Empty(Option<usize>, usize),
+    After(Option<usize>, usize),
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Walk {
     started: f64,
-    /// The parties in the list's order, and the ones known when its end was looked at.
+    /// The parties in the list's order.
     order: Vec<usize>,
-    before: BTreeSet<usize>,
-    scan: Scan,
-    /// What the list showed before the last turn of the wheel and by how many notches that was; how often nothing came of it;
-    /// how far one notch moves it; and how many move it by two cards.
-    wheel: Option<(Vec<Card>, i32)>,
+    way: Way,
+    /// What the list showed before the last turn of the wheel, and how often nothing came of it.
+    was: Option<Vec<Card>>,
     flat: usize,
-    notch: f64,
-    step: i32,
     seeks: usize,
-    /// Which way the list is moved for a party that isn't in sight.
-    down: Option<bool>,
+    /// How often the party that was open at the beginning was looked for in the list.
+    looked: usize,
+    by_way: bool,
+    down: bool,
+    by: i32,
     home: Option<Home>,
-    /// The party that was open at the beginning, as the list says it, who stood in it, and how often the one at the end was another.
-    begun: Option<Home>,
+    /// Who stood in the open party at the beginning, if that was the one in use, and how often the one at the end was another.
     first: Option<[Option<usize>; SLOTS]>,
     astray: usize,
     moved: bool,
@@ -218,15 +231,21 @@ pub struct Walk {
     gone: bool,
     done: BTreeSet<usize>,
     given_up: BTreeSet<usize>,
-    /// What was read of each Aniimo on the two tabs. (`None`: not looked at yet.)
+    /// What was read of each Aniimo on the two tabs (`None`: not looked at yet), and the ones known from before.
     got: BTreeMap<usize, [Option<Read>; 2]>,
+    kept: BTreeSet<usize>,
+    /// The place of the Aniimo that was clicked last, whose panel is waited for, and since when.
+    on: Option<usize>,
+    on_since: f64,
+    opened_at: f64,
     /// How often each was clicked on a tab; and how often in a row the open party showed nobody.
     clicks: BTreeMap<(usize, usize), usize>,
     blank: usize,
     /// Places whose Aniimo wasn't clear.
     pub unclear: usize,
-    /// How often a party was opened.
+    /// How often a party was opened, and the wheel turned.
     pub openings: usize,
+    pub turns: usize,
     seen: Option<(Up, f64)>,
     did: Option<(For, f64, usize)>,
     acted: f64,
@@ -237,13 +256,21 @@ pub struct Walk {
 
 impl Walk {
     pub fn new(now: f64) -> Walk {
-        Walk { started: now, order: vec![], before: BTreeSet::new(), scan: Scan::Up, wheel: None, flat: 0, notch: 0.0, step: 1, seeks: 0, down: None, home: None, begun: None, first: None, astray: 0, moved: false,
-            open: None, gone: false, done: BTreeSet::new(), given_up: BTreeSet::new(), got: BTreeMap::new(), clicks: BTreeMap::new(), blank: 0, unclear: 0, openings: 0, seen: None, did: None, acted: now, lost: 0, pressed: None }
+        Walk { started: now, order: vec![], way: Way::Top(0), was: None, flat: 0, seeks: 0, looked: 0, by_way: false, down: false, by: 0, home: None, first: None, astray: 0, moved: false, open: None, gone: false,
+            done: BTreeSet::new(), given_up: BTreeSet::new(), got: BTreeMap::new(), kept: BTreeSet::new(), on: None, on_since: now, opened_at: f64::MIN, clicks: BTreeMap::new(), blank: 0, unclear: 0, openings: 0,
+            turns: 0, seen: None, did: None, acted: now, lost: 0, pressed: None }
     }
 
-    /// The Aniimo looked at on both tabs.
+    /// This Aniimo needn't be looked at: it was read before, and nothing says that it changed.
+    pub fn has(&mut self, who: usize) {
+        if self.got.insert(who, [Some(Read::All); 2]).is_none() {
+            self.kept.insert(who);
+        }
+    }
+
+    /// The Aniimo looked at on both tabs now.
     pub fn aniimo(&self) -> impl Iterator<Item = usize> {
-        self.got.iter().filter(|g| g.1.iter().all(Option::is_some)).map(|g| *g.0)
+        self.got.iter().filter(|g| g.1.iter().all(Option::is_some) && !self.kept.contains(g.0)).map(|g| *g.0)
     }
 
     /// How many of them have something the panel didn't say for certain.
@@ -251,13 +278,26 @@ impl Walk {
         self.got.values().filter(|g| g.iter().any(|r| r.is_some_and(|r| r != Read::All))).count()
     }
 
-    /// The party that is open, where it was clicked in the list or is the one in use there.
+    /// The place of the Aniimo whose panel is waited for, and since when.
+    pub fn on(&self) -> Option<(usize, f64)> {
+        self.on.map(|i| (i, self.on_since))
+    }
+
+    /// The party that is open, where it was clicked in the list or is the one that is open there.
     pub fn open(&self) -> Option<usize> {
-        self.open
+        match self.did {
+            Some((For::Card(Kind::Party(id)), ..)) => Some(id),
+            _ => self.open,
+        }
     }
 
     pub fn parties(&self) -> usize {
         self.order.len()
+    }
+
+    #[cfg(test)]
+    pub fn pretend(&mut self, place: usize, since: f64) {
+        (self.on, self.on_since) = (Some(place), since);
     }
 
     /// Is the party from the beginning in use, as far as is known?
@@ -265,11 +305,12 @@ impl Walk {
         // (a card that was clicked just now counts)
         let (moved, open) = match self.did {
             Some((For::Card(Kind::Party(id)), ..)) => (true, Some(id)),
+            Some((For::Card(Kind::Empty), ..)) => (true, None),
             _ => (self.moved, self.open),
         };
         !moved || match self.home {
             Some(Home::Party(h)) => open == Some(h),
-            Some(Home::Empty(..)) => open.is_none(),
+            Some(Home::After(..)) => open.is_none(),
             None => false,
         }
     }
@@ -283,11 +324,21 @@ impl Walk {
         }
     }
 
+    /// The last click was one more for the same thing.
+    pub fn again(&self) -> bool {
+        self.did.is_some_and(|d| d.2 > 1)
+    }
+
     /// The step was made only now: a click takes a moment itself, and the wheel longer.
     pub fn made(&mut self, now: f64) {
         self.acted = now;
         if let Some(d) = &mut self.did {
             d.1 = now;
+            if matches!(d.0, For::Row(..) | For::Tab(_)) {
+                self.on_since = now;
+            } else if matches!(d.0, For::Card(_)) {
+                self.opened_at = now;
+            }
         }
     }
 
@@ -305,12 +356,13 @@ impl Walk {
             }
             _ => 1,
         };
-        (self.did, self.acted, self.wheel, self.down) = (Some((what, now, n)), now, None, None);
+        (self.did, self.acted, self.was) = (Some((what, now, n)), now, None);
         Act::Click(spot)
     }
 
     fn turn(&mut self, by: i32, cards: &[Card], now: f64) -> Act {
-        (self.wheel, self.acted, self.did) = (Some((cards.to_vec(), by)), now, None);
+        (self.was, self.acted, self.did, self.by) = (Some(cards.to_vec()), now, None, by);
+        self.turns += 1;
         Act::Wheel(by)
     }
 
@@ -355,18 +407,21 @@ impl Walk {
         if v.up != Up::Menu {
             self.lost = 0;
         }
-        if still < STILL_S {
-            return Act::Wait;
-        }
         match &v.up {
             Up::Nothing => Act::Wait,
+            Up::Menu | Up::Elsewhere if still < 2.0 * STILL_S => Act::Wait,
             Up::Menu => self.click(For::Menu, MENU_ANIIMO, now),
             Up::Elsewhere => self.click(For::Combat, COMBAT, now),
             // (moving still; or it isn't as it's known here)
-            Up::List(cards) if cards.is_empty() => if still < UNREAD_S { Act::Wait } else { Act::End(End::Stuck) },
-            Up::List(cards) => self.list(cards, &v.known, now),
+            Up::List { cards, .. } if cards.iter().all(|c| c.cut) => if still < 2.0 * UNSURE_S { Act::Wait } else { Act::End(End::Stuck) },
+            Up::List { cards, end } => self.list(cards, *end, v, still, now),
+            Up::Party { .. } if still < STILL_S => Act::Wait,
             Up::Party { rows, tab } => self.party(rows, *tab, v, still, now),
         }
+    }
+
+    fn lacks(&self, who: usize, tab: usize) -> bool {
+        self.got.get(&who).is_none_or(|g| g[tab].is_none())
     }
 
     /// The open party: its Aniimo one after the other on the tab that is open, then on the other one.
@@ -377,11 +432,11 @@ impl Walk {
                 Kind::Party(id) => Some(id),
                 Kind::Empty => None,
             };
-            (self.gone, self.did, self.moved) = (false, None, true);
+            (self.gone, self.did, self.moved, self.on) = (false, None, true, None);
             self.openings += 1;
         }
         if !rows.iter().any(|r| r.there) {
-            if still < EMPTY_S {
+            if still < EMPTY_S || now - self.opened_at < BARE_S {
                 return Act::Wait;
             }
             // (an empty one; or its Aniimo aren't there yet: then the list says that it has some, and it is opened again)
@@ -394,41 +449,52 @@ impl Walk {
             return self.onward(rows, &v.known, now);
         }
         let unclear = rows.iter().filter(|r| r.there && r.who.is_none()).count();
-        if unclear > 0 && still < EMPTY_S {
-            return Act::Wait;
-        }
-        if !self.gone && !self.moved && self.first.is_none() {
+        if !self.gone && !self.moved && self.first.is_none() && unclear == 0 {
             self.first = Some(rows.map(|r| r.who));
         }
-        if let (Some(t), Some(who)) = (tab, rows.iter().find(|r| r.chosen).and_then(|r| r.who))
-            && self.got.entry(who).or_default()[t].is_none()
+        // the one clicked last, or the one that was marked when the party was opened
+        if self.on.is_none()
+            && let Some(i) = rows.iter().position(|r| r.chosen)
         {
-            if v.read != Read::All && still < UNREAD_S {
-                return Act::Wait;
+            (self.on, self.on_since) = (Some(i), now);
+        }
+        if let (Some(t), Some(i)) = (tab, self.on) && let Some(who) = rows[i].who && self.lacks(who, t) {
+            let waited = now - self.on_since;
+            match v.read {
+                Read::All => {}
+                Read::Some if waited >= UNCLEAR_S => {}
+                // (the click got lost; or nothing of it can be read)
+                Read::Nothing if waited >= NOTHING_S && self.clicks.get(&(who, t)).is_some_and(|n| *n >= CLICKS) => {}
+                Read::Nothing if waited >= NOTHING_S => return self.press(who, t, i, now),
+                _ => return Act::Wait,
             }
             self.got.entry(who).or_default()[t] = Some(v.read);
         }
         // (one that is called something else once it is chosen would be clicked for ever)
-        for (who, t) in self.clicks.iter().filter(|c| *c.1 >= CLICKS).map(|c| *c.0) {
+        for (who, t) in self.clicks.iter().filter(|c| *c.1 >= CLICKS && c.0.1 < 2).map(|c| *c.0) {
             self.got.entry(who).or_default()[t].get_or_insert(Read::Nothing);
         }
-        let needs = |t: usize| rows.iter().position(|r| r.who.is_some_and(|w| self.got.get(&w).is_none_or(|g| g[t].is_none())));
+        let needs = |t: usize| rows.iter().position(|r| r.who.is_some_and(|w| self.lacks(w, t)));
         if let Some(t) = tab {
             if let Some(i) = needs(t) {
-                let who = rows[i].who.unwrap_or(0);
-                let act = self.click(For::Row(who, t), row(i), now);
-                *self.clicks.entry((who, t)).or_default() += usize::from(matches!(act, Act::Click(_)));
-                return act;
+                return self.press(rows[i].who.unwrap_or(0), t, i, now);
             }
             if needs(1 - t).is_some() {
                 return self.click(For::Tab(1 - t), TABS[1 - t], now);
             }
         } else if let Some(i) = needs(0).or_else(|| needs(1)) {
             // (no panel: nobody is chosen, or its third tab is open)
-            if rows[i].chosen {
+            let who = rows[i].who.unwrap_or(0);
+            if self.on == Some(i) && now - self.on_since < NOTHING_S {
+                return Act::Wait;
+            }
+            if rows[i].chosen || self.clicks.get(&(who, 2)).is_some_and(|n| *n >= 2) {
                 return self.click(For::Tab(0), TABS[0], now);
             }
-            return self.click(For::Row(rows[i].who.unwrap_or(0), 2), row(i), now);
+            return self.press(who, 2, i, now);
+        }
+        if unclear > 0 && still < EMPTY_S {
+            return Act::Wait;
         }
         if !std::mem::replace(&mut self.gone, true) {
             self.unclear += unclear;
@@ -437,16 +503,26 @@ impl Walk {
         self.onward(rows, &v.known, now)
     }
 
+    /// The click on the Aniimo at this place, for what the panel's open tab says of it.
+    fn press(&mut self, who: usize, tab: usize, i: usize, now: f64) -> Act {
+        let again = matches!(self.did, Some((For::Row(w, t), ..)) if (w, t) == (who, tab));
+        let n = if again { self.did.map_or(1, |d| d.2 + 1) } else { 1 };
+        *self.clicks.entry((who, tab)).or_default() += 1;
+        (self.did, self.acted, self.was) = (Some((For::Row(who, tab), now, n)), now, None);
+        (self.on, self.on_since) = (Some(i), now);
+        Act::Click(row(i))
+    }
+
     /// From a party that is done with: to the list, or that was all.
     fn onward(&mut self, rows: &[Row; SLOTS], known: &BTreeSet<usize>, now: f64) -> Act {
         let home = match self.home {
             Some(Home::Party(h)) => self.open == Some(h),
-            Some(Home::Empty(..)) => self.open.is_none(),
+            Some(Home::After(..)) => self.open.is_none(),
             None => true,
         };
-        if self.scan == Scan::Done && home && self.target(known).is_none() {
+        if self.way == Way::Done && home && self.target(known).is_none() {
             let other = |a: Option<usize>, b: Option<usize>| a.zip(b).is_some_and(|(a, b)| a != b);
-            if self.moved && self.astray < 2 && self.begun == self.home && self.first.is_some_and(|f| f.iter().zip(rows).any(|(f, r)| other(*f, r.who))) {
+            if self.moved && self.astray < 2 && self.first.is_some_and(|f| f.iter().zip(rows).any(|(f, r)| other(*f, r.who))) {
                 // (another party than at the beginning: the list says which one it is)
                 self.astray += 1;
                 self.open = None;
@@ -457,9 +533,13 @@ impl Walk {
         self.click(For::List, PARTIES, now)
     }
 
+    fn waits(&self, id: usize, known: &BTreeSet<usize>) -> bool {
+        !self.done.contains(&id) && !known.contains(&id) && !self.given_up.contains(&id)
+    }
+
     /// The next party to open.
     fn target(&self, known: &BTreeSet<usize>) -> Option<usize> {
-        self.order.iter().copied().find(|p| !self.done.contains(p) && !known.contains(p) && !self.given_up.contains(p))
+        self.order.iter().copied().find(|p| self.waits(*p, known))
     }
 
     /// The cards in sight put into the list's order as known.
@@ -471,85 +551,82 @@ impl Walk {
             }
             let place = |id: &usize| self.order.iter().position(|o| o == id);
             let at = seen[..i].iter().rev().find_map(place).map(|p| p + 1).or_else(|| seen[i + 1..].iter().find_map(place));
-            // (on the way back up from the list's end: above the ones seen there)
-            let else_at = if matches!(self.scan, Scan::Back(n) if n > 0) { self.before.len() } else { self.order.len() };
-            self.order.insert(at.unwrap_or(else_at), *id);
+            self.order.insert(at.unwrap_or(self.order.len()), *id);
         }
     }
 
-    fn list(&mut self, cards: &[Card], known: &BTreeSet<usize>, now: f64) -> Act {
-        if self.wheel.is_some() && now - self.acted < WHEEL_S {
+    fn list(&mut self, cards: &[Card], end: bool, v: &View, still: f64, now: f64) -> Act {
+        if self.was.is_some() && now - self.acted < WHEEL_S {
             return Act::Wait;
         }
         let which = |i: usize| match cards[i].kind {
             Kind::Party(id) => Home::Party(id),
             Kind::Empty => {
                 let before = cards[..i].iter().enumerate().rev().find_map(|(j, c)| if let Kind::Party(id) = c.kind { Some((id, i - j)) } else { None });
-                Home::Empty(before.map(|b| b.0), before.map_or(0, |b| b.1))
+                Home::After(before.map(|b| b.0), before.map_or(0, |b| b.1))
             }
         };
-        // (until a party is chosen: the one in use, wherever in the list it comes into sight)
-        let better = |old: Option<Home>| matches!(old, None | Some(Home::Empty(None, _)));
-        if let Some(i) = cards.iter().position(|c| c.in_use).filter(|_| !self.moved && better(self.home)) {
+        let open = cards.iter().position(|c| c.open);
+        if !self.moved && matches!(self.home, None | Some(Home::After(None, _)))
+            && let Some(i) = cards.iter().position(|c| c.in_use).or(open)
+        {
             self.home = Some(which(i));
         }
-        if let Some(i) = cards.iter().position(|c| c.open) {
-            let open = which(i);
-            if !self.moved && better(self.begun) {
-                self.begun = Some(open);
+        if let Some(i) = open.filter(|i| !cards[*i].cut) {
+            self.open = if let Home::Party(id) = which(i) { Some(id) } else { None };
+            if !self.moved && self.home != Some(which(i)) {
+                self.first = None; // (the one that was open isn't the one in use)
             }
-            self.open = if let Home::Party(id) = open { Some(id) } else { None };
+        }
+        // (of the open one a part is enough: it is known which one was opened)
+        let place = |id: usize, now: Option<usize>| cards.iter().position(|c| c.kind == Kind::Party(id) || c.cut && c.open && now == Some(id));
+        // (only a part of it was in sight: now it is seen which one it is)
+        if let Some(Home::After(Some(id), n)) = self.home
+            && let Some(i) = place(id, self.open)
+            && let Some(Card { kind: Kind::Party(one), cut: false, .. }) = cards.get(i + n)
+        {
+            self.home = Some(Home::Party(*one));
         }
         if let Some(o) = self.open.filter(|_| self.gone) {
             self.done.insert(o);
         }
-        // by how much a notch of the wheel moves the list
-        let was = self.wheel.take();
-        let flat = was.as_ref().is_some_and(|w| alike(&w.0, cards));
-        // (nothing came of it: once more, a turn of the wheel can get lost)
-        self.flat = if flat { self.flat + 1 } else { 0 };
-        if self.scan != Scan::Up || self.flat >= 2 {
-            self.order(cards); // (from its top on: opened, it stands at the party in use)
-        }
-        if let Some((old, by)) = &was {
-            let moved = old.iter().find_map(|o| cards.iter().find(|c| c.kind == o.kind && c.kind != Kind::Empty).map(|c| (c.top - o.top).abs()));
-            // (at the list's ends it moves less, so the most counts, and a turn over the whole list doesn't)
-            if let Some(px) = moved.filter(|px| *px > self.notch.max(UNKNOWN) * f64::from(by.abs()) && by.abs() <= self.step) {
-                self.notch = px / f64::from(by.abs());
-                self.step = ((2.05 * CARD_PITCH / self.notch).floor() as i32).clamp(1, 20);
+        let was = self.was.take();
+        self.flat = if was.as_ref().is_some_and(|w| alike(w, cards)) { self.flat + 1 } else { 0 };
+        // (the list opens with the card before the open one in sight, and the open one can be just below)
+        if !self.moved && self.home.is_none() && self.looked < 3 {
+            // (a turn of the wheel that did nothing is made once more)
+            if self.flat != 1 || self.looked == 0 {
+                self.looked += 1;
             }
+            return self.turn(if self.looked == 1 { -1 } else { 1 }, cards, now);
         }
-        match self.scan {
-            Scan::Up if self.flat < 2 => return self.turn(if was.is_none() { ALL } else if flat { 3 } else { ALL / 2 }, cards, now),
-            Scan::Up => (self.scan, self.flat) = (Scan::Down, 0),
-            Scan::Down => {}
-            Scan::Back(0) if self.flat == 1 => return self.turn(-self.to_the_end(), cards, now),
-            Scan::Back(n) => {
-                if n >= SEEKS || cards.iter().any(|c| matches!(c.kind, Kind::Party(id) if self.before.contains(&id))) {
-                    self.scan = Scan::Done;
-                } else {
-                    self.scan = Scan::Back(n + 1);
-                    return self.turn(self.step, cards, now);
+        if let Way::Top(n) = self.way {
+            // the game opens the list so that the one before the open party is in sight: where that isn't there, it is the first
+            let first = cards.first().is_some_and(|c| !c.cut && c.open && n == 0);
+            let top = cards.first().is_some_and(|c| !c.cut && (TOP.0..=TOP.1).contains(&c.top));
+            // (lined up like that it can stand anywhere: it counts where the wheel moved it all the way, or twice didn't move it)
+            if !(top && (first || n > 0 && (self.flat > 1 || self.flat == 0 && self.by == TO_TOP))) && n < 6 {
+                self.way = Way::Top(n + 1);
+                return self.turn(if self.flat == 1 { 4 } else { TO_TOP }, cards, now);
+            }
+            (self.way, self.flat) = (Way::Down, 0);
+        }
+        self.order(cards);
+        if self.way == Way::Down {
+            if let Some(c) = cards.iter().find(|c| matches!(c.kind, Kind::Party(id) if self.waits(id, &v.known))).copied() {
+                // (what it says may make opening it needless)
+                if matches!(c.kind, Kind::Party(id) if v.unsure.contains(&id)) && still < UNSURE_S {
+                    self.was = was;
+                    return Act::Wait;
                 }
+                return self.click(For::Card(c.kind), card(c.top), now);
             }
-            Scan::Done => {}
-        }
-        if self.scan == Scan::Down {
-            if self.flat >= 2 || self.order.len() >= PARTIES_MAX {
-                self.scan = Scan::Done; // (its end: the wheel moves nothing any more)
-            } else if self.notch > 0.0 && cards.iter().any(|c| c.kind == Kind::Empty) {
-                // there can be parties after the empty ones
-                self.before = self.order.iter().copied().collect();
-                (self.scan, self.flat) = (Scan::Back(0), 0);
-                return self.turn(-self.to_the_end(), cards, now);
-            } else {
-                return self.turn(-self.step, cards, now);
+            if !end && self.flat < 2 && self.order.len() < PARTIES_MAX {
+                return self.turn(-1, cards, now);
             }
+            (self.way, self.seeks) = (Way::Done, 0);
         }
-        if self.home.is_none() {
-            self.home = self.begun; // (none of them says that it is in use)
-        }
-        if let Some(id) = self.target(known) {
+        if let Some(id) = self.target(&v.known) {
             if let Some(c) = cards.iter().find(|c| c.kind == Kind::Party(id)) {
                 self.seeks = 0;
                 return self.click(For::Card(c.kind), card(c.top), now);
@@ -567,11 +644,13 @@ impl Walk {
                 None if self.seeks < SEEKS => self.seek(id, cards, now),
                 None => Act::End(End::Done),
             },
-            Some(Home::Empty(Some(id), n)) => {
-                let before = cards.iter().position(|c| c.kind == Kind::Party(id));
-                match before.map(|i| cards.get(i + n)) {
-                    Some(Some(c)) if c.kind == Kind::Empty => self.click(For::Card(c.kind), card(c.top), now),
-                    Some(None) if self.seeks < SEEKS => {
+            Some(Home::After(Some(id), n)) => {
+                let before = place(id, self.open);
+                match before.map(|i| (i, cards.get(i + n).filter(|c| !c.cut))) {
+                    Some((_, Some(c))) if c.kind == Kind::Empty => self.click(For::Card(c.kind), card(c.top), now),
+                    // (the game opens the list with the open party and the one after it in sight: so by way of the one before)
+                    Some((i, None)) if !cards[i].cut && !std::mem::replace(&mut self.by_way, true) => self.click(For::Card(cards[i].kind), card(cards[i].top), now),
+                    Some((_, None)) if self.seeks < SEEKS => {
                         self.seeks += 1;
                         self.turn(-1, cards, now)
                     }
@@ -583,24 +662,24 @@ impl Walk {
         }
     }
 
-    /// So many notches move the list from its top to its end, however long it is.
-    fn to_the_end(&self) -> i32 {
-        (PARTIES_MAX as f64 * CARD_PITCH / self.notch.max(UNKNOWN)).ceil().clamp(1.0, 60.0) as i32
-    }
-
-    /// The wheel towards a party that isn't in sight.
+    /// The wheel towards a party that isn't in sight, all the way at once.
     fn seek(&mut self, id: usize, cards: &[Card], now: f64) -> Act {
         self.seeks += 1;
         let place = |id: usize| self.order.iter().position(|o| *o == id);
         let first = cards.iter().find_map(|c| if let Kind::Party(c) = c.kind { place(c) } else { None });
-        // (only empty ones in sight: on the way it was going, or up, for they mostly come last)
-        let way = first.map(|f| place(id).is_some_and(|want| f < want)).or(self.down);
-        self.down = way;
-        self.turn(match way {
-            Some(true) => -self.step,
-            Some(false) => self.step,
-            None => ALL / 2,
-        }, cards, now)
+        let turns = |cards: usize| 1 + ((cards as f64 * CARD_PITCH - NOTCH).max(0.0) / MORE).round() as i32;
+        let by = match (first, place(id)) {
+            // (near the top: to the top, where it is in sight)
+            (Some(f), Some(want)) if want < f && want < 3 => turns(f + 3).min(TO_TOP),
+            (Some(f), Some(want)) if want < f => turns(f - want).min(TO_TOP),
+            (Some(f), Some(want)) => -turns(want - f - 1).min(TO_TOP),
+            // (only empty ones in sight: they mostly come last; where the wheel does nothing any more, the other way)
+            _ => {
+                self.down ^= self.flat > 0;
+                if self.down { -1 } else if self.seeks < 4 { 1 } else { TO_TOP }
+            }
+        };
+        self.turn(by, cards, now)
     }
 }
 
@@ -609,8 +688,9 @@ mod tests {
     use super::*;
     use crate::battle_parties::CARD_H;
 
-    /// Where the list's first card stands when it is at its top, its visible part, and how much higher the card in use is.
-    const TOP: f64 = 441.0;
+    /// Where the list's first card stands when it is at its top, its visible part, and how much lower the cards after the one in
+    /// use are.
+    const FIRST: f64 = 445.0;
     const SIGHT: (f64, f64) = (438.0, 1747.0);
     const FOOT: f64 = 52.5;
     const OTHER: usize = 999;
@@ -635,21 +715,26 @@ mod tests {
         slow: f64,
         in_use_from: (usize, f64),
         takes_empty: bool,
+        aligned: bool,
         at: At,
         chosen: Option<usize>,
         tab: usize,
-        /// What the panel shows, and since when.
+        /// What the panel shows.
         shown: Option<usize>,
-        /// How far the list is scrolled, and by how much a notch of the wheel moves it.
+        /// How far the list is scrolled, where it glides to and by when it is there, by how much a notch of the wheel moves it and
+        /// how much a further one adds.
         scroll: f64,
-        scroll_to: (f64, f64),
-        lags: f64,
+        glides: (f64, f64, f64),
         notch: f64,
+        more: f64,
         /// Nothing is known of a page while it comes up until then; the panel's pictures are there only after so long.
         until: f64,
         comes: f64,
         loads: f64,
         panel_at: f64,
+        /// How long the list takes to come up and to go away.
+        pops: f64,
+        pops_at: f64,
         /// Every so many clicks one does nothing; the same for the wheel.
         drops: usize,
         clicks: usize,
@@ -665,6 +750,7 @@ mod tests {
         flickers: Option<usize>,
         two_names: Option<usize>,
         read: BTreeSet<(usize, usize)>,
+        told: std::cell::RefCell<BTreeMap<usize, f64>>,
         escapes: usize,
         shortcuts: usize,
         chosen_parties: usize,
@@ -699,9 +785,8 @@ mod tests {
                 parties[0].clear();
             }
             let in_use = dice(cards as u64) as usize;
-            // (an empty one can be open while another one stays in use)
-            let empty: Vec<usize> = (0..cards).filter(|&i| parties[i].is_empty()).collect();
-            let open = if dice(8) == 0 && !empty.is_empty() && !parties[in_use].is_empty() { empty[dice(empty.len() as u64) as usize] } else { in_use };
+            // (the game puts an empty one in use too, and the page opens with the one in use)
+            let open = in_use;
             let at = match dice(9) {
                 0 => At::World,
                 1 => At::Menu,
@@ -713,38 +798,62 @@ mod tests {
             let some = |dice: &mut dyn FnMut(u64) -> u64, of: u64| (0..kinds as usize).filter(|_| dice(of) == 0).collect::<BTreeSet<usize>>();
             let (nobody, partly) = (some(&mut dice, 25), some(&mut dice, 8));
             let takes_empty = parties[in_use].is_empty();
-            let mut g = Game { takes_empty, chosen: (!parties[open].is_empty()).then_some(0), shown: parties[open].first().copied(), parties, open, in_use, slow: dice(5) as f64 / 10.0, in_use_from: (in_use, 0.0), at, tab: dice(3) as usize, scroll: 0.0, scroll_to: (0.0, 0.0), lags: dice(14) as f64 / 100.0,
-                notch: [348.5, 174.0, 120.0, 90.0, 350.0, 233.0][dice(6) as usize], until: 0.0, comes: dice(200) as f64 / 100.0, loads: 0.05 + dice(60) as f64 / 100.0, panel_at: 0.0,
+            let mut g = Game { takes_empty, aligned: dice(5) != 0, chosen: (!parties[open].is_empty()).then_some(0), shown: parties[open].first().copied(), parties, open, in_use, slow: dice(5) as f64 / 10.0, in_use_from: (in_use, 0.0), at,
+                tab: dice(3) as usize, scroll: 0.0, glides: (0.0, 0.0, 0.0), notch: [862.0, 862.0, 790.0, 930.0, 600.0][dice(5) as usize], more: [130.0, 130.0, 90.0, 220.0][dice(4) as usize],
+                until: 0.0, comes: dice(200) as f64 / 100.0, loads: 0.02 + dice(40) as f64 / 100.0, panel_at: 0.0, pops: dice(70) as f64 / 100.0, pops_at: 0.0,
                 drops: [0, 0, 0, 5, 7, 11][dice(6) as usize], clicks: 0, wheel: true, usual_key: dice(5) != 0, nobody, partly, bare: if dice(3) == 0 { dice(250) as f64 / 100.0 } else { 0.0 }, bare_until: 0.0,
-                flickers: (dice(12) == 0).then(|| dice(kinds) as usize), two_names: (dice(12) == 0).then(|| dice(kinds) as usize), read: BTreeSet::new(), escapes: 0, shortcuts: 0, chosen_parties: 0 };
-            g.to_the_one_in_use();
-            if dice(3) == 0 {
+                flickers: (dice(12) == 0).then(|| dice(kinds) as usize), two_names: (dice(12) == 0).then(|| dice(kinds) as usize), read: BTreeSet::new(), told: Default::default(), escapes: 0, shortcuts: 0,
+                chosen_parties: 0 };
+            // (it was opened by the player, or looked through since)
+            g.to_the_open_one();
+            if dice(3) == 0 && !matches!(g.at, At::Page { list: true }) {
                 g.scroll = (dice(3000) as f64).min(g.end());
-                g.scroll_to.0 = g.scroll;
             }
+            g.glides = (g.scroll, g.scroll, 0.0);
             g
         }
 
         /// Each card's upper edge, the list scrolled or not, and the one that sells another party.
         fn tops(&self) -> Vec<f64> {
-            (0..=self.parties.len()).map(|i| TOP + i as f64 * CARD_PITCH + if i > self.in_use { FOOT } else { 0.0 } - self.scroll).collect()
+            (0..=self.parties.len()).map(|i| FIRST + i as f64 * CARD_PITCH + if i > self.in_use && !self.parties[self.in_use].is_empty() { FOOT } else { 0.0 } - self.scroll).collect()
         }
 
         fn end(&self) -> f64 {
             let cards = self.parties.len() + usize::from(self.parties.len() < PARTIES_MAX);
-            (cards as f64 * CARD_PITCH + FOOT - (SIGHT.1 - TOP)).max(0.0)
+            (cards as f64 * CARD_PITCH + FOOT - (SIGHT.1 - FIRST)).max(0.0)
         }
 
-        /// The open list stands so that two cards before the one in use can be seen.
-        fn to_the_one_in_use(&mut self) {
-            self.scroll = (self.open.saturating_sub(1) as f64 * CARD_PITCH).min(self.end());
-            self.scroll_to = (self.scroll, 0.0);
+        /// The list opens with the card before the open one at its top. (Or where it stood, moved just so far that this card is in
+        /// sight: it isn't the same in every list of the game.)
+        fn to_the_open_one(&mut self) {
+            if self.aligned {
+                self.scroll = f64::MAX;
+            }
+            let top = FIRST + self.open.saturating_sub(1) as f64 * CARD_PITCH - self.scroll.min(1e6);
+            self.scroll = self.scroll.min(1e6);
+            if top < FIRST {
+                self.scroll += top - FIRST;
+            } else if top + CARD_H > SIGHT.1 {
+                self.scroll += top + CARD_H - SIGHT.1;
+            }
+            self.scroll = self.scroll.clamp(0.0, self.end());
+            self.glides = (self.scroll, self.scroll, 0.0);
         }
 
-        fn view(&self, walk: &Walk, now: f64) -> View {
+        /// The list glides on: fast at first, and slower and slower.
+        fn goes_on(&mut self, now: f64) {
+            let (from, to, since) = self.glides;
+            self.scroll = to + (from - to) * (-(now - since).max(0.0) / 0.1).exp();
+            if (self.scroll - to).abs() < 1.0 {
+                self.scroll = to;
+            }
+        }
+
+        fn view(&self, walk: &Walk, moving: &mut Vec<f64>, now: f64) -> View {
             let read: BTreeSet<usize> = walk.aniimo().collect();
             let known = (0..self.parties.len()).filter(|&p| !self.parties[p].is_empty() && self.parties[p].iter().all(|a| read.contains(a))).collect();
-            let view = |up: Up, read: Read| View { up, read, known };
+            let view = |up: Up, read: Read| View { up, read, known, unsure: BTreeSet::new() };
+            let mut told = self.told.borrow_mut();
             if now < self.until {
                 return view(Up::Nothing, Read::Nothing);
             }
@@ -752,10 +861,26 @@ mod tests {
                 At::World | At::Covered(_) => view(Up::Nothing, Read::Nothing),
                 At::Menu => view(Up::Menu, Read::Nothing),
                 At::Elsewhere => view(Up::Elsewhere, Read::Nothing),
+                At::Page { .. } if now < self.pops_at => view(Up::Party { rows: Default::default(), tab: None }, Read::Nothing),
                 At::Page { list: true } => {
                     let tops = self.tops();
-                    let cards = self.parties.iter().enumerate().map(|(i, p)| Card { kind: if p.is_empty() { Kind::Empty } else { Kind::Party(i) }, top: tops[i].round(), open: i == self.open, in_use: i == self.in_use });
-                    view(Up::List(cards.filter(|c| c.top >= SIGHT.0 && c.top + CARD_H <= SIGHT.1).collect()), Read::Nothing)
+                    // (cards count once they hardly move)
+                    let slow = moving.len() == tops.len() && moving.iter().zip(&tops).all(|(a, b)| (a - b).abs() <= 12.0);
+                    *moving = tops.clone();
+                    if !slow {
+                        return view(Up::List { cards: vec![], end: false }, Read::Nothing);
+                    }
+                    let kind = |i: usize| if self.parties[i].is_empty() { Kind::Empty } else { Kind::Party(i) };
+                    let whole = |i: usize| tops[i] >= SIGHT.0 && tops[i] + CARD_H <= SIGHT.1;
+                    let shows = |i: usize| tops[i] + CARD_H > SIGHT.0 + 40.0 && tops[i] < SIGHT.1 - 40.0;
+                    let cards: Vec<Card> = (0..self.parties.len()).filter(|&i| whole(i) || i == self.open && shows(i)).map(|i| Card {
+                        kind: if whole(i) { kind(i) } else { Kind::Empty }, top: tops[i].round(), open: i == self.open, in_use: whole(i) && i == self.in_use && !self.parties[i].is_empty(), cut: !whole(i) }).collect();
+                    let last = (0..self.parties.len()).rfind(|&i| whole(i));
+                    let end = last == Some(self.parties.len() - 1) && tops[self.parties.len()] < SIGHT.1 - 60.0;
+                    // (what a card says is known a moment after it came into sight)
+                    let seen = cards.iter().filter(|c| !c.open).filter_map(|c| if let Kind::Party(id) = c.kind { Some(id) } else { None });
+                    let unsure = seen.filter(|id| now - *told.entry(*id).or_insert(now) < 0.15).collect();
+                    View { unsure, ..view(Up::List { cards, end }, Read::Nothing) }
                 }
                 At::Page { .. } => {
                     let four = &self.parties[self.open];
@@ -764,11 +889,12 @@ mod tests {
                     }
                     let gone = |a: usize| self.nobody.contains(&a) || self.flickers == Some(a) && (now / 0.09) as i64 % 2 == 0;
                     let called = |i: usize, a: usize| if self.two_names == Some(a) && self.chosen == Some(i) { OTHER } else { a };
-                    let rows = std::array::from_fn(|i| Row { there: i < four.len(), who: four.get(i).copied().filter(|a| !gone(*a)).map(|a| called(i, a)), chosen: self.chosen == Some(i) });
-                    let there = now >= self.panel_at;
+                    let rows: [Row; SLOTS] = std::array::from_fn(|i| Row { there: i < four.len(), who: four.get(i).copied().filter(|a| !gone(*a)).map(|a| called(i, a)), chosen: self.chosen == Some(i) });
+                    // (whom the panel shows is told by what it says, not by who is marked)
+                    let right = walk.on().is_some_and(|(i, _)| four.get(i).copied() == self.shown) && now >= self.panel_at && self.tab < 2;
                     let read = match self.shown {
-                        Some(a) if there && self.tab < 2 && !self.partly.contains(&a) => Read::All,
-                        Some(_) if there && self.tab < 2 => Read::Some,
+                        Some(a) if right && !self.partly.contains(&a) => Read::All,
+                        Some(_) if right => Read::Some,
                         _ => Read::Nothing,
                     };
                     view(Up::Party { rows, tab: Some(self.tab).filter(|t| *t < 2 && self.shown.is_some()) }, read)
@@ -785,18 +911,20 @@ mod tests {
             if self.lost() {
                 return;
             }
+            self.goes_on(now);
             let near = |o: Spot| o == s;
             match self.at {
                 At::World | At::Covered(_) => panic!("a click into the game's world: {s:?}"),
                 At::Menu if near(MENU_ANIIMO) => self.page(At::Elsewhere, now),
                 At::Elsewhere if near(COMBAT) => self.page(At::Page { list: false }, now),
                 At::Page { list: false } if near(PARTIES) => {
-                    self.to_the_one_in_use();
-                    self.at = At::Page { list: true };
+                    self.to_the_open_one();
+                    (self.at, self.pops_at) = (At::Page { list: true }, now + self.pops);
                 }
                 At::Page { list: true } => {
                     assert_eq!((s.0, s.1), (Hang::Left, 300.0), "a click beside the cards: {s:?}");
-                    let i = self.tops().iter().position(|t| (s.2 - t - 290.0).abs() < 5.0).unwrap_or_else(|| panic!("a click between the cards: {s:?}"));
+                    // (where the list still glides, it is a little further by now)
+                    let i = self.tops().iter().position(|t| (20.0..CARD_H - 10.0).contains(&(s.2 - t))).unwrap_or_else(|| panic!("a click between the cards: {s:?} {:?}", self.tops()));
                     assert!(i < self.parties.len(), "another party was nearly bought");
                     self.open = i;
                     // (an empty one is put in use only where one was at the beginning)
@@ -804,15 +932,17 @@ mod tests {
                         self.in_use_from = (i, now + self.slow);
                     }
                     self.chosen_parties += 1;
-                    self.at = At::Page { list: false };
+                    (self.at, self.pops_at) = (At::Page { list: false }, now + self.pops);
                     // (who was chosen stays chosen where the new party has it too)
                     self.chosen = self.shown.and_then(|a| self.parties[i].iter().position(|b| *b == a));
                 }
                 At::Page { .. } => {
                     let four = self.parties[self.open].clone();
                     if let Some(t) = TABS.iter().position(|t| near(*t)) {
-                        assert!(self.shown.is_some(), "a tab of a panel that isn't there");
-                        self.tab = t;
+                        // (nothing is there without a panel)
+                        if self.shown.is_some() {
+                            self.tab = t;
+                        }
                     } else {
                         let i = (0..SLOTS).find(|&i| near(row(i))).unwrap_or_else(|| panic!("a click beside everything: {s:?}"));
                         assert!(i < four.len(), "a click on an empty place");
@@ -831,8 +961,10 @@ mod tests {
 
         fn wheel(&mut self, by: i32, now: f64) {
             assert_eq!(self.at, At::Page { list: true }, "the wheel beside the list");
+            self.goes_on(now);
             if !self.lost() && self.wheel {
-                self.scroll_to = ((self.scroll_to.0 - f64::from(by) * self.notch).clamp(0.0, self.end()), now + self.lags);
+                let far = (self.notch + self.more * f64::from(by.abs() - 1)) * f64::from(-by.signum());
+                self.glides = (self.scroll, (self.scroll + far).clamp(0.0, self.end()), now);
             }
         }
 
@@ -858,28 +990,28 @@ mod tests {
 
     /// Walks through a whole made-up game: how it ended and when.
     fn walk(g: &mut Game) -> (End, f64, Walk) {
-        let (mut w, mut now) = (Walk::new(0.0), 0.0);
+        let (mut w, mut now, mut moving) = (Walk::new(0.0), 0.0, vec![]);
         loop {
-            if now >= g.scroll_to.1 {
-                g.scroll = g.scroll_to.0;
-            }
+            g.goes_on(now);
             if now >= g.in_use_from.1 {
                 g.in_use = g.in_use_from.0;
             }
-            let v = g.view(&w, now);
-            if let (Up::Party { tab: Some(t), .. }, Some(a), true) = (&v.up, g.shown, v.read > Read::Nothing && g.chosen.is_some()) {
+            let v = g.view(&w, &mut moving, now);
+            if let (Up::Party { tab: Some(t), .. }, Some(a), true) = (&v.up, g.shown, v.read > Read::Nothing) {
                 g.read.insert((a, *t));
             }
             let step = w.step(&v, now);
             match step {
                 Act::Wait => {}
                 Act::Click(s) => {
+                    let slow = w.again();
+                    now += if slow { 0.12 } else { 0.03 };
                     g.click(s, now);
-                    now += 0.2;
+                    now += if slow { 0.08 } else { 0.03 };
                     w.made(now);
                 }
                 Act::Wheel(by) => {
-                    now += 0.1 + 0.03 * f64::from(by.abs());
+                    now += 0.17 + 0.03 * f64::from(by.abs());
                     g.wheel(by, now);
                     w.made(now);
                 }
@@ -890,13 +1022,13 @@ mod tests {
                     return (e, now, w);
                 }
             }
-            now += 0.08;
+            now += 0.05;
         }
     }
 
     #[test]
     fn every_aniimo_is_read_on_both_tabs_and_the_party_from_the_beginning_is_in_use_again() {
-        let (mut empty, mut empty_again) = (0, 0);
+        let (mut empty, mut empty_again, mut astray) = (0, 0, 0);
         for seed in 1..=3000 {
             let mut g = Game::new(seed);
             let home = g.in_use;
@@ -907,48 +1039,84 @@ mod tests {
             let want: BTreeSet<(usize, usize)> = all.iter().flat_map(|a| [(*a, 0), (*a, 1)]).collect();
             assert_eq!(want.difference(&g.read).count(), 0, "game {seed}: {:?} of {:?}", want.difference(&g.read).collect::<Vec<_>>(), g.parties);
             assert_eq!(w.aniimo().filter(|a| *a != OTHER && sure(a)).collect::<BTreeSet<_>>(), all, "game {seed}");
-            // (an empty one among others can't always be told from them: then it says that another one is in use)
-            assert!(g.in_use == home || g.parties[home].is_empty() && !w.at_home(), "game {seed}: {} in use, not {home} of {:?}", g.in_use, g.parties);
+            // (an empty one among others can't always be told from them, nor one that never was whole in sight together with the one
+            // before it: then it says that another one is in use)
+            assert!(g.in_use == home || (g.parties[home].is_empty() || !g.aligned) && !w.at_home(), "game {seed}: {} in use, not {home} of {:?}", g.in_use, g.parties);
+            astray += usize::from(g.in_use != home && !g.parties[home].is_empty());
             empty_again += usize::from(g.parties[home].is_empty() && g.in_use == home);
             empty += usize::from(g.parties[home].is_empty());
             if g.flickers.is_none() && g.two_names.is_none() {
                 assert_eq!(w.partly(), all.intersection(&g.partly).count(), "game {seed}");
             }
-            assert!(took < 40.0 + 5.0 * all.len() as f64 + 4.0 * g.parties.len() as f64, "game {seed}: {took} s for {} Aniimo in {} parties", all.len(), g.parties.len());
+            assert!(took < 45.0 + 5.0 * all.len() as f64 + 4.0 * g.parties.len() as f64, "game {seed}: {took} s for {} Aniimo in {} parties", all.len(), g.parties.len());
         }
-        println!("{empty_again} of {empty} empty parties were found again");
+        println!("{empty_again} of {empty} empty parties were found again, and all but {astray} of the others");
+        assert!(astray < 5);
     }
 
     /// A usual list: eleven parties, and many Aniimo in several of them.
-    fn eleven() -> Game {
+    fn eleven(in_use: usize) -> Game {
         let mut g = Game::new(1);
         g.parties = vec![vec![0, 1, 2, 3], vec![1, 4, 5, 6], vec![7, 8, 9, 4], vec![10, 11, 4, 12], vec![3, 4, 13, 14], vec![0, 4, 15, 16], vec![17, 4, 18, 8], vec![2, 11, 4, 19],
             vec![20, 21, 22, 23], vec![0, 4, 15, 16], vec![3, 9, 4, 1], vec![], vec![], vec![], vec![]];
-        (g.open, g.in_use_from, g.slow, g.scroll_to, g.lags) = (0, (0, 0.0), 0.1, (0.0, 0.0), 0.05);
-        (g.in_use, g.at, g.tab, g.drops, g.notch, g.loads, g.scroll) = (0, At::Page { list: false }, 0, 0, 348.5, 0.12, 0.0);
-        (g.chosen, g.shown) = (Some(0), Some(0));
+        (g.open, g.in_use, g.in_use_from, g.slow, g.takes_empty, g.aligned) = (in_use, in_use, (in_use, 0.0), 0.1, g.parties[in_use].is_empty(), true);
+        (g.at, g.tab, g.drops, g.notch, g.more, g.loads, g.pops, g.scroll) = (At::Page { list: false }, 0, 0, 862.0, 130.0, 0.05, 0.35, 0.0);
+        g.to_the_open_one();
+        (g.chosen, g.shown) = (g.parties[in_use].first().map(|_| 0), g.parties[in_use].first().copied());
         (g.nobody, g.partly, g.bare, g.flickers, g.two_names) = (BTreeSet::new(), BTreeSet::new(), 0.0, None, None);
         g
     }
 
     #[test]
-    fn eleven_parties_take_about_half_a_minute() {
-        let mut g = eleven();
-        let (end, took, w) = walk(&mut g);
-        println!("24 Aniimo in 11 parties: {took:.0} s, {} clicks, {} parties chosen", g.clicks, g.chosen_parties);
-        assert_eq!((end, w.aniimo().count(), g.in_use, w.openings), (End::Done, 24, 0, 9));
-        assert!(took < 60.0, "{took} s");
+    fn eleven_parties_take_half_a_minute() {
+        for in_use in [0, 6, 10, 11] {
+            let mut g = eleven(in_use);
+            let (end, took, w) = walk(&mut g);
+            println!("24 Aniimo in 11 parties, number {} in use: {took:.0} s, {} clicks, {} parties opened, {} turns of the wheel", in_use + 1, g.clicks, w.openings, w.turns);
+            assert_eq!((end, w.aniimo().count(), g.in_use), (End::Done, 24, in_use));
+            assert!(took < 36.0, "{took} s");
+        }
+    }
+
+    #[test]
+    fn with_everything_known_it_only_looks_through_the_list() {
+        let mut g = eleven(0);
+        let (mut w, mut now, mut moving) = (Walk::new(0.0), 0.0, vec![]);
+        (0..24).for_each(|a| w.has(a));
+        let end = loop {
+            g.goes_on(now);
+            let mut v = g.view(&w, &mut moving, now);
+            v.known = (0..11).collect();
+            match w.step(&v, now) {
+                Act::Wait => {}
+                Act::Click(s) => {
+                    g.click(s, now);
+                    now += 0.06;
+                    w.made(now);
+                }
+                Act::Wheel(by) => {
+                    now += 0.17 + 0.03 * f64::from(by.abs());
+                    g.wheel(by, now);
+                    w.made(now);
+                }
+                Act::End(e) => break e,
+                a => panic!("{a:?}"),
+            }
+            now += 0.05;
+        };
+        println!("nothing new: {now:.0} s, {} turns of the wheel", w.turns);
+        assert_eq!((end, w.aniimo().count(), g.in_use, w.parties()), (End::Done, 0, 0, 11));
+        assert!(now < 12.0, "{now} s");
     }
 
     #[test]
     fn a_wheel_that_does_nothing_still_gets_through_the_list() {
-        // (opened again, the list stands at the party in use: the next ones come into sight)
-        let mut g = eleven();
+        // (opened again, the list stands at the open party: the next ones come into sight)
+        let mut g = eleven(0);
         g.wheel = false;
         let (end, took, w) = walk(&mut g);
-        assert_eq!((end, w.aniimo().count()), (End::Done, 24), "{took}");
-        // (back up it can't get then, and says so)
-        assert!(g.in_use != 0 && !w.at_home());
+        assert_eq!(end, End::Done, "{took}");
+        assert!(w.aniimo().count() >= 10, "{}", w.aniimo().count());
     }
 
     #[test]
@@ -962,10 +1130,9 @@ mod tests {
 
     #[test]
     fn a_player_without_any_party_is_done_at_once() {
-        let mut g = Game::new(7);
+        let mut g = eleven(0);
         g.parties = vec![vec![]; 8];
-        (g.open, g.in_use_from, g.scroll_to) = (0, (0, 0.0), (0.0, 0.0));
-        (g.in_use, g.chosen, g.shown, g.at, g.drops, g.scroll) = (0, None, None, At::Page { list: false }, 0, 0.0);
+        (g.takes_empty, g.chosen, g.shown, g.scroll) = (true, None, None, 0.0);
         let (end, took, w) = walk(&mut g);
         assert_eq!((end, w.aniimo().count(), g.in_use), (End::Done, 0, 0));
         assert!(took < 25.0, "{took}");

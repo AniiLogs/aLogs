@@ -199,6 +199,7 @@ fn view_of(data: &Path, settings: &Value, playing: Option<String>, dev_mode: boo
     let mut v = json!({
         "uid": uid, "block": block(settings, &accounts, uid.as_deref(), dev_mode),
         "team_import": on(settings, SWITCHES[0]), "aniilog_ticks": on(settings, SWITCHES[1]),
+        "game": crate::accounts::game_runs(data),
         "parties": [], "builds": [], "aniilogs": {}, "types": {}, "tour": null, "heads": {}, "pictures": {}, "stored": false,
     });
     let Some(uid) = uid else { return v };
@@ -266,7 +267,7 @@ fn stamp_of(data: &Path, playing: Option<String>, dev_mode: bool, cache: impl Fn
         files.extend(PARTS.iter().chain(&["aniimo-ids", TYPES]).map(|p| file_of(data, p, u)));
         files.extend(cache(u));
     }
-    let mut out = format!("{} {dev_mode} {}", uid.unwrap_or_default(), QUEUED.iter().map(|kind| in_queue(data, kind).len()).sum::<usize>());
+    let mut out = format!("{} {dev_mode} {} {}", uid.unwrap_or_default(), crate::accounts::game_runs(data), QUEUED.iter().map(|kind| in_queue(data, kind).len()).sum::<usize>());
     for f in files {
         let meta = std::fs::metadata(f).ok();
         let at = meta.as_ref().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
@@ -348,11 +349,12 @@ pub fn my_aniimo_switch(what: String, on: bool) -> Result<(), String> {
     crate::write_setting(&format!("/{what}"), json!(on))
 }
 
-/// "Go through my Aniilogs", or `parties`: "Go through my Battle Parties". The meter finds the request and starts once the game
-/// is in front; taken away again, it stops.
+/// "Go through my Aniilogs", or `parties`: "Go through my Battle Parties" (`update`: only what changed). The meter finds the
+/// request and starts once the game is in front; taken away again, it stops. Never without the game running.
 #[tauri::command(async)]
-pub fn my_aniimo_walk(uid: String, on: bool, parties: Option<bool>) -> Result<(), String> {
-    let file = crate::data_dir().join(if parties == Some(true) { TOUR } else { WALK });
+pub fn my_aniimo_walk(uid: String, on: bool, parties: Option<bool>, update: Option<bool>) -> Result<(), String> {
+    let data = crate::data_dir();
+    let file = data.join(if parties == Some(true) { TOUR } else { WALK });
     if !on {
         return match std::fs::remove_file(file) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
@@ -362,8 +364,11 @@ pub fn my_aniimo_walk(uid: String, on: bool, parties: Option<bool>) -> Result<()
     if !digits(&uid) {
         return Err("no character".into());
     }
+    if !crate::accounts::game_runs(&data) {
+        return Err(alogs_i18n::t("mine.walk.no_game"));
+    }
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64());
-    alogs_protocol::settings::write_whole(&file, &json!({ "request": now, "uid": uid }).to_string()).map_err(|e| e.to_string())
+    alogs_protocol::settings::write_whole(&file, &json!({ "request": now, "uid": uid, "update": update == Some(true) }).to_string()).map_err(|e| e.to_string())
 }
 
 /// Deletes what was read for this character from this PC. The site keeps what it has.
@@ -555,6 +560,14 @@ mod tests {
     #[test]
     fn the_walk_through_the_battle_parties() {
         let dir = folder("tour");
+        // the buttons are there for a running game alone: its window is seen, a moment ago
+        let status = |v: Value| std::fs::write(dir.join("status.json"), v.to_string()).unwrap();
+        let (t, before) = (std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs_f64(), view(&dir)["game"].clone());
+        assert_eq!(before, json!(false));
+        for (v, runs) in [(json!({ "time": t, "game_window": true }), true), (json!({ "time": t, "game_window": false }), false), (json!({ "time": t - 60.0, "game_window": true }), false)] {
+            status(v.clone());
+            assert_eq!(view(&dir)["game"], json!(runs), "{v}");
+        }
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs_f64();
         let write = |file: &str, v: Value| std::fs::write(dir.join(file), v.to_string()).unwrap();
         assert_eq!(view(&dir)["tour"], Value::Null);

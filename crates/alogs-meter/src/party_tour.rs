@@ -1,12 +1,14 @@
 //! "Go through my Battle Parties" (My Aniimo): the walk of party_walk.rs in the running game. The player asks for it in the app
-//! and switches to the game; the meter takes the mouse once it rests, opens each party, clicks each Aniimo on the panel's
-//! first two tabs, and leaves the reading to the readers of the Aniimo page (aniimo_page.rs, battle_parties.rs), which go by
-//! portrait and CP and keep only what is certain. What was read goes to the player's account as it does when they click
-//! through the pages themselves.
+//! and switches to the game; the meter takes the mouse once it rests, opens each party and clicks each Aniimo on the panel's
+//! first two tabs. What the panel says goes the way of the Aniimo page's own readers (aniimo_page.rs, battle_parties.rs): by
+//! portrait and CP, never by a name, only what two looks agree on, and to the player's account as when they click through the
+//! pages themselves.
+//!
+//! "Update" opens only the parties whose cards say something new: another Aniimo, or another CP.
 //!
 //! It stops at once when the mouse is moved, another window comes to the front or a fight begins.
 
-use crate::aniimo_page::page_of;
+use crate::aniimo_page::{Build, page_of};
 use crate::battle_parties::{self as bp, Party, Place, SLOTS};
 use crate::edges::Edge::Left;
 use crate::meter::{Frames, Meter, Out};
@@ -15,14 +17,14 @@ use alogs_capture::win;
 use alogs_pil::Image;
 use alogs_pyval::Value;
 use alogs_reader::aniilog_pages::{self as pages, Spot};
-use alogs_reader::aniimo_page::{self as page, PARTY, Page, Tab};
+use alogs_reader::aniimo_page::{self as page, PANEL, PARTY, Page, Skills, Stats, Tab};
 use alogs_reader::bar::px;
 use serde_json::{Value as J, json};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// The app's button: `{ "request": <when it was pressed>, "uid": … }`; the file taken away again is "Cancel".
+/// The app's button: `{ "request": <when it was pressed>, "uid": …, "update": bool }`; the file taken away again is "Cancel".
 const REQUEST_FILE: &str = "party_walk.json";
-/// How it stands, for the app's page: `{ "uid", "state": waiting | running | done | stopped, "why", "past", "parties", "at" }`.
+/// How it stands, for the app's page: `{ "uid", "state": waiting | running | done | stopped, "why", "update", "past", "parties", "at" }`.
 const STATE_FILE: &str = "party_walk_state.json";
 /// The game's key for the Aniimo page, unless the player changed it: P.
 const ANIIMO_KEY: u16 = 0x50;
@@ -31,9 +33,23 @@ const COME_S: f64 = 180.0;
 /// The pointer has to rest this long before aLogs takes it, and counts as moved by the player this far (px) from where aLogs
 /// left it.
 const REST_S: f64 = 0.8;
+const MOVED_PX: i32 = 12;
 /// The log gets this much of a walk's steps at most.
 const STEPS_MAX: usize = 6000;
-const MOVED_PX: i32 = 12;
+/// A quick click: the pointer is on its place this long before (it mostly waits there already), the button is down this long, and
+/// the pointer stays this long after: a game that draws 30 pictures a second sees each of them.
+const HOVER_S: f64 = 0.04;
+const PRESS_MS: u64 = 25;
+const STAYS_S: f64 = 0.036;
+/// So often a card is looked at whose pictures aren't all there yet.
+const CARD_LOOKS: usize = 4;
+/// The list's cards count once they move less than this from one look to the next (px of a 4K screen): a click on a card's
+/// middle is still on it then.
+const GLIDES: f64 = 12.0;
+/// The panel can still show the Aniimo before for a moment: where it says just what it said of that one, it counts only once this
+/// one is marked at the left, so long after the click; and the same held item so long after it.
+const MARKED_S: f64 = 0.3;
+const ITEM_S: f64 = 0.25;
 
 /// The page's three parts at the top right, each where nothing is written on it: "Combat", "Explore", "Aniimo Warehouse".
 const PARTS: [[(f64, f64); 2]; 3] = [[(2660.0, 122.0), (2700.0, 100.0)], [(2830.0, 122.0), (3130.0, 122.0)], [(3262.0, 122.0), (3672.0, 122.0)]];
@@ -68,51 +84,152 @@ pub struct State {
 /// One of the open party's four, and its CP. (None: an empty place.)
 type Four = Vec<(Place, Option<i64>)>;
 
+/// One of the player's Aniimo as the walk meets it: the game's name of it with its form, its CP, and its level once that was read.
+#[derive(Clone)]
+struct Who {
+    aniimo: String,
+    cp: i64,
+    level: Option<i64>,
+}
+
+/// What one of the panel's tabs says.
+#[derive(Clone, PartialEq)]
+enum Says {
+    First(i64, Stats),
+    Second(Skills),
+}
+
+impl Says {
+    fn whole(&self) -> bool {
+        match self {
+            Says::First(_, f) => f.star.is_some() && f.personality.is_some() && f.potential.is_some() && f.stats.is_some(),
+            Says::Second(s) => s.whole(),
+        }
+    }
+}
+
+/// The pointer: where aLogs left it on the screen, since when it is there, and when the button was last let go of.
+#[derive(Default)]
+struct Hand {
+    at: Option<(i32, i32)>,
+    since: f64,
+    let_go: f64,
+}
+
+impl Hand {
+    /// To this place, but never before the game has seen the last click.
+    fn to(&mut self, at: (i32, i32)) {
+        if self.at == Some(at) {
+            return;
+        }
+        pause(self.let_go + STAYS_S - time());
+        win::move_to(at.0, at.1);
+        (self.at, self.since) = (Some(at), time());
+    }
+
+    fn click(&mut self, at: (i32, i32), slow: bool) {
+        self.to(at);
+        if slow {
+            win::click_at(at.0, at.1, true);
+        } else {
+            pause(self.since + HOVER_S - time());
+            win::press_here(PRESS_MS);
+        }
+        self.let_go = time();
+    }
+}
+
+/// The time as the meter's looks have it, but right now.
+fn time() -> f64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64())
+}
+
+fn pause(s: f64) {
+    if s > 0.0 {
+        std::thread::sleep(std::time::Duration::from_secs_f64(s.min(1.0)));
+    }
+}
+
 struct Running {
     since: f64,
+    /// Only what changed: the Aniimo known whole from before, by name and CP.
+    update: bool,
+    stored: BTreeSet<(String, i64)>,
     walk: Option<Walk>,
-    /// Where aLogs left the pointer on the screen, and since when it stands where it is.
-    rest: Option<(i32, i32)>,
+    hand: Hand,
+    /// Where the player's pointer was, and since when it stands there.
     pointer: ((i32, i32), f64),
     next: f64,
     /// The game takes the mouse (it was moved for that once).
     mouse: bool,
     told: usize,
-    /// Which Aniimo the walk's numbers stand for: the game's name of it with its form, its level and CP.
-    who: Vec<(String, i64, i64)>,
-    /// What the cards say but for their names, by their numbers (battle_parties.rs).
+    /// Which Aniimo the walk's numbers stand for.
+    who: Vec<Who>,
+    /// What the cards say but for their names, by their numbers (battle_parties.rs), and how often one was looked at whose pictures
+    /// weren't all there yet.
     cards: BTreeMap<usize, Option<Party>>,
-    /// The parties all of whose Aniimo were read, and for how many cards and Aniimo that was worked out.
-    known: ((usize, usize), BTreeSet<usize>),
-    /// Where the list's cards stood at the look before: they count once they stand still.
+    looks: BTreeMap<usize, usize>,
+    /// The parties all of whose Aniimo were read, with their fours, and for how many cards and Aniimo that was worked out.
+    known: ((usize, usize), BTreeMap<usize, Four>),
+    /// Where the list's cards stood at the look before.
     tops: Vec<f64>,
     /// Its steps with their times, for the log.
     steps: String,
-    /// The four seen last, and those of each party that was open.
+    /// Who stands where in the open party, once that is clear; the four as they go to the party's entry; and those of each party
+    /// that was open.
+    rows: Option<[Row; SLOTS]>,
     four: Option<Four>,
     opened: BTreeMap<usize, Four>,
+    /// What the panel said at the look before and of whom, what each tab said of the Aniimo before this one, and a second tab
+    /// that was read before the level was known.
+    says: Option<(usize, Says)>,
+    before: [Option<(usize, Says)>; 2],
+    later: BTreeMap<usize, Skills>,
 }
 
 impl Running {
-    fn number(&mut self, who: (String, i64, i64)) -> usize {
-        self.who.iter().position(|w| *w == who).unwrap_or_else(|| {
-            self.who.push(who);
-            self.who.len() - 1
-        })
+    fn new(now: f64, update: bool) -> Running {
+        Running { since: now, update, stored: BTreeSet::new(), walk: None, hand: Hand::default(), pointer: (win::pointer(), now), next: 0.0, mouse: false, told: 0, who: vec![], cards: BTreeMap::new(), looks: BTreeMap::new(),
+            known: ((0, 0), BTreeMap::new()), tops: vec![], steps: String::new(), rows: None, four: None, opened: BTreeMap::new(), says: None, before: [None, None], later: BTreeMap::new() }
     }
 
-    /// The parties whose cards say that all in them were read already: one choice alone of the Aniimo read by now has their
-    /// portraits and together the CP they say.
+    fn number(&mut self, aniimo: &str, cp: i64, level: Option<i64>) -> usize {
+        if let Some(i) = self.who.iter().position(|w| w.cp == cp && w.aniimo == aniimo) {
+            self.who[i].level = self.who[i].level.or(level);
+            return i;
+        }
+        self.who.push(Who { aniimo: aniimo.to_string(), cp, level });
+        let i = self.who.len() - 1;
+        if let Some(walk) = self.walk.as_mut().filter(|_| self.stored.contains(&(aniimo.to_string(), cp))) {
+            walk.has(i);
+        }
+        i
+    }
+
+    /// The parties whose cards say that all in them are known already: one choice alone of those Aniimo has their portraits and
+    /// together the CP they say.
     fn known(&mut self) -> BTreeSet<usize> {
         let Some(walk) = &self.walk else { return BTreeSet::new() };
-        let read: Vec<(&str, i64)> = walk.aniimo().filter_map(|i| self.who.get(i)).map(|w| (w.0.as_str(), w.2)).collect();
+        let mut read: Vec<(&str, i64)> = walk.aniimo().filter_map(|i| self.who.get(i)).map(|w| (w.aniimo.as_str(), w.cp)).collect();
+        read.extend(self.stored.iter().map(|s| (s.0.as_str(), s.1)));
+        read.sort_unstable();
+        read.dedup();
         let size = (self.cards.len(), read.len());
         if self.known.0 != size {
-            let all = self.cards.iter().filter(|(_, c)| c.as_ref().is_some_and(|c| bp::add_cps(&mut [vec![c.clone()]], &read)));
-            self.known = (size, all.map(|c| *c.0).collect());
+            let four = |c: &Party| {
+                let mut one = [vec![c.clone()]];
+                let p = bp::add_cps(&mut one, &read).then(|| one[0].remove(0))?;
+                Some(p.places.into_iter().zip(p.cp?).collect::<Four>())
+            };
+            self.known = (size, self.cards.iter().filter_map(|(i, c)| Some((*i, four(c.as_ref()?)?))).collect());
         }
-        self.known.1.clone()
+        self.known.1.keys().copied().collect()
     }
+}
+
+/// The parties in sight whose cards weren't looked at yet (the one that is open was gone through: it needs no look).
+fn unread<'a>(cards: &'a [Card], run: &'a Running) -> impl Iterator<Item = usize> + 'a {
+    cards.iter().filter(|c| !c.open).filter_map(|c| if let Kind::Party(id) = c.kind { Some(id) } else { None }).filter(|id| !run.cards.contains_key(id))
 }
 
 impl State {
@@ -144,23 +261,25 @@ impl Meter {
             return;
         }
         self.tour.asked = request;
-        if self.uid.as_deref() != Some(uid) || !self.reads_teams() {
-            self.tour_end(out, "off", now);
-        } else if !(-5.0..COME_S).contains(&(now - request)) {
+        let update = asked.as_ref().is_some_and(|a| a["update"] == true);
+        if !(-5.0..COME_S).contains(&(now - request)) {
             let _ = std::fs::remove_file(&path); // (from before the meter started)
+        } else if self.hwnd.is_none() {
+            self.tour_end(out, "no_game", now);
+        } else if self.uid.as_deref() != Some(uid) || !self.reads_teams() {
+            self.tour_end(out, "off", now);
         } else {
-            log::info!(target: "meter", "Battle Party walk: asked for, waiting for the game");
-            self.tour.run = Some(Running { since: now, walk: None, rest: None, pointer: (win::pointer(), now), next: 0.0, mouse: false, told: 0, who: vec![], cards: BTreeMap::new(),
-                known: ((0, 0), BTreeSet::new()), tops: vec![], steps: String::new(), four: None, opened: BTreeMap::new() });
+            log::info!(target: "meter", "Battle Party walk: asked for{}, waiting for the game", if update { " (only what changed)" } else { "" });
+            self.tour.run = Some(Running::new(now, update));
             self.tour_say("waiting", None, now);
         }
     }
 
     /// How the walk stands, for the app's page.
     fn tour_say(&mut self, state: &str, why: Option<&str>, now: f64) {
-        let walk = self.tour.run.as_ref().and_then(|r| r.walk.as_ref());
-        let (past, parties) = walk.map_or((0, 0), |w| (w.aniimo().count(), w.parties()));
-        let said = json!({ "uid": self.uid, "state": state, "why": why, "past": past, "parties": parties, "at": now as i64 });
+        let run = self.tour.run.as_ref();
+        let (past, parties) = run.and_then(|r| r.walk.as_ref()).map_or((0, 0), |w| (w.aniimo().count(), w.parties()));
+        let said = json!({ "uid": self.uid, "state": state, "why": why, "update": run.is_some_and(|r| r.update), "past": past, "parties": parties, "at": now as i64 });
         if let Err(e) = alogs_protocol::settings::write_whole(&self.env.data.join(STATE_FILE), &said.to_string()) {
             log::info!(target: "meter", "Battle Party walk: how it stands wasn't written ({e})");
         }
@@ -172,8 +291,9 @@ impl Meter {
         let _ = std::fs::remove_file(self.env.data.join(REQUEST_FILE));
         let Some(run) = self.tour.run.take() else { return };
         let Some(walk) = &run.walk else { return };
-        // (the cards' names are read now; then each party gets its four's CP)
-        self.parties.opened = run.opened;
+        // (the cards' names are read now; then each party gets its four's CP, the ones that needn't be opened too)
+        self.parties.opened = run.known.1;
+        self.parties.opened.extend(run.opened);
         let (past, home) = (walk.aniimo().count(), walk.at_home());
         log::info!(target: "meter", "Battle Party walk: {why}, {past} Aniimo of {} parties gone through in {:.0} s, {} parties opened, {} Aniimo read in part, {} places not clear, the party from before {}",
             walk.parties(), now - run.since, walk.openings, walk.partly(), walk.unclear, if home { "in use" } else { "not in use" });
@@ -181,6 +301,7 @@ impl Meter {
         let t = alogs_i18n::t;
         let n = past.to_string();
         let (head, detail) = match why {
+            "done" if run.update && past == 0 => (t("overlay.tour.done.head"), t("overlay.tour.same")),
             "done" => (t("overlay.tour.done.head"), alogs_i18n::tf("overlay.tour.done.detail", &[("n", &n)])),
             "lost" => (t("overlay.tour.lost.head"), t("overlay.tour.lost.detail")),
             "moved" => (t("overlay.tour.stopped.head"), t("overlay.walk.stopped.moved")),
@@ -195,58 +316,159 @@ impl Meter {
         let (w, h) = (im.width as f64, im.height as f64);
         let u = w.min(h * 16.0 / 9.0);
         let left = Left.x(w, u);
-        let mut v = View { up: Up::Nothing, read: Read::Nothing, known: self.tour.run.as_mut().map(Running::known).unwrap_or_default() };
-        v.up = match part(im, p) {
-            Some(0) if bp::list_open(im, u, left, h) => Up::List(self.tour_cards(im, u, left, h, now)),
-            Some(0) => return self.tour_party(im, p, v, now),
-            Some(_) => Up::Elsewhere,
-            None if pages::kind(im, p) == Some(pages::Kind::Menu) => Up::Menu,
-            None => Up::Nothing,
-        };
+        let mut v = View { known: self.tour.run.as_mut().map(Running::known).unwrap_or_default(), ..View::default() };
+        match part(im, p) {
+            Some(0) if bp::list_open(im, u, left, h) => {
+                let (cards, end) = self.tour_cards(im, (u, left, h), now);
+                if let Some(run) = &mut self.tour.run {
+                    (run.rows, run.says) = (None, None);
+                    v.unsure = unread(&cards, run).collect();
+                }
+                v.up = Up::List { cards, end };
+            }
+            Some(0) => {
+                let (rows, tab, read) = self.tour_party(im, p, now);
+                (v.up, v.read) = (Up::Party { rows, tab }, read);
+            }
+            Some(_) => v.up = Up::Elsewhere,
+            None if pages::kind(im, p) == Some(pages::Kind::Menu) => v.up = Up::Menu,
+            None => {}
+        }
+        if !matches!(v.up, Up::Party { .. }) && let Some(run) = &mut self.tour.run {
+            run.rows = None;
+        }
         v
     }
 
-    fn tour_cards(&mut self, im: &Image, u: f64, left: f64, h: f64, now: f64) -> Vec<Card> {
-        let cards = bp::cards(im, u, left, h).unwrap_or_default();
-        let (tops, k) = (cards.iter().map(|c| c.0).collect::<Vec<_>>(), u / 3840.0);
-        if cards.is_empty() || self.tour.run.as_mut().is_none_or(|r| std::mem::replace(&mut r.tops, tops.clone()) != tops) {
-            return vec![];
+    /// The open list's cards, once they hardly move, and whether no other one comes after them.
+    fn tour_cards(&mut self, im: &Image, (u, left, h): (f64, f64, f64), now: f64) -> (Vec<Card>, bool) {
+        let whole = bp::cards(im, u, left, h).unwrap_or_default();
+        let (tops, k) = (whole.iter().map(|c| c.0).collect::<Vec<_>>(), u / 3840.0);
+        let Some(run) = &mut self.tour.run else { return (vec![], false) };
+        let was = std::mem::replace(&mut run.tops, tops.clone());
+        if tops.is_empty() || was.len() != tops.len() || was.iter().zip(&tops).any(|(a, b)| (a - b).abs() > GLIDES * k) {
+            return (vec![], false);
         }
         let seen = self.cards_seen(im, now, u, left, h).to_vec();
-        let card = |c: (f64, f64)| {
-            let kind = match bp::has_party(im, c, u, left)? {
+        let card = |c: &(f64, f64)| {
+            let kind = match bp::has_party(im, *c, u, left)? {
                 true => Kind::Party(seen.iter().find(|s| s.1 == c.0)?.0),
                 false => Kind::Empty,
             };
-            Some(Card { kind, top: c.0 / k, open: bp::is_open(im, c, u, left), in_use: bp::in_use(im, c, u, left) })
+            Some(Card { kind, top: c.0 / k, open: bp::is_open(im, *c, u, left), in_use: bp::in_use(im, *c, u, left), cut: false })
         };
-        cards.into_iter().filter_map(card).collect()
+        let mut cards: Vec<Card> = whole.iter().filter_map(card).collect();
+        // (one that isn't clear: the next look)
+        if cards.len() != whole.len() {
+            return (vec![], false);
+        }
+        if let Some((top, above)) = bp::open_cut(im, &whole, u, left, h).filter(|_| cards.iter().all(|c| !c.open)) {
+            let cut = Card { kind: Kind::Empty, top: top / k, open: true, in_use: false, cut: true };
+            cards.insert(if above { 0 } else { cards.len() }, cut);
+        }
+        (cards, bp::none_after(im, &whole, u, left, h))
     }
 
-    fn tour_party(&mut self, im: &Image, p: &Page, mut v: View, now: f64) -> View {
+    /// The open party: who stands where, the panel's tab, and what it says of the one that was clicked last.
+    fn tour_party(&mut self, im: &Image, p: &Page, now: f64) -> ([Row; SLOTS], Option<usize>, Read) {
+        let tab = page::tab(im, p);
+        let Some(run) = &self.tour.run else { return Default::default() };
+        let on = run.walk.as_ref().and_then(Walk::on);
+        // (from one Aniimo to the next only the panel changes; who is marked matters only where that stays unclear)
+        let (rows, fresh) = match run.rows.filter(|_| on.is_some_and(|o| now - o.1 < MARKED_S)) {
+            Some(rows) => (rows, false),
+            None => (self.tour_rows(im, p), true),
+        };
+        let one = on.or_else(|| rows.iter().position(|r| r.chosen).map(|i| (i, now)));
+        let read = match (tab, one) {
+            (Some(t), Some((i, since))) if let Some(who) = rows[i].who => self.panel_says(im, p, t, who, now - since, fresh && rows[i].chosen, now),
+            _ => Read::Nothing,
+        };
+        (rows, tab.map(|t| usize::from(t == Tab::Skills)), read)
+    }
+
+    /// Who stands where. Where the CPs at the left are together the one the party's card says, they are the card's four; else each
+    /// is told by its portrait here.
+    fn tour_rows(&mut self, im: &Image, p: &Page) -> [Row; SLOTS] {
         let (column, at) = p.part(im, p.left, PARTY);
         let seen = self.name_reader().map(|r| page::rows(&column, &at, r)).unwrap_or_default();
-        let (mut rows, mut four) = ([Row::default(); SLOTS], vec![]);
-        for (i, r) in seen.iter().enumerate().take(SLOTS) {
-            let who = r.cp.zip(r.level).and_then(|(cp, level)| Some((self.page_face(u8::from(r.chosen), &column, &r.portrait)?, level, cp)));
-            four.push((who.as_ref().map_or(Place::Empty, |w| Place::Known(w.0.clone())), r.cp));
-            let number = who.and_then(|w| self.tour.run.as_mut().map(|run| run.number(w)));
-            rows[i] = Row { there: r.cp.is_some(), who: number, chosen: r.chosen };
+        let mut rows = [Row::default(); SLOTS];
+        if seen.len() != SLOTS {
+            return rows;
         }
-        if let Some(run) = &mut self.tour.run
-            && rows.iter().any(|r| r.there) && rows.iter().all(|r| r.there == r.who.is_some())
-        {
-            run.four = Some(four);
+        let card = self.tour.run.as_ref().and_then(|r| r.cards.get(&r.walk.as_ref()?.open()?)?.clone());
+        let card = card.filter(|c| c.total == Some(seen.iter().filter_map(|r| r.cp).sum()) && c.places.iter().zip(&seen).all(|(q, r)| (*q == Place::Empty) == r.cp.is_none()));
+        let mut four = vec![];
+        for (i, r) in seen.iter().enumerate() {
+            let said = card.as_ref().and_then(|c| if let Place::Known(n) = &c.places[i] { n.contains(" · ").then(|| n.clone()) } else { None });
+            let name = r.cp.and_then(|_| said.or_else(|| self.page_face(u8::from(r.chosen), &column, &r.portrait)));
+            four.push((name.clone().map_or(Place::Empty, Place::Known), r.cp));
+            let who = name.zip(r.cp).and_then(|(n, cp)| self.tour.run.as_mut().map(|run| run.number(&n, cp, r.level)));
+            rows[i] = Row { there: r.cp.is_some(), who, chosen: r.chosen };
         }
-        let tab = page::tab(im, p);
-        if let Some(told) = tab.and_then(|t| self.panel_read(im, p, t, now))
-            && rows[told.row].chosen && let Some(run) = &self.tour.run
-            && rows[told.row].who.is_some_and(|w| run.who[w].0 == told.aniimo && run.who[w].2 == told.cp)
-        {
-            v.read = if told.all { Read::All } else { Read::Some };
+        if let Some(run) = &mut self.tour.run {
+            let clear = rows.iter().any(|r| r.there) && rows.iter().all(|r| r.there == r.who.is_some());
+            run.rows = clear.then_some(rows);
+            if clear {
+                run.four = Some(four);
+            }
         }
-        v.up = Up::Party { rows, tab: tab.map(|t| usize::from(t == Tab::Skills)) };
-        v
+        rows
+    }
+
+    /// What the panel's open tab says of this Aniimo, `since` it was clicked. It counts when two looks in a row say the same, and
+    /// only when it can't be the one before's: its first tab says the CP, its second one has this kind's own skills.
+    #[allow(clippy::too_many_arguments)]
+    fn panel_says(&mut self, im: &Image, p: &Page, tab: Tab, who: usize, since: f64, marked: bool, now: f64) -> Read {
+        let (panel, at) = p.part(im, p.right, PANEL);
+        let Some(one) = self.tour.run.as_ref().map(|r| r.who[who].clone()) else { return Read::Nothing };
+        let (Some(r), Some(ic)) = (self.font_reader.as_ref(), self.icons.as_ref()) else { return Read::Nothing };
+        let says = match tab {
+            Tab::Stats => page::level_and_cp(&panel, &at, r).filter(|(level, cp)| *cp == one.cp && one.level.is_none_or(|l| l == *level)).map(|(level, _)| Says::First(level, page::first_tab(&panel, &at, r, ic))),
+            Tab::Skills => ic.kits.get(&one.aniimo).map(|kit| page::second_tab(&panel, &at, r, ic, kit, self.game_lang.code_or_english()))
+                .filter(|s| s.ultimate.is_some() || s.skills.iter().any(Option::is_some)).map(Says::Second),
+        };
+        let t = usize::from(tab == Tab::Skills);
+        let Some(run) = &mut self.tour.run else { return Read::Nothing };
+        let was = std::mem::replace(&mut run.says, says.clone().map(|s| (who, s)));
+        let Some(says) = says.filter(|s| was.is_some_and(|w| w == (who, s.clone()))) else { return Read::Nothing };
+        if let Some((_, before)) = run.before[t].as_ref().filter(|b| b.0 != who) {
+            let early = match (before, &says) {
+                (a, b) if a == b => !marked || since < MARKED_S,
+                (Says::Second(a), Says::Second(b)) => (&a.item, a.no_item) == (&b.item, b.no_item) && since < ITEM_S,
+                _ => false,
+            };
+            if early {
+                return Read::Nothing;
+            }
+        }
+        let read = if says.whole() { Read::All } else { Read::Some };
+        if run.before[t].as_ref().is_some_and(|b| *b == (who, says.clone())) {
+            return read; // (kept already)
+        }
+        run.before[t] = Some((who, says.clone()));
+        let build = |level: i64| Build { aniimo: one.aniimo.clone(), at: now as i64, party: true, level, cp: one.cp, ..Build::default() };
+        match says {
+            Says::First(level, f) => {
+                run.who[who].level = Some(level);
+                let second = run.later.remove(&who);
+                let told = [f.gender.is_some(), f.star.is_some(), f.personality.is_some(), f.potential.is_some(), f.stats.is_some()];
+                let new = Build { gender: f.gender, star: f.star, perfect: f.perfect, personality: f.personality, potential: f.potential, stats: f.stats, second, ..build(level) };
+                self.keep(new, "stats", told.iter().filter(|t| **t).count(), now);
+            }
+            Says::Second(s) => {
+                let told = [s.skills[0].is_some(), s.skills[1].is_some(), s.ultimate.is_some(), s.core_up.is_some(), s.item.is_some() || s.no_item];
+                match one.level.or_else(|| self.page.builds.iter().find(|b| b.aniimo == one.aniimo && b.cp == one.cp).map(|b| b.level)) {
+                    Some(level) => self.keep(Build { second: Some(s), ..build(level) }, "skills", told.iter().filter(|t| **t).count(), now),
+                    None => {
+                        if let Some(run) = &mut self.tour.run {
+                            run.later.insert(who, s);
+                        }
+                    }
+                }
+            }
+        }
+        read
     }
 
     /// On every look while the walk is on. True: the look was its own.
@@ -254,41 +476,7 @@ impl Meter {
         let Some(run) = &mut self.tour.run else { return false };
         let front = self.hwnd.is_some_and(win::is_foreground);
         if run.walk.is_none() {
-            if now - run.since > COME_S {
-                self.tour_end(out, "not_there", now);
-                return false;
-            }
-            let at = win::pointer();
-            if !front || at != run.pointer.0 {
-                run.pointer = (at, now);
-            }
-            let rested = now - run.pointer.1 >= REST_S;
-            // never in the middle of a run, nor while the Aniilogs are gone through
-            let run_on = self.types.walking() || self.place(now).is_some_and(|p| p != "world") || self.auto_active() || self.sim.tour.is_some() || self.sim.ctl.is_some();
-            if !rested || run_on || self.fight.is_some() || self.egg.hold.is_some() {
-                return false;
-            }
-            self.load_icons();
-            self.poll_icons();
-            if self.icons_state.as_deref() != Some("ready") || self.icons.as_ref().is_none_or(|i| i.heads.is_empty()) || self.name_reader().is_none() {
-                return false;
-            }
-            if page_of(im).is_none() {
-                self.tour_end(out, "window", now); // (higher than 16:9: its places aren't known)
-                return false;
-            }
-            log::info!(target: "meter", "Battle Party walk: begins");
-            let t = alogs_i18n::t;
-            out.out("toast", Value::List(vec![Value::Str(t("overlay.tour.head")), Value::Str(t("overlay.walk.detail")), Value::Str("#9be27a".into())]));
-            if let Some(uid) = self.uid.clone() {
-                self.parties_known(&uid);
-                self.builds_known(&uid);
-            }
-            if let Some(r) = &mut self.tour.run {
-                r.walk = Some(Walk::new(now));
-            }
-            self.tour_say("running", None, now);
-            return true;
+            return self.tour_start(out, im, front, now);
         }
         let waits = now < run.next;
         if !front {
@@ -304,30 +492,25 @@ impl Meter {
         }
         let Some(p) = page_of(im) else { return true };
         let v = self.tour_view(im, &p, now);
-        let (origin, edge) = (self.origin, |s: Spot| (s.x(&p), s.y(&p)));
-        let screen = |s: Spot| {
-            let (x, y) = edge(s);
-            (origin.0 + x.round() as i32, origin.1 + y.round() as i32)
-        };
+        let origin = self.origin;
+        let screen = |s: Spot| (origin.0 + s.x(&p).round() as i32, origin.1 + s.y(&p).round() as i32);
         let Some(run) = &mut self.tour.run else { return false };
-        // the pointer rests where nothing is under it; in the world the game moves it, so it counts only on the pages
+        // the pointer stays where aLogs left it; in the world the game moves it, so that counts only on the pages
         if v.up == Up::Nothing {
-            run.rest = None;
-        } else if let Some((x, y)) = run.rest {
+            run.hand.at = None;
+        } else if let Some((x, y)) = run.hand.at {
             let at = win::pointer();
             if (at.0 - x).abs() > MOVED_PX || (at.1 - y).abs() > MOVED_PX {
                 self.tour_end(out, "moved", now);
                 return false;
             }
         } else {
-            let (x, y) = screen(pages::REST);
-            if std::mem::replace(&mut run.mouse, true) {
-                win::move_to(x, y);
-            } else {
-                win::wiggle_at(x, y);
-                run.next = now + 0.3;
+            let at = screen(pages::REST);
+            if !std::mem::replace(&mut run.mouse, true) {
+                win::wiggle_at(at.0, at.1);
+                run.next = now + 0.15;
             }
-            run.rest = Some((x, y));
+            run.hand.to(at);
             return true;
         }
         let Some(walk) = &mut run.walk else { return false };
@@ -340,12 +523,12 @@ impl Meter {
         // (opened again, the list says which party it was whose four were seen)
         if let Some(id) = walk.open() {
             match &v.up {
-                Up::List(_) => {
+                Up::List { .. } => {
                     if let Some(four) = run.four.take() {
                         run.opened.entry(id).or_insert(four);
                     }
                 }
-                Up::Party { .. } if walk.openings > 0 => {
+                Up::Party { .. } if walk.openings > 0 && run.rows.is_some() => {
                     if let Some(four) = &run.four {
                         run.opened.insert(id, four.clone());
                     }
@@ -354,26 +537,41 @@ impl Meter {
             }
         }
         match act {
-            // meanwhile, what the next card says
             Act::Wait => {
-                let next = if let Up::List(cards) = &v.up {
-                    cards.iter().find_map(|c| if let Kind::Party(id) = c.kind { Some(id).filter(|id| !run.cards.contains_key(id)) } else { None })
-                } else {
-                    None
+                // the pointer goes on to where the next click will be; and what the next card says is read
+                let next = match &v.up {
+                    Up::Party { .. } if run.rows.is_some() => {
+                        let mut ahead = walk.clone();
+                        match ahead.step(&View { read: Read::All, ..v.clone() }, now + 0.1) {
+                            Act::Click(s) => Some(screen(s)),
+                            _ => None,
+                        }
+                    }
+                    _ => None,
                 };
-                if let Some(id) = next {
-                    let card = self.card_four(id);
+                if let Some(at) = next.filter(|_| time() >= run.hand.let_go + STAYS_S) {
+                    run.hand.to(at);
+                }
+                let card = if let Up::List { cards, .. } = &v.up { unread(cards, run).next() } else { None };
+                if let Some(id) = card {
+                    let says = self.card_four(id);
+                    let clear = says.as_ref().is_some_and(|c| c.total.is_some() && !c.places.contains(&Place::Unknown));
                     if let Some(run) = &mut self.tour.run {
-                        run.cards.insert(id, card);
+                        let looks = run.looks.entry(id).or_default();
+                        *looks += 1;
+                        if clear || *looks >= CARD_LOOKS {
+                            run.cards.insert(id, says);
+                        }
                     }
                 }
             }
             Act::Click(s) => {
-                let (x, y) = screen(s);
-                win::click_at(x, y, false);
+                let slow = walk.again();
+                run.hand.click(screen(s), slow);
             }
             Act::Wheel(by) => {
                 let (x, y) = screen(LIST);
+                pause(run.hand.let_go + STAYS_S - time());
                 win::scroll_at(x, y, by, false);
             }
             Act::Shortcut => win::press_key(ANIIMO_KEY),
@@ -388,17 +586,60 @@ impl Meter {
                 return true;
             }
         }
-        if act != Act::Wait
-            && let Some(walk) = self.tour.run.as_mut().and_then(|r| r.walk.as_mut())
-        {
-            walk.made(self.env.now());
+        if let Some(run) = &mut self.tour.run {
+            if let Some(walk) = run.walk.as_mut().filter(|_| act != Act::Wait) {
+                walk.made(time());
+            }
+            if past > run.told {
+                run.told = past;
+                self.tour_say("running", None, now);
+            }
         }
-        if let Some(r) = &mut self.tour.run
-            && past > r.told
-        {
-            r.told = past;
-            self.tour_say("running", None, now);
+        true
+    }
+
+    /// Asked for, and not begun yet: it begins once the game is in front, the mouse rests and nothing else is going on.
+    fn tour_start(&mut self, out: &mut dyn Out, im: &Image, front: bool, now: f64) -> bool {
+        let Some(run) = &mut self.tour.run else { return false };
+        if now - run.since > COME_S {
+            self.tour_end(out, "not_there", now);
+            return false;
         }
+        let at = win::pointer();
+        if !front || at != run.pointer.0 {
+            run.pointer = (at, now);
+        }
+        let rested = now - run.pointer.1 >= REST_S;
+        // never in the middle of a run, nor while the Aniilogs are gone through
+        let run_on = self.types.walking() || self.place(now).is_some_and(|p| p != "world") || self.auto_active() || self.sim.tour.is_some() || self.sim.ctl.is_some();
+        if !rested || run_on || self.fight.is_some() || self.egg.hold.is_some() {
+            return false;
+        }
+        self.load_icons();
+        self.poll_icons();
+        if self.icons_state.as_deref() != Some("ready") || self.icons.as_ref().is_none_or(|i| i.heads.is_empty()) || self.name_reader().is_none() {
+            return false;
+        }
+        if page_of(im).is_none() {
+            self.tour_end(out, "window", now); // (higher than 16:9: its places aren't known)
+            return false;
+        }
+        log::info!(target: "meter", "Battle Party walk: begins");
+        let t = alogs_i18n::t;
+        out.out("toast", Value::List(vec![Value::Str(t("overlay.tour.head")), Value::Str(t("overlay.walk.detail")), Value::Str("#9be27a".into())]));
+        if let Some(uid) = self.uid.clone() {
+            self.parties_known(&uid);
+            self.builds_known(&uid);
+        }
+        let whole = |b: &&Build| b.stats.is_some() && b.potential.is_some() && b.personality.is_some() && b.star.is_some() && b.second.as_ref().is_some_and(Skills::whole);
+        let stored = self.page.builds.iter().filter(whole).map(|b| (b.aniimo.clone(), b.cp)).collect();
+        if let Some(r) = &mut self.tour.run {
+            if r.update {
+                r.stored = stored;
+            }
+            r.walk = Some(Walk::new(now));
+        }
+        self.tour_say("running", None, now);
         true
     }
 }

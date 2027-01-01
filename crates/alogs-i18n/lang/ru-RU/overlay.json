@@ -131,6 +131,7 @@
   "overlay.tour.head": "Просмотр ваших составов",
   "overlay.tour.done.head": "Ваши составы просмотрены",
   "overlay.tour.done.detail": "Прочитано для сборщика команды: {n}.",
+  "overlay.tour.same": "Ничего не изменилось.",
   "overlay.tour.lost.head": "Не удалось открыть страницу Анимо",
   "overlay.tour.lost.detail": "Остановлено. Откройте её и повторите.",
   "overlay.tour.stopped.head": "Просмотр составов остановлен",

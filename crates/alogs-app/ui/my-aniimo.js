@@ -13,7 +13,7 @@ window.alogsI18n.ready.then(() => {
   const STATS = [t("mine.stat.hp"), t("mine.stat.atk"), t("mine.stat.pdef"), t("mine.stat.regen"), t("mine.stat.mdef"), t("mine.stat.break")]; // (the game's order)
   const PROBLEM = { species: t("mine.problem.species"), other_uid: t("mine.problem.other_uid"), unreadable: t("mine.problem.unreadable"), unknown_aniilog: t("mine.problem.unknown_aniilog") };
 
-  const WALK = { moved: t("mine.types.stopped.moved"), away: t("mine.types.stopped.away"), not_there: t("mine.types.stopped.not_there"), lost: t("mine.types.stopped.lost"), window: t("mine.types.stopped.window"), cancelled: "" };
+  const WALK = { moved: t("mine.types.stopped.moved"), away: t("mine.types.stopped.away"), not_there: t("mine.types.stopped.not_there"), lost: t("mine.types.stopped.lost"), window: t("mine.types.stopped.window"), no_game: t("mine.walk.no_game"), cancelled: "" };
 
   let view = null;                             // my_aniimo_view's answer
   let failed = false, asked = 0, looking = false;
@@ -185,15 +185,19 @@ window.alogsI18n.ready.then(() => {
     const isBuilt = (b) => b.cp > BUILT_CP, built = others.filter(isBuilt);
     const first = view.builds.some(isBuilt) ? Math.min(built.length, FEW) : FEW;
     const tour = walk(view.tour, view.types.walk, true, view.team_import, t("mine.tour.start"), "mine.tour.running");
+    // (something to update is there once a build was read)
+    const update = !tour.on && view.builds.some((b) => b.party) ? button(t("mine.tour.update"), () => tour.ask(true), { "data-mya": "update", disabled: !tour.may }) : null;
     return el("div", { class: "group" }, el("h2", {}, t("mine.teams.title")), toggle("team_import", t("mine.teams.switch"), t("mine.teams.switch.desc")), line,
-      el("div", { class: "mya-clear" }, el("p", { class: "hint" }, t("mine.tour.what")), tour.button),
+      el("div", { class: "mya-clear" }, el("p", { class: "hint" }, t("mine.tour.what")), el("div", { class: "mya-walks" }, update, tour.button)),
+      update ? el("p", { class: "hint mya-walk-note" }, t("mine.tour.update.what")) : null,
       tour.text ? el("p", { class: "mya-status", role: "status" }, tour.text) : null,
       rows("parties", t("mine.parties"), view.parties, t("mine.parties.none"), party),
       // (one note under the list, wherever in it something may be missing)
       how(view.parties.some((p) => p.gap) ? t("mine.party.gap") : t("mine.how.parties"), t("mine.how.parties.way"), t("mine.names")),
       rows("builds", t("mine.builds"), used, t("mine.builds.none"), build),
       how(t("mine.how.builds"), t("mine.how.builds.way")),
-      others.length ? rows("others", t("mine.others"), [...built, ...others.filter((b) => !isBuilt(b))], "", build, first) : null);
+      others.length ? rows("others", t("mine.others"), [...built, ...others.filter((b) => !isBuilt(b))], "", build, first) : null,
+      how(t("mine.how.storage"), t("mine.how.storage.way")));
   }
 
   function aniilogs() {
@@ -227,11 +231,14 @@ window.alogsI18n.ready.then(() => {
     const on = isOn(state);
     const text = state?.state === "running" ? t(running, { n: count.format(state.past || 0) }) : state?.state === "waiting" ? t("mine.types.waiting")
       : state?.state === "stopped" ? WALK[state.why] ?? t("mine.types.stopped") : "";
-    const ask = async () => {
-      try { await invoke("my_aniimo_walk", { uid: view.uid, on: !on, parties }); } catch (error) { toast(t("mine.failed", { error: String(error) }), true); }
+    const ask = async (update) => {
+      try { await invoke("my_aniimo_walk", { uid: view.uid, on: !on, parties, update }); } catch (error) { toast(t("mine.failed", { error: String(error) }), true); }
       await load();
     };
-    return { on, text, button: button(on ? t("mine.cancel") : start, ask, { "data-mya": parties ? "tour" : "walk", disabled: !on && (isOn(other) || !!view.block || !switched || !view.uid) }) };
+    // never without the game: there is nothing to go through, and the mouse would be taken for it
+    const may = view.game && !isOn(other) && !view.block && switched && !!view.uid;
+    return { on, may, ask, text: text || (view.game || view.block || !switched ? "" : t("mine.walk.no_game")),
+      button: button(on ? t("mine.cancel") : start, () => ask(false), { "data-mya": parties ? "tour" : "walk", disabled: !on && !may }) };
   }
 
   // the Sparkling types, out of the game's Aniilogs

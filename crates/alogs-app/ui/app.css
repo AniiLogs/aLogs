@@ -796,6 +796,8 @@ button.mya-row:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .mya-clear { display: flex; align-items: center; justify-content: space-between; gap: 10px 24px; }
 .mya-clear .hint { max-width: 74ch; margin: 0; }
 .mya-clear button { flex: none; }
+.mya-walks { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.mya-walk-note { margin: 8px 0 0; }
 .mya-types { justify-items: stretch; }
 .mya-types .mya-status { margin: 0; }
 .mya-h3 { margin: 14px 0 7px; font-size: 13.5px; }

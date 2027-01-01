@@ -280,6 +280,13 @@ pub fn click_at(x: i32, y: i32, keep: bool) {
     }
 }
 
+/// The left button down and up where the pointer is.
+pub fn press_here(ms: u64) {
+    imp::mouse(LEFTDOWN, 0, 0, 0);
+    sleep(ms);
+    imp::mouse(LEFTUP, 0, 0, 0);
+}
+
 /// A little real mouse movement around a point (switches a game in controller mode to mouse mode).
 pub fn wiggle_at(x: i32, y: i32) {
     move_to(x, y);

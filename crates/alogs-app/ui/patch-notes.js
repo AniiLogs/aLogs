@@ -7,7 +7,14 @@ window.PATCH_NOTES = [
    {
     "heading": "New",
     "items": [
-     "**Your Battle Parties fill the Team Builder by themselves:** on My Aniimo, press “Go through my Battle Parties” and switch to the game. aLogs opens each of your parties and clicks every Aniimo in them, so the Team Builder on AniiLogs can import all your builds. At the end, the party you had before is deployed again. It uses your mouse, and stops as soon as you move it."
+     "**Your Battle Parties fill the Team Builder by themselves:** on My Aniimo, press “Go through my Battle Parties” and switch to the game. aLogs opens each of your parties and clicks every Aniimo in them, so the Team Builder on AniiLogs can import all your builds. At the end, the party you had before is deployed again. Later, “Update” only opens the parties where an Aniimo or its CP changed. It uses your mouse, and stops as soon as you move it."
+    ]
+   },
+   {
+    "heading": "Improved",
+    "items": [
+     "**Any Aniimo from your storage can go there too:** choose it in the game and open its first tab (stats) and its second tab (skills), in any order. aLogs adds it, or updates it if you trained it or changed a skill or its held item since.",
+     "**The buttons on My Aniimo that use your mouse** only work while the game is running."
     ]
    }
   ]
@@ -135,7 +142,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Neu",
      "items": [
-      "**Deine Kampfteams füllen den Teamplaner von selbst:** Drück auf der Seite „Meine Aniimo“ auf „Meine Kampfteams durchgehen“ und wechsle zum Spiel. aLogs öffnet deine Kampfteams nacheinander und klickt jedes Aniimo darin an, und der Teamplaner auf AniiLogs kann alle deine Builds übernehmen. Am Ende ist wieder das Team im Einsatz, das du vorher hattest. Dabei bewegt aLogs deine Maus und hört auf, sobald du sie selbst bewegst."
+      "**Deine Kampfteams füllen den Teamplaner von selbst:** Drück auf der Seite „Meine Aniimo“ auf „Meine Kampfteams durchgehen“ und wechsle zum Spiel. aLogs öffnet deine Kampfteams nacheinander und klickt jedes Aniimo darin an, und der Teamplaner auf AniiLogs kann alle deine Builds übernehmen. Am Ende ist wieder das Team im Einsatz, das du vorher hattest. Später öffnet „Aktualisieren“ nur noch die Teams, in denen sich ein Aniimo oder seine CP geändert haben. Dabei bewegt aLogs deine Maus und hört auf, sobald du sie selbst bewegst."
+     ]
+    },
+    {
+     "heading": "Verbessert",
+     "items": [
+      "**Jedes Aniimo aus deinem Lager kann auch dorthin:** Wähl es im Spiel aus und öffne seinen ersten Reiter (Werte) und seinen zweiten Reiter (Fähigkeiten), in beliebiger Reihenfolge. aLogs fügt es hinzu oder aktualisiert es, wenn du es seitdem trainiert oder eine Fähigkeit oder seinen getragenen Gegenstand gewechselt hast.",
+      "**Die Knöpfe auf der Seite „Meine Aniimo“, die deine Maus benutzen,** funktionieren nur, während das Spiel läuft."
      ]
     }
    ]
@@ -261,7 +275,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Novedades",
      "items": [
-      "**Tus alineaciones de combate llenan solas el Creador de equipos:** en Mis Aniimo, pulsa «Recorrer mis alineaciones de combate» y cambia al juego. aLogs abre tus alineaciones una a una y hace clic en cada Aniimo, y así el Creador de equipos de AniiLogs puede importar todas tus builds. Al final vuelve a quedar activa la alineación que tenías antes. Usa tu ratón y se detiene en cuanto lo mueves."
+      "**Tus alineaciones de combate llenan solas el Creador de equipos:** en Mis Aniimo, pulsa «Recorrer mis alineaciones de combate» y cambia al juego. aLogs abre tus alineaciones una a una y hace clic en cada Aniimo, y así el Creador de equipos de AniiLogs puede importar todas tus builds. Al final vuelve a quedar activa la alineación que tenías antes. Más adelante, «Actualizar» solo abre las alineaciones en las que ha cambiado un Aniimo o su CP. Usa tu ratón y se detiene en cuanto lo mueves."
+     ]
+    },
+    {
+     "heading": "Mejoras",
+     "items": [
+      "**Cualquier Aniimo de tu almacenamiento también puede entrar:** elígelo en el juego y abre su primera pestaña (estadísticas) y su segunda pestaña (habilidades), en cualquier orden. aLogs lo añade, o lo actualiza si desde entonces lo has entrenado o le has cambiado una habilidad o el objeto transportado.",
+      "**Los botones de Mis Aniimo que usan tu ratón** solo funcionan con el juego abierto."
      ]
     }
    ]
@@ -387,7 +408,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Nouveautés",
      "items": [
-      "**Vos compositions de combat remplissent d’elles-mêmes le Créateur d’équipe :** dans Mes Aniimo, appuyez sur « Parcourir mes compositions de combat » et passez au jeu. aLogs ouvre vos compositions une à une et clique sur chaque Aniimo, et le Créateur d’équipe d’AniiLogs peut importer tous vos builds. À la fin, la composition que vous aviez avant est de nouveau déployée. aLogs utilise votre souris et s’arrête dès que vous la bougez."
+      "**Vos compositions de combat remplissent d’elles-mêmes le Créateur d’équipe :** dans Mes Aniimo, appuyez sur « Parcourir mes compositions de combat » et passez au jeu. aLogs ouvre vos compositions une à une et clique sur chaque Aniimo, et le Créateur d’équipe d’AniiLogs peut importer tous vos builds. À la fin, la composition que vous aviez avant est de nouveau déployée. Par la suite, « Mettre à jour » n’ouvre que les compositions où un Aniimo ou sa CP a changé. aLogs utilise votre souris et s’arrête dès que vous la bougez."
+     ]
+    },
+    {
+     "heading": "Améliorations",
+     "items": [
+      "**N’importe quel Aniimo de votre stockage peut aussi y aller :** choisissez-le dans le jeu et ouvrez son premier onglet (stats) et son deuxième onglet (compétences), dans n’importe quel ordre. aLogs l’ajoute, ou le met à jour si vous l’avez entraîné depuis ou si vous avez changé une compétence ou son objet porté.",
+      "**Les boutons de Mes Aniimo qui utilisent votre souris** ne marchent que pendant que le jeu tourne."
      ]
     }
    ]
@@ -513,7 +541,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Baru",
      "items": [
-      "**Roster Tempur-mu mengisi Penyusun tim dengan sendirinya:** di Aniimo-ku, tekan \"Periksa semua Roster Tempur-ku\" lalu beralih ke game. aLogs membuka roster-mu satu per satu dan mengklik setiap Aniimo di dalamnya, sehingga Penyusun tim di AniiLogs bisa mengimpor semua build-mu. Di akhir, roster yang kamu pakai sebelumnya dipakai lagi. aLogs memakai mouse-mu dan berhenti begitu kamu menggerakkannya."
+      "**Roster Tempur-mu mengisi Penyusun tim dengan sendirinya:** di Aniimo-ku, tekan \"Periksa semua Roster Tempur-ku\" lalu beralih ke game. aLogs membuka roster-mu satu per satu dan mengklik setiap Aniimo di dalamnya, sehingga Penyusun tim di AniiLogs bisa mengimpor semua build-mu. Di akhir, roster yang kamu pakai sebelumnya dipakai lagi. Setelah itu, \"Perbarui\" hanya membuka roster yang Aniimo atau CP-nya berubah. aLogs memakai mouse-mu dan berhenti begitu kamu menggerakkannya."
+     ]
+    },
+    {
+     "heading": "Peningkatan",
+     "items": [
+      "**Aniimo mana pun dari penyimpananmu juga bisa masuk:** pilih di game, lalu buka tab pertamanya (statistik) dan tab keduanya (skill), urutannya bebas. aLogs menambahkannya, atau memperbaruinya jika sejak itu kamu melatihnya atau mengganti skill atau item bawaannya.",
+      "**Tombol di Aniimo-ku yang memakai mouse-mu** hanya berfungsi saat game berjalan."
      ]
     }
    ]
@@ -639,7 +674,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "新機能",
      "items": [
-      "**出撃編成がチームビルダーに自動で入ります：** マイアニモで「出撃編成を順に確認」を押して、ゲームに切り替えてください。aLogs が編成を1つずつ開いて中のアニモをすべてクリックするので、AniiLogs のチームビルダーにすべてのビルドをインポートできます。最後に、元の編成が再び出撃中になります。マウスは aLogs が操作し、自分で動かすとすぐに止まります。"
+      "**出撃編成がチームビルダーに自動で入ります：** マイアニモで「出撃編成を順に確認」を押して、ゲームに切り替えてください。aLogs が編成を1つずつ開いて中のアニモをすべてクリックするので、AniiLogs のチームビルダーにすべてのビルドをインポートできます。最後に、元の編成が再び出撃中になります。2回目からは「更新」で、アニモかそのCPが変わった編成だけを開けます。マウスは aLogs が操作し、自分で動かすとすぐに止まります。"
+     ]
+    },
+    {
+     "heading": "改善",
+     "items": [
+      "**ボックスのどのアニモも追加できます：** ゲームで選んで、最初のタブ（ステータス）と2番目のタブ（スキル）を開いてください。順番は自由です。aLogs が追加し、その後に育成したり、スキルや携帯アイテムを替えたりした場合は更新します。",
+      "**マウスを使うマイアニモのボタンは、** ゲームの起動中だけ使えます。"
      ]
     }
    ]
@@ -765,7 +807,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "새 기능",
      "items": [
-      "**출전 편성이 팀 빌더에 저절로 채워집니다:** 내 애니모에서 \"내 출전 편성 살펴보기\"를 누르고 게임으로 전환하세요. aLogs가 편성을 하나씩 열고 그 안의 애니모를 모두 클릭하므로, AniiLogs의 팀 빌더에서 모든 빌드를 가져올 수 있습니다. 끝나면 원래 쓰던 편성이 다시 출전합니다. aLogs가 마우스를 사용하며, 직접 마우스를 움직이면 바로 멈춥니다."
+      "**출전 편성이 팀 빌더에 저절로 채워집니다:** 내 애니모에서 \"내 출전 편성 살펴보기\"를 누르고 게임으로 전환하세요. aLogs가 편성을 하나씩 열고 그 안의 애니모를 모두 클릭하므로, AniiLogs의 팀 빌더에서 모든 빌드를 가져올 수 있습니다. 끝나면 원래 쓰던 편성이 다시 출전합니다. 그 뒤에는 \"업데이트\"로 애니모나 CP가 바뀐 편성만 열 수 있습니다. aLogs가 마우스를 사용하며, 직접 마우스를 움직이면 바로 멈춥니다."
+     ]
+    },
+    {
+     "heading": "개선",
+     "items": [
+      "**박스에 있는 애니모도 추가할 수 있습니다:** 게임에서 애니모를 선택하고 첫 번째 탭(능력치)과 두 번째 탭(스킬)을 순서에 상관없이 여세요. aLogs가 추가하고, 그 뒤에 육성했거나 스킬 또는 장착 아이템을 바꿨다면 업데이트합니다.",
+      "**마우스를 사용하는 내 애니모의 버튼은** 게임이 실행 중일 때만 작동합니다."
      ]
     }
    ]
@@ -891,7 +940,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Novidades",
      "items": [
-      "**As suas formações de batalha preenchem sozinhas o Criador de equipa:** em Os meus Aniimo, prima «Percorrer as minhas formações de batalha» e mude para o jogo. O aLogs abre as suas formações uma a uma e clica em cada Aniimo, e assim o Criador de equipa do AniiLogs pode importar todas as suas builds. No fim, a formação que tinha antes volta a estar posicionada. Usa o seu rato e para assim que o mover."
+      "**As suas formações de batalha preenchem sozinhas o Criador de equipa:** em Os meus Aniimo, prima «Percorrer as minhas formações de batalha» e mude para o jogo. O aLogs abre as suas formações uma a uma e clica em cada Aniimo, e assim o Criador de equipa do AniiLogs pode importar todas as suas builds. No fim, a formação que tinha antes volta a estar posicionada. Mais tarde, «Atualizar» só abre as formações em que um Aniimo ou a sua CP mudou. Usa o seu rato e para assim que o mover."
+     ]
+    },
+    {
+     "heading": "Melhorias",
+     "items": [
+      "**Qualquer Aniimo do seu armazenamento também pode entrar:** escolha-o no jogo e abra o primeiro separador (atributos) e o segundo separador (habilidades), por qualquer ordem. O aLogs adiciona-o, ou atualiza-o se entretanto o treinou ou lhe trocou uma habilidade ou o item transportado.",
+      "**Os botões de Os meus Aniimo que usam o seu rato** só funcionam com o jogo aberto."
      ]
     }
    ]
@@ -1017,7 +1073,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Новое",
      "items": [
-      "**Ваши боевые составы сами попадают в Сборщик команды:** на странице «Мои Анимо» нажмите «Просмотреть мои боевые составы» и переключитесь на игру. aLogs по очереди откроет ваши составы и нажмёт на каждого Анимо в них, и Сборщик команды на AniiLogs сможет перенести все ваши сборки. В конце снова будет задействован состав, который был у вас до этого. aLogs управляет вашей мышью и остановится, как только вы ею двинете."
+      "**Ваши боевые составы сами попадают в Сборщик команды:** на странице «Мои Анимо» нажмите «Просмотреть мои боевые составы» и переключитесь на игру. aLogs по очереди откроет ваши составы и нажмёт на каждого Анимо в них, и Сборщик команды на AniiLogs сможет перенести все ваши сборки. В конце снова будет задействован состав, который был у вас до этого. Потом кнопка «Обновить» открывает только составы, где изменился Анимо или его CP. aLogs управляет вашей мышью и остановится, как только вы ею двинете."
+     ]
+    },
+    {
+     "heading": "Улучшено",
+     "items": [
+      "**Туда может попасть и любой Анимо из хранилища:** выберите его в игре и откройте его первую вкладку (параметры) и вторую вкладку (навыки) в любом порядке. aLogs добавит его или обновит, если с тех пор вы его тренировали, сменили навык или артефакт.",
+      "**Кнопки на странице «Мои Анимо», которые управляют мышью,** работают, только пока игра открыта."
      ]
     }
    ]
@@ -1143,7 +1206,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "ใหม่",
      "items": [
-      "**ปาร์ตี้ต่อสู้ของคุณเข้าหน้าจัดทีมได้เอง:** ที่หน้าแอนีโมของฉัน กด \"ไล่ดูปาร์ตี้ต่อสู้ของฉัน\" แล้วสลับไปที่เกม aLogs จะเปิดปาร์ตี้ของคุณทีละปาร์ตี้และคลิกแอนีโมทุกตัวในนั้น แล้วหน้าจัดทีมบน AniiLogs ก็นำเข้าบิลด์ทั้งหมดของคุณได้ ตอนท้ายจะกลับไปใช้ปาร์ตี้เดิมของคุณ aLogs จะใช้เมาส์ของคุณ และหยุดทันทีที่คุณขยับเมาส์"
+      "**ปาร์ตี้ต่อสู้ของคุณเข้าหน้าจัดทีมได้เอง:** ที่หน้าแอนีโมของฉัน กด \"ไล่ดูปาร์ตี้ต่อสู้ของฉัน\" แล้วสลับไปที่เกม aLogs จะเปิดปาร์ตี้ของคุณทีละปาร์ตี้และคลิกแอนีโมทุกตัวในนั้น แล้วหน้าจัดทีมบน AniiLogs ก็นำเข้าบิลด์ทั้งหมดของคุณได้ ตอนท้ายจะกลับไปใช้ปาร์ตี้เดิมของคุณ หลังจากนั้น \"อัปเดต\" จะเปิดเฉพาะปาร์ตี้ที่แอนีโมหรือ CP เปลี่ยนไป aLogs จะใช้เมาส์ของคุณ และหยุดทันทีที่คุณขยับเมาส์"
+     ]
+    },
+    {
+     "heading": "ปรับปรุง",
+     "items": [
+      "**แอนีโมตัวไหนในที่เก็บก็เพิ่มได้เช่นกัน:** เลือกแอนีโมในเกม แล้วเปิดแท็บแรก (ค่าสถานะ) และแท็บที่สอง (สกิล) จะเปิดแท็บไหนก่อนก็ได้ aLogs จะเพิ่มให้ หรืออัปเดตให้ถ้าหลังจากนั้นคุณฝึกมัน หรือเปลี่ยนสกิลหรือไอเทมพกติดตัว",
+      "**ปุ่มในหน้าแอนีโมของฉันที่ใช้เมาส์ของคุณ** ใช้ได้เฉพาะตอนที่เกมกำลังทำงาน"
      ]
     }
    ]
@@ -1269,7 +1339,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Mới",
      "items": [
-      "**Các Đội Hình Chiến Đấu tự vào trang Xây dựng đội:** ở Aniimo của tôi, nhấn \"Xem qua các Đội Hình Chiến Đấu của tôi\" rồi chuyển sang game. aLogs lần lượt mở các đội hình của bạn và nhấp vào từng Aniimo, nhờ đó trang Xây dựng đội trên AniiLogs có thể nhập mọi build của bạn. Cuối cùng, đội hình bạn dùng trước đó được triển khai lại. aLogs dùng chuột của bạn và dừng ngay khi bạn di chuyển chuột."
+      "**Các Đội Hình Chiến Đấu tự vào trang Xây dựng đội:** ở Aniimo của tôi, nhấn \"Xem qua các Đội Hình Chiến Đấu của tôi\" rồi chuyển sang game. aLogs lần lượt mở các đội hình của bạn và nhấp vào từng Aniimo, nhờ đó trang Xây dựng đội trên AniiLogs có thể nhập mọi build của bạn. Cuối cùng, đội hình bạn dùng trước đó được triển khai lại. Về sau, \"Cập nhật\" chỉ mở những đội hình có Aniimo hoặc CP thay đổi. aLogs dùng chuột của bạn và dừng ngay khi bạn di chuyển chuột."
+     ]
+    },
+    {
+     "heading": "Cải thiện",
+     "items": [
+      "**Aniimo nào trong kho cũng thêm được:** chọn nó trong game rồi mở thẻ đầu tiên (chỉ số) và thẻ thứ hai (kỹ năng), thứ tự nào cũng được. aLogs sẽ thêm nó, hoặc cập nhật nếu từ đó bạn đã huấn luyện nó, đổi kỹ năng hay hành trang.",
+      "**Các nút ở Aniimo của tôi có dùng chuột của bạn** chỉ hoạt động khi game đang chạy."
      ]
     }
    ]
@@ -1395,7 +1472,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "新增",
      "items": [
-      "**出战编队自动填入队伍构建器：**在“我的伊莫”中点击“逐一查看我的出战编队”，然后切换到游戏。aLogs 会逐一打开你的编队并点击其中的每只伊莫，这样 AniiLogs 的队伍构建器就能导入你的所有配置。结束后会重新使用你原来的编队。期间会使用你的鼠标，你一移动鼠标就会停止。"
+      "**出战编队自动填入队伍构建器：**在“我的伊莫”中点击“逐一查看我的出战编队”，然后切换到游戏。aLogs 会逐一打开你的编队并点击其中的每只伊莫，这样 AniiLogs 的队伍构建器就能导入你的所有配置。结束后会重新使用你原来的编队。之后点击“更新”，只会打开伊莫或其 CP 有变化的编队。期间会使用你的鼠标，你一移动鼠标就会停止。"
+     ]
+    },
+    {
+     "heading": "改进",
+     "items": [
+      "**盒子里的任何伊莫也能加入：**在游戏中选择它，打开它的第一个标签页（属性）和第二个标签页（技能），先后顺序不限。aLogs 会添加它；如果之后你培养过它，或更换了技能或携带物，就会更新它。",
+      "**“我的伊莫”中会使用鼠标的按钮，**只有游戏运行时才能使用。"
      ]
     }
    ]
@@ -1521,7 +1605,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "新增",
      "items": [
-      "**出戰隊伍自動填入隊伍建立器：**在「我的伊莫」中點擊「逐一查看我的出戰隊伍」，然後切換到遊戲。aLogs 會逐一開啟你的隊伍並點擊其中的每隻伊莫，這樣 AniiLogs 的隊伍建立器就能匯入你的所有配置。結束後會重新使用你原來的隊伍。期間會使用你的滑鼠，你一移動滑鼠就會停止。"
+      "**出戰隊伍自動填入隊伍建立器：**在「我的伊莫」中點擊「逐一查看我的出戰隊伍」，然後切換到遊戲。aLogs 會逐一開啟你的隊伍並點擊其中的每隻伊莫，這樣 AniiLogs 的隊伍建立器就能匯入你的所有配置。結束後會重新使用你原來的隊伍。之後點擊「更新」，只會開啟伊莫或其 CP 有變化的隊伍。期間會使用你的滑鼠，你一移動滑鼠就會停止。"
+     ]
+    },
+    {
+     "heading": "改進",
+     "items": [
+      "**盒子裡的任何伊莫也能加入：**在遊戲中選擇它，開啟它的第一個分頁（屬性）和第二個分頁（技能），先後順序不限。aLogs 會加入它；如果之後你培養過它，或更換了技能或攜帶物，就會更新它。",
+      "**「我的伊莫」中會使用滑鼠的按鈕，**只有遊戲執行時才能使用。"
      ]
     }
    ]

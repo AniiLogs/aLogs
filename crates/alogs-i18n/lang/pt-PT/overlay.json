@@ -118,6 +118,7 @@
   "overlay.tour.head": "A percorrer as suas formações",
   "overlay.tour.done.head": "As suas formações estão prontas",
   "overlay.tour.done.detail": "Lidos para o Criador de equipa: {n}.",
+  "overlay.tour.same": "Nada mudou.",
   "overlay.tour.lost.head": "Página Aniimo não encontrada",
   "overlay.tour.lost.detail": "O aLogs parou. Abra-a e tente de novo.",
   "overlay.tour.stopped.head": "Leitura das formações parada",

@@ -111,6 +111,7 @@
   "overlay.tour.head": "出撃編成を確認中",
   "overlay.tour.done.head": "出撃編成の確認が完了",
   "overlay.tour.done.detail": "チームビルダー用に{n}体を読み取りました",
+  "overlay.tour.same": "変わったところはありません",
   "overlay.tour.lost.head": "アニモ画面を開けませんでした",
   "overlay.tour.lost.detail": "停止しました。開いて再試行してください。",
   "overlay.tour.stopped.head": "出撃編成の確認を停止",

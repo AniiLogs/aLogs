@@ -111,6 +111,7 @@
   "overlay.tour.head": "출전 편성을 살펴보는 중",
   "overlay.tour.done.head": "출전 편성 확인 완료",
   "overlay.tour.done.detail": "팀 빌더용으로 애니모 {n}마리 읽음",
+  "overlay.tour.same": "바뀐 것이 없습니다.",
   "overlay.tour.lost.head": "애니모 화면을 열지 못했습니다",
   "overlay.tour.lost.detail": "중지했습니다. 연 뒤 다시 시도해 주세요.",
   "overlay.tour.stopped.head": "출전 편성 확인이 멈춤",

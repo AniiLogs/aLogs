@@ -113,6 +113,7 @@
   "overlay.tour.head": "Going through your Battle Parties",
   "overlay.tour.done.head": "Your Battle Parties are done",
   "overlay.tour.done.detail": "{n} Aniimo read for the Team Builder.",
+  "overlay.tour.same": "Nothing has changed.",
   "overlay.tour.lost.head": "Couldn't get to the Aniimo page",
   "overlay.tour.lost.detail": "aLogs stopped. Open it and try again.",
   "overlay.tour.stopped.head": "Stopped going through your parties",
