@@ -10,7 +10,7 @@ use alogs_pil::Image;
 #[cfg(windows)]
 mod imp {
     use super::*;
-    use windows_sys::Win32::Foundation::{HWND, LPARAM, POINT, RECT};
+    use windows_sys::Win32::Foundation::{GetLastError, HWND, LPARAM, POINT, RECT, SetLastError};
     use windows_sys::Win32::Graphics::Gdi::*;
     use windows_sys::Win32::Storage::Xps::PrintWindow;
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
@@ -135,8 +135,36 @@ mod imp {
         }
     }
 
+    /// Keeps a window out of every screen capture (on), or lets it be in them again. True once Windows has it so.
+    ///
+    /// Windows 10 refuses both for a window drawn with UpdateLayeredWindow, as all our overlays are (error 8), but
+    /// takes them while the window isn't a layered one: so it stops being one for that moment. That loses its picture:
+    /// call this while the window is hidden or off screen, and show the picture again after.
     pub fn hide_from_capture(hwnd: usize, on: bool) -> bool {
-        unsafe { SetWindowDisplayAffinity(hwnd as HWND, if on { 0x11 } else { 0 }) != 0 }
+        let h = hwnd as HWND;
+        let want = if on { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE };
+        unsafe {
+            let mut is = 0;
+            if GetWindowDisplayAffinity(h, &mut is) != 0 && is == want {
+                return true;
+            }
+            if SetWindowDisplayAffinity(h, want) != 0 {
+                return true;
+            }
+            let style = GetWindowLongW(h, GWL_EXSTYLE);
+            let mut ok = false;
+            if style as u32 & WS_EX_LAYERED != 0 {
+                SetWindowLongW(h, GWL_EXSTYLE, (style as u32 & !WS_EX_LAYERED) as i32);
+                ok = SetWindowDisplayAffinity(h, want) != 0;
+                let error = GetLastError();
+                SetWindowLongW(h, GWL_EXSTYLE, style);
+                SetLastError(error);
+            }
+            if !ok {
+                log::warn!(target: "meter", "Windows refused to {} an overlay window (error {})", if on { "keep captures free of" } else { "let captures have" }, GetLastError());
+            }
+            ok
+        }
     }
 
     pub fn foreground() -> usize {
@@ -166,12 +194,12 @@ mod imp {
     pub fn mouse(flags: u32, dx: i32, dy: i32, data: i32) {
         unsafe { mouse_event(flags, dx, dy, data, 0) };
     }
-    pub fn key(vk: u16) {
+    pub fn key(vk: u16, up: bool) {
         unsafe {
             let scan = MapVirtualKeyW(u32::from(vk), 0) as u8;
-            keybd_event(vk as u8, scan, 0, 0);
-            std::thread::sleep(std::time::Duration::from_millis(60));
-            keybd_event(vk as u8, scan, KEYEVENTF_KEYUP, 0);
+            // (without its mark an arrow is the number pad's 4 or 6 to a game that goes by the keys' own codes)
+            let arrow = if (0x25..=0x28).contains(&vk) { KEYEVENTF_EXTENDEDKEY } else { 0 };
+            keybd_event(vk as u8, scan, arrow | if up { KEYEVENTF_KEYUP } else { 0 }, 0);
         }
     }
 }
@@ -209,7 +237,7 @@ mod imp {
     }
     pub fn set_cursor(_: i32, _: i32) {}
     pub fn mouse(_: u32, _: i32, _: i32, _: i32) {}
-    pub fn key(_: u16) {}
+    pub fn key(_: u16, _: bool) {}
 }
 
 pub use imp::{client_rect, find_window, hide_from_capture, move_to, window_copy, window_modules, window_pid, is_window};
@@ -224,6 +252,8 @@ const LEFTDOWN: u32 = 0x2;
 const LEFTUP: u32 = 0x4;
 const WHEEL: u32 = 0x0800;
 pub const VK_ESCAPE: u16 = 0x1B;
+pub const VK_LEFT: u16 = 0x25;
+pub const VK_RIGHT: u16 = 0x27;
 
 fn sleep(ms: u64) {
     std::thread::sleep(std::time::Duration::from_millis(ms));
@@ -250,6 +280,13 @@ pub fn click_at(x: i32, y: i32, keep: bool) {
     }
 }
 
+/// The left button down and up where the pointer is.
+pub fn press_here(ms: u64) {
+    imp::mouse(LEFTDOWN, 0, 0, 0);
+    sleep(ms);
+    imp::mouse(LEFTUP, 0, 0, 0);
+}
+
 /// A little real mouse movement around a point (switches a game in controller mode to mouse mode).
 pub fn wiggle_at(x: i32, y: i32) {
     move_to(x, y);
@@ -263,7 +300,18 @@ pub fn wiggle_at(x: i32, y: i32) {
 
 /// One key press (with its scan code) to the window in front.
 pub fn press_key(vk: u16) {
-    imp::key(vk);
+    key_down(vk);
+    sleep(60);
+    key_up(vk);
+}
+
+/// Its two halves, for a script that doesn't wait for a key: whoever presses one lets go of it.
+pub fn key_down(vk: u16) {
+    imp::key(vk, false);
+}
+
+pub fn key_up(vk: u16) {
+    imp::key(vk, true);
 }
 
 /// Where the pointer is now, in screen px.

@@ -7,7 +7,9 @@
 
 use crate::bundles;
 use crate::icons::{BUFF_SIZE, CACHE_VERSION, HEAD_SIZE, SIM_SIZE, SKILL_SIZE};
-use alogs_gamedata::gamedata::EnglishText;
+use crate::profile_marks::{BADGE_SIZE, FRAME_SIZE, MOVING, at_rest};
+use alogs_gamedata::gamedata::{EnglishText, GameText};
+use alogs_gamedata::gamewords::{LANGS, Script};
 use alogs_gamedata::pmdata::PmData;
 use alogs_pil::{Filter, Image, Mode};
 use alogs_pyval::Value;
@@ -22,8 +24,16 @@ pub const BUFF_PREFIXES: &[&str] =
     &["mres_xgui_texture_expng_", "mres_xgui_panel_expng_", "mres_xgui_common_expng_", "ar_xgui_icon_skilli_", "ar_xgui_icon_item_i_"];
 pub const HEAD_PREFIXES: &[&str] = &["ar_xgui_image_pet_he_", "ar_xgui_image_petman_"];
 pub const FADE_PREFIXES: &[&str] = &["mres_xgui_rpanel_expng_"];
+/// The Profile's badges (its avatar frames are in bundles of BUFF_PREFIXES).
+pub const BADGE_PREFIXES: &[&str] = &["ar_xgui_icon_person"];
 pub const TEAM_FADE: &str = "ui_img_grabeggs_centeritem_mask2";
 pub const LEAD_FADE: &str = "ui_img_grabeggs_centeritem_mask1";
+/// The Aniimo page's own signs: its personality letters, and the petals and the full star of its Star-Up sign.
+pub const LETTERS: &str = "eisntfjp";
+pub const LETTER_PREFIX: &str = "ui_icon_petfertility_";
+pub const PETAL_OFF: &str = "ui_img_petmanagemennt_starupgrade_partbg";
+pub const PETAL_ON: &str = "ui_img_petmanagemennt_starupgrade_partfill";
+pub const FULL_STAR: &str = "ui_img_petmanagemennt_starupgrade_starbreak7";
 const FADES: [(&str, &str); 2] = [("team", TEAM_FADE), ("lead", LEAD_FADE)];
 
 /// `xpt\d+_m(res|exp)_expng_` at the start of a file name.
@@ -46,6 +56,11 @@ fn icon_of(v: &Value) -> String {
     let s = if v.truthy() { v.as_str().map(str::to_string).unwrap_or_else(|| v.py_str()) } else { String::new() };
     let s = s.trim_start_matches('$');
     s.rsplit_once('.').map_or(s, |(a, _)| a).to_string()
+}
+
+/// A table's row id, a number or one written as text.
+fn id_of(v: &Value) -> Option<i64> {
+    v.as_i64().or_else(|| v.py_str().parse().ok())
 }
 
 fn table(pm: &mut PmData, name: &str) -> Result<Vec<(Value, Value)>, String> {
@@ -99,6 +114,20 @@ pub fn head_name(key: &str, by_icon: &IndexMap<String, Vec<(String, String)>>) -
         }
     }
     None
+}
+
+/// The form a portrait shows ("Prismana Form"), by the rows [id, icon, name, form] of the game's Aniimo that use its icon
+/// and have its name: the row whose own icon it is (id = the icon, or it and "00"; as `head_name`), else the form they
+/// all have. None when they have none, or not all the same one.
+pub fn head_form(key: &str, name: &str, rows: &[[String; 4]]) -> Option<String> {
+    let icon = key.split('_').next().unwrap_or("");
+    let own = format!("{icon}00");
+    if let Some(r) = rows.iter().find(|r| r[1] == icon && r[2] == name && (r[0] == icon || r[0] == own)) {
+        return Some(r[3].clone());
+    }
+    let mut of = rows.iter().filter(|r| r[1] == icon && r[2] == name).map(|r| &r[3]);
+    let first = of.next()?;
+    of.all(|f| f == first).then(|| first.clone())
 }
 
 fn save(img: &Image, p: PathBuf) -> Result<(), String> {
@@ -162,6 +191,63 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
         }
     }
     let skill_icons: IndexSet<String> = skills.iter().map(|s| s.4.clone()).collect();
+    // for the Aniimo page (aniimo_page.rs): every form's skills and Ultimate, the held items and the page's own signs.
+    // "Name · Form" -> [[picture, "skill" | "core" | "ultimate"]]; a form without skills of its own has its base form's
+    let mut kits: IndexMap<String, Vec<(String, &str)>> = IndexMap::new();
+    let mut kit_art: IndexMap<String, usize> = IndexMap::new();
+    let form_of: std::collections::HashMap<String, String> =
+        table(&mut pm, "pet_form_type_data").unwrap_or_default().into_iter().map(|(id, r)| Ok((id.py_str(), en(r.get("name"))?))).collect::<Result<_, String>>()?;
+    let kit_rows: std::collections::HashMap<String, Value> = table(&mut pm, "pet_skill_data")?.into_iter().map(|(k, v)| (k.py_str(), v)).collect();
+    for (id, pet) in &pets {
+        let Some(row) = kit_rows.get(id).or_else(|| kit_rows.get(&pet.get("baseFormPet").py_str())) else { continue };
+        let (name, form) = (en(pet.get("name"))?, form_of.get(&pet.get("formId").py_str()).cloned().unwrap_or_default());
+        if name.is_empty() || form.is_empty() {
+            continue;
+        }
+        let kit = kits.entry(format!("{name} · {form}")).or_default();
+        for (skill, s) in row.as_dict().iter().flat_map(|d| d.iter()) {
+            let kind = match s.get("abilityType").as_str() {
+                Some("ultimate") => "ultimate",
+                Some("skill") if s.get("rarity").as_f64() == Some(1.0) => "core",
+                Some("skill") => "skill",
+                _ => continue,
+            };
+            for id in [skill.py_str(), s.get("enhancedSkillId").py_str()] {
+                let icon = params.get(&id).map(|p| icon_of(p.get("icon")).to_lowercase()).unwrap_or_default();
+                if !icon.is_empty() && !kit.iter().any(|k| k.0 == icon && k.1 == kind) {
+                    kit_art.insert(icon.clone(), SKILL_SIZE);
+                    kit.push((icon, kind));
+                }
+            }
+        }
+    }
+    kits.sort_keys();
+    let mut item_icons: IndexSet<String> = IndexSet::new();
+    let mut item_names: Vec<(String, Value)> = Vec::new();
+    let held: std::collections::HashSet<String> = table(&mut pm, "core_carry_data").unwrap_or_default().into_iter().map(|(id, _)| id.py_str()).collect();
+    for (id, r) in table(&mut pm, "item_data").unwrap_or_default() {
+        let icon = icon_of(r.get("icon")).to_lowercase();
+        if held.contains(&id.py_str()) && !icon.is_empty() {
+            kit_art.insert(icon.clone(), HEAD_SIZE);
+            if item_icons.insert(icon.clone()) {
+                item_names.push((icon, r.get("itemName").clone()));
+            }
+        }
+    }
+    // what they are called, in each language that the game's own font at hand can write (gamefont.rs)
+    let mut held_names = serde_json::Map::new();
+    for l in LANGS.iter().filter(|l| matches!(l.script, Script::Latin | Script::Cyrillic)) {
+        let Ok(text) = GameText::open_lang(&pm_path, l.code) else { continue };
+        let of = |v: &Value| text.en(v).ok().map(|n| n.trim().to_string()).filter(|n| !n.is_empty());
+        // (an item without a name in the game's text isn't told: its picture alone doesn't do)
+        let names: serde_json::Map<String, J> = item_names.iter().filter_map(|(icon, id)| Some((icon.clone(), J::String(of(id)?)))).collect();
+        if !names.is_empty() {
+            held_names.insert(l.code.into(), names.into());
+        }
+    }
+    kit_art.extend(LETTERS.chars().map(|c| (format!("{LETTER_PREFIX}{c}"), SKILL_SIZE)));
+    kit_art.extend([PETAL_OFF, PETAL_ON, FULL_STAR].map(|n| (n.to_string(), 0)));
+    wanted.extend(kit_art.keys().cloned());
     // every Holo-gizmo by name: series id and rarity
     let mut sim_gizmos = serde_json::Map::new();
     let mut gizmo_ids: std::collections::HashMap<String, String> = std::collections::HashMap::new();
@@ -209,11 +295,39 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
         }
     }
 
+    // the Profile screen's badges and avatar frames: id -> its picture's name (a moving frame's: its prefab's, its id negative), and its titles
+    let mut profile_art: Vec<(i64, &str, String)> = Vec::new();
+    for (id, r) in table(&mut pm, "player_badge_data").unwrap_or_default() {
+        if let Some(id) = id_of(&id) {
+            profile_art.push((id, "badges", icon_of(r.get("icon")).to_lowercase()));
+        }
+    }
+    for (id, r) in table(&mut pm, "player_head_frame_data").unwrap_or_default() {
+        let (Some(id), res) = (id_of(&id), icon_of(r.get("res")).to_lowercase()) else { continue };
+        if id == crate::profile_marks::NO_FRAME && res.is_empty() {
+            continue;
+        }
+        let id = if MOVING.iter().any(|m| m.0 == res) { -id } else { id };
+        profile_art.push((id, "frames", res));
+    }
+    let parts = |low: &str| MOVING.iter().find(|m| m.0 == low).map(|m| m.1);
+    let profile_wanted: IndexSet<String> = profile_art
+        .iter()
+        .flat_map(|p| parts(&p.2).map_or_else(|| vec![p.2.clone()], |all| all.iter().map(|x| x.0.to_string()).collect()))
+        .filter(|p| !p.is_empty())
+        .collect();
+    wanted.extend(profile_wanted.iter().cloned());
+    let titles: Vec<J> = table(&mut pm, "show_title_data")
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|(id, r)| Some(json!([id_of(id)?, r.get("titleType").as_i64()?, r.get("titleText").as_i64()? & 0xffff_ffff])))
+        .collect();
+
     let shipped: Vec<PathBuf> = bundles::shipped(&game)
         .into_iter()
         .filter(|p| {
             let n = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-            BUFF_PREFIXES.iter().chain(HEAD_PREFIXES).chain(FADE_PREFIXES).any(|pre| n.starts_with(pre)) || patch_png(&n)
+            BUFF_PREFIXES.iter().chain(HEAD_PREFIXES).chain(FADE_PREFIXES).chain(BADGE_PREFIXES).any(|pre| n.starts_with(pre)) || patch_png(&n)
         })
         .collect();
     let patches = bundles::cached(&game);
@@ -233,7 +347,7 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
             }
             let Ok(s) = env.read(o) else { continue };
             let Ok(img) = env.sprite_from(o, &s) else { continue };
-            let img = if head || fade || card || buff_icons.contains(&low) || skill_icons.contains(&low) { whole(&s, img) } else { img.convert(Mode::Rgba) };
+            let img = if head || fade || card || buff_icons.contains(&low) || skill_icons.contains(&low) || kit_art.contains_key(&low) || profile_wanted.contains(&low) { whole(&s, img) } else { img.convert(Mode::Rgba) };
             art.insert(low, (img, stamp));
         }
     }
@@ -242,6 +356,15 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
     }
     // heads: named by the game's own tables only
     let mut forms: IndexMap<String, (String, String)> = IndexMap::new();
+    // the game's name of each form ("Basic Form", "Prismana Form"), by formId; and [id, icon, name, form] of every Aniimo
+    let mut form_names: IndexMap<String, String> = IndexMap::new();
+    for (id, r) in table(&mut pm, "pet_form_type_data").unwrap_or_default() {
+        let name = en(r.get("name"))?;
+        if !name.is_empty() {
+            form_names.insert(id.py_str(), name);
+        }
+    }
+    let mut form_rows: Vec<[String; 4]> = Vec::new();
     for t in ["pet_prototype_data", "pet_data"] {
         for (pid, r) in table(&mut pm, t)? {
             if !matches!(r, Value::Dict(_)) || !r.get("iconName").truthy() {
@@ -252,6 +375,11 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
                 continue;
             }
             let icon = r.get("iconName").py_str().split('_').next().unwrap_or("").to_string();
+            if r.get("formId").as_f64().is_some_and(|f| f > 0.0)
+                && let Some(form) = form_names.get(&r.get("formId").py_str())
+            {
+                form_rows.push([pid.py_str(), icon.clone(), name.clone(), form.clone()]);
+            }
             forms.entry(pid.py_str()).or_insert((icon, name));
         }
     }
@@ -263,6 +391,7 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
         by_icon.entry(icon.clone()).or_default().push((pid.clone(), name.clone()));
     }
     let mut heads = serde_json::Map::new();
+    let mut head_forms = serde_json::Map::new();
     for (low, (img, _)) in &art {
         let Some(key) = low.strip_prefix("ui_pethead_") else { continue };
         let Some(name) = head_name(key, &by_icon) else { continue };
@@ -270,6 +399,9 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
         let mut sq = Image::new(Mode::Rgba, side, side, &[0, 0, 0, 0]);
         sq.paste(img, ((side - img.width) / 2) as i64, (side - img.height) as i64);
         save(&sq.resize(HEAD_SIZE, HEAD_SIZE, Some(Filter::Lanczos)), cache_dir.join("heads").join(format!("{key}.png")))?;
+        if let Some(form) = head_form(key, &name, &form_rows) {
+            head_forms.insert(key.to_string(), J::from(form));
+        }
         heads.insert(key.to_string(), J::from(name));
     }
     let mut cards = serde_json::Map::new();
@@ -299,6 +431,13 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
     for low in &skill_icons {
         if let Some((img, _)) = art.get(low) {
             save(&img.resize(SKILL_SIZE, SKILL_SIZE, Some(Filter::Lanczos)), cache_dir.join("skills").join(format!("{low}.png")))?;
+        }
+    }
+    std::fs::create_dir_all(cache_dir.join("kit")).map_err(|e| e.to_string())?;
+    for (low, size) in &kit_art {
+        if let Some((img, _)) = art.get(low) {
+            let img = if *size > 0 { img.resize(*size, *size, Some(Filter::Lanczos)) } else { img.clone() };
+            save(&img, cache_dir.join("kit").join(format!("{low}.png")))?;
         }
     }
     let skills: Vec<J> = skills
@@ -332,13 +471,30 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
         }
         sim_out.insert(sid.clone(), J::Object(entry));
     }
+    let mut profile = serde_json::Map::new();
+    for (sub, size) in [("badges", BADGE_SIZE), ("frames", FRAME_SIZE)] {
+        std::fs::create_dir_all(cache_dir.join(sub)).map_err(|e| e.to_string())?;
+        let (mut there, mut missing) = (Vec::new(), Vec::new());
+        for (id, _, low) in profile_art.iter().filter(|p| p.1 == sub) {
+            let of = |name: &str| art.get(name).map(|a| &a.0);
+            let Some(img) = parts(low).map_or_else(|| of(low).cloned(), |all| at_rest(all, of)) else {
+                missing.push(*id);
+                continue;
+            };
+            save(&img.resize(size, size, Some(Filter::Box)), cache_dir.join(sub).join(format!("{id}.png")))?;
+            there.push(*id);
+        }
+        profile.insert(sub.into(), json!(there));
+        profile.insert(format!("{sub}_missing"), json!(missing));
+    }
+    profile.insert("titles".into(), J::from(titles));
     // the Special Offerings on offer in each Interlink week: tells apart offerings that share an icon
     let offer_pools: J = alogs_gamedata::gamedata::read_offer_pools(&mut pm).ok().and_then(|v| serde_json::from_str(&v.json_dumps()).ok()).unwrap_or_else(|| json!({}));
     let ok = !heads.is_empty() && !buffs.is_empty();
     let meta = json!({
-        "version": CACHE_VERSION, "build": bundles::build(&game), "heads": heads, "cards": cards, "buffs": buffs, "sim": sim_out,
+        "version": CACHE_VERSION, "build": bundles::build(&game), "heads": heads, "head_forms": head_forms, "cards": cards, "buffs": buffs, "sim": sim_out,
         "team_fade": art.contains_key(TEAM_FADE), "lead_fade": art.contains_key(LEAD_FADE), "sim_gizmos": sim_gizmos, "sim_gizmo_layers": sim_gizmo_layers,
-        "sim_levels": sim_levels, "offer_pools": offer_pools, "skills": skills,
+        "sim_levels": sim_levels, "offer_pools": offer_pools, "skills": skills, "profile": profile, "kits": kits, "held_items": item_icons, "held_names": held_names,
     });
     std::fs::write(cache_dir.join("icons.json"), meta.to_string()).map_err(|e| e.to_string())?;
     Ok(ok)

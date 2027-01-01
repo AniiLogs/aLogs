@@ -135,6 +135,68 @@ fn a_bot_sign_needs_a_bot_name_and_no_cp() {
     assert_eq!(bot_sign(&bots, "Zarvok", false, None), Some(false));
 }
 
+/// The game shows the four in the language it runs in, with the headset sign behind the name.
+#[test]
+fn the_bots_are_known_in_every_language() {
+    use alogs_meter::results_parse::{BOTS, bot_called, bot_sign, bots_in, settle_bots};
+    for called in BOTS.iter().flat_map(|b| b.iter()) {
+        assert_eq!(bot_called(called), Some(*called));
+        assert_eq!((bot_sign(&[], called, true, None), bot_sign(&[], called, true, Some(3010))), (Some(true), Some(false)), "{called}");
+    }
+    for (read, called) in [("フルーラ闪", "フルーラ"), ("♡レナード日", "レナード"), ("タイ三", "タイミ"), ("タイ三汉", "タイミ"), ("夕イミ", "タイミ"), ("マリオー", "マリオ"), ("Tammy³", "Tammy"), ("leonardº", "Leonard"), ("ФЛОРА", "Флора")] {
+        assert_eq!(bot_called(read), Some(called), "{read}");
+    }
+    for other in ["Marion", "Mario21", "Leonardo", "マリオネット", "マリオさん", "レナ", "플로라진", "タイ", "", "シンディ日"] {
+        assert_eq!(bot_called(other), None, "{other}");
+    }
+    // the result screen's own reading of a bot's name becomes the game's too
+    let mut players = vec![member(1, "フルーラ闪", false), member(2, "シンディ日", false)];
+    settle_bots(&mut players, Some(&[Value::Dict(member(1, "フルーラ", true)), Value::Dict(member(2, "シンディ日", false))]), &[]);
+    assert_eq!(players.iter().map(|p| (p.at("name").py_str(), p.at("ai").truthy())).collect::<Vec<_>>(), [("フルーラ".to_string(), true), ("シンディ日".to_string(), false)]);
+    // the Party screen wasn't read: only what the game calls them in its own language, letter for letter
+    let english: Vec<String> = ["flora", "mario", "leonard", "tammy"].map(String::from).to_vec();
+    for (lang, name, ai) in [("ja_JP", "マリオ", true), ("ja_JP", "マリオ君", false), ("ja_JP", "Mario", false), ("en", "マリオ", false), ("en", "Mario", true), ("de_DE", "Tammy", true),
+                             ("ru_RU", "Марио", true), ("ru_RU", "Mario", false), ("zh_TW", "倫納德", true), ("zh_CN", "倫納德", false)] {
+        let mut one = vec![member(1, name, false)];
+        settle_bots(&mut one, None, &bots_in(lang, &english));
+        assert_eq!((one[0].at("ai").truthy(), one[0].at("name").py_str()), (ai, name.to_string()), "{lang} {name}");
+    }
+    // that seat was read without its name, but with a CP: a player
+    let mut seat = member(1, "", false);
+    seat.insert("cp".into(), Value::Int(3010));
+    let mut one = vec![member(1, "Mario", false)];
+    settle_bots(&mut one, Some(&[Value::Dict(seat)]), &english);
+    assert!(!one[0].at("ai").truthy());
+}
+
+#[test]
+fn a_scrap_of_a_bots_name_counts_beside_two_that_are_sure() {
+    use alogs_meter::results_parse::bots_in_scraps;
+    let look_at = |names: [&str; 3], cp: Option<i64>, before: bool| {
+        let mut all: Vec<alogs_pyval::Dict> = names.iter().enumerate().map(|(i, n)| signed(i as i64 + 1, n, Some(alogs_meter::results_parse::bot_called(n).is_some()), false)).collect();
+        for m in &mut all {
+            m.insert("bare".into(), Value::Bool(cp.is_none()));
+        }
+        all[0].insert("cp".into(), cp.map_or(Value::None, Value::Int));
+        bots_in_scraps(&mut all, &|slot, name| before && (slot, name) == (1, names[0]));
+        assert!(all.iter().all(|m| m.get_str("bare").is_none()));
+        (all[0].at("name").py_str(), all[0].at("ai_sign").truthy())
+    };
+    let look = |names: [&str; 3], cp: Option<i64>| look_at(names, cp, true);
+    for scrap in ["タイ", "タ", "夕自", "夕往", "タE"] {
+        assert_eq!(look([scrap, "マリオ", "フルーラ"], None), ("タイミ".to_string(), true), "{scrap}");
+        assert_eq!(look([scrap, "マリオ", "Briar"], None), (scrap.to_string(), false), "only one is sure");
+        assert_eq!(look([scrap, "マリオ", "フルーラ"], Some(3000)), (scrap.to_string(), false), "a CP: a player");
+        assert_eq!(look([scrap, "タイミ", "フルーラ"], None), (scrap.to_string(), false), "that one is there already");
+        assert_eq!(look_at([scrap, "マリオ", "フルーラ"], None, false), (scrap.to_string(), false), "one look alone can miss a CP");
+    }
+    // somebody's own name, however short
+    for name in ["Briar", "マオ", "レオ", "タオ", "フウ"] {
+        assert_eq!(look([name, "マリオ", "フルーラ"], None), (name.to_string(), false));
+    }
+    assert_eq!(look(["タ", "Mario", "Flora"], None), ("タ".to_string(), false), "the game isn't in Japanese");
+}
+
 #[test]
 fn the_bots_names_come_from_the_game_data() {
     use alogs_meter::results_parse::load_bot_names;
@@ -472,4 +534,39 @@ fn an_unread_column_is_not_named_by_its_seat_when_the_order_differs() {
     assert_eq!(run(["", "Pandamade", "Zubamade", "Arashmade"]), all, "the only player left");
     assert_eq!(run(["", "", "Zubamade", "Arashmade"]), ["", "", "Zubamade", "Arashmade"], "two left: unnamed");
     assert_eq!(run(["Pandamade", "", "Maxmade", ""]), ["Pandamade", "Zubamade", "Maxmade", "Arashmade"], "the same order: by seat as before");
+}
+
+/// While the players press Ready an effect garbles the names, and as the screen fades a card reads nothing (seen on
+/// 24 Dec: your own name read twice alike as another, then a look without its card, and the run went without your
+/// lead). The same CP in the same seat is the same player, and a look that reads nothing of a card takes nothing from it.
+#[test]
+fn a_garbled_name_or_a_blank_card_takes_nothing_from_a_seat() {
+    let t = 1_800_000_000.0;
+    let mut m = meter("party-garbled", &[]);
+    let looks = |m: &mut Meter, from: usize, reads: &[(&str, &str)]| {
+        for (k, (name, card)) in reads.iter().enumerate() {
+            m.ocr = Box::new(FakeOcr([("n0", "1P Zarvok"), ("a0", "Mossy / Lv.70 CP:4073"), ("n1", *name), ("a1", *card)].iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()));
+            m.party_screen(&party_picture(&[]), t + 3.0 * (from + k) as f64, 1920.0, 0.0, 1080.0);
+        }
+    };
+    let seat = |m: &Meter| -> (String, String, Option<i64>, Option<i64>) {
+        let p = &members(m)[1];
+        (p.get("name").py_str(), p.get("nickname").py_str(), p.get("cp").as_i64(), p.get("aniimo_level").as_i64())
+    };
+    let card = "Irisalis / Lv.70 CP:4234";
+    let whole = ("Pellinore".to_string(), "Irisalis".to_string(), Some(4234), Some(70));
+    looks(&mut m, 0, &[("2P Pellinore", card), ("2P Pellinore", card), ("2P Pellinore", card)]);
+    looks(&mut m, 3, &[("SVMMEXN", card), ("SVMMEXN", card)]);
+    assert_eq!(seat(&m), whole, "a name garbled twice alike, over the same card");
+    looks(&mut m, 5, &[("pick buff", "")]);
+    assert_eq!(seat(&m), whole, "one look without the card");
+    assert!(members(&m).iter().all(|p| p.as_dict().unwrap().get_str("cp_read").is_none()));
+    // someone else does take the seat: their name twice, with no card to read, and nothing of the last player's card stays
+    looks(&mut m, 6, &[("2P Pellinore", card), ("2P Quillon", ""), ("2P Quillon", "")]);
+    let (name, lead, cp, _) = seat(&m);
+    assert_eq!((name.as_str(), cp), ("Quillon", None), "{lead}");
+    assert!(lead.is_empty() || lead == "None", "{lead}");
+    // ...or with a card of their own, at once
+    looks(&mut m, 9, &[("2P Wexley", "Turbo / Lv.68 CP:3900"), ("2P Wexley", "Turbo / Lv.68 CP:3900")]);
+    assert_eq!(seat(&m), ("Wexley".to_string(), "Turbo".to_string(), Some(3900), Some(68)));
 }

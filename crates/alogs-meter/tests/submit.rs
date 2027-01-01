@@ -47,6 +47,7 @@ fn setup(api: &str, test: &str) -> std::path::PathBuf {
     let d = std::env::temp_dir().join(format!("alogs-submit-{test}-{}", uuid_like()));
     std::fs::create_dir_all(&d).unwrap();
     std::fs::write(d.join("settings.json"), format!(r#"{{"leaderboard": {{"submit": true, "token": "alb_test", "api_url": "{api}"}}}}"#)).unwrap();
+    alogs_protocol::accounts::Accounts::from_one_sign_in("alb_test", &["1".into()]).save(&d).unwrap();
     let shot = Image::new(Mode::Rgb, 64, 36, &[10, 20, 30]);
     let mut png = Vec::new();
     {
@@ -63,11 +64,12 @@ fn uuid_like() -> String {
 }
 
 fn payload() -> Value {
-    dict([("kind", Value::Str("interlink_run".into())), ("clientRunId", Value::Str("run1".into())), ("players", Value::List(vec![])), ("server", Value::Str("x".into()))])
+    dict([("kind", Value::Str("interlink_run".into())), ("clientRunId", Value::Str("run1".into())), ("players", Value::List(vec![])), ("gameUid", Value::Str("1".into())), ("server", Value::Str("x".into()))])
 }
 
+/// Waits until it is so, 30 s at most: the sender first looks by itself after 5 s, and a busy disk needs its time too.
 fn wait_for(cond: impl Fn() -> bool) {
-    for _ in 0..100 {
+    for _ in 0..600 {
         if cond() {
             return;
         }
@@ -120,7 +122,9 @@ fn fight_evidence_goes_with_the_result_screen() {
         let want = jpg(b'4');
         assert!(body.windows(want.len()).any(|w| w == want.as_slice()), "the picture goes as it is");
     }
-    for f in ["logs/screens/fight_x_1.jpg", "logs/screens/fight_x_4.jpg", "logs/screens/fightlog_x.csv.gz"] {
+    let files = ["logs/screens/fight_x_1.jpg", "logs/screens/fight_x_4.jpg", "logs/screens/fightlog_x.csv.gz"];
+    wait_for(|| files.iter().all(|f| !d.join(f).exists())); // (its record goes first, then they)
+    for f in files {
         assert!(!d.join(f).exists(), "{f} removed once sent");
     }
     s.stop.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -148,7 +152,7 @@ fn sim_fights_go_after_the_run_as_parts_of_their_own() {
         std::fs::write(d.join(f), [b"\x1f\x8bmade-up ".as_slice(), n.to_string().as_bytes()].concat()).unwrap();
     }
     std::fs::copy(d.join("shot.png"), d.join("logs/screens/simfights_shot.png")).unwrap();
-    let run = dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str("sim-1-5".into())), ("server", Value::Str("x".into()))]);
+    let run = dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str("sim-1-5".into())), ("gameUid", Value::Str("1".into())), ("server", Value::Str("x".into()))]);
     let s = Submitter::new(d.clone());
     s.enqueue(&run, Some("shot.png"), None, None, None);
     let mut upd = run.clone();
@@ -204,18 +208,100 @@ fn sends_and_sets_aside() {
         assert!(body.contains("\"proofBoxes\""), "proof boxes go with an interlink run");
     }
     // a 400: set aside
-    let p2 = dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str("bad".into())), ("server", Value::Str("x".into()))]);
+    let p2 = dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str("bad".into())), ("gameUid", Value::Str("1".into())), ("server", Value::Str("x".into()))]);
     s.enqueue(&p2, None, None, None, None);
     wait_for(|| d.join("logs/submit_queue/sim_run__bad.json.rejected").exists());
     assert!(d.join("logs/submit_queue/sim_run__bad.json.rejected").exists());
     // a 500: kept for later
-    let p3 = dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str("later".into())), ("server", Value::Str("x".into()))]);
+    let p3 = dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str("later".into())), ("gameUid", Value::Str("1".into())), ("server", Value::Str("x".into()))]);
     s.enqueue(&p3, None, None, None, None);
     wait_for(|| seen.lock().unwrap().len() >= 3);
     std::thread::sleep(Duration::from_millis(200));
     assert!(d.join("logs/submit_queue/sim_run__later.json").exists(), "kept after a 500");
     assert!(s.unreachable.load(std::sync::atomic::Ordering::SeqCst), "a 500: the site counts as unreachable");
     s.stop.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Your own lists: one the site doesn't take yet (404) stays and nothing waits for it, a newer one goes at once; one the site
+/// turns down is set aside until the next one takes its place.
+#[test]
+fn a_list_the_site_does_not_take_waits_apart() {
+    let (api, seen) = server(vec![404, 200, 400, 200]);
+    let d = setup(&api, "lists");
+    let s = Submitter::new(d.clone());
+    let runner = s.clone();
+    std::thread::spawn(move || runner.run());
+    let send = |name: &str| s.battle_parties("1", Value::List(vec![dict([("name", Value::Str(name.into())), ("aniimo", Value::List(vec![Value::None; 4]))])]));
+    let left = || std::fs::read_dir(d.join("logs/submit_queue")).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect::<Vec<_>>();
+    let asked = |n: usize| wait_for(|| seen.lock().unwrap().len() >= n && s.pending() == 0);
+    assert!(send("One"));
+    asked(1);
+    assert!(left().len() == 1 && left()[0].ends_with(".json") && s.pending() == 0, "kept, and nothing waits for it: {:?}", left());
+    assert!(send("Two"));
+    asked(2);
+    assert!(left().is_empty(), "{:?}", left());
+    assert!(send("Three"));
+    asked(3);
+    assert!(left().len() == 1 && left()[0].ends_with(".rejected"), "{:?}", left());
+    assert!(send("Four"));
+    asked(4);
+    assert!(left().is_empty(), "{:?}", left());
+    let got = seen.lock().unwrap();
+    assert!(got.iter().all(|g| g.0.starts_with("POST /leaderboard/characters/battle-parties")));
+    assert!(["One", "Two", "Three", "Four"].iter().zip(got.iter()).all(|(n, g)| String::from_utf8_lossy(&g.1).contains(n)));
+    s.stop.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// A list from another day still waits to be sent: by now another PC may have sent more. It goes only once it is known what the
+/// site has, and is taken out where this PC's list is put to that.
+#[test]
+fn a_list_from_another_day_waits_until_it_is_known_what_the_site_has() {
+    let (api, seen) = server(vec![200, 200]);
+    let d = setup(&api, "lists-left");
+    let list = || Value::List(vec![dict([("aniimo", Value::Str("Turbo · Basic Form".into()))])]);
+    {
+        let s = Submitter::new(d.clone());
+        assert!(s.aniimo_builds("1", list()) && s.battle_parties("1", list()));
+    }
+    let left = || std::fs::read_dir(d.join("logs/submit_queue")).unwrap().flatten().count();
+    let s = Submitter::new(d.clone());
+    s.enqueue(&dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str("run".into())), ("gameUid", Value::Str("1".into())), ("server", Value::Str("x".into()))]), None, None, None, None);
+    let runner = s.clone();
+    std::thread::spawn(move || runner.run());
+    wait_for(|| !seen.lock().unwrap().is_empty());
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    assert_eq!((seen.lock().unwrap().len(), left()), (1, 2), "the run alone");
+    assert_eq!((s.lists_left("2"), s.lists_left("1"), s.lists_left("1")), ([false, false], [true, true], [false, false]));
+    assert_eq!(left(), 0);
+    assert!(s.battle_parties("1", list()));
+    wait_for(|| seen.lock().unwrap().len() >= 2);
+    s.stop.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Nor does a run wait for one the site can't take now: the lists go after it, and one that fails holds nothing up. With sending
+/// off none is taken at all.
+#[test]
+fn a_list_the_site_fails_on_holds_nothing_up() {
+    let (api, seen) = server(vec![200, 503, 200]);
+    let d = setup(&api, "lists-fail");
+    let s = Submitter::new(d.clone());
+    let list = || Value::List(vec![dict([("aniimo", Value::Str("Turbo · Basic Form".into()))])]);
+    assert!(s.aniimo_builds("1", list()) && s.battle_parties("1", list()));
+    s.enqueue(&dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str("run".into())), ("gameUid", Value::Str("1".into())), ("server", Value::Str("x".into()))]), None, None, None, None);
+    let runner = s.clone();
+    std::thread::spawn(move || runner.run());
+    wait_for(|| seen.lock().unwrap().len() >= 3 && s.pending() == 0);
+    let asked: Vec<String> = seen.lock().unwrap().iter().map(|g| g.0.split_whitespace().nth(1).unwrap_or("").to_string()).collect();
+    assert_eq!(asked, ["/leaderboard/submissions", "/leaderboard/characters/aniimo", "/leaderboard/characters/battle-parties"]);
+    let left: Vec<String> = std::fs::read_dir(d.join("logs/submit_queue")).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+    assert!(left.len() == 1 && left[0].starts_with("aniimo__") && left[0].ends_with(".json") && s.pending() == 0, "kept, and nothing waits for it: {left:?}");
+    assert!(!s.unreachable.load(std::sync::atomic::Ordering::SeqCst), "the site is there");
+    s.stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    let file = alogs_protocol::settings::settings_file(&d);
+    let mut cfg: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+    cfg["leaderboard"]["submit"] = serde_json::json!(false);
+    std::fs::write(&file, cfg.to_string()).unwrap();
+    assert!(!s.takes_teams("1") && !s.aniimo_builds("1", list()));
 }
 
 /// A rejection (400) is the site answering: it doesn't count as the site being down; the next record through clears
@@ -227,7 +313,7 @@ fn site_down_mark_comes_and_goes() {
     let s = Submitter::new(d.clone());
     let runner = s.clone();
     std::thread::spawn(move || runner.run());
-    let p = |id: &str| dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str(id.into())), ("server", Value::Str("x".into()))]);
+    let p = |id: &str| dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str(id.into())), ("gameUid", Value::Str("1".into())), ("server", Value::Str("x".into()))]);
     s.enqueue(&p("a"), None, None, None, None);
     wait_for(|| seen.lock().unwrap().len() >= 1);
     std::thread::sleep(Duration::from_millis(200));
@@ -252,7 +338,7 @@ fn pictures_made_side_by_side_all_go() {
     let s = Submitter::new(d.clone());
     let runner = s.clone();
     std::thread::spawn(move || runner.run());
-    let p = dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str("pics".into())), ("server", Value::Str("x".into()))]);
+    let p = dict([("kind", Value::Str("sim_run".into())), ("clientRunId", Value::Str("pics".into())), ("gameUid", Value::Str("1".into())), ("server", Value::Str("x".into()))]);
     let g: Vec<String> = (1..=5).map(|i| format!("g{i}.png")).collect();
     s.enqueue(&p, Some("shot.png"), None, Some("shot.png"), Some(&g));
     wait_for(|| s.pending() == 0);

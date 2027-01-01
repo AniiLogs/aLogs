@@ -8,26 +8,46 @@
     <script src="i18n.js" defer></script>
     <script src="patch-notes.js" defer></script>
     <script src="combobox.js" defer></script>
+    <script src="flow.js" defer></script>
+    <script src="nav-order.js" defer></script>
     <script src="perf-options.js" defer></script>
     <script src="perf.js" defer></script>
     <script src="app.js" defer></script>
     <script src="sanctum.js" defer></script>
+    <script src="history.js" defer></script>
+    <script src="my-aniimo.js" defer></script>
     <script src="dev-menu.js" defer></script>
   </head>
   <body>
     <aside class="nav">
       <div class="brand"><img class="mark" src="img/alogs-mark.png" alt=""><span>aLogs<small class="brand-ver" data-brand-ver></small><small class="brand-sub">Aniiloger's Companion App</small></span></div>
-      <button type="button" data-page="dashboard" class="is-active" data-i18n="nav.dashboard">Dashboard</button>
-      <!-- each with its on/off switch, always in view: the same switches as on their pages -->
-      <button type="button" data-page="dps"><span data-i18n="nav.dps">DPS Meter</span><span class="nav-switch" role="switch" aria-checked="true" tabindex="0" data-nav-switch="dps" title="DPS meter on/off" data-i18n-title="nav.dps_switch"></span></button>
-      <button type="button" data-page="leaderboards"><span data-i18n="nav.leaderboards">Leaderboards</span><span class="nav-switch" role="switch" aria-checked="false" tabindex="0" data-nav-switch="leaderboards" title="Sending to the leaderboards on/off" data-i18n-title="nav.leaderboards_switch"></span></button>
-      <button type="button" data-page="sanctum"><span>Sanctum Helper</span><span class="nav-switch" role="switch" aria-checked="true" tabindex="0" data-nav-switch="sanctum" title="Sanctum Helper on/off" data-i18n-title="nav.sanctum_switch"></span></button>
-      <button type="button" data-page="site">AniiLogs</button>
-      <button type="button" data-page="photos" data-i18n="nav.photos">Photos</button>
-      <button type="button" data-page="general" data-i18n="nav.general">General Settings</button>
-      <button type="button" data-page="about" data-i18n="nav.about">About</button>
-      <!-- testers only: shown for the developer role with Developer Mode on (the server says "beta") -->
-      <button type="button" data-page="beta" data-beta-nav hidden>Beta Menu</button>
+      <!-- the entries, in the player's order (nav-order.js puts them into these parts): from the first plug-in to the last they
+           scroll when the window is too low for all; those above and below stay (with no room for two plug-ins between them
+           all entries scroll), and the foot always shows -->
+      <div class="nav-part" data-nav-part="top">
+        <button type="button" data-page="dashboard" class="is-active" data-i18n="nav.dashboard">Dashboard</button>
+      </div>
+      <div class="nav-scroll" data-nav-scroll>
+        <div class="nav-part" data-nav-part="plugins">
+          <!-- each with its on/off switch: the same switches as on their pages -->
+          <button type="button" data-page="dps"><span data-i18n="nav.dps">DPS Meter</span><span class="nav-switch" role="switch" aria-checked="true" tabindex="0" data-nav-switch="dps" title="DPS meter on/off" data-i18n-title="nav.dps_switch"></span></button>
+          <button type="button" data-page="leaderboards"><span data-i18n="nav.leaderboards">Leaderboards</span><span class="nav-switch" role="switch" aria-checked="false" tabindex="0" data-nav-switch="leaderboards" title="Sending to the leaderboards on/off" data-i18n-title="nav.leaderboards_switch"></span></button>
+          <button type="button" data-page="history" data-i18n="nav.history">Run History</button>
+          <button type="button" data-page="my-aniimo" data-i18n="nav.my_aniimo">My Aniimo</button>
+          <button type="button" data-page="sanctum"><span>Sanctum Helper</span><span class="nav-switch" role="switch" aria-checked="true" tabindex="0" data-nav-switch="sanctum" title="Sanctum Helper on/off" data-i18n-title="nav.sanctum_switch"></span></button>
+        </div>
+        <!-- shown while there is more this way; for the mouse only, the keyboard reaches the entries themselves -->
+        <button type="button" class="nav-more" data-nav-more="up" tabindex="-1" aria-hidden="true"></button>
+        <button type="button" class="nav-more" data-nav-more="down" tabindex="-1" aria-hidden="true"></button>
+      </div>
+      <div class="nav-part" data-nav-part="bottom">
+        <button type="button" data-page="site">AniiLogs</button>
+        <button type="button" data-page="photos" data-i18n="nav.photos">Photos</button>
+        <button type="button" data-page="general" data-i18n="nav.general">General Settings</button>
+        <button type="button" data-page="about" data-i18n="nav.about">About</button>
+        <!-- testers only: shown for the developer role with Developer Mode on (the server says "beta") -->
+        <button type="button" data-page="beta" data-beta-nav hidden>Beta Menu</button>
+      </div>
       <div class="nav-foot">
         <!-- an update is out: a green-outlined button; clicking it opens the box with Install now / Next time -->
         <button type="button" class="nav-update-pill" data-update-pill hidden>Update available</button>
@@ -73,6 +93,16 @@
           <p data-ocr-state hidden></p>
           <p class="hint" data-ocr-manual></p>
         </div>
+        <!-- the game shows another name next to your UID than your proven one (menu.rs Rename) -->
+        <div class="notice" data-rename hidden>
+          <p data-rename-text></p>
+          <div class="row"><button type="button" class="primary" data-rename-yes></button><button type="button" data-rename-no></button></div>
+        </div>
+        <!-- the game account being played has no sign-in here while others do (accounts.rs) -->
+        <div class="notice" data-account-warn hidden>
+          <p data-i18n="accounts.notice">The game account you're playing has no sign-in on this PC, so nothing is sent for it. Choose whose it is.</p>
+          <div class="row"><button type="button" class="primary" data-account-warn-go data-i18n="accounts.notice.choose">Choose a sign-in</button></div>
+        </div>
         <!-- the game runs as administrator: Windows keeps aLogs' keys and clicks from it (elevated_session.rs) -->
         <div class="notice ocr-warn" data-elev-warn hidden>
           <p class="note-warn" data-i18n="elev.title">The game runs as administrator, so Windows keeps aLogs from reaching it.</p>
@@ -87,6 +117,9 @@
           <article class="card"><h2 data-i18n="dash.cards.bar.title">Boss bar</h2><p data-s="bar">—</p><small data-s="status"></small></article>
           <article class="card wide"><h2 data-i18n="dash.cards.fight.title">Current fight</h2><p data-s="fight">No fight in progress.</p><small data-s="fight-detail"></small></article>
         </div>
+        <!-- each plug-in: what it does and whether it is on; a click opens its page (app.js plugTiles) -->
+        <h2 class="home-head" data-i18n="general.tabs.plugins">Plug-ins</h2>
+        <div class="home-plugins" data-home-plugins></div>
         <div class="row">
           <button type="button" class="primary" data-report-open data-i18n="dash.report.button">Report a problem</button>
           <button type="button" data-open="logs" data-i18n="dash.open.logs">Open logs folder</button>
@@ -146,6 +179,8 @@
           </div>
           <label class="toggle"><input type="checkbox" data-k="overlay.hp_labels"><span></span>
             <div><strong data-i18n="dps.overlay.hp_labels.title">HP labels on the boss bar</strong><small data-i18n="dps.overlay.hp_labels.desc">HP left in % and in numbers, and the BREAK gauge, under the bar on the right; the current bar's HP next to the xN box (Interlink). Drag a label to move it, double-click to put it back.</small></div></label>
+          <label class="toggle"><input type="checkbox" data-k="overlay.attack_alert"><span></span>
+            <div><strong data-i18n="dps.overlay.attack_alert.title">"You're being attacked" alert</strong><small data-i18n="dps.overlay.attack_alert.desc">While you're in another window and your HP drops in Aniimo, a notice shows on your screen for a few seconds, with a red edge.</small></div></label>
         </div>
         <div class="group">
           <h2 data-i18n="dps.overlay.placement.title">Placement</h2>
@@ -220,7 +255,7 @@
 
       </section>
 
-      <!-- Leaderboards: sending records, the automation that collects their proof (opt-in), and the account -->
+      <!-- Leaderboards: sending records, the automation that collects their proof, and the account -->
       <section class="page page-wide" data-page-body="leaderboards">
         <header class="page-head"><h1 data-i18n="lb.title">Leaderboards</h1></header>
         <div class="tabs" role="tablist" aria-label="Leaderboards" data-i18n-aria-label="lb.title">
@@ -249,7 +284,7 @@
         <p class="lead" data-i18n="lb.automation.lead">Some proof is only one click away: an Interlink run's Battle Data, a Holo-Battle Sim's gizmos. Mashing buttons on those screens skips them, and then the run goes in without them.</p>
         <div class="group">
           <label class="toggle"><input type="checkbox" data-k="leaderboard.automation"><span></span>
-            <div><strong data-i18n="lb.automation.enable.title">Let aLogs take control of the game to collect proof</strong><small data-i18n="lb.automation.enable.desc">Opt-in. When a run ends, aLogs takes control of the game for a short while (at most the time set below): it clicks and presses the game's buttons for you, blocks your keyboard and mouse buttons (and, in Egg Heist and the Holo-Battle Sim, your controller) so nothing skips a screen, and takes the screenshots it sends to the leaderboards. It all happens on this PC, done by aLogs itself: the game is never controlled over the network or by the server. Ctrl+Shift+F12 (or Ctrl+Alt+F12) gives you control back at once. Needs "Send my records" on.</small></div></label>
+            <div><strong data-i18n="lb.automation.enable.title">Let aLogs take control of the game to collect proof</strong><small data-i18n="lb.automation.enable.desc">When a run ends, aLogs takes control of the game for a short while (at most the time set below): it clicks and presses the game's buttons for you, blocks your keyboard and mouse buttons (and, in Egg Heist and the Holo-Battle Sim, your controller) so nothing skips a screen, and takes the screenshots it sends to the leaderboards. It all happens on this PC, done by aLogs itself: the game is never controlled over the network or by the server. Ctrl+Shift+F12 (or Ctrl+Alt+F12) gives you control back at once. Needs "Send my records" on.</small></div></label>
         </div>
         <div class="group">
           <h2 data-i18n="lb.automation.what.title">What it does</h2>
@@ -297,22 +332,19 @@
         </div>
       </section>
 
-      <!-- AniiLogs: the live website (site.rs lays it over the frame below), its pages as tabs -->
+      <!-- AniiLogs: the live website, with its own bar as the tabs (site.rs lays it over the frame below) -->
       <section class="page page-site" data-page-body="site">
-        <div class="tabs" role="tablist" aria-label="AniiLogs">
-          <button type="button" role="tab" data-site-tab="/" aria-selected="true" data-i18n="site.tabs.home">Home</button>
-          <button type="button" role="tab" data-site-tab="/leaderboard/" aria-selected="false" data-i18n="site.tabs.leaderboards">Leaderboards</button>
-          <button type="button" role="tab" data-site-tab="/explorer/" aria-selected="false" data-i18n="site.tabs.map">Map</button>
-          <button type="button" role="tab" data-site-tab="/explorer/?view=aniilog" aria-selected="false" data-i18n="site.tabs.aniilog">Aniilog</button>
-          <button type="button" role="tab" data-site-tab="/explorer/?view=itemlog" aria-selected="false" data-i18n="site.tabs.itemlog">Item-log</button>
-          <button type="button" role="tab" data-site-tab="/explorer/?view=team" aria-selected="false" data-i18n="site.tabs.team">Team Builder</button>
-          <button type="button" role="tab" data-site-tab="/?view=profile" aria-selected="false" data-i18n="site.tabs.profiles">Profiles</button>
-        </div>
         <div class="site-frame" data-site-frame><p class="hint" data-i18n="site.tabs.loading">Loading AniiLogs…</p></div>
       </section>
 
       <!-- General Settings: tabs across the top -->
       <!-- Photos: the pictures taken in Aniimo, put on the AniiLogs profile -->
+      <!-- Run History: the player's own local record (history.js, history.rs; docs/run-history.md) -->
+      <section class="page" data-page-body="history"><div class="rh" data-history></div></section>
+
+      <!-- My Aniimo: what aLogs read from the game for the Team Builder and the checklist (my-aniimo.js, my_aniimo.rs) -->
+      <section class="page" data-page-body="my-aniimo"><div class="mya" data-my-aniimo></div></section>
+
       <section class="page page-wide" data-page-body="photos">
         <header class="page-head"><h1 data-i18n="photos.title">Photos</h1></header>
         <p class="lead" data-i18n="photos.lead">Put the photos you take in Aniimo on your AniiLogs profile. They show wherever your profile shows: only to you while it's private, to everyone once you make it public. Each keeps its date, your character, the Aniimo in it and where you took it.</p>
@@ -410,11 +442,11 @@
           <label class="toggle"><input type="checkbox" data-k="app.load_details"><span></span>
             <div><strong data-i18n="perfpage.load_details.title">What each part of aLogs uses</strong><small data-i18n="perfpage.load_details.desc">Once a minute, meter.log says how much of your processor each part of aLogs takes (the meter, the app, its windows, Sanctum Helper), next to the game and all your other programs together. Turn it on if aLogs seems to slow your PC, then report the problem. No other program is named. Works whether Performance toggles is on or off.</small></div></label>
           <label class="toggle"><input type="checkbox" data-k="app.diagnostic_mode"><span></span>
-            <div><strong data-i18n="perfpage.diagnostic_mode.title">Diagnostic mode for plug-ins</strong><small data-i18n="perfpage.diagnostic_mode.desc">When you report a problem, the AniiLogs plug-ins' logs, settings and a few pictures of what they saw go with it, to help fix them. Off, reports carry none of it and the plug-ins keep no pictures. Nothing is sent until you press Send logs.</small></div></label>
+            <div><strong data-i18n="perfpage.diagnostic_mode.title">Diagnostic mode for plug-ins</strong><small data-i18n="perfpage.diagnostic_mode.desc">When you report a problem, the AniiLogs plug-ins' logs, settings and a few pictures of what they saw go with it, to help fix them. Off, reports carry none of it and the plug-ins keep no pictures, except Sanctum Helper if you turned on its own switch for them. Nothing is sent until you press Send logs.</small></div></label>
         </div>
       </div>
       <div class="dps-panel" data-panel="notifications">
-        <p class="lead" data-i18n="notify.lead">Small notices over the game, one at a time, while the game is in front. Every plug-in's show here the same way. Each plug-in turns its own on or off on its page: the leaderboards' on Leaderboards › Sending, Sanctum Helper's on its page.</p>
+        <p class="lead" data-i18n="notify.lead">Small notices over the game while the game is in front, up to four at once, one under the other. Every plug-in's show here the same way. Each plug-in turns its own on or off on its page: the leaderboards' on Leaderboards › Sending, Sanctum Helper's on its page.</p>
         <div class="group">
           <h2 data-i18n="notify.where.title">Where they show</h2>
           <div class="row notify-options">
@@ -422,13 +454,34 @@
               <select data-k="notifications.place">
                 <option value="top-right" data-i18n="notify.place.top_right">Top right, under the game's buttons (default)</option><option value="top-center" data-i18n="notify.place.top_center">Top middle</option><option value="right" data-i18n="notify.place.right">Middle right</option><option value="left" data-i18n="notify.place.left">Middle left</option><option value="custom" data-i18n="notify.place.custom">Custom: drag it where you want</option>
               </select></label>
-            <label class="field"><span data-i18n="notify.motion.label">How it comes in</span>
-              <select data-k="notifications.motion">
-                <option value="fade" data-i18n="notify.motion.fade">Fades in (default)</option><option value="slide" data-i18n="notify.motion.slide">Slides in from the edge</option><option value="drop" data-i18n="notify.motion.drop">Drops down from the top</option>
-              </select></label>
           </div>
           <label class="toggle notify-lock"><input type="checkbox" data-k="notifications.locked"><span></span>
             <div><strong data-i18n="notify.locked.title">Lock the notice's spot</strong><small data-i18n="notify.locked.desc">Unlocked, a sample notice stays on the game while it's in front. Drag it where you want the notices, then lock it again. Double-click the sample to put it back top right.</small></div></label>
+        </div>
+        <div class="group">
+          <h2 data-i18n="notify.moves.title">How they move</h2>
+          <div class="notice-ways">
+            <label class="field"><span data-i18n="notify.comes.label">How it comes in</span>
+              <select data-k="notifications.comes">
+                <option value="fade" data-i18n="notify.comes.fade">Fades in (default)</option><option value="pop" data-i18n="notify.comes.pop">Pops up at once</option><option value="edge" data-i18n="notify.comes.edge">Slides in from the nearest edge</option><option value="left" data-i18n="notify.comes.left">Slides in from the left</option><option value="right" data-i18n="notify.comes.right">Slides in from the right</option><option value="top" data-i18n="notify.comes.top">Slides in from the top</option><option value="bottom" data-i18n="notify.comes.bottom">Slides in from the bottom</option>
+              </select></label>
+            <label class="field"><span data-i18n="notify.goes.label">How it goes</span>
+              <select data-k="notifications.goes">
+                <option value="fade" data-i18n="notify.goes.fade">Fades out (default)</option><option value="pop" data-i18n="notify.goes.pop">Disappears at once</option><option value="edge" data-i18n="notify.goes.edge">Slides out to the nearest edge</option><option value="left" data-i18n="notify.goes.left">Slides out to the left</option><option value="right" data-i18n="notify.goes.right">Slides out to the right</option><option value="top" data-i18n="notify.goes.top">Slides out to the top</option><option value="bottom" data-i18n="notify.goes.bottom">Slides out to the bottom</option>
+              </select></label>
+            <div class="field notice-slider">
+              <label for="noticeMoves"><span data-i18n="notify.moves.label">How long the animation takes</span> <output data-notice-seconds="moves">0.3 s</output></label>
+              <input id="noticeMoves" type="range" min="0.1" max="1.5" step="0.1" data-k="notifications.moves" data-type="number">
+            </div>
+            <div class="field notice-slider">
+              <label for="noticeStays"><span data-i18n="notify.stays.label">How long it stays</span> <output data-notice-seconds="stays">3.5 s</output></label>
+              <input id="noticeStays" type="range" min="1" max="15" step="0.5" data-k="notifications.stays" data-type="number">
+            </div>
+          </div>
+          <div class="notice-show">
+            <div class="notice-preview" aria-hidden="true"><span class="notice-place" data-notice-place></span><span class="notice-card" data-notice-card><i></i><b></b><b></b></span></div>
+            <button type="button" data-notice-show data-i18n="notify.preview.show">Show me</button>
+          </div>
         </div>
         <div class="group">
           <h2 data-i18n="notify.button.title">The button over the game</h2>
@@ -462,6 +515,13 @@
           <h2 data-i18n="themes.custom.title">Custom colors</h2>
           <div class="theme-colors" data-theme-colors></div>
           <div class="row"><button type="button" data-theme-reset data-i18n="themes.custom.reset">Start again from Night</button></div>
+        </div>
+        <!-- the sidebar's entries, dragged into the player's own order (nav-order.js) -->
+        <div class="group">
+          <h2 data-i18n="themes.sidebar.title">Sidebar</h2>
+          <p class="hint" data-i18n="themes.sidebar.hint">Drag the entries into the order you want. The sidebar on the left changes with them.</p>
+          <div class="nav-order" role="list" data-nav-order></div>
+          <div class="row"><button type="button" data-nav-order-reset data-i18n="themes.sidebar.reset" disabled>Back to the usual order</button></div>
         </div>
       </div>
       <!-- General Settings › Account: who can see your profile and your online status, kept with your AniiLogs account
@@ -506,16 +566,30 @@
           <details>
             <summary data-i18n="lb.account.advanced">Advanced</summary>
             <label class="field"><span data-i18n="lb.account.token.label">Desktop token (instead of signing in: create one in your AniiLogs settings, Desktop app tab)</span>
-              <span class="inline"><input type="password" placeholder="alb_…" autocomplete="off" spellcheck="false" data-k="leaderboard.token" data-validate="token"><button type="button" data-reveal data-i18n="account.token.show">Show</button></span></label>
+              <span class="inline"><input type="password" placeholder="alb_…" autocomplete="off" spellcheck="false" data-token-field><button type="button" data-reveal data-i18n="account.token.show">Show</button></span></label>
             <p class="hint" data-token-hint></p>
             <label class="field"><span data-i18n="lb.account.api_url.label">Leaderboard API</span><input type="url" data-k="leaderboard.api_url"></label>
           </details>
+        </div>
+        <div class="group" data-accounts>
+          <h2 data-i18n="accounts.title">Game accounts on this PC</h2>
+          <p class="hint" data-i18n="accounts.hint">Each game account has its own Discord sign-in. Nothing is sent for a game account until you choose a sign-in for it.</p>
+          <div class="account-rows" data-account-rows></div>
+          <div data-sign-ins hidden>
+            <h3 data-i18n="accounts.sign_ins.title">Discord sign-ins kept on this PC</h3>
+            <label class="account-row"><input type="checkbox" data-account-auto> <span data-i18n="accounts.auto">Switch by itself to the sign-in of the game account being played</span></label>
+            <p class="hint" data-i18n="accounts.auto.hint">Off: the app's pages stay with the account you switch to below. On or off, a game account's runs and ranks only ever go to its own sign-in.</p>
+            <div class="account-rows" data-sign-in-rows></div>
+            <p class="hint" data-account-other hidden></p>
+            <div class="row"><button type="button" data-account-add data-i18n="accounts.add">Add a Discord account</button><button type="button" data-sign-out-all></button></div>
+          </div>
+          <p class="hint" data-i18n="accounts.shared_hint">Everyone who uses this Windows account can use the sign-ins kept here. To keep them apart, sign out when you're done, or give each person their own Windows account.</p>
         </div>
         <div class="group">
           <div class="card-head"><h2 data-i18n="lb.account.character.title">Your character</h2><button type="button" data-link-start data-i18n="lb.account.character.link">Link character</button></div>
           <p data-s="character">Not detected yet</p>
           <small data-s="character-proof"></small>
-          <p class="hint" data-i18n="lb.account.character.hint">Your UID comes from the game log each session (so it's always the right character on the right server). Your name is read from the menu you open with Esc or Start, or your Profile, next to your UID; that's also your proof for the leaderboards. Once proven, your name only changes when you link it again here.</p>
+          <p class="hint" data-i18n="lb.account.character.hint">Your UID comes from the game log each session (so it's always the right character on the right server). Your name is read from the menu you open with Esc or Start, or your Profile, next to your UID; that's also your proof for the leaderboards. Once proven, your name only changes when you link it again here, or tell aLogs you changed it when it asks.</p>
           <div class="notice" data-link hidden>
             <p data-link-text></p>
             <div class="row">
@@ -648,29 +722,35 @@
         <header class="page-head"><h1 data-i18n="about.title">About</h1></header>
         <p class="lead"><strong>aLogs: Aniiloger's Companion App</strong> <span data-app-version></span> <span data-i18n="about.lead">— an unofficial community companion for Aniimo. Not affiliated with Aniimo or its developers.</span></p>
         <div class="about-grid">
+        <div class="group">
+          <h2 data-i18n="about.updates.title">Updates</h2>
+          <div class="row"><button type="button" class="primary" data-check-update data-i18n="about.updates.check">Check for updates</button><span class="hint" data-update-note></span></div>
+          <label class="toggle"><input type="checkbox" data-k="app.auto_download"><span></span>
+            <div><strong data-i18n="about.updates.auto_download.title">Download updates automatically</strong><small data-i18n="about.updates.auto_download.desc">New versions download in the background, so updating is just a restart. When off, aLogs still tells you about updates and downloads one only when you click.</small></div></label>
+          <label class="toggle"><input type="checkbox" data-k="app.beta_updates"><span></span>
+            <div><strong data-i18n="about.updates.beta.title">Get beta updates</strong><small data-i18n="about.updates.beta.desc">Public betas of the next version, before it's released. They may have rough edges. While you're on a beta, betas keep coming either way until the release catches up.</small></div></label>
+          <p class="hint" data-i18n-html="about.updates.hint">aLogs always checks for updates and shows them in the sidebar. Nothing installs until you choose: <strong>Install now</strong> closes aLogs, shows a progress bar while it installs and opens the new version; <strong>Next time aLogs opens</strong> installs it then. No installer to click through either way.</p>
+        </div>
+        <div class="group about-notes">
+          <div class="group-head"><h2 data-i18n="about.patch_notes.title">Patch notes</h2>
+            <button type="button" data-open="https://github.com/AniiLogs/aniilogs.github.io/releases" data-i18n="about.patch_notes.all_releases">All releases</button></div>
+          <div class="notes" data-patch-notes></div>
+        </div>
         <div class="group about-main">
+          <h2 data-i18n="about.title">About</h2>
           <p data-i18n="about.reads">The meter reads the game (its picture, its sound during boss fights, its text log and its data files) and, if you let it, clicks View Battle Data for you. It never changes the game's memory or files.</p>
-          <div class="notice" data-win10-capture hidden>
-            <p data-i18n-html="about.win10.intro"><strong>How aLogs sees the game on Windows 10.</strong> Windows 11 lets aLogs capture just the game window. Windows 10 only allows that with a yellow border drawn round the game, so you choose (General Settings › Capture only the game window):</p>
+          <details class="about-more" data-win10-capture hidden>
+            <summary data-i18n="about.win10.title">How aLogs sees the game on Windows 10</summary>
+            <p data-i18n-html="about.win10.intro">Windows 11 lets aLogs capture just the game window. Windows 10 only allows that with a yellow border drawn round the game, so you choose (General Settings › Capture only the game window):</p>
             <ul>
               <li data-i18n-html="about.win10.off"><strong>Off (the default): the whole screen the game is on, with no border.</strong> aLogs' own overlays are kept out of the picture, but anything another program draws over the game is in it: the Discord, Steam or NVIDIA overlay, Windows notifications, or a window on top. Those can end up in your proof pictures and can get in the way of what the meter reads. Result, Party, menu and Battle Data screens are the exception: while one is up, aLogs copies the game window alone a slower way that has no border. For the few seconds aLogs takes control to record a leaderboard run (the Holo-Battle Sim's Gizmo screen, Battle Data, Egg Heist's end) it uses the quick way, and the border shows. Only on a PC where the slower copy comes out black does the border show for all of those screens.</li>
               <li data-i18n-html="about.win10.on"><strong>On: only the game window, with the yellow border.</strong> Nothing from other programs gets in. The border shows only while aLogs is capturing (while the meter, leaderboards or Sanctum Helper need the game's picture) and goes when they stop.</li>
             </ul>
             <p data-i18n="about.win10.tabbed_out">While you're tabbed out with it off, aLogs copies the game window itself a few times a second instead (not while the game is minimized). Where a Sanctum Helper map sits on what it reads (the game's minimap, or labels on the in-game map), Sanctum Helper reads that part without the map in it.</p>
-          </div>
+          </details>
           <p class="hint"><span data-i18n="about.data_folder">Data folder:</span> <code data-s="data-dir">…</code></p>
           <p class="hint" data-i18n="about.paddleocr">Reads player names with PaddleOCR's text models (Latin and Korean) by the PaddlePaddle Authors (Apache License 2.0).</p>
           <p class="hint" data-sanctum-credit data-i18n="about.sanctum.credit">Includes Sanctum Helper by sargeeva (MIT License): an Egg Heist companion. Like the meter, it only looks at screen pixels. Map art, icons and game terms come from the game's own files and belong to their owners.</p>
-        </div>
-        <div class="about-side">
-        <div class="group">
-          <h2 data-i18n="about.updates.title">Updates</h2>
-          <label class="toggle"><input type="checkbox" data-k="app.auto_download"><span></span>
-            <div><strong data-i18n="about.updates.auto_download.title">Download updates automatically</strong><small data-i18n="about.updates.auto_download.desc">New versions download in the background, so updating is just a restart. When off, aLogs still tells you about updates and downloads one only when you click.</small></div></label>
-          <label class="toggle"><input type="checkbox" data-k="app.beta_updates"><span></span>
-            <div><strong data-i18n="about.updates.beta.title">Get beta updates</strong><small data-i18n="about.updates.beta.desc">Public betas of the next version, before it's released. They may have rough edges. While you're on a beta, betas keep coming either way until the release catches up.</small></div></label>
-          <div class="row"><button type="button" data-check-update data-i18n="about.updates.check">Check for updates</button><span class="hint" data-update-note></span></div>
-          <p class="hint" data-i18n-html="about.updates.hint">aLogs always checks for updates and shows them in the sidebar. Nothing installs until you choose: <strong>Install now</strong> closes aLogs, shows a progress bar while it installs and opens the new version; <strong>Next time aLogs opens</strong> installs it then. No installer to click through either way.</p>
         </div>
         <div class="group">
           <h2 data-i18n="about.source.title">Source code</h2>
@@ -678,14 +758,6 @@
             <button type="button" data-open="https://github.com/AniiLogs/aLogs">aLogs</button>
             <button type="button" data-open="https://github.com/AniiLogs/aniilogs.github.io" data-i18n="about.source.site">AniiLogs site</button>
             <button type="button" data-open="https://github.com/sargeeva/SanctumHelper">Sanctum Helper</button>
-          </div>
-        </div>
-        </div>
-        <div class="group about-notes">
-          <div class="group-head"><h2 data-i18n="about.patch_notes.title">Patch notes</h2></div>
-          <div class="notes" data-patch-notes></div>
-          <div class="row">
-            <button type="button" data-open="https://github.com/AniiLogs/aniilogs.github.io/releases" data-i18n="about.patch_notes.all_releases">All releases</button>
           </div>
         </div>
         </div>
@@ -698,7 +770,7 @@
     <div class="modal" data-report hidden>
       <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
         <h1 id="reportTitle" data-i18n="report.title">Report a problem</h1>
-        <p data-i18n="report.what">Sends your logs to the AniiLogs developers, one report for the whole app: the meter's log, your 20 newest fights' readings, your profile notes, a few small pictures the meter kept of the boss bar and the top of the screen, Sanctum Helper's log and both modules' settings (never your sign-in), with your game UID, the time, which build you have and any screenshots you add. They're kept privately and cleared once the problem is fixed (after 30 days at most).</p>
+        <p data-i18n="report.what">Sends your logs to the AniiLogs developers, one report for the whole app: the meter's log, your 20 newest fights' readings, your profile notes, a few small pictures the meter kept of the boss bar and the top of the screen, and aLogs' settings (never your sign-in), with your game UID, the time, which build you have and any screenshots you add. They're kept privately and cleared once the problem is fixed (after 30 days at most). If it's about a plug-in, first turn on Diagnostic mode for plug-ins (General Settings › Performance › Diagnostics): only then do the plug-ins' logs and settings go too, with a few pictures of what they saw.</p>
         <label class="field"><span data-i18n="report.note.label">What went wrong (optional)</span><textarea rows="4" maxlength="2000" data-logs-note placeholder="For example: the HP number stopped going down partway through the fight" data-i18n-placeholder="report.note.placeholder"></textarea></label>
         <div class="field">
           <span data-i18n="report.shots.label">Screenshots (optional)</span>
@@ -769,7 +841,7 @@
         <div class="guide-step" data-step="4" hidden>
           <h1 data-i18n="guide.proof.title">Proof for the leaderboards</h1>
           <label class="toggle"><input type="checkbox" data-guide-k="leaderboard.automation"><span></span>
-            <div><strong data-i18n="lb.automation.enable.title">Let aLogs take control of the game to collect proof</strong><small data-i18n="guide.proof.automation.desc">Opt-in. When a run ends, aLogs clicks and presses the game's buttons for you for a short while (opening Battle Data, reading a Holo-Battle Sim's gizmos) and blocks your buttons so nothing skips a screen, then sends the screenshots as proof. It all happens on this PC: the game is never controlled over the network. Ctrl+Shift+F12 (or Ctrl+Alt+F12) gives you control back at once.</small></div></label>
+            <div><strong data-i18n="lb.automation.enable.title">Let aLogs take control of the game to collect proof</strong><small data-i18n="guide.proof.automation.desc">When a run ends, aLogs clicks and presses the game's buttons for you for a short while (opening Battle Data, reading a Holo-Battle Sim's gizmos) and blocks your buttons so nothing skips a screen, then sends the screenshots as proof. It all happens on this PC: the game is never controlled over the network. Ctrl+Shift+F12 (or Ctrl+Alt+F12) gives you control back at once. If you don't want this, turn it off here.</small></div></label>
           <small class="hint" data-i18n="guide.proof.hint">What it does and how long it may take control are in Leaderboards › Automation.</small>
         </div>
         <div class="guide-step" data-step="5" hidden>

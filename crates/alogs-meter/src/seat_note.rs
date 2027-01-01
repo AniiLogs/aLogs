@@ -71,6 +71,9 @@ impl Meter {
     /// recorded meanwhile drops it (the run itself is sent). What decides is the fight's run file: a result in it, or
     /// the run taken up for sending or sent, means no note. (A result counted since the fight ended is a shortcut.)
     pub fn seat_note_check(&mut self, now: f64) {
+        if self.kept_to_itself() {
+            return;
+        }
         let Some((ended, results, note, name)) = self.seat_note.pending.clone() else { return };
         if self.ps.results > results {
             self.seat_note.pending = None;

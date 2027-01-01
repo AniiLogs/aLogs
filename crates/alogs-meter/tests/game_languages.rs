@@ -134,7 +134,7 @@ fn result_labels_and_battle_data_read_in_every_language() {
         for stat in rp::RESULT_STATS {
             for v in wordings(&w, stat) {
                 for read in ocr_like(code, v) {
-                    let got = rp::canon(&c.apply(&read), &rp::RESULT_STATS, 0.6);
+                    let got = rp::result_stat(&c.apply(&read));
                     if got != stat {
                         bad.push(format!("{code} {stat}: {read:?} -> {got:?}"));
                     }
@@ -316,4 +316,155 @@ fn putting_back_is_quick() {
     let each = t.elapsed().as_secs_f64() / 200.0;
     eprintln!("{code}: {:.3} ms a box", each * 1000.0);
     assert!(each < 0.02, "{code}: {each} s a box");
+}
+
+/// Every highlight's title in every language with letters misread, lost or doubled as OCR does: it's read as itself or
+/// left as read, and "Most Hits Taken" and "Least Hits Taken" don't become each other.
+#[test]
+fn a_misread_highlight_isn_t_its_opposite() {
+    let mut rng: u64 = 0x9e37_79b9_7f4a_7c15;
+    let mut below = |n: usize| {
+        rng ^= rng << 13;
+        rng ^= rng >> 7;
+        rng ^= rng << 17;
+        (rng >> 33) as usize % n
+    };
+    let mut sets: Vec<(&str, Vec<(String, &str)>, Option<Canon>)> = vec![("en", rp::RESULT_STATS.iter().map(|s| (s.to_string(), *s)).collect(), None)];
+    for (code, w, c) in languages() {
+        sets.push((code, rp::RESULT_STATS.iter().flat_map(|s| wordings(&w, s).iter().map(|v| (v.clone(), *s))).collect(), Some(c)));
+    }
+    let hits = ["Most Hits Taken", "Least Hits Taken"];
+    let mut bad = vec![];
+    for (code, titles, canon) in &sets {
+        let letters: Vec<char> = titles.iter().flat_map(|t| t.0.chars()).filter(|c| c.is_alphabetic()).collect();
+        let (mut right, mut unread, mut wrong, mut opposite) = (0, 0, 0, 0);
+        for _ in 0..300 {
+            let (title, want) = &titles[below(titles.len())];
+            let mut s: Vec<char> = title.chars().collect();
+            for _ in 0..1 + below(1 + s.len() / 8) {
+                let i = below(s.len());
+                match below(4) {
+                    0 if s.len() > 2 => drop(s.remove(i)),
+                    1 => s.insert(i, letters[below(letters.len())]),
+                    _ => s[i] = letters[below(letters.len())],
+                }
+            }
+            let read: String = s.into_iter().collect();
+            if titles.iter().any(|t| t.1 != *want && read.contains(&t.0)) {
+                continue;   // another title whole, letter by letter: nothing could tell
+            }
+            let got = rp::result_stat(&canon.as_ref().map_or(read.clone(), |c| c.apply(&read)));
+            if got == *want {
+                right += 1;
+            } else if !rp::RESULT_STATS.contains(&got.as_str()) {
+                unread += 1;
+            } else {
+                wrong += 1;
+                opposite += usize::from(hits.contains(&got.as_str()) && hits.contains(want));
+            }
+        }
+        eprintln!("{code}: right {right}, left as read {unread}, wrong {wrong}, the opposite {opposite}");
+        if wrong > 6 || opposite > 0 || right < 180 {
+            bad.push(format!("{code}: right {right}, left as read {unread}, wrong {wrong}, the opposite {opposite}"));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// One wrong letter leaves a title clear, even where "most" and "least" are two letters apart.
+#[test]
+fn one_wrong_letter_leaves_the_highlight_clear() {
+    for (code, _, c) in languages() {
+        let reads: &[&str] = match code {
+            "pt_PT" => &["Malor número de golpes sofridos", "Major número de golpes sofridos"],
+            "es_ES" => &["Mavor cantidad de golpes recibidos"],
+            _ => continue,
+        };
+        for read in reads {
+            assert_eq!(rp::result_stat(&c.apply(read)), "Most Hits Taken", "{code}: {read}");
+        }
+    }
+}
+
+/// The last letter misread is like any other one: the phrase isn't cut a letter short of its word's end.
+#[test]
+fn a_misread_last_letter_is_forgiven_too() {
+    let mut bad = vec![];
+    for (code, w, c) in languages() {
+        for en in ["Tap anywhere to continue", "Total Damage Dealt", "Most Support Provided", "Adventure Successful", "Challenge Completion Time", "The team leader has ended the challenge."] {
+            let mut cs: Vec<char> = first(&w, en, "").chars().collect();
+            let last = cs.iter().rposition(|c| c.is_alphanumeric()).unwrap();
+            let letters = cs.iter().filter(|c| c.is_alphanumeric()).count();
+            let short = matches!(lang(code).unwrap().script, alogs_gamedata::gamewords::Script::Cjk | alogs_gamedata::gamewords::Script::Hangul) && letters < 4;
+            if short {
+                continue;
+            }
+            cs[last] = 'x';
+            let misread: String = cs.into_iter().collect();
+            for read in [misread.clone(), format!("{misread} 12"), format!("Kirito {misread} / 12")] {
+                let got = c.apply(&read);
+                if !got.contains(en) {
+                    bad.push(format!("{code} {en}: {read:?} -> {got:?}"));
+                }
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{} misses:\n{}", bad.len(), bad.join("\n"));
+}
+
+/// A Sim stage, an Egg Heist mode or an Interlink place with one letter misread is itself or left as read, never
+/// another one ("Earth Training - Hard" and "Water Training - Hard" are one letter apart in Chinese, Japanese and
+/// Korean: a run went to another element's board).
+#[test]
+fn a_misread_stage_mode_or_place_is_no_other_one() {
+    let family = |en: &str| alogs_gamedata::gamewords::FAMILIES.iter().position(|f| regex::Regex::new(f).unwrap().is_match(en)).map(|i| i + 1)
+        .or_else(|| ["Left", "Center", "Right", "Holo-Battle Interlink - Left", "Holo-Battle Interlink - Center", "Holo-Battle Interlink - Right"].contains(&en).then_some(0));
+    let mut bad = vec![];
+    for (code, w, c) in languages() {
+        // (these two are no stages of the Sim, only names built like one)
+        let all: Vec<(&str, &str, usize)> = w.iter().filter(|(en, _)| !["Elite Training", "Flying Training"].contains(&en.as_str()))
+            .filter_map(|(en, v)| family(en).map(|f| (en.as_str(), f, v))).flat_map(|(en, f, v)| v.iter().map(move |v| (en, v.as_str(), f))).collect();
+        assert!(all.len() > 60, "{code}: {} wordings", all.len());
+        let (mut right, mut unread, mut wrong) = (0, 0, 0);
+        for (en, wording, f) in &all {
+            let cs: Vec<char> = wording.chars().collect();
+            for i in (0..cs.len()).filter(|&i| cs[i].is_alphanumeric()) {
+                for by in ['x', '口'] {
+                    let read: String = cs.iter().enumerate().map(|(j, ch)| if j == i { by } else { *ch }).collect();
+                    let got = c.apply(&read);
+                    // (one wording can stand for two stages, "Grass Training" and "Trial of Grass" in Chinese)
+                    let same = |o: &str| o == *en || *f == 0 && en.ends_with(o) || all.iter().any(|a| a.0 == o && all.iter().any(|b| b.0 == *en && b.1 == a.1));
+                    // what stands there whole now: the longest phrase of its family in the text
+                    let told = all.iter().filter(|a| a.2 == *f && got.contains(a.0)).max_by_key(|a| a.0.len()).map(|a| a.0);
+                    match told {
+                        Some(o) if same(o) => right += 1,
+                        // ("Training of Fire" of "Training of Fire - Hard": the difficulty is missing, so no stage is told)
+                        Some(o) if all.iter().any(|a| same(a.0) && a.0.starts_with(o) || a.0 == o && wording.starts_with(a.1)) => unread += 1,
+                        Some(o) => {
+                            wrong += 1;
+                            if wrong <= 3 {
+                                bad.push(format!("{code} {en}: {read:?} -> {got:?} ({o})"));
+                            }
+                        }
+                        None => unread += 1,
+                    }
+                }
+            }
+        }
+        eprintln!("{code}: right {right}, left as read {unread}, wrong {wrong}");
+        if right < unread {
+            bad.push(format!("{code}: more left as read ({unread}) than read ({right})"));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// A number shown three times over is that number, also where a language groups its thousands with a space.
+#[test]
+fn a_number_shown_several_times_is_one_number() {
+    for (code, _, c) in languages() {
+        for (read, want) in [("120 120 120", 120), ("120 120", 120), ("95 95 95", 95), ("120 128 120", 120), ("7 7 7", 7), ("1234 1234 1234", 1234), ("20 20 20", 20)] {
+            assert_eq!(rp::first_num(Some(&c.apply(read))), Some(want), "{code}: {read}");
+        }
+    }
 }

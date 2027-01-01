@@ -64,12 +64,16 @@ my-plugin\
   "runs": "game",
   "default": true,
   "opt_in": false,
-  "about": "One line on what it does, shown in aLogs."
+  "about": "One line on what it does, shown in aLogs.",
+  "features": ["Shows X on the map", "Counts Y during a run"]
 }
 ```
 
 - `id`: a-z, 0-9 and `-`, at most 32 characters. It can't be one of aLogs' own (`dps`, `leaderboards`).
 - `version`: semver (`1.2.3`). Raise it for every build you send in.
+- `about` and `features` (aLogs 0.1.46 or newer lists the features): what the plug-in's **Details** in General Settings ›
+  Plug-ins shows. A feature is one short line of plain text, at most 200 characters, 12 at most. Its row also links to
+  its repository (**Git Source**).
 - `page`, `settings`, `icon`, `exe`: files inside the folder (no `..`, no drive letters). `settings` and `icon` may be
   `null`.
 - `needs`: `capture` (the game picture from aLogs' shared capture) and `input` (it may press keys or buttons for the
@@ -90,6 +94,11 @@ my-plugin\
 - `notices`: each notice kind you send (below). `button` and `record` are aLogs' own.
 - `min_alogs`: the oldest aLogs it works with.
 - `default`: whether its switch starts on; `opt_in: true` keeps it off until the player turns it on.
+- `full_page` (optional, `false` when missing; from the next aLogs after 0.1.49): `true` gives its page everything right of
+  the sidebar, with no name, description or edges around it. Only for a tool the player opens and works in: it needs
+  `"runs": "page"`, an `.html` page and `"default": true`, because its sidebar entry has no switch. A light is in its place,
+  green while it runs. If it opens an app that can outlive its program, say which in `hosted\app.json` (below). It is taken
+  out in General Settings › Plug-ins. An older aLogs ignores the field.
 - `sidebar` (optional, `true` when missing): `false` gives it no sidebar entry. Its switch is then on its row in General
   Settings › Plug-ins (the same list every plug-in is in, its version under its name), with a Details button that opens
   its `about` line, its state and its settings page (if it has one), in aLogs' own look; its page isn't shown. For a plug-in that works quietly and needs no more than on and off (Aniimo Outings is one).
@@ -126,13 +135,16 @@ The shared capture and the game's saved data are there only while the game runs,
 - `settings.json` there holds its settings. Its page changes them (below); re-read the file when it changes.
 - `hosted\status.json`: what it wants its page to show. Write it whole (to a `.tmp`, then rename) at least every few
   seconds, with `"time"` (milliseconds since 1970): one older than 5 s counts as not running.
+- `hosted\app.json` (optional, with `full_page`): `{"pid": 1234, "exe": "C:\\...\\app.exe"}`, the app it opened, and
+  `{"pid": 0}` when none is open. The light in the sidebar is green while that program runs, also after yours has stopped,
+  so leave the file there. Without it, the light is green while your program runs.
 - `hosted\cmd-*.json`: commands from its page, `{"command": "...", "from": "page", ...}`. Pick each up and delete it.
   `{"command": "quit"}` comes from aLogs itself: save and exit within 3 s, or it is ended.
 - **Diagnostic mode** (one global switch, General Settings › Performance › Diagnostics, off by default): the player's
   choice to help fix plug-ins. Read it from `ALOGS_DIAGNOSTICS` (`1` or `0`) at start, and from `hosted\diagnostics.json`
   (`{"on": true}`), which aLogs rewrites whenever the player changes it. With it off, keep no pictures for reports.
   With it on, for plug-ins of the AniiLogs org, a report the player sends from aLogs carries
-  `log.txt` (and `log.txt.1`, if it rotates one), `settings.json` and `hosted\status.json` from here, plus the newest
+  `log.txt`, `log.txt.1` and any other `*.log`, `settings.json` and `hosted\status.json` from here, plus the newest
   10 files in `report\`: the proof a plug-in keeps of what it saw (small pictures of the minimap when it lost its place,
   say). Write a log line for every decision worth checking later, keep `report\` small and delete old files from it
   yourself. Never write a sign-in, token or anything private there. Text is scrubbed before it's sent; pictures aren't.
@@ -177,13 +189,28 @@ window.addEventListener("message", (event) => {
   if (!event.data || !event.data.alogs) return;
   // {alogs: 1, request, ok: true, state | settings} or {alogs: 1, request, ok: false, error}
 });
-ask({ type: "state" });                                   // -> state: {id, version, language, running, status, settings}
+ask({ type: "state" });                                   // -> state: {id, version, language, theme, running, status, settings}
 ask({ type: "command", body: { command: "new-run" } });   // -> a hosted\cmd-*.json file for its program
 ask({ type: "save", changes: { opacity: 0.8 } });          // -> merged into its settings.json; settings: the whole file
 ```
 
 `status` is the program's `hosted\status.json` (null while it isn't running), `settings` its `settings.json`. Ask for the
 state every second or two while the page is open.
+
+`theme` is the theme the player chose for aLogs, so your page can look like the rest of the app: `{"scheme": "dark" or
+"light", "colors": {"--bg", "--bg-2", "--panel", "--panel-2", "--line", "--text", "--muted", "--accent", "--accent-2",
+"--gold", "--coral", "--accent-text", "--gold-text", "--coral-text", "--on-accent"}}`, each a CSS colour. Write your
+style with these variables, and set them (and `color-scheme`) on your page's root when they come. When the player
+changes the theme, aLogs also sends `{alogs: 1, request: null, theme}` at once. Older versions of aLogs send no `theme`:
+give each variable a default in your style.
+
+**Two rules for its pages.** They are part of aLogs to the player, so they look and read like it:
+
+- **Follow the player's theme.** Use the colours aLogs sends (`theme`, above) for everything on the page, never fixed
+  ones, and check it in Meadow, the light theme, too. The
+  [template](https://github.com/AniiLogs/aLogs-plugin-template)'s `page/alogs.js` and `page/style.css` already do this.
+- **Write for someone who has never seen your plug-in.** Every setting says what it does and what on and off mean, in
+  short, complete sentences, with the same word for the same thing everywhere.
 
 ## Developer mode
 
@@ -240,6 +267,12 @@ release there as going out to everyone. What still applies:
    alogs-plugins --bin plugin-pack`), which checks `plugin.json` first. Your repository's workflow can do all of it on
    its own, with no key: see github.com/AniiLogs/SanctumHelper's `.github/workflows/build.yml`, which publishes a
    release whenever `plugin.json`'s version goes up on main.
+   **Every version needs patch notes:** a `CHANGELOG.md` at the top of your repository, with a `## <version>` section
+   for each release, newest first, and its changes as `- ` lines under `### New`, `### Improved` and `### Fixed`. Write
+   for players: what is different for them, not how you did it. aLogs shows it under General Settings › Plug-ins ›
+   Patch notes, read from your repository's default branch, so a new version's notes show before it is installed. Versions
+   above your latest release aren't shown. The example's workflow puts the version's section on the GitHub release and
+   the file in the zip (for when a player is offline), and fails when the version has no section.
 3. Open an issue at github.com/AniiLogs/aLogs titled "Plug-in: <name>", with the release's link.
 4. AniiLogs looks at the code and the release. **Approval is for your plug-in, not one version** (owner, 11 Dec 2026):
    the owner puts it on the signed approved list with your repository (`cargo xtask plugin-approve <id> <version>

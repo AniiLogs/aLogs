@@ -729,7 +729,9 @@ pub fn run_payload(summary: &Value, uid: &Value, sched: &Schedule, clock: &dyn C
     out.insert("score".into(), res.get("score").clone());
     out.insert("stars".into(), res.get("rating_stars").clone());
     out.insert("clearTimeS".into(), secs.clone());
-    out.insert("cleared".into(), if secs.is_none() { Value::None } else { Value::Bool(res.get("cleared").truthy()) });
+    // (known to be there, but not whether it was a clear: a boss whose place in the week aLogs doesn't know)
+    let unsure = res.as_dict().is_some_and(|d| d.iter().any(|(k, v)| k.as_str() == Some("cleared") && v.is_none()));
+    out.insert("cleared".into(), if secs.is_none() || unsure { Value::None } else { Value::Bool(res.get("cleared").truthy()) });
     out.insert("teamDps".into(), bd.get("team_avg_dps").clone());
     out.insert("meterDps".into(), meter.get("dps").clone());
     out.insert("meterDamage".into(), meter.get("damage").clone());

@@ -47,8 +47,7 @@ impl Recording {
     pub fn start(hwnd: usize, path: PathBuf, seconds: f64) -> Recording {
         let stop = Arc::new(AtomicBool::new(false));
         let s = stop.clone();
-        let (l, t, r, b) = crate::win::client_rect(hwnd);
-        let shrink = shrink_for((r - l).max(0) as usize, (b - t).max(0) as usize);
+        let shrink = shrink_of_window(crate::win::client_rect(hwnd));
         let mut cap = SharedCapture::new(TAG);
         let thread = std::thread::spawn(move || record(&path, seconds, &s, || cap.read_area(hwnd, (0.0, 0.0, 1.0, 1.0), shrink).map(|im| (cap.picture_time, im))));
         Recording { stop, thread: Some(thread) }
@@ -73,6 +72,11 @@ impl Drop for Recording {
     fn drop(&mut self) {
         self.stop();
     }
+}
+
+/// `shrink_for` for a window's place on the desktop and its size (`win::client_rect`): only the size counts.
+pub fn shrink_of_window((_x, _y, w, h): (i32, i32, i32, i32)) -> u8 {
+    shrink_for(w.max(0) as usize, h.max(0) as usize)
 }
 
 /// How much the card averages the picture down (1 or 2): the screen's own size up to 2560 wide (1080p 1920x1080,

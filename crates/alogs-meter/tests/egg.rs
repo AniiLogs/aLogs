@@ -81,7 +81,9 @@ fn holding(name: &str, ocr: &[(&str, &str)], results: &[(&str, Value)]) -> Meter
     let d = m.env.data.clone();
     std::fs::write(d.join("settings.json"),
         r#"{"leaderboard": {"submit": true, "token": "alb_test", "api_url": "http://127.0.0.1:9", "include_screenshots": false}}"#).unwrap();
+    alogs_protocol::accounts::Accounts::from_one_sign_in("alb_test", &["1".into()]).save(&d).unwrap();
     m.submitter = Some(alogs_meter::submit::Submitter::new(d));
+    m.submitter.as_ref().unwrap().set_player(m.uid.as_deref());
     m.args.replay = false;
     m.hold = alogs_capture::input::InputBlock::dry();
     if let Value::Dict(c) = &mut m.args.cfg {
@@ -142,6 +144,7 @@ fn an_egg_heist_match_and_its_rank_are_held_until_captured_with_one_notice() {
     assert!(m.egg.hold.is_some() && queued_kind(&m, "eggheist_match").is_empty(), "one read isn't a capture");
     m.egg_result(&mut NoFrames, &mut out, &im, T + 0.5, 1920.0, 0.0, 1080.0, "Adventure Successful");
     let first = queued_kind(&m, "eggheist_match").pop().expect("the match is captured (queued)");
+    assert_eq!(first.get("cycle").as_str(), Some("S2"), "its season by the day it was played, without a look at Rank Info");
     assert_eq!(m.send_waiting, None, "nothing waits for its send");
     let h = m.egg.hold.clone().expect("captured, and aLogs presses Next: held on to the rank screen");
     assert_eq!((h.screen, h.on_to_rank, h.until), ("end screen", true, T + 30.5), "a new time limit from the capture");
@@ -230,7 +233,7 @@ fn rank_info_reads_show_one_notice() {
     let mut m = holding("egg-rank-info", &[("title", "Pro Egg Snatcher"), ("points", "Rank Points 1337/1350")], &[]);
     let im = Image::new(Mode::Rgb, 1920, 1080, &[40, 40, 40]);
     let mut out = Log::default();
-    m.egg_rank_info(&mut NoFrames, &mut out, &im, T, 1920.0, 0.0, 1080.0);
+    m.egg_rank_info(&mut NoFrames, &mut out, &im, T, 1920.0, 1080.0);
     assert!(m.send_waiting.is_none() && !m.hold.active(), "nothing held for a menu screen");
     let q = m.env.data.join("logs").join("submit_queue");
     let copy = |q: &std::path::Path| {
@@ -241,7 +244,7 @@ fn rank_info_reads_show_one_notice() {
     let one_dump = one.json_dumps();
     arrived(&mut m, &mut out, one, r#"{"submissionId": "s1"}"#);
     m.ocr = Box::new(FakeOcr([("title", "Pro Egg Snatcher"), ("points", "Rank Points 1338/1350")].iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()));
-    m.egg_rank_info(&mut NoFrames, &mut out, &im, T + 6.0, 1920.0, 0.0, 1080.0);
+    m.egg_rank_info(&mut NoFrames, &mut out, &im, T + 6.0, 1920.0, 1080.0);
     let two = copy(&q);
     assert_ne!(one_dump, two.json_dumps(), "the changed read is sent");
     arrived(&mut m, &mut out, two, r#"{"submissionId": "s1", "updated": true}"#);
@@ -254,6 +257,8 @@ fn challenge_stats_go_to_scores() {
     let im = Image::new(Mode::Rgb, 1920, 1080, &[40, 40, 40]);
     let mut log = Log::default();
     m.challenge_stats(&mut NoFrames, &mut log, &im, 1_800_000_000.0, 1920.0, 0.0, 1080.0);
+    assert!(!m.env.data.join("logs/scores.csv").exists(), "one look isn't enough");
+    m.challenge_stats(&mut NoFrames, &mut log, &im, 1_800_000_001.0, 1920.0, 0.0, 1080.0);
     let csv = std::fs::read_to_string(m.env.data.join("logs/scores.csv")).unwrap();
     assert!(csv.contains("challenge_stats,all (weekly best),1234507,27"), "{csv}");
 }
@@ -273,7 +278,7 @@ fn a_rank_screen_is_due_after_a_match_so_the_homeland_does_not_rest() {
     assert!(m.egg_rank_due(t + 150.0), "a hold that is on always reads on");
 }
 
-/// By hand, on a real end screen (a 16:9 PNG) and the game's font (<aLogs data>\gamefont):
+/// By hand, on a real end screen (a PNG) and the game's font (<aLogs data>\gamefont):
 /// `ALOGS_FONT=... ALOGS_EGG_SHOT=... [ALOGS_EGG_LOOT=...] cargo test -p alogs-meter --release --test egg -- --ignored --nocapture`.
 /// The loot box must hold the whole number, up to nine digits: one that stopped at 0.15 of the width cut 1,359,195's
 /// last digit (5 Dec).
@@ -286,7 +291,7 @@ fn a_real_end_screen_with_long_loot() {
     let im = Image::open_png(std::path::Path::new(&var("ALOGS_EGG_SHOT"))).expect("the picture");
     let (w, h) = (im.width as f64, im.height as f64);
     let u = w.min(h * 16.0 / 9.0);
-    let ux = (w - u) / 2.0;
+    let ux = alogs_meter::edges::Edge::Left.x(w, u);
     let bx = |b: (f64, f64, f64, f64)| (ux + u * b.0, h * b.1, ux + u * b.2, h * b.3);
     let (x0, y0, x1, y1) = alogs_meter::egg::EGG_LOOT_BOX;
     let loot = reader.number(&im, bx((x0, y0, x1, y1)), 0.05, false, false, false);
@@ -297,5 +302,35 @@ fn a_real_end_screen_with_long_loot() {
     assert_eq!(loot, Some(want));
     if want >= 1_000_000 {
         assert_eq!(cut, None, "the old box cut the last digit");
+    }
+}
+
+/// One of the game's messages over the title's second word: the ending comes from the title's color, a loss only once it has
+/// stood for a moment (a win's letters may still be white while the screen comes up); or from the one look that read the words.
+#[test]
+fn a_covered_title_still_tells_the_ending() {
+    let screen = |letters: [u8; 3]| {
+        let mut im = Image::new(Mode::Rgb, 1920, 1080, &[30, 34, 48]);
+        for i in 0..6 {
+            im.paste(&Image::new(Mode::Rgb, 20, 60, &letters), 80 + i * 60, 110);
+        }
+        im
+    };
+    let (dark, yellow, grey) = (screen([30, 34, 48]), screen([252, 240, 110]), screen([222, 230, 228]));
+    let covered = "Adventure";
+    for (name, looks, want) in [
+        ("win", vec![(&yellow, covered); 6], "success"),
+        ("loss", vec![(&grey, covered); 6], "failed"),
+        ("white-at-first", vec![(&grey, covered), (&grey, covered), (&yellow, covered), (&yellow, covered)], "success"),
+        ("one-look", vec![(&dark, covered), (&dark, "Adventure Failed"), (&dark, covered), (&dark, covered), (&dark, covered), (&dark, covered)], "failed"),
+        ("nothing", vec![(&dark, covered); 6], ""),
+    ] {
+        let mut m = meter(&format!("egg-covered-{name}"), &END);
+        for (i, (im, title)) in looks.iter().enumerate() {
+            m.egg_result(&mut NoFrames, &mut Log::default(), im, T + i as f64 * 0.3, 1920.0, 0.0, 1080.0, title);
+        }
+        let csv = std::fs::read_to_string(m.env.data.join("logs/egg_matches.csv")).unwrap();
+        assert_eq!(csv.lines().count(), 2, "{name}: {csv}");
+        assert!(csv.contains(&format!(",1,{want},Hard,")), "{name}: {csv}");
     }
 }

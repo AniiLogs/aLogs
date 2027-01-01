@@ -57,9 +57,9 @@ pub trait Frames {
     fn frame_time(&self) -> Option<f64> {
         None
     }
-    /// The player switched screen capture off.
-    fn switched_off(&mut self) -> bool {
-        false
+    /// Did the player switch screen capture off? None: that can't be told now.
+    fn switched_off(&mut self) -> Option<bool> {
+        Some(false)
     }
     fn is_foreground(&self, _hwnd: usize) -> bool {
         true
@@ -178,6 +178,8 @@ pub struct Meter {
     pub not_bar_since: Option<f64>,
     pub quiet: bool,
     pub capture_off: bool,
+    /// What `Frames::switched_off` said when it was last known.
+    known_off: Option<bool>,
     pub homeland_rest: bool,
     pub band_frame: bool,
     /// The last frame is whole (or holds every box a screen read needs); false for a top-part-only look.
@@ -197,8 +199,18 @@ pub struct Meter {
     pub ss: crate::screens::ScreensState,
     pub auto: crate::leaderboards::AutoState,
     pub sim: crate::sim::SimState,
+    pub parties: crate::battle_parties::State,
+    pub page: crate::aniimo_page::State,
+    /// The Aniilog's share pictures (aniilog_export.rs).
+    pub aniilog: crate::aniilog_export::State,
+    /// The Sparkling types of each form, and the walk through the Aniilogs that reads them all (sparkling_types.rs).
+    pub types: crate::sparkling_types::State,
+    /// The walk through the Battle Parties that reads every build (party_tour.rs).
+    pub tour: crate::party_tour::State,
     /// The Holo-Battle Sim run's levels, kept for its win (sim_stages.rs).
     pub stages: crate::sim_stages::Stages,
+    /// Run History: the player's own local record (history.rs).
+    pub history: crate::history::History,
     pub egg: crate::egg::EggState,
     /// The end-of-fight watch and the hold from its fade (fight_end.rs).
     pub fight_end: crate::fight_end::FightEndState,
@@ -214,6 +226,8 @@ pub struct Meter {
     pub seat_note: crate::seat_note::SeatNoteState,
     pub ps: crate::party::PartyState,
     pub menu: crate::menu::MenuState,
+    /// Whose account is being played (account.rs).
+    pub account: crate::account::AccountState,
     pub icon: crate::party_icons::IconState,
     pub diag: crate::diag::DiagState,
     pub hit: crate::hits::HitState,
@@ -268,7 +282,7 @@ pub struct Meter {
     pub team: crate::team::Teammates,
     /// The Party screen this run started from, kept as proof.
     pub party_picture: Option<Image>,
-    /// The Interlink bots' names (the game's own, else results_parse::INTERLINK_NPCS), read again with the schedule.
+    /// The Interlink bots' names (the game's own, else results_parse::BOTS), read again with the schedule.
     pub bot_names: Vec<String>,
 }
 
@@ -325,6 +339,11 @@ fn get<'a>(r: &'a Row, k: &str) -> &'a str {
 }
 
 impl Meter {
+    /// The DPS meter's own switch as last known (not whether this process rests: others may keep it reading).
+    pub fn dps_on(&self) -> bool {
+        !self.known_off.unwrap_or(false)
+    }
+
     pub fn new(env: Env, args: Args, ocr: Box<dyn Reader>, events: Option<Receiver<Event>>) -> Meter {
         let catalog = boss::load_catalog(&env.res, None).unwrap_or_default();
         let grades = boss::load_grades(&env.res, None).unwrap_or_default();
@@ -391,6 +410,7 @@ impl Meter {
             not_bar_since: None,
             quiet: false,
             capture_off: false,
+            known_off: None,
             homeland_rest: false,
             band_frame: false,
             frame_full: true,
@@ -406,7 +426,13 @@ impl Meter {
             ss: Default::default(),
             auto: Default::default(),
             sim: Default::default(),
+            parties: Default::default(),
+            page: Default::default(),
+            aniilog: Default::default(),
+            types: Default::default(),
+            tour: Default::default(),
             stages: Default::default(),
+            history: Default::default(),
             egg: Default::default(),
             fight_end: Default::default(),
             shots: Default::default(),
@@ -416,6 +442,7 @@ impl Meter {
             seat_note: Default::default(),
             ps: Default::default(),
             menu: Default::default(),
+            account: Default::default(),
             icon: Default::default(),
             diag: Default::default(),
             hit: Default::default(),
@@ -510,11 +537,10 @@ impl Meter {
         Some(im)
     }
 
-    /// A boss bar spans at least ~28% of the 16:9 width; during a fight only the fight's own bar counts.
+    /// A boss bar is at its own height and as wide as one (`bar::in_place`); during a fight only the fight's own bar counts.
     pub fn plausible_bar(&mut self, found: &Bar, im: &Image) -> bool {
-        let (w, h) = (im.width as f64, im.height as f64);
-        let u = w.min(h * 16.0 / 9.0);
-        if found.span < 0.2 * u {
+        let h = im.height as f64;
+        if !bar::in_place(im, found) {
             return false;
         }
         if let Some(f) = &mut self.fight
@@ -597,6 +623,8 @@ impl Meter {
             ("xn", opt(f.seg)),
             ("fill", Value::Float(f.seg_fill)),
             ("damage", Value::Int(f.damage)),
+            ("team_damage", Value::Int(f.team_damage())),
+            ("team_max", Value::Int(f.team_max())),
             ("elapsed", Value::Float(f.elapsed)),
             ("avg", Value::Float(f.avg)),
             ("recent", Value::Float(f.recent)),
@@ -884,6 +912,7 @@ impl Meter {
             self.overtime_limit(now).map_or(if self.args.duration > 0.0 { self.args.duration } else { crate::fight_shots::DEFAULT_LIMIT_S }, |l| l as f64)
         };
         self.status(out, msg, shown);
+        self.history_fight_started();
     }
 
     /// The player's three support Aniimo and their lead, as the Party screen showed them (skill_uses.rs's order).
@@ -1073,26 +1102,28 @@ impl Meter {
                     dict([
                         ("damage", Value::Int(f.damage)),
                         ("max_hp", Value::Int(f.max_hp)),
+                        ("team_damage", Value::Int(f.team_damage())),
+                        ("team_max", Value::Int(f.team_max())),
                         ("elapsed", Value::Float(f.elapsed)),
                         ("defeated", Value::Bool(f.defeated)),
                         ("title", Value::Str(f.title.clone())),
                         ("boss", f.boss_of().map_or(Value::None, |(a, b)| Value::List(vec![Value::Int(a), Value::Int(b)]))),
-                        ("avg", Value::Float(if f.elapsed > 1.0 { f.damage as f64 / f.elapsed } else { 0.0 })),
+                        ("avg", Value::Float(if f.elapsed > 1.0 { f.team_damage() as f64 / f.elapsed } else { 0.0 })),
                         ("bossrush", Value::Bool(f.bossrush)),
                         ("holosim", Value::Bool(self.holosim_space)),
                         ("screen", screen_value(self.last_screen)),
                     ]),
                 );
             }
-            let mut msg = format!("fight over ({why}): {} Lv {} - {} team damage in {:.0}s", f.title, f.level, thousands(f.damage), f.elapsed);
+            let mut msg = format!("fight over ({why}): {} Lv {} - {} team damage in {:.0}s", f.title, f.level, thousands(f.team_damage()), f.elapsed);
             if f.defeated {
                 msg += " - defeated";
             }
-            let dps = (f.elapsed > 1.0).then(|| thousands((f.damage as f64 / f.elapsed).round_ties_even() as i64));
+            let dps = (f.elapsed > 1.0).then(|| thousands((f.team_damage() as f64 / f.elapsed).round_ties_even() as i64));
             if let Some(d) = &dps {
                 msg += &format!(" = {d} DPS");
             }
-            let (boss, damage, secs, rate) = (crate::language::game_name(&f.title), thousands(f.damage), format!("{:.0}", f.elapsed), dps.clone().unwrap_or_default());
+            let (boss, damage, secs, rate) = (crate::language::game_name(&f.title), thousands(f.team_damage()), format!("{:.0}", f.elapsed), dps.clone().unwrap_or_default());
             let why_shown = why_shown(why);
             let args: [(&str, &dyn std::fmt::Display); 6] = [("why", &why_shown), ("boss", &boss), ("level", &f.level), ("damage", &damage), ("secs", &secs), ("dps", &rate)];
             let shown = match (f.defeated, dps.is_some()) {
@@ -1112,6 +1143,7 @@ impl Meter {
             }
             f.close(&self.env);
             self.fight_evidence_done(&f);
+            self.history_fight_ended(&f, ending);
             self.clips_fight_over();
             if why != "meter closed" {
                 self.seat_note_end(&f, ending, now);
@@ -1141,17 +1173,14 @@ impl Meter {
                     if self.uid.as_ref() != Some(&u) {
                         said("uid", Some(&u), None);
                     }
-                    self.set_uid(&u);
+                    self.play_as(out, &u);
+                }
+                Event::NewSession => {
+                    said("a new game session", None, None);
+                    self.new_session(out);
                 }
                 Event::Enter(space, delay) => {
                     said("enter", Some(&space), delay);
-                    // someone's home is theirs: only before any UID
-                    if self.uid.is_none()
-                        && let Some(c) = regex::Regex::new(r"^\d+-(\d+)-\d+$").unwrap().captures(&space)
-                    {
-                        let u = c[1].to_string();
-                        self.set_uid(&u);
-                    }
                     self.bossrush_space = self.rush_spaces.contains(&space);
                     let was_sim = self.holosim_space;
                     self.holosim_space = self.sim_spaces.contains(&space);
@@ -1166,6 +1195,7 @@ impl Meter {
                     if self.fight.as_ref().is_some_and(|f| self.env.now() - f.created > 5.0) {
                         self.end_fight(out, "scene changed (game log)");
                     }
+                    self.history_area();
                     self.bar = None;
                 }
                 Event::Leave(space, delay) => {
@@ -1221,14 +1251,19 @@ impl Meter {
         }
         self.auto_active();
         self.result_sent_check();
-        let meter_off = !self.args.replay && frames.switched_off();
+        let told = if self.args.replay { Some(false) } else { frames.switched_off() };
+        self.known_off = told.or(self.known_off);
+        let meter_off = self.known_off.unwrap_or(false);
         let cfg = self.args.cfg.clone();
         self.switches.tick(&self.manifest, &cfg, !meter_off, &mut self.health);
         let mode = self.manifest.meter_mode(meter_off, &cfg, &self.health);
+        let alone = self.read_alone(mode == "rest", self.history_on(), told.is_some()); // (Run History needs the game read too: nothing of that goes to the site)
+        let mode = if alone { "quiet" } else { mode };
+        self.history_tick();
         let (rest, quiet) = (mode == "rest", mode == "quiet");
         if quiet != self.quiet {
             self.quiet = quiet;
-            log::info!(target: "meter", "{}", if quiet { "the DPS meter is off: reading results for the leaderboards only" } else { "the DPS meter shows again" });
+            log::info!(target: "meter", "{}", if quiet { "the DPS meter is off: reading results only" } else { "the DPS meter shows again" });
         }
         if rest != self.capture_off {
             self.capture_off = rest;
@@ -1316,7 +1351,11 @@ impl Meter {
         (self.pacing.run_top, self.pacing.run_quiet) = (false, false); // (set by full_frame_due, for this look only)
         let due = if idle_look { self.full_frame_due(now) } else { crate::pacing::Due::Whole };
         let top_only = idle_look && due == crate::pacing::Due::No;
-        let parts = if idle_look && due == crate::pacing::Due::Screen { self.screen_parts(now) } else { None };
+        let parts = match self.types.parts(self.frame_size) {
+            Some(p) => Some(p),
+            None if idle_look && due == crate::pacing::Due::Screen => self.screen_parts(now),
+            None => None,
+        };
         self.frame_full = partial.is_none() && !top_only;
         self.parts_frame = parts.is_some();
         if parts.is_some() {
@@ -1351,6 +1390,7 @@ impl Meter {
         if !self.args.replay && frames.screen_copy() {
             self.mask_own(frames, &mut im); // our overlays can be in a picture of the screen
         }
+        crate::edges::look(&im, self.frame_size.1 as f64); // (black sides on a wide monitor)
         // the whole window kept for the fight evidence picture; the rest of this look reads its top part only
         let mut shot_whole = None;
         let all = im.height == self.frame_size.1; // (a parts look is frame-sized too)
@@ -1400,6 +1440,12 @@ impl Meter {
         }
         // the Gizmo tour first, before any bar search (its list's lines looked like boss bars)
         if self.sim.tour.is_some() && self.frame_full && self.sim_tour_step(frames, out, &im, now) {
+            return;
+        }
+        if self.types.asked() && (self.frame_full || !self.types.walking()) && self.types_walk(frames, out, &im, now) {
+            return;
+        }
+        if self.tour.asked() && (self.frame_full || !self.tour.walking()) && self.tour_walk(frames, out, &im, now) {
             return;
         }
         if self.bar.is_none() && self.holosim_space {
@@ -1682,7 +1728,7 @@ impl Meter {
             if self.fight.as_ref().is_some_and(|f| f.bossrush) && partial.is_none() {
                 let (w, h) = (im.width as f64, im.height as f64);
                 let u = w.min(h * 16.0 / 9.0);
-                self.fight_team(&im, now, u, (w - u) / 2.0, h);
+                self.fight_team(&im, now, u, h);
             }
             self.emit_fight(out, &b);
         } else {
@@ -1797,7 +1843,7 @@ impl Meter {
         self.icons_job = Some(rx);
     }
 
-    fn poll_icons(&mut self) {
+    pub(crate) fn poll_icons(&mut self) {
         let Some(rx) = &self.icons_job else { return };
         if let Ok(ic) = rx.try_recv() {
             self.icons_job = None;
@@ -1839,10 +1885,7 @@ impl Meter {
     /// ago) in the reader's COVER colour, so the meter never reads its own numbers; the other aLogs programs' too.
     pub fn mask_own(&mut self, frames: &mut dyn Frames, im: &mut Image) {
         let mut rects: Vec<(i32, i32, i32, i32, f64)> = match &self.own {
-            Some(o) => {
-                let o = o.lock().unwrap();
-                if o.in_capture { o.rects.clone() } else { vec![] }
-            }
+            Some(o) => o.lock().unwrap().rects.clone(), // (only the windows Windows didn't keep out of captures)
             None => vec![],
         };
         rects.extend(frames.other_overlays().into_iter().map(|r| (r.0, r.1, r.2, r.3, 0.0)));

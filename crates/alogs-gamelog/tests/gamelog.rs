@@ -16,6 +16,7 @@ fn ev(e: &Event) -> J {
     let opt = |s: &Option<String>| s.as_ref().map_or(J::Null, |s| json!(s));
     let d = |d: &Option<f64>| d.map_or(J::Null, |d| json!(d));
     match e {
+        Event::NewSession => json!(["new_session"]),
         Event::Uid(u) => json!(["uid", u, null]),
         Event::Enter(s, x) => json!(["enter", s, d(x)]),
         Event::Leave(s, x) => json!(["leave", s, d(x)]),
@@ -69,7 +70,9 @@ fn look_back_and_uids_match_reference() {
         assert_eq!(w.current.as_deref(), case["current"].as_str());
     }
     assert_eq!(last_uid(&data().join("made_up.log")).as_deref(), g["last_uid"].as_str());
-    assert_eq!(last_uid(&data().join("spaces.log")).as_deref(), g["last_uid_spaces"].as_str());
+    // (the Python took the newest homeland id here; it can be a friend's, so it says nothing about who plays)
+    assert!(g["last_uid_spaces"].is_string());
+    assert_eq!(last_uid(&data().join("spaces.log")), None);
     for c in g["scene_of"].as_array().unwrap() {
         assert_eq!(scene_of(c[0].as_str()), c[1].as_i64(), "scene_of {}", c[0]);
     }
@@ -118,6 +121,47 @@ fn poll_follows_a_growing_log() {
     let pos2 = w.poll(pos);
     assert_eq!(pos2, Some(4));
     assert!(w.buf.is_empty());
+    assert_eq!(w.take_events(), vec![Event::NewSession]);
+    assert_eq!(w.uid, None);
+}
+
+/// The game started again on the same PC: nothing of the last session's account is kept, the login already in the new
+/// log is read, and the same account logging in again is said again.
+#[test]
+fn a_new_session_says_who_plays_again() {
+    let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("player_session.log");
+    let login = |uid: &str| format!("[0x21 connect to http://a.example.com:80/us/prod/pet_jewelry/{uid}?x=1\n");
+    std::fs::write(&path, "x".repeat(500) + "\n").unwrap();
+    let mut w = LogWatcher::new(path.clone(), Box::new(FixedClock(0.0)));
+    let mut pos = w.poll(None);
+    use std::io::Write;
+    std::fs::OpenOptions::new().append(true).open(&path).unwrap().write_all(login("111111111").as_bytes()).unwrap();
+    pos = w.poll(pos);
+    assert_eq!(w.take_events(), vec![Event::Uid("111111111".into())]);
+    for uid in ["111111111", "222222222"] {
+        std::fs::write(&path, login(uid)).unwrap();
+        pos = Some(pos.unwrap().max(10_000));      // (the last session's log was longer)
+        pos = w.poll(pos);
+        assert_eq!(w.take_events(), vec![Event::NewSession, Event::Uid(uid.into())]);
+    }
+}
+
+/// A long session names you only at its login: found however far back it is, across the edges of what is read at a
+/// time; the newest one counts, and never a half-written one or whose homeland you visit.
+#[test]
+fn the_uid_is_found_however_far_back() {
+    let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("player_long.log");
+    let mut text = String::from("a createVoxelScene new>>>id:1-999999999-550\n");
+    text += "[0x21 connect to http://a.example.com:80/us/prod/pet_jewelry/111111111?x=1\n";
+    text += "[0x22 connect to http://a.example.com:443/us/prod/ClientInfo/222222222_client_info_bin?x=1\n";
+    text += &"a line of the game's that says nothing\n".repeat(400);
+    text += "b createVoxelScene new>>>id:1-999999999-550\n";
+    std::fs::write(&path, &text).unwrap();
+    for step in [1000, 1024, 7777, 1 << 20] {
+        assert_eq!(alogs_gamelog::last_uid_by(&path, step).as_deref(), Some("222222222"), "{step}");
+    }
+    std::fs::write(&path, text + "x /prod/pet_jewelry/3333333").unwrap();
+    assert_eq!(last_uid(&path).as_deref(), Some("222222222"));
 }
 
 /// An area loaded after a connect to a dungeon server is instanced content (an Egg Heist match); one loaded after a

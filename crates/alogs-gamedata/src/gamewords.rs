@@ -12,6 +12,7 @@
 //! player's language. So a game update's new wording follows by itself. A table built the same way from the game
 //! files ships with aLogs (`res/game_words.json`, `cargo xtask game-words`) for when the install can't be read.
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, RwLock};
@@ -142,7 +143,7 @@ pub const PHRASES: &[&str] = &[
     "Expert Egg Raider", "Egg Heist Master", "Egg Emperor",
     // the result screen's highlights and banner (results_parse.rs RESULT_STATS, LAST_STRIKE; results.rs)
     "Total Damage Dealt", "Total BREAK Damage", "Targets Defeated", "Most Healing", "Most Damage Taken", "Most Hits Taken",
-    "Most Support Provided", "Best Strike Damage", "Dealt the Last Strike", "New Best Record", "Best Record",
+    "Least Hits Taken", "Most Support Provided", "Best Strike Damage", "Dealt the Last Strike", "New Best Record", "Best Record",
     "The team leader has ended the challenge.",
     // Battle Data's cards (results_parse.rs parse_battle_data)
     "Average DPS", "BREAK Value", "Damage Taken", "Heal Amount", "Healing Done", "BREAK",
@@ -159,6 +160,31 @@ pub const PHRASES: &[&str] = &[
     // difficulties (Egg Heist's and the Sim's, last: short words)
     "Chaos", "Nightmare", "Expert", "Hard", "Normal", "Easy", "Beginner", "Common", "Challenge", "Trial",
 ];
+
+/// The result screen's highlights with a number. Two of them can say the opposite of each other and differ in one word,
+/// in Chinese in one letter ("Most Hits Taken", "Least Hits Taken"): a misread that fits another one about as well is
+/// neither (`Canon::apply` leaves it as read).
+pub const HIGHLIGHTS: [&str; 9] = [
+    "Total Damage Dealt", "Total BREAK Damage", "Targets Defeated", "Most Healing", "Most Damage Taken", "Most Hits Taken",
+    "Least Hits Taken", "Most Support Provided", "Best Strike Damage",
+];
+
+/// The Interlink's places.
+const PLACES: [&str; 6] = ["Left", "Center", "Right", "Holo-Battle Interlink - Left", "Holo-Battle Interlink - Center", "Holo-Battle Interlink - Right"];
+
+/// Phrases of one kind, of which a misread one can be another: the highlights, the Interlink's places, the Sim's stages
+/// ("Earth Training - Hard", "Water Training - Hard": in Chinese, Japanese and Korean one letter apart) and Egg Heist's
+/// modes. A run would count for another element. None: any other phrase.
+fn kind_of(en: &str) -> Option<usize> {
+    static RE: LazyLock<Vec<regex::Regex>> = LazyLock::new(|| FAMILIES.iter().map(|f| regex::Regex::new(f).unwrap()).collect());
+    if HIGHLIGHTS.contains(&en) {
+        return Some(0);
+    }
+    if PLACES.contains(&en) {
+        return Some(1);
+    }
+    RE.iter().position(|r| r.is_match(en)).map(|i| i + 2)
+}
 
 /// Phrases read as another: every level is "Lv. 60" (see `PHRASES`).
 pub const ALIASES: [(&str, &str); 2] = [("Level %d", "Lv. {0}"), ("Level {0}", "Lv. {0}")];
@@ -247,10 +273,19 @@ impl GameText {
 /// translated on its own), in the order the phrases were asked for.
 pub type Words = Vec<(String, Vec<String>)>;
 
-/// A game text as it shows: rich-text tags (`<style=...>`, `<color=...>`) out, zero-width spaces out, trimmed.
+/// The marks in the game's texts that show nothing: they only say where a line may or may not break. Build 4238634
+/// put a word joiner (2060) into some 2,600 English texts, `CP:` among them.
+const INVISIBLE: [char; 6] = ['\u{200b}', '\u{200c}', '\u{200d}', '\u{2060}', '\u{feff}', '\u{00ad}'];
+
+/// A game text without its invisible marks.
+pub fn unmarked(s: &str) -> Cow<'_, str> {
+    if s.contains(INVISIBLE) { Cow::Owned(s.replace(INVISIBLE, "")) } else { Cow::Borrowed(s) }
+}
+
+/// A game text as it shows: rich-text tags (`<style=...>`, `<color=...>`) out, invisible marks out, trimmed.
 pub fn plain(s: &str) -> String {
     static TAG: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"</?[a-zA-Z][^>]{0,60}>").unwrap());
-    TAG.replace_all(s, "").replace(['\u{200b}', '\u{feff}'], "").trim().to_string()
+    unmarked(&TAG.replace_all(s, "")).trim().to_string()
 }
 
 /// The wordings in `target` of `phrases` and of every English text matching one of `families`, found by text id
@@ -262,7 +297,8 @@ pub fn build_words(en: &GameText, target: &GameText, phrases: &[String], familie
     let mut ids: HashMap<String, Vec<u32>> = HashMap::new();
     let mut family: std::collections::BTreeSet<String> = Default::default();
     for (id, s) in en.iter() {
-        let t = s.trim();
+        let shown = unmarked(s);
+        let t = shown.trim();
         if wanted.contains(t) {
             ids.entry(t.to_string()).or_default().push(id);
         } else if !t.is_empty() && t.len() <= 80 && fams.iter().any(|f| f.is_match(t)) {
@@ -323,7 +359,7 @@ fn fnv(parts: &[String]) -> u64 {
 pub fn cached_words(cache: &Path, xdf: &Path, lang: &str, phrases: &[String]) -> Result<(Words, bool), String> {
     let m = std::fs::metadata(xdf).map_err(io)?;
     let mtime = m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
-    let stamp = format!("v1:{lang}:{}:{mtime}:{:016x}", m.len(), fnv(phrases));
+    let stamp = format!("v2:{lang}:{}:{mtime}:{:016x}", m.len(), fnv(phrases));
     if let Ok(t) = std::fs::read_to_string(cache)
         && let Ok(j) = serde_json::from_str::<serde_json::Value>(&t)
         && j["stamp"].as_str() == Some(stamp.as_str())
@@ -428,7 +464,7 @@ fn fold_text(s: &str) -> Vec<Ch> {
     out
 }
 
-fn fold_str(s: &str) -> Vec<char> {
+pub(crate) fn fold_str(s: &str) -> Vec<char> {
     s.chars().filter_map(fold_char).collect()
 }
 
@@ -449,6 +485,8 @@ struct Item {
     rank: usize,
     /// The wording is the English itself (folded).
     english: bool,
+    /// Its kind (`kind_of`).
+    kind: Option<usize>,
 }
 
 /// How a language groups thousands.
@@ -466,6 +504,9 @@ pub struct Canon {
     items: Vec<Item>,
     grouping: Grouping,
 }
+
+/// From this many letters on a phrase is told with its last letter misread too. (A shorter word may be a player's name.)
+const LONG: usize = 8;
 
 fn fuzzy_k(script: Script, m: usize) -> usize {
     match script {
@@ -499,7 +540,7 @@ impl Canon {
                     continue;
                 }
                 let k = if en_template { 0 } else { fuzzy_k(l.script, pre.len()) };
-                items.push(Item { en: en.clone(), pre, post, template: en_template, k, rank, english: false });
+                items.push(Item { en: en.clone(), pre, post, template: en_template, k, rank, english: false, kind: None });
             }
         }
         // a wording that is also the English of another phrase stands for that phrase ("Level {0}" in German is
@@ -527,6 +568,7 @@ impl Canon {
                 None => (fold_str(&it.en), vec![]),
             };
             it.english = pre == it.pre && post == it.post;
+            it.kind = kind_of(&it.en);
         }
         let grouping = match l.code {
             "de_DE" | "vi_VN" | "id_ID" | "pt_PT" | "es_ES" | "fr_FR" | "ru_RU" => Grouping::DotOrSpace,
@@ -599,6 +641,26 @@ impl Canon {
         found.sort_by(|a, b| {
             worth(b).cmp(&worth(a)).then(a.3.cmp(&b.3)).then(self.items[a.0].rank.cmp(&self.items[b.0].rank)).then(a.1.cmp(&b.1))
         });
+        // a misread that fits another phrase of its kind as well is neither; written in letters, one more error is still
+        // as well, but for a single wrong letter ("Malor número" is "Maior número": "Menor" would take two)
+        let torn = usize::from(matches!(self.lang.script, Script::Latin | Script::Cyrillic | Script::Thai));
+        // and no lesser guess of its kind takes its place there ("Earth Training" out of a misread "Training of Grass - Easy")
+        let mut neither: Vec<(Option<usize>, usize, usize)> = vec![];
+        found.retain(|(ii, s, e, err, _)| {
+            let it = &self.items[*ii];
+            if *err == 0 || it.kind.is_none() {
+                return true;
+            }
+            let read: Vec<char> = f[*s..*e].iter().map(|c| c.c).collect();
+            // (two phrases can have one wording, "Grass Training" and "Trial of Grass" in Chinese: the one listed first)
+            let mut others = self.items.iter().filter(|o| o.kind == it.kind && o.en != it.en && o.pre != it.pre);
+            let unsure = neither.iter().any(|n| n.0 == it.kind && n.1 < *e && *s < n.2)
+                || others.any(|o| edits(&o.pre, &read) <= err + if *err > 1 { torn } else { 0 });
+            if unsure {
+                neither.push((it.kind, *s, *e));
+            }
+            !unsure
+        });
         let mut taken = vec![false; f.len()];
         let mut chosen: Vec<(usize, usize, String)> = Vec::new(); // byte start, byte end, English
         for (ii, s, e, err, value) in found {
@@ -670,8 +732,24 @@ impl Canon {
     }
 }
 
+/// The fewest letters to change, add or take out to make `a` of `b`.
+fn edits(a: &[char], b: &[char]) -> usize {
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, x) in a.iter().enumerate() {
+        let mut diag = row[0];
+        row[0] = i + 1;
+        for (j, y) in b.iter().enumerate() {
+            let c = (diag + usize::from(x != y)).min(row[j] + 1).min(row[j + 1] + 1);
+            diag = row[j + 1];
+            row[j + 1] = c;
+        }
+    }
+    row[b.len()]
+}
+
 /// Where `key` is in `f`: (first Ch, end Ch, errors), exact matches first; with `k` > 0 also matches with up to `k`
-/// edits (Sellers' approximate substring search), the best end of each run of ends.
+/// edits (Sellers' approximate substring search), the best end of each run of ends: the fewest errors, and of two as
+/// good the one at a word's end. (With its last letter misread a phrase also fits one letter short of that end.)
 fn find(key: &[char], f: &[Ch], k: usize) -> Vec<(usize, usize, usize)> {
     let m = key.len();
     let n = f.len();
@@ -723,7 +801,8 @@ fn find(key: &[char], f: &[Ch], k: usize) -> Vec<(usize, usize, usize)> {
         let mut best = ends[i];
         let mut j = i + 1;
         while j < ends.len() && ends[j].0 < best.1 {
-            if ends[j].2 < best.2 {
+            let whole = |e: (usize, usize, usize)| m >= LONG && f[e.1 - 1].we;
+            if ends[j].2 < best.2 || (ends[j].2 == best.2 && whole(ends[j]) && !whole(best)) {
                 best = ends[j];
             }
             j += 1;
@@ -859,6 +938,25 @@ mod tests {
         assert_eq!(find(&fold_str("Kampfdaten"), &f, 0).len(), 1);
         let f = fold_text("Kampfdatem");
         assert_eq!(find(&fold_str("Kampfdaten"), &f, 2).first().map(|m| m.2), Some(1));
+    }
+
+    #[test]
+    fn invisible_marks_do_not_hide_a_phrase() {
+        let dir = std::env::temp_dir().join(format!("alogs-gamewords-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let dump = |name: &str, json: &str| {
+            let p = dir.join(name);
+            std::fs::write(&p, json).unwrap();
+            GameText::from_dump(&p).unwrap()
+        };
+        // as build 4238634 has them (word joiners), and with build 4192295's zero-width space
+        let en = dump("en.json", r#"{"1":"CP\u2060:","2":"\u200bReset","3":"Alpha Thunder\u2060storm Turbo"}"#);
+        let es = dump("es.json", r#"{"1":"PC\u2060:","2":"Resta\u200bblecer","3":"Turbo\u2060 Alfa"}"#);
+        std::fs::remove_dir_all(&dir).unwrap();
+        let phrases = ["CP:", "Reset"].map(String::from);
+        let got = build_words(&en, &es, &phrases, &["^Alpha "]);
+        assert_eq!(got, w(&[("CP:", &["PC:"]), ("Reset", &["Restablecer"]), ("Alpha Thunderstorm Turbo", &["Turbo Alfa"])]));
+        assert_eq!(plain("<color=#fff>CP\u{2060}:</color> "), "CP:");
     }
 
     #[test]

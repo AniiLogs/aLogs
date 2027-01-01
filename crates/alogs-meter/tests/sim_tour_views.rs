@@ -8,6 +8,7 @@
 //! - ALOGS_SIM_GIZMO_TEXT (optional): print each view's OCR text too;
 //! - the OCR helper: app/ocr-helper/target/release/ocr-helper.exe, or ALOGS_OCR_HELPER.
 
+use alogs_meter::edges::Edge;
 use alogs_meter::sim_tour::{GIZMO_ALL_COUNT, GIZMO_ALL_SIZES, GIZMO_LIST, prep_gizmo_list, prep_gizmo_text, sim_count, sim_stitch, sim_view_names};
 use alogs_pil::{Image, Mode};
 use alogs_reader::ocr::{Ocr, Reader};
@@ -67,12 +68,12 @@ fn saved_gizmo_views_read_whole() {
         let im = jpg(f);
         let (w, h) = (im.width as f64, im.height as f64);
         let u = w.min(h * 16.0 / 9.0);
-        let ux = (w - u) / 2.0;
+        let (left, ux) = (Edge::Left.x(w, u), Edge::Middle.x(w, u));
         let k = u / 2000.0;
         if i == 0 {
             // as the tour does: a size a look, until two looks agree
             let c = GIZMO_ALL_COUNT;
-            let crop = im.crop_i((ux + u * c.0) as i64, (h * c.1) as i64, (ux + u * c.2) as i64, (h * c.3) as i64);
+            let crop = im.crop_i((left + u * c.0) as i64, (h * c.1) as i64, (left + u * c.2) as i64, (h * c.3) as i64);
             let mut reads: Vec<i64> = vec![];
             for look in 0..6 {
                 let t = read(&ocr, prep_gizmo_text(&crop, k, GIZMO_ALL_SIZES[look % GIZMO_ALL_SIZES.len()]));

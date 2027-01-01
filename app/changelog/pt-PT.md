@@ -1,9 +1,144 @@
 # aLogs — notas de atualização (Português)
 
+## 0.1.54
+
+### Novidades
+- **Modo de diagnóstico dos plug-ins** (Definições gerais › Desempenho › Diagnóstico): ligado, «Comunicar um problema» envia também os registos e definições dos plug-ins da AniiLogs e algumas imagens do que viram, para se poder encontrar um problema de um plug-in. No início está desligado. O registo do Sanctum Helper seguia antes com todas as comunicações; agora só segue com este modo ligado.
+
+## 0.1.53
+
+### Novidades
+- **As suas formações de batalha preenchem sozinhas o Criador de equipa:** em Os meus Aniimo, prima «Percorrer as minhas formações de batalha» e mude para o jogo. O aLogs abre as suas formações uma a uma e clica em cada Aniimo, e assim o Criador de equipa do AniiLogs pode importar todas as suas builds. No fim, a formação que tinha antes volta a estar posicionada. Depois disso, o botão diz «Atualizar as minhas formações de batalha» e só abre aquelas em que um Aniimo ou a sua CP mudou. Usa o seu rato e para assim que o mover.
+
+### Melhorias
+- **Qualquer Aniimo do seu armazenamento também pode entrar:** escolha-o no jogo e abra o primeiro separador (atributos) e o segundo separador (habilidades), por qualquer ordem. O aLogs adiciona-o, ou atualiza-o se entretanto o treinou ou lhe trocou uma habilidade ou o item transportado.
+- **Noutro PC,** o aLogs vai buscar as suas formações de batalha e os seus Aniimo à sua conta e continua a partir daí. Antes, a primeira lista de um PC novo substituía a outra.
+- **Os botões de Os meus Aniimo que usam o seu rato** só funcionam com o jogo aberto.
+- **Cintilante depende do tipo:** o aLogs marca Cintilante na sua lista de verificação assim que conhece um dos tipos do Aniimo. Uma imagem do Registro Anii só revela o Deslumbrante e o Sombrio; “Percorrer os meus Registros Anii” lê todos os tipos. As linhas em “Imagens do Registro Anii” agora também os contam.
+
+### Correções
+- **Interligação com o jogo noutra língua que não o inglês:** os aliados de IA já não contam como jogadores. Antes, uma partida a solo aparecia entre as equipas de quatro.
+
+## 0.1.52
+
+### Novidades
+- **Os seus tipos de Cintilante marcam a sua lista de verificação:** em Os meus Aniimo, prima «Percorrer os meus Registros Anii» e mude para o jogo. O aLogs abre os seus Registros Anii, percorre todos os Aniimo que capturou e marca cada tipo de Cintilante que tem: do Tipo I ao X, Cintilante Deslumbrante e Cintilante Sombrio. Usa o seu rato e para assim que o mover. Só adiciona marcas e nunca retira nenhuma.
+- **Os meus Aniimo,** uma página própria na barra lateral: o aLogs lê as suas formações de batalha e as builds dos seus Aniimo enquanto as vê no jogo, e o Criador de equipa do AniiLogs pode importá-las com atributos, potencial, personalidade, habilidades e itens transportados. Lá, só você as pode ver. O que o aLogs não ler com certeza fica em branco. A página diz-lhe o que abrir no jogo, e é lá que pode desativar o envio.
+- **O seu Registro Anii marca a sua lista de verificação:** no jogo, vá a Registro Anii › Visão geral › Modo forma e prima o botão de partilha em baixo à direita, uma vez para cada Registro Anii. O aLogs encontra a imagem, mesmo uma que já tenha partilhado antes, e marca as formas que capturou na sua lista de verificação do AniiLogs. Nunca retira uma marca, e a imagem fica no seu PC.
+
+### Melhorias
+- **A parte de baixo da barra lateral está sempre visível:** com muitos plug-ins, a lista deles desliza, e o aviso de atualização, a linha de estado e a sua conta continuam à vista.
+- **As molduras de avatar animadas** aparecem agora também no seu perfil do AniiLogs. Abra o seu perfil no jogo durante alguns segundos.
+
+### Correções
+- **Simulador de Holobatalha: uma partida perdida já não conta como vitória** quando o aLogs não conseguia ler o título no ecrã final.
+- **Os Pontos de Estilo no seu perfil do AniiLogs** já não perdem o último algarismo.
+- **As partidas do Roubo dos Ovos contam sempre para a temporada em que foram jogadas.** Muitas eram enviadas sem temporada e faltavam nas classificações dessa temporada.
+- **Cada partida do Roubo dos Ovos guarda o seu resultado,** mesmo quando uma mensagem do jogo tapa o título do ecrã final.
+- **Interligação: uma partida que o líder terminou mais cedo já não conta como concluída** quando o aLogs não apanhava a breve mensagem do jogo.
+- **Com o jogo noutra língua que não o inglês:** uma letra mal lida já não leva uma partida do Simulador de Holobatalha para a classificação de outro elemento, um nível lido só em parte já não faz de si Mestre do Roubo dos Ovos, e os tempos e contagens de ovos a partir de 100 já não se perdem.
+
+## 0.1.50
+
+### Novidades
+- **Histórico de partidas,** uma página própria na barra lateral: o aLogs guarda no seu PC os seus combates de Interligação e as suas partidas do Simulador de Holobatalha, concluídos ou não, com o tempo, os números, a sua equipa e imagens dos resultados. Funciona sem iniciar sessão e com as classificações desativadas, e nada do que lá está é enviado, nunca. As partidas anteriores que o aLogs ainda tem são adicionadas. Em **Opções** escolhe o que é guardado, em que pasta e durante quanto tempo (sempre, a não ser que escolha um número de dias).
+- **Obtenha as suas partidas do AniiLogs:** o Histórico de partidas pode copiar as suas partidas e as respetivas imagens da sua conta AniiLogs para o seu PC: todas, ou só as que jogou desde o início da temporada, nos últimos dias ou entre duas datas. Pergunta-lhe se o quer fazer da primeira vez que abrir a página; mais tarde, encontra essa possibilidade em **Opções**.
+- **A sua própria ordem na barra lateral:** arraste as entradas para onde quiser, em Definições gerais › Temas › Barra lateral. Os plug-ins no Painel seguem a mesma ordem.
+- **Os plug-ins que abrem uma aplicação própria** já podem ocupar a página inteira, e uma luz na barra lateral mostra se essa aplicação está em execução.
+
+### Correções
+- **As definições do aLogs já não se perdem:** se, por um momento, não fosse possível ler o ficheiro onde estão guardadas, a alteração seguinte podia substituí-lo por completo, deixando lá só essa definição. Agora o ficheiro fica como está.
+- **Uma definição alterada duas vezes seguidas mantém a segunda escolha:** enquanto a primeira alteração ainda estava a ser guardada, a segunda era esquecida e a primeira voltava.
+- **Interligação: o destaque «Menor número de golpes sofridos»** era lido como «Maior número de golpes sofridos», o seu oposto. Agora está certo em todos os idiomas do jogo.
+
+## 0.1.49
+
+### Novidades
+- **Escolha como os avisos se movem,** em Definições gerais › Notificações: como entram e como saem, por exemplo aparecendo gradualmente ou deslizando de ou para qualquer lado, a duração da animação e quanto tempo ficam. Aplica-se aos avisos de todos os plug-ins, e uma pequena pré-visualização mostra o que escolheu.
+
+### Melhorias
+- **Lista de verificação e Guias já são separadores na página AniiLogs.** Os separadores vêm agora do próprio site, por isso uma secção nova aparece sem atualizar o aLogs.
+- **Já nada tapa a página AniiLogs:** o sino, **Abrir no navegador**, o idioma e as definições estão no fim dos separadores. Antes flutuavam sobre os botões da página.
+
+### Correções
+- **O AniiLogs fica na página que tinha aberta** quando muda o seu tema, o seu idioma ou a sua personagem. Antes voltava ao último separador em que tinha clicado, e um tema novo só aparecia no separador seguinte.
+
+## 0.1.48
+
+### Novidades
+- **Um interruptor para os Altares da Pérola da Maré** nos mapas do Sanctum Helper, em Sanctum Helper › Marcadores › Objetivos. Requer o Sanctum Helper 1.0.32 ou mais recente.
+
+### Melhorias
+- **A automatização vem ativada numa instalação nova:** assim que envia os seus resultados para as classificações, o aLogs reúne as provas sozinho, como os Dados de batalha de uma partida de Interligação. Pode desativá-la em Classificações › Automatização. Se já tem o aLogs, a sua definição fica como está.
+- **A sua moldura de avatar e as insígnias no seu perfil do AniiLogs:** abra o seu perfil no jogo durante alguns segundos e o aLogs lê a sua moldura de avatar e as quatro insígnias que mostra. O que não for reconhecido com certeza fica de fora.
+- **As equipas do Simulador de Holobatalha mantêm a forma de cada Aniimo:** **Importar do jogo** no Criador de equipa traz agora uma Forma Regional ou uma Forma Prismana tal como é, e não como a Forma Básica.
+
+### Correções
+- **Windows 10: as sobreposições já não aparecem em gravações e capturas de ecrã quando as desativa aí:** a definição não tinha efeito no Windows 10. As etiquetas de HP também a seguem agora.
+- **Nível e EXP no seu perfil AniiLogs:** com o jogo em alemão, espanhol, francês, português, russo, japonês, coreano ou chinês, o aLogs não reconhecia o cartão de EXP do jogo, e nenhum dos dois era atualizado. Agora são.
+- **Fotos: uma que o site recusa já não impede as outras:** se carregar várias e uma não puder ser carregada, por exemplo porque a sua personagem está associada a outra conta, as restantes são carregadas na mesma.
+- **Clipes das partidas com o jogo num segundo ecrã:** o aLogs contava a posição do ecrã no ambiente de trabalho como parte do tamanho do jogo, por isso um clipe em 4K podia ter quatro vezes os píxeis necessários e um mais pequeno metade da nitidez. Agora o tamanho está certo em todos os ecrãs.
+- **«Está a ser atacado» em janelas mais altas do que 16:9,** como 1920 x 1200 e 2560 x 1600: o aLogs procurava a sua barra de HP um pouco acima do sítio certo, pelo que o alerta muito provavelmente nunca aparecia.
+- **Interligação: o chefe volta a ser reconhecido no ecrã antes do combate:** a temporada 2 mudou esse ecrã e o aLogs não o conseguia ler, por isso um combate podia começar um pouco tarde.
+- **Interligação: já não falta o Aniimo principal de nenhum jogador:** depois de um nome mal lido ou de um último olhar em branco para a sua equipa, uma partida podia ser enviada sem o Aniimo principal de um jogador.
+
+## 0.1.47
+
+### Novidades
+- **Um interruptor para os locais possíveis do Bolsifada Sortudo** nos mapas do Sanctum Helper, em Sanctum Helper › Marcadores › Objetivos. Requer o Sanctum Helper 1.0.27 ou mais recente.
+
+### Melhorias
+- **Uma atualização oficial mostra apenas a sua versão,** como «aLogs 0.1.47», sem um número de compilação interno a seguir. Uma beta continua a indicar qual é.
+
+### Correções
+- **Simulador de Holobatalha: o nível no ecrã de Detalhes do treino volta a ser lido:** o jogo escreve-o de outra forma desde a temporada 2, por isso o botão **Importar do jogo** do Criador de equipa não recebia equipas e as partidas eram enviadas sem o nível escolhido.
+- **Uso desnecessário do processador com algumas janelas do jogo:** com uma de mais de 3840 píxeis de largura ou 2160 de altura, ou no Windows 10 com uma que saía para fora do ecrã, o aLogs podia ocupar sem motivo a maior parte de um núcleo do processador.
+- **Janelas do jogo maiores do que 4K:** com uma de mais de 3840 píxeis de largura ou 2160 de altura, como 5120 x 1440, o aLogs e os seus plug-ins não viam nada do jogo. Agora já o veem.
+- **Ecrãs ultralargos (21:9):** a 2560 x 1080 e a 3440 x 1440, escapava ao aLogs o que o jogo mostra nas margens esquerda e direita do ecrã: os Perfis e os cartões de jogador, a sua Formação antes de um combate, o ecrã final e as Informações do ranque do Roubo dos Ovos, os Detalhes do treino do Simulador de Holobatalha, e os retratos e as habilidades da sua equipa em combate. Agora também os lê aí, e o botão do aLogs aparece ao lado do ícone de Bate-papo do jogo. Em ecrãs ainda mais largos, como os de 32:9, ainda lhe pode escapar parte disto.
+- **O alerta «Está a ser atacado no Aniimo»:** depois de aparecer uma vez, uma janela invisível do tamanho do jogo ficava por cima dele até fechar o aLogs. Agora desaparece com o alerta.
+- **Interligação: os combates com dois chefes começam a tempo mesmo após uma longa espera:** se a equipa ficasse mais de três minutos no ecrã antes do combate, que mostra o nome dos dois chefes, o aLogs não o reconhecia e iniciava o combate um pouco tarde.
+- **Interligação: DPS e HP de Guerrivás Alfa:** a partir de 9 estrelas este chefe divide-se em dois, e o aLogs não contava a parte do dano do gémeo e depois atribuía-lhe HP a mais. Agora o DPS fica próximo do do jogo e o HP na barra do chefe está certo.
+- **Interligação: DPS e HP de Pelirraio Alfa e Guerrônio Alfa:** os ficheiros do jogo ainda lhes dão os HP antigos, muito mais baixos, por isso o aLogs mostrava menos de metade dos DPS reais da equipa. Agora os dois valores ficam perto dos do jogo.
+- **«Está a ser atacado» só quando é verdade:** a maioria destes alertas vinha de um número de HP mal lido, como 1595 em vez de 15 395. Agora o comprimento da sua barra de HP tem de coincidir com o número. Também pode desligar o alerta em Medidor de DPS › Sobreposição › Alerta «Está a ser atacado».
+- **Medidor de DPS: os menus e a paisagem já não são confundidos com a barra de um chefe:** o medidor procura agora a barra só à altura a que o jogo a mostra, e cada procura é também cerca de três vezes mais rápida.
+
+## 0.1.46
+
+### Novidades
+- **Uma ligação “Código-fonte (Git)” para cada plug-in** em Definições gerais › Plug-ins, ao lado da versão. **Detalhes** (antes Definições) explica agora o que o plug-in faz e o que oferece, por cima das opções.
+
+### Melhorias
+- **A página de um plug-in tem o mesmo fundo do aLogs,** em todos os temas, por isso os seus cartões destacam-se em vez de se confundirem com ele.
+
+### Correções
+- **PC no ecrã de Formação em russo, espanhol e português:** a atualização do jogo de 24 de dezembro pôs marcas invisíveis nos textos, e o aLogs deixou de encontrar a palavra desses idiomas para “CP:”.
+- **BREAK dos chefes do Interlink e do Sanctum:** o aLogs ainda usava os tamanhos de barra de antes da temporada 2.
+
+## 0.1.45
+
+### Novidades
+- **Os mapas do Sanctum Helper a partir do seu próprio jogo, com um botão:** em Sanctum Helper › Geral há **Criar mapas**. Faz com que o Sanctum Helper leia todos os Santuários Perdidos e a ilha a partir do jogo instalado no seu PC, à velocidade máxima, e para quando termina. Uma linha por baixo indica em que ponto vai e, depois, o que foi criado; a partir daí o botão passa a ser **Criar mapas de novo**. O Sanctum Helper também o faz sozinho, em segundo plano, depois de uma atualização do jogo. Requer o Sanctum Helper 1.0.24 ou mais recente.
+
+### Melhorias
+- **O aLogs usa a janela toda:** numa janela grande ou em ecrã inteiro, os cartões de cada página ficam lado a lado em vez de numa só coluna estreita, e o texto, os botões e as imagens crescem com a janela.
+- **Um Painel com todos os plug-ins:** o que cada um faz e se está ligado. Clique num para o abrir.
+- **Uma página Acerca de mais curta:** **Procurar atualizações** e as três últimas notas de atualização aparecem primeiro. A explicação longa sobre a captura de ecrã do Windows 10 só abre quando quiser.
+- **A página própria de um plug-in segue o seu tema,** se o plug-in o permitir. Ocupa a janela toda e tem uma só barra de deslocamento em vez de duas.
+- **O Sanctum Helper sai da barra lateral quando o seu aLogs não o inclui,** em vez de mostrar «Não incluído nesta versão».
+
 ## 0.1.44
 
 ### Novidades
 - **Os novos plug-ins da AniiLogs aparecem sozinhos:** um plug-in que a AniiLogs publica aparece agora em Definições gerais › Plug-ins › **Plug-ins aprovados** assim que sai, pronto a instalar, e atualiza-se como os outros.
+- **Notas de atualização para cada plug-in:** prime **Notas de atualização** ao lado do nome de um plug-in em Definições gerais › Plug-ins para veres o que mudou em cada versão. Quando há uma atualização, as notas aparecem antes de a instalares.
+- **Partilha o PC? Cada conta do jogo tem agora a sua própria sessão:** quando outra pessoa entra no Aniimo no seu PC, o aLogs muda sozinho para o nome e a sessão do Discord dela, e volta aos seus quando regressa. As partidas, as classificações e as fotos só vão para a conta que jogou. Nada é enviado de uma conta do jogo até escolher uma sessão para ela em Definições gerais › **Conta**, onde também pode terminar a sessão de todos ou remover uma conta do PC. Se o aLogs já viu várias contas do jogo no seu PC, escolha uma sessão para cada uma depois desta atualização. Também pode ver à mão outra conta do PC ou desligar a mudança automática. E quando o jogo mostra um nome novo para si, o aLogs pergunta se o mudou.
+
+### Melhorias
+- **O atalho do comando já não interfere com outras combinações:** se o atalho para ligar/desligar o aLogs for um só botão, como Xbox, premi-lo enquanto manténs LB, RB, LT ou RT já não muda o aLogs, por isso um plug-in pode usar LB + Xbox. Um atalho que inclua um deles funciona como antes.
+- **Os atalhos do comando mostram os ícones dos botões:** o atalho para ligar ou desligar o aLogs aparece agora com ícones por baixo do seu botão sobre o jogo e nas Definições gerais, em vez de nomes como RB+Xbox. Os ícones vêm do Steam no teu PC; sem o Steam, vês os nomes como antes.
+- **LB + Xbox já não pode ser escolhido como atalho do comando:** abre o menu do Steam. Se for o teu atalho atual, mantém-se até escolheres outro.
+- **Menos memória enquanto jogas:** as imagens que o aLogs tira do jogo podiam ocupar várias centenas de MB em 4K. Agora guarda apenas as poucas de que precisa e liberta-as quando nada está a ler o ecrã.
+- **Linhas entre as opções:** em cada cartão com mais de uma opção, há agora uma linha a separá-las, para se ver melhor que texto e que botões pertencem juntos.
 
 ## 0.1.43
 

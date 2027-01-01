@@ -15,7 +15,7 @@ use crate::screens::SCREEN_BOXES;
 /// After a match's end screen: whole frames, and pictures of what comes next, to see the rank screen.
 pub const EGG_AFTER_S: f64 = 45.0;
 /// The screens read only from the game window alone when the picture is a copy of the screen.
-pub const GAME_ONLY_SCREENS: [&str; 12] = ["result", "Holo-Battle Sim result", "Training Details", "challenge", "battle prep", "Egg Heist rank", "profile", "party", "Egg Heist", "menu", "Battle Data", "player card"];
+pub const GAME_ONLY_SCREENS: [&str; 14] = ["Aniilog", "result", "Holo-Battle Sim result", "Training Details", "challenge", "battle prep", "Egg Heist rank", "profile", "party", "Egg Heist", "menu", "Battle Data", "player card", "Battle Parties"];
 pub const GAME_ONLY_HOLD_S: f64 = 3.0;
 pub const GAME_ONLY_WAIT_S: f64 = 1.5;
 /// How long after a screen is spotted in a copy of the screen the game window's pictures can still say it's gone.
@@ -106,6 +106,10 @@ impl Meter {
         if !quick && self.idle() {
             gap = gap.max(1.0);
         }
+        // the Aniimo page shows something new, and the next look has to say the same
+        if self.page.again {
+            gap = gap.min(0.25);
+        }
         // a quiet Sanctum run (run_quiet), where only the end screen's title is read each time: as often as a run's
         // reads came before (RUN_READ_GAP_S), not as fast as the reader answers
         if self.pacing.run_quiet && now >= self.ss.full_until {
@@ -145,7 +149,7 @@ impl Meter {
         if self.frame_size.0 == 0 || self.frame_size.1 == 0 {
             return Due::Whole; // (the frame's size comes from a whole one)
         }
-        if self.rs.end_sig.is_some() || self.egg.hold.is_some() || self.sim.tour.is_some() {
+        if self.rs.end_sig.is_some() || self.egg.hold.is_some() || self.sim.tour.is_some() || self.list_or_page_up(now) || self.types.up(now) || self.tour.walking() {
             return Due::Whole;
         }
         // the rank screen can come any moment after a match: whole frames on every look
@@ -207,14 +211,14 @@ impl Meter {
             return None;
         }
         let u = w.min(h * 16.0 / 9.0);
-        let ux = (w - u) / 2.0;
         let pad = 0.004;
         let skip: &[&str] = if now - self.ss.full_read_at < crate::screens::FULL_READ_S { crate::screens::place_skip(self.place(now)) } else { &[] };
         let mut out = vec![(0.0, 0.0, 1.0, TOP_PART)];
-        for (name, _, (x0, y0, x1, y1)) in SCREEN_BOXES {
+        for (name, _, edge, (x0, y0, x1, y1)) in SCREEN_BOXES {
             if skip.contains(&name) || y1 <= TOP_PART {
                 continue;
             }
+            let ux = edge.x(w, u);
             out.push((((ux + u * x0) / w - pad).max(0.0), (y0 - pad).max(0.0), ((ux + u * x1) / w + pad).min(1.0), (y1 + pad).min(1.0)));
         }
         Some(out)
@@ -254,10 +258,10 @@ impl Meter {
     /// Is a script on the screen, or its screen about to come? Then the game window alone is wanted the whole time,
     /// not only from the look that spots a screen.
     /// Does aLogs have the screen: the Sim's end and its Gizmo tour, the automatic Battle Data session (while its time
-    /// runs: it is closed lazily), Egg Heist's hold. Each of these ends by itself within a minute or two.
+    /// runs: it is closed lazily), Egg Heist's hold, the walks through the Aniilogs and the Battle Parties. Each of these ends by itself within a minute or two.
     pub fn script_has_the_screen(&self, now: f64) -> bool {
         let auto = self.auto.auto_until != 0.0 && now <= self.auto.auto_until;
-        self.sim.ctl.is_some() || self.sim.tour.is_some() || auto || self.egg.hold.is_some()
+        self.sim.ctl.is_some() || self.sim.tour.is_some() || auto || self.egg.hold.is_some() || self.types.walking() || self.tour.walking()
     }
 
     pub fn game_only_wanted(&self, now: f64) -> bool {

@@ -67,7 +67,9 @@ fn sending(name: &str, screenshots: bool) -> Meter {
     let d = m.env.data.clone();
     std::fs::write(d.join("settings.json"),
         format!(r#"{{"leaderboard": {{"submit": true, "token": "alb_test", "api_url": "http://127.0.0.1:9", "include_screenshots": {screenshots}}}}}"#)).unwrap();
+    alogs_protocol::accounts::Accounts::from_one_sign_in("alb_test", &["1".into()]).save(&d).unwrap();
     m.submitter = Some(Submitter::new(d));
+    m.submitter.as_ref().unwrap().set_player(m.uid.as_deref());
     m
 }
 

@@ -167,6 +167,49 @@ fn the_exp_card_is_noted_once_it_goes() {
     assert_eq!(std::fs::read_to_string(&path).unwrap().lines().count(), 2);
 }
 
+/// The game writes the card's "Level 64" as it writes a boss's "Lv.64" in Chinese, Japanese and Korean, and that is the
+/// English the readers get there.
+#[test]
+fn the_exp_card_is_known_when_the_game_writes_lv() {
+    use alogs_meter::screens::short_level;
+    for line in ["Lv.64", "Lv. 64", "lv 64", "LV64", "· Lv.64", "Lv. 7"] {
+        assert!(short_level(line), "{line:?}");
+    }
+    for line in ["", "Lv", "Lv.", "Level", "64", "Wlvw64", "Solve 64", "wvwd"] {
+        assert!(!short_level(line), "{line:?}");
+    }
+    // the whole way in every language: its own wording, turned into English as each read is, gives the level and the EXP
+    let mut m = meter("menu-exp-lv");
+    let im = Image::new(Mode::Rgb, 1920, 1080, &[40, 40, 40]);
+    let words = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("res").join("game_words.json");
+    let (mut t, mut exp, mut bad) = (1_800_000_000.0, 5000, vec![]);
+    for l in alogs_gamedata::gamewords::LANGS.iter().filter(|l| l.code != "en" && l.ocr.is_some()) {
+        let w = alogs_gamedata::gamewords::shipped_words(&words, l.code).unwrap();
+        let c = alogs_gamedata::gamewords::Canon::new(l.code, &w).unwrap();
+        for wording in &w.iter().find(|p| p.0 == "Level %d").unwrap().1 {
+            let shown = wording.replace("%d", "64");
+            let line = c.apply(&shown);
+            if !(line.to_lowercase().contains("level") || short_level(&line)) {
+                bad.push(format!("{}: {shown:?} -> {line:?}", l.code));
+                continue;
+            }
+            m.ocr = Box::new(FakeOcr([("n".to_string(), c.apply(&format!("Level: {shown}")))].into_iter().collect()));
+            (t, exp) = (t + 100.0, exp + 10);
+            // (no language is active in this test, where "Lv." alone doesn't count: the line as the English game writes it)
+            let heads: IndexMap<String, String> = [("pl", "Level 64".to_string()), ("pe", format!("{exp}/80000"))].into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+            for i in 0..3 {
+                m.profile_notes(&heads, &im, t + f64::from(i) * 0.5, 1920.0, 0.0, 1080.0);
+            }
+            m.profile_notes(&IndexMap::new(), &im, t + 4.0, 1920.0, 0.0, 1080.0);
+            let csv = std::fs::read_to_string(m.env.data.join("logs/profile_events.csv")).unwrap_or_default();
+            if !csv.contains(&format!(",exp,64,{exp},80000,")) {
+                bad.push(format!("{}: {shown:?}: the level isn't read from {:?}", l.code, c.apply(&format!("Level: {shown}"))));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{} misses:\n{}", bad.len(), bad.join("\n"));
+}
+
 #[test]
 fn another_players_profile_is_a_sighting_after_two_reads() {
     use alogs_meter::menu::uid_after_label;
@@ -206,7 +249,7 @@ fn a_real_player_card_is_read() {
     let im = alogs_pil::Image::open_png(std::path::Path::new(&shot)).expect("a PNG");
     let (w, h) = (im.width as f64, im.height as f64);
     let u = w.min(h * 16.0 / 9.0);
-    let ux = (w - u) / 2.0;
+    let ux = alogs_meter::edges::Edge::Right.x(w, u);
     let band = alogs_meter::menu::card_band(&im, u, ux, h);
     println!("UID strip: {band:?}");
     let (top, bottom) = band.expect("the card's UID strip");
@@ -296,4 +339,121 @@ fn the_player_cards_uid_strip_and_a_cut_line() {
     // no card: scenery alone has no strip
     let im = alogs_pil::Image::new(alogs_pil::Mode::Rgb, w, h, &[60, 90, 70]);
     assert!(card_band(&im, u, ux, hf).is_none());
+}
+
+/// A name change card: the new name next to your UID is asked about, never taken on its own.
+#[test]
+fn a_new_name_is_asked_about() {
+    let mut m = meter("menu-rename");
+    let read = |m: &mut Meter, name: &str, n: usize| (0..n).for_each(|_| m.game_menu(name, "UID: 123456789", None, 0.0, 0.0, 0.0, "menu", true));
+    let answer = |m: &Meter, name: &str, yes: bool| std::fs::write(m.env.data.join("character_rename.json"),
+        format!(r#"{{"uid": "123456789", "name": "{name}", "yes": {yes}}}"#)).unwrap();
+    read(&mut m, "Kyhra", 2);
+    read(&mut m, "Kyhro", 1);
+    assert!(m.rename_asked().is_none(), "one misread asks nothing");
+    read(&mut m, "Kyhro", 2);
+    assert_eq!(m.rename_asked().unwrap().old, "Kyhra");
+    // no: the old name stays, and it isn't asked again
+    answer(&m, "Kyhro", false);
+    m.rename_poll();
+    read(&mut m, "Kyhro", 3);
+    m.rename_poll();
+    assert!(m.rename_asked().is_none());
+    assert_eq!(m.character_name.as_deref(), Some("Kyhra"));
+    // yes, for another name: it is the one name of this UID now; another account's stays
+    alogs_meter::team::remember_character(&m.env.data, Some("222222222"), Some("Kyhra"), true);
+    read(&mut m, "Mossy", 3);
+    m.rename_poll();
+    assert_eq!(m.character_name.as_deref(), Some("Kyhra"), "the answer to another name says nothing");
+    answer(&m, "Mossy", true);
+    m.rename_poll();
+    assert_eq!(m.character_name.as_deref(), Some("Mossy"));
+    let known = alogs_meter::team::known_characters(&m.env.data);
+    assert_eq!((known["123456789"].as_str(), known["222222222"].as_str()), ("Mossy", "Kyhra"));
+    // asked for one account, it is gone when another plays
+    read(&mut m, "Third", 3);
+    m.set_uid("222222222");
+    assert!(m.rename_asked().is_none());
+}
+
+/// A result screen's name fills an empty one, but takes another's place only once a second run shows it too.
+#[test]
+fn one_misread_never_replaces_a_name() {
+    let mut m = meter("menu-guess");
+    let t = 1_800_000_000.0;
+    assert!(m.guessed_name("Kyhra", t));
+    m.character_name = Some("Kyhra".into());
+    assert!(!m.guessed_name("Kyhro", t) && !m.guessed_name("Kyhro", t + 5.0), "the same screen again says nothing new");
+    assert!(m.guessed_name("Kyhro", t + 300.0));
+    // the look-alike name, read again next to the UID, ends the question about it
+    alogs_meter::team::remember_character(&m.env.data, Some("123456789"), Some("Kyhra"), true);
+    for name in ["Kyhro", "Kyhro", "Kyhro"] { m.game_menu(name, "UID: 123456789", None, 0.0, 0.0, 0.0, "menu", true); }
+    assert!(m.rename_asked().is_some());
+    m.game_menu("Kyhra", "UID: 123456789", None, 0.0, 0.0, 0.0, "menu", true);
+    assert!(m.rename_asked().is_none());
+}
+
+/// Style Points of five digits are drawn smaller than the other numbers (the game fits them into their place): read
+/// against the font at that size too, never without a digit (26 Dec 2026: the last one was lost).
+#[test]
+fn a_number_drawn_smaller_is_read_whole() {
+    use alogs_meter::menu::{PROFILE_STATS, digits_in, stat_by_font, stat_by_ocr};
+    use alogs_reader::{gamefont, names as nr};
+    let font = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../alogs-reader/tests/data/font");
+    let r = nr::NameReader::new(gamefont::GameFont::open(&font, gamefont::FONT_NAME).unwrap());
+    let (u, h) = (3840.0, 2160.0);
+    let b = PROFILE_STATS[2].1;
+    let bx = (u * b.0, h * b.1, u * b.2, h * b.3);
+    // (the game's font can't be in the repository: Arial's digits stand in for its)
+    let Some(arial) = alogs_reader::text::Font::load(&PathBuf::from(std::env::var_os("WINDIR").unwrap()).join("Fonts/arial.ttf")) else {
+        println!("skipped: no Arial here");
+        return;
+    };
+    let mut glyphs = std::collections::HashMap::new();
+    for px in 30..=45i64 {
+        for c in '0'..='9' {
+            let mut g = Image::new(Mode::L, 60, 80, &[0]);
+            arial.draw(&mut g, 10.0, 10.0, &c.to_string(), px as f32, 255);
+            let g = g.point(|v| if v > 127 { 255.0 } else { 0.0 });
+            let (x0, y0, x1, y1) = g.getbbox().unwrap();
+            let g = g.crop_i(x0 as i64, y0 as i64, x1 as i64, y1 as i64);
+            r.set_glyph(c, px, &g);
+            glyphs.insert((c, px), g);
+        }
+    }
+    let mut told = 0;
+    for px in [43i64, 40, 37, 34, 32] {
+        for n in [6115, 12040, 12240, 12245] {
+            let mut im = Image::new(Mode::Rgb, 700, 1300, &[140, 126, 142]);
+            let mut right = (u * 0.1458) as usize;
+            for c in n.to_string().chars().rev() {
+                let g = &glyphs[&(c, px)];
+                right -= g.width;
+                let top = (h * 0.5695) as usize + 14 - g.height;
+                for i in (0..g.data.len()).filter(|&i| g.data[i] != 0) {
+                    im.data[((top + i / g.width) * 700 + right + i % g.width) * 3..][..3].fill(255);
+                }
+                right -= 3;
+            }
+            let (ink, bg) = nr::ink_colour(&im, bx, 80, false);
+            let mask = nr::ink_mask(&im, bx, ink.unwrap(), bg).unwrap();
+            let got = stat_by_font(&r, &im, bx, u, &mask);
+            assert!(got.is_none_or(|v| v == n), "{n} at {px}: {got:?}");
+            told += usize::from(got.is_some());
+        }
+    }
+    assert!(told >= 16, "{told} of 20");
+    // digits as wide as the game's: apart from each other, and the last two touching
+    let shapes = |lefts: &[i64]| {
+        let mut m = Image::new(Mode::L, 160, 30, &[0]);
+        lefts.iter().for_each(|&x| m.paste(&Image::new(Mode::L, 20, 30, &[255]), x, 0));
+        digits_in(&m)
+    };
+    assert_eq!((shapes(&[0, 24, 48, 72, 96]), shapes(&[0, 24, 48, 72, 92])), (5, 5));
+    assert_eq!(stat_by_ocr("Count: / 12240", 5), Some(12240));
+    assert_eq!(stat_by_ocr("Count: 1224O", 5), Some(12240));
+    assert_eq!(stat_by_ocr("Count: 12 24S", 5), Some(12245));
+    assert_eq!(stat_by_ocr("Count: 1224", 5), None, "a digit is missing");
+    assert_eq!(stat_by_ocr("Count: 1224x", 5), None);
+    assert_eq!(stat_by_ocr("Count:", 0), None);
 }

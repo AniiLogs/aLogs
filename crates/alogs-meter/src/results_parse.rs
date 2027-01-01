@@ -21,33 +21,93 @@ pub fn no_value_stat(label: &str) -> bool {
     !RESULT_STATS.contains(&label) && canon(label, &[LAST_STRIKE], 0.8) == LAST_STRIKE
 }
 
-pub const RESULT_STATS: [&str; 8] = [
-    "Total Damage Dealt", "Total BREAK Damage", "Targets Defeated", "Most Healing", "Most Damage Taken", "Most Hits Taken",
-    "Most Support Provided", "Best Strike Damage",
-];
+/// The result screen's highlights, all the game has (the tenth is LAST_STRIKE).
+pub const RESULT_STATS: [&str; 9] = alogs_gamedata::gamewords::HIGHLIGHTS;
 pub const EGG_MODES: [&str; 2] = ["Egg Heist Team Mode", "Egg Heist"];
-/// The Interlink bots' names when the game's data doesn't give them (game_cycles.json `bot_names`, read from
-/// avatar_robot_data for sys_config_data's BossRushPlayerBotList ids 301001-301004).
-pub const INTERLINK_NPCS: [&str; 4] = ["flora", "mario", "leonard", "tammy"];
+/// The four Interlink bots as the game calls them (avatar_robot_data for sys_config_data's BossRushPlayerBotList ids
+/// 301001-301004): a player's screens show them in the language their game runs in. In the order of BOT_LANGUAGES, before them
+/// the name in all others.
+pub const BOTS: [[&str; 7]; 4] = [
+    ["Flora", "フルーラ", "플로라", "Флора", "ฟลอร่า", "芙洛拉", "芙洛拉"],
+    ["Mario", "マリオ", "마리오", "Марио", "มาริโอ", "马里奥", "馬里奧"],
+    ["Leonard", "レナード", "레너드", "Леонард", "เลนเนิร์ด", "伦纳德", "倫納德"],
+    ["Tammy", "タイミ", "태미", "Тэмми", "แทมมี่", "苔米", "苔米"],
+];
+const BOT_LANGUAGES: [&str; 6] = ["ja", "ko", "ru", "th", "zh_CN", "zh_TW"];
+const KANA: usize = 1;
+/// What was read of two of the Japanese names where not all of it was, as `bot_fold` leaves it, and whose that is (the site knows
+/// the same ones).
+const SCRAPS: [(&str, usize); 9] = [("タイ", 3), ("タ", 3), ("ダ", 3), ("自", 3), ("タe", 3), ("タ自", 3), ("タ往", 3), ("夛孑ミ", 3), ("フルーっ", 0)];
 
-/// The Interlink bots' names: the game's own (game_cycles.json in the data folder), else INTERLINK_NPCS.
+/// What they are called in the language the game runs in (its code: game_lang.rs); `english`: `load_bot_names`.
+pub fn bots_in(lang: &str, english: &[String]) -> Vec<String> {
+    match BOT_LANGUAGES.iter().position(|l| lang.starts_with(l)) {
+        Some(i) => BOTS.iter().map(|b| bot_fold(b[i + 1])).collect(),
+        None => english.to_vec(),
+    }
+}
+
+/// Their English names as the game's data has them now (game_cycles.json in the data folder), else the ones above.
 pub fn load_bot_names(data: &std::path::Path) -> Vec<String> {
     let names: Vec<String> = std::fs::read_to_string(data.join("game_cycles.json"))
         .ok()
         .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
         .and_then(|j| j.get("bot_names").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|n| n.as_str().map(bot_fold)).filter(|n| !n.is_empty()).collect()))
         .unwrap_or_default();
-    if names.is_empty() { INTERLINK_NPCS.iter().map(|n| n.to_string()).collect() } else { names }
+    if names.is_empty() { BOTS.iter().map(|b| bot_fold(b[0])).collect() } else { names }
 }
 
+/// Letters and digits only, any case; ミ and タ also where they were read as the Chinese characters they look like.
 fn bot_fold(name: &str) -> String {
-    casefold(&name.chars().filter(|c| c.is_alphanumeric()).collect::<String>())
+    let alike = |c: char| match c {
+        '三' => 'ミ',
+        '夕' => 'タ',
+        c => c,
+    };
+    casefold(&name.chars().filter(|c| c.is_alphabetic() && !matches!(c, 'º' | 'ª') || c.is_ascii_digit()).map(alike).collect::<String>())
 }
 
-/// Does this name read as one of the bots' (letters and digits only, any case)?
+/// The bot a name reads as, the way the game calls it. Behind a name on the Party screen stands the headset sign, which is
+/// read as one more letter now and then: a sign that is none ("Tammy³", left out by `bot_fold`), or beside Japanese letters a
+/// Chinese character ("フルーラ闪"), タ or ー.
+pub fn bot_called(name: &str) -> Option<&'static str> {
+    let n = bot_fold(name);
+    let han = |c: char| ('\u{4e00}'..='\u{9fff}').contains(&c);
+    let kana = |s: &str| s.chars().all(|c| ('\u{30a0}'..='\u{30ff}').contains(&c));
+    BOTS.iter().flat_map(|b| b.iter()).copied().find(|b| {
+        let b = bot_fold(b);
+        n == b || kana(&b) && n.strip_prefix(b.as_str()).is_some_and(|rest| {
+            let mut rest = rest.chars();
+            rest.next().is_some_and(|c| han(c) || matches!(c, 'タ' | 'ー' | 'ミ')) && rest.next().is_none()
+        })
+    })
+}
+
+/// Does this name read as one of the bots'?
 pub fn is_bot_name(bots: &[String], name: &str) -> bool {
     let n = bot_fold(name);
-    !n.is_empty() && bots.iter().any(|b| bot_fold(b) == n)
+    !n.is_empty() && (bot_called(name).is_some() || bots.iter().any(|b| bot_fold(b) == n))
+}
+
+/// One look at the Party screen: what is only a scrap of a Japanese bot's name ("タイ", "夕自") is that bot beside two that
+/// are sure, where its card was read and shows no CP (`bare`), and the seat was read like that before (`again`). Alone it
+/// could be somebody's name, and one look can miss a CP.
+pub fn bots_in_scraps(members: &mut [Dict], again: &dyn Fn(i64, &str) -> bool) {
+    let sure: Vec<&str> = members.iter().filter(|m| m.at("ai_sign").truthy()).filter_map(|m| bot_called(&s(m.at("name")))).collect();
+    let beside = BOTS.iter().filter(|b| sure.contains(&b[KANA])).count() >= 2;
+    let scrap = |name: &str| {
+        let n = bot_fold(name);
+        SCRAPS.iter().find(|p| p.0 == n).map(|p| BOTS[p.1][KANA]).filter(|called| !sure.contains(called))
+    };
+    for m in members.iter_mut() {
+        let bare = m.pop("bare").is_some_and(|b| b.truthy()) && m.at("cp").is_none() && !m.at("self").truthy() && !m.at("ai_sign").truthy();
+        let name = s(m.at("name"));
+        if let Some(called) = scrap(&name).filter(|_| beside && bare && again(m.at("slot").as_i64().unwrap_or(0), &name)) {
+            m.insert("name".into(), Value::Str(called.into()));
+            m.insert("ai".into(), Value::Bool(true));
+            m.insert("ai_sign".into(), Value::Bool(true));
+        }
+    }
 }
 
 /// One look's sign of who a Party slot is: Some(true) a bot, Some(false) a player, None when this look can't tell.
@@ -86,10 +146,37 @@ pub fn canon(text: &str, choices: &[&str], cutoff: f64) -> String {
     if r >= cutoff { b.to_string() } else { text.to_string() }
 }
 
-/// The number most tiles of an OCR read agree on ("60 60 60" -> 60).
+/// How far a highlight's likeness has to be ahead of the next one's. "Most Hits Taken" and "Least Hits Taken" are 0.82
+/// alike: "Hits Taken" alone is only 0.04 nearer to the first.
+const STAT_AHEAD: f64 = 0.07;
+
+/// The result screen's highlight `text` is: `canon` over RESULT_STATS, but `text` as read when it's about as near to
+/// another highlight (they can say the opposite of each other).
+pub fn result_stat(text: &str) -> String {
+    let t = letters(text);
+    let got = canon(text, &RESULT_STATS, 0.6);
+    let like = |c: &str| ratio(&t, &letters(c));
+    let clear = !RESULT_STATS.contains(&got.as_str()) || RESULT_STATS.iter().all(|c| *c == got || like(&got) - like(c) >= STAT_AHEAD);
+    if clear { got } else { text.to_string() }
+}
+
+/// Was the boss still up, although the stars are all there? They are from half of its health on. After the last one the
+/// points rise with its health, by 125 a star at most, and only its end gives another 125 a star (bossrush_grade_data).
+/// For a fight with one boss: with two the points work differently.
+pub fn still_up(stars: Option<i64>, cap: i64, score: Option<i64>) -> bool {
+    stars == Some(cap) && score.is_some_and(|s| (0..=cap * 125).contains(&(s - cap * 1000)))
+}
+
+/// The number most tiles of an OCR read agree on ("60 60 60" -> 60). None of these boxes (stars, seconds, eggs) has a
+/// number of more than four digits: a longer one is its tiles, "120 120 120" put together as German, French and others
+/// group their thousands (`gamewords::regroup`).
 pub fn first_num(s: Option<&str>) -> Option<i64> {
     let t = s.unwrap_or("").replace('O', "0");
-    let nums: Vec<&str> = Regex::new(r"\d+").unwrap().find_iter(&t).map(|m| m.as_str()).collect();
+    let nums: Vec<&str> = Regex::new(r"\d+").unwrap().find_iter(&t).flat_map(|m| {
+        let n = m.as_str();
+        let lead = if n.len() > 4 { (n.len() - 1) % 3 + 1 } else { n.len() };
+        std::iter::once(&n[..lead]).chain((lead..n.len()).step_by(3).map(move |i| &n[i..i + 3]))
+    }).collect();
     let mut best: Option<(usize, i64, &str)> = None;
     for (i, n) in nums.iter().enumerate() {
         let c = nums.iter().filter(|x| *x == n).count();
@@ -250,6 +337,21 @@ pub const SIM_GIZMO_PITCH: f64 = 0.0588;
 pub const SIM_GIZMO_Y: (f64, f64) = (0.5795, 0.5985);
 pub const SIM_GIZMOS: usize = 7;
 pub const SIM_LOW: f64 = 0.0417;
+/// The end screen's signs that are the same in every language, as shares of the 16:9 part of the window, which stands in its
+/// middle: the white stripe down the panel's left edge and the letters "MVP", there won or lost; the bar behind those letters,
+/// gold on a win and blue-grey on a loss; and the title, which has gold letters in a gold glow on a win.
+pub const SIM_STRIPE: (f64, f64, f64, f64) = (0.1240, 0.30, 0.1290, 0.78);
+pub const SIM_MVP: (f64, f64, f64, f64) = (0.3335, 0.2563, 0.3985, 0.2919);
+pub const SIM_MVP_BAR: (f64, f64, f64, f64) = (0.34, 0.27, 0.41, 0.30);
+pub const SIM_TITLE: (f64, f64, f64, f64) = (0.47, 0.14, 0.535, 0.20);
+/// How gold the bar is, (red + green) / 2 - blue on average: 277 won screens 80 to 94, two lost ones -17 (five elements,
+/// 720p to 1080p, 16:9 and 21:9). From `SIM_GOLD.1` on it's a win, up to `SIM_GOLD.0` it can be a loss. Between them it isn't
+/// said: still fading in, or a picture without colors (a filter), which has 0.
+pub const SIM_GOLD: (f64, f64) = (-5.0, 45.0);
+/// A loss's title has less gold than this (won ones 30 to 63, or 0 with a notice over it; lost ones -5), and the letters
+/// "MVP" stand on its bar: at least this share of their box is bright (won and lost 0.22 to 0.32), so nothing covers it.
+pub const SIM_TITLE_GOLD: f64 = 10.0;
+pub const SIM_MVP_BRIGHT: f64 = 0.12;
 pub const SIM_CARD_SCORE: f64 = 0.6;
 pub const SIM_CARD_MARGIN: f64 = 0.08;
 #[allow(clippy::type_complexity)]
@@ -325,6 +427,28 @@ pub fn sim_team_crops(im: &Image, u: f64, ux: f64, h: f64) -> IndexMap<String, I
     crops.insert("coinsL".into(), prep_bright(im, b(x0, y0 + SIM_LOW, x1, y1 + SIM_LOW), k, 2.0));
     crops.insert("gizmosL".into(), sim_badges(im, u, ux, h, SIM_LOW));
     crops
+}
+
+/// Does the Sim's end screen show a win? By what the game draws on it, not by what its title says, which is in the game's
+/// language and can be covered or not read. None where that can't be told: another screen, or something in the way. While the
+/// screen fades in, a win can look like a loss for a moment (its bar comes last).
+pub fn sim_won(im: &Image, u: f64, ux: f64, h: f64) -> Option<bool> {
+    let top = (h - u * 9.0 / 16.0) / 2.0;
+    let mean = |b: (f64, f64, f64, f64), of: fn(&[u8]) -> f64| {
+        let y = |share: f64| top + share * u * 9.0 / 16.0;
+        let part = im.crop(ux + u * b.0, y(b.1), ux + u * b.2, y(b.3)).convert(Mode::Rgb).data;
+        part.chunks_exact(3).map(of).sum::<f64>() / (part.len() / 3).max(1) as f64
+    };
+    let gold = |p: &[u8]| (p[0] as f64 + p[1] as f64) / 2.0 - p[2] as f64;
+    if mean(SIM_STRIPE, |p| p.iter().all(|&v| v > 225).into()) < 0.9 {
+        return None;
+    }
+    let bar = mean(SIM_MVP_BAR, gold);
+    if bar >= SIM_GOLD.1 {
+        return Some(true);
+    }
+    let lost = bar <= SIM_GOLD.0 && mean(SIM_MVP, |p| p.iter().all(|&v| v > 215).into()) >= SIM_MVP_BRIGHT && mean(SIM_TITLE, gold) < SIM_TITLE_GOLD;
+    lost.then_some(false)
 }
 
 /// What `sim_team_crops` read -> {team, mvpShares, gizmoCounts, coins, low}.
@@ -569,6 +693,16 @@ pub fn vote(votes: &mut Votes, key: &str, value: Value) -> Value {
     }
 }
 
+/// One read's highlight for seat `i`: a title told for sure outranks every read that couldn't be told, which counts only
+/// while there is no such title.
+pub fn vote_stat(votes: &mut Votes, i: usize, text: &str) -> Value {
+    let stat = result_stat(text);
+    let sure = RESULT_STATS.contains(&stat.as_str());
+    let told = vote(votes, &format!("label{i}"), Value::Str(if sure { stat.clone() } else { String::new() }));
+    let raw = vote(votes, &format!("label_raw{i}"), Value::Str(if sure { String::new() } else { stat }));
+    if told.truthy() { told } else { raw }
+}
+
 /// The value most reads agree on, by at least two of them, else None.
 pub fn confirmed(votes: &Votes, key: &str) -> Value {
     match votes.get(key).and_then(most) {
@@ -638,7 +772,7 @@ pub fn party_slots(team: &Teammates, players: &mut [Dict], party: Option<&[Value
             if !alike {
                 settled.borrow_mut().insert(pslot);
             }
-            let npc = INTERLINK_NPCS.contains(&casefold(&own).as_str());
+            let npc = bot_called(&own).is_some();
             p.insert("ai".into(), Value::Bool(m.get("ai").truthy() && (alike || npc)));
             p.insert("self".into(), Value::Bool(m.get("self").truthy() && alike));
         } else {
@@ -778,9 +912,11 @@ pub fn party_slots(team: &Teammates, players: &mut [Dict], party: Option<&[Value
 
 /// After `party_slots`, on the result screen and Battle Data: a slot is a bot only when it has a bot's name and its
 /// Party entry (the one of that name, else the one of its slot) is a bot; a bot's name whose Party entry is a player
-/// is a player. A slot with a bot's name and no Party entry (no Party read) is a bot.
+/// is a player. A slot with a bot's name and no Party entry (no Party read) is a bot only where it's just what the game calls
+/// them in its own language (`bots`: bots_in): in another one it is somebody's name.
 pub fn settle_bots(players: &mut [Dict], party: Option<&[Value]>, bots: &[String]) {
     let party = party.unwrap_or(&[]);
+    let same = |a: &str, b: &str| bot_called(a).map_or_else(|| bot_fold(a) == bot_fold(b), |called| bot_called(b) == Some(called));
     for p in players.iter_mut() {
         let name = s(p.at("name"));
         if p.at("self").truthy() || !is_bot_name(bots, &name) {
@@ -788,12 +924,18 @@ pub fn settle_bots(players: &mut [Dict], party: Option<&[Value]>, bots: &[String
             continue;
         }
         let slot = p.at("slot").as_i64();
-        let entry = party
-            .iter()
-            .find(|m| is_bot_name(std::slice::from_ref(&name), &s(m.get("name"))))
-            .or_else(|| party.iter().find(|m| m.get("slot").as_i64() == slot && m.get("name").truthy()));
-        // no Party entry: the name is all there is to go on (a bot's name was never a player's in the owner's runs)
-        p.insert("ai".into(), Value::Bool(entry.is_none_or(|m| m.get("ai").truthy())));
+        let seat = party.iter().find(|m| m.get("slot").as_i64() == slot);
+        let entry = party.iter().find(|m| same(&name, &s(m.get("name")))).or(seat.filter(|m| m.get("name").truthy()));
+        // no Party entry: the name is all there is to go on, and that no CP was seen at that seat (a bot's name was never a
+        // player's in the owner's runs)
+        let ai = match entry {
+            Some(m) => m.get("ai").truthy(),
+            None => bots.iter().any(|b| bot_fold(b) == bot_fold(&name)) && seat.is_none_or(|m| m.get("cp").is_none()),
+        };
+        p.insert("ai".into(), Value::Bool(ai));
+        if let Some(called) = bot_called(&name).filter(|_| ai) {
+            p.insert("name".into(), Value::Str(called.into()));
+        }
     }
 }
 

@@ -163,29 +163,77 @@ pub fn plugin_data_root() -> PathBuf {
     app_root().join("plugin-data")
 }
 
-/// Diagnostic mode (General Settings › Performance › Diagnostics, `app.diagnostic_mode`, off unless the player turns it
-/// on): only then do AniiLogs plug-ins' logs and proof go with Report a problem, and only then are they asked to keep
-/// proof (their `hosted\diagnostics.json`, `{"on": true}`, written at their start and whenever settings are saved).
+/// Diagnostic mode for plug-ins (General Settings › Performance › Diagnostics, `app.diagnostic_mode`, off unless the
+/// player turns it on): only then do AniiLogs plug-ins' logs and proof go with Report a problem, and only then are they
+/// asked to keep proof (their `hosted\diagnostics.json`, `{"on": true}`, written at their start and on a change).
 pub fn diagnostic_mode(settings: &Value) -> bool {
     settings.pointer("/app/diagnostic_mode").and_then(Value::as_bool).unwrap_or(false)
 }
 
-/// Tells every plug-in folder whether diagnostic mode is on (hosted\diagnostics.json, written whole).
+/// Tells every plug-in whether diagnostic mode is on, when the player changed it.
 pub fn share_diagnostics(settings: &Value) {
-    let body = json!({ "on": diagnostic_mode(settings) }).to_string();
-    let mut dirs = fs::read_dir(plugin_data_root()).map(|d| d.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect::<Vec<_>>()).unwrap_or_default();
-    dirs.push(crate::sanctum::sh_dir());   // Sanctum Helper keeps its own folder
-    for dir in dirs {
-        let _ = write_diagnostics(&dir, &body);
+    let dirs = fs::read_dir(plugin_data_root()).map(|d| d.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect::<Vec<_>>()).unwrap_or_default();
+    for dir in dirs.iter().chain([&crate::sanctum::sh_dir()]) {   // Sanctum Helper keeps its own folder
+        tell_diagnostics(dir, settings);
     }
 }
 
-fn write_diagnostics(data: &Path, body: &str) -> std::io::Result<()> {
+/// Tells one plug-in, by its data folder (hosted\diagnostics.json, written whole). What it is started with is the same:
+/// ALOGS_DIAGNOSTICS, 1 or 0.
+pub fn tell_diagnostics(data: &Path, settings: &Value) -> &'static str {
+    let on = diagnostic_mode(settings);
     let hosted = data.join("hosted");
-    fs::create_dir_all(&hosted)?;
     let tmp = hosted.join("diagnostics.json.tmp");
-    fs::write(&tmp, body)?;
-    fs::rename(&tmp, hosted.join("diagnostics.json"))
+    let _ = fs::create_dir_all(&hosted)
+        .and_then(|()| fs::write(&tmp, json!({ "on": on }).to_string()))
+        .and_then(|()| fs::rename(&tmp, hosted.join("diagnostics.json")));
+    if on { "1" } else { "0" }
+}
+
+/// A file for a report: its name there, and where it is.
+pub type ReportFile = (String, PathBuf);
+/// The proof files a report takes from each plug-in, the newest.
+const PROOF: usize = 10;
+
+/// What our own plug-ins add to a report with diagnostic mode on, Sanctum Helper's among them (nothing with it off):
+/// their logs, settings and state, and apart from those the proof they kept, so that every log goes in before any
+/// picture.
+pub fn report_files(settings: &Value) -> (Vec<ReportFile>, Vec<ReportFile>) {
+    if !diagnostic_mode(settings) {
+        return Default::default();
+    }
+    let mut ids: Vec<String> = fs::read_dir(plugin_data_root())
+        .map(|d| d.flatten().filter(|e| e.path().is_dir()).filter_map(|e| e.file_name().into_string().ok()).collect())
+        .unwrap_or_default();
+    ids.retain(|id| from_our_org(id));
+    ids.sort();
+    let mut folders = vec![("sanctum".to_string(), crate::sanctum::sh_dir())];
+    folders.extend(ids.into_iter().map(|id| (format!("plugins/{id}"), plugin_data_root().join(id))));
+    files_of(&folders)
+}
+
+fn files_of(folders: &[ReportFile]) -> (Vec<ReportFile>, Vec<ReportFile>) {
+    let plain = |dir: &Path| -> Vec<(SystemTime, String, PathBuf)> {
+        let mut all: Vec<_> = fs::read_dir(dir)
+            .map(|d| d.flatten().filter_map(|e| {
+                let about = e.metadata().ok().filter(|m| m.is_file())?;
+                Some((about.modified().unwrap_or(UNIX_EPOCH), e.file_name().into_string().ok()?, e.path()))
+            }).collect())
+            .unwrap_or_default();
+        all.sort();
+        all
+    };
+    let (mut texts, mut proof) = (vec![], vec![]);
+    for (name, dir) in folders {
+        // log.txt and the one before it, or a log by another name (outings.log)
+        let mut top: Vec<_> = plain(dir).into_iter().map(|(_, file, path)| (file, path))
+            .filter(|(file, _)| ["log.txt", "log.txt.1", "settings.json"].contains(&file.as_str()) || file.ends_with(".log")).collect();
+        top.sort();
+        texts.extend(top.into_iter().map(|(file, path)| (format!("{name}/{file}"), path)));
+        texts.extend(["status.json", "info.json"].into_iter().map(|file| (format!("{name}/{file}"), dir.join("hosted").join(file))).filter(|(_, path)| path.is_file()));
+        proof.extend(plain(&dir.join("report")).into_iter().rev().take(PROOF).map(|(_, file, path)| (format!("{name}/report/{file}"), path)));
+    }
+    (texts, proof)
 }
 
 /// Whether plug-in `id` comes from one of the approved list's orgs (AniiLogs): its listed or offered repository is
@@ -759,6 +807,11 @@ fn entry_of(host: &Host, id: &str) -> Option<Approved> {
     host.list.as_ref().and_then(|l| l.get(id)).or_else(|| host.by_org.get(id)).cloned()
 }
 
+/// A plug-in's GitHub repository (its Git Source link, its patch notes): its offered release's, else its approved entry's.
+fn repo_of(host: &Host, id: &str) -> Option<String> {
+    host.releases.get(id).map(|r| r.repo.clone()).or_else(|| entry_of(host, id).and_then(|e| e.repo))
+}
+
 /// A plug-in's release, downloaded: checked against it and the signed list, unpacked and kept with both.
 fn download(id: &str, release: &Release) -> Result<(), String> {
     let set = |step: &'static str| { HOST.lock().unwrap().busy.insert(id.to_string(), step); };
@@ -1212,11 +1265,10 @@ pub fn ensure(settings: &Value) {
         let id = r.manifest.id.clone();
         let data = data_of(&id);
         let _ = fs::create_dir_all(data.join("hosted"));
-        let _ = write_diagnostics(&data, &json!({ "on": diagnostic_mode(settings) }).to_string());
         let mut cmd = Command::new(&exe);
         cmd.args(&r.manifest.args).arg("--parent").arg(std::process::id().to_string()).arg("--data").arg(&data)
             .env("ALOGS_PLUGIN_DATA", &data).current_dir(&r.dir).creation_flags(NO_WINDOW)
-            .env("ALOGS_DIAGNOSTICS", if diagnostic_mode(settings) { "1" } else { "0" });   // at start; live: hosted\diagnostics.json
+            .env("ALOGS_DIAGNOSTICS", tell_diagnostics(&data, settings));   // and live, as the player changes it: its hosted\diagnostics.json
         if dev_mode() {
             cmd.env("ALOGS_DEV_PLUGINS", "1");
         }
@@ -1253,6 +1305,7 @@ fn icon_url(r: &Resolved) -> Option<String> {
 /// approved one, an update under way or failed), the approved ones not installed, the refused ones, developer mode.
 #[tauri::command]
 pub fn plugin_hosting() -> Value {
+    crate::overlay_button::settle_full_pages();
     let host = HOST.lock().unwrap();
     let settings = crate::read_settings();
     let list = host.list.as_ref();
@@ -1277,16 +1330,17 @@ pub fn plugin_hosting() -> Value {
             "autoWaiting": host.auto_waiting.get(id), "autoDone": host.auto_done.get(id),
             "page": r.manifest.page, "pageFile": if r.manifest.own_page() { file(&Some(r.manifest.page.clone())) } else { None },
             "settingsFile": file(&r.manifest.settings),
-            "icon": icon_url(r), "about": r.manifest.about, "switch": r.manifest.switch(),
+            "icon": icon_url(r), "about": r.manifest.about, "features": r.manifest.shown_features(), "switch": r.manifest.switch(),
             "on": is_on(&r.manifest, &settings), "running": host.procs.contains_key(id),
             "builtInPage": !r.manifest.own_page(),
-            "sidebar": r.manifest.in_sidebar(),
-            "repo": entry.as_ref().and_then(|e| e.repo.clone()),
+            "sidebar": r.manifest.in_sidebar(), "fullPage": r.manifest.full_page,
+            "repo": repo_of(&host, id),
         })
     };
     let running: Vec<Value> = host.resolved.iter().map(shown).collect();
     // found but not loaded: no badge anywhere but the Plug-ins tab, which says when a newer approved one exists
     let unloaded: Vec<Value> = host.unloaded.iter().map(|r| json!({ "id": r.manifest.id, "name": r.manifest.name, "version": r.version(),
+        "repo": repo_of(&host, &r.manifest.id), "about": r.manifest.about, "features": r.manifest.shown_features(),
         "source": r.source.name(), "latest": host.releases.get(&r.manifest.id).map(|rel| rel.version.clone())
             .filter(|v| r.source != Source::Dev && alogs_plugins::newer(v, r.version())) })).collect();
     // the listed ones, then those approved by their repository's org
@@ -1312,6 +1366,53 @@ pub fn plugin_hosting() -> Value {
     })
 }
 
+/// The largest CHANGELOG.md aLogs reads.
+const NOTES_MAX: u64 = 256 * 1024;
+
+/// Where a plug-in's patch notes are read: CHANGELOG.md on its repository's main branch, so an update's notes show
+/// before it is installed. raw.githubusercontent.com has no part in the API's 60 requests an hour.
+fn notes_url(repo: &str) -> Option<String> {
+    let (owner, name) = approved::split_repo(repo)?;
+    Some(format!("https://raw.githubusercontent.com/{owner}/{name}/HEAD/CHANGELOG.md"))
+}
+
+/// A plug-in's patch notes (General Settings › Plug-ins › Patch notes): its CHANGELOG.md as text, which the window
+/// parses and shows as plain text. A developer copy shows its own file; any other its repository's, or the file that
+/// came with the installed copy when that can't be read. "" when there is none; an error when it couldn't be asked.
+#[tauri::command]
+pub async fn plugin_notes(id: String) -> Result<String, String> {
+    let (repo, dir, dev) = {
+        let host = HOST.lock().unwrap();
+        let copy = host.resolved.iter().chain(&host.unloaded).find(|r| r.manifest.id == id);
+        let repo = repo_of(&host, &id);
+        (repo, copy.map(|r| r.dir.clone()), copy.is_some_and(|r| r.source == Source::Dev))
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        let own = dir.and_then(|d| fetch(&d.join("CHANGELOG.md").to_string_lossy(), NOTES_MAX).ok());
+        let text = |b: Vec<u8>| String::from_utf8_lossy(&b).into_owned();
+        if dev {
+            return Ok(own.map(text).unwrap_or_default());
+        }
+        let Some(url) = repo.as_deref().and_then(notes_url) else { return Ok(own.map(text).unwrap_or_default()) };
+        let answer = ureq::get(&url).set("user-agent", &format!("aLogs/{}", alogs_version())).timeout(Duration::from_secs(15)).call();
+        let theirs = match answer {
+            Ok(response) => {
+                let mut bytes = Vec::new();
+                std::io::Read::read_to_end(&mut std::io::Read::take(response.into_reader(), NOTES_MAX), &mut bytes).map(|_| bytes).map_err(|e| e.to_string())
+            }
+            Err(ureq::Error::Status(404, _)) => return Ok(own.map(text).unwrap_or_default()),   // it has no CHANGELOG.md
+            Err(e) => Err(e.to_string()),
+        };
+        match (theirs, own) {
+            (Ok(bytes), _) | (Err(_), Some(bytes)) => Ok(text(bytes)),
+            (Err(why), None) => {
+                crate::app_log(&format!("plug-ins: {id}'s patch notes weren't read ({why})"));
+                Err(why)
+            }
+        }
+    }).await.map_err(|e| e.to_string())?
+}
+
 /// General Settings › Plug-ins › Open plug-ins folder (developer mode): %LOCALAPPDATA%\aLogs\plugins in Explorer.
 #[tauri::command]
 pub fn plugin_open_folder() -> Result<(), String> {
@@ -1334,6 +1435,56 @@ pub async fn plugin_check(app: AppHandle, forced: Option<bool>) -> Value {
     let forced = forced.unwrap_or(true);
     let _ = tauri::async_runtime::spawn_blocking(move || refresh_list(&a, forced)).await;
     plugin_hosting()
+}
+
+/// Whether what a plug-in with the whole page opens is running, for its light in the sidebar. Its program says in
+/// hosted\app.json which app that is ({"pid": 1234, "exe": "C:\\...\\app.exe"}, pid 0: none), and Windows whether that one
+/// still runs: right too when the program has stopped (a minute after its page is left) and the app hasn't, and after a
+/// restart of aLogs. A plug-in without the file: its program itself.
+fn app_running(app: Option<&Value>, program: bool) -> bool {
+    let Some(app) = app else { return program };
+    let pid = app["pid"].as_u64().and_then(|p| u32::try_from(p).ok()).filter(|p| *p != 0);
+    match (pid.and_then(image_of), app["exe"].as_str()) {
+        (Some(runs), Some(exe)) => same_file(&runs, exe),
+        _ => false,
+    }
+}
+
+/// Whether two paths are one file: Windows names a running program by its real folder, also when it was started through a
+/// link to that folder (programs moved to another drive).
+fn same_file(a: &str, b: &str) -> bool {
+    a.eq_ignore_ascii_case(b) || matches!((fs::canonicalize(a), fs::canonicalize(b)), (Ok(a), Ok(b)) if a == b)
+}
+
+/// The file a running program was started from; `None` once it has ended.
+fn image_of(pid: u32) -> Option<String> {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{GetExitCodeProcess, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
+    unsafe {
+        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if h.is_null() {
+            return None;
+        }
+        let (mut code, mut buf) = (0u32, vec![0u16; 32 * 1024]);
+        let mut n = buf.len() as u32;
+        let ok = GetExitCodeProcess(h, &mut code) != 0 && code == 259 // STILL_ACTIVE
+            && QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, buf.as_mut_ptr(), &mut n) != 0;
+        CloseHandle(h);
+        ok.then(|| String::from_utf16_lossy(&buf[..n as usize]))
+    }
+}
+
+/// The lights in the sidebar: {id: running} of the plug-ins with the whole page. The window asks every second while it
+/// can be seen.
+#[tauri::command]
+pub fn plugin_lights() -> Value {
+    let lit = |r: &Resolved| {
+        let id = &r.manifest.id;
+        let app = fs::read_to_string(data_of(id).join("hosted").join("app.json")).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok());
+        let program = HOST.lock().unwrap().procs.contains_key(id);
+        (id.clone(), json!(app_running(app.as_ref(), program)))
+    };
+    Value::Object(others().iter().filter(|r| r.manifest.full_page).map(lit).collect())
 }
 
 /// What a plug-in's page sees: its status (hosted\status.json, only while fresh) and its settings.
@@ -1403,6 +1554,65 @@ pub fn list_entries() -> Vec<Value> {
 mod tests {
     use super::*;
     use base64::Engine as _;
+
+    /// Diagnostic mode for plug-ins: off without a word from the player, each plug-in is told, and a report takes each
+    /// one's logs, settings and state first, then the newest of what it kept, and nothing else of its folder.
+    #[test]
+    fn a_report_takes_our_plug_ins_files_only_with_diagnostic_mode_on() {
+        let (off, on) = (json!({}), json!({ "app": { "diagnostic_mode": true } }));
+        assert!(!diagnostic_mode(&off) && !diagnostic_mode(&json!({ "app": { "diagnostic_mode": false } })) && diagnostic_mode(&on));
+        assert!(report_files(&off).0.is_empty() && report_files(&off).1.is_empty(), "off: nothing of any plug-in");
+
+        let home = std::env::temp_dir().join(format!("alogs-plugin-report-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&home);
+        let (sanctum, outings) = (home.join("sanctum"), home.join("outings"));
+        for (settings, said, file) in [(&off, "0", r#"{"on":false}"#), (&on, "1", r#"{"on":true}"#)] {
+            assert_eq!(tell_diagnostics(&sanctum, settings), said);
+            assert_eq!(fs::read_to_string(sanctum.join("hosted").join("diagnostics.json")).unwrap(), file);
+        }
+        fs::create_dir_all(sanctum.join("report")).unwrap();
+        fs::create_dir_all(outings.join("hosted")).unwrap();
+        for file in ["log.txt", "log.txt.1", "settings.json", "rocks.txt", "hosted/status.json", "hosted/info.json"] {
+            fs::write(sanctum.join(file), "x").unwrap();
+        }
+        for file in ["outings.log", "digits.json", "hosted/status.json"] {
+            fs::write(outings.join(file), "x").unwrap();
+        }
+        let long_ago = SystemTime::now() - Duration::from_secs(1000);
+        for n in 0..12u64 {   // (the newest has the lowest number: it goes by the time, not by the name)
+            let path = sanctum.join("report").join(format!("{n:02}.jpg"));
+            fs::write(&path, "x").unwrap();
+            fs::File::options().write(true).open(&path).unwrap().set_modified(long_ago - Duration::from_secs(n)).unwrap();
+        }
+        let (logs, proof) = files_of(&[("sanctum".into(), sanctum), ("plugins/aniimo-outings".into(), outings)]);
+        let names = |files: &[ReportFile]| files.iter().map(|(name, _)| name.clone()).collect::<Vec<_>>();
+        assert_eq!(names(&logs), ["sanctum/log.txt", "sanctum/log.txt.1", "sanctum/settings.json", "sanctum/status.json", "sanctum/info.json",
+            "plugins/aniimo-outings/outings.log", "plugins/aniimo-outings/status.json"]);
+        assert_eq!(names(&proof), (0..10).map(|n| format!("sanctum/report/{n:02}.jpg")).collect::<Vec<_>>());
+        assert!(logs.iter().chain(&proof).all(|(_, path)| path.is_file()));
+        fs::remove_dir_all(&home).unwrap();
+    }
+
+    /// The light: the app the plug-in names, only while exactly that one runs.
+    #[test]
+    fn the_light_follows_the_app_it_names() {
+        let exe = std::env::current_exe().unwrap();
+        let app = |pid: u32, exe: &str| json!({ "pid": pid, "exe": exe });
+        let (me, path) = (std::process::id(), exe.to_string_lossy().into_owned());
+        assert!(app_running(Some(&app(me, &path.to_uppercase())), false));
+        assert!(!app_running(Some(&app(me, "C:\\other\\app.exe")), true), "the number belongs to another program now");
+        let link = std::env::temp_dir().join(format!("alogs-light-{me}"));
+        let made = Command::new("cmd.exe").args(["/c", "mklink", "/J"]).arg(&link).arg(exe.parent().unwrap()).creation_flags(NO_WINDOW).output().unwrap();
+        let through = app_running(Some(&app(me, &link.join(exe.file_name().unwrap()).to_string_lossy())), false);
+        let _ = fs::remove_dir(&link);   // the link alone
+        assert!(made.status.success() && through, "started through a link to its folder");
+        assert!(!app_running(Some(&app(0, "")), true), "none open, though its program runs");
+        assert!(!app_running(Some(&json!("odd")), true));
+        assert!(app_running(None, true) && !app_running(None, false), "it names none: its program");
+        let mut child = Command::new("cmd.exe").args(["/c", "exit"]).creation_flags(NO_WINDOW).spawn().unwrap();
+        child.wait().unwrap();   // the handle is still held, so the number is still its own
+        assert_eq!(image_of(child.id()), None, "ended");
+    }
 
     /// "game": started while the game's window is there, kept through the grace; "always": whenever aLogs runs.
     #[test]
@@ -1613,7 +1823,7 @@ mod tests {
         let demo = dev_dir().join("demo");
         fs::create_dir_all(&demo).unwrap();
         fs::write(demo.join("plugin.json"), r#"{"id": "demo", "name": "Demo", "version": "0.1.0", "page": "page.html",
-            "settings": "settings.html", "updates": "approved", "default": true}"#).unwrap();
+            "settings": "settings.html", "updates": "approved", "runs": "page", "default": true, "full_page": true}"#).unwrap();
         resolve();
         assert_eq!(running("demo"), None, "never without --dev-plugins");
         set_dev_mode(true);
@@ -1621,7 +1831,19 @@ mod tests {
         assert_eq!(running("demo"), Some(("0.1.0".into(), Source::Dev)));
         let shown = plugin_hosting();
         assert_eq!((shown["dev"].as_bool(), shown["devLoaded"][0].as_str()), (Some(true), Some("Demo")));
-        assert!(list_entries().iter().any(|p| p["id"] == "demo" && p["switch"] == "/plugins/demo/enabled"));
+        assert!(list_entries().iter().any(|p| p["id"] == "demo" && p["switch"] == "/plugins/demo/enabled" && p["full_page"] == true));
+        assert_eq!(shown["plugins"].as_array().unwrap().iter().find(|p| p["id"] == "demo").unwrap()["fullPage"], json!(true));
+        // the whole right side: no switch in the sidebar, and the button over the game leaves it alone
+        let p = crate::plugins::list().into_iter().find(|p| p.id == "demo").unwrap();
+        assert!(!p.sidebar && !crate::plugins::controlled(&p, &json!({ "button": { "controls": { "demo": true } } })));
+        // a switch it had before was off: off for good, where the player finds it; one the button had turned off is on again
+        // (only worked out here: writing would go to the settings of whoever runs the tests)
+        let was = |resume: Value| crate::overlay_button::settle_full(&p, &json!({ "plugins": { "demo": { "enabled": false } } }), resume.as_object());
+        let (on, unloaded) = (("/plugins/demo/enabled".to_string(), true), ("/plugins/demo/loaded".to_string(), false));
+        assert_eq!(was(json!(null)), vec![unloaded.clone(), on.clone()]);
+        assert_eq!(was(json!({ "demo": false })), vec![unloaded, on.clone()]);
+        assert_eq!(was(json!({ "demo": true })), vec![on]);
+        assert!(crate::overlay_button::settle_full(&p, &json!({}), None).is_empty(), "on: nothing to write");
         assert!(fetch_checked("demo").is_err(), "never downloaded or updated");
         set_dev_mode(false);
         resolve();
@@ -1754,6 +1976,8 @@ mod tests {
         assert_eq!(fetch(file.to_str().unwrap(), 10).unwrap(), b"hello");
         assert_eq!(fetch(&format!("file:///{}", file.to_string_lossy().replace('\\', "/")), 10).unwrap(), b"hello");
         assert!(fetch(file.to_str().unwrap(), 3).is_err());
+        assert_eq!(notes_url("AniiLogs/SanctumHelper").unwrap(), "https://raw.githubusercontent.com/AniiLogs/SanctumHelper/HEAD/CHANGELOG.md");
+        assert!(notes_url("no-repository").is_none());
         let _ = fs::remove_dir_all(&dir);
     }
 

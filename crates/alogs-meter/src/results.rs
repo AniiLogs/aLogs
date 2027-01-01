@@ -204,13 +204,14 @@ pub struct Run {
 }
 
 impl Meter {
-    /// The full rating of an Interlink boss: the center's cap for this week's center boss, the side cap otherwise.
-    pub fn clear_stars(&self, puppet_id: Option<&str>) -> i64 {
+    /// The full rating of an Interlink boss: the center's cap for this week's center boss, the side cap for the others.
+    /// And whether its place is known: a boss this week's list doesn't have may stand in the center.
+    pub fn clear_stars(&self, puppet_id: Option<&str>) -> (i64, bool) {
         let (side, center) = star_caps(&self.env.data);
         let now = self.env.now();
-        match puppet_id {
-            Some(p) if self.env.schedule.cycle_slot(self.env.schedule.active_cycle_id(now).as_deref(), p).0 == Some("middle") => center,
-            _ => side,
+        match puppet_id.and_then(|p| self.env.schedule.cycle_slot(self.env.schedule.active_cycle_id(now).as_deref(), p).0) {
+            Some("middle") => (center, true),
+            slot => (side, slot.is_some()),
         }
     }
 
@@ -246,7 +247,7 @@ impl Meter {
     }
 
     pub fn run_of(&self, f: &Fight) -> Run {
-        let mut run = Run { id: get(&f.row, "puppetId").into(), title: f.title.clone(), damage: f.damage, max_hp: f.max_hp, bosses: None };
+        let mut run = Run { id: get(&f.row, "puppetId").into(), title: f.title.clone(), damage: f.team_damage(), max_hp: f.max_hp, bosses: None };
         if !f.bossrush || f.order.is_none() {
             return run;
         }
@@ -260,12 +261,12 @@ impl Meter {
                 ("id", Value::Str(get(&p.row, "puppetId").into())),
                 ("name", Value::Str(p.title.clone())),
                 ("max_hp", Value::Int(p.max_hp)),
-                ("damage", Value::Int(p.damage)),
+                ("damage", Value::Int(p.team_damage())),
                 ("defeated", Value::Bool(p.defeated)),
                 ("from_s", Value::Float(p.start_s)),
                 ("to_s", fo(to)),
                 ("seconds", fo(secs)),
-                ("dps", secs.filter(|s| *s > 1.0).map_or(Value::None, |s| Value::Int((p.damage as f64 / s).round_ties_even() as i64))),
+                ("dps", secs.filter(|s| *s > 1.0).map_or(Value::None, |s| Value::Int((p.team_damage() as f64 / s).round_ties_even() as i64))),
                 ("breaks", Value::Int(p.breaks)),
             ]));
         }
@@ -300,7 +301,7 @@ impl Meter {
             run.id = other.unwrap_or_default();
             let t = get(row, "bossTitle_en");
             run.title = if t.is_empty() { first.title.clone() } else { t.into() };
-            run.damage = f.damage + hp;
+            run.damage = f.team_damage() + hp;
             run.max_hp = f.max_hp + hp;
         }
         run.bosses = Some(bosses);
@@ -383,6 +384,7 @@ impl Meter {
             let _ = alogs_protocol::settings::write_whole(&path, &team::unescape_unicode(&Value::Dict(s.clone()).json_dumps_indent(1)));
         };
         write(&s);
+        self.history_summary(f, &s);
         let has_result = s.get_str("result").is_some_and(|v| v.truthy());
         if self.submitter.is_some() && has_result && f.bossrush && s.get_str("submit").is_none() && !s.at("interlink_scene").truthy() {
             log::info!(target: "meter", "leaderboard: the game log didn't confirm an Interlink scene for this fight - kept in your records, not sent");
@@ -576,9 +578,13 @@ impl Meter {
 
     /// A screen the meter just read, kept as a picture when Keep screenshots says so or as proof until sent.
     pub fn picture(&mut self, frames: &mut dyn Frames, im: &Image, folder: &str, name: &str, proof: bool, fresh: bool) -> Option<PathBuf> {
+        let own = self.history_wants(folder, name);
         let keep = alogs_pyval::py_int(self.args.cfg.get("capture").get("keep_hours")).unwrap_or(0);
         let sending = proof && self.submitter.as_ref().is_some_and(|s| s.config.lock().unwrap().as_ref().is_some_and(|c| c.screenshots));
         if keep == 0 && !sending {
+            if own {
+                self.history_look(im, folder, name); // (nothing else wants it: the look as it is, no wait)
+            }
             return None;
         }
         let im = if proof && fresh {
@@ -587,6 +593,9 @@ impl Meter {
         } else {
             im.clone()
         };
+        if own {
+            self.history_look(&im, folder, name);
+        }
         if proof {
             self.proof_with_overlay(&im, name);
         }
@@ -758,7 +767,9 @@ impl Meter {
         let secs = v("time", look[2].clone()).as_i64();
         let fidx = self.last_fight.as_ref().filter(|(_, at)| now - at < 180.0).is_some();
         let run = if fidx { Some(self.run_of(&self.last_fight.as_ref().unwrap().0)) } else { None };
-        let full = self.clear_stars(run.as_ref().map(|r| r.id.as_str()));
+        let (full, placed) = self.clear_stars(run.as_ref().map(|r| r.id.as_str()));
+        // (where its place isn't known only the center's stars are all of them for sure)
+        let all = if placed { full } else { full.max(star_caps(&self.env.data).1) };
         let score = interlink_score(score, rating, Some(full), run.as_ref().is_some_and(|r| r.bosses.is_some()));
         let num_re = regex::Regex::new(r"^[\d,.\s]+$").unwrap();
         let mut players: Vec<Dict> = Vec::new();
@@ -771,7 +782,7 @@ impl Meter {
             let value_read = opt_i(sv.or_else(|| parts.iter().rev().find(|p| num_re.is_match(p)).and_then(|p| num(Some(p)))));
             look.push(value_read.clone());
             let value = vote(&mut self.rs.result_votes, &format!("value{i}"), value_read);
-            let label = vote(&mut self.rs.result_votes, &format!("label{i}"), Value::Str(rp::canon(parts.iter().find(|p| !num_re.is_match(p)).copied().unwrap_or(""), &rp::RESULT_STATS, 0.6)));
+            let label = rp::vote_stat(&mut self.rs.result_votes, i, parts.iter().find(|p| !num_re.is_match(p)).copied().unwrap_or(""));
             let lbl = label.py_str();
             if name.truthy() || !value.is_none() || rp::RESULT_STATS.contains(&lbl.as_str()) {
                 players.push(Dict::from_iter([
@@ -793,16 +804,16 @@ impl Meter {
         for p in players.iter_mut().filter(|p| p.at("slot").as_i64().is_some_and(|s| settled.contains(&s))) {
             p.insert("settled".into(), Value::Bool(true));
         }
-        rp::settle_bots(&mut players, party.as_deref(), &self.bot_names);
+        rp::settle_bots(&mut players, party.as_deref(), &rp::bots_in(self.game_lang.code_or_english(), &self.bot_names));
         let mine = you.clone().or_else(|| {
             let names: Vec<String> = players.iter().map(|p| p.at("name").py_str()).collect();
             own_name(self.character_name.as_deref(), &names, party.as_deref())
         });
         match &mine {
-            Some(m) if Some(m) != self.character_name.as_ref() => {
+            Some(m) if Some(m) != self.character_name.as_ref() && self.guessed_name(m, now) => {
                 log::info!(target: "meter", "character for uid {}: {m}", self.uid.clone().unwrap_or_else(|| "None".into()));
                 self.character_name = Some(m.clone());
-                team::remember_character(&self.env.data, self.uid.as_deref(), Some(m), false);
+                team::remember(&self.env.data, self.uid.as_deref(), Some(m), false, self.kept_to_itself());
                 if let (Some(s), Some(u)) = (&self.submitter, &self.uid) {
                     s.link_character(u, m, None);
                 }
@@ -814,10 +825,21 @@ impl Meter {
             let lf = self.last_fight.as_ref().filter(|_| fidx).map(|x| &x.0);
             lf.and_then(|f| f.limit.filter(|l| *l != 0)).or_else(|| self.overtime_limit(now)).unwrap_or(self.args.duration as i64)
         };
-        let mut cleared = false;
+        let (mut cleared, mut unsure) = (false, false);
         if fidx {
+            // a run its leader ended can have all the stars too, and the short line that says so can go by unread: the
+            // points tell, where the fight had one boss
+            let one_boss = placed && run.as_ref().is_some_and(|r| r.bosses.is_none() && self.env.schedule.stage_of(Some(&r.id), None, now).1.is_none());
+            let up = one_boss && rp::still_up(rating, full, score);
             let f = &mut self.last_fight.as_mut().unwrap().0;
-            cleared = secs.is_some_and(|s| 0 < s && s < limit) && f.bossrush && rating.unwrap_or(0) >= full;
+            let in_time = secs.is_some_and(|s| 0 < s && s < limit) && f.bossrush && !up;
+            cleared = in_time && rating.unwrap_or(0) >= all;
+            // a boss whose place in the week isn't known: these stars are all of them at a side, half of them in the center.
+            // The website knows its place and says which it is.
+            unsure = in_time && !cleared && rating.unwrap_or(0) >= full;
+            if up && f.bossrush {
+                log::info!(target: "meter", "result screen: full stars, but by the points the boss was still up");
+            }
             if cleared {
                 f.elapsed = secs.unwrap() as f64;
                 log::info!(target: "meter", "result screen: cleared in {}s", secs.unwrap());
@@ -874,8 +896,8 @@ impl Meter {
                 ("rating_stars", opt_i(rating)),
                 ("score", opt_i(score)),
                 ("time_s", opt_i(secs)),
-                ("cleared", Value::Bool(cleared)),
-                ("star_cap", Value::Int(full)),
+                ("cleared", if unsure { Value::None } else { Value::Bool(cleared) }),
+                ("star_cap", opt_i(placed.then_some(full))),
                 ("players", players),
                 ("ended_by_leader", Value::Bool(ended_by_leader)),
                 ("screenshot", shot.clone().map_or(Value::None, Value::Str)),
@@ -1102,6 +1124,10 @@ impl Meter {
         let to_end = f.ended.unwrap_or(now) - f.t0;
         time_check(&self.env.data, f.bossrush, f.elapsed, to_end, &run.title, run.damage, game_dps, now);
         let mut calibrate = f.bossrush && f.started_at_top && loss > 0.02 && t > 60.0;
+        if calibrate && alogs_reader::boss::has_twin(&f.row) {
+            calibrate = false;
+            log::info!(target: "meter", "Battle Data: no max HP measured from {}: its twin's damage is in the team DPS", f.title);
+        }
         if calibrate && run.bosses.is_some() {
             calibrate = false;
             log::info!(target: "meter", "Battle Data: no max HP measured from a two-boss fight: its team DPS is the run's, not one boss's");
@@ -1110,7 +1136,7 @@ impl Meter {
             let measured = game_dps as f64 * t / loss;
             if let Some(predicted) = alogs_reader::boss::boss_max_hp(&f.row, f.level, None)
                 && predicted != 0
-                && (0.5..=2.0).contains(&(measured / predicted as f64))
+                && alogs_reader::boss::measured_fits(&f.row, measured / predicted as f64)
             {
                 let kept = save_calibration(&self.env.data, get(&f.row, "puppetId"), f.level, measured, predicted, &format!("{} game {game_dps} T {t:.0}", local(now, "%Y-%m-%d %H:%M")));
                 msg += &format!(" | max HP measured {} (predicted {}); using {} from now on", thousands(measured.round_ties_even() as i64), thousands(predicted), thousands(kept));
@@ -1214,7 +1240,7 @@ impl Meter {
         let agreed_names = rp::agreed_slots(&self.rs.bd_votes, |i| format!("{i}|name"));
         let you = self.you_if_verified();
         party_slots(&self.team, &mut cards, Some(&party), &sure, you.as_deref(), &agreed_names);
-        rp::settle_bots(&mut cards, Some(&party), &self.bot_names);
+        rp::settle_bots(&mut cards, Some(&party), &rp::bots_in(self.game_lang.code_or_english(), &self.bot_names));
         let vals: Vec<i64> = cards.iter().filter_map(|c| c.at("avg_dps").as_i64()).collect();
         let lf = self.last_fight.as_ref().is_some_and(|(_, at)| now - at < 180.0);
         let cards_v = Value::List(cards.iter().cloned().map(Value::Dict).collect());

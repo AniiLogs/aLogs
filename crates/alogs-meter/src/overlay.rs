@@ -9,6 +9,7 @@
 /// (`takes_notices` in dps_overlay.py).
 pub static TAKES_NOTICES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+use crate::notice_motion::{Motion, Stand, on_screen};
 use alogs_capture::layered::{self, Layered, Mouse};
 use alogs_pil::ops::{gaussian_blur, lighter, multiply};
 use alogs_pil::{Filter, Image, Mode};
@@ -33,8 +34,6 @@ const ALERT_Y: f64 = 0.265;
 const ALERT_SHOW: f64 = 2.0;
 const ALERT_EVERY: f64 = 5.0;
 const HIT_CURVE: [(f64, f64); 4] = [(0.0, 0.0), (0.1, 0.5), (0.233, 0.9), (0.733, 0.0)];
-const TOAST_SHOW: f64 = 4.0;
-const TOAST_IN: f64 = 0.25;
 
 /// The mode whose results aLogs is capturing while it holds the player's controls (set as each hold starts): names
 /// the notice that stays up meanwhile.
@@ -56,19 +55,16 @@ pub fn control_notice(mode: &str) -> (String, String) {
     };
     (head, detail)
 }
-const TOAST_OUT: f64 = 0.35;
 const TOAST_W: f64 = 360.0;
 const TOAST_H: f64 = 64.0;
-const TOAST_MARGIN: f64 = 18.0;
 const HP_GRADIENT: [(f64, [u8; 3]); 7] = [(0.0, [248, 108, 108]), (0.25, [250, 120, 104]), (0.4, [249, 131, 98]), (0.55, [251, 144, 94]),
     (0.7, [254, 157, 91]), (0.85, [255, 167, 88]), (1.0, [255, 176, 85])];
 
-/// Where the overlay's windows are (screen px: x0, y0, x1, y1, until; until 0: there now), and whether they show in
-/// captures, for the meter to cover them in its own pictures of the screen (Meter::mask_own).
+/// Where the overlay's windows that show in captures are (screen px: x0, y0, x1, y1, until; until 0: there now), for the
+/// meter to cover them in its own pictures of the screen (Meter::mask_own).
 #[derive(Default)]
 pub struct Own {
     pub rects: Vec<(i32, i32, i32, i32, f64)>,
-    pub in_capture: bool,
     /// The DPS window's picture and screen spot while it's shown (Meter::proof_with_overlay).
     pub dps_now: Option<(Image, i32, i32)>,
 }
@@ -270,13 +266,13 @@ struct Card {
     kind: String,
     img: Image,
     /// Where the first card of the stack stands, and how far this one is from there now; `step`: from card to card.
-    at: (f64, f64),
+    stand: Stand,
     off: f64,
     step: f64,
-    edge: &'static str,
-    motion: String,
-    screen: (i32, i32, i32, i32),
+    /// How it comes and goes: the settings as they were when it came.
+    motion: Motion,
     alpha: i32,
+    /// Its top left as last drawn, the part cut off at the game's edge counted in.
     shown: Option<(i32, i32)>,
 }
 
@@ -460,13 +456,14 @@ pub struct Overlay {
     alert_since: Option<f64>,
     alert_alpha: i32,
     toast: Toast,
+    /// Whether the windows show in captures, once Windows has been asked.
     in_capture: Option<bool>,
     own: Arc<Mutex<Own>>,
     cur: HashMap<usize, (i32, i32, i32, i32)>,
     /// Spots just left: (x0, y0, x1, y1, until, window).
     old: Vec<(i32, i32, i32, i32, f64, usize)>,
-    /// Windows Windows keeps out of every capture (the HP labels, once that took): never in a picture of the screen,
-    /// so the meter doesn't cover them in its own.
+    /// Windows Windows keeps out of every capture (all, with the setting off, once that took): never in a picture of
+    /// the screen, so the meter doesn't cover them in its own.
     uncaptured: std::collections::HashSet<usize>,
     published: f64,
     shared: alogs_capture::shared::SharedCapture,
@@ -564,11 +561,15 @@ impl Overlay {
     }
 
     fn present(&mut self, which: &str, image: Image, x: i32, y: i32) {
+        self.present_faded(which, image, x, y, 255);
+    }
+
+    fn present_faded(&mut self, which: &str, image: Image, x: i32, y: i32, alpha: i32) {
         let away = self.away;
         let rect = (x, y, x + image.width as i32, y + image.height as i32);
         let win = self.win_mut(which);
         if !away {
-            win.w.show(&image, x, y);
+            win.w.show_faded(&image, x, y, alpha);
         }
         win.placed = Some((image, x, y));
         let h = win.w.hwnd;
@@ -624,10 +625,9 @@ impl Overlay {
         let stack = cards.iter().map(|r| (r.0, r.1, r.2, r.3)).reduce(|a, b| (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)));
         let live: Vec<(i32, i32, i32, i32)> = stack.into_iter().chain(others.iter().map(|r| (r.0, r.1, r.2, r.3))).collect();
         self.shared.publish_overlays(alogs_capture::shared::OWNER_METER, &live);
-        // The meter covers only the windows that can be in its pictures. The HP labels are kept out of captures (in
-        // tick): covered all the same, the HP numbers' window (anchored at the right bracket, with its shadow margin)
-        // blanked the bracket's lowest rows in 25 of 26 fight frames (22 Nov), and the bracket check failed on the
-        // true bar in 4 of them for that alone.
+        // The meter covers only the windows that can be in its pictures. (Covering costs something: the HP numbers'
+        // window, anchored at the right bracket with its shadow margin, blanked the bracket's lowest rows in 25 of 26
+        // fight frames on 22 Nov, and the bracket check failed on the true bar in 4 of them for that alone.)
         self.own.lock().unwrap().rects = rects.into_iter().filter(|r| !self.uncaptured.contains(&r.5)).map(|r| (r.0, r.1, r.2, r.3, r.4)).collect();
     }
 
@@ -1005,12 +1005,13 @@ impl Overlay {
             return;
         }
         self.aw.w.park();
+        // the red sheet too: made see-through it stayed over the whole game, its picture in memory (33 MB at 4K). The
+        // next alert draws it again
+        self.ew.w.park();
         self.alert_shown = false;
         self.alert_since = None;
-        if self.alert_screen.is_some() {
-            self.ew.w.set_alpha(0);
-            self.alert_alpha = 0;
-        }
+        self.alert_screen = None;
+        self.alert_alpha = -1;
     }
 
     /// The ping, bottom left of the game, like the game's UID bottom right: shown while its switch is on
@@ -1169,23 +1170,15 @@ impl Overlay {
         if now() - self.published > 1.0 {
             self.publish_own(now());
         }
-        // in captures unless the player chose otherwise
+        // In captures unless the player chose otherwise: every window, the HP labels too (they were asked out of
+        // captures with either setting). Asked before the first picture, while all are off screen. One that Windows
+        // refuses to keep out stays covered in the meter's pictures.
         let want_in = !self.hide;
         if self.in_capture != Some(want_in) {
             self.in_capture = Some(want_in);
-            self.own.lock().unwrap().in_capture = want_in;
-            for w in self.wins() {
-                w.hide_from_capture(!want_in);
-            }
-            for e in self.hp.values() {
-                // the HP labels sit on the bar the meter reads: kept out of captures (and so not covered, where that
-                // took: Windows 10 2004 and later)
-                let h = e.0.w.hwnd;
-                if e.0.w.hide_from_capture(true) {
-                    self.uncaptured.insert(h);
-                } else {
-                    self.uncaptured.remove(&h);
-                }
+            self.uncaptured = self.wins().into_iter().filter(|w| w.hide_from_capture(!want_in) && !want_in).map(|w| w.hwnd).collect();
+            if !want_in {
+                log::info!(target: "meter", "overlay: {} of {} windows are kept out of captures", self.uncaptured.len(), self.wins().len());
             }
             self.publish_own(now());
         }
@@ -1228,7 +1221,7 @@ impl Overlay {
             return true;
         }
         self.dps_quiet = false;
-        if self.away && now() - v.hit_at < 5.0 {
+        if self.away && now() - v.hit_at < 5.0 && !matches!(self.cfg_overlay(&v, "attack_alert"), Value::Bool(false)) {
             self.show_alert(&v);
         } else {
             self.hide_alert();
@@ -1412,22 +1405,10 @@ impl Overlay {
         img
     }
 
-    fn toast_spot(&self, place: &str, screen: (i32, i32, i32, i32), w: f64, h: f64, s: f64) -> (f64, f64, &'static str) {
-        let (ox, oy, sw, sh) = (f64::from(screen.0), f64::from(screen.1), f64::from(screen.2), f64::from(screen.3));
-        let m = (TOAST_MARGIN * s).round_ties_even();
-        if place == "custom"
-            && let Some(sp) = self.pos.get("notice").and_then(|o| Some((o.get(0)?.as_f64()?, o.get(1)?.as_f64()?)))
-        {
-            let x = (ox + sp.0 * sh).max(ox).min(ox + sw - w);
-            let y = (oy + sp.1 * sh).max(oy).min(oy + sh - h);
-            return (x, y, if x + w / 2.0 < ox + sw / 2.0 { "left" } else { "right" });
-        }
-        match place {
-            "top-center" => (ox + (sw - w) / 2.0, oy + (150.0 * s).round_ties_even(), "top"),
-            "right" => (ox + sw - w - m, oy + sh * 0.42, "right"),
-            "left" => (ox + m, oy + sh * 0.42, "left"),
-            _ => (ox + sw - w - m, oy + ((TOAST_MARGIN + 64.0 + 10.0) * s).round_ties_even(), "right"),
-        }
+    /// Where a notice of w x h stands: the place picked, or the spot it was dragged to.
+    fn toast_spot(&self, place: &str, screen: (i32, i32, i32, i32), w: f64, h: f64, s: f64) -> Stand {
+        let dragged = self.pos.get("notice").and_then(|o| Some((o.get(0)?.as_f64()?, o.get(1)?.as_f64()?)));
+        Stand::new(place, dragged, screen, (w, h), s)
     }
 
     fn toast_tick(&mut self, v: &View) {
@@ -1436,7 +1417,7 @@ impl Overlay {
         self.toast.queue.retain(|n| !matches!(v.notice_owners.get_str(&n.4), Some(Value::Bool(false))));
         let n = v.cfg.get("notifications");
         let place = n.get("place").as_str().unwrap_or("top-right").to_string();
-        let motion = n.get("motion").as_str().unwrap_or("fade").to_string();
+        let motion = Motion::read(n);
         let locked = !matches!(n.get("locked"), Value::Bool(false));
         // custom and unlocked: the sample card to drag
         let want_sample = place == "custom" && !locked && self.toast.cards.is_empty() && !self.away && !self.hide;
@@ -1448,7 +1429,7 @@ impl Overlay {
         } else if self.toast.sample.is_none() && self.toast.drag.is_none() {
             let (screen, s) = toast_screen(v);
             let img = self.toast_image(&alogs_i18n::t("overlay.notice.sample.head"), &alogs_i18n::t("overlay.notice.sample.detail"), "#c4cad8", s);
-            let (x, y, _) = self.toast_spot(if self.pos.contains_key("notice") { "custom" } else { "top-right" }, screen, img.width as f64, img.height as f64, s);
+            let (x, y) = self.toast_spot("custom", screen, img.width as f64, img.height as f64, s).at;
             let (xi, yi) = (x.round_ties_even() as i32, y.round_ties_even() as i32);
             self.toast.sample = Some((xi, yi));
             self.present("toast", img, xi, yi);
@@ -1487,60 +1468,52 @@ impl Overlay {
                 _ => toast_screen(v),
             };
             let img = self.toast_image(&head, &detail, &accent, s);
-            let (x, y, edge) = self.toast_spot(&place, screen, img.width as f64, img.height as f64, s);
+            let stand = self.toast_spot(&place, screen, img.width as f64, img.height as f64, s);
             let step = img.height as f64 + (TOAST_GAP * s).round_ties_even();
             // under the last one; a spot low on the screen stacks upwards
-            let room = f64::from(screen.1 + screen.3) - y;
+            let room = f64::from(screen.1 + screen.3) - stand.at.1;
             let step = if room < step * TOAST_CARDS as f64 { -step } else { step };
             let off = step * self.toast.cards.len() as f64;
             log::info!(target: "meter", "notice: {head}{}", if detail.is_empty() { String::new() } else { format!(" - {detail}") });
-            self.toast.cards.push(Card { slot, since: t, kind: first.4, img, at: (x, y), edge, motion: motion.clone(), screen, alpha: -1, shown: None, step, off });
+            self.toast.cards.push(Card { slot, since: t, kind: first.4, img, stand, motion, alpha: -1, shown: None, step, off });
         }
         let dt = (t - self.toast.ticked).clamp(0.0, 0.1);
         self.toast.ticked = t;
-        // the newest stays whole until the controls come back, then it fades as usual
+        // the newest stays whole until the controls come back, then it goes as usual
         if held && self.toast.queue.is_empty()
             && let Some(c) = self.toast.cards.last_mut()
         {
-            c.since = c.since.max(t - (TOAST_SHOW - TOAST_OUT));
+            c.since = c.since.max(t - c.motion.held_at());
         }
-        let done: Vec<usize> = self.toast.cards.iter().filter(|c| t - c.since >= TOAST_SHOW).map(|c| c.slot).collect();
+        let done: Vec<usize> = self.toast.cards.iter().filter(|c| t - c.since >= c.motion.up()).map(|c| c.slot).collect();
         for slot in done {
             self.park(TOASTS[slot]);
             self.toast.cards.retain(|c| c.slot != slot);
         }
         for i in 0..self.toast.cards.len() {
-            // one gone: the ones under it scroll up to its place
+            // one gone: the ones under it scroll up to its place (one not drawn yet starts there)
             let c = &mut self.toast.cards[i];
-            c.off = glide(c.off, c.step * i as f64, dt);
-            let el = t - c.since;
-            let e = (el / TOAST_IN).min((TOAST_SHOW - el) / TOAST_OUT).clamp(0.0, 1.0);
-            let e = 1.0 - (1.0 - e).powi(3);
-            let (mut x, mut y) = (c.at.0, c.at.1 + c.off);
-            let (w, h) = (c.img.width as f64, c.img.height as f64);
-            let (ox, oy, sw) = (f64::from(c.screen.0), f64::from(c.screen.1), f64::from(c.screen.2));
-            if c.motion == "slide" {
-                match c.edge {
-                    "right" => x += (1.0 - e) * (ox + sw - x),
-                    "left" => x -= (1.0 - e) * (x - ox + w),
-                    _ => y -= (1.0 - e) * (y - oy + h),
-                }
-            } else if c.motion == "drop" {
-                y -= (1.0 - e) * (y - oy + h);
-            }
+            c.off = if c.shown.is_none() { c.step * i as f64 } else { glide(c.off, c.step * i as f64, dt) };
+            let mut stand = c.stand;
+            stand.at.1 += c.off;
+            let (x, y, strength) = c.motion.look(t - c.since, &stand);
             let spot = (x.round_ties_even() as i32, y.round_ties_even() as i32);
-            let (slot, a) = (c.slot, (255.0 * e).round_ties_even() as i32);
+            let (slot, a) = (c.slot, (255.0 * strength).round_ties_even() as i32);
             if self.away {
                 continue;
             }
-            if Some(spot) != self.toast.cards[i].shown {
-                let img = self.toast.cards[i].img.clone();
-                self.present(TOASTS[slot], img, spot.0, spot.1);
+            // (looked at only while it moves: a standing card is where it was drawn last)
+            let c = &self.toast.cards[i];
+            let part = if c.shown == Some(spot) { None } else { on_screen(spot, c.img.size(), stand.screen) };
+            if let Some((x0, y0, x1, y1)) = part {
+                // what sticks out of the game's screen is cut off
+                let whole = (x0, y0, x1, y1) == (0, 0, c.img.width as i64, c.img.height as i64);
+                let img = if whole { c.img.clone() } else { c.img.crop_i(x0, y0, x1, y1) };
+                self.present_faded(TOASTS[slot], img, spot.0 + x0 as i32, spot.1 + y0 as i32, a);
                 self.win_mut(TOASTS[slot]).w.click_through(true);
                 self.toast.cards[i].shown = Some(spot);
-                self.toast.cards[i].alpha = -1;
-            }
-            if a != self.toast.cards[i].alpha {
+                self.toast.cards[i].alpha = a;
+            } else if a != c.alpha {
                 self.win_mut(TOASTS[slot]).w.set_alpha(a);
                 self.toast.cards[i].alpha = a;
             }
@@ -1548,20 +1521,20 @@ impl Overlay {
     }
 
     /// The window the queue's first notice goes in now, or None when it waits. The button's own ("aLogs off" / "aLogs
-    /// on") never waits: it goes before the others, the one before it starts to fade, and a window is kept for it.
+    /// on") never waits: it goes before the others, the one before it starts to go, and a window is kept for it.
     fn next_slot(&mut self, t: f64) -> Option<usize> {
         if let Some(i) = self.toast.queue.iter().rposition(|q| q.4 == "button") {
             let newest = self.toast.queue.remove(i);
             drop_queued(&mut self.toast.queue, "button");
             self.toast.queue.insert(0, newest);
             for c in self.toast.cards.iter_mut().filter(|c| c.kind == "button") {
-                c.since = c.since.min(t - (TOAST_SHOW - TOAST_OUT));
+                c.since = t - c.motion.sent_off(t - c.since);
             }
         }
         let button = self.toast.queue.first()?.4 == "button";
         let free = (0..TOASTS.len()).find(|s| self.toast.cards.iter().all(|c| c.slot != *s));
         if button {
-            // pressed faster than its notices fade: the oldest of them goes at once
+            // pressed faster than its notices go: the oldest of them goes at once
             return free.or_else(|| {
                 let i = self.toast.cards.iter().position(|c| c.kind == "button").unwrap_or(0);
                 let slot = self.toast.cards.remove(i).slot;
@@ -1652,10 +1625,11 @@ fn dps(value: &str) -> String {
     alogs_i18n::tf("overlay.dps.dps", &[("dps", &value)])
 }
 
-/// "1.23M / 2.50M HP": the team's damage of the boss's HP.
+/// "1.23M / 2.50M HP": the team's damage of the boss's HP (of a boss with a twin: of all the damage both take).
 fn team_value(d: &Value) -> String {
     let f = |k: &str| d.get(k).as_f64().unwrap_or(0.0);
-    alogs_i18n::tf("overlay.dps.team_value", &[("damage", &fmt(f("damage"))), ("max", &fmt(f("max_hp")))])
+    let of = |team: &str, hp: &str| if d.get(team).is_none() { f(hp) } else { f(team) };
+    alogs_i18n::tf("overlay.dps.team_value", &[("damage", &fmt(of("team_damage", "damage"))), ("max", &fmt(of("team_max", "max_hp")))])
 }
 
 /// DPS, then rows for the last 5 s, team damage and the fight's time (dashes until the first hit).
@@ -1870,7 +1844,7 @@ mod toast_stack_tests {
         say("run submitted", "notice");
         run(&mut o, 1.0);
         say("aLogs off", "button");
-        run(&mut o, 0.1);
+        run(&mut o, 0.35); // (all the way in: one still coming in goes sooner)
         let two = ys(&o);
         assert_eq!(two.len(), 2, "the second at once: {two:?}");
         let step = two[1].1 - two[0].1;
@@ -1880,7 +1854,7 @@ mod toast_stack_tests {
         assert_eq!(ys(&o).len(), 3, "{:?}", ys(&o));
         run(&mut o, 0.6);
         assert_eq!(ys(&o), [two[0].clone(), ("button".to_string(), two[1].1)], "the old one faded, the new one scrolled up");
-        run(&mut o, 2.6);
+        run(&mut o, 2.8);
         assert_eq!(ys(&o), [("button".to_string(), two[0].1)], "the first is gone: at the top");
         for i in 0..8 {
             say(&format!("press {i}"), "button");
@@ -1895,6 +1869,67 @@ mod toast_stack_tests {
         run(&mut o, 9.0);
         assert!(o.toast.cards.is_empty() && o.toast.queue.is_empty());
         let _ = std::fs::remove_dir_all(&data);
+    }
+
+    /// The same windows with a notice at the game's left edge that slides in from there and out again: never
+    /// a pixel outside the game's screen, cut only on its way, and gone at the end. Run with --ignored.
+    #[test]
+    #[ignore]
+    fn a_sliding_notice_never_leaves_the_games_screen() {
+        let data = std::env::temp_dir().join(format!("alogs-slides-{}", std::process::id()));
+        std::fs::create_dir_all(&data).unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let cfg = Value::json_loads(r#"{"notifications": {"place": "left", "comes": "left", "goes": "left", "moves": 0.4, "stays": 1}}"#).unwrap();
+        let view = View { fight: false, bar_seen: 0.0, hit_at: 0.0, last_screen: Some((-9000, -5000, 1920, 1080)), frame_size: (1920, 1080), origin: (-9000, -5000),
+            cfg, quiet: false, capture_off: false, bossrush_space: false, holosim_space: false, hwnd: Some(1), notice_owners: Dict::new(), running: true };
+        let mut o = Overlay::new(data.clone(), None, Arc::new(Mutex::new(view)), rx, false, Default::default()).unwrap();
+        tx.send(("toast".to_string(), alogs_pyval::dict([("head", Value::Str("run submitted".into())), ("kind", Value::Str("notice".into()))]))).unwrap();
+        let (mut cut, mut whole, begun) = (0, 0, now());
+        while now() - begun < 2.2 {
+            o.view.lock().unwrap().hwnd = Some(layered::foreground());
+            o.tick();
+            if let Some((img, x, _)) = &o.tw.placed {
+                assert!(*x >= -9000 && img.height == 64, "at {x}");
+                if img.width < 360 {
+                    assert_eq!(*x, -9000, "cut at the game's edge");
+                    cut += 1;
+                } else {
+                    whole += 1;
+                }
+            }
+            std::thread::sleep(std::time::Duration::from_millis(POLL_MS));
+        }
+        assert!(cut > 4 && whole > 20, "{cut} cut, {whole} whole");
+        assert!(o.toast.cards.is_empty() && o.tw.placed.is_none(), "gone at the end");
+        let _ = std::fs::remove_dir_all(&data);
+    }
+}
+
+#[cfg(test)]
+mod alert_tests {
+    use super::*;
+
+    /// The real windows, far off the screen: "You're being attacked" takes both its windows (the words and the red
+    /// sheet) off again, and the next hit puts both back.
+    #[test]
+    fn the_alert_leaves_nothing_over_the_game() {
+        let data = std::env::temp_dir().join(format!("alogs-alert-{}", std::process::id()));
+        let (_tx, rx) = std::sync::mpsc::channel();
+        let screen = (-9000, -5000, 640, 360);
+        let view = View { fight: false, bar_seen: 0.0, hit_at: 0.0, last_screen: Some(screen), frame_size: (640, 360), origin: (-9000, -5000),
+            cfg: Value::Dict(Dict::new()), quiet: false, capture_off: false, bossrush_space: false, holosim_space: false, hwnd: None, notice_owners: Dict::new(), running: true };
+        // (no windows here: nothing to test)
+        let Some(mut o) = Overlay::new(data, None, Arc::new(Mutex::new(view.clone())), rx, false, Default::default()) else { return };
+        let at = |w: &Win| alogs_capture::win::client_rect(w.w.hwnd);
+        let parked = (at(&o.ew).0, at(&o.ew).1);
+        for hit in ["first", "second"] {
+            o.show_alert(&view);
+            assert_eq!(at(&o.ew), screen, "{hit} hit: the red sheet over the game");
+            assert_ne!((at(&o.aw).0, at(&o.aw).1), parked, "{hit} hit: the words");
+            o.hide_alert();
+            assert_eq!((at(&o.ew).0, at(&o.ew).1), parked, "{hit} hit over: the red sheet is off the screen");
+            assert_eq!((at(&o.aw).0, at(&o.aw).1), parked, "{hit} hit over: the words are too");
+        }
     }
 }
 

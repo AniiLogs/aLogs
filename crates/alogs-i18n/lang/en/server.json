@@ -60,6 +60,7 @@
   "server.sign_in_to_upload_photos": "Sign in to upload photos.",
   "server.sign_in_with_discord_to_create_a_short": "Sign in with Discord to create a short link.",
   "server.staff_have_stopped_this_account_from_commenting": "Staff have stopped this account from commenting.",
+  "server.staff_removed_this_photo": "Staff removed this photo from your profile.",
   "server.storage_is_unavailable": "Storage is unavailable.",
   "server.stored_progress_is_invalid": "Stored progress is invalid.",
   "server.submission_is_too_large": "Submission is too large.",

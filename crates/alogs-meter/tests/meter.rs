@@ -34,6 +34,15 @@ impl Out for Log {
     fn out(&mut self, kind: &str, data: Value) { self.0.push((kind.to_string(), data)); }
 }
 
+/// A world bar, 83% full, as high as the game shows it (0.090 of the height): the drawn picture has it at 0.070, where
+/// `bar::in_place` lets none count.
+fn bar_picture(frames_dir: &std::path::Path) -> Image {
+    let drawn = Image::open_png(&frames_dir.join("bar14_1920x1080.png")).unwrap().convert(Mode::Rgb);
+    let mut im = drawn.clone();
+    im.paste(&drawn.crop_i(0, 0, 1920, 1059), 0, 21);
+    im
+}
+
 #[test]
 fn a_world_fight_starts_follows_and_ends() {
     let res = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../reference/aLogs/bossbar");
@@ -53,7 +62,7 @@ fn a_world_fight_starts_follows_and_ends() {
     let args = Args { cfg: alogs_protocol::settings::defaults(), duration: 180.0, level: None, boss_id: None, replay: true,
                       no_submit: true, no_debug_frames: true, no_overlay: true, no_auto_click: true, player_log: PathBuf::new() };
     let mut m = Meter::new(env, args, Box::new(FakeOcr(title, Default::default())), None);
-    let full = Image::open_png(&frames_dir.join("bar14_1920x1080.png")).unwrap().convert(Mode::Rgb);   // a world bar, 83% full
+    let full = bar_picture(&frames_dir);   // a world bar, 83% full
     let blank = Image::new(Mode::Rgb, 1920, 1080, &[20, 20, 20]);
     let mut script = Script { frames: vec![full, blank], i: 0 };
     let mut log = Log::default();
@@ -99,7 +108,7 @@ fn a_result_screen_lands_in_the_runs_summary() {
     let screen = ocr.1.lock().unwrap().clone();
     drop(screen);
     let mut m = Meter::new(env, args, ocr, None);
-    let full = Image::open_png(&frames_dir.join("bar14_1920x1080.png")).unwrap().convert(Mode::Rgb);
+    let full = bar_picture(&frames_dir);
     let mut card = Image::new(Mode::Rgb, 1920, 1080, &[20, 20, 20]);
     alogs_pil::draw::rectangle(&mut card, (200.0, 300.0, 1700.0, 900.0), &[250, 250, 250]);   // ink so text boxes count
     let mut script = Script { frames: vec![full, card], i: 0 };

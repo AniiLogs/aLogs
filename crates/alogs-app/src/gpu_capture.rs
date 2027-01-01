@@ -31,7 +31,7 @@ use windows::Win32::Graphics::Direct3D11::{
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC};
 use windows::Win32::Graphics::Dxgi::{
-    CreateDXGIFactory1, IDXGIAdapter, IDXGIDevice, IDXGIFactory1, IDXGIOutput1, IDXGIOutputDuplication, IDXGIResource,
+    CreateDXGIFactory1, IDXGIAdapter, IDXGIDevice, IDXGIDevice3, IDXGIFactory1, IDXGIOutput1, IDXGIOutputDuplication, IDXGIResource,
     DXGI_ERROR_WAIT_TIMEOUT, DXGI_ERROR_WAS_STILL_DRAWING, DXGI_OUTDUPL_FRAME_INFO,
 };
 use windows::Win32::Graphics::Gdi::{MonitorFromWindow, HMONITOR, MONITOR_DEFAULTTONEAREST};
@@ -61,6 +61,10 @@ const STAGING_KEPT: usize = 24;
 /// ...and at most this much memory for each kind (a 4K frame is 33 MB: eight of those held 265 MB).
 const STAGING_BYTES: usize = 128 << 20;
 
+/// A texture kept for reuse is let go once nothing needed it (or, for a combined copy's, one of its size) this long. The
+/// slowest reader asks every 2 s.
+const TEXTURE_IDLE: Duration = Duration::from_secs(10);
+
 /// Dev switch capture-hold-frame: the screen's image is held only while new ones keep coming this close together...
 const FLOWING: std::time::Duration = std::time::Duration::from_millis(100);
 /// ...and a reader left without its new area this long on a still screen has Desktop Duplication started again.
@@ -73,6 +77,57 @@ fn make_room<T>(kept: &mut Vec<T>, size: impl Fn(&T) -> (u32, u32), width: u32, 
         && (kept.len() >= STAGING_KEPT || kept.iter().map(|t| bytes(size(t))).sum::<usize>() + bytes((width, height)) > STAGING_BYTES)
     {
         kept.remove(0);
+    }
+}
+
+/// The staging textures combined copies go through (`T`; a number in the tests). The box round the areas asked for is
+/// another size nearly every round (whoever is due), and a texture made for each size left the graphics driver holding a
+/// dozen and more let-go ones of 25-32 MB (23 Dec: 480 of the app's 605 MB at 4K). So a box goes into the top left of any
+/// free texture that holds it, and one is made only when none does: as big as the free ones it takes the place of, so
+/// the sizes settle at once and no more are kept than are in use together.
+struct UnionPool<T> {
+    kept: Vec<Pooled<T>>,
+}
+
+struct Pooled<T> {
+    width: u32,
+    height: u32,
+    texture: T,
+    /// When a box last took up half of it or more: one far too big for what's asked now goes after TEXTURE_IDLE.
+    needed: Instant,
+}
+
+impl<T: Clone> UnionPool<T> {
+    /// A texture holding `width` x `height` that isn't `busy`, or one from `make` (its size).
+    fn take<E>(
+        &mut self, width: u32, height: u32, now: Instant, busy: impl Fn(&T) -> bool, make: impl FnOnce(u32, u32) -> std::result::Result<T, E>,
+    ) -> std::result::Result<T, E> {
+        let area = |w: u32, h: u32| w as u64 * h as u64;
+        let fits = self.kept.iter_mut().filter(|p| p.width >= width && p.height >= height && !busy(&p.texture)).min_by_key(|p| area(p.width, p.height));
+        if let Some(p) = fits {
+            if area(width, height) * 2 >= area(p.width, p.height) {
+                p.needed = now;
+            }
+            return Ok(p.texture.clone());
+        }
+        let (mut w, mut h) = (width, height);
+        self.kept.retain(|p| {
+            let keep = busy(&p.texture);
+            if !keep {
+                (w, h) = (w.max(p.width), h.max(p.height));
+            }
+            keep
+        });
+        let texture = make(w, h)?;
+        self.kept.push(Pooled { width: w, height: h, texture: texture.clone(), needed: now });
+        Ok(texture)
+    }
+
+    /// Lets go of what nothing needed for TEXTURE_IDLE. Returns whether anything went.
+    fn expire(&mut self, now: Instant, busy: impl Fn(&T) -> bool) -> bool {
+        let before = self.kept.len();
+        self.kept.retain(|p| busy(&p.texture) || now.saturating_duration_since(p.needed) < TEXTURE_IDLE);
+        self.kept.len() != before
     }
 }
 
@@ -175,9 +230,10 @@ pub struct Gpu {
     device: ID3D11Device,
     context: ID3D11DeviceContext,
     cache: Option<(ID3D11Texture2D, u32, u32)>,
-    staging: Vec<(u32, u32, ID3D11Texture2D)>,
-    /// Textures that shrink an area on the card (its mip levels: 1/2, 1/4), by size and number of levels.
-    shrinkers: Vec<(u32, u32, u32, ID3D11Texture2D, ID3D11ShaderResourceView)>,
+    /// Shrunk areas' staging textures, by size, and when each was last used (TEXTURE_IDLE).
+    staging: Vec<(u32, u32, ID3D11Texture2D, Instant)>,
+    /// Textures that shrink an area on the card (its mip levels: 1/2, 1/4), by size, and when each was last used.
+    shrinkers: Vec<(u32, u32, ID3D11Texture2D, ID3D11ShaderResourceView, Instant)>,
     /// Counts new images, so the caller can tell an unchanged one from a new one.
     pub generation: u64,
     /// Areas whose copy off the card is on its way (queue), shrunk ones: a copy the card hasn't finished (ready) stays
@@ -207,8 +263,8 @@ pub struct Gpu {
     /// Combined copies on their way or done, and what decides when one may start, which serves a reader and when a
     /// held frame can go back (Copies).
     copies: Copies<ID3D11Texture2D>,
-    /// Staging textures for combined copies, kept for reuse by size.
-    union_staging: Vec<(u32, u32, ID3D11Texture2D)>,
+    /// Staging textures for combined copies, kept for reuse.
+    union_staging: UnionPool<ID3D11Texture2D>,
     /// Since when a reader has been asking for an area that can't be copied (`lost`).
     starved: Option<std::time::Instant>,
     /// General Settings › Performance › Screen capture on the graphics card = Lowest: this device's work on the card
@@ -568,7 +624,7 @@ impl Gpu {
             unmap_later: Vec::new(),
             frames_back: 0,
             most_waiting: 0,
-            union_staging: Vec::new(),
+            union_staging: UnionPool { kept: Vec::new() },
             prio_set: false,
             device,
             context,
@@ -766,22 +822,12 @@ impl Gpu {
         };
         let (x0, y0, w, h) = rect;
         let unions = &self.copies.unions;
-        let free = self.union_staging.iter().position(|s| s.0 == w && s.1 == h && !unions.iter().any(|u| u.staging == s.2));
-        let staging = match free {
-            Some(i) => self.union_staging[i].2.clone(),
-            None => {
-                let mut texture = None;
-                unsafe { self.device.CreateTexture2D(&texture_desc(w, h, true), None, Some(&mut texture))? };
-                let texture = texture.ok_or(E_FAIL)?;
-                let busy: Vec<ID3D11Texture2D> = unions.iter().map(|u| u.staging.clone()).collect();
-                self.union_staging.retain(|s| busy.contains(&s.2) || (s.0, s.1) == (w, h));
-                if self.union_staging.len() >= 8 {
-                    self.union_staging.retain(|s| busy.contains(&s.2));
-                }
-                self.union_staging.push((w, h, texture.clone()));
-                texture
-            }
-        };
+        let device = &self.device;
+        let staging = self.union_staging.take(w, h, Instant::now(), |t| unions.iter().any(|u| u.staging == *t), |w, h| {
+            let mut texture = None;
+            unsafe { device.CreateTexture2D(&texture_desc(w, h, true), None, Some(&mut texture))? };
+            texture.ok_or_else(|| windows::core::Error::from(E_FAIL))
+        })?;
         let area = D3D11_BOX { left: x0, top: y0, front: 0, right: x0 + w, bottom: y0 + h, back: 1 };
         unsafe { self.context.CopySubresourceRegion(&staging, 0, 0, 0, 0, &cache, 0, Some(&area)) };
         self.unflushed = true;
@@ -1008,6 +1054,49 @@ impl Gpu {
             let stats = std::mem::replace(&mut self.copies.stats, CopyStats::new());
             COPY_STATS.lock().unwrap_or_else(|e| e.into_inner()).add(stats);
         }
+        self.let_go_idle(now); // (last: nothing is mapped any more)
+    }
+
+    /// Textures nothing needed for TEXTURE_IDLE go (a plug-in stopped asking for whole pictures, say).
+    fn let_go_idle(&mut self, now: Instant) {
+        let kept = self.staging.len() + self.shrinkers.len();
+        let recent = |used: Instant| now.saturating_duration_since(used) < TEXTURE_IDLE;
+        let queued = &self.queued;
+        self.staging.retain(|s| recent(s.3) || queued.iter().any(|q| q.staging == s.2));
+        self.shrinkers.retain(|s| recent(s.4));
+        let unions = &self.copies.unions;
+        let went = self.union_staging.expire(now, |t| unions.iter().any(|u| u.staging == *t));
+        if went || self.staging.len() + self.shrinkers.len() != kept {
+            self.trim();
+        }
+    }
+
+    /// The memory of textures let go back to Windows now. The driver keeps it for reuse otherwise: 23 Dec, 280 MB at 4K
+    /// for as long as a window covered the game and Desktop Duplication rested.
+    fn trim(&mut self) {
+        self.unflushed = false;
+        unsafe {
+            self.context.ClearState();
+            self.context.Flush(); // (Direct3D 11 frees a texture only once its commands are sent)
+            if let Ok(device) = self.device.cast::<IDXGIDevice3>() {
+                device.Trim();
+            }
+        }
+    }
+
+    /// Everything areas are read through goes, the newest image stays: another way serves the readers for now. Copies on
+    /// their way go too: they would be old by the time this one is asked again.
+    pub fn rest(&mut self) {
+        if self.staging.is_empty() && self.shrinkers.is_empty() && self.union_staging.kept.is_empty() {
+            return;
+        }
+        self.end_round();
+        self.queued.clear();
+        self.copies.unions.clear();
+        self.staging.clear();
+        self.shrinkers.clear();
+        self.union_staging.kept.clear();
+        self.trim();
     }
 
     /// The image (generation) the last read() came from, and when Windows captured it (None: the source doesn't say).
@@ -1049,10 +1138,12 @@ impl Gpu {
             (cache, 0, width, height)
         } else {
             // the area into a texture with mip levels, which the card fills with the averaged smaller pictures
-            let levels = level + 1;
-            let index = match self.shrinkers.iter().position(|s| s.0 == width && s.1 == height && s.2 == levels) {
+            // (always down to 1/4 where the area has that many levels: readers of one area at 1/2 and 1/4 share it)
+            let levels = if width.max(height) >= 4 { 3 } else { level + 1 };
+            let index = match self.shrinkers.iter().position(|s| s.0 == width && s.1 == height) {
                 Some(i) => {
-                    let used = self.shrinkers.remove(i); // most recently used to the back
+                    let mut used = self.shrinkers.remove(i); // most recently used to the back
+                    used.4 = Instant::now();
                     self.shrinkers.push(used);
                     self.shrinkers.len() - 1
                 }
@@ -1070,11 +1161,11 @@ impl Gpu {
                         self.device.CreateShaderResourceView(texture, None, Some(&mut view))?;
                     }
                     make_room(&mut self.shrinkers, |s| (s.0, s.1), width, height);
-                    self.shrinkers.push((width, height, levels, texture.ok_or(E_FAIL)?, view.ok_or(E_FAIL)?));
+                    self.shrinkers.push((width, height, texture.ok_or(E_FAIL)?, view.ok_or(E_FAIL)?, Instant::now()));
                     self.shrinkers.len() - 1
                 }
             };
-            let (_, _, _, texture, view) = &self.shrinkers[index];
+            let (_, _, texture, view, _) = &self.shrinkers[index];
             unsafe {
                 self.context.CopySubresourceRegion(texture, 0, 0, 0, 0, &cache, 0, Some(&area));
                 self.context.GenerateMips(view);
@@ -1082,10 +1173,11 @@ impl Gpu {
             (texture.clone(), level, width >> level, height >> level)
         };
         // a staging texture of this size that no other queued area is using
-        let free = |s: &(u32, u32, ID3D11Texture2D)| !self.queued.iter().any(|q| q.staging == s.2) && !self.unmap_later.contains(&s.2);
+        let free = |s: &(u32, u32, ID3D11Texture2D, Instant)| !self.queued.iter().any(|q| q.staging == s.2) && !self.unmap_later.contains(&s.2);
         let index = match self.staging.iter().position(|s| s.0 == width && s.1 == height && free(s)) {
             Some(i) => {
-                let used = self.staging.remove(i);
+                let mut used = self.staging.remove(i);
+                used.3 = Instant::now();
                 self.staging.push(used);
                 self.staging.len() - 1
             }
@@ -1093,7 +1185,7 @@ impl Gpu {
                 let mut texture = None;
                 unsafe { self.device.CreateTexture2D(&texture_desc(width, height, true), None, Some(&mut texture))? };
                 make_room(&mut self.staging, |s| (s.0, s.1), width, height);
-                self.staging.push((width, height, texture.ok_or(E_FAIL)?));
+                self.staging.push((width, height, texture.ok_or(E_FAIL)?, Instant::now()));
                 self.staging.len() - 1
             }
         };
@@ -1735,6 +1827,51 @@ mod tests {
         assert!(!copies.wait_for(ICON, 5, READY_WAIT, &mut || t, &mut |_| { asked.set(asked.get() + 1); false }, &mut || {}));
         assert!(!copies.wait_for(TOP, 6, READY_WAIT, &mut || t, &mut |_| { asked.set(asked.get() + 1); false }, &mut || {}));
         assert_eq!(asked.get(), 0);
+    }
+
+    /// The box round the readers' areas changes size nearly every round: the textures settle at the biggest box, as many
+    /// as are in use together, instead of one made for every size.
+    #[test]
+    fn boxes_of_every_size_share_a_few_textures() {
+        let t = Instant::now();
+        let mut pool = UnionPool::<usize> { kept: Vec::new() };
+        let (mut made, mut sizes) = (0usize, vec![]);
+        let mut in_use: Vec<usize> = vec![];
+        for round in 0..200u64 {
+            let (w, h) = [(802, 110), (3840, 908), (3840, 2115), (3840, 2056), (784, 2060), (3840, 2160)][round as usize % 6];
+            let got = pool
+                .take(w, h, t + Duration::from_millis(33 * round), |n| in_use.contains(n), |w, h| {
+                    made += 1;
+                    sizes.push((w, h));
+                    Ok::<_, ()>(made)
+                })
+                .unwrap();
+            assert!(!in_use.contains(&got), "never one a copy is still going into");
+            assert!(sizes[got - 1].0 >= w && sizes[got - 1].1 >= h, "it holds the box");
+            in_use.push(got);
+            if in_use.len() > 2 {
+                in_use.remove(0); // two on their way, the oldest is back
+            }
+        }
+        assert!(made <= 9, "{made} made: {sizes:?}");
+        assert!(pool.kept.len() <= 3, "{} kept", pool.kept.len());
+    }
+
+    /// After whole pictures were asked for, a reader of a small area alone doesn't keep a whole frame's texture.
+    #[test]
+    fn a_texture_far_too_big_goes_after_a_while() {
+        let t = Instant::now();
+        let mut pool = UnionPool::<usize> { kept: Vec::new() };
+        let make = |w: u32, h: u32| Ok::<_, ()>((w * h) as usize);
+        assert_eq!(pool.take(3840, 2160, t, |_| false, make), Ok(3840 * 2160));
+        assert_eq!(pool.take(800, 100, t + TEXTURE_IDLE / 2, |_| false, make), Ok(3840 * 2160), "it holds the small box too");
+        assert!(!pool.expire(t + TEXTURE_IDLE / 2, |_| false));
+        assert!(!pool.expire(t + TEXTURE_IDLE, |_| true), "not while a copy is going into it");
+        assert!(pool.expire(t + TEXTURE_IDLE, |_| false));
+        assert_eq!(pool.take(800, 100, t + TEXTURE_IDLE, |_| false, make), Ok(80_000));
+        // still asked for whole pictures now and then: kept
+        assert_eq!(pool.take(800, 60, t + TEXTURE_IDLE * 2 - Duration::from_millis(1), |_| false, make), Ok(80_000));
+        assert!(!pool.expire(t + TEXTURE_IDLE * 2, |_| false));
     }
 
     #[test]

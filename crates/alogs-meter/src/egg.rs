@@ -11,6 +11,7 @@
 //! most EGG_RANK_HOLD_S: past it the hold lets go and the screen is read on without it. One notice per match: its rank
 //! goes silently.
 
+use crate::edges::Edge::{Left, Right};
 use crate::eggheist as e;
 use crate::meter::{Frames, Meter, Out};
 use crate::payloads;
@@ -79,6 +80,8 @@ pub struct EggState {
     pub seen: f64,
     pub gain_seen: f64,
     pub stats_seen: f64,
+    /// Challenge Stats as the look before read it, until a second one says the same.
+    pub stats_read: Option<String>,
     pub season: Option<String>,
     /// Inputs held while an end or rank screen is read and sent.
     pub hold: Option<EggHold>,
@@ -125,8 +128,8 @@ fn thousands(n: i64) -> String {
     if n < 0 { format!("-{out}") } else { out }
 }
 
-fn today() -> String {
-    chrono::Local::now().format("%Y-%m-%d").to_string()
+fn utc_day(now: f64) -> String {
+    chrono::DateTime::from_timestamp(now as i64, 0).unwrap_or_default().format("%Y-%m-%d").to_string()
 }
 
 /// The end screen's numbers by OCR: the whole read has to be a number.
@@ -148,8 +151,10 @@ fn digits(text: Option<&str>) -> Option<i64> {
 }
 
 impl Meter {
+    /// The running season by the game's own dates; past the last known one, the badge seen last (Rank Info can show an old
+    /// season, and the badge of a look before a season change stays).
     fn season_now(&self) -> Option<String> {
-        self.egg.season.clone().or_else(|| e::current_season(&today()))
+        e::current_season(&utc_day(self.env.now())).or_else(|| self.egg.season.clone().filter(|s| e::KNOWN_SEASONS.iter().all(|k| k.1 != s)))
     }
 
     /// A match's rank screen may still come: its hold is on, or the end screen was seen or sent less than
@@ -168,8 +173,9 @@ impl Meter {
         heads.iter().filter(|(k, _)| !matches!(k.as_str(), "ep" | "es" | "et")).map(|(k, v)| (k.clone(), v.clone())).collect()
     }
 
-    /// The end screen is read: press its Next button (only on a button that reads Next, with the game in front).
-    fn egg_next(&mut self, frames: &mut dyn Frames, im: &Image, now: f64, u: f64, ux: f64, h: f64) {
+    /// The end screen is read: press its Next button, at the window's right edge (only on a button that reads Next,
+    /// with the game in front).
+    fn egg_next(&mut self, frames: &mut dyn Frames, im: &Image, now: f64, u: f64, h: f64) {
         let Some(click) = &mut self.egg.click else { return };
         if now - click.last < EGG_NEXT_GAP_S {
             return;
@@ -189,6 +195,7 @@ impl Meter {
         click.last = now;
         click.tries += 1;
         let tries = click.tries;
+        let ux = Right.x(im.width as f64, u);
         let kk = 2.0 * 2000.0 / u;
         let mut crops = IndexMap::new();
         for (name, y0, y1, _) in EGG_NEXT_SPOTS {
@@ -212,11 +219,12 @@ impl Meter {
         }
     }
 
-    /// Egg Heist end screen ("Adventure Successful", or the failed one): one record per match in logs/egg_matches.csv.
+    /// Egg Heist end screen ("Adventure Successful", or the failed one), at the window's left edge (`ux`): one record per
+    /// match in logs/egg_matches.csv.
     #[allow(clippy::too_many_arguments)]
     pub fn egg_result(&mut self, frames: &mut dyn Frames, out: &mut dyn Out, im: &Image, now: f64, u: f64, ux: f64, h: f64, title: &str) {
         self.egg.end_seen = now;
-        self.egg_next(frames, im, now, u, ux, h);
+        self.egg_next(frames, im, now, u, h);
         if now - self.egg.seen < 0.25 || now - self.egg.sent_at < EGG_SENT_S {
             return;
         }
@@ -255,15 +263,18 @@ impl Meter {
             (whole(g("loot")), digits(g("defeats")).or_else(|| digits(g("defeats2"))).or_else(|| digits(g("defeats3"))))
         };
         let g = |k: &str| t.get(k).map_or("", String::as_str);
-        let low = title.to_lowercase();
-        let outcome = if low.contains("fail") || low.contains("unsuccess") { Some("failed") } else if low.contains("success") { Some("success") } else { None };
+        let looks = self.egg.read.as_ref().filter(|r| now - r.seen <= EGG_GONE_S).map_or(0, |r| r.reads);
+        let outcome = match (e::outcome_of(title), e::outcome_by_color(im, u, ux, h)) {
+            (Some(words), Some(color)) if words != color => None,
+            // (a won one's letters may still be white while the screen comes up)
+            (None, Some("failed")) if looks < 3 => None,
+            (words, color) => words.or(color),
+        };
         static TIME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(\d{1,2})\s*:\s*(\d{2})").unwrap());
         static CHESTS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(\d+)\s*/\s*(\d+)").unwrap());
         let seconds = TIME.captures(g("time")).map(|m| m[1].parse::<i64>().unwrap() * 60 + m[2].parse::<i64>().unwrap());
         let chests = CHESTS.captures(g("chests")).map(|m| format!("{}/{}", &m[1], &m[2]));
-        let dl = g("difficulty").to_lowercase();
-        let difficulty = ["Chaos", "Nightmare", "Expert", "Hard", "Normal", "Easy"].iter().find(|d| dl.contains(&d.to_lowercase())).map(|d| d.to_string())
-            .or_else(|| Some(g("difficulty").trim().to_string()).filter(|s| !s.is_empty()));
+        let difficulty = e::difficulty_of(g("difficulty")).map(String::from);
         let m = g("mode");
         let mode = m.split_once(':').map_or(m, |x| x.1).trim().to_string();
         let sv = |v: Option<String>| v.map_or(Value::None, Value::Str);
@@ -300,7 +311,7 @@ impl Meter {
             }
             self.egg_send(frames, out, now);
             if next && self.egg.click.is_some() {
-                self.egg_next(frames, im, now, u, ux, h);
+                self.egg_next(frames, im, now, u, h);
             }
         }
     }
@@ -319,7 +330,7 @@ impl Meter {
     /// The match's record again, now with the rank screen's picture; without one, only the copies go. Not held for:
     /// the rank record read from the same screen is (it goes first, having no pictures), and this update with three
     /// pictures took 2.5 s more of the player's controls (25 Nov); the queue sends it right after.
-    fn egg_update(&mut self, rank_shot: Option<String>) {
+    pub(crate) fn egg_update(&mut self, rank_shot: Option<String>) {
         let Some(p) = self.egg.pending.take() else { return };
         if let Some(r) = rank_shot
             && self.submitter.is_some()
@@ -344,11 +355,15 @@ impl Meter {
             self.egg_hold_end("the end screen gave nothing to send");
             return;
         }
-        if m.at("time_s").is_none()
-            && let Some(times) = votes.get("time_s")
-            && times.len() == 1
-        {
-            m.insert("time_s".into(), times.values().next().unwrap().0.clone());
+        // one look alone is enough for these: nothing said otherwise, and the titles for the two endings are far apart
+        // (without an ending the site took a match for an escape: one in eleven of December's)
+        for k in ["time_s", "outcome"] {
+            if m.at(k).is_none()
+                && let Some(told) = votes.get(k)
+                && told.len() == 1
+            {
+                m.insert(k.into(), told.values().next().unwrap().0.clone());
+            }
         }
         self.rs.screen_check = None;
         let shot = self.picture(frames, &read.im, "screens", &format!("egg_result_{}", local(now, "%Y%m%d_%H%M%S")), true, true);
@@ -394,7 +409,7 @@ impl Meter {
                 Some(rel(data, &copy))
             };
             let clock = self.env.record_clock();
-            let season = self.egg.season.clone().map_or(Value::None, Value::Str);
+            let season = self.season_now().map_or(Value::None, Value::Str);
             let mut run = m.clone();
             if let Some(g) = self.game_build_now() {
                 run.insert("game".into(), g);
@@ -416,27 +431,29 @@ impl Meter {
         out.out("status", Value::Str(msg));
     }
 
-    /// Egg Heist "Rank Info": rank title, "Rank Points X/Y" or the star count (Egg Emperor), and the season badge.
-    pub fn egg_rank_info(&mut self, frames: &mut dyn Frames, out: &mut dyn Out, im: &Image, now: f64, u: f64, ux: f64, h: f64) {
+    /// Egg Heist "Rank Info": rank title, "Rank Points X/Y" or the star count (Egg Emperor), all at the window's left
+    /// edge, and the season badge at its right one.
+    pub fn egg_rank_info(&mut self, frames: &mut dyn Frames, out: &mut dyn Out, im: &Image, now: f64, u: f64, h: f64) {
         if now - self.egg.stats_seen < 5.0 {
             return;
         }
         self.egg.stats_seen = now;
         let k = u / 2000.0;
-        let b = |a: f64, b: f64, c: f64, d: f64| (ux + u * a, h * b, ux + u * c, h * d);
+        let at = |ux: f64| move |a: f64, b: f64, c: f64, d: f64| (ux + u * a, h * b, ux + u * c, h * d);
+        let (l, r) = (at(Left.x(im.width as f64, u)), at(Right.x(im.width as f64, u)));
         let mut crops = IndexMap::new();
-        crops.insert("title".to_string(), prep::prep_text(im, b(0.10, 0.195, 0.365, 0.275), k, 190, 3.0, 24));
-        crops.insert("points".to_string(), prep::prep_text(im, b(0.105, 0.80, 0.36, 0.86), k, 190, 3.0, 24));
-        crops.insert("stars".to_string(), prep::prep_short(im, b(0.215, 0.715, 0.29, 0.785), k, 3));
-        crops.insert("stars2".to_string(), prep::prep_short(im, b(0.215, 0.715, 0.30, 0.785), k, 3));
-        crops.insert("stars3".to_string(), prep::prep_short(im, b(0.225, 0.72, 0.28, 0.78), k, 3));
-        crops.insert("badge".to_string(), prep::prep_short(im, b(0.918, 0.06, 0.962, 0.125), k, 3));
-        crops.insert("season".to_string(), prep::prep_text(im, b(0.67, 0.05, 0.91, 0.13), k, 190, 3.0, 24));
+        crops.insert("title".to_string(), prep::prep_text(im, l(0.10, 0.195, 0.365, 0.275), k, 190, 3.0, 24));
+        crops.insert("points".to_string(), prep::prep_text(im, l(0.105, 0.80, 0.36, 0.86), k, 190, 3.0, 24));
+        crops.insert("stars".to_string(), prep::prep_short(im, l(0.215, 0.715, 0.29, 0.785), k, 3));
+        crops.insert("stars2".to_string(), prep::prep_short(im, l(0.215, 0.715, 0.30, 0.785), k, 3));
+        crops.insert("stars3".to_string(), prep::prep_short(im, l(0.225, 0.72, 0.28, 0.78), k, 3));
+        crops.insert("badge".to_string(), prep::prep_short(im, r(0.918, 0.06, 0.962, 0.125), k, 3));
+        crops.insert("season".to_string(), prep::prep_text(im, r(0.67, 0.05, 0.91, 0.13), k, 190, 3.0, 24));
         let t = self.ocr.read(&crops, &IndexMap::new(), &IndexMap::new());
         let g = |k: &str| t.get(k).map(String::as_str);
         let (points, next_start) = e::parse_points(g("points"));
         let stars = if points.is_none() { ["stars", "stars2", "stars3"].iter().find_map(|k| first_num(g(k))) } else { None };
-        let st = e::standing(g("title"), points, stars);
+        let st = e::standing(g("title"), points, stars).filter(|st| e::points_fit(st.get("tier").as_i64().unwrap_or(0), points, next_start));
         let season = e::parse_season(g("badge"), g("season").unwrap_or("")).or_else(|| self.season_now());
         if season.is_some() {
             self.egg.season = season.clone();
@@ -593,7 +610,7 @@ impl Meter {
         let (points, bar_end) = e::parse_points(Some(&points_text));
         let mut gain = sizes.iter().find_map(|n| e::parse_gain(g(n)));
         let title = if e::tier_of(g("title")).is_some() { g("title") } else { g("title2") };
-        let st = e::standing(title, points, None);
+        let st = e::standing(title, points, None).filter(|st| e::points_fit(st.get("tier").as_i64().unwrap_or(0), points, bar_end));
         let season = self.season_now();
         let limit = self.dev.on("egg-gain-limit");
         let tier = st.as_ref().and_then(|s| s.get("tier").as_i64());
@@ -721,9 +738,10 @@ impl Meter {
         self.egg_queued(now);
     }
 
-    /// Esc menu in boss rush: 'Challenge Stats' with this week's Best Score and Current Best stars.
+    /// Esc menu in boss rush: 'Challenge Stats' with this week's Best Score and Current Best stars. Noted once two looks
+    /// a second apart read the same.
     pub fn challenge_stats(&mut self, frames: &mut dyn Frames, out: &mut dyn Out, im: &Image, now: f64, u: f64, ux: f64, h: f64) {
-        if now - self.egg.stats_seen < 5.0 {
+        if now - self.egg.stats_seen < if self.egg.stats_read.is_some() { 1.0 } else { 5.0 } {
             return;
         }
         self.egg.stats_seen = now;
@@ -741,12 +759,16 @@ impl Meter {
         let stars = first_num(text.get("stars").map(String::as_str));
         log::info!(target: "meter", "Challenge Stats screen: OCR {} -> best score {}, stars {}", str_map_repr(&text),
             score.map_or("None".into(), |v| v.to_string()), stars.map_or("None".into(), |v| v.to_string()));
-        if score.is_some() {
+        let read = score.map(|s| format!("{s}|{stars:?}"));
+        let agreed = read.is_some() && self.egg.stats_read == read;
+        self.egg.stats_read = read.filter(|_| !agreed);
+        if agreed {
             self.record_score(frames, out, im, "challenge_stats", "all (weekly best)", score, stars);
         }
     }
 
     /// Hand an Egg Heist rank or end screen to its reader (read_screen's Egg Heist part). True when it was the end screen.
+    /// `ux`: the window's middle, where the rank screens are.
     #[allow(clippy::too_many_arguments)]
     pub fn egg_screens(&mut self, frames: &mut dyn Frames, out: &mut dyn Out, im: &Image, now: f64, u: f64, ux: f64, h: f64, heads: &Heads) -> bool {
         let g = |k: &str| heads.get(k).cloned().unwrap_or_default();
@@ -757,7 +779,7 @@ impl Meter {
         }
         if g("eh").to_lowercase().contains("adventure") {
             self.test_frame(im, "egg_result", now);
-            self.egg_result(frames, out, im, now, u, ux, h, &g("eh"));
+            self.egg_result(frames, out, im, now, u, Left.x(im.width as f64, u), h, &g("eh"));
             return true;
         }
         false

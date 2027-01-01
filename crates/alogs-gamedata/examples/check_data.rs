@@ -1,5 +1,5 @@
-//! Stops a build when the shipped boss list or Interlink HP-bar table isn't the installed game's (catalog_drift,
-//! grades_drift), as the B16 build's `bossbar/build_meter.py` check_data did. A stale boss list (no in_boss_rush on
+//! Stops a build when the shipped boss list, Interlink HP-bar table or BREAK gauges aren't the installed game's
+//! (catalog_drift, grades_drift, break_drift), as the B16 build's `bossbar/build_meter.py` check_data did. A stale boss list (no in_boss_rush on
 //! the second bosses of weeks 4003-4005's middle fights) matched bosses to the wrong ones; a stale grade table (16 bars)
 //! put every Interlink fight's damage on the wrong bar.
 //!
@@ -8,7 +8,7 @@
 //! (aLogs' build, `cargo xtask build-rc`, runs it on `crates/alogs-meter/res`.) Without a game install only what can be checked
 //! without it is: every boss in the shipped week schedule has a boss row. Exit code 1 when anything differs.
 //!
-//! With `--write` it rewrites the two files from the installed game first (gamedata::write_catalog / write_grades: the
+//! With `--write` it rewrites those files and the week schedule from the installed game first (gamedata::write_catalog / write_grades: the
 //! same columns, quoting and line ends, rows in the shipped order with new ones after), then checks them:
 //!
 //!     cargo run --release -p alogs-gamedata --example check_data -- crates/alogs-meter/res --write
@@ -46,6 +46,13 @@ fn main() {
                 std::process::exit(1);
             }
         }
+        match PmData::open(p).map_err(|e| e.to_string()).and_then(|mut pm| pm.table("property_data").and_then(|t| g::write_break(&t, &dir.join("boss_break.json"), &dir.join("boss_catalog.csv"))).map_err(|e| e.to_string())) {
+            Ok(n) => println!("boss_break.json written from {place}: {n} gauges"),
+            Err(e) => {
+                eprintln!("boss_break.json not written: {e}");
+                std::process::exit(1);
+            }
+        }
         // the fallback week schedule too (the meter reads the install's at run time; this is what it uses when it can't)
         match PmData::open(p).map_err(|e| e.to_string()).and_then(|mut pm| g::read_cycles(&mut pm).map_err(|e| e.to_string())) {
             Ok(cycles) => match g::write_json(&dir.join("boss_rush_cycles.json"), &cycles) {
@@ -69,8 +76,15 @@ fn main() {
         },
         None => g::grades_drift(None, &dir.join("boss_rush_grades.csv")),
     };
+    let gauges = match &game {
+        Some(p) => match PmData::open(p) {
+            Ok(mut pm) => pm.table("property_data").and_then(|t| g::break_drift(&t, &dir.join("boss_break.json"), &dir.join("boss_catalog.csv"))),
+            Err(e) => Ok(vec![format!("the game data can't be read: {e}")]),
+        },
+        None => Ok(vec![]),
+    };
     let mut stop = false;
-    for (name, drift) in [("boss_catalog.csv", catalog), ("boss_rush_grades.csv", grades)] {
+    for (name, drift) in [("boss_catalog.csv", catalog), ("boss_rush_grades.csv", grades), ("boss_break.json", gauges)] {
         let drift = drift.unwrap_or_else(|e| vec![format!("can't be checked: {e}")]);
         if drift.is_empty() {
             println!("{name} checked against {place}");
@@ -80,7 +94,7 @@ fn main() {
         for line in drift.iter().take(40) {
             println!("  {line}");
         }
-        println!("  fix: `cargo run --release -p alogs-gamedata --example check_data -- crates/alogs-meter/res --write` from the top of the repository (rewrites {name} and boss_rush_grades.csv in crates/alogs-meter/res from the installed game), then read the diff; or update the game first");
+        println!("  fix: `cargo run --release -p alogs-gamedata --example check_data -- crates/alogs-meter/res --write` from the top of the repository (rewrites the shipped game data in crates/alogs-meter/res from the installed game), then read the diff; or update the game first");
         stop = true;
     }
     if stop {

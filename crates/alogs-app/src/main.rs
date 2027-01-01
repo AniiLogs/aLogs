@@ -16,8 +16,10 @@ use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, State, WindowEvent};
+mod accounts;
 mod audio;
 mod auth;
+mod boss_pictures;
 mod capture;
 mod checklist;
 mod dev;
@@ -31,13 +33,21 @@ mod gamepad;
 mod gpu_capture;
 mod photos;
 mod hidhide;
+mod history;
 mod languages;
+mod my_aniimo;
+mod own_lists;
 mod network;
 mod overlay_button;
+mod pad_icons;
 mod plugin_host;
 mod plugins;
 mod sanctum;
+mod settings_file;
+mod scale;
 mod site;
+mod site_runs;
+mod small_picture;
 mod update;
 mod watchdog;
 
@@ -121,10 +131,18 @@ fn settings_path() -> PathBuf {
     data_dir().join("settings.json")
 }
 
+/// A new install starts with the leaderboards' Automation on (the owner's call, 25 Dec 2026: opt-out, like the
+/// screenshots). It is written down as a choice, and the default for a file without the key stays off, so an aLogs that
+/// has run here before keeps what it had, also when nothing was ever changed in it: the meter's status.json tells.
+/// Automation does nothing before the player turns on sending.
+fn is_new_install(data: &Path) -> bool {
+    !data.join("settings.json").exists() && !data.join("status.json").exists()
+}
+
 pub(crate) fn read_json(path: &Path) -> Value {
     fs::read_to_string(path)
         .ok()
-        .and_then(|text| serde_json::from_str(&text).ok())
+        .and_then(|text| serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()) // (some editors put a mark first)
         .unwrap_or(Value::Null)
 }
 
@@ -134,27 +152,42 @@ pub(crate) fn game_title() -> String {
     if title.is_empty() { "Aniimo".into() } else { title }
 }
 
+/// Held from reading settings.json to having written it back: two changes at once would undo each other.
+static WRITING: Mutex<()> = Mutex::new(());
+
 /// Sets one setting (a JSON pointer such as "/sanctum/enabled") in settings.json and writes it back, for the app's own
 /// switches (the button over the game turning Sanctum Helper off and on). The meter and Sanctum Helper pick it up.
-pub(crate) fn write_setting(pointer: &str, value: Value) {
-    let mut settings = read_settings();
-    let mut at = &mut settings;
+/// An error: it isn't saved, and the file is as it was (app.log says so too).
+pub(crate) fn write_setting(pointer: &str, value: Value) -> Result<(), String> {
+    change_settings(pointer, |settings| set_at(settings, pointer, value))
+}
+
+/// The same for several settings that belong together, all in one write.
+pub(crate) fn write_settings_at(above: &str, values: Vec<(String, Value)>) -> Result<(), String> {
+    change_settings(above, |settings| {
+        for (key, value) in values {
+            set_at(settings, &format!("{above}/{key}"), value);
+        }
+    })
+}
+
+fn change_settings(what: &str, with: impl FnOnce(&mut Value)) -> Result<(), String> {
+    let _one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
+    let done = settings_file::change(&settings_path(), with);
+    if let Err(e) = &done {
+        app_log(&format!("settings: {what} not saved: {e}"));
+    }
+    done
+}
+
+fn set_at(settings: &mut Value, pointer: &str, value: Value) {
+    let mut at = settings;
     let keys: Vec<&str> = pointer.trim_start_matches('/').split('/').collect();
     for key in &keys[..keys.len() - 1] {
         if !at.get(*key).is_some_and(Value::is_object) { at[*key] = json!({}); }
         at = &mut at[*key];
     }
     at[keys[keys.len() - 1]] = value;
-    let path = settings_path();
-    let tmp = path.with_extension("json.tmp");
-    if let Ok(text) = serde_json::to_string_pretty(&settings) {
-        if fs::write(&tmp, text).is_ok() {
-            for _ in 0..10 {
-                if replace_settings(&tmp, &path, &settings).is_ok() { break; }
-                std::thread::sleep(std::time::Duration::from_millis(50));
-            }
-        }
-    }
 }
 
 // 14 Nov: settings.json kept in memory. read_settings is asked often (the capture thread every 2 s, the watchdog
@@ -435,6 +468,7 @@ fn look_for_game(app: &AppHandle) {
     // the elevated session (the game runs as administrator): ended when the game has gone or runs normally again
     elevated_session::tick(phase.helpers());
     let _ = ensure_meter(app);
+    accounts::tick();
     let settings = read_settings();
     sanctum::ensure(app, &settings);
     game_saved::ensure(&settings, phase);   // Account › "Read the game's saved data": only while the game runs
@@ -583,6 +617,12 @@ fn capture_pad_held() -> u32 {
     overlay_button::pad_held()
 }
 
+/// The controller buttons' icons for the picker, from the player's Steam (empty without it: names).
+#[tauri::command(async)]
+fn capture_pad_icons() -> Value {
+    pad_icons::masks()
+}
+
 /// The screen-capture switch and its overlay button, from the app's settings page.
 #[tauri::command]
 fn set_capture_switch(app: AppHandle, capture_on: Option<bool>, show: Option<bool>, locked: Option<bool>, always: Option<bool>, hide_ms: Option<u64>, reset_position: Option<bool>, default_icon: Option<bool>, hotkey: Option<Value>, pad: Option<Value>) -> Value {
@@ -622,19 +662,28 @@ fn set_capture_switch(app: AppHandle, capture_on: Option<bool>, show: Option<boo
     overlay_button::info()
 }
 
-#[tauri::command]
-fn get_settings() -> Value {
+/// An error when they can't be read now: the page saves what it got here with its change in it, so an empty answer would
+/// become the file.
+// (async): it may wait for the file
+#[tauri::command(async)]
+fn get_settings() -> Result<Value, String> {
     let mut settings = read_settings();
+    if settings.as_object().is_none_or(|s| s.is_empty()) {
+        settings = settings_file::now(&settings_path())?;
+    }
     game_saved::fill_default(&mut settings);   // the switch as it is (its default is set in one place)
-    settings
+    Ok(settings)
 }
 
 /// Saves the settings. The meter picks most of them up by itself within a second; only the overlay's and the game
 /// window's are set when it starts, so it restarts just for those (a restart ends a fight in progress).
 // (async): on a worker thread, not the window's (it showed "Not responding" while this ran)
 #[tauri::command(async)]
-fn save_settings(app: AppHandle, meter: State<'_, Meter>, settings: Value) -> Result<bool, String> {
-    let old = read_settings();
+fn save_settings(app: AppHandle, meter: State<'_, Meter>, mut settings: Value) -> Result<bool, String> {
+    let one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
+    let old = settings_file::to_change(&settings_path())?;
+    history::keep_own(&mut settings, &old);
+    my_aniimo::keep_own(&mut settings, &old);
     let text = serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?;
     let path = settings_path();
     let tmp = path.with_extension("json.tmp");
@@ -648,6 +697,7 @@ fn save_settings(app: AppHandle, meter: State<'_, Meter>, settings: Value) -> Re
         }
         std::thread::sleep(std::time::Duration::from_millis(50));
     }
+    drop(one);
     let autostart = settings.pointer("/app/start_with_windows").and_then(Value::as_bool).unwrap_or(false);
     set_autostart(autostart)?;
     // the overlay is set up when the meter starts, so most of its settings restart the meter (ending a fight); the
@@ -680,6 +730,14 @@ fn save_settings(app: AppHandle, meter: State<'_, Meter>, settings: Value) -> Re
     Ok(true)
 }
 
+/// Where the player dragged the notices to (their place "Custom"), in heights of the game's screen from its top left, for
+/// the preview on General Settings › Notifications. The meter keeps it in overlay_positions.json. None: never dragged.
+#[tauri::command(async)]
+fn notice_spot() -> Option<(f64, f64)> {
+    let spots = read_json(&data_dir().join("overlay_positions.json"));
+    Some((spots.pointer("/notice/0")?.as_f64()?, spots.pointer("/notice/1")?.as_f64()?))
+}
+
 #[tauri::command]
 fn get_status(meter: State<Meter>) -> Value {
     let running = meter_running(&meter);
@@ -688,6 +746,7 @@ fn get_status(meter: State<Meter>) -> Value {
         status = json!({});
     }
     status["running"] = json!(running);
+    status["accounts"] = accounts::view();   // (no tokens)
     status["data_dir"] = json!(data_dir().to_string_lossy());
     status["borderless_capture"] = json!(capture::borderless_capture());
     let enabled = read_settings().pointer("/meter/enabled").and_then(Value::as_bool).unwrap_or(true);
@@ -915,6 +974,20 @@ fn collect_logs(app: AppHandle, dev_feedback: Option<bool>) -> Result<String, St
     collect_logs_inner(&app.package_info().version.to_string(), meter_running(&app.state::<Meter>()), dev_feedback.unwrap_or(false))
 }
 
+/// The settings as "Send logs" has them.
+fn settings_for_report(mut settings: Value) -> Value {
+    if let Some(board) = settings.get_mut("leaderboard").and_then(Value::as_object_mut) {
+        board.remove("token");                               // the Discord sign-in
+    }
+    if let Some(game) = settings.get_mut("game").and_then(Value::as_object_mut) {
+        game.remove("player_log");                           // a path on this PC
+    }
+    if let Some(own) = settings.get_mut("history").and_then(Value::as_object_mut) {
+        own.retain(|k, _| !["dir", "old", "moved_from", "copy_left"].contains(&k.as_str()));  // folders on this PC (the last two: of early test versions)
+    }
+    settings
+}
+
 fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Result<String, String> {
     use std::io::Write;
     use base64::Engine;
@@ -985,39 +1058,13 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
         add(&mut files, &format!("bar_lost/{}", name.replace(".jpg", ".txt")), path.with_extension("txt"));
     }
     add(&mut files, "status.json", data.join("status.json"));
-    let mut settings = read_settings();
-    if let Some(board) = settings.get_mut("leaderboard").and_then(Value::as_object_mut) {
-        board.remove("token");                               // the Discord sign-in
-    }
-    if let Some(game) = settings.get_mut("game").and_then(Value::as_object_mut) {
-        game.remove("player_log");                           // a path on this PC
-    }
-    files.push(("settings.json".into(), serde_json::to_vec_pretty(&settings).unwrap_or_default()));
-    let sh = sanctum::sh_dir();
-    // with diagnostic mode on (the player's choice, off by default): our org's plug-ins' own logs, settings, state and
-    // proof, Sanctum Helper's and the rest of AniiLogs'; one made by anyone else may run its own reporting
-    // (docs/plugin-makers.md)
-    let diagnostic_mode = plugin_host::diagnostic_mode(&settings);
-    if diagnostic_mode {
-        add(&mut files, "sanctum/log.txt", sh.join("log.txt"));
-        add(&mut files, "sanctum/log.txt.1", sh.join("log.txt.1"));
-        add(&mut files, "sanctum/settings.json", sh.join("settings.json"));
-        add(&mut files, "sanctum/status.json", sh.join("hosted").join("status.json"));
-        add(&mut files, "sanctum/info.json", sh.join("hosted").join("info.json"));
-    }
-    let mut ours: Vec<(String, PathBuf)> = fs::read_dir(plugin_host::plugin_data_root())
-        .map(|dir| dir.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect::<Vec<_>>())
-        .unwrap_or_default()
-        .into_iter()
-        .filter_map(|dir| Some((dir.file_name()?.to_str()?.to_string(), dir)))
-        .filter(|(id, _)| diagnostic_mode && plugin_host::from_our_org(id))
-        .collect();
-    ours.sort();
-    for (id, dir) in &ours {
-        add(&mut files, &format!("plugins/{id}/log.txt"), dir.join("log.txt"));
-        add(&mut files, &format!("plugins/{id}/log.txt.1"), dir.join("log.txt.1"));
-        add(&mut files, &format!("plugins/{id}/settings.json"), dir.join("settings.json"));
-        add(&mut files, &format!("plugins/{id}/status.json"), dir.join("hosted").join("status.json"));
+    let settings = read_settings();
+    files.push(("settings.json".into(), serde_json::to_vec_pretty(&settings_for_report(settings.clone())).unwrap_or_default()));
+    // with Diagnostic mode for plug-ins on (off unless the player turned it on): our own plug-ins' logs, settings and
+    // state, Sanctum Helper's among them; one made by anyone else may run its own reporting (docs/plugin-makers.md)
+    let (plugin_logs, plugin_proof) = plugin_host::report_files(&settings);
+    for (name, path) in plugin_logs {
+        add(&mut files, &name, path);
     }
     // the game's own log: its area and scene lines only (game_log_extract.rs), scrubbed below like the rest
     if let Some(text) = photos::player_log_dirs(&read_settings()).iter().find(|d| d.join("Player.log").is_file()).and_then(|d| game_log_extract::extract(d)) {
@@ -1029,21 +1076,12 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
     }
     add(&mut files, "meter.log.1", logs.join("meter.log.1"));
     // Sanctum Helper's diagnostic pictures, with its switch on (diagnostics.rs): last, so the logs come first
-    if let Some(zip) = diagnostics::for_report(&sh) {
+    if let Some(zip) = diagnostics::for_report(&sanctum::sh_dir(), plugin_host::diagnostic_mode(&settings)) {
         files.push(("sanctum/debug.zip".into(), zip));
     }
-    // each of our plug-ins' proof: what it put in its report folder (pictures of what it saw, the newest 10), last so
-    // the logs come first
-    let folders = ours.iter().map(|(id, dir)| (format!("plugins/{id}"), dir.clone())).chain(diagnostic_mode.then(|| ("sanctum".to_string(), sh.clone())));
-    for (folder, dir) in folders {
-        let mut proof: Vec<PathBuf> = fs::read_dir(dir.join("report"))
-            .map(|d| d.flatten().map(|e| e.path()).filter(|p| p.is_file()).collect())
-            .unwrap_or_default();
-        proof.sort();
-        for path in proof.into_iter().rev().take(10) {
-            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("proof").to_string();
-            add(&mut files, &format!("{folder}/report/{name}"), path);
-        }
+    // what those plug-ins kept of what they saw: last, so that every log is in before any picture
+    for (name, path) in plugin_proof {
+        add(&mut files, &name, path);
     }
 
     // Each file is compressed on its own first to see what it adds, and only added if the report stays under the
@@ -1107,7 +1145,7 @@ fn send_character_dispute(note: String) -> Result<(), String> {
 
 /// Link character (Leaderboards › Account): asks the meter to read your name and UID from the game's Profile screen
 /// (character_link.json; the meter shows what it read in status.json's character.link), then sends it once you confirm.
-/// A proven name only changes this way: the meter never replaces it on its own.
+/// A proven name changes this way or by a yes to "did you change your name?" (character_renamed), never on its own.
 #[tauri::command]
 fn character_link(action: String, uid: Option<String>, name: Option<String>) -> Result<(), String> {
     let path = data_dir().join("character_link.json");
@@ -1339,17 +1377,22 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler({
             let handler: Box<dyn Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync> = Box::new(tauri::generate_handler![
-            get_settings, save_settings, get_status, open_target, capture_switch, set_capture_switch, capture_pad_held, capture_choose_icon,
+            accounts::accounts_view, accounts::account_signed_in, accounts::account_name, accounts::account_choose, accounts::account_off, accounts::account_sign_out, accounts::account_forget, accounts::account_switch, accounts::account_auto, accounts::character_renamed,
+            get_settings, save_settings, notice_spot, get_status, open_target, capture_switch, set_capture_switch, capture_pad_held, capture_pad_icons, capture_choose_icon,
             auth::auth_listen_start, auth::auth_listen_wait, auth::auth_listen_cancel, auth::auth_window_open, auth::auth_window_close, controller_driver_state, remove_controller_driver, decline_controller_driver_removal, send_character_dispute, character_link, collect_logs, report_sent, photos::game_photos, photos::photos_stamp, photos::photos_wait, site::site_view,
             install_english_ocr,
             languages::i18n_catalogue,
             network::network_state,
+            history::history_view, history::history_stamp, history::history_space, history::history_switch, history::history_delete, history::history_delete_all, history::history_delete_part, history::history_older, history::history_keep_days, history::history_export, history::history_open_folder, history::history_copy,
+            history::history_open_site, history::history_pick_folder, history::history_move, history::history_moving, history::history_move_stop, history::history_boss_picture,
+            history::site::history_site_look, history::site::history_site_get, history::site::history_site_at, history::site::history_site_stop, history::site::history_site_asked,
+            my_aniimo::my_aniimo_view, my_aniimo::my_aniimo_stamp, my_aniimo::my_aniimo_switch, my_aniimo::my_aniimo_walk, my_aniimo::my_aniimo_forget,
             plugins::plugins,
-            plugin_host::plugin_hosting, plugin_host::plugin_open_folder, plugin_host::plugin_update, plugin_host::plugin_check, plugin_host::plugin_state, plugin_host::plugin_viewing, plugin_host::plugin_command, plugin_host::plugin_save,
+            plugin_host::plugin_hosting, plugin_host::plugin_lights, plugin_host::plugin_open_folder, plugin_host::plugin_notes, plugin_host::plugin_update, plugin_host::plugin_check, plugin_host::plugin_state, plugin_host::plugin_viewing, plugin_host::plugin_command, plugin_host::plugin_save,
             elevated_session::elevation_state, elevated_session::elevate_helpers,
             dev::dev_state, dev::dev_set, dev::dev_persistent, dev::dev_feedback_set, dev::dev_feedback_sent,
             sanctum::sanctum_state, sanctum::sanctum_save, sanctum::sanctum_command,
-            sanctum::sanctum_layout_image, sanctum::sanctum_render_layout, sanctum::sanctum_icon,
+            sanctum::sanctum_layout_image, sanctum::sanctum_render_layout, sanctum::sanctum_icon, sanctum::sanctum_build_maps,
             update::update_state, update::check_update, update::install_update, update::install_update_later,
             update::build_number, update::build_label
             ]);
@@ -1362,6 +1405,10 @@ fn main() {
         .setup(move |app| {
             app_log(&format!("window: aLogs started{}", if minimized { " (in the tray)" } else { "" }));
             watchdog::start(app.handle().clone());
+            history::start(app.handle().clone());
+            if is_new_install(&data_dir()) {
+                let _ = write_setting("/leaderboard/automation", json!(true));
+            }
             // sent diagnostic zips past the days chosen (diagnostics.rs)
             diagnostics::prune(&data_dir().join("diagnostics"), diagnostics::keep_days(&read_settings()), now_secs());
             languages::apply_settings(None, &read_settings(), false);   // the tray's text in the app's language
@@ -1385,6 +1432,7 @@ fn main() {
                     }
                 })
                 .build(app)?;
+            accounts::at_start();   // before the meter: each game account's own sign-in
             dev::start();       // before anything a Dev switch guards, and before the meter reads them
             set_priority(None, &read_settings());
             overlay_button::start(app.handle().clone());   // the on/off button over the game: made when the game is found
@@ -1410,6 +1458,9 @@ fn main() {
                     std::thread::sleep(std::time::Duration::from_millis(game_gate::CHECK_MS));
                 }
             });
+            if let Some(window) = app.get_window("main") {
+                scale::fit(&window);
+            }
             if minimized {
                 if let Some(window) = app.get_window("main") {
                     let _ = window.hide();
@@ -1419,6 +1470,9 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if matches!(event, WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. }) {
+                scale::fit(window);
+            }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 let to_tray = read_settings().pointer("/app/close_to_tray").and_then(Value::as_bool).unwrap_or(true);
                 if to_tray {
@@ -1446,6 +1500,33 @@ mod open_target_tests {
             "http://example.com:47615/", "http://192.168.1.2:47615/", "http://localhost:123456/", "file:///C:/x"] {
             assert!(!super::is_local_page(url), "{url}");
         }
+    }
+}
+
+#[cfg(test)]
+mod new_install_tests {
+    use alogs_protocol::settings;
+
+    #[test]
+    fn automation_starts_on_in_a_new_install_only() {
+        let dir = std::env::temp_dir().join(format!("alogs-new-install-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(super::is_new_install(&dir), "no folder yet");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("app.log"), "window: aLogs started").unwrap();
+        assert!(super::is_new_install(&dir), "the app's own first line is no sign of an older one");
+        for old in ["status.json", "settings.json"] {
+            std::fs::write(dir.join(old), "{}").unwrap();
+            assert!(!super::is_new_install(&dir), "{old}");
+            std::fs::remove_file(dir.join(old)).unwrap();
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+        // what the meter makes of it: nothing before the player sends records, then everything Automation does by default
+        let read = |text: &str| settings::load_from(Some(text));
+        assert!(!settings::automation(&read(r#"{"leaderboard": {"automation": true}}"#), None));
+        assert!(settings::automation(&read(r#"{"leaderboard": {"automation": true, "submit": true}}"#), Some("egg_auto_next")));
+        // an install from before without the key: off, as it was
+        assert!(!settings::automation(&read(r#"{"leaderboard": {"submit": true}}"#), None));
     }
 }
 

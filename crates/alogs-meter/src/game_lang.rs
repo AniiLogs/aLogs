@@ -41,6 +41,13 @@ pub struct GameLang {
     icons_named: bool,
 }
 
+impl GameLang {
+    /// The game's language, English until it is known.
+    pub fn code_or_english(&self) -> &str {
+        if self.code.is_empty() { "en" } else { &self.code }
+    }
+}
+
 /// The words for `code`: from the installed game's text (cached in the data folder), else from aLogs' table.
 pub fn load_words(data: &Path, res: &Path, player_log: Option<&Path>, code: &str, names: &[String]) -> (Words, String) {
     let phrases = gw::phrases_with(names);

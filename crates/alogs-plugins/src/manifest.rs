@@ -24,6 +24,8 @@
 //!   "checklist": false,                    // true: pins marked in it and on the player's checklist on the site are one
 //!   "sidebar": true                        // false: no sidebar entry; its switch (and settings page) are in its own section
 //!                                          // of General Settings › Plug-ins (missing: true)
+//!   "full_page": false                     // true: its page is the whole right side, with no name, description or edges
+//!                                          // around it, and its sidebar entry has no switch (missing: false)
 //! }
 //! ```
 
@@ -95,6 +97,9 @@ pub struct Manifest {
     pub log: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub about: Option<String>,
+    /// What it can do, a short line each, listed in its Details (General Settings › Plug-ins). Plain text.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub features: Vec<String>,
     /// It marks pins on the player's checklist on aniilogs.app and reads which are marked, through aLogs (alogs-app
     /// checklist.rs): a field of its own rather than a `needs`, so an aLogs from before it runs the plug-in all the same.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -103,6 +108,11 @@ pub struct Manifest {
     /// own section of General Settings › Plug-ins. Missing: yes, unless aLogs lists it in SETTINGS_ONLY.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sidebar: Option<bool>,
+    /// Its page has everything right of the sidebar: no name, description or edges around it, and no switch on its sidebar
+    /// entry (owner, 29 Dec 2026, of Mirrorsea Studio: "take away all the edges and the right side is just fully Mirrorsea
+    /// Studios"). It is taken out in General Settings › Plug-ins. An aLogs from before the field shows it like any other.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub full_page: bool,
 }
 
 /// What a plug-in may ask for.
@@ -120,9 +130,17 @@ pub const BUILT_IN: [&str; 2] = ["dps", "leaderboards"];
 /// switch is in General Settings › Plug-ins. A newer release may say `"sidebar": false` itself.
 pub const SETTINGS_ONLY: [&str; 1] = ["aniimo-outings"];
 
+/// The most features Details lists, and the most characters of one.
+const FEATURES_MAX: (usize, usize) = (12, 200);
+
 impl Manifest {
     pub fn parse(text: &str) -> Result<Manifest, String> {
         serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(|e| format!("plugin.json: {e}"))
+    }
+
+    /// Its features as Details lists them: no empty ones, at most 12, each at most 200 characters.
+    pub fn shown_features(&self) -> Vec<String> {
+        self.features.iter().map(|f| f.trim()).filter(|f| !f.is_empty()).take(FEATURES_MAX.0).map(|f| f.chars().take(FEATURES_MAX.1).collect()).collect()
     }
 
     /// Whether the page is an .html file in its folder (shown in a frame) rather than one aLogs keeps.
@@ -171,6 +189,10 @@ impl Manifest {
         // "page": its program runs while its page is open, so it needs a page the player can open in the sidebar
         if self.runs == Runs::Page && !self.in_sidebar() {
             return Err(format!("{id}: \"runs\": \"page\" needs a sidebar entry with its page (not \"sidebar\": false)"));
+        }
+        // without a switch it can only be a tool the player opens: nothing else would say when it may run
+        if self.full_page && !(self.runs == Runs::Page && self.own_page() && self.default && !self.opt_in) {
+            return Err(format!("{id}: \"full_page\" needs \"runs\": \"page\", an .html page and \"default\": true (it has no switch)"));
         }
         let kept = KEPT.iter().find(|(k, ..)| k == id);
         if self.own_page() {
@@ -244,6 +266,34 @@ mod tests {
         own("demo", r#", "sidebar": false"#).check_outside().unwrap();
         assert!(!own("aniimo-outings", "").in_sidebar(), "0.1.0 says nothing: aLogs keeps it out of the sidebar");
         assert!(!own("aniimo-outings", r#", "sidebar": true"#).in_sidebar());
+    }
+
+    /// The whole right side and no switch: only for a tool that runs while its page is open.
+    #[test]
+    fn full_page_only_for_one_the_player_opens() {
+        let own = |extra: &str| Manifest::parse(&format!(r#"{{"id": "demo", "name": "X", "version": "0.1.0", "page": "page/index.html",
+            "updates": "approved", "exe": "x.exe"{extra}}}"#)).unwrap();
+        assert!(!own("").full_page && !sanctum().full_page);
+        let full = own(r#", "runs": "page", "default": true, "full_page": true"#);
+        assert!(full.full_page && full.in_sidebar());
+        full.check_outside().unwrap();
+        // a field this aLogs doesn't know is left aside, as this one is by the versions before it: no "min_alogs" for it
+        own(r#", "a_later_field": {"x": 1}"#).check_outside().unwrap();
+        for bad in [r#", "default": true, "full_page": true"#, r#", "runs": "page", "full_page": true"#,
+            r#", "runs": "page", "default": true, "opt_in": true, "full_page": true"#] {
+            assert!(own(bad).check_outside().unwrap_err().contains("full_page"), "{bad}");
+        }
+    }
+
+    #[test]
+    fn features_are_optional_and_kept_short() {
+        assert!(sanctum().shown_features().is_empty(), "none given: none shown");
+        let mut m = sanctum();
+        m.features = vec![" Shows the map ".into(), "  ".into(), "x".repeat(300)];
+        m.features.extend((0..20).map(|i| format!("feature {i}")));
+        let shown = m.shown_features();
+        assert_eq!((shown[0].as_str(), shown[1].len(), shown.len()), ("Shows the map", 200, 12));
+        m.check_outside().unwrap();
     }
 
     #[test]

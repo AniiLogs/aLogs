@@ -1,9 +1,144 @@
 # aLogs — patch notes (Bahasa Indonesia)
 
+## 0.1.54
+
+### Baru
+- **Mode diagnostik untuk plug-in** (Pengaturan Umum › Performa › Diagnostik): jika menyala, “Laporkan masalah” juga mengirim log dan pengaturan plug-in AniiLogs serta beberapa gambar dari apa yang mereka lihat, agar masalah pada plug-in bisa ditemukan. Awalnya mati. Log Sanctum Helper dulu ikut di setiap laporan; sekarang hanya jika mode ini menyala.
+
+## 0.1.53
+
+### Baru
+- **Roster Tempur-mu mengisi Penyusun tim dengan sendirinya:** di Aniimo-ku, tekan "Periksa semua Roster Tempur-ku" lalu beralih ke game. aLogs membuka roster-mu satu per satu dan mengklik setiap Aniimo di dalamnya, sehingga Penyusun tim di AniiLogs bisa mengimpor semua build-mu. Di akhir, roster yang kamu pakai sebelumnya dipakai lagi. Setelah itu, tombolnya menjadi "Perbarui Roster Tempur-ku" dan hanya membuka roster yang Aniimo atau CP-nya berubah. aLogs memakai mouse-mu dan berhenti begitu kamu menggerakkannya.
+
+### Peningkatan
+- **Aniimo mana pun dari penyimpananmu juga bisa masuk:** pilih di game, lalu buka tab pertamanya (statistik) dan tab keduanya (skill), urutannya bebas. aLogs menambahkannya, atau memperbaruinya jika sejak itu kamu melatihnya atau mengganti skill atau item bawaannya.
+- **Di PC lain,** aLogs mengambil Roster Tempur dan Aniimo-mu dari akunmu dan melanjutkan dari sana. Sebelumnya, daftar pertama dari PC baru menggantikan daftar yang lain.
+- **Tombol di Aniimo-ku yang memakai mouse-mu** hanya berfungsi saat game berjalan.
+- **Sparkling mengikuti tipenya:** aLogs mencentang Sparkling di daftar periksamu begitu salah satu tipe Aniimo itu diketahui. Gambar Aniilog hanya menunjukkan Sparkling Memukau dan Sparkling Bayangan; “Periksa semua Aniilog-ku” membaca setiap tipe. Baris di “Gambar Aniilog” kini ikut menghitungnya.
+
+### Perbaikan
+- **Interlink saat game memakai bahasa selain Inggris:** rekan setim AI tidak lagi dihitung sebagai pemain. Sebelumnya, run solo muncul di antara tim berempat.
+
+## 0.1.52
+
+### Baru
+- **Tipe Sparkling-mu mencentang daftar periksamu:** di Aniimo-ku, tekan "Periksa semua Aniilog-ku" lalu beralih ke game. aLogs membuka Aniilog-mu, memeriksa semua Aniimo yang sudah kamu tangkap, dan mencentang setiap tipe Sparkling yang kamu punya: Tipe I sampai X, Sparkling Memukau, dan Sparkling Bayangan. aLogs memakai mouse-mu dan berhenti begitu kamu menggerakkannya. Hanya menambah centang, tidak pernah menghapusnya.
+- **Aniimo-ku,** halaman tersendiri di bilah samping: aLogs membaca Roster Tempur dan build Aniimo-mu saat kamu melihatnya di game, lalu Penyusun tim di AniiLogs bisa mengimpornya lengkap dengan statistik, potensi, kepribadian, skill, dan item bawaan. Di sana hanya kamu yang bisa melihatnya. Yang tidak terbaca dengan pasti dibiarkan kosong. Halaman itu memberi tahu apa yang perlu dibuka di game, dan pengirimannya bisa dimatikan di sana.
+- **Aniilog-mu mencentang daftar periksamu:** di game, buka Aniilog › Ringkasan › Mode Bentuk lalu tekan tombol bagikan di kanan bawah, sekali untuk tiap Aniilog. aLogs menemukan gambarnya, termasuk yang pernah kamu bagikan, lalu mencentang bentuk yang sudah kamu tangkap di daftar periksa AniiLogs. Centang tidak pernah dihapus, dan gambarnya tetap di PC-mu.
+
+### Peningkatan
+- **Bagian bawah bilah samping selalu terlihat:** jika plug-in-mu banyak, daftarnya bisa digulir, sementara pemberitahuan pembaruan, baris status, dan akunmu tetap terlihat.
+- **Bingkai avatar bergerak** kini juga muncul di profil AniiLogs-mu. Buka Profilmu di game selama beberapa detik.
+
+### Perbaikan
+- **Sim Tempur Holo: run yang kalah tidak lagi dihitung sebagai kemenangan** saat aLogs tidak bisa membaca judul di layar akhir.
+- **Poin Gaya di profil AniiLogs-mu** tidak lagi kehilangan angka terakhirnya.
+- **Pertandingan Curi Telur selalu dihitung untuk musim saat dimainkan.** Banyak yang terkirim tanpa musim dan tidak muncul di papan peringkat musim itu.
+- **Setiap pertandingan Curi Telur menyimpan hasil akhirnya,** juga saat pesan dari game menutupi judul layar akhir.
+- **Interlink: run yang diakhiri lebih awal oleh ketua tidak lagi dihitung selesai** saat aLogs melewatkan pesan singkat dari game tentang itu.
+- **Saat game memakai bahasa selain Inggris:** satu huruf yang salah terbaca tidak lagi memasukkan run Sim Tempur Holo ke papan peringkat elemen lain, peringkat yang hanya terbaca sebagian tidak lagi menjadikanmu Master Curi Telur, serta waktu dan jumlah telur mulai dari 100 tidak lagi hilang.
+
+## 0.1.50
+
+### Baru
+- **Riwayat Run,** halaman tersendiri di bilah samping: aLogs menyimpan pertarungan Interlink dan run Sim Tempur Holo milikmu di PC-mu, selesai atau tidak, lengkap dengan waktu, angka, timmu, dan gambar hasilnya. Halaman ini berfungsi tanpa masuk akun dan saat papan peringkat dimatikan, dan isinya tidak pernah dikirim. Run lama yang masih dimiliki aLogs ikut ditambahkan. Di **Opsi** kamu memilih apa yang disimpan, di folder mana, dan berapa lama (selalu, kecuali kamu memilih jumlah hari).
+- **Ambil run kamu dari AniiLogs:** Riwayat Run bisa menyalin run kamu beserta gambarnya dari akun AniiLogs-mu ke PC-mu: semuanya, atau hanya run sejak musim dimulai, dari beberapa hari terakhir, atau di antara dua tanggal. Tawarannya muncul saat kamu pertama kali membuka halaman ini; setelah itu kamu bisa menemukannya di **Opsi**.
+- **Urutan bilah samping sesuai keinginanmu:** seret entrinya ke tempat yang kamu mau, di Pengaturan Umum › Tema › Bilah samping. Plug-in di Dasbor mengikuti urutan itu.
+- **Plug-in yang membuka aplikasinya sendiri** kini bisa memenuhi seluruh halaman, dan lampu di bilah samping menunjukkan apakah aplikasi itu sedang berjalan.
+
+### Perbaikan
+- **Pengaturan aLogs tidak lagi hilang:** jika filenya sesaat tidak bisa dibaca, perubahan berikutnya sebelumnya bisa mengganti seluruh isinya dengan satu pengaturan itu saja. Sekarang file itu tetap seperti semula.
+- **Pengaturan yang diubah dua kali berturut-turut mempertahankan pilihan kedua:** sebelumnya, saat perubahan pertama masih disimpan, yang kedua terlupakan dan yang pertama kembali.
+- **Interlink: sorotan "Pukulan yang Paling Sedikit Diterima"** terbaca sebagai "Pukulan yang Paling Banyak Diterima", kebalikannya. Sekarang sudah benar di semua bahasa game.
+
+## 0.1.49
+
+### Baru
+- **Pilih cara notifikasi bergerak** di Pengaturan Umum › Notifikasi: cara muncul dan cara menghilang, misalnya memudar atau bergeser dari atau ke sisi mana pun, lama animasi, dan lama tampil. Ini berlaku untuk notifikasi semua plug-in, dan pratinjau kecil memutar pilihanmu.
+
+### Peningkatan
+- **Daftar periksa dan Panduan kini menjadi tab di halaman AniiLogs.** Tab-tab itu sekarang berasal dari situsnya sendiri, jadi bagian baru di sana muncul tanpa pembaruan aLogs.
+- **Tidak ada lagi yang menutupi halaman AniiLogs:** lonceng, **Buka di browser**, bahasa, dan Pengaturan ada di ujung deretan tab. Sebelumnya semuanya melayang di atas tombol halaman.
+
+### Perbaikan
+- **AniiLogs tetap di halaman yang kamu buka** saat tema, bahasa, atau karaktermu berubah. Sebelumnya AniiLogs kembali ke tab yang terakhir kamu klik, dan tema baru hanya terlihat di tab berikutnya.
+
+## 0.1.48
+
+### Baru
+- **Sakelar untuk Altar Mutiara Ombak** di peta Sanctum Helper, di Sanctum Helper › Penanda › Tujuan. Memerlukan Sanctum Helper 1.0.32 atau yang lebih baru.
+
+### Peningkatan
+- **Otomatisasi menyala di instalasi baru:** begitu kamu mengirim catatanmu ke papan peringkat, aLogs mengumpulkan buktinya sendiri, misalnya Data Pertempuran dari run Interlink. Kamu bisa mematikannya di Papan Peringkat › Otomatisasi. Jika kamu sudah punya aLogs, pengaturanmu tetap seperti semula.
+- **Bingkai avatar dan lencanamu di profil AniiLogs:** buka Profilmu di game selama beberapa detik, lalu aLogs membaca bingkai avatarmu dan empat lencana yang kamu tampilkan. Yang tidak dikenali dengan pasti dilewati.
+- **Tim Sim Tempur Holo menyimpan bentuk setiap Aniimo:** **Impor dari game** di Penyusun tim kini membawa Bentuk Regional atau Bentuk Prismana apa adanya, bukan sebagai Bentuk Dasar.
+
+### Perbaikan
+- **Windows 10: overlay tidak lagi tampil di rekaman dan tangkapan layar jika kamu mematikannya di sana:** pengaturan ini tidak berpengaruh di Windows 10. Label HP kini juga mengikutinya.
+- **Level dan EXP di profil AniiLogs-mu:** aLogs tidak mengenali kartu EXP jika game berbahasa Jerman, Spanyol, Prancis, Portugis, Rusia, Jepang, Korea, atau Mandarin, sehingga keduanya tidak pernah diperbarui di sana. Sekarang sudah.
+- **Foto: satu foto yang ditolak situs tidak lagi menghentikan yang lain:** jika kamu mengunggah beberapa foto dan satu tidak bisa, misalnya karena karakternya tertaut ke akun lain, sisanya tetap terunggah.
+- **Klip run saat game ada di layar kedua:** aLogs menghitung posisi layar di desktop sebagai bagian dari ukuran game, sehingga klip 4K bisa punya piksel empat kali lebih banyak dari yang diperlukan dan klip yang lebih kecil hanya setengah ketajamannya. Sekarang ukurannya benar di setiap layar.
+- **"Kamu sedang diserang" di jendela yang lebih tinggi dari 16:9,** seperti 1920 x 1200 dan 2560 x 1600: aLogs mencari bar HP-mu sedikit terlalu ke atas, sehingga peringatannya kemungkinan besar tidak pernah muncul.
+- **Interlink: bos dikenali lagi di layar sebelum pertarungan:** Musim 2 mengubah layar itu dan aLogs tidak bisa membacanya, sehingga pertarungan bisa dimulai sedikit terlambat.
+- **Interlink: Aniimo utama pemain tidak lagi hilang:** setelah nama yang salah terbaca atau pandangan terakhir ke timmu kosong, run bisa terkirim tanpa Aniimo utama salah satu pemain.
+
+## 0.1.47
+
+### Baru
+- **Sakelar untuk kemungkinan lokasi Pouchwisp Beruntung** di peta Sanctum Helper, di Sanctum Helper › Penanda › Tujuan. Memerlukan Sanctum Helper 1.0.27 atau yang lebih baru.
+
+### Peningkatan
+- **Pembaruan resmi hanya menampilkan versinya,** misalnya "aLogs 0.1.47", tanpa nomor build internal di belakangnya. Versi beta tetap menyebutkan beta ke berapa.
+
+### Perbaikan
+- **Sim Tempur Holo: level di layar Detail Latihan terbaca lagi:** game menuliskannya secara berbeda sejak Musim 2, sehingga tombol **Impor dari game** di Penyusun tim tidak mendapat tim dan run terkirim tanpa level yang dipilih.
+- **Pemakaian prosesor yang tidak perlu dengan jendela game tertentu:** jika jendelanya lebih lebar dari 3840 atau lebih tinggi dari 2160 piksel, atau di Windows 10 melewati tepi layar, aLogs sebelumnya bisa menyibukkan sebagian besar satu inti prosesor tanpa guna.
+- **Jendela game yang lebih besar dari 4K:** jika jendelanya lebih lebar dari 3840 atau lebih tinggi dari 2160 piksel, misalnya 5120 x 1440, aLogs dan plug-in-nya sebelumnya tidak melihat apa pun dari game. Sekarang sudah bisa.
+- **Layar ultrawide (21:9):** pada 2560 x 1080 dan 3440 x 1440, aLogs sebelumnya melewatkan yang ditampilkan game di tepi kiri dan kanan layar: Profil dan kartu pemain, Roster-mu sebelum pertarungan, layar akhir dan Info Peringkat Curi Telur, Detail Latihan Sim Tempur Holo, serta potret dan skill timmu dalam pertarungan. Sekarang semuanya juga terbaca di sana, dan tombol aLogs tampil di samping ikon Chat game. Di layar yang lebih lebar lagi, seperti 32:9, sebagian masih bisa terlewat.
+- **Peringatan "Kamu sedang diserang di Aniimo":** setelah muncul sekali, jendela tak terlihat seukuran game tetap berada di atasnya sampai aLogs ditutup. Sekarang jendela itu hilang bersama peringatannya.
+- **Interlink: pertarungan dengan dua bos dimulai tepat waktu walau menunggu lama:** jika tim berada lebih dari tiga menit di layar sebelum pertarungan, yang menyebut kedua bos, aLogs tidak mengenalinya dan memulai pertarungan sedikit terlambat.
+- **Interlink: DPS dan HP Jartillary Alpha:** mulai 9 bintang bos ini terbelah menjadi dua, dan aLogs tidak menghitung bagian damage kembarannya, lalu menganggap HP bos lebih besar dari sebenarnya. Sekarang DPS-nya mendekati angka dari game, dan HP di bar bos sudah benar.
+- **Interlink: DPS dan HP Blazen Alpha dan Rookey Alpha:** file game masih mencantumkan HP lama keduanya yang jauh lebih rendah, sehingga aLogs menampilkan kurang dari setengah DPS tim yang sebenarnya. Sekarang kedua angka itu mendekati angka dari game.
+- **"Kamu sedang diserang" hanya saat memang diserang:** sebagian besar peringatan ini muncul karena angka HP salah terbaca, misalnya 1.595 padahal 15.395. Sekarang panjang bar HP-mu harus cocok dengan angkanya. Peringatan ini juga bisa dimatikan di Meter DPS › Overlay › Peringatan "Kamu sedang diserang".
+- **Meter DPS: menu dan pemandangan tidak lagi dikira bar bos:** sekarang meter hanya mencari bar di ketinggian tempat game menampilkannya, sehingga setiap pencarian juga sekitar tiga kali lebih cepat.
+
+## 0.1.46
+
+### Baru
+- **Tautan “Kode sumber Git” untuk setiap plug-in** di Pengaturan Umum › Plug-in, di samping versinya. **Detail** (dulu Pengaturan) kini menjelaskan apa yang dilakukan plug-in dan apa saja fiturnya, di atas opsinya.
+
+### Peningkatan
+- **Halaman plug-in memakai latar belakang aLogs sendiri,** di setiap tema, sehingga kartunya terlihat jelas dan tidak menyatu dengan latar.
+
+### Perbaikan
+- **CP di layar Roster dalam bahasa Rusia, Spanyol, dan Portugis:** pembaruan game 24 Desember menambahkan tanda tak terlihat ke teksnya, sehingga aLogs tidak lagi menemukan kata bahasa-bahasa itu untuk “CP:”.
+- **BREAK bos Interlink dan Sanctum:** aLogs masih memakai ukuran bar dari sebelum Musim 2.
+
+## 0.1.45
+
+### Baru
+- **Peta Sanctum Helper dari game-mu sendiri, cukup dengan satu tombol:** di Sanctum Helper › Umum ada **Buat peta**. Tombol ini membuat Sanctum Helper membaca setiap Suaka yang Hilang dan pulaunya dari game yang terpasang di PC-mu, dengan kecepatan penuh, lalu berhenti setelah selesai. Baris di bawahnya menunjukkan sudah sejauh mana, lalu apa saja yang dibuat; setelah itu tombolnya menjadi **Buat ulang peta**. Sanctum Helper juga melakukannya sendiri di latar belakang setelah game diperbarui. Memerlukan Sanctum Helper 1.0.24 atau yang lebih baru.
+
+### Peningkatan
+- **aLogs memakai seluruh jendela:** di jendela besar atau layar penuh, kartu di setiap halaman tersusun berdampingan, bukan lagi dalam satu kolom sempit, dan teks, tombol serta gambar ikut membesar bersama jendela.
+- **Dasbor yang menampilkan semua plug-in:** apa fungsi masing-masing dan apakah sedang aktif. Klik salah satu untuk membukanya.
+- **Halaman Tentang yang lebih singkat:** **Periksa pembaruan** dan tiga catatan patch terakhir tampil lebih dulu. Penjelasan panjang tentang tangkapan layar Windows 10 hanya terbuka kalau kamu mau.
+- **Halaman milik plug-in mengikuti temamu,** jika plug-in itu mendukungnya. Halamannya memenuhi jendela dan hanya punya satu bilah gulir, bukan dua.
+- **Sanctum Helper hilang dari bilah samping kalau aLogs-mu tidak menyertakannya,** bukan lagi menampilkan “Tidak ada di build ini”.
+
 ## 0.1.44
 
 ### Baru
 - **Plug-in baru AniiLogs muncul sendiri:** plug-in yang diterbitkan AniiLogs kini langsung muncul di Pengaturan Umum › Plug-in › **Plug-in yang disetujui** begitu dirilis, siap dipasang, dan diperbarui seperti yang lain.
+- **Catatan patch untuk tiap plug-in:** tekan **Catatan patch** di samping nama plug-in di Pengaturan Umum › Plug-in untuk melihat apa yang berubah di tiap versi. Saat ada pembaruan, catatannya sudah tampil sebelum kamu memasangnya.
+- **PC dipakai bersama? Setiap akun game kini punya login sendiri:** saat orang lain masuk ke Aniimo di PC-mu, aLogs otomatis beralih ke nama dan login Discord-nya, lalu kembali lagi untukmu. Run, peringkat, dan foto hanya masuk ke akun yang dimainkan. Tidak ada yang dikirim untuk sebuah akun game sampai kamu memilih login untuknya di Pengaturan Umum › **Akun**. Di sana kamu juga bisa mengeluarkan semua orang atau menghapus akun dari PC. Jika aLogs pernah melihat beberapa akun game di PC-mu, pilih login untuk masing-masing sekali setelah pembaruan ini. Kamu juga bisa melihat akun lain di PC secara manual, atau mematikan peralihan otomatis. Dan saat game menampilkan nama baru untukmu, aLogs bertanya apakah kamu menggantinya.
+
+### Peningkatan
+- **Pintasan controller tidak lagi mengganggu kombinasi lain:** jika pintasan nyala/mati aLogs hanya satu tombol, misalnya Xbox, menekannya sambil menahan LB, RB, LT, atau RT tidak lagi mengubah aLogs, jadi plug-in bisa memakai LB + Xbox. Pintasan yang memuat salah satunya tetap bekerja seperti sebelumnya.
+- **Pintasan controller menampilkan ikon tombolnya:** pintasan nyala/mati aLogs kini tampil sebagai ikon tombol di bawah tombolnya di atas game dan di Pengaturan Umum, bukan nama seperti RB+Xbox. Ikonnya berasal dari Steam di PC-mu; tanpa Steam, namanya tampil seperti sebelumnya.
+- **LB + Xbox tidak bisa dipilih sebagai hotkey controller:** kombinasi itu membuka menu Steam. Jika itu hotkey kamu sekarang, hotkey tetap berlaku sampai kamu memilih yang lain.
+- **Lebih hemat memori saat kamu bermain:** gambar game yang diambil aLogs bisa memakan beberapa ratus MB di 4K. Kini aLogs hanya menyimpan sedikit yang dibutuhkan, dan melepasnya saat tidak ada yang membaca layar.
+- **Garis di antara opsi:** di setiap kartu yang berisi lebih dari satu opsi, kini ada garis pemisah, jadi lebih mudah melihat teks dan tombol mana yang saling berkaitan.
 
 ## 0.1.43
 

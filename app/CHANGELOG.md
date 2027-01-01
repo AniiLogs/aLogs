@@ -5,10 +5,145 @@ changed for them, not how it was done. Group under the headings that apply: **Ne
 The same sections in the app's other languages are in `changelog/<language>.md` (docs/languages.md); this file stays
 the English source, and the GitHub Release notes are English.
 
+## 0.1.54
+
+### New
+- **Diagnostic mode for plug-ins** (General Settings › Performance › Diagnostics): with it on, “Report a problem” also sends the AniiLogs plug-ins' logs and settings and a few pictures of what they saw, so that a problem with a plug-in can be found. It's off at first. Sanctum Helper's log used to go with every report; now it only does with this on.
+
+## 0.1.53
+
+### New
+- **Your Battle Parties fill the Team Builder by themselves:** on My Aniimo, press “Go through my Battle Parties” and switch to the game. aLogs opens each of your parties and clicks every Aniimo in them, so the Team Builder on AniiLogs can import all your builds. At the end, the party you had before is deployed again. After that, the button says “Update my Battle Parties” and only opens the ones where an Aniimo or its CP changed. It uses your mouse, and stops as soon as you move it.
+
+### Improved
+- **Any Aniimo from your storage can go there too:** choose it in the game and open its first tab (stats) and its second tab (skills), in any order. aLogs adds it, or updates it if you trained it or changed a skill or its held item since.
+- **On another PC,** aLogs gets your Battle Parties and Aniimo from your account and goes on from there. Before, the first list from a new PC replaced the other one.
+- **The buttons on My Aniimo that use your mouse** only work while the game is running.
+- **Sparkling goes by its type:** aLogs ticks Sparkling on your checklist as soon as it knows one of the Aniimo’s types. An Aniilog picture only tells Dazzling and Shadow; “Go through my Aniilogs” reads every type. The rows under “Aniilog pictures” now count those too.
+
+### Fixed
+- **Interlink with the game in a language other than English:** AI teammates no longer count as players. A solo run used to stand among the teams of four.
+
+## 0.1.52
+
+### New
+- **Your Sparkling types tick your checklist:** on My Aniimo, press “Go through my Aniilogs” and switch to the game. aLogs opens your Aniilogs, goes through every Aniimo you have caught and ticks each Sparkling type you own: Type I to X, Dazzling and Shadow. It uses your mouse, and stops as soon as you move it. It only adds ticks and never takes one away.
+- **My Aniimo,** a page of its own in the sidebar: aLogs reads your Battle Parties and your Aniimo's builds while you look at them in the game, and the Team Builder on AniiLogs can import them with their stats, potential, personality, skills and held items. Only you can see them there. What aLogs isn't sure of stays blank. The page says what to open in the game, and you can turn the sending off there.
+- **Your Aniilog ticks your checklist:** in the game, go to Aniilog › Overview › Form Mode and press the share button at the bottom right, once for each Aniilog. aLogs finds the picture, also one you shared before, and ticks the forms you have caught on your AniiLogs checklist. It never takes a tick away, and the picture stays on your PC.
+
+### Improved
+- **The bottom of the sidebar always shows:** with many plug-ins their list scrolls, and the update notice, the status line and your account stay in sight.
+- **Moving avatar frames** show on your AniiLogs profile now too. Open your Profile in the game for a few seconds.
+
+### Fixed
+- **Holo-Battle Sim: a lost run no longer counts as a win** when aLogs couldn't read the title on the end screen.
+- **Style Points on your AniiLogs profile** no longer lose their last digit.
+- **Egg Heist matches always count for the season they were played in.** Many were sent without one and were missing from that season's boards.
+- **Every Egg Heist match keeps how it ended,** also when one of the game's messages covers the end screen's title.
+- **Interlink: a run the leader ended early no longer counts as a clear** when aLogs missed the game's short message about it.
+- **With the game in a language other than English:** one misread letter no longer puts a Holo-Battle Sim run on another element's board, a rank read only in part no longer makes you an Egg Heist Master, and times and egg counts of 100 or more no longer get lost.
+
+## 0.1.50
+
+### New
+- **Run History,** a page of its own in the sidebar: aLogs keeps your Interlink fights and Holo-Battle Sim runs on your PC, cleared or not, with the time, the numbers, your team and pictures of the results. It works without a sign-in and with the leaderboards off, and nothing in it is ever sent. Runs aLogs still has from before are added. Under **Options** you choose what is kept, in which folder, and for how long (always, unless you choose a number of days).
+- **Get your runs from AniiLogs:** Run History can copy your runs and their pictures from your AniiLogs account to your PC: all of them, or only those since the season began, of the last days or between two dates. It asks the first time you open the page; later you find it under **Options**.
+- **Your own order in the sidebar:** drag its entries to where you want them, in General Settings › Themes › Sidebar. The plug-ins on the Dashboard follow.
+- **Plug-ins that open an app of their own** can fill the whole page now, and a light in the sidebar shows whether that app is running.
+
+### Fixed
+- **aLogs' settings no longer get lost:** if their file couldn't be read for a moment, the next change could replace all of it with that one setting. Now the file stays as it is.
+- **A setting changed twice in a row keeps the second choice:** while the first change was still being saved, the second was forgotten and the first came back.
+- **Interlink: the highlight "Least Hits Taken"** was read as "Most Hits Taken", its opposite. Now it's right in every language of the game.
+
+## 0.1.49
+
+### New
+- **Choose how notices move,** in General Settings › Notifications: how they come in and how they go, such as fading or sliding from or to any side, how long that takes and how long they stay. It goes for every plug-in's notices, and a small preview plays what you picked.
+
+### Improved
+- **Checklists and Guides are tabs on the AniiLogs page now.** The tabs come from the site itself, so a section added there shows up without an update of aLogs.
+- **Nothing covers the AniiLogs page any more:** the bell, **Open in browser**, the language and Settings are at the end of the tabs. They used to float over the page's own buttons.
+
+### Fixed
+- **AniiLogs stays on the page you had open** when your theme, language or character changes. It used to go back to the tab you last clicked, and a new theme only showed with the next tab.
+
+## 0.1.48
+
+### New
+- **A switch for the Tide Pearl Altars** on Sanctum Helper's maps, in Sanctum Helper › Markers › Objectives. Needs Sanctum Helper 1.0.32 or newer.
+
+### Improved
+- **Automation is on in a new install:** once you send your records to the leaderboards, aLogs collects their proof by itself, such as an Interlink run's Battle Data. You can turn it off in Leaderboards › Automation. If you already have aLogs, your setting stays as it is.
+- **Your avatar frame and badges on your AniiLogs profile:** open your Profile in the game for a few seconds, and aLogs reads your avatar frame and the four badges you show. Anything it isn't sure of is left out.
+- **Holo-Battle Sim teams keep each Aniimo's form:** **Import from game** in the Team Builder now brings in a Regional Form or Prismana Form as what it is, not as the Basic Form.
+
+### Fixed
+- **Windows 10: overlays stay out of recordings and screenshots when you switch them off there:** the setting had no effect on Windows 10. The HP labels follow it now too.
+- **Level and EXP on your AniiLogs profile:** aLogs didn't recognize the game's EXP card with the game in German, Spanish, French, Portuguese, Russian, Japanese, Korean or Chinese, so the two were never updated there. Now they are.
+- **Photos: one the site turns down no longer stops the others:** if you upload several and one can't go up, for example because its character is linked to another account, the rest still do.
+- **Run clips with the game on a second screen:** aLogs took the screen's place on the desktop for part of the game's size, so a 4K clip could have four times the pixels it needs and a smaller one half its sharpness. Now the size is right on every screen.
+- **"You're being attacked" in windows taller than 16:9,** such as 1920 x 1200 and 2560 x 1600: aLogs looked for your HP bar a little too high there, so the alert most likely never came.
+- **Interlink: the boss is recognized on the screen before the fight again:** Season 2 changed that screen and aLogs couldn't read it, so a fight could start a little late.
+- **Interlink: a player's main Aniimo no longer goes missing:** after a garbled name or a blank last look at your party, a run could be sent without one player's main Aniimo.
+
+## 0.1.47
+
+### New
+- **A switch for the Lucky Pouchwisp's possible spots** on Sanctum Helper's maps, in Sanctum Helper › Markers › Objectives. Needs Sanctum Helper 1.0.27 or newer.
+
+### Improved
+- **An official update shows just its version,** such as "aLogs 0.1.47", without an internal build number after it. A beta still says which beta it is.
+
+### Fixed
+- **Holo-Battle Sim: the level on the Training Details screen is read again:** the game writes it differently since Season 2, so the Team Builder's **Import from game** got no teams and runs went without the level picked.
+- **Needless processor use with some game windows:** with one wider than 3840 or taller than 2160 pixels, or on Windows 10 one hanging over the edge of the screen, aLogs could keep most of a processor core busy for nothing.
+- **Game windows bigger than 4K:** with one wider than 3840 or taller than 2160 pixels, such as 5120 x 1440, aLogs and its plug-ins saw nothing of the game. Now they do.
+- **Ultrawide screens (21:9):** at 2560 x 1080 and 3440 x 1440, aLogs missed what the game shows at the left and right edges of the screen: Profiles and player cards, your Party before a battle, Egg Heist's end screen and Rank Info, the Sim's Training Details, and your team's portraits and skills in a fight. It now reads them there too, and the aLogs button shows beside the game's Chat icon. On even wider screens, such as 32:9, it may still miss some of this.
+- **The "You're being attacked" alert:** after it had shown once, an invisible window as big as the game stayed over it until aLogs closed. Now it goes away with the alert.
+- **Interlink: fights with two bosses start on time even after a long wait:** if the team stayed more than three minutes on the screen before the fight, which names both bosses, aLogs didn't recognize it and started the fight a little late.
+- **Interlink: Alpha Jartillary's DPS and HP:** from 9 stars on this boss splits in two, and aLogs didn't count its twin's part of the damage, then took the boss for one with more HP. Now the DPS comes close to the game's own, and the HP on the boss bar is right.
+- **Interlink: Alpha Blazen's and Alpha Rookey's DPS and HP:** the game's files still list these two with their old, much lower HP, so aLogs showed less than half of the team's real DPS. Now both numbers are close to the game's own.
+- **"You're being attacked" only when you are:** most of these alerts came from a misread HP number, such as 15,395 read as 1,595. Now the length of your HP bar has to agree with the number. You can also turn the alert off: DPS meter › Overlay › "You're being attacked" alert.
+- **DPS meter: menus and scenery are no longer taken for a boss bar:** the meter now looks for the bar only at the height where the game shows it, which also makes each search about three times faster.
+
+## 0.1.46
+
+### New
+- **A Git Source link for each plug-in** in General Settings › Plug-ins, next to its version. **Details** (it was Settings) now says what the plug-in does and what it can do, above its options.
+
+### Improved
+- **A plug-in's page has aLogs' own background,** in every theme, so its cards stand out instead of blending in.
+
+### Fixed
+- **CP on the Party screen in Russian, Spanish and Portuguese:** the game's December 24 update put invisible marks into its texts, and aLogs could no longer find those languages' word for "CP:".
+- **BREAK of Interlink and Sanctum bosses:** aLogs still used the gauge sizes from before Season 2.
+
+## 0.1.45
+
+### New
+- **Sanctum Helper's maps from your own game, at the press of a button:** Sanctum Helper › General has **Build maps**. It has Sanctum Helper read every Lost Sanctum and the island from the game installed on your PC, at full speed, and stops when it's done. A line under it says how far it is, and then what was built; the button is **Rebuild maps** from then on. Sanctum Helper also does this by itself, in the background, after a game update. Needs Sanctum Helper 1.0.24 or newer.
+
+### Improved
+- **aLogs uses the whole window:** in a big window or full screen, the cards on every page sit side by side instead of in one narrow column, and text, buttons and pictures grow with the window.
+- **A Dashboard that shows every plug-in:** what each one does and whether it's on. Click one to open it.
+- **A shorter About page:** **Check for updates** and the last three patch notes come first. The long explanation of Windows 10's screen capture opens only when you want it.
+- **A plug-in's own page follows your theme,** if the plug-in supports it. It fills the window and has one scroll bar instead of two.
+- **Sanctum Helper leaves the sidebar when your aLogs doesn't have it,** instead of saying "Not in this build".
+
 ## 0.1.44
 
 ### New
 - **New AniiLogs plug-ins show up by themselves:** a plug-in AniiLogs publishes now appears in General Settings › Plug-ins › **Approved plug-ins** as soon as it's out, ready to install, and updates like the others.
+- **Patch notes for each plug-in:** press **Patch notes** on a plug-in's row in General Settings › Plug-ins to see what changed in each version. When an update is out, its notes are there before you install it.
+- **Sharing a PC? Each game account now has its own sign-in:** when someone else logs in to Aniimo on your PC, aLogs switches to their name and Discord sign-in by itself, and back again for you. Runs, ranks and photos only ever go to the account that was played. Nothing is sent for a game account until you choose a sign-in for it, in General Settings › **Account**, where you can also sign everyone out or remove an account from the PC. If aLogs has seen several game accounts on your PC, choose a sign-in for each one once after this update. You can also look at another account on the PC by hand, or turn the automatic switch off. And when the game shows a new name for you, aLogs asks whether you changed it.
+
+### Improved
+- **The controller hotkey leaves other combinations alone:** with the aLogs on/off hotkey set to one button, such as Xbox, pressing it while you hold LB, RB, LT or RT no longer switches aLogs, so a plug-in can use LB + Xbox. A hotkey that includes one of them works as before.
+- **Controller hotkeys show the buttons' icons:** the aLogs on/off hotkey now shows as button icons under its button over the game and in General Settings, instead of names like RB+Xbox. The icons come from Steam on your PC; without Steam you see the names as before.
+- **LB + Xbox can't be chosen as the controller hotkey:** it opens Steam's menu. If it's your hotkey now, it stays until you choose another.
+- **Less memory while you play:** the pictures aLogs takes of the game could take up several hundred MB at 4K. It now keeps only the few it needs, and frees them when nothing is reading the screen.
+- **Lines between options:** in every card with more than one option, a line now separates them, so it's easier to see which text and buttons belong together.
 
 ## 0.1.43
 

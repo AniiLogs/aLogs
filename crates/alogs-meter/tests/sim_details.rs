@@ -157,6 +157,14 @@ fn the_screen_s_text_reads() {
     assert_eq!(parse_level("Lv.6O"), Some(60));
     assert_eq!(parse_level("73"), Some(73));
     assert_eq!(parse_level("Lv."), None);
+    // since Season 2 the line says more, and only what follows "Lv" is the level
+    assert_eq!(parse_level("Recommended: Lv. 73 CP 3600"), Some(73));
+    assert_eq!(parse_level("Recommended: Lv. 65 CP 3300 'O"), Some(65));
+    assert_eq!(parse_level("Recommended: Lv. 6O CP 2900"), Some(60));
+    assert_eq!(parse_level("Recommended: Lv."), None);
+    assert_eq!(parse_level("Recommended: Lv. CP 3600"), None);
+    assert_eq!(parse_level("CP 360"), None);
+    assert_eq!(parse_level("Recommended Aniimo 10"), None);
     assert_eq!(parse_cp("4234"), Some(4234));
     assert_eq!(parse_cp(" 3 072"), Some(3072));
     assert_eq!(parse_cp(""), None);
@@ -217,21 +225,21 @@ fn the_five_slots_are_named_and_sent_with_the_run_the_swap_marked() {
 fn a_missed_field_keeps_the_last_read_of_the_visit_and_a_new_choice_replaces_it() {
     let now = 1_800_000_000.0;
     let mut m = meter("sim-details-again", screen_text());
-    m.sim_training_details(&screen(), now, 1600.0, 0.0, 900.0);
+    m.sim_training_details(&screen(), now, 1600.0, 900.0);
     assert_eq!(m.sim.details.as_ref().unwrap().at("style").py_str(), "Energy");
     // the next read misses the style and a CP: this visit's read keeps them
     m.ocr = Box::new(FakeOcr(ocr(&[("tdtrial", "Earth Training"), ("tdlv", "Lv. 73"), ("tdcp0", "4234")])));
-    m.sim_training_details(&screen(), now + 1.5, 1600.0, 0.0, 900.0);
+    m.sim_training_details(&screen(), now + 1.5, 1600.0, 900.0);
     let d = m.sim.details.clone().unwrap();
     assert_eq!(d.at("style").py_str(), "Energy");
     assert_eq!(d.at("party").as_list().unwrap()[1].get("cp").as_i64(), Some(3072));
     // backed out and chose again: the new style replaces the old
     m.ocr = Box::new(FakeOcr(ocr(&[("tdtrial", "Earth Training"), ("tdlv", "Lv. 73"), ("tdstyle", "Defense")])));
-    m.sim_training_details(&screen(), now + 3.0, 1600.0, 0.0, 900.0);
+    m.sim_training_details(&screen(), now + 3.0, 1600.0, 900.0);
     assert_eq!(m.sim.details.as_ref().unwrap().at("style").py_str(), "Defense");
     // a blank screen with nothing read keeps the read
     m.ocr = Box::new(FakeOcr(IndexMap::new()));
-    m.sim_training_details(&Image::new(Mode::Rgb, 1600, 900, &[205, 200, 196]), now + 4.5, 1600.0, 0.0, 900.0);
+    m.sim_training_details(&Image::new(Mode::Rgb, 1600, 900, &[205, 200, 196]), now + 4.5, 1600.0, 900.0);
     assert_eq!(m.sim.details.as_ref().unwrap().at("style").py_str(), "Defense");
 }
 
@@ -262,7 +270,7 @@ fn a_disagreeing_difficulty_keeps_the_victory_s_and_marks_the_prep() {
     assert_eq!(setup.at("style").py_str(), "Surge");
 }
 
-/// By hand, on a real Training Details screen (a 16:9 PNG), the game's icon cache and font (<aLogs data>\icons and
+/// By hand, on a real Training Details screen (a PNG), the game's icon cache and font (<aLogs data>\icons and
 /// \gamefont) and the OCR helper (ocr-helper.exe from an aLogs install):
 /// `ALOGS_ICONS=... ALOGS_FONT=... ALOGS_OCR=... ALOGS_TD_SHOT=... cargo test -p alogs-meter --release --test sim_details -- --ignored --nocapture`
 #[test]
@@ -290,7 +298,7 @@ fn a_real_training_details_screen() {
     println!("screen boxes: h {:?}, td {:?}", t.get("h"), t.get("td"));
     assert!(training_details(&t), "the screen is recognised");
     let t0 = std::time::Instant::now();
-    m.sim_training_details(&im, 1_800_000_000.0, u, (w - u) / 2.0, h);
+    m.sim_training_details(&im, 1_800_000_000.0, u, h);
     println!("read in {:.0} ms", t0.elapsed().as_secs_f64() * 1000.0);
     let d = m.sim.details.clone().expect("a read");
     println!("{}", Value::Dict(d.clone()).repr());
@@ -307,4 +315,84 @@ fn the_party_screen_titled_team_is_spotted_with_environment_info() {
     assert_eq!(screen_spotted(&heads(&[("h", "Team"), ("bs", "Envronment info")])), Some("party"));
     assert_eq!(screen_spotted(&heads(&[("h", "Team")])), None);
     assert_eq!(screen_spotted(&heads(&[("h", "Party")])), Some("party"));
+}
+
+/// Season 2's line is the level. The page before the team shows it too, where this screen has the trial's name: a level
+/// from there is never the run's, and going back there forgets the one read (another difficulty may be picked next).
+#[test]
+fn the_level_of_season_2_reads_from_the_team_page_only() {
+    let now = 1_800_000_000.0;
+    let blank = Image::new(Mode::Rgb, 1600, 900, &[205, 200, 196]);
+    let mut m = meter("sim-details-level", ocr(&[("tdtrial", "Earth Training"), ("tdlv", "Recommended: Lv. 65 CP 3300")]));
+    m.sim_training_details(&screen(), now, 1600.0, 900.0);
+    let d = m.sim.details.clone().unwrap();
+    assert_eq!((d.at("level").as_i64(), d.at("difficulty").py_str().as_str()), (Some(65), "Challenge"));
+    // a look that misses the line keeps the visit's level
+    m.ocr = Box::new(FakeOcr(ocr(&[("tdtrial", "Earth Training")])));
+    m.sim_training_details(&screen(), now + 1.5, 1600.0, 900.0);
+    assert_eq!(m.sim.details.as_ref().unwrap().at("level").as_i64(), Some(65));
+    // back on the page before, then to the team again with the line not read: 65 may not be what is picked now
+    m.ocr = Box::new(FakeOcr(ocr(&[("tdtrial", "Recommended: Lv. 65 CP 3300")])));
+    m.sim_training_details(&blank, now + 3.0, 1600.0, 900.0);
+    m.ocr = Box::new(FakeOcr(ocr(&[("tdtrial", "Earth Training")])));
+    m.sim_training_details(&screen(), now + 4.5, 1600.0, 900.0);
+    let d = m.sim.details.clone().unwrap();
+    assert!(d.at("level").is_none() && d.at("difficulty").is_none());
+
+    let team = |lv: &str| ocr(&[("tdtrial", "Earth Training"), ("tdlv", lv)]);
+    let mut m = meter("sim-details-level-before", ocr(&[("tdtrial", "Recommended: Lv. 73 CP 3600")]));
+    m.sim_training_details(&blank, now, 1600.0, 900.0);
+    assert!(m.sim.details.is_none(), "the page before is no read of its own");
+    m.ocr = Box::new(FakeOcr(team("")));
+    m.sim_training_details(&screen(), now + 2.0, 1600.0, 900.0);
+    assert!(m.sim.details.as_ref().unwrap().at("level").is_none(), "the page before's level is not taken");
+    // a misread number that is no Sim level
+    m.ocr = Box::new(FakeOcr(team("Recommended: Lv. 78 CP 3600")));
+    m.sim_training_details(&screen(), now + 120.0, 1600.0, 900.0);
+    assert!(m.sim.details.as_ref().unwrap().at("level").is_none());
+}
+
+/// Season 2's line in each of the game's languages, turned into English as every read is: still the level.
+#[test]
+fn the_level_of_season_2_reads_in_every_language() {
+    use alogs_gamedata::gamewords::{Canon, shipped_words};
+    let recommended = [("zh_CN", "推荐: "), ("zh_TW", "推薦： "), ("ko_KR", "추천: "), ("ja_JP", "推奨： "), ("vi_VN", "Khuyên Dùng: "), ("ru_RU", "Рекомендуется: "),
+                       ("de_DE", "Empfohlen: "), ("fr_FR", "Recommandé : "), ("es_ES", "Recomendado: "), ("pt_PT", "Recomendado: "), ("id_ID", "Rekomendasi: "), ("th_TH", "แนะนํา: ")];
+    let mut bad = vec![];
+    for (code, rec) in recommended {
+        let w = shipped_words(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("res").join("game_words.json"), code).unwrap();
+        let c = Canon::new(code, &w).unwrap();
+        for lv in &w.iter().find(|p| p.0 == "Lv. {0}").unwrap().1 {
+            let line = format!("{rec}{} CP 3600", lv.replace("{0}", "73"));
+            let english = c.apply(&line);
+            if parse_level(&english) != Some(73) {
+                bad.push(format!("{code}: {line:?} -> {english:?}"));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{} misses:\n{}", bad.len(), bad.join("\n"));
+}
+
+/// Two forms of one Aniimo are told apart by their own portraits; a portrait whose form the game doesn't name gives none.
+#[test]
+fn a_portrait_s_form_is_read() {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("sim-head-forms");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("heads")).unwrap();
+    for (i, key) in ["101", "102", "103"].iter().enumerate() {
+        head_art(i as u32 + 1).save_png(&dir.join("heads").join(format!("{key}.png"))).unwrap();
+    }
+    let meta = serde_json::json!({ "version": CACHE_VERSION, "buffs": {}, "heads": { "101": "Turbo", "102": "Turbo", "103": "Turbo" },
+        "head_forms": { "101": "Basic Form", "102": "Prismana Form" } });
+    std::fs::write(dir.join("icons.json"), meta.to_string()).unwrap();
+    let ic = Icons::open(&dir).unwrap();
+    let im = screen();   // slots 01-03 show the three pictures
+    let slots = alogs_meter::sim_details::slot_boxes(1600.0, 0.0, 900.0);
+    let form = |i: usize| ic.head_form(&im, slots[i].0, slots[i].1, 40, "", "Turbo");
+    for (i, want) in ["Basic Form", "Prismana Form"].iter().enumerate() {
+        let (got, ahead) = form(i).unwrap();
+        assert_eq!(got, *want);
+        assert!(ahead >= alogs_meter::party_icons::FORM_AHEAD, "{ahead}");
+    }
+    assert_eq!(form(2), None);
 }

@@ -1,6 +1,6 @@
 [package]
 name = "alogs-app"
-version = "0.1.44"
+version = "0.1.53"
 edition = "2021"
 description = "Desktop app for the aLogs suite: boss DPS meter, results capture and leaderboards"
 publish = false
@@ -9,7 +9,11 @@ publish = false
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+alogs-history = { path = "../alogs-history" }                      # Run History, the player's own local record (history.rs; nothing that sends uses it)
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }   # ...and its times in the exported table
 alogs-gamelog = { path = "../alogs-gamelog" }                      # the game's servers from Player.log (network.rs)
+alogs-protocol = { path = "../alogs-protocol" }                    # whose sign-in goes with which game account (accounts.rs)
+alogs-capture = { path = "../alogs-capture" }                      # keeping a window out of captures (overlay_button.rs)
 alogs-i18n = { path = "../alogs-i18n" }                            # the text in the player's language (languages.rs, the pages)
 tauri = { version = "2", features = ["tray-icon", "unstable", "protocol-asset"] }   # protocol-asset: the game's photos in the UI (photos.rs)   # unstable: the website view inside the window (site.rs)
 tauri-plugin-updater = "2"                                         # self-update from the signed GitHub feeds (update.rs)
@@ -22,6 +26,7 @@ url = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 base64 = "0.22"
+jpeg-encoder = "0.6"                                               # the small pictures of runs that come from the site (small_picture.rs), as the meter makes them
 wasapi = "0.26"                                                   # the game's own audio for audio cues (audio.rs)
 rustfft = "6"
 regex = "1"                                                       # scrubs private data out of "Send logs" reports
@@ -29,7 +34,7 @@ zip = { version = "2", default-features = false, features = ["deflate"] }   # "S
 windows = { version = "0.62", features = [                         # GPU capture (gpu_capture.rs)
   "Foundation_Metadata", "Graphics_Capture", "Graphics_DirectX_Direct3D11", "Security_Authorization_AppCapabilityAccess",
   "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dwm", "Win32_Graphics_Dxgi_Common",
-  "Win32_Graphics_Gdi", "Win32_Graphics_Imaging", "Win32_System_Com", "Win32_System_LibraryLoader", "Win32_System_Performance", "Win32_UI_Controls_Dialogs", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_HiDpi", "Win32_UI_WindowsAndMessaging", "Win32_System_WinRT", "Win32_System_WinRT_Direct3D11", "Win32_System_WinRT_Graphics_Capture",
+  "Win32_Graphics_Gdi", "Win32_Graphics_Imaging", "Win32_System_Com", "Win32_System_LibraryLoader", "Win32_System_Performance", "Win32_UI_Controls_Dialogs", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_HiDpi", "Win32_UI_WindowsAndMessaging", "Win32_System_WinRT", "Win32_System_WinRT_Direct3D11", "Win32_System_WinRT_Graphics_Capture",
 ] }
 windows-sys = { version = "0.61", features = [
   "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Storage_Xps", "Win32_System_Memory",
@@ -45,7 +50,7 @@ windows-sys = { version = "0.61", features = [
 backtrace = "0.3"   # names for the addresses in a stuck window's stack (watchdog.rs)
 
 [dev-dependencies]
+alogs-history = { path = "../alogs-history", features = ["faults"] }   # the random folder moves break off any file operation (history_model.rs)
 # the meter's own reader of the shared picture, for the hand-run capture tests (capture.rs: meter_reads_*)
-alogs-capture = { path = "../alogs-capture" }
 alogs-pil = { path = "../alogs-pil" }
 minisign = "0.10"                                                  # signs the approved lists of plugin_host's test

@@ -4,7 +4,7 @@
 
 use crate::meter::Meter;
 use crate::screens::Heads;
-use crate::team::{character_verified, known_characters, remember_character};
+use crate::team::{character_verified, known_characters, remember};
 use alogs_pil::ops::{expand, invert};
 use alogs_pil::{Filter, Image, Mode};
 use alogs_pyval::{Dict, Value};
@@ -15,16 +15,67 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
 pub const LINK_FILE: &str = "character_link.json";
+/// The player's answer to "did you change your name?": {uid, name, yes}. A no stays, so it isn't asked again.
+pub const RENAME_FILE: &str = "character_rename.json";
 pub const LINK_SECONDS: f64 = 120.0;
 pub const LINK_READS: usize = 3;
 pub const PROOF_BYTES: usize = 1_800_000;
-/// Collection Progress on the Profile screen: the value right of each label.
+/// Collection Progress on the Profile screen: the value right of each label. (Build 4238634 of 24 Dec 2026 moved it up by
+/// 0.007 of the height and put a third row under these two.)
 pub const PROFILE_STATS: [(&str, (f64, f64, f64, f64)); 4] = [
-    ("aniimoPoint", (0.112, 0.512, 0.150, 0.545)),
-    ("sparklingAniimo", (0.234, 0.512, 0.259, 0.545)),
-    ("stylePoints", (0.112, 0.560, 0.150, 0.593)),
-    ("prismanaAniimo", (0.234, 0.560, 0.259, 0.593)),
+    ("aniimoPoint", (0.112, 0.505, 0.150, 0.538)),
+    ("sparklingAniimo", (0.234, 0.505, 0.259, 0.538)),
+    ("stylePoints", (0.112, 0.553, 0.150, 0.586)),
+    ("prismanaAniimo", (0.234, 0.553, 0.259, 0.586)),
 ];
+
+/// Their text size in 4K pixels, the full one first: the game draws a number too wide for its place (five digits) smaller,
+/// down to 40/56 of it.
+const STAT_SIZES: [f64; 6] = [nr::STATS_PX_4K, 41.0, 38.5, 36.0, 33.5, 31.1];
+
+/// One of them against the game's font, at any of its sizes. None unless every size that reads it says the same.
+pub fn stat_by_font(r: &nr::NameReader, im: &Image, b: (f64, f64, f64, f64), u: f64, mask: &Image) -> Option<i64> {
+    let mut reads = STAT_SIZES.iter().filter_map(|&px| r.read(im, b, u, 7, px, Some(mask.clone()), "0123456789"));
+    let first = reads.next()?;
+    reads.all(|v| v == first).then(|| first.parse().ok())?
+}
+
+/// How many digits a number's ink is, those that touch on a small screen counted too (a digit is about two thirds as wide
+/// as it is tall).
+pub fn digits_in(mask: &Image) -> usize {
+    nr::characters(mask).iter().map(|c| ((c.width as f64 / (0.72 * mask.height as f64)).round() as usize).max(1)).sum()
+}
+
+/// One of them from the OCR's text after "Count:". Its look-alike letters are digits here ("1224O" is 12240, never 1224),
+/// and it needs as many digits as there are on the screen.
+pub fn stat_by_ocr(text: &str, digits_seen: usize) -> Option<i64> {
+    static COUNT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)count:?").unwrap());
+    let digits: String = COUNT
+        .replace_all(text, "")
+        .chars()
+        .filter(|c| !c.is_whitespace() && !"/,.".contains(*c))
+        .map(|c| match c {
+            'O' | 'o' | 'Q' | 'D' => '0',
+            'I' | 'l' | '|' => '1',
+            'Z' | 'z' => '2',
+            'S' | 's' => '5',
+            'B' => '8',
+            c => c,
+        })
+        .collect();
+    (digits.len() == digits_seen && digits.bytes().all(|c| c.is_ascii_digit())).then(|| digits.parse().ok())?
+}
+
+/// The game shows another name next to your UID than your proven one: a name change card, or a misread. Only the player
+/// knows, so aLogs asks; the old name stays until then.
+#[derive(Clone, Debug)]
+pub struct Rename {
+    pub uid: String,
+    pub name: String,
+    pub old: String,
+    pub reads: usize,
+    pub proof: Option<PathBuf>,
+}
 
 /// Link character in progress.
 #[derive(Clone, Debug)]
@@ -46,8 +97,11 @@ pub struct MenuState {
     pub proven: Option<(String, String)>,
     candidate: Option<(String, String)>,
     pub link: Option<Link>,
+    pub rename: Option<Rename>,
     stats_candidate: Option<(String, String)>,
     stats_sent: Option<(String, String)>,
+    /// Your avatar frame and shown badges.
+    pub marks: crate::profile_marks::State,
     profile_read: f64,
     miss_logged: f64,
     other_logged: f64,
@@ -241,22 +295,6 @@ pub fn save_proof(pic: &Image, base: &Path) -> Option<PathBuf> {
 }
 
 impl Meter {
-    /// The player's UID, however the game log gave it: also brings back the name saved for it.
-    pub fn set_uid(&mut self, uid: &str) {
-        if uid.is_empty() || (self.uid.as_deref() == Some(uid) && self.character_name.is_some()) {
-            return;
-        }
-        let changed = self.uid.as_deref() != Some(uid);
-        self.uid = Some(uid.to_string());
-        self.character_name = known_characters(&self.env.data).get(uid).cloned().or(if changed { None } else { self.character_name.clone() });
-        if let Some(n) = &self.character_name {
-            log::info!(target: "meter", "character for uid {uid}: {n} (saved)");
-            if let Some(s) = &self.submitter {
-                s.link_character(uid, n, None);
-            }
-        }
-    }
-
     /// The menu's name for game_menu: read by the name models when your UID is under it, else the screen read's.
     pub fn menu_name(&mut self, im: &Image, u: f64, ux: f64, h: f64, heads: &Heads) {
         let uid_text = heads.get("uid").cloned().unwrap_or_default();
@@ -328,14 +366,17 @@ impl Meter {
         if let Some(k) = known
             && k != name
         {
+            self.rename_read(&uid, &name, &k, im, u, ux, h, place);
             let now = self.env.now();
             if now - self.menu.other_logged > 60.0 {
                 self.menu.other_logged = now;
-                log::info!(target: "meter", "game {place}: read {} with UID {uid}, but your proven name is {} - left as it is (to change it: Link character in the app, with your Profile open)",
+                log::info!(target: "meter", "game {place}: read {} with UID {uid}, but your proven name is {} - left as it is until the player says it changed",
                     alogs_pyval::str_repr(&name), alogs_pyval::str_repr(&k));
             }
             return;
         }
+        // the known name again: the other one was a misread
+        self.menu.rename = None;
         let pair = (uid.clone(), name.clone());
         if self.menu.proven.as_ref() == Some(&pair) {
             return;
@@ -491,40 +532,37 @@ impl Meter {
         self.menu.sighted.insert(pair.clone(), now);
         log::info!(target: "meter", "another player's Profile or card read (name and UID sent as a sighting)");
         if let Some(s) = &self.submitter {
-            s.sighting(&pair.0, &pair.1, now);
+            s.sighting(&own, &pair.0, &pair.1, now);
         }
     }
 
-    /// Your own Profile's Collection Progress, kept when two reads in a row agree and sent when it changed.
+    /// Your own Profile's Collection Progress, and with it your avatar frame and shown badges: each kept when two
+    /// reads in a row agree, all sent when one of them changed.
     pub fn profile_stats(&mut self, im: &Image, u: f64, ux: f64, h: f64) {
+        let marks = self.profile_marks(im, u, ux);
+        let marks = self.menu.marks.agreed(&self.uid.clone().unwrap_or_default(), marks);
         let mut stats: IndexMap<&str, i64> = IndexMap::new();
         let mut unsure = IndexMap::new();
-        let have_reader = self.name_reader().is_some();
+        let mut seen = IndexMap::new();
         for (key, b) in PROFILE_STATS {
             let bx = (ux + u * b.0, h * b.1, ux + u * b.2, h * b.3);
             let (ink, bg) = nr::ink_colour(im, bx, 80, false);
-            let mask = if have_reader { ink.and_then(|ink| nr::ink_mask(im, bx, ink, bg)) } else { None };
-            let v = mask.and_then(|m| self.name_reader().and_then(|r| r.read(im, bx, u, 7, nr::STATS_PX_4K, Some(m), "0123456789")));
-            match v.and_then(|v| v.parse::<i64>().ok()) {
+            let mask = ink.and_then(|ink| nr::ink_mask(im, bx, ink, bg));
+            match mask.as_ref().and_then(|m| stat_by_font(self.name_reader()?, im, bx, u, m)) {
                 Some(n) => {
                     stats.insert(key, n);
                 }
                 None => {
+                    seen.insert(key, mask.map_or(0, |m| digits_in(&m)));
                     unsure.insert(key.to_string(), prep::prep_labelled_dark(im, bx, u / 2000.0, "Count:", 3.0));
                 }
             }
         }
         if !unsure.is_empty() {
-            static COUNT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)count:?").unwrap());
-            static NUM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\d[\d,]*").unwrap());
-            for (key, text) in self.ocr.read(&unsure, &IndexMap::new(), &IndexMap::new()) {
-                let v = COUNT.replace_all(&text, "");
-                let found: Vec<&str> = NUM.find_iter(&v).map(|m| m.as_str()).collect();
-                if found.len() != 1 {
-                    return;
-                }
-                let k = PROFILE_STATS.iter().find(|p| p.0 == key).unwrap().0;
-                stats.insert(k, found[0].replace(',', "").parse().unwrap_or(0));
+            let texts = self.ocr.read(&unsure, &IndexMap::new(), &IndexMap::new());
+            for (key, n) in seen {
+                let Some(v) = texts.get(key).and_then(|t| stat_by_ocr(t, n)) else { return };
+                stats.insert(key, v);
             }
         }
         let mut d = Dict::new();
@@ -540,10 +578,14 @@ impl Meter {
         let uid = self.uid.clone().unwrap_or_default();
         let key = (uid.clone(), Value::Dict(d.clone()).repr());
         let seen = self.menu.stats_candidate.replace(key.clone());
-        if seen.as_ref() != Some(&key) || self.menu.stats_sent.as_ref() == Some(&key) {
+        if seen.as_ref() != Some(&key) || self.menu.stats_sent.as_ref() == Some(&key) && !self.menu.marks.news(&marks) {
             return;
         }
         self.menu.stats_sent = Some(key);
+        self.menu.marks.sent(&marks);
+        for (k, v) in marks {
+            d.insert(k.into(), v);
+        }
         log::info!(target: "meter", "profile: collection {} (UID {uid})", Value::Dict(d.clone()).repr());
         if let Some(s) = &self.submitter {
             s.character_stats(&uid, &Value::Dict(d));
@@ -552,7 +594,7 @@ impl Meter {
 
     /// The proof the site keeps, in logs/characters: the top of the menu, or the Profile screen's left column.
     pub fn proof_crop(&self, im: &Image, u: f64, ux: f64, h: f64, place: &str, suffix: &str) -> Option<PathBuf> {
-        if u == 0.0 {
+        if u == 0.0 || self.kept_to_itself() {
             return None;
         }
         let d = self.env.data.join("logs").join("characters");
@@ -562,17 +604,64 @@ impl Meter {
         save_proof(&pic, &d.join(format!("{}{suffix}", self.uid.clone().unwrap_or_else(|| "None".into()))))
     }
 
+    /// `force`: the player has just said so. That goes out in any case: it was read before anything was kept to itself.
     pub fn prove_name(&mut self, name: &str, place: &str, proof: Option<PathBuf>, force: bool) {
         let uid = self.uid.clone().unwrap_or_default();
         self.menu.proven = Some((uid.clone(), name.to_string()));
         log::info!(target: "meter", "game {place}: {name} with UID {uid} - this is your character");
         self.character_name = Some(name.to_string());
-        remember_character(&self.env.data, Some(&uid), Some(name), true);
+        remember(&self.env.data, Some(&uid), Some(name), true, self.kept_to_itself() && !force);
+        if force {
+            self.name_confirmed(name);
+        }
         if let Some(s) = &self.submitter {
             if force {
                 s.forget_linked();
+                s.link_confirmed(&uid, name, proof.as_deref());
+            } else {
+                s.link_character(&uid, name, proof.as_deref());
             }
-            s.link_character(&uid, name, proof.as_deref());
+        }
+    }
+
+    /// Another name than the proven one, next to your UID. Read alike LINK_READS times it is asked about, unless the
+    /// player said no to it before.
+    #[allow(clippy::too_many_arguments)]
+    fn rename_read(&mut self, uid: &str, name: &str, old: &str, im: Option<&Image>, u: f64, ux: f64, h: f64, place: &str) {
+        if self.kept_to_itself() {
+            return;
+        }
+        let same = self.menu.rename.as_ref().is_some_and(|r| r.uid == uid && r.name == name);
+        if !same {
+            self.menu.rename = Some(Rename { uid: uid.into(), name: name.into(), old: old.into(), reads: 0, proof: None });
+        }
+        let r = self.menu.rename.as_mut().unwrap();
+        r.reads += 1;
+        if r.reads == LINK_READS {
+            let proof = im.and_then(|im| self.proof_crop(im, u, ux, h, place, "-rename"));
+            self.menu.rename.as_mut().unwrap().proof = proof;
+        }
+    }
+
+    /// The name to ask the player about, if any.
+    pub fn rename_asked(&self) -> Option<&Rename> {
+        self.menu.rename.as_ref().filter(|r| r.reads >= LINK_READS && self.uid.as_deref() == Some(r.uid.as_str()))
+    }
+
+    /// The player's answer: yes makes it the game account's one name (its sign-in, runs and history stay), no keeps
+    /// the old one.
+    pub fn rename_poll(&mut self) {
+        let Some(r) = self.rename_asked().cloned() else { return };
+        let path = self.env.data.join(RENAME_FILE);
+        let Some(answer) = std::fs::read_to_string(&path).ok().and_then(|s| Value::json_loads(&s)) else { return };
+        if answer.get("uid").as_str() != Some(r.uid.as_str()) || answer.get("name").as_str() != Some(r.name.as_str()) {
+            return;
+        }
+        self.menu.rename = None;
+        if answer.get("yes").truthy() {
+            let _ = std::fs::remove_file(&path);
+            log::info!(target: "meter", "the player says the character's name changed");
+            self.prove_name(&r.name, "menu", r.proof, true);
         }
     }
 
@@ -668,6 +757,9 @@ impl Meter {
 
     /// One Profile screen read while Link character waits: found once LINK_READS reads in a row agree.
     fn link_read(&mut self, name: &str, im: Option<&Image>, u: f64, ux: f64, h: f64) {
+        if self.kept_to_itself() {
+            return; // (as while the meter rests: the request times out. One found before can still be confirmed)
+        }
         let Some(link) = self.menu.link.as_mut() else { return };
         link.reads.push(name.to_string());
         if link.reads.len() > LINK_READS {
@@ -682,6 +774,15 @@ impl Meter {
             link.proof = proof;
             log::info!(target: "meter", "link character: read {} with UID {} - waiting for the player to confirm", alogs_pyval::str_repr(name), self.uid.clone().unwrap_or_default());
         }
+    }
+}
+
+impl MenuState {
+    /// What was sent, or would have been, counts as not sent: it goes with the next look at it.
+    pub fn send_again(&mut self) {
+        (self.proven, self.stats_sent, self.level_sent) = (None, None, None);
+        self.sighted.clear();
+        self.marks.send_again();
     }
 }
 

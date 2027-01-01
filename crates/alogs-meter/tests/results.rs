@@ -30,6 +30,15 @@ fn text_parsers_match_reference() {
     for c in g["canon"].as_array().unwrap() {
         assert_eq!(rp::canon(c[0].as_str().unwrap(), &rp::RESULT_STATS, 0.6), c[1].as_str().unwrap(), "canon {}", c[0]);
     }
+    // the highlight's own reader says the same, or leaves the text as read when two titles fit it alike
+    let mut unclear = 0;
+    for c in g["canon"].as_array().unwrap() {
+        let (read, want) = (c[0].as_str().unwrap(), c[1].as_str().unwrap());
+        let got = rp::result_stat(read);
+        assert!(got == want || got == read, "result_stat {read}: {got}, not {want}");
+        unclear += usize::from(got != want);
+    }
+    assert!(unclear <= 1, "{unclear} real reads left as read");
     for c in g["first_num"].as_array().unwrap() {
         assert_eq!(json!(rp::first_num(c[0].as_str())), c[1], "first_num {}", c[0]);
     }
@@ -120,4 +129,32 @@ fn screen_signatures_match_reference() {
         let (w, o25, o40) = rp::screen_difference(&im, &other);
         assert_eq!(json!({"worst": w, "over25": o25, "over40": o40}), c["diff"], "screen_difference {}", c["file"]);
     }
+}
+
+/// The two titles about hits say the opposite of each other and differ in one word: each reads as itself, misread too,
+/// and what is left of either without that word is neither.
+#[test]
+fn least_and_most_hits_taken_are_told_apart() {
+    for read in ["Least Hits Taken", "east Hits Taken", "Leas  Hits Take n", "Last Hits Taken", "LeastHits T aken"] {
+        assert_eq!(rp::result_stat(read), "Least Hits Taken", "{read}");
+    }
+    for read in ["Most Hits Taken", "ost Hits Taken", "Mos  H its rake", "MoslHits T aken", "Oos Hits Taen"] {
+        assert_eq!(rp::result_stat(read), "Most Hits Taken", "{read}");
+    }
+    for read in ["Hits Taken", "st Hits Taken", "t Hits Taken", "Lost Hits Taken"] {
+        assert_eq!(rp::result_stat(read), read, "{read}");
+    }
+}
+
+/// A look that couldn't tell the title doesn't hold against one that could, whichever came first or more often.
+#[test]
+fn a_told_highlight_outranks_reads_that_could_not_be_told() {
+    let mut votes = rp::Votes::default();
+    let mut say = |text: &str| rp::vote_stat(&mut votes, 0, text).py_str();
+    assert_eq!(say(""), "");
+    assert_eq!(say("st Hits Taken"), "st Hits Taken");
+    assert_eq!(say("st Hits Taken"), "st Hits Taken");
+    assert_eq!(say("Most Hits Taken"), "Most Hits Taken");
+    assert_eq!(say("st Hits Taken"), "Most Hits Taken");
+    assert_eq!(say(""), "Most Hits Taken");
 }

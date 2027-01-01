@@ -3,6 +3,7 @@
 //! Party screen left a slot blank. Port of those parts of aLogs B16 `bossbar/live.py`. The Python reads these on
 //! background threads; here they run in the reading loop (matching is much faster in Rust).
 
+use crate::edges::Edge::Right;
 use crate::meter::Meter;
 use crate::party::{EGG_PARTY_CARDS, PANEL_RAISED, PARTY_CARDS};
 use alogs_pil::ops::{Stat, difference};
@@ -26,6 +27,7 @@ pub const LEAD_COMPARE: BoxF = (-90.0, -100.0, 86.0, 90.0);
 pub const SEASON_BUFFS: [BoxF; 2] = [(0.525, 0.867, 0.550, 0.911), (0.5595, 0.867, 0.5845, 0.911)];
 pub const SEASON_LEVEL: BoxF = (0.0153, 0.900, 0.0273, 0.923);
 pub const OFFERING: BoxF = (0.4338, 0.865, 0.4575, 0.909);
+/// Your own team's portraits in a fight: their x (share of the 16:9 width, at the window's right edge), each one's y.
 pub const HUD_TEAM: (f64, [f64; 3]) = (0.9219, [0.3278, 0.4282, 0.5287]);
 pub const HUD_SIDE: f64 = 0.0495;
 pub const HUD_WINDOW: BoxF = (-0.0083, -0.0338, 0.0117, 0.0032);
@@ -64,6 +66,11 @@ pub struct IconState {
 pub fn tile_sure(r: &Option<Match>) -> bool {
     r.as_ref().is_some_and(|r| (r.1 >= 0.55 && r.2 >= 0.15) || (r.1 >= 0.68 && r.2 >= 0.10))
 }
+
+/// How far a portrait's form has to be ahead of the Aniimo's next form to count. Every form's own portrait drawn into
+/// the Sim's slot at three screen sizes, moved, dimmed and noised (25 Dec 2026): 1,043 of 1,043 right, the closest call
+/// 0.078 ahead.
+pub const FORM_AHEAD: f64 = 0.05;
 
 fn ibox(b: BoxF) -> (i64, i64, i64, i64) {
     (b.0 as i64, b.1 as i64, b.2 as i64, b.3 as i64)
@@ -494,7 +501,7 @@ impl Meter {
     }
 
     /// A look at the fight's right side while your own team has a blank slot.
-    pub fn fight_team(&mut self, im: &Image, now: f64, u: f64, ux: f64, h: f64) {
+    pub fn fight_team(&mut self, im: &Image, now: f64, u: f64, h: f64) {
         if self.icons_state.as_deref() != Some("ready") || now - self.icon.hud_at < HUD_EVERY_S {
             return;
         }
@@ -508,7 +515,7 @@ impl Meter {
         }
         self.icon.hud_at = now;
         let side = HUD_SIDE * u;
-        let x = ux + u * HUD_TEAM.0;
+        let x = Right.x(im.width as f64, u) + u * HUD_TEAM.0;
         let (x0, y0, x1, y1) = HUD_WINDOW;
         let mut changed = false;
         for (i, row) in HUD_TEAM.1.iter().enumerate() {

@@ -12,8 +12,11 @@ use std::collections::HashMap;
 use std::path::Path;
 
 /// 13: `sim_gizmo_layers`, the names of a Core taken again (11 Dec 2026). 14: `sim_levels`, the Sim's level ids
-/// by trial name and recommended level (17 Dec 2026).
-pub const CACHE_VERSION: i64 = 14;
+/// by trial name and recommended level (17 Dec 2026). 15: `head_forms`, the form each portrait shows (25 Dec 2026).
+/// 16: `profile`, the badges, avatar frames and titles of the Profile screen (26 Dec 2026). 17: its moving frames whole
+/// (30 Dec 2026). 18: `kits` and `held_items`, every form's skills and the held items, for the Aniimo page (31 Dec 2026).
+/// 19: `held_names`, what the held items are called.
+pub const CACHE_VERSION: i64 = 19;
 pub const HEAD_SIZE: usize = 96;
 pub const BUFF_SIZE: usize = 64;
 pub const SIM_SIZE: usize = 96;
@@ -119,6 +122,8 @@ pub struct Skill {
 pub struct Icons {
     pub build: J,
     pub heads: IndexMap<String, (String, Image)>,
+    /// Head key -> the form it shows, as the game names it ("Prismana Form").
+    pub head_forms: HashMap<String, String>,
     pub cards: IndexMap<String, (String, Image)>,
     pub buffs: IndexMap<String, J>,
     buff_art: HashMap<String, Image>,
@@ -131,6 +136,14 @@ pub struct Icons {
     /// Interlink week -> the Special Offering ids a player can pick that week (the game's own pick list).
     pub offer_pools: HashMap<String, Vec<String>>,
     pub skills: Vec<Skill>,
+    /// "Name · Form" -> its skills' pictures, each "skill", "core" or "ultimate" (the Aniimo page).
+    pub kits: HashMap<String, Vec<(String, String)>>,
+    /// The pictures of the Aniimo's held items (three qualities share one).
+    pub held_items: Vec<String>,
+    /// The game's language ("en", "de_DE"...) -> such a picture -> the item's name.
+    pub held_names: HashMap<String, HashMap<String, String>>,
+    dir: std::path::PathBuf,
+    kit_art: RefCell<HashMap<String, Option<Image>>>,
     skill_art: IndexMap<String, Image>,
     sim_art: IndexMap<(String, String), Image>,
     fades: HashMap<String, Image>,
@@ -249,6 +262,7 @@ impl Icons {
         Some(Icons {
             build: meta.get("build").cloned().unwrap_or(J::Null),
             heads,
+            head_forms: meta.get("head_forms").and_then(J::as_object).map(|m| m.iter().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string()))).collect()).unwrap_or_default(),
             cards,
             buffs,
             buff_art,
@@ -257,6 +271,11 @@ impl Icons {
             sim_levels: meta.get("sim_levels").cloned().unwrap_or(J::Object(Default::default())),
             offer_pools: meta.get("offer_pools").and_then(J::as_object).map(|m| m.iter().map(|(k, v)| (k.clone(), v.as_array().map(|a| a.iter().map(|x| x.as_i64().map_or_else(|| x.as_str().unwrap_or("").to_string(), |i| i.to_string())).collect()).unwrap_or_default())).collect()).unwrap_or_default(),
             skills,
+            kits: meta.get("kits").and_then(|k| serde_json::from_value(k.clone()).ok()).unwrap_or_default(),
+            held_items: meta.get("held_items").and_then(|k| serde_json::from_value(k.clone()).ok()).unwrap_or_default(),
+            held_names: meta.get("held_names").and_then(|k| serde_json::from_value(k.clone()).ok()).unwrap_or_default(),
+            dir: cache_dir.to_path_buf(),
+            kit_art: RefCell::new(HashMap::new()),
             skill_art,
             sim,
             sim_art,
@@ -315,9 +334,9 @@ impl Icons {
         cut
     }
 
-    /// The Aniimo whose portrait shows through `window`; `square` = (x, y, side) of its whole square. `fade`: "",
-    /// "team" or "lead".
-    pub fn head(&self, im: &Image, window: BoxF, square: (f64, f64, f64), n: usize, fade: &str) -> Option<Match> {
+    /// How well a head's picture fits what shows through `window`: (head key, scale, dx, dy) -> the match. The head's
+    /// picture lies at `square` = (x, y, side) before its scale and shift.
+    fn head_look<'a>(&'a self, im: &Image, window: BoxF, square: (f64, f64, f64), n: usize, fade: &'a str) -> impl Fn(&str, f64, i64, i64) -> f64 + 'a {
         let (x0, y0, x1, y1) = window;
         let h = r(n as f64 * (y1 - y0) / (x1 - x0)).max(4) as usize;
         let k = n as f64 / (x1 - x0);
@@ -331,7 +350,7 @@ impl Icons {
         };
         let side0 = square.2 * k;
         let (ox0, oy0) = ((square.0 - x0) * k, (square.1 - y0) * k);
-        let score = |key: &str, scale: f64, dx: i64, dy: i64| -> f64 {
+        move |key: &str, scale: f64, dx: i64, dy: i64| -> f64 {
             let side = (side0 * scale) as i64;
             let ox = r(ox0 + (side0 - side as f64) / 2.0) + dx;
             let oy = r(oy0 + (side0 - side as f64) / 2.0) + dy;
@@ -344,24 +363,51 @@ impl Icons {
                 (Some(c), Some(s)) => ncc_pooled(&crop, &Image::composite(&rgb, c, &s), &mask),
                 _ => ncc_pooled(&crop, &rgb, &mask),
             }
-        };
+        }
+    }
+
+    /// A head's best match over small changes of size and place.
+    fn head_best(score: &impl Fn(&str, f64, i64, i64) -> f64, key: &str) -> f64 {
+        let mut s = f64::NEG_INFINITY;
+        for sc in [0.95, 1.0, 1.05] {
+            for dx in -2..=2 {
+                for dy in -2..=2 {
+                    s = s.max(score(key, sc, dx, dy));
+                }
+            }
+        }
+        s
+    }
+
+    /// The Aniimo whose portrait shows through `window`; `square` = (x, y, side) of its whole square. `fade`: "",
+    /// "team" or "lead".
+    pub fn head(&self, im: &Image, window: BoxF, square: (f64, f64, f64), n: usize, fade: &str) -> Option<Match> {
+        let score = self.head_look(im, window, square, n, fade);
         let first = desc_keys(self.heads.keys().map(|key| (score(key, 1.0, 0, 0), key.clone())).collect());
         let mut best: IndexMap<String, (f64, String)> = IndexMap::new();
         for (_, key) in first.into_iter().take(12) {
-            let mut s = f64::NEG_INFINITY;
-            for sc in [0.95, 1.0, 1.05] {
-                for dx in -2..=2 {
-                    for dy in -2..=2 {
-                        s = s.max(score(&key, sc, dx, dy));
-                    }
-                }
-            }
+            let s = Self::head_best(&score, &key);
             let name = self.heads[&key].0.clone();
             if s > best.get(&name).map_or(-2.0, |b| b.0) {
                 best.insert(name, (s, key));
             }
         }
         ranked(best)
+    }
+
+    /// The form in which the Aniimo `name` shows through `window` (as `head` takes it): (form, how far it's ahead of
+    /// that Aniimo's next form, 1 when it has no other). None when the best fitting portrait's form isn't known.
+    pub fn head_form(&self, im: &Image, window: BoxF, square: (f64, f64, f64), n: usize, fade: &str, name: &str) -> Option<(String, f64)> {
+        let score = self.head_look(im, window, square, n, fade);
+        let mut best: IndexMap<&str, f64> = IndexMap::new(); // form ("" when not known) -> its best portrait's match
+        for (key, _) in self.heads.iter().filter(|(_, h)| h.0 == name) {
+            let s = Self::head_best(&score, key);
+            let b = best.entry(self.head_forms.get(key).map_or("", String::as_str)).or_insert(f64::NEG_INFINITY);
+            *b = b.max(s);
+        }
+        let (form, s) = best.iter().max_by(|a, b| a.1.total_cmp(b.1)).map(|(f, s)| (*f, *s))?;
+        let next = best.iter().filter(|(f, _)| **f != form).map(|(_, s)| *s).fold(f64::NEG_INFINITY, f64::max);
+        (!form.is_empty()).then(|| (form.to_string(), if next.is_finite() { s - next } else { 1.0 }))
     }
 
     fn card_sized(&self, key: &str, w: usize, h: usize) -> Image {
@@ -687,6 +733,18 @@ impl Icons {
         let Some(pool) = cycle.and_then(|c| self.offer_pools.get(c)) else { return Some(ids) };
         let on: Vec<String> = ids.iter().filter(|k| pool.contains(k)).cloned().collect();
         (!on.is_empty()).then_some(on)
+    }
+
+    /// A picture of the Aniimo page (a skill, a held item, one of the page's signs) by its name; read when it's first asked
+    /// for: hardly anybody needs all of them, and only on that page.
+    pub fn kit_picture(&self, name: &str) -> Option<Image> {
+        let mut kept = self.kit_art.borrow_mut();
+        kept.entry(name.to_string()).or_insert_with(|| Image::open_png(&self.dir.join("kit").join(format!("{name}.png"))).map(|i| i.convert(Mode::Rgba))).clone()
+    }
+
+    /// Lets go of the Aniimo page's pictures (its page was left).
+    pub fn drop_kit(&self) {
+        self.kit_art.borrow_mut().clear();
     }
 
     /// Which Aniimo's Core skill (or Ultimate) a ready skill's circle shows, centred at (x, y) with radius `r` (pixels):

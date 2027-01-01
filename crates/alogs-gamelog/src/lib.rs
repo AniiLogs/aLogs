@@ -18,7 +18,6 @@ static RX_UID: LazyLock<BRegex> = LazyLock::new(|| {
     BRegex::new(r"callerId=(\d{6,20})|/prod/ClientInfo/(\d{6,20})_client_info_bin|/prod/pet_jewelry/(\d{6,20})")
         .unwrap()
 });
-static RX_SPACE_UID: LazyLock<BRegex> = LazyLock::new(|| BRegex::new(r"createVoxelScene new>>>id:\d+-(\d{6,20})-\d+").unwrap());
 // Python's \S on str: not str.isspace(), which also counts \x1c-\x1f as space
 static RX_ENTER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"createVoxelScene new>>>id:([^\s\x1c-\x1f]+)").unwrap());
 static RX_LEAVE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"clearSpace is_destroy:true id:([^\s\x1c-\x1f]+)").unwrap());
@@ -53,29 +52,47 @@ pub fn scene_of(space_id: Option<&str>) -> Option<i64> {
     c[1].parse().ok()
 }
 
-/// Your player id from the end of the game log (last 32 MB): the newest service-call or profile-download UID, else
-/// the newest personal-space id. None before login.
+/// How much of the log is read at a time, looking back for the UID.
+const BACK: u64 = 32 << 20;
+
+/// Your UID in this game session: the newest line of Player.log (a new file at each start of the game) that names it.
+/// Read from the end, on to the start when nothing nearer names it. None before login: whose homeland was entered says
+/// nothing (it can be a friend's), so that is never taken for you.
 pub fn last_uid(path: &Path) -> Option<String> {
-    use std::io::{Read, Seek, SeekFrom};
-    let mut f = std::fs::File::open(path).ok()?;
-    let size = f.metadata().ok()?.len();
-    f.seek(SeekFrom::Start(size.saturating_sub(32 << 20))).ok()?;
-    let mut tail = Vec::new();
-    f.read_to_end(&mut tail).ok()?;
-    last_uid_in(&tail)
+    last_uid_by(path, BACK)
 }
 
+/// `last_uid` reading `step` bytes at a time.
+pub fn last_uid_by(path: &Path, step: u64) -> Option<String> {
+    use std::io::{Read, Seek, SeekFrom};
+    // (a line cut by the step's edge is whole in the part before it)
+    const OVERLAP: u64 = 4096;
+    let mut f = std::fs::File::open(path).ok()?;
+    let size = f.metadata().ok()?.len();
+    let mut end = size;
+    loop {
+        let start = end.saturating_sub(step.max(1));
+        f.seek(SeekFrom::Start(start)).ok()?;
+        let mut part = Vec::new();
+        (&mut f).take(end - start + OVERLAP).read_to_end(&mut part).ok()?;
+        if end == size {
+            // a line the game is still writing may hold half a UID
+            part.truncate(part.iter().rposition(|&b| b == b'\n').map_or(0, |i| i + 1));
+        }
+        if let Some(uid) = last_uid_in(&part) {
+            return Some(uid);
+        }
+        if start == 0 {
+            return None;
+        }
+        end = start;
+    }
+}
+
+/// The newest UID these lines name as yours.
 pub fn last_uid_in(tail: &[u8]) -> Option<String> {
-    let ids: Vec<&[u8]> = RX_UID
-        .captures_iter(tail)
-        .filter_map(|c| (1..4).find_map(|i| c.get(i)).map(|m| m.as_bytes()))
-        .collect();
-    let ids = if ids.is_empty() {
-        RX_SPACE_UID.captures_iter(tail).map(|c| c.get(1).unwrap().as_bytes()).collect()
-    } else {
-        ids
-    };
-    ids.last().map(|b| String::from_utf8_lossy(b).into_owned())
+    let c = RX_UID.captures_iter(tail).last()?;
+    (1..4).find_map(|i| c.get(i)).map(|m| String::from_utf8_lossy(m.as_bytes()).into_owned())
 }
 
 /// How much of Player.log's head [`game_build`] reads: the version lines sit near the top of a file that grows large.
@@ -138,6 +155,8 @@ pub fn game_build(path: &Path) -> Option<GameBuild> {
 /// the line had a time.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
+    /// The game was started again (its log is a new file): who plays is not known until it says so.
+    NewSession,
     Uid(String),
     Enter(String, Option<f64>),
     Leave(String, Option<f64>),
@@ -408,7 +427,16 @@ impl LogWatcher {
         }
         let mut pos = match pos {
             Some(p) if size >= p => p,
-            _ => {
+            // a new log: read from its start, so the login in it isn't missed, and nothing of the last session holds
+            Some(_) => {
+                self.buf.clear();
+                self.uid = None;
+                self.current = None;
+                self.dungeon = None;
+                self.events.push(Event::NewSession);
+                0
+            }
+            None => {
                 self.buf.clear();
                 size
             }

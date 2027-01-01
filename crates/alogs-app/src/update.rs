@@ -102,9 +102,16 @@ fn verified(app: &AppHandle, info: &Value) -> Result<Vec<u8>, String> {
     Ok(data)
 }
 
+/// Which beta an update is (B3), None for a release: as the feed said when it was found, else as it was kept with the
+/// download (aLogs started again and the feed isn't read yet), so a beta is never named like a release.
+fn beta_of(version: &str, found: Option<u64>, disk: Option<&Value>) -> Option<u64> {
+    let kept = disk.filter(|d| d["version"].as_str() == Some(version)).and_then(|d| d["beta"].as_u64());
+    found.or(kept).filter(|&beta| beta > 0)
+}
+
 /// What the window shows about the update found, if any.
 fn describe(app: &AppHandle) -> Option<Value> {
-    // the feed also says which beta it is (B3), for the sidebar; older feeds don't
+    // the feed also says which beta it is (B3), for the sidebar
     let found_beta = app.state::<Pending>().0.lock().unwrap().as_ref().and_then(|u| u.raw_json["beta"].as_u64());
     let found = app.state::<Pending>().0.lock().unwrap().as_ref().map(|u| u.version.clone());
     let disk = saved();
@@ -112,7 +119,7 @@ fn describe(app: &AppHandle) -> Option<Value> {
     let r = rank(&version)?;
     let on_disk = disk.as_ref().is_some_and(|d| d["version"].as_str() == Some(version.as_str()));
     Some(json!({
-        "version": format!("{}.{}.{}", r.0, r.1, r.2), "rc": r.3, "beta": found_beta, "downloaded": on_disk,
+        "version": format!("{}.{}.{}", r.0, r.1, r.2), "beta": beta_of(&version, found_beta, disk.as_ref()), "downloaded": on_disk,
         "next_start": on_disk && disk.as_ref().is_some_and(|d| d["next_start"].as_bool() == Some(true)),
     }))
 }
@@ -534,6 +541,18 @@ mod tests {
         assert!(!newer("0.1.27+rc.30", "0.1.28", 1));
         assert!(newer("0.1.28", "0.1.27", 5));             // a feed without a build number still works by version
     }
+
+    #[test]
+    fn a_beta_waiting_on_disk_still_says_which_it_is() {
+        let kept = serde_json::json!({ "version": "0.1.47+rc.3", "beta": 3 });
+        let of = |version, found| super::beta_of(version, found, Some(&kept));
+        assert_eq!(of("0.1.47+rc.3", None), Some(3));       // aLogs opened again, the feed not read yet
+        assert_eq!(of("0.1.47+rc.3", Some(3)), Some(3));
+        assert_eq!(of("0.1.47+rc.4", None), None);          // another build found: the kept one's number isn't its
+        let release = serde_json::json!({ "version": "0.1.47+rc.5", "beta": null });
+        assert_eq!(super::beta_of("0.1.47+rc.5", None, Some(&release)), None);
+        assert_eq!(super::beta_of("0.1.47+rc.5", None, None), None);
+    }
 }
 
 #[cfg(test)]
@@ -630,9 +649,14 @@ pub fn install_go(app: AppHandle, desktop: bool, autostart: bool) {
         let started = std::time::Instant::now();
         let _ = app.emit("update-step", "installing");
         let run_key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
-        if autostart {
-            // set before the installer opens aLogs, so aLogs starts with it on (Settings shows it switched on)
-            super::write_setting("/app/start_with_windows", json!(true));
+        // set before the installer opens aLogs, so aLogs starts with it on (Settings shows it switched on); not saved,
+        // Windows isn't told either, so that the two agree
+        // (this makes the settings file, and aLogs' first start would no longer take it for a new install: what it does
+        // then is done here)
+        if autostart && super::is_new_install(&super::data_dir()) {
+            let _ = super::write_setting("/leaderboard/automation", json!(true));
+        }
+        if autostart && super::write_setting("/app/start_with_windows", json!(true)).is_ok() {
             let _ = std::process::Command::new("reg")
                 .args(["add", run_key, "/v", super::APP_DIR, "/t", "REG_SZ", "/d"])
                 .arg(format!("\"{}\" --minimized", dir.join("alogs-app.exe").display()))
@@ -651,7 +675,7 @@ pub fn install_go(app: AppHandle, desktop: bool, autostart: bool) {
         std::thread::sleep(std::time::Duration::from_millis(if ok { 2500u64.saturating_sub(shown).max(1200) } else { 3500 }));
         if !ok {
             if autostart {
-                super::write_setting("/app/start_with_windows", json!(false));
+                let _ = super::write_setting("/app/start_with_windows", json!(false));
                 let _ = std::process::Command::new("reg").args(["delete", run_key, "/v", super::APP_DIR, "/f"])
                     .creation_flags(0x0800_0000).status();
             }

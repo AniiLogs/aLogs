@@ -16,6 +16,8 @@ use std::time::Instant;
 pub const TEMP_PREFIX: &str = "bossbar_";
 /// How long an unsure name read (one character or none) answers its box from the cache.
 pub const UNSURE_S: f64 = 30.0;
+/// A box whose key begins with this is given back as it was read, in the game's language (a title on the Profile).
+pub const AS_SHOWN: &str = "shown:";
 
 /// The OCR language in a helper's first line: "READY\ten-US" -> Some("en-US"), "READY\t" -> Some(""), a plain "READY"
 /// -> None (an older helper that doesn't say). Anything else: it didn't start.
@@ -337,6 +339,8 @@ impl Reader for Ocr {
                 } else {
                     l
                 }
+            } else if k.starts_with(AS_SHOWN) {
+                text
             } else {
                 // any other text: the game's words back into its English when it shows another language
                 alogs_gamedata::gamewords::to_english(&text)

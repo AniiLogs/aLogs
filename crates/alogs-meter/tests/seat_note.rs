@@ -35,7 +35,9 @@ fn meter(name: &str) -> Meter {
     m.uid = Some("100000001".into());
     m.character_name = Some("Quillon".into());
     std::fs::write(data.join("settings.json"), r#"{"leaderboard": {"submit": true, "token": "alb_test", "api_url": "http://127.0.0.1:9"}}"#).unwrap();
+    alogs_protocol::accounts::Accounts::from_one_sign_in("alb_test", &["100000001".into()]).save(&data).unwrap();
     m.submitter = Some(alogs_meter::submit::Submitter::new(data));
+    m.submitter.as_ref().unwrap().set_player(m.uid.as_deref());
     m.space = Some(INSTANCE.into());
     m
 }
@@ -222,10 +224,11 @@ fn an_older_site_turning_it_down_is_quiet() {
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     std::fs::write(d.join("settings.json"), format!(r#"{{"leaderboard": {{"submit": true, "token": "alb_test", "api_url": "{api}"}}}}"#)).unwrap();
+    alogs_protocol::accounts::Accounts::from_one_sign_in("alb_test", &["100000001".into()]).save(&d).unwrap();
     let s = alogs_meter::submit::Submitter::new(d.clone());
     let runner = s.clone();
     std::thread::spawn(move || runner.run());
-    let p = alogs_pyval::dict([("kind", Value::Str("interlink_presence".into())), ("clientRunId", Value::Str("fight_o".into())), ("server", Value::Str("x".into()))]);
+    let p = alogs_pyval::dict([("kind", Value::Str("interlink_presence".into())), ("clientRunId", Value::Str("fight_o".into())), ("gameUid", Value::Str("100000001".into())), ("server", Value::Str("x".into()))]);
     s.enqueue(&p, None, None, None, None);
     for _ in 0..100 {
         if s.pending() == 0 {

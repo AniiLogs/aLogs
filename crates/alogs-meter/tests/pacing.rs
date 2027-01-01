@@ -150,7 +150,7 @@ fn a_read_made_from_a_boxes_only_frame_is_made_again_whole() {
     m.args.replay = false;
     let t = 1_800_000_000.0;
     let im = Image::new(alogs_pil::Mode::Rgb, 1920, 1080, &[0, 0, 0]);
-    let heads: alogs_meter::screens::Heads = [("cs".to_string(), "challenge".to_string())].into_iter().collect();
+    let heads: alogs_meter::screens::Heads = [("cs".to_string(), "challenge stats".to_string())].into_iter().collect();
     // this look's frame is whole, the read's was not: nothing is handled, the read is asked for again at once
     (m.parts_frame, m.ss.read_parts, m.rs.last_results) = (false, true, 123.0);
     m.read_screen(&mut Placed, &mut Quiet, &im, t, &heads);

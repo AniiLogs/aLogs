@@ -49,7 +49,7 @@ in the site's `src/index.js`; tests in `test/character-stats.test.js`).
   (`aniilogs:languagechange`); when a page opens it reads the account's and, if it differs from the browser's,
   takes it and reloads once. Nothing on the account yet: the browser's own pick (if it made one) is sent. Signed
   out, the site keeps using localStorage as before. Inside the app (`?embed=app&lang=<code>`, `site.rs`) the site
-  shows the app's language and sends nothing.
+  shows the app's language and sends nothing; a language picked in the site's bar there stays until the app's changes.
 - **The app** (`app.js`, the language section): it reads the account's language when it opens, after signing in,
   when the window comes to the front and every 5 minutes (even from the tray). `app.language_account` is the
   language both last agreed on:

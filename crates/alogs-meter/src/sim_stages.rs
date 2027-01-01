@@ -724,6 +724,7 @@ impl Meter {
         self.stages_sync();
         if let Some(line) = self.stages.read(text, now) {
             log::info!(target: "meter", "{line}");
+            self.history_sim_level();
         }
         self.stages_save(false);
     }
@@ -805,7 +806,7 @@ impl Meter {
     pub fn stage_counter_crop(&self, im: &Image) -> Option<Image> {
         let (w, h) = self.stage_frame(im);
         let u = w.min(h * 16.0 / 9.0);
-        let ux = (w - u) / 2.0;
+        let ux = crate::edges::Edge::Left.x(w, u);
         let b = (ux + u * 0.02, h * 0.015, ux + u * 0.20, h * 0.08);
         if (im.width as f64) < b.2.ceil() || (im.height as f64) < b.3.ceil() {
             return None;

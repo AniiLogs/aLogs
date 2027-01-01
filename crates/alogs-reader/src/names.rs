@@ -16,6 +16,8 @@ pub const EDGE: u8 = 120;
 pub const MIN_SCORE: f64 = 0.6;
 pub const MIN_MARGIN: f64 = 0.05;
 pub const FITS_KEPT: usize = 1000;
+/// The size a whole line is drawn at to be compared (`NameReader::line_fit`).
+const LINE_PX: f64 = 48.0;
 /// A level digit's fit to the game's digit, and its lead over the next best digit (`NameReader::level`): stricter than
 /// a name's characters, as the level fixes the boss's HP.
 pub const LEVEL_SCORE: f64 = 0.6;
@@ -406,6 +408,14 @@ impl NameReader {
         overlap(part, &g.resize(part.width, part.height, Some(Filter::Nearest)), 1) * a.min(b) / a.max(b)
     }
 
+    /// How well a line's ink is this text in the game's font, whatever its size: how much of both lies on each other (0 to 1).
+    pub fn line_fit(&self, line: &Image, text: &str) -> f64 {
+        let ink = |m: &Image| cut_one(&m.point(|v| if v > EDGE { 255.0 } else { 0.0 }));
+        let (Some(line), Some(drawn)) = (ink(line), ink(&self.font.field(text, LINE_PX).0)) else { return 0.0 };
+        let (a, b) = (line.width as f64 / line.height as f64, drawn.width as f64 / drawn.height as f64);
+        overlap(&line, &drawn.resize(line.width, line.height, Some(Filter::Nearest)), 1) * a.min(b) / a.max(b)
+    }
+
     /// The boss's level in the bar's title box ("Lv. 65 Alpha Stellarys"), read against the game's own font. The level
     /// is drawn in one colour (green, orange, white or red, by how strong the boss is): for each, the box's pixels of
     /// that colour are cut into characters, "L" and "v" are looked for by their shapes, and the characters after them
@@ -712,7 +722,12 @@ impl NameReader {
         } else {
             text_mask(img, b, 190, 50)
         }?;
-        let spans = characters_at(&mask);
+        self.number_in(&mask, margin, right, unit)
+    }
+
+    /// The number a mask shows (its text white on black), read as `number` does.
+    pub fn number_in(&self, mask: &Image, margin: f64, right: bool, unit: bool) -> Option<i64> {
+        let spans = characters_at(mask);
         let tall = spans.iter().map(|s| s.2).max().unwrap_or(0);
         let mut spans: Vec<(usize, usize, usize)> = spans.into_iter().filter(|s| s.2 as f64 >= 0.7 * tall as f64).collect();
         if unit && spans.len() > 1 && (spans[spans.len() - 1].2 as f64) < 0.85 * tall as f64 {

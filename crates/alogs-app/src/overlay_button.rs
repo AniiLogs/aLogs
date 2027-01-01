@@ -12,8 +12,8 @@
 //!   loading and patch screens).
 //! - Hotkey (Insert by default, a key the game doesn't use; changeable in General): only while the game is in front.
 //!
-//! Everything in the icon row is measured on the game's 4K layout and scaled with its UI area (a 16:9 box: on
-//! ultrawide screens centred, see Sanctum Helper's Regions.Hud), anchored to the bottom left like the game's own.
+//! Everything in the icon row is measured on the game's 4K layout, scaled as the game scales it (`ui_scale`) and anchored
+//! to the window's bottom left corner like the game's own, on ultrawide screens too.
 //!
 //! A native layered window rather than a web view: a click on it must not activate it (the game would lose the
 //! focus, and Desktop Duplication only captures while the game is in front).
@@ -494,7 +494,11 @@ fn plugin_on(settings: &Value, pointer: &str, default: bool) -> bool {
 }
 
 pub fn master_toggle() {
-    let settings = crate::read_settings();
+    // (what can't be read now can't be switched either: the notice would tell of a switch that never happened)
+    let settings = match crate::settings_file::now(&crate::settings_path()) {
+        Ok(settings) => settings,
+        Err(e) => return crate::app_log(&format!("button: pressed, but nothing was switched: {e}")),
+    };
     let ours: Vec<crate::plugins::Plugin> = crate::plugins::list().into_iter().filter(|p| crate::plugins::controlled(p, &settings)).collect();
     if ours.is_empty() {
         crate::app_log("button: pressed, but it controls no plug-in (General Settings › The button over the game)");
@@ -519,11 +523,14 @@ pub fn master_toggle() {
     // the settings first, the meter's own switch last (it refreshes the button's look)
     let mut meter = None;
     for (p, (&was, &on)) in ours.iter().zip(now.iter().zip(&to)) {
-        if p.switch == "meter" { meter = Some(on); } else if was != on { crate::plugins::set_on(p, on); }
+        if p.switch == "meter" { meter = Some(on); } else if was != on { let _ = crate::plugins::set_on(p, on); } // (app.log says when it fails)
     }
     match meter {
         Some(on) => set_capture(on),
         None => refresh(),
+    }
+    if any || now.contains(&true) { // (it did something)
+        crate::history::alogs_off(!any && !any_plugin_on(&crate::read_settings())); // (last: the player's own record has no switch the button knows)
     }
     if let Some(app) = APP.get() {
         // the app's switches follow (the sidebar's, each plug-in's page)
@@ -613,6 +620,13 @@ fn any_on(now: &[bool], kinds: &[Kind]) -> bool {
     now.iter().zip(kinds).any(|(&on, k)| on && (!seen || *k != Kind::Always))
 }
 
+/// Is any plug-in with a switch on, also one the player took off the button? That one stays on through a press.
+fn any_plugin_on(settings: &Value) -> bool {
+    let all: Vec<crate::plugins::Plugin> = crate::plugins::list().into_iter().filter(|p| !p.full_page).collect();
+    let now: Vec<bool> = all.iter().map(|p| crate::plugins::is_on(p, settings)).collect();
+    any_on(&now, &all.iter().map(Kind::of).collect::<Vec<_>>())
+}
+
 /// What a press of the button turns on, for the plug-ins it controls: with any of them on, all off, remembering which
 /// were on; with all off, the remembered ones back on. Nothing remembered (they were turned off one by one): the ones
 /// that aren't opt-in. One the button turned off itself stays remembered when another was turned on by hand before the
@@ -633,16 +647,48 @@ fn next_plugins(now: &[bool], resume: Option<Vec<bool>>, kinds: &[Kind]) -> (Vec
 /// A plug-in without a switch of its own that was turned off before 0.1.42, when its row's switch only paused it: off
 /// for good now, as the player meant it. Left alone while the button has it off (its next press brings it back).
 pub fn settle_paused() {
+    settle_full_pages();
     let settings = crate::read_settings();
     let resume = STATE.lock().unwrap().get_or_insert_with(load).resume.clone();
-    for p in crate::plugins::list().iter().filter(|p| Kind::of(p) == Kind::Always && !crate::plugins::is_on(p, &settings)) {
+    for p in crate::plugins::list().iter().filter(|p| Kind::of(p) == Kind::Always && !p.full_page && !crate::plugins::is_on(p, &settings)) {
         if resume.as_ref().is_some_and(|r| r.get(&p.id).and_then(Value::as_bool) == Some(true)) {
             continue;
         }
-        crate::app_log(&format!("plug-ins: {} was switched off: not loaded from now on (General Settings › Plug-ins)", p.id));
-        crate::write_setting(&format!("/plugins/{}/loaded", p.id), Value::Bool(false));
-        crate::plugins::set_on(p, true);
+        // (not saved: its switch stays off, or the plug-in would run again)
+        if crate::write_setting(&format!("/plugins/{}/loaded", p.id), Value::Bool(false)).is_ok() {
+            crate::app_log(&format!("plug-ins: {} was switched off: not loaded from now on (General Settings › Plug-ins)", p.id));
+            let _ = crate::plugins::set_on(p, true);
+        }
     }
+}
+
+/// The same for one with the whole page (Mirrorsea Studio), which had a switch in an aLogs or a version from before that:
+/// an "off" of the player's own is off for good now (General Settings › Plug-ins), and one of the button's is over, since
+/// it doesn't switch it any more. At start, and before the window hears of its plug-ins (one may have become so in an
+/// update).
+pub fn settle_full_pages() {
+    let settings = crate::read_settings();
+    for p in crate::plugins::list().iter().filter(|p| p.full_page && !crate::plugins::is_on(p, &settings)) {
+        let resume = STATE.lock().unwrap().get_or_insert_with(load).resume.clone();
+        for (setting, on) in settle_full(p, &settings, resume.as_ref()) {
+            // (not saved: the next one stays too, or a plug-in the player had off would run again)
+            if crate::write_setting(&setting, Value::Bool(on)).is_err() {
+                break;
+            }
+            crate::app_log(&format!("plug-ins: {} has no switch any more: {setting} is {on} now", p.id));
+        }
+    }
+}
+
+/// What to write for it: nothing while it is on.
+pub fn settle_full(p: &crate::plugins::Plugin, settings: &Value, resume: Option<&serde_json::Map<String, Value>>) -> Vec<(String, bool)> {
+    if crate::plugins::is_on(p, settings) {
+        return Vec::new();
+    }
+    let by_button = resume.is_some_and(|r| r.get(&p.id).and_then(Value::as_bool) == Some(true));
+    let mut out = if by_button { Vec::new() } else { vec![(format!("/plugins/{}/loaded", p.id), false)] };
+    out.push((p.switch.clone(), true));
+    out
 }
 
 /// Re-checks whether any plug-in the button controls is on, for its look (after the app's switches or settings change).
@@ -651,6 +697,9 @@ pub fn refresh() {
     let ours: Vec<crate::plugins::Plugin> = crate::plugins::list().into_iter().filter(|p| crate::plugins::controlled(p, &settings)).collect();
     let now: Vec<bool> = ours.iter().map(|p| crate::plugins::is_on(p, &settings)).collect();
     let any = any_on(&now, &ours.iter().map(Kind::of).collect::<Vec<_>>());
+    let by_button = STATE.lock().unwrap().get_or_insert_with(load).resume.is_some();
+    // (a button that controls nothing any more turns nothing off either)
+    crate::history::button_looked(&settings, any || ours.is_empty() || any_plugin_on(&settings), by_button);
     if ANY_ON.swap(any, Ordering::SeqCst) != any {
         changed();
     }
@@ -833,11 +882,16 @@ struct Layout {
     font: i32,
 }
 
-/// The game's UI area (a 16:9 box, centred on wider screens) of a client `w` x `h`, and its scale against 4K.
-fn ui_box(w: i32, h: i32) -> (f64, f64) {
+/// The size the game draws its icons at in a client `w` x `h`, against 4K. A window wider than 16:9 doesn't change it, nor
+/// where the icon row is: it hangs at the window's own left edge (or its picture's: `PICTURE_LEFT`).
+fn ui_scale(w: i32, h: i32) -> f64 {
     let u = (w as f64).min(h as f64 * 16.0 / 9.0);
-    ((w as f64 - u) / 2.0, u * 9.0 / 16.0 / 2160.0)
+    u * 9.0 / 16.0 / 2160.0
 }
+
+/// Where the game's picture begins in a window wider than 16:9 (px): 0, or, in full screen at a 16:9 resolution, after
+/// the black at its left. Set by the look that finds the icon row.
+static PICTURE_LEFT: AtomicU32 = AtomicU32::new(0);
 
 /// Keyboard or controller, from the last device the player used (the game switches the same way): 0 not known yet,
 /// 1 keyboard and mouse, 2 controller. Set by `InputWatch` 30 times a second, and by the game's icon row whenever it
@@ -936,19 +990,30 @@ fn label() -> Option<String> {
         MODE_KEYBOARD => false,
         _ => ROW.lock().unwrap().is_some_and(|r| r.1),
     };
-    STATE.lock().unwrap().as_ref().and_then(|s| pick_label(controller, s))
+    STATE.lock().unwrap().as_ref().and_then(|s| pick_label(controller, s, crate::pad_icons::label))
 }
 
 /// Which hotkey to show: the controller's in controller mode, the key otherwise; whichever is set when only one is
 /// (a player who only uses a controller has no key, and the controller's label is all there is to show).
-fn pick_label(controller: bool, s: &State) -> Option<String> {
-    let pad = (s.pad_buttons != 0 && !s.pad_label.is_empty()).then(|| s.pad_label.clone());
+/// The controller's is its buttons' icons where there are `icons` for them (pad_icons.rs), else their names.
+fn pick_label(controller: bool, s: &State, icons: impl Fn(u32) -> Option<String>) -> Option<String> {
+    let pad = (s.pad_buttons != 0 && !s.pad_label.is_empty()).then(|| icons(s.pad_buttons).unwrap_or_else(|| s.pad_label.clone()));
     let key = (s.hotkey_vk != 0 && !s.hotkey_label.is_empty()).then(|| s.hotkey_label.clone());
     if controller { pad.or(key) } else { key.or(pad) }
 }
 
+/// A controller button's icon in a pill this high: its side, and the room between two.
+fn pad_icon_size(pill_h: i32) -> (i32, i32) {
+    ((pill_h - (pill_h / 10).max(1) * 2).max(1), (pill_h / 8).max(2))
+}
+
 /// The pill's width for `text` at `font` px (the game's pills fit their text with ~12 px each side at 4K).
 unsafe fn pill_width(text: &str, font: i32, k: f64) -> i32 {
+    if let Some(buttons) = crate::pad_icons::buttons(text) {
+        let (side, gap) = pad_icon_size((ROW_PILL_H * k).round() as i32);
+        let all = buttons.len() as i32 * (side + gap) - gap;
+        return (all + (16.0 * k) as i32).max((ROW_PILL_MIN_W * k).round() as i32);
+    }
     let dc = CreateCompatibleDC(None);
     let f = CreateFontW(-font, 0, 0, 0, 600, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, 0, w!("Segoe UI"));
     let old = SelectObject(dc, f.into());
@@ -971,20 +1036,20 @@ unsafe fn layout(hwnd: HWND, game: HWND) -> Option<Layout> {
     // the game's icon size wherever the button is (dragged, it was drawn at 44 px x display scale: far smaller)
     let mut rect = RECT::default();
     let game_k = (!game.is_invalid() && GetClientRect(game, &mut rect).is_ok() && rect.bottom >= 100)
-        .then(|| ui_box(rect.right, rect.bottom));
+        .then(|| ui_scale(rect.right, rect.bottom));
     let (k, icon, x0, y_icon) = match saved {
         None => {
-            let (bx, k) = game_k?;
+            let k = game_k?;
             let mut p = POINT::default();
             let _ = ClientToScreen(game, &mut p);
             let icon = (ROW_ICON * k).round() as i32;
             let chat = ROW.lock().unwrap().map_or(ROW_CHAT, |r| r.0);
-            let cx = p.x as f64 + bx + (chat - ROW_STEP) * k;
+            let cx = (p.x + PICTURE_LEFT.load(Ordering::SeqCst) as i32) as f64 + (chat - ROW_STEP) * k;
             let cy = p.y as f64 + rect.bottom as f64 - ROW_ICON_UP * k;
             (k, icon, cx, cy)
         }
         Some((x, y)) => {
-            let k = game_k.map_or_else(|| GetDpiForWindow(hwnd).max(96) as f64 / 96.0 * BASE_SIZE as f64 / ROW_ICON, |g| g.1);
+            let k = game_k.unwrap_or_else(|| GetDpiForWindow(hwnd).max(96) as f64 / 96.0 * BASE_SIZE as f64 / ROW_ICON);
             let icon = (ROW_ICON * k).round() as i32;
             (k, icon, x as f64 + icon as f64 / 2.0, y as f64 + icon as f64 / 2.0)
         }
@@ -1019,6 +1084,23 @@ unsafe fn draw_pill(dc: windows::Win32::Graphics::Gdi::HDC, bits: *mut u8, width
             }
             *bits.add(at + 3) = (255.0 * a) as u8;
         }
+    }
+    if let Some(buttons) = crate::pad_icons::buttons(text) {
+        // the buttons' icons side by side, over the pill (premultiplied, as the pill is)
+        let (side, gap) = pad_icon_size(ph);
+        let mut x0 = px + (pw - (buttons.len() as i32 * (side + gap) - gap)) / 2;
+        for button in buttons {
+            let icon = crate::pad_icons::picture(button).and_then(|png| decode(png, side as u32));
+            for (i, p) in icon.iter().flat_map(|icon| icon.chunks_exact(4)).enumerate() {
+                let (x, y) = (x0 + i as i32 % side, py + (ph - side) / 2 + i as i32 / side);
+                let at = ((y * width + x) * 4) as usize;
+                for (c, v) in p.iter().enumerate() {
+                    *bits.add(at + c) = (*v as u32 + *bits.add(at + c) as u32 * (255 - p[3] as u32) / 255).min(255) as u8;
+                }
+            }
+            x0 += side + gap;
+        }
+        return;
     }
     let _ = GdiFlush();
     let f = CreateFontW(-l.font, 0, 0, 0, 600, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, 0, w!("Segoe UI"));
@@ -1106,9 +1188,11 @@ fn row_visible(reader: &mut crate::capture::AppReader, game: HWND, every: u32) -
         return None;
     }
     let (cw, ch) = (rect.right as f64, rect.bottom as f64);
-    let (bx, k) = ui_box(rect.right, rect.bottom);
+    let k = ui_scale(rect.right, rect.bottom);
     // the bottom left at 4K: x 0-1400, y 1985-2120 (the icons, then their key labels)
-    let (x0, x1) = (bx, bx + ROW_SCAN_W * k);
+    // (further in a window wider than 16:9: its picture can begin after black at the left)
+    let side = ((cw - ch * 16.0 / 9.0) / 2.0).max(0.0).round();
+    let (x0, x1) = (0.0, side + ROW_SCAN_W * k);
     let (y0, y1) = (ch - (2160.0 - ROW_SCAN_TOP) * k, ch - (2160.0 - ROW_SCAN_BOTTOM) * k);
     let share = |v: f64, size: f64| ((v / size).clamp(0.0, 1.0) * 65535.0) as u16;
     let area = [share(x0, cw), share(y0, ch), share(x1, cw), share(y1, ch)];
@@ -1120,8 +1204,11 @@ fn row_visible(reader: &mut crate::capture::AppReader, game: HWND, every: u32) -
     let _ = unsafe { ClientToScreen(game, &mut p) };
     let (sy0, sy1) = (p.y as f64 + y0, p.y as f64 + y1);
     let skip = LAST_LAYOUT.lock().unwrap().filter(|l| (l.y as f64) < sy1 && ((l.y + l.h) as f64) > sy0)
-        .map(|l| (((l.x - p.x) as f64 - bx) / k, ((l.x + l.w - p.x) as f64 - bx) / k));
-    let row = icon_row(w, h, &px, skip);
+        .map(|l| ((l.x - p.x) as f64, (l.x + l.w - p.x) as f64));
+    let (row, left) = row_in_strip(w, h, &px, (side, x1), k, skip);
+    if row.is_some() {
+        PICTURE_LEFT.store(left as u32, Ordering::SeqCst);
+    }
     if let Some(r) = row {
         let close = |a: (f64, bool), b: (f64, bool)| (a.0 - b.0).abs() < 6.0 && a.1 == b.1;
         let mut seen = ROW.lock().unwrap();
@@ -1136,6 +1223,24 @@ fn row_visible(reader: &mut crate::capture::AppReader, game: HWND, every: u32) -
         }
     }
     Some(row.is_some())
+}
+
+/// The icon row in a strip that also holds the `side` px (of `width`) a wide window's picture may begin after, and where
+/// that picture begins: at the window's edge, or, when no row is there and the side is black, after it. `skip` in the
+/// window's px.
+fn row_in_strip(w: u32, h: u32, px: &[u8], (side, width): (f64, f64), k: f64, skip: Option<(f64, f64)>) -> (Option<(f64, bool)>, f64) {
+    let from = (side * w as f64 / width).round() as u32;
+    if from == 0 || from >= w {
+        return (icon_row(w, h, px, skip.map(|(a, b)| (a / k, b / k))), 0.0);
+    }
+    let wide = w - from;
+    let cut = |x0: u32| -> Vec<u8> { (0..h).flat_map(|y| px[((y * w + x0) * 4) as usize..][..(wide * 4) as usize].iter().copied()).collect() };
+    let row_at = |x0: u32, left: f64| icon_row(wide, h, &cut(x0), skip.map(|(a, b)| ((a - left) / k, (b - left) / k)));
+    if let Some(r) = row_at(0, 0.0) {
+        return (Some(r), 0.0);
+    }
+    let dark = (0..h).flat_map(|y| (0..from).map(move |x| ((y * w + x) * 4) as usize)).filter(|&at| px[at..at + 3].iter().all(|&c| c <= 12)).count();
+    if dark as f64 >= 0.875 * (from * h) as f64 { (row_at(from, side), side) } else { (None, 0.0) }
 }
 
 const ROW_SCAN_W: f64 = 1400.0;
@@ -1388,7 +1493,7 @@ unsafe fn run() {
         HOOKS.fetch_sub(1, Ordering::SeqCst);
     });
     let hook_tid = hook_rx.recv().ok();
-    let mut pad_was = false; // the controller hotkey's buttons were all held at the last check
+    let mut pad_was = 0; // the controller buttons held at the last check
     let mut game_in_front = false; // from the last 250 ms check (finding the game window is too slow for 30/s)
     let mut shown = false;
     let mut drawn: Option<(Layout, bool, Option<String>, Option<PathBuf>)> = None;
@@ -1424,12 +1529,12 @@ unsafe fn run() {
                 }
             }
             let want = STATE.lock().unwrap().as_ref().map_or(0, |s| s.pad_buttons);
-            // all of the combo's buttons held (a press, not a hold: once until they're let go)
-            let down = want != 0 && game_in_front && crate::gamepad::held() & want == want;
-            if down && !pad_was {
+            // followed behind other windows too: a hold that began there is not a press once the game is back in front
+            let held = if want != 0 { crate::gamepad::held() } else { 0 };
+            if game_in_front && crate::gamepad::hotkey_pressed(want, pad_was, held) {
                 master_toggle();
             }
-            pad_was = down;
+            pad_was = held;
             continue;
         }
         if (msg.message == WM_TIMER && msg.hwnd == hwnd) || (msg.message == WM_REFRESH && msg.hwnd == hwnd) {
@@ -1510,6 +1615,23 @@ unsafe fn run() {
                     || press().is_some()
             };
             let wanted = s.show && in_front && row;
+            // out of captures when the player hid overlays from them, or for the moment a proof is taken. (Windows 10
+            // drops the window's picture for it: hidden meanwhile, and drawn again below. Not while it is dragged.)
+            if now.saturating_sub(in_recordings.0) >= 2000 {
+                let v = crate::read_settings().pointer("/overlay/in_recordings").and_then(serde_json::Value::as_bool).unwrap_or(true);
+                in_recordings = (now, v);
+            }
+            let exclude = !in_recordings.1 || reader.as_ref().is_some_and(|r| r.clean_now());
+            if excluded.unwrap_or(false) != exclude && press().is_none() {
+                if shown {
+                    let _ = ShowWindow(hwnd, SW_HIDE);
+                    shown = false;
+                }
+                if !alogs_capture::win::hide_from_capture(hwnd.0 as usize, exclude) && excluded.is_none() {
+                    crate::app_log("button: Windows doesn't keep it out of captures");
+                }
+                (excluded, drawn) = (Some(exclude), None);
+            }
             if wanted {
                 if let Some(l) = layout(hwnd, game) {
                     let look = (l, ANY_ON.load(Ordering::SeqCst), label(), s.icon.clone());
@@ -1518,16 +1640,6 @@ unsafe fn run() {
                         drawn = Some(look);
                     }
                 }
-            }
-            // out of captures when the player hid overlays from them, or for the moment a proof is taken
-            if now.saturating_sub(in_recordings.0) >= 2000 {
-                let v = crate::read_settings().pointer("/overlay/in_recordings").and_then(serde_json::Value::as_bool).unwrap_or(true);
-                in_recordings = (now, v);
-            }
-            let exclude = !in_recordings.1 || reader.as_ref().is_some_and(|r| r.clean_now());
-            if excluded != Some(exclude) {
-                let _ = SetWindowDisplayAffinity(hwnd, if exclude { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE });
-                excluded = Some(exclude);
             }
             if let Some(r) = reader.as_ref() {
                 let spot = LAST_LAYOUT.lock().unwrap().filter(|_| wanted).map(|l| (l.x, l.y, l.x + l.w, l.y + l.h));
@@ -1611,6 +1723,55 @@ mod tests {
         assert_eq!(w.look(Some(4), idle), Some(MODE_CONTROLLER));
     }
 
+    /// The icon row hangs at the window's left edge and is sized by its height: a 3440x1440 window shows Chat, Photo
+    /// and Emoticon (x 125, 252 and 379 at 4K) at 82, 168 and 253 px.
+    #[test]
+    fn the_icon_row_of_a_wide_window() {
+        use super::ui_scale;
+        for (at_4k, seen) in [(125.0, 82.0), (252.0, 168.0), (379.0, 253.0)] {
+            assert!((at_4k * ui_scale(3440, 1440) - seen).abs() < 2.0, "{at_4k}");
+        }
+        for (w, h, k) in [(3840, 2160, 1.0), (1920, 1080, 0.5), (2560, 1080, 0.5), (1920, 1200, 0.5), (1280, 720, 1.0 / 3.0)] {
+            assert!((ui_scale(w, h) - k).abs() < 1e-9, "{w} x {h}");
+        }
+    }
+
+    /// The row at the window's own left edge, or at the picture's in full screen at 2560x1440 on a 3440x1440 monitor.
+    #[test]
+    fn the_icon_row_between_black_sides() {
+        use super::{row_in_strip, ui_scale, ROW_SCAN_BOTTOM, ROW_SCAN_TOP, ROW_SCAN_W};
+        let k = ui_scale(3440, 1440);
+        let (side, width) = (440.0, 440.0 + ROW_SCAN_W * k);
+        let (w, h) = (width as u32, ((ROW_SCAN_BOTTOM - ROW_SCAN_TOP) * k) as u32);
+        let strip = |left: f64, beside: [u8; 3]| {
+            let mut px: Vec<u8> = (0..w * h).flat_map(|i| {
+                let c = if ((i % w) as f64) < left { beside } else { [70, 90, 60] };
+                [c[0], c[1], c[2], 255]
+            }).collect();
+            let mut rect = |x0: f64, y0: f64, x1: f64, y1: f64, c: u8| {
+                for y in (y0 * k) as u32..((y1 * k) as u32).min(h) {
+                    for x in (left + x0 * k) as u32..(left + x1 * k) as u32 {
+                        px[((y * w + x) * 4) as usize..][..3].fill(c);
+                    }
+                }
+            };
+            for x in [125.0, 252.0, 379.0] {
+                for bar in [-36.0, -10.0, 16.0] {
+                    rect(x + bar, 8.0, x + bar + 20.0, 76.0, 250); // (an icon: three white strokes)
+                }
+                rect(x - 36.0, 76.0, x + 36.0, 80.0, 250);
+                rect(x - 45.0, 97.0, x + 45.0, 135.0, 210); // its key label
+            }
+            px
+        };
+        for (left, beside) in [(0.0, [0; 3]), (440.0, [0; 3])] {
+            let (row, at) = row_in_strip(w, h, &strip(left, beside), (side, width), k, None);
+            let (chat, pad) = row.unwrap_or_else(|| panic!("no row at {left}"));
+            assert!((chat - 125.0).abs() < 6.0 && !pad && at == left, "{left}: Chat at {chat}, picture at {at}");
+        }
+        assert_eq!(row_in_strip(w, h, &strip(440.0, [70, 90, 60]), (side, width), k, None), (None, 0.0), "the game fills the window");
+    }
+
     #[test]
     fn label_falls_back_to_whichever_hotkey_is_set() {
         use super::{pick_label, State};
@@ -1619,14 +1780,18 @@ mod tests {
             hotkey_label: key.into(), pad_buttons: pad, pad_label: pl.into(), hide_ms: 750, resume: None,
         };
         // controller only (no key): its button shows with a keyboard row too
-        assert_eq!(pick_label(false, &s(0, "", 1, "Xbox")).as_deref(), Some("Xbox"));
-        assert_eq!(pick_label(true, &s(0, "", 1, "Xbox")).as_deref(), Some("Xbox"));
+        assert_eq!(pick_label(false, &s(0, "", 1, "Xbox"), |_| None).as_deref(), Some("Xbox"));
+        assert_eq!(pick_label(true, &s(0, "", 1, "Xbox"), |_| None).as_deref(), Some("Xbox"));
         // both: the controller's in controller mode, the key otherwise
-        assert_eq!(pick_label(true, &s(45, "Ins", 1, "Xbox")).as_deref(), Some("Xbox"));
-        assert_eq!(pick_label(false, &s(45, "Ins", 1, "Xbox")).as_deref(), Some("Ins"));
+        assert_eq!(pick_label(true, &s(45, "Ins", 1, "Xbox"), |_| None).as_deref(), Some("Xbox"));
+        assert_eq!(pick_label(false, &s(45, "Ins", 1, "Xbox"), |_| None).as_deref(), Some("Ins"));
         // key only: the key, even in controller mode
-        assert_eq!(pick_label(true, &s(45, "Ins", 0, "")).as_deref(), Some("Ins"));
-        assert_eq!(pick_label(true, &s(0, "", 0, "")), None);
+        assert_eq!(pick_label(true, &s(45, "Ins", 0, ""), |_| None).as_deref(), Some("Ins"));
+        assert_eq!(pick_label(true, &s(0, "", 0, ""), |_| None), None);
+        // with icons: the controller's hotkey is those, the key stays a word
+        let icons = |b: u32| Some(format!("icon {b}"));
+        assert_eq!(pick_label(true, &s(45, "Ins", 1, "Xbox"), icons).as_deref(), Some("icon 1"));
+        assert_eq!(pick_label(false, &s(45, "Ins", 1, "Xbox"), icons).as_deref(), Some("Ins"));
     }
 
     #[test]
@@ -1759,11 +1924,14 @@ mod look {
         unsafe {
             let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
             *STATE.lock().unwrap() = Some(State { show: true, x: None, y: None, locked: false, always: false, icon: None, hotkey_vk: VK_INSERT, hotkey_mods: 0, hotkey_label: "Ins".into(), pad_buttons: 0, pad_label: String::new(), hide_ms: ROW_GONE_MS, resume: None });
-            let k = 1.0;
+            let k = std::env::var("ALOGS_K").ok().and_then(|k| k.parse().ok()).unwrap_or(1.0);
+            // a controller hotkey's icons instead of the key: its buttons (gamepad.rs bits)
+            let pad: Option<u32> = std::env::var("ALOGS_PAD").ok().and_then(|b| b.parse().ok());
+            let text = pad.map_or("Ins".to_string(), |b| crate::pad_icons::label(b).expect("Steam's icons"));
             let icon = (ROW_ICON * k).round() as i32;
             let font = (ROW_FONT * k).round() as i32;
             let pill_h = (ROW_PILL_H * k).round() as i32;
-            let pw = pill_width("Ins", font, k);
+            let pw = pill_width(&text, font, k);
             let w = icon.max(pw);
             let gap = ((ROW_ICON_UP - ROW_PILL_UP) * k - (ROW_ICON + ROW_PILL_H) * k / 2.0).round() as i32;
             let l = Layout { x: 0, y: 0, w, h: icon + gap + pill_h, icon, pill: Some(((w - pw) / 2, icon + gap, pw, pill_h)), font };
@@ -1784,7 +1952,7 @@ mod look {
                     std::ptr::copy_nonoverlapping(pixels.as_ptr().add((row * l.icon * 4) as usize), out.add(((row * l.w + ox) * 4) as usize), (l.icon * 4) as usize);
                 }
                 let old = SelectObject(dc, bitmap.into());
-                draw_pill(dc, out, l.w, &l, "Ins");
+                draw_pill(dc, out, l.w, &l, &text);
                 let mut file = (l.w as u32).to_le_bytes().to_vec();
                 file.extend((l.h as u32).to_le_bytes());
                 file.extend(std::slice::from_raw_parts(out, (l.w * l.h * 4) as usize));

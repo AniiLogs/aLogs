@@ -8,6 +8,7 @@
 //! numbers by the game's own digits where the font is read, else by OCR. Places measured on a 2000x1125 picture of
 //! the screen (mouse and keyboard layout).
 
+use crate::edges::Edge::{Left, Right};
 use crate::meter::Meter;
 use crate::screens::{Heads, title_is};
 use alogs_gamelog::difflib::ratio;
@@ -34,10 +35,10 @@ pub const TD_SQUARE: f64 = 0.077;
 pub const TD_WINDOW: BoxF = (-0.016, -0.021, 0.019, 0.0095);
 /// The CP under a portrait, right of its element marks (offsets from the centre, shares of the width).
 pub const TD_CP: BoxF = (-0.004, 0.0165, 0.0185, 0.029);
-/// The trial's name, "Lv. 73" (and its digits alone) and the style's name (shares of the 16:9 area).
+/// The trial's name, its level's line ("Recommended: Lv. 73", then "CP 3600"; until Season 2 only "Lv. 73") and the
+/// style's name (shares of the 16:9 area).
 pub const TD_TRIAL: BoxF = (0.03, 0.77, 0.30, 0.84);
-pub const TD_LEVEL: BoxF = (0.03, 0.85, 0.083, 0.89);
-pub const TD_LEVEL_DIGITS: BoxF = (0.056, 0.85, 0.083, 0.89);
+pub const TD_LEVEL: BoxF = (0.03, 0.85, 0.30, 0.89);
 pub const TD_STYLE: BoxF = (0.70, 0.375, 0.97, 0.44);
 /// At most a read this often while the screen is up.
 pub const TD_EVERY_S: f64 = 1.0;
@@ -98,12 +99,13 @@ pub fn trial_from_names<'a>(text: &str, names: impl IntoIterator<Item = &'a str>
         .map(str::to_string)
 }
 
-/// "Lv. 73" -> 73.
+/// "Lv. 73" or "Recommended: Lv. 73 CP 3600" -> 73. A number without "Lv" counts only when it's all there is, so a CP
+/// or a stray number beside the words is never the level.
 pub fn parse_level(text: &str) -> Option<i64> {
-    static LV: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)l\W?v\W*(\d{2,3})\b").unwrap());
-    static BARE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\D*(\d{2,3})\D*$").unwrap());
+    static LV: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)l\W?v\W*(\d{2,3})(?:\D|$)").unwrap());
+    static BARE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[^\da-zA-Z]*(\d{2,3})[^\da-zA-Z]*$").unwrap());
     let t = text.replace(['O', 'o'], "0");
-    let n: i64 = LV.captures(text).or_else(|| BARE.captures(&t)).and_then(|m| m[1].parse().ok())?;
+    let n: i64 = LV.captures(text).or_else(|| LV.captures(&t)).or_else(|| BARE.captures(&t)).and_then(|m| m[1].parse().ok())?;
     (1..=100).contains(&n).then_some(n)
 }
 
@@ -134,7 +136,7 @@ pub fn parse_style(text: &str, styles: &[String]) -> Option<String> {
     best.filter(|b| b.0 >= 0.8).map(|b| b.1.clone())
 }
 
-/// Each slot's (portrait window, the head art's square (x, y, side), CP box) in screen px.
+/// Each slot's (portrait window, the head art's square (x, y, side), CP box) in screen px. `ux`: the window's right edge.
 pub fn slot_boxes(u: f64, ux: f64, h: f64) -> Vec<(BoxF, (f64, f64, f64), BoxF)> {
     (0..TD_SLOTS)
         .map(|i| {
@@ -153,15 +155,17 @@ fn prep_dark(im: &Image, b: BoxF, k: f64, size: f64) -> Image {
     expand(&autocontrast(&c, (2.0, 2.0)), 20, &[255])
 }
 
-/// The screen's text, prepared for one OCR call: tdtrial, tdlv, tdstyle, tdcp0-4.
-pub fn details_crops(im: &Image, u: f64, ux: f64, h: f64) -> IndexMap<String, Image> {
+/// The screen's text, prepared for one OCR call: tdtrial, tdlv, tdstyle, tdcp0-4. The trial and its level are at the
+/// window's left edge, the style and the team at its right one.
+pub fn details_crops(im: &Image, u: f64, h: f64) -> IndexMap<String, Image> {
     let k = u / 2000.0;
-    let b = |x: BoxF| (ux + u * x.0, h * x.1, ux + u * x.2, h * x.3);
+    let (left, right) = (Left.x(im.width as f64, u), Right.x(im.width as f64, u));
+    let b = |ux: f64, x: BoxF| (ux + u * x.0, h * x.1, ux + u * x.2, h * x.3);
     let mut crops = IndexMap::new();
-    crops.insert("tdtrial".into(), prep_dark(im, b(TD_TRIAL), k, 1.0));
-    crops.insert("tdlv".into(), prep_dark(im, b(TD_LEVEL), k, 2.0));
-    crops.insert("tdstyle".into(), prep_dark(im, b(TD_STYLE), k, 1.0));
-    for (i, (_, _, cp)) in slot_boxes(u, ux, h).into_iter().enumerate() {
+    crops.insert("tdtrial".into(), prep_dark(im, b(left, TD_TRIAL), k, 1.0));
+    crops.insert("tdlv".into(), prep_dark(im, b(left, TD_LEVEL), k, 2.0));
+    crops.insert("tdstyle".into(), prep_dark(im, b(right, TD_STYLE), k, 1.0));
+    for (i, (_, _, cp)) in slot_boxes(u, right, h).into_iter().enumerate() {
         crops.insert(format!("tdcp{i}"), prep::prep_text(im, cp, k, 190, 3.0, 24));
     }
     crops
@@ -239,27 +243,31 @@ impl Meter {
 
     /// The Training Details screen read: the trial, the level and its difficulty, the style, and each slot's Aniimo
     /// and CP, kept in `sim.details` for the run's Victory. What this read missed, a read of the same visit keeps.
-    pub fn sim_training_details(&mut self, im: &Image, now: f64, u: f64, ux: f64, h: f64) {
+    pub fn sim_training_details(&mut self, im: &Image, now: f64, u: f64, h: f64) {
         if self.fight.is_some() || now - self.sim.details_tried < TD_EVERY_S {
             return;
         }
         self.sim.details_tried = now;
         self.load_icons();
-        let t = self.ocr.read(&details_crops(im, u, ux, h), &IndexMap::new(), &IndexMap::new());
+        let t = self.ocr.read(&details_crops(im, u, h), &IndexMap::new(), &IndexMap::new());
         let get = |k: &str| t.get(k).map_or("", String::as_str);
-        let slots = slot_boxes(u, ux, h);
+        let slots = slot_boxes(u, Right.x(im.width as f64, u), h);
         // the numbers by the game's own digits where its font is read; OCR's where not, or where they don't read
-        let (lv_box, cps): (BoxF, Vec<BoxF>) = ((ux + u * TD_LEVEL_DIGITS.0, h * TD_LEVEL_DIGITS.1, ux + u * TD_LEVEL_DIGITS.2, h * TD_LEVEL_DIGITS.3), slots.iter().map(|s| s.2).collect());
-        let (lv_font, cp_font): (Option<i64>, Vec<Option<i64>>) = match self.name_reader() {
-            Some(r) => (r.number(im, lv_box, 0.05, true, false, false), cps.iter().map(|b| r.number(im, *b, 0.05, false, true, false)).collect()),
-            None => (None, vec![None; TD_SLOTS]),
+        let cp_font: Vec<Option<i64>> = match self.name_reader() {
+            Some(r) => slots.iter().map(|s| r.number(im, s.2, 0.05, false, true, false)).collect(),
+            None => vec![None; TD_SLOTS],
         };
-        let lv_ocr = parse_level(get("tdlv"));
-        let level = match (lv_font.filter(|v| (1..=100).contains(v)), lv_ocr) {
-            (Some(f), Some(o)) if difficulty_of(f).is_none() && difficulty_of(o).is_some() => Some(o),
-            (Some(f), _) => Some(f),
-            (None, o) => o,
-        };
+        // the level: only one the game's Sim has, and only from this page's own line. The page before the team shows
+        // the same line where this one has the trial's name; its level is never taken (another difficulty may be picked
+        // after the look), and being back there ends what was read of the level: a wrong level is worse than none
+        let is_level = |l: &i64| difficulty_of(*l).is_some() || self.icons.as_ref().and_then(|ic| ic.sim_levels.as_object()).is_some_and(|m| m.values().any(|v| v.get(1).and_then(|n| n.as_i64()) == Some(*l)));
+        let level = parse_level(get("tdlv")).filter(is_level);
+        if parse_level(get("tdtrial")).is_some()
+            && let Some(d) = &mut self.sim.details
+        {
+            d.insert("level".into(), Value::None);
+            d.insert("difficulty".into(), Value::None);
+        }
         let cp: Vec<Option<i64>> = (0..TD_SLOTS).map(|i| cp_font[i].filter(|v| (10..100_000).contains(v)).or_else(|| parse_cp(get(&format!("tdcp{i}"))))).collect();
         // the game's own trial names first (every trial, "Water Challenge" too); the known shapes when the list isn't there
         let trial = self
@@ -272,10 +280,12 @@ impl Meter {
         let mut names: Vec<Option<String>> = vec![None; TD_SLOTS];
         let mut got = vec![];
         let mut seen_slots = vec![];
+        let mut seen_keys = vec![];
         if ready {
             for (i, (window, square, _)) in slots.iter().enumerate() {
                 let r = self.portrait_read(im, *window, *square, "", (200 + i, "sim".into()));
                 seen_slots.push(crate::aniimo_ids::slot_of(&r));
+                seen_keys.push(r.as_ref().map_or(String::new(), |r| r.3.clone()));
                 if crate::party_icons::tile_sure(&r) {
                     names[i] = r.as_ref().map(|r| r.0.clone());
                 }
@@ -294,11 +304,11 @@ impl Meter {
                 dict([("slot", Value::Int(i as i64 + 1)), ("name", name), ("cp", cp)])
             })
             .collect();
-        let level = keep("level", opt_i(level));
-        let difficulty = level.as_i64().and_then(difficulty_of).map_or(Value::None, |d| Value::Str(d.into()));
+        let shown_level = keep("level", opt_i(level));
+        let difficulty = shown_level.as_i64().and_then(difficulty_of).map_or(Value::None, |d| Value::Str(d.into()));
         let read = dict([
             ("trial", keep("trial", opt_s(&trial))),
-            ("level", level),
+            ("level", shown_level),
             ("difficulty", difficulty),
             ("style", keep("style", opt_s(&style))),
             ("party", Value::List(party)),
@@ -317,17 +327,23 @@ impl Meter {
         let mut d = read.as_dict().cloned().unwrap_or_default();
         d.insert("seen".into(), Value::Float(now));
         if changed {
-            log::info!(target: "meter", "Holo-Battle Sim Training Details: {} - level {} ({}), style {}, party {}{}",
-                d.at("trial").py_str(), d.at("level").py_str(), d.at("difficulty").py_str(), d.at("style").py_str(), d.at("party").repr(),
+            log::info!(target: "meter", "Holo-Battle Sim Training Details: {} - level {} ({}){}, style {}, party {}{}",
+                d.at("trial").py_str(), d.at("level").py_str(), d.at("difficulty").py_str(),
+                if d.at("level").is_none() { format!(" (its line read as {:?})", get("tdlv")) } else { String::new() }, d.at("style").py_str(), d.at("party").repr(),
                 if got.is_empty() { format!(" (portraits not read: the game's icons {})", self.icons_state.as_deref().unwrap_or("not loaded")) } else { format!(", portraits [{}]", got.join(", ")) });
             self.screen_settled("sim_details", now);
         }
-        // Aniimo ID learning: this read's own portraits against the game's cache (once per different read)
+        // Aniimo ID learning: this read's own portraits, trial and level (nothing kept from an earlier read) against
+        // the game's cache (once per different read)
         if seen_slots.len() == TD_SLOTS
-            && let (Value::Str(trial), Some(level)) = (d.at("trial"), d.at("level").as_i64())
+            && let (Some(trial), Some(level)) = (trial, level)
         {
-            let trial = trial.clone();
-            self.learn_aniimo_ids(&trial, level, seen_slots);
+            // the form each shows, looked at only when the team is another one than last time
+            let form = |ic: &alogs_reader::icons::Icons, i: usize, name: &str| {
+                let (window, square, _) = slots.get(i)?;
+                ic.head_form(im, *window, *square, 40, "", name).filter(|f| f.1 >= crate::party_icons::FORM_AHEAD).map(|f| f.0)
+            };
+            self.learn_aniimo_ids(&trial, level, seen_slots, seen_keys, form);
         }
         self.sim.details = Some(d);
     }

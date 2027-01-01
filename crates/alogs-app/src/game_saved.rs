@@ -157,7 +157,7 @@ pub fn write_whole(path: &Path, text: &str) -> std::io::Result<()> {
     std::fs::rename(&tmp, path)
 }
 
-/// Follows Player.log for this session's UID: the last 32 MB once, then only what the game added; a log that got
+/// Follows Player.log for this session's UID: back from its end once, then only what the game added; a log that got
 /// shorter (the game started again) is read afresh.
 #[derive(Default)]
 pub struct UidFollower {
@@ -174,7 +174,13 @@ impl UidFollower {
         if self.path.as_deref() != Some(path) || size < self.read_to {
             *self = UidFollower { path: Some(path.to_path_buf()), ..Default::default() };
             self.uid = alogs_gamelog::last_uid(path);
-            self.read_to = size;
+            // a line the game is still writing (not taken above) is read whole next time
+            let mut f = std::fs::File::open(path).ok()?;
+            let from = size.saturating_sub(64 << 10);
+            f.seek(SeekFrom::Start(from)).ok()?;
+            let mut end = Vec::new();
+            f.take(size - from).read_to_end(&mut end).ok()?;
+            self.read_to = end.iter().rposition(|&b| b == b'\n').map_or(size, |i| from + i as u64 + 1);
             return self.uid.clone();
         }
         if size > self.read_to {

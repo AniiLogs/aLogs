@@ -34,6 +34,10 @@ Plug-ins can also be made **outside aLogs**, by anyone, and installed and update
 | Deciding and sending runs, proof automation, character link, online status | Leaderboards | `crates/alogs-meter/src/leaderboards.rs`, `submit.rs` |
 | A Holo-Battle Sim run's levels (`extra.stages`, below) | core (the leaderboards send it with the win) | `crates/alogs-meter/src/sim_stages.rs` |
 | A Holo-Battle Sim run's Training Details (`extra.setup.prep`, below) | core (the leaderboards send it with the win) | `crates/alogs-meter/src/sim_details.rs` |
+| The game's list of Battle Parties (each one's name and Aniimo, for the Team Builder's import) | core (sent like the Sim teams, by UID) | `crates/alogs-meter/src/battle_parties.rs` |
+| The player's Aniimo as the game's Aniimo page shows them (level, CP, Star Up, stats, potential, personality, skills, held item, for the Team Builder's import). Only what two looks agree on; an Aniimo is told by its portrait and CP, never by a name. One of a Battle Party or one chosen in the storage, its two tabs in any order; trained since or changed, it takes the place of what was known of it. Kept in `<data>\aniimo-builds\<uid>.json`; off with `team_import`, like the Battle Parties. Whenever somebody starts to play, the app first asks the site for both lists of that game account (`<data>\from-site\<uid>.json`), and the meter puts them to its own: a PC that never read them goes on with what another one read, and nothing is sent before (`crates/alogs-app/src/own_lists.rs`, `crates/alogs-meter/src/from_site.rs`). Both lists wait in the queue behind everything else: 400, 409, 413 and 422 set one aside, any other answer lets it wait ten minutes. The button "Go through my Battle Parties" on My Aniimo writes `<data>\party_walk.json`; the meter then opens the page (the game's key P, or the menu's tile), goes through the list of parties and clicks each Aniimo in them ("Update": only the parties whose Aniimo or CP aLogs doesn't know yet; neither works without the game's window) once on the first two tabs, never in a run or a fight. A click on a party puts it in use in the game, so the one from before is chosen again at the end; an empty party, the card that sells another one, a card's pencil and the sign that takes an Aniimo out of its party are never clicked. It stops as the walk through the Aniilogs does, and says so when another party is in use then. How it stands: `<data>\party_walk_state.json` | core (sent by UID) | `crates/alogs-meter/src/aniimo_page.rs` (reading, sending), `party_tour.rs` (pictures, clicks), `party_walk.rs` (what to click next) |
+| The game's Aniilog share pictures (Aniilog > Overview > Form Mode > share button), ticked on the player's own checklist. Read from the game's Pictures folder, never in a fight; a place counts only when its form's portrait is there in full colours, and a tick is only ever added, once per character. Kept in `<data>\aniilogs\<uid>.json`; off with `aniilog_ticks` | core (sent with the sign-in of the picture's UID) | `crates/alogs-meter/src/aniilog_export.rs` |
+| The Sparkling types of each form (Type I to X, Dazzling, Shadow), ticked on the same checklist. Read from the Aniilog's list "Switch Form" whenever it is open in Form Mode; who it is about is told by the marked portrait, and one unclear place means nothing is read. The button "Go through my Aniilogs" on My Aniimo writes `<data>\aniilog_walk.json`; the meter then goes through all four Aniilogs with the mouse and the keys K (the game's own for the Aniilog; where it was changed, the menu's tile is clicked), Esc and right arrow, never in a run or a fight. It stops as soon as the player moves the mouse or leaves the game, and with a notice when neither the Aniilog nor the game's menu comes up within three tries. Kept in `<data>\sparkling-types\<uid>.json`; off with `aniilog_ticks` | core (sent with the sign-in of the character that plays) | `crates/alogs-meter/src/sparkling_types.rs` (reading, sending, clicks), `aniilog_walk.rs` (what to click next), `crates/alogs-reader/src/aniilog_pages.rs`, `sparkling_list.rs` |
 | The Lost Sanctum layout, nests, key rooms | Sanctum Helper | its own program and repository, github.com/AniiLogs/SanctumHelper; aLogs keeps its page and launcher (`crates/alogs-app/src/sanctum.rs`, `ui/sanctum.js`) |
 
 ## A Holo-Battle Sim run's levels (`extra.stages`)
@@ -158,7 +162,7 @@ or **Let aLogs reach the game** (`elevate_helpers`).
 | `default` | Its switch before the player touches it. |
 | `opt_in` | Never turned on except by the player. A press of the button with nothing remembered skips it. |
 | `checklist` | Plug-ins of their own: `true` syncs the pins it marks with the player's checklist on aniilogs.app through aLogs (`crates/alogs-app/src/checklist.rs`; the plug-in never gets the sign-in or the UID). Off in developer mode. |
-| `sidebar` | Plug-ins of their own: `false` gives it no sidebar entry; its row in General Settings › Plug-ins › Your plug-ins (a row per installed plug-in with its switch; Approved plug-ins, the other tab, has Install) is all it has, and under Details (closed at first) its about line, state and settings page if it has one, in aLogs' own look; its page isn't shown (missing: `true`). aLogs keeps Aniimo Outings there whatever its `plugin.json` says (`alogs_plugins::manifest::SETTINGS_ONLY`; owner, 13 Dec 2026). |
+| `sidebar` | Plug-ins of their own: `false` gives it no sidebar entry; its row in General Settings › Plug-ins › Your plug-ins (a row per installed plug-in with its switch; Approved plug-ins, the other tab, has Install) is all it has, and under Details (closed at first) its about line, features, state and settings page if it has one, in aLogs' own look; its page isn't shown (missing: `true`). aLogs keeps Aniimo Outings there whatever its `plugin.json` says (`alogs_plugins::manifest::SETTINGS_ONLY`; owner, 13 Dec 2026). |
 | `needs` | `reader`: the meter process must read the game. `capture`: the app's screen capture. `input`: aLogs may take control of the game. |
 | `notices` | Each notice kind it owns, with the setting that turns it off (`null`: only its switch). |
 | `log` | Its tag in `meter.log` (`[leaderboards] run sent`). The core's lines have none. |
@@ -181,14 +185,16 @@ Every plug-in description has these fields: the built-in entries here and each p
   - DPS meter on: the meter reads and shows.
   - DPS meter off, leaderboards on: the meter still reads, but nothing of it shows. Bosses out in the world aren't
     followed.
-  - Neither on: the meter rests.
+  - Neither on: the meter rests, unless Run History records something (docs/run-history.md): then it reads as with the
+    DPS meter off.
 - **The button.** It switches the plug-ins picked in General Settings › The button over the game
   (`button.controls.<id>`, all of them by default).
   - With any of those on, a press turns them all off and remembers which were on (`overlay_button.json` `resume`).
   - The next press turns those back on.
   - Its own notice ("aLogs off" / "aLogs on") is `notifications.button`.
 - **Its notices are its own.** A notice of a plug-in that's off, or of a kind its setting turns off, is dropped
-  (`plugins.notice_owners`). Where notices show is the core's (`notifications.place`, `motion`, `locked`).
+  (`plugins.notice_owners`). Where notices show and how they move is the core's
+  (`notifications.place`, `locked`; `comes`, `goes`, `moves`, `stays`: `crates/alogs-meter/src/notice_motion.rs`).
 - **Its errors are its own.** The core calls a plug-in's code through `plugins.guarded`:
   - An error there is logged under the plug-in's tag and counted, and the reading loop carries on.
   - Three errors within a minute stop the plug-in until its switch is turned off and on again, or aLogs restarts.
@@ -353,6 +359,10 @@ Made outside aLogs, installed and updated by it, one by one (GitHub issue 340). 
 - Under each plug-in's name in the sidebar, a small line shows its installed version ("v1.0.2"; owner, 11 Dec 2026:
   what version they have at a glance). An update, an update under way or a problem takes that line's place, and the
   version comes back once it is done.
+- When the window is too low for every sidebar entry, those from the first plug-in to the last scroll, without a scroll
+  bar: a fade and a small arrow show that there are more. The entries above and below them stay as long as two plug-ins
+  fit between them, and the bottom (aLogs' update, what aLogs is doing, the account) always shows (owner, 30 Dec 2026;
+  `crates/alogs-app/ui/nav-order.js`).
 - When the list has a newer version, **"Update available"** shows under the plug-in's name in the sidebar (and in General
   Settings › Plug-ins). A click downloads it, checks it, stops the plug-in, swaps `current.json` and starts it again
   (with the game, as always). Nothing else restarts.
@@ -477,6 +487,20 @@ pinned to an aLogs commit: a change to them reaches it when that repository move
 | `hosted\info.json` | Sanctum Helper | The choices its page offers (languages, layers...). |
 | `hosted\status.json` | Sanctum Helper | What it sees. It must carry `time` (ms since 1970); one older than 5 s counts as not running. The meter reads `inRun` (an Egg Heist run is on) to know where you are: while it is on, the meter isn't idle (it looks and reads more often, `diag.rs` `idle`), takes whole pictures (`pacing.rs`) and skips the boxes that can't show in Egg Heist (`screens.rs` `place`). Egg Heist's input hold doesn't use it: that starts when the end screen is spotted (`egg.rs`). |
 | `hosted\cmd-<ms>-<pid>.json` | aLogs | A command: written to `.tmp` then renamed. Sanctum Helper picks it up and deletes it. `{"command": ...}` is one of `new-run`, `position-map`, `capture-key`, `capture-pad`, `clear-pad`, `render-layout` (`layout`, `width`, `height`), `open-logs`, `quit`. |
+| `game-maps\current.json` | Sanctum Helper (1.0.24+) | The maps it built from the player's installed game and uses: `{folder, version, made, layouts, pictures, files: [[name, bytes]], ...}`; the build is in `game-maps\<folder>` (`b-<ms>`). aLogs only reads it, for the line under **Build maps**. |
+| `game-maps\building.json` | Sanctum Helper (1.0.24+) | A build of those maps: `{state, pace, time, done, total}`, `state` `building` (rewritten every 0.4 s; silent for 5 s, it is gone), `done` or `failed` (with `code`: `no_game` or `error`). |
+
+### Maps built from the installed game (Sanctum Helper 1.0.24+)
+- Sanctum Helper reads every Lost Sanctum and the island from the game's own files into `game-maps` (its `build.rs`)
+  and uses them in place of the maps that came with it. It does so by itself, behind everything else on the PC,
+  when the game's files are not the ones its build is of.
+- **Build maps** (Sanctum Helper › General; **Rebuild maps** once a build is there) starts its program as
+  `SanctumHelper.exe --build-maps` (`sanctum_build_maps`): a one-shot at full pace that runs beside a Sanctum Helper
+  that is running, and with the game closed. It ends with 0 (built), 4 (another build at full pace is going on) or
+  5 (not built). aLogs never starts an older Sanctum Helper that way: it would take the argument for nothing.
+- The page reads the two files above each second (`sanctum_state`'s `maps`: `can`, `built`, `building`, `failed`).
+- A running Sanctum Helper that sees a new build ends between runs, and aLogs starts it again within seconds (as
+  after any end): it then has the new maps.
 
 ### The live map page (Sanctum Helper 1.0.13+)
 - Sanctum Helper serves the whole map with the player on it to a browser (its `web_map.rs`), at

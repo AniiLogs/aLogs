@@ -12,13 +12,13 @@ window.alogsI18n.ready.then(() => {
     sanctum: { enabled: true },
     audio_cues: { boss_kill: true },
     game: { window_title: "Aniimo", player_log: "" },
-    overlay: { show: true, dps_window: true, hp_labels: true, in_recordings: true, backdrop: 0, world_position: "map", dps_locked: true, dps_example: false, dps_reset: 0,
+    overlay: { show: true, dps_window: true, hp_labels: true, attack_alert: true, in_recordings: true, backdrop: 0, world_position: "map", dps_locked: true, dps_example: false, dps_reset: 0,
       rush_position: "corner", result_seconds: 10 },
     capture: { game_window_only: false, look_interval: 0.05, fight_rate: 30, gpu_priority: "normal", test_frames: false, damage_numbers: false, debug_frames: false, end_screens: false, nobar_frames: false, keep_hours: 0 },
     results: { auto_open_battle_data: true, sim_gizmos: true, sim_gate: false, hold_inputs: true, hold_seconds: 60, egg_auto_next: true },
-    leaderboard: { submit: false, automation: false, api_url: "https://aniilogs-api.pages.dev/api", token: "", link_character: true, include_screenshots: true, notify_sent: true, copy_link: false },
+    leaderboard: { submit: false, automation: false, api_url: "https://aniilogs-api.pages.dev/api", link_character: true, include_screenshots: true, notify_sent: true, copy_link: false },
     // every plug-in's notices over the game: where and how (each plug-in's own on/off is on its page), and the button's
-    notifications: { place: "top-right", motion: "fade", locked: true, button: true },
+    notifications: { place: "top-right", comes: "fade", goes: "fade", moves: 0.3, stays: 3.5, locked: true, button: true },
     // General Settings › Network: the ping bottom left of the game (the meter draws it, overlay.rs)
     network: { overlay_ping: true },
     // General Settings › Performance (perf.js): the main switch (off) and each option's choice
@@ -59,29 +59,43 @@ window.alogsI18n.ready.then(() => {
   }
   // Settings kept under an older name, moved to where they are now - on load and on every save (a save starts from the
   // file, so a choice only moved in memory would be lost). Where notices show was the leaderboards'
-  // (leaderboard.notify_place, notify_motion, notify_locked) until they became every plug-in's (notifications.*).
+  // (leaderboard.notify_place, notify_motion, notify_locked) until they became every plug-in's (notifications.*), and how
+  // they move was one choice (motion) until 0.1.48: now how they come in and how they go. The meter does the same
+  // (settings.rs, migrate_notices).
   function migrateStored(stored) {
     window.alogsPerf?.migrate(stored);           // options that moved to General › Performance come with what was picked
     const old = stored?.leaderboard;
-    if (!old) return stored;
-    for (const key of ["place", "motion", "locked"]) {
+    for (const key of old ? ["place", "motion", "locked"] : []) {
       if (old[`notify_${key}`] === undefined) continue;
-      stored.notifications = stored.notifications || {};
+      if (!stored.notifications || typeof stored.notifications !== "object") stored.notifications = {};
       if (stored.notifications[key] === undefined) stored.notifications[key] = old[`notify_${key}`];
       delete old[`notify_${key}`];
     }
+    const notes = stored?.notifications;
+    if (notes && typeof notes === "object" && notes.motion !== undefined) {
+      const way = notes.motion === "slide" ? "edge" : notes.motion === "drop" ? "top" : "fade";
+      for (const key of ["comes", "goes"]) if (notes[key] === undefined) notes[key] = way;
+      delete notes.motion;
+    }
     return stored;
   }
-  async function saveChanges() {
+  // One save after the other. A setting changed again while a save is under way (it takes a moment) stays on the list for
+  // the next one: it was forgotten before, and the first choice came back.
+  let saving = Promise.resolve();
+  const saveChanges = () => (saving = saving.catch(() => {}).then(saveNow));
+  async function saveNow() {
     const fresh = merge(DEFAULTS, migrateStored(await invoke("get_settings")));
-    for (const path of changed) {
+    const put = (path) => {
       const keys = path.split(".");
       const last = keys.pop();
-      keys.reduce((value, key) => (value[key] ??= {}), fresh)[last] = get(path);
-    }
+      keys.reduce((value, key) => (value[key] ??= {}), fresh)[last] = structuredClone(get(path));
+    };
+    const sent = new Map();
+    for (const path of changed) { put(path); sent.set(path, JSON.stringify(get(path))); }
     window.alogsPerf?.apply(fresh);               // each Performance option's own setting: the choice, or its default with the main switch off
     await invoke("save_settings", { settings: fresh });
-    changed.clear();
+    for (const [path, value] of sent) if (JSON.stringify(get(path)) === value) changed.delete(path);
+    changed.forEach(put);
     settings = fresh;
   }
 
@@ -110,7 +124,10 @@ window.alogsI18n.ready.then(() => {
 
   // ---------------------------------------------------------------- navigation
   // (a plug-in of its own adds its button later: loadPlugins binds it with this too)
-  const bindPage = (button) => button.addEventListener("click", () => {
+  const bindPage = (button) => button.addEventListener("click", (event) => {
+    // AniiLogs clicked again while it is open: its Home. The way back from a page without the site's bar (Discord's
+    // sign-in, or one that didn't load). (The second click of a double-click isn't one.)
+    if (button.dataset.page === "site" && button.classList.contains("is-active") && event.detail < 2) siteAsked ??= "/";
     $$("[data-page]").forEach((b) => b.classList.toggle("is-active", b === button));
     $$("[data-page-body]").forEach((page) => page.classList.toggle("is-active", page.dataset.pageBody === button.dataset.page));
     placeSite();
@@ -121,37 +138,61 @@ window.alogsI18n.ready.then(() => {
   $$("[data-page]").forEach(bindPage);
 
   // ---------------------------------------------------------------- the AniiLogs website
-  // The live site in a second webview (site.rs) laid exactly over the frame under the tabs, so it is always the same as
-  // aniilogs.github.io. It is hidden whenever another page is open, and follows the frame when the window is resized.
-  let sitePage = "/";                 // Home first (inside aLogs the site hides its logo, its only way home)
+  // The live site in a second webview (site.rs) laid exactly over the frame, so it is always the same as aniilogs.app.
+  // The tabs are the site's too: its own bar, with the bell, the language and Settings beside them, so a page added to
+  // the site is here without an update of aLogs. It is hidden whenever another page is open, and follows the frame when
+  // the window is resized.
+  let siteAsked = null;               // the page to go to, once ("/?view=profile"); null: the one that is open, at first Home
+  // Whose sign-in this window uses: the game account's being played (accounts.rs; with the game closed, the one's played
+  // last). It changes by itself when another account logs in to the game.
+  let account = { token: "", uid: null, playing: null, state: null, sign_in: null, sign_ins: [], characters: [] };
+  const signInToken = () => account.token || "";
   let siteSignedIn = false;   // the site view got its one-time sign-in from the app's account
   async function siteHandoff() {
-    const token = get("leaderboard.token");
+    const token = signInToken();
     if (!token || siteSignedIn) return null;
     try {
-      const response = await fetch(`${api()}/auth/app/site-handoff`, { method: "POST", headers: { authorization: `Bearer ${token}` } });
+      const response = await fetch(`${api()}/auth/app/site-handoff`, { method: "POST", headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10000) });
       if (!response.ok) return null;
+      const handoff = (await response.json()).handoff || null;
+      if (signInToken() !== token) return null;   // another account since: its own handoff follows
       siteSignedIn = true;
-      return (await response.json()).handoff || null;
+      return handoff;
     } catch { return null; }
   }
+  const siteOpen = () => $('[data-page-body="site"]').classList.contains("is-active");
+  // Shows the site over its frame, or hides it. Opening the page asks twice at once (the click, and the frame's first
+  // size), and the first may still wait for its sign-in: so one call at a time, and what comes meanwhile is one more after
+  // it, with what holds by then. Hiding never waits.
+  let sitePlacing = false, sitePlaceAgain = false;
   async function placeSite() {
-    const page = $('[data-page-body="site"]');
-    const open = page.classList.contains("is-active");
+    if (!siteOpen()) {
+      invoke("site_view", { open: false, path: null, theme: null, uid: null, auth: null, account: null, x: 0, y: 0, w: 0, h: 0 }).catch((error) => toast(String(error), true));
+      return;
+    }
+    if (sitePlacing) { sitePlaceAgain = true; return; }
+    sitePlacing = true;
+    try {
+      do { sitePlaceAgain = false; await showSite(); } while (sitePlaceAgain);
+    } finally { sitePlacing = false; }
+  }
+  async function showSite() {
+    if (!siteOpen()) return;
+    const auth = await siteHandoff();
+    if (!siteOpen()) {                 // another page was opened meanwhile: nothing over it, and the next time a new sign-in
+      if (auth) siteSignedIn = false;
+      return;
+    }
     const frame = $("[data-site-frame]").getBoundingClientRect();
     const theme = (() => { try { return JSON.parse(localStorage.getItem("alogs:theme:v1") || "{}").theme; } catch { return null; } })();
-    const auth = open ? await siteHandoff() : null;
-    invoke("site_view", open
-      ? { path: sitePage, theme: theme && theme !== "custom" ? theme : null, uid: status.character?.uid || null, auth,
-          x: frame.left, y: frame.top, w: frame.width, h: frame.height }
-      : { path: null, theme: null, uid: null, auth: null, x: 0, y: 0, w: 0, h: 0 }).catch((error) => toast(String(error), true));
+    const path = siteAsked;
+    siteAsked = null;
+    await invoke("site_view", { open: true, path, theme: theme && theme !== "custom" ? theme : null, uid: account.characters.some((c) => c.uid === status.character?.uid && (!account.sign_in || c.sign_in === account.sign_in)) ? status.character.uid : null, auth, account: account.sign_in,
+      x: frame.left, y: frame.top, w: frame.width, h: frame.height }).catch((error) => toast(String(error), true));
   }
-  $$("[data-site-tab]").forEach((tab) => tab.addEventListener("click", () => {
-    sitePage = tab.dataset.siteTab;
-    $$("[data-site-tab]").forEach((other) => other.setAttribute("aria-selected", String(other === tab)));
-    placeSite();
-  }));
-  new ResizeObserver(() => { if ($('[data-page-body="site"]').classList.contains("is-active")) placeSite(); }).observe($("[data-site-frame]"));
+  new ResizeObserver(() => { if (siteOpen()) placeSite(); }).observe($("[data-site-frame]"));
+  // the window's zoom changed with its size (scale.rs): the frame may measure the same and still be elsewhere
+  void window.__TAURI__.event.listen("scaled", () => { if (siteOpen()) placeSite(); }).catch(() => {});
   // DPS Meter: its sections are tabs across the top of the page
   // Tabs across the top of a page (DPS Meter, Leaderboards, General Settings): each page switches only its own panels.
   function showTab(page, name) {
@@ -263,6 +304,7 @@ window.alogsI18n.ready.then(() => {
   function customColors(custom) {
     return Object.fromEntries(Object.entries(THEMES.default.colors).map(([key, fallback]) => [key, hex(custom[key], fallback)]));
   }
+  let pageTheme = null;          // the colours as plug-ins' pages get them
   function applyTheme(theme, custom) {
     const preset = THEMES[theme];
     const c = preset ? preset.colors : customColors(custom);
@@ -282,6 +324,9 @@ window.alogsI18n.ready.then(() => {
       "--coral": coral, "--coral-text": coralText, "--accent-text": accentText, "--gold-text": goldText, "--on-accent": readable(c.primary) };
     Object.entries(vars).forEach(([name, value]) => document.documentElement.style.setProperty(name, value));
     document.documentElement.style.colorScheme = light ? "light" : "dark";
+    // plug-ins' own pages take the same colours (docs/plugin-makers.md): with each state they ask for, and at once on a change
+    pageTheme = { scheme: light ? "light" : "dark", colors: vars };
+    for (const frame of document.querySelectorAll("iframe.plugin-frame")) frame.contentWindow?.postMessage({ alogs: 1, request: null, theme: pageTheme }, "*");
   }
   function saveTheme(theme, custom, share = true) {
     try { localStorage.setItem(THEME_KEY, JSON.stringify({ theme, custom })); } catch { /* the theme still applies now */ }
@@ -350,7 +395,7 @@ window.alogsI18n.ready.then(() => {
     $("[data-capture-default-icon]").disabled = !info.custom_icon;
     $("[data-capture-reset]").disabled = info.in_row !== false;
     if (!capturingKey) $("[data-capture-hotkey]").textContent = info.hotkey_label || t("button.key.none");
-    if (!pickingPad) $("[data-capture-pad]").textContent = info.pad_label || t("button.key.none");
+    if (!pickingPad) showPad($("[data-capture-pad]"), info.pad_buttons, info.pad_label || t("button.key.none"));
   }
   async function captureSwitch() {
     // listening first, each on its own: a failed first read no longer leaves the page deaf to the button's changes
@@ -481,7 +526,22 @@ window.alogsI18n.ready.then(() => {
   const PAD_NAMES = [[0x100, "LB"], [0x200, "RB"], [0x10000, "LT"], [0x20000, "RT"], [0x400, "Xbox"], [0x20, "View"],
     [0x10, "Menu"], [0x40, "LS"], [0x80, "RS"], [0x1, "Up"], [0x2, "Down"], [0x4, "Left"], [0x8, "Right"], [0x1000, "A"],
     [0x2000, "B"], [0x4000, "X"], [0x8000, "Y"]];
+  let padIcons = {};   // each button's icon from the player's Steam (pad_icons.rs), a mask; none without Steam: names
+  invoke("capture_pad_icons").then(async (icons) => { padIcons = icons || {}; showCaptureSwitch(await invoke("capture_switch")); }).catch(() => {});
+  function showPad(button, buttons, label) {
+    const held = PAD_NAMES.filter(([bit]) => buttons & bit);
+    button.removeAttribute("aria-label");
+    if (!held.length || !held.every(([bit]) => padIcons[bit])) { button.textContent = label; return; }
+    button.setAttribute("aria-label", label);
+    button.replaceChildren(...held.map(([bit]) => {
+      const icon = document.createElement("i");
+      icon.className = "pad-icon";
+      icon.style.maskImage = `url("${padIcons[bit]}")`;
+      return icon;
+    }));
+  }
   const padLabel = (buttons) => PAD_NAMES.filter(([bit]) => buttons & bit).map(([, name]) => name).join("+");
+  const STEAMS_PAIR = 0x100 | 0x400;
   var pickingPad = false;   // var: showCaptureSwitch above reads it
   $("[data-capture-pad]").addEventListener("click", async (event) => {
     if (pickingPad) return;
@@ -495,11 +555,13 @@ window.alogsI18n.ready.then(() => {
         const held = await invoke("capture_pad_held");
         if (held) most |= held;
         else if (most) break;                                   // let go: that's the combination
-        button.textContent = most ? padLabel(most) : t("button.pad.hold");
+        showPad(button, most, most ? padLabel(most) : t("button.pad.hold"));
         await new Promise((resolve) => setTimeout(resolve, 40));
       }
       pickingPad = false;
-      if (most) await setSwitch({ pad: { buttons: most, label: padLabel(most) } });
+      // LB and Xbox held together open Steam's menu (Steam's own shortcut on a controller): not a hotkey, nor with more
+      if ((most & STEAMS_PAIR) === STEAMS_PAIR) { note.textContent = t("button.pad.steam", { buttons: "LB + Xbox" }); showCaptureSwitch(await invoke("capture_switch")); }
+      else if (most) await setSwitch({ pad: { buttons: most, label: padLabel(most) } });
       else { note.textContent = t("button.pad.none_pressed"); showCaptureSwitch(await invoke("capture_switch")); }
     } catch {
       pickingPad = false;
@@ -518,9 +580,9 @@ window.alogsI18n.ready.then(() => {
     if (anchor) {
       anchor.replaceChildren();
       // every plug-in by default: in DEFAULTS too, which each save starts from (with the file)
-      DEFAULTS.button = { controls: Object.fromEntries(pluginList.map((p) => [p.id, true])) };
+      DEFAULTS.button = { controls: Object.fromEntries(pluginList.filter((p) => !p.full_page).map((p) => [p.id, true])) };
       settings = merge(DEFAULTS, settings);
-      for (const p of pluginList) {
+      for (const p of pluginList.filter((x) => !x.full_page)) {   // (one with the whole page has no switch: plugins.rs)
         const label = document.createElement("label");
         label.className = "toggle";
         const input = document.createElement("input");
@@ -559,6 +621,7 @@ window.alogsI18n.ready.then(() => {
   // plugins-dev): each its own sidebar entry with a switch, its own page and General Settings tab (its .html files, in a
   // sandboxed frame), and "Update available" under its name when the list has a newer one. docs/plugin-makers.md.
   let hosting = null;
+  let lights = {};   // {id: running} of the plug-ins with the whole page (plugin_lights)
   // what: which of its files this is (plugin_hosting's "pageFile" or "settingsFile"), for freshFrames
   const frameFor = (id, file, what) => {
     const frame = document.createElement("iframe");
@@ -584,18 +647,28 @@ window.alogsI18n.ready.then(() => {
       button.dataset.page = page;
       const name = document.createElement("span");
       name.textContent = p.name;
+      // one whose page is the whole right side (plugin.json "full_page": Mirrorsea Studio): no switch, name, description
+      // or edges, and a light where the switch would be (owner, 29 Dec 2026: "maybe a green orb when it's running. grey
+      // orb when it's not running")
+      const full = Boolean(p.full_page);
       const sw = document.createElement("span");
-      sw.className = "nav-switch";
-      sw.setAttribute("role", "switch");
-      sw.tabIndex = 0;
-      sw.dataset.navSwitch = `plugin:${p.id}`;
-      sw.title = t("plugins.switch", { name: p.name });
+      if (full) {
+        sw.className = "nav-light";
+        sw.setAttribute("role", "img");
+        sw.dataset.navLight = p.id;
+      } else {
+        sw.className = "nav-switch";
+        sw.setAttribute("role", "switch");
+        sw.tabIndex = 0;
+        sw.dataset.navSwitch = `plugin:${p.id}`;
+        sw.title = t("plugins.switch", { name: p.name });
+      }
       button.append(name, sw);
       $('.nav [data-page="site"]').before(button);
       bindPage(button);
-      bindNavSwitch(sw);
+      if (!full) bindNavSwitch(sw);
       const section = document.createElement("section");
-      section.className = "page page-wide page-plugin";
+      section.className = full ? "page page-plugin is-full" : "page page-wide page-plugin";
       section.dataset.pageBody = page;
       const head = document.createElement("header");
       head.className = "page-head";
@@ -605,7 +678,7 @@ window.alogsI18n.ready.then(() => {
       const lead = document.createElement("p");
       lead.className = "lead";
       lead.textContent = p.about || "";
-      section.append(head, lead);
+      if (!full) section.append(head, lead);
       if (hostInfo.pageFile) {
         const frame = frameFor(p.id, hostInfo.pageFile, "pageFile");
         section.append(frame);
@@ -642,7 +715,7 @@ window.alogsI18n.ready.then(() => {
       const sw = $(`[data-nav-switch="plugin:${id}"]`);
       if (sw) sw.title = t("plugins.switch", { name });
       const page = $(`[data-page-body="plugin-${id}"]`);
-      if (page) { $("h1", page).textContent = name; $(".lead", page).textContent = about || ""; }
+      if (page && $("h1", page)) { $("h1", page).textContent = name; $(".lead", page).textContent = about || ""; }
       const tab = $(`[data-page-body="general"] [data-tab="plugin-${id}"]`);
       if (tab) tab.textContent = name;
     }
@@ -666,16 +739,30 @@ window.alogsI18n.ready.then(() => {
   // aren't the theme's (owner, 13 Dec 2026: "way too big", it broke the theme).
   function pluginFacts() {
     for (const box of $$("[data-plugin-facts]")) {
-      const h = (hosting?.plugins || []).find((x) => x.id === box.dataset.pluginFacts);
+      const loaded = (hosting?.plugins || []).find((x) => x.id === box.dataset.pluginFacts);
+      const h = loaded || (hosting?.unloaded || []).find((x) => x.id === box.dataset.pluginFacts);
       if (!h) { box.replaceChildren(); continue; }
-      const about = (pluginList.find((x) => x.id === h.id) || {}).about || "";
-      const state = !pluginOn(h.id) ? t("plugins.state.off") : h.running ? t("plugins.state.running") : t("plugins.state.waiting");
+      // Sanctum Helper's switch is aLogs' own (/sanctum/enabled); every other one's is plugins.<id>.enabled
+      const on = loaded && (h.id === "sanctum" ? get("sanctum.enabled") !== false : pluginOn(h.id));
+      const state = !on ? t("plugins.state.off") : h.fullPage ? t(lights[h.id] === true ? "plugins.state.running" : "plugins.state.not_running") : h.running ? t("plugins.state.running") : t("plugins.state.waiting");
       const line = (text) => {
         const small = document.createElement("small");
         small.textContent = text;
         return small;
       };
-      box.replaceChildren(...[about && line(about), line(state)].filter(Boolean));
+      const part = (title, body) => {
+        const strong = document.createElement("strong");
+        strong.textContent = title;
+        const div = document.createElement("div");
+        div.append(strong, body);
+        return div;
+      };
+      // its own words, from its plugin.json: always plain text
+      const about = document.createElement("p");
+      about.textContent = h.about || "";
+      const features = document.createElement("ul");
+      features.append(...(h.features || []).map((text) => Object.assign(document.createElement("li"), { textContent: text })));
+      box.replaceChildren(...[h.about && part(t("plugins.what"), about), features.childElementCount && part(t("plugins.features"), features), line(state)].filter(Boolean));
     }
   }
   // a plug-in of its own on: its switch as saved, else on when it is on by default
@@ -693,7 +780,7 @@ window.alogsI18n.ready.then(() => {
     if (!id || !data || typeof data !== "object") return;
     const reply = (body) => event.source.postMessage({ alogs: 1, request: data.request ?? null, ...body }, "*");
     try {
-      if (data.type === "state") reply({ ok: true, state: await invoke("plugin_state", { id }) });
+      if (data.type === "state") reply({ ok: true, state: { ...await invoke("plugin_state", { id }), theme: pageTheme } });
       else if (data.type === "command") { await invoke("plugin_command", { id, body: data.body }); reply({ ok: true }); }
       else if (data.type === "save") reply({ ok: true, settings: await invoke("plugin_save", { id, changes: data.changes }) });
       else reply({ ok: false, error: "unknown type" });
@@ -717,6 +804,9 @@ window.alogsI18n.ready.then(() => {
     showHosting();
   }
   function showHosting() {
+    // a plug-in that took the whole page in an update, or gave it back: its entry and page are made anew, as when the
+    // language changes
+    if (hosting.plugins.some((p) => { const known = pluginList.find((x) => x.id === p.id); return known?.outside && p.fullPage !== Boolean(known.full_page); })) return reloadWindow();
     const banner = $("[data-dev-banner]");
     banner.hidden = !hosting.dev;
     if (hosting.dev) {
@@ -749,9 +839,53 @@ window.alogsI18n.ready.then(() => {
       if (line.dataset.state === "version") { line.removeAttribute("role"); line.tabIndex = -1; }
       else { line.setAttribute("role", "button"); line.tabIndex = 0; }
     }
+    showLights();
+    void askLights();
     pluginTab();
     pluginPresence();
   }
+  // Dashboard: a tile for each plug-in of the sidebar, on or off as its switch there; a click opens its page
+  const TILE = "[data-nav-switch], [data-nav-light]";   // what a plug-in's sidebar entry has
+  function plugTiles() {
+    $("[data-home-plugins]").replaceChildren(...$$(".nav button[data-page]").filter((row) => !row.hidden && $(TILE, row)).map((row) => {
+      const p = pluginList.find((x) => navPage(x) === row.dataset.page) || {};
+      const hosted = (hosting?.plugins || []).find((x) => x.id === p.id);
+      const light = $(".nav-light", row);
+      const on = light ? light.classList.contains("on") : $(".nav-switch", row).getAttribute("aria-checked") === "true";
+      const text = (tag, className, textContent) => Object.assign(document.createElement(tag), { className, textContent });
+      const tile = Object.assign(text("button", on ? "home-plugin is-on" : "home-plugin", ""), { type: "button" });
+      const name = text("strong", "", p.name || row.firstElementChild.firstChild.textContent.trim());
+      if (hosted?.version) name.append(text("small", "", `v${hosted.version}`));
+      tile.append(name);
+      if (p.about) tile.append(text("span", "home-about", p.about));
+      tile.append(text("span", "home-state", light ? t(on ? "plugins.state.running" : "plugins.state.not_running") : !on ? t("plugins.state.off") : hosted && !hosted.running ? t("plugins.state.waiting") : t("plugins.state.running")));
+      tile.addEventListener("click", () => row.click());
+      return tile;
+    }));
+  }
+  new MutationObserver(plugTiles).observe($(".nav"), { subtree: true, attributes: true, attributeFilter: ["aria-checked"] });
+  // The light of a plug-in with the whole page: green while what it opens runs, grey otherwise (plugin_host.rs
+  // plugin_lights). Asked for only while such a plug-in is there and the window can be seen.
+  function showLights() {
+    let changed = false;
+    for (const light of $$(".nav [data-nav-light]")) {
+      const on = lights[light.dataset.navLight] === true;
+      const words = t(on ? "plugins.state.running" : "plugins.state.not_running");
+      if (light.title === words && light.classList.contains("on") === on) continue;
+      light.classList.toggle("on", on);
+      light.title = words;
+      light.setAttribute("aria-label", words);
+      changed = true;
+    }
+    if (changed) { plugTiles(); pluginFacts(); }
+  }
+  async function askLights() {
+    if (document.hidden || !$(".nav [data-nav-light]")) return;
+    try { lights = (await invoke("plugin_lights")) || {}; } catch { return; }
+    showLights();
+  }
+  setInterval(() => void askLights(), 1000);
+  document.addEventListener("visibilitychange", () => void askLights());
   const pluginLine = (p) => p.busy ? t("plugins.update.updating")
     : p.error ? t("plugins.update.failed")
     : p.waiting || p.needsAlogs ? t("plugins.update.needs_alogs_short", { version: p.needsAlogs })
@@ -790,15 +924,16 @@ window.alogsI18n.ready.then(() => {
     const rows = $("[data-plugin-rows]");
     if (!rows) return;
     // Two tabs (owner, 19 Dec 2026): Your plug-ins, a row per plug-in this aLogs has (its switch, its name with Update
-    // beside it, its version line under it, Auto update, and Settings or Details), and Approved plug-ins, every one on
+    // beside it, its line under it (Git Source | Version | an update), Auto update, and Details), and Approved plug-ins, every one on
     // the approved list with Install or "Installed". Rows are kept between redraws, so an open Details (and its
     // settings page) stays open.
     const order = [];
     // key: which row; id: its switch (plugins.<id>.loaded, on unless turned off). Owner, 19 Dec 2026: off, the plug-in
     // is off completely and leaves the sidebar; it is not the sidebar's switch, nor what the button over the game
-    // switches. own: a settings-only plug-in, with Details (any other has its own page: Settings opens it); off: not
-    // loaded, so neither
-    const row = (key, name, detail, action, onClick, attention, id, own, off) => {
+    // switches. detail: the parts of its line; repo: its GitHub repository, the line's first part. own: a settings-only
+    // plug-in, whose settings page is in its Details (any other's settings are on its own page, in the sidebar: owner,
+    // 23 Dec 2026, a Settings button here was redundant); off: not loaded
+    const row = (key, name, detail, action, onClick, attention, id, own, off, repo) => {
       let item = pluginItems.get(key);
       if (!item) {
         item = document.createElement("div");
@@ -831,8 +966,8 @@ window.alogsI18n.ready.then(() => {
           if (on && id !== "sanctum" && (own || off)) set(`plugins.${id}.enabled`, true);
         }));
       }
-      const body = item.querySelector(".plugin-section-body");
-      if (off && body) body.remove();
+      // (its settings page can't work while it isn't loaded; what it does is still there to read)
+      if (off) item.querySelector(".plugin-section-body iframe")?.remove();
       const text = document.createElement("div");
       const title = document.createElement("div");
       title.className = "plugin-title";
@@ -848,25 +983,47 @@ window.alogsI18n.ready.then(() => {
         title.append(button);
       }
       const small = document.createElement("small");
-      small.textContent = detail;
+      small.className = "plugin-line";
       if (attention) small.dataset.state = "attention";
+      const parts = [detail].flat().filter(Boolean).map((words) => Object.assign(document.createElement("span"), { textContent: words }));
+      if (/^[\w.-]+\/[\w.-]+$/.test(repo || "")) {
+        const source = document.createElement("button");
+        source.type = "button";
+        source.className = "link";
+        source.textContent = t("plugins.source");
+        source.title = `https://github.com/${repo}`;
+        source.addEventListener("click", () => void invoke("open_target", { target: `https://github.com/${repo}` }).catch((e) => toast(String(e), true)));
+        parts.unshift(source);
+      }
+      small.append(...parts);
       text.append(title, small);
       add(text);
-      if (id && !own && !off) {
-        // its settings: its General Settings tab when it has one, else its page
-        const tab = $(`[data-page-body="general"] [data-tab="plugin-${id}"]`);
-        const page = $(`.nav [data-page="${id === "sanctum" ? "sanctum" : `plugin-${id}`}"]`);
-        if (tab || page) {
-          const go = document.createElement("button");
-          go.type = "button";
-          go.className = "btn plugin-get";
-          go.textContent = t("plugins.settings");
-          go.addEventListener("click", () => (tab || page).click());
-          add(go);
-        }
+      if (id) {
+        // Patch notes: a button that opens and closes under the row, the same on every plug-in (as Details is)
+        const notes = document.createElement("button");
+        notes.type = "button";
+        notes.className = "btn plugin-expand";
+        notes.textContent = t("plugins.notes");
+        const open = item.querySelector(".plugin-notes");
+        notes.setAttribute("aria-expanded", String(Boolean(open && !open.hidden)));
+        notes.addEventListener("click", () => {
+          let box = item.querySelector(".plugin-notes");
+          if (!box) {
+            box = document.createElement("div");
+            box.className = "plugin-notes notes";
+            box.hidden = true;
+            item.append(box);
+          }
+          box.hidden = !box.hidden;
+          notes.setAttribute("aria-expanded", String(!box.hidden));
+          if (!box.hidden) void pluginNotes(id, box);
+        });
+        add(notes);
+        // left open while it updates (or an update comes out): the notes follow
+        if (open && !open.hidden && open.dataset.shownFor && open.dataset.shownFor !== notesFor(id)) void pluginNotes(id, open);
       }
-      if (own && !off) {
-        // Details: what it does, whether it runs, and its settings page if it has one, in aLogs' own look
+      if (id) {
+        // Details: what it does, its features, whether it runs, and a settings-only one's settings page, in aLogs' own look
         const more = document.createElement("button");
         more.type = "button";
         more.className = "btn plugin-expand";
@@ -885,7 +1042,7 @@ window.alogsI18n.ready.then(() => {
             body.append(facts);
             item.append(body);
           }
-          const settingsFile = (hosting?.plugins || []).find((x) => x.id === id)?.settingsFile;
+          const settingsFile = own && !off ? (hosting?.plugins || []).find((x) => x.id === id)?.settingsFile : null;
           if (settingsFile && !body.querySelector("iframe")) body.append(frameFor(id, settingsFile, "settingsFile"));
           body.hidden = !body.hidden;
           more.setAttribute("aria-expanded", String(!body.hidden));
@@ -899,8 +1056,8 @@ window.alogsI18n.ready.then(() => {
     for (const p of all) {
       if (p.off) {
         // no badge anywhere else; here, whether a newer approved one is out
-        const detail = [t("plugins.version", { version: p.version }), t("plugins.unloaded"), p.latest ? t("plugins.unloaded.update", { version: p.latest }) : ""].filter(Boolean).join(" · ");
-        row(`on:${p.id}`, p.name, detail, null, null, false, p.id, false, true);
+        const detail = [t("plugins.version", { version: p.version }), t("plugins.unloaded"), p.latest ? t("plugins.unloaded.update", { version: p.latest }) : ""];
+        row(`on:${p.id}`, p.name, detail, null, null, false, p.id, false, true, p.repo);
         continue;
       }
       // only a developer copy says where it's from: outside developer mode every plug-in that runs is an approved one,
@@ -908,8 +1065,8 @@ window.alogsI18n.ready.then(() => {
       const from = p.source === "dev" ? t("plugins.source.dev") : "";
       const line = pluginLine(p);
       const waits = p.autoWaiting && !p.busy && !p.error ? t("plugins.auto.waiting", { version: p.autoWaiting }) : "";
-      const detail = [t("plugins.version", { version: p.version }), from, p.error || waits || line].filter(Boolean).join(" · ");
-      row(`on:${p.id}`, p.name, detail, p.update && !p.busy ? (p.waiting ? t("plugins.update.alogs_first") : t("plugins.update.button")) : null, () => void updatePlugin(p.id), Boolean(p.error), p.id, p.sidebar === false);
+      const detail = [t("plugins.version", { version: p.version }), from, p.error || waits || line];
+      row(`on:${p.id}`, p.name, detail, p.update && !p.busy ? (p.waiting ? t("plugins.update.alogs_first") : t("plugins.update.button")) : null, () => void updatePlugin(p.id), Boolean(p.error), p.id, p.sidebar === false, false, p.repo);
       // Auto update (owner, 14 Dec 2026): ticked, aLogs installs an approved update by itself between runs and restarts
       // the plug-in (plugin_host.rs auto_tick). Saved per plug-in (plugins.<id>.auto_update), off unless ticked; never on
       // a developer copy (p.auto is null then).
@@ -937,6 +1094,32 @@ window.alogsI18n.ready.then(() => {
       ? t("plugins.list.issued", { date: new Date(hosting.listIssued * 1000).toLocaleString() }) + (hosting.listError ? ` · ${hosting.listError}` : "")
       : t("plugins.list.none") + (hosting.listError ? ` (${hosting.listError})` : "");
     pluginFacts();
+  }
+  // A plug-in's patch notes: its repository's CHANGELOG.md (plugin_host.rs plugin_notes), a "## <version>" section each.
+  // Sections above the version on offer are not out yet, so they are left out. An update's notes come marked as new.
+  const notesPlugin = (id) => [...(hosting?.plugins || []), ...(hosting?.unloaded || [])].find((p) => p.id === id);
+  const notesFor = (id) => { const p = notesPlugin(id); return p ? `${p.version} ${p.latest || ""}` : ""; };
+  async function pluginNotes(id, box) {
+    const p = notesPlugin(id);
+    if (!p) return;
+    const shownFor = notesFor(id);
+    box.dataset.shownFor = shownFor;
+    const say = (key) => box.replaceChildren(Object.assign(document.createElement("p"), { className: "hint", textContent: t(key) }));
+    if (!box.childElementCount) say("plugins.notes.loading");
+    let text;
+    try { text = await invoke("plugin_notes", { id }); } catch { text = null; }
+    if (box.dataset.shownFor !== shownFor) return;           // asked again meanwhile
+    if (text === null) { say("plugins.notes.failed"); return; }
+    const top = p.latest && newer(p.latest, p.version) ? p.latest : p.version;
+    const releases = parseChangelog(text).filter((r) => !newer(r.version, top));
+    if (!releases.length) { say("plugins.notes.none"); return; }
+    // the last ten, or every one the player doesn't have yet when that is more
+    const shown = releases.filter((r, i) => i < 10 || newer(r.version, p.version));
+    box.replaceChildren(...shown.map((r, i) => {
+      const item = noteItem(r, p.version);
+      item.open = i === 0;
+      return item;
+    }));
   }
   // Approved plug-ins: every one on the approved list, the ones not installed first, with Install; what it does is on its
   // GitHub page (the list itself only carries names and versions).
@@ -995,12 +1178,14 @@ window.alogsI18n.ready.then(() => {
   function pluginPresence() {
     const here = new Set(hosting.plugins.map((p) => p.id));
     const sanctum = $('.nav [data-page="sanctum"]');
-    if (sanctum) sanctum.hidden = !here.has("sanctum");
+    // (nor when this aLogs has none of its files: a row that can't do anything only raises questions)
+    if (sanctum) sanctum.hidden = !here.has("sanctum") || sanctumLook.state?.installed === false;
     for (const button of $$('.nav [data-page^="plugin-"]')) button.hidden = !here.has(button.dataset.page.slice(7));
     for (const tab of $$('[data-page-body="general"] [data-tab^="plugin-"]')) tab.hidden = !here.has(tab.dataset.tab.slice(7));
     // the page open now went away: back to the Dashboard
     const open = $(".nav [data-page].is-active");
     if (open?.hidden) $('.nav [data-page="dashboard"]').click();
+    plugTiles();
   }
   async function installPlugin(p) {
     try {
@@ -1039,7 +1224,9 @@ window.alogsI18n.ready.then(() => {
   async function pluginStatuses() {
     if (Date.now() - sanctumLook.at > 3000) {
       sanctumLook.at = Date.now();
+      const had = sanctumLook.state?.installed;
       try { sanctumLook.state = await invoke("sanctum_state"); } catch { sanctumLook.state = null; }
+      if (hosting && had !== sanctumLook.state?.installed) pluginPresence();
     }
     const meter = (status && status.plugins) || {};
     const sanctumOn = settings.sanctum?.enabled !== false;
@@ -1068,7 +1255,9 @@ window.alogsI18n.ready.then(() => {
       else if (input.type === "radio") input.checked = input.value === String(value);
       else input.value = value ?? "";
     }
+    window.alogsNavOrder.fill(get("app.nav_order"));
     backdropPreview();
+    noticeFill();
     tokenHint();
     dependents();
     fillLanguages();
@@ -1096,12 +1285,84 @@ window.alogsI18n.ready.then(() => {
     $("[data-backdrop-card]").style.background = `linear-gradient(to right, rgba(22, 24, 34, ${a}), rgba(22, 24, 34, ${a * 0.4}))`;
   }
   $("#backdropRange").addEventListener("input", (event) => backdropPreview(Number(event.target.value)));
+  // General Settings › Notifications, "How they move": the small screen plays a notice as the meter does (notice_motion.rs:
+  // the same places, ways and times), on 1920 x 1080 with the notice at twice its size, or it would be too small to see.
+  const NOTICE = { w: 720, h: 128, margin: 36 };
+  const noticeInput = Object.fromEntries(["place", "comes", "goes", "moves", "stays"].map((key) => [key, $(`[data-k="notifications.${key}"]`)]));
+  const noticeNumber = new Intl.NumberFormat(window.alogsI18n.lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  let noticeDragged = null;     // where the player dragged the notices to, in heights of the screen (the meter's file)
+  let noticePlaying = null;
+  // The settings as the meter takes them: a word it doesn't know is its default, and so is what is no number
+  function noticeFill() {
+    for (const [key, input] of Object.entries(noticeInput)) {
+      const usual = DEFAULTS.notifications[key];
+      if (input.type === "range" ? typeof get(`notifications.${key}`) !== "number" : input.selectedIndex < 0) input.value = usual;
+    }
+    noticeTimes();
+    void noticePlace();
+  }
+  // The seconds beside the sliders, while they move too. With both ways "at once" there is no animation to time
+  function noticeTimes() {
+    for (const key of ["moves", "stays"]) {
+      const text = t("notify.seconds", { n: noticeNumber.format(Number(noticeInput[key].value)) });
+      $(`[data-notice-seconds="${key}"]`).textContent = text;
+      noticeInput[key].setAttribute("aria-valuetext", text);
+    }
+    noticeInput.moves.disabled = noticeInput.comes.value === "pop" && noticeInput.goes.value === "pop";
+  }
+  // Puts the sample at its place on the small screen; gives back that place and the edge nearest to it
+  async function noticePlace() {
+    const place = noticeInput.place.value;
+    if (place === "custom") noticeDragged = await invoke("notice_spot").catch(() => null);
+    const within = (value, most) => Math.max(0, Math.min(value, most));
+    let spot = { x: 1920 - NOTICE.w - NOTICE.margin, y: 92, edge: "right" };
+    if (place === "top-center") spot = { x: (1920 - NOTICE.w) / 2, y: 150, edge: "top" };
+    else if (place === "right") spot.y = 1080 * 0.42;
+    else if (place === "left") spot = { x: NOTICE.margin, y: 1080 * 0.42, edge: "left" };
+    else if (place === "custom" && noticeDragged) {
+      // the middle of the notice at its own size (360 x 64) is the sample's middle
+      const x = within(noticeDragged[0] * 1080, 1920 - 360), y = within(noticeDragged[1] * 1080, 1080 - 64);
+      const edges = [[x, "left"], [1920 - 360 - x, "right"], [y, "top"], [1080 - 64 - y, "bottom"]];
+      const edge = edges.reduce((a, b) => (b[0] < a[0] ? b : a))[1];
+      spot = { x: within(x + 180 - NOTICE.w / 2, 1920 - NOTICE.w), y: within(y + 32 - NOTICE.h / 2, 1080 - NOTICE.h), edge };
+    }
+    for (const node of [$("[data-notice-place]"), $("[data-notice-card]")]) {
+      node.style.left = `${spot.x / 19.2}%`;
+      node.style.top = `${spot.y / 10.8}%`;
+    }
+    return spot;
+  }
+  async function noticePlay() {
+    const spot = await noticePlace();
+    const comes = noticeInput.comes.value, goes = noticeInput.goes.value;
+    const moves = Number(noticeInput.moves.value), stays = Number(noticeInput.stays.value);
+    // until just outside the screen on that side, at most its own width and the margin
+    const far = (outside) => Math.max(0, Math.min(outside, NOTICE.w + NOTICE.margin));
+    const from = (way) => {
+      const side = way === "edge" ? spot.edge : way;
+      const x = side === "left" ? -far(spot.x + NOTICE.w) : side === "right" ? far(1920 - spot.x) : 0;
+      const y = side === "top" ? -far(spot.y + NOTICE.h) : side === "bottom" ? far(1080 - spot.y) : 0;
+      return { opacity: 0, transform: `translate(${x / NOTICE.w * 100}%, ${y / NOTICE.h * 100}%)` };
+    };
+    const there = { opacity: 1, transform: "translate(0%, 0%)" };
+    const goesAt = (comes === "pop" ? 0 : moves) + stays, up = goesAt + (goes === "pop" ? 0 : moves);
+    // (the two curves are the meter's 1 - (1 - t)^3 on the way in, and the same backwards on the way out)
+    const frames = [{ ...there, offset: (goesAt - stays) / up }, { ...there, offset: goesAt / up, easing: "cubic-bezier(0.3333, 0, 0.6667, 0)" }];
+    if (comes !== "pop") frames.unshift({ ...from(comes), offset: 0, easing: "cubic-bezier(0.3333, 1, 0.6667, 1)" });
+    if (goes !== "pop") frames.push({ ...from(goes), offset: 1 });
+    noticePlaying?.cancel();
+    noticePlaying = $("[data-notice-card]").animate(frames, up * 1000);
+  }
+  for (const input of Object.values(noticeInput)) {
+    input.addEventListener("input", noticeTimes);
+    input.addEventListener("change", () => { noticeTimes(); void noticePlay(); });
+  }
+  $("[data-notice-show]").addEventListener("click", () => void noticePlay());
   function tokenHint() {
-    const token = get("leaderboard.token");
+    const token = signInToken();
     const hint = $("[data-token-hint]");
     void showAccount();
-    if (!token) hint.textContent = get("leaderboard.submit") ? t("account.token.sign_in_hint") : "";
-    else hint.textContent = token.startsWith("alb_") ? t("account.token.saved") : t("account.token.invalid");
+    hint.textContent = token ? t("account.token.saved") : get("leaderboard.submit") ? t("account.token.sign_in_hint") : "";
   }
   // ---------------------------------------------------------------- Sign in with Discord
   // Discord's page opens in the player's own browser; the API sends that browser back to the app on 127.0.0.1 with a
@@ -1137,14 +1398,15 @@ window.alogsI18n.ready.then(() => {
   $$("[data-account-go]").forEach((item) => item.addEventListener("click", () => {
     closeAccountMenu();
     const go = item.dataset.accountGo;
-    if (go === "profile") { $('[data-page="site"]').click(); $('[data-site-tab="/?view=profile"]').click(); }
+    if (go === "profile") { siteAsked = "/?view=profile"; $('[data-page="site"]').click(); }
     else if (go === "account") { $('[data-page="general"]').click(); showTab("general", "account"); }
     else $("[data-sign-out]").click();
   }));
   document.addEventListener("click", (event) => { if (!event.target.closest(".nav-account-wrap")) closeAccountMenu(); });
   document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeAccountMenu(); });
   async function showAccount() {
-    const token = get("leaderboard.token") || "";
+    const token = signInToken();
+    const signIn = account.sign_in;
     const state = $("[data-account-state]");
     if (!state || accountShown === token) return;
     accountShown = token;
@@ -1157,19 +1419,25 @@ window.alogsI18n.ready.then(() => {
     try {
       const response = await fetch(`${api()}/auth/app/account`, { headers: { authorization: `Bearer ${token}` } });
       const body = await response.json().catch(() => ({}));
+      if (accountShown !== token) return;           // another account since
+      if (response.ok && body.account?.name && signIn) void invoke("account_name", { id: signIn, name: body.account.name }).catch(() => {});
       state.textContent = !response.ok ? t("account.state.revoked")
         : body.account?.name ? t("account.state.signed_in", { name: body.account.name }) : t("account.state.signed_in_unnamed");
       showNavAccount(response.ok ? body.account?.name || "Discord" : null, response.ok ? body.account?.avatarUrl || null : null);   // signed out: the sidebar offers sign-in
       // testers: the Beta Menu (the site answers beta and permissions next to account, not inside it)
       showBeta(response.ok && (body.beta ?? body.account?.beta) === true, body.permissions || body.account?.permissions || []);
     } catch {
+      if (accountShown !== token) return;
       state.textContent = t("account.state.unchecked");
       showNavAccount("Discord");
     }
   }
   // Signing in starts from the sidebar (or the setup guide); the account tab shows the result and signs out.
   let signingIn = null;   // the button of a sign-in waiting for the browser: clicking it again cancels
-  async function signIn(button) {
+  // `forUid`: the game account it is for (its row in the list); else the one being played, as it was when this started.
+  // "": for none, only added to the list
+  async function signIn(button, forUid = null) {
+    const uid = forUid === "" ? null : forUid || account.playing || null;
     const state = $("[data-account-state]");
     if (signingIn) { void invoke("auth_listen_cancel"); return; }
     signingIn = button;
@@ -1190,10 +1458,7 @@ window.alogsI18n.ready.then(() => {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, verifier, device: "this PC" }) });
       const body = await response.json().catch(() => ({}));
       if (!response.ok || !body.token) throw new Error(serverText(body, t("account.sign_in.failed", { status: response.status })));
-      set("leaderboard.token", body.token);
-      setTimeout(() => void syncAccountPrefs(), 0);
-      fill(); scheduleSave(body.account?.name ? t("save.signed_in", { name: body.account.name }) : t("save.signed_in_unnamed"));
-      siteSignedIn = false; placeSite();
+      await keepSignIn(body.token, body.account?.name || "", uid);
     } catch (error) {
       accountShown = null; void showAccount();
       const text = String(error.message || error);
@@ -1203,14 +1468,122 @@ window.alogsI18n.ready.then(() => {
     button.innerHTML = label;
     signingIn = null;
   }
-  $("[data-sign-out]").addEventListener("click", async () => {
-    const token = get("leaderboard.token");
-    if (token) {
-      try { await fetch(`${api()}/auth/app/sign-out`, { method: "POST", headers: { authorization: `Bearer ${token}` } }); } catch { /* signed out here anyway */ }
+  async function keepSignIn(token, name, uid) {
+    await invoke("account_signed_in", { token, name, uid });
+    await loadAccounts();
+    // with several game accounts here and none being played, only the player can say whose it is
+    const placed = account.characters.some((c) => c.sign_in) || !account.characters.length;
+    toast(!placed || (!uid && account.token !== token) ? t("accounts.pick_after") : name ? t("save.signed_in", { name }) : t("save.signed_in_unnamed"));
+  }
+  // ends sign-ins on the site too (they're gone from this PC already)
+  async function endTokens(tokens) {
+    await Promise.all(tokens.filter(Boolean).map((token) => fetch(`${api()}/auth/app/sign-out`, { method: "POST", headers: { authorization: `Bearer ${token}` } }).catch(() => {})));
+  }
+  async function changeAccounts(command, args, message = t("save.saved")) {
+    try {
+      const gone = await invoke(command, args);
+      void endTokens(Array.isArray(gone) ? gone : [gone]);
+      if (message) toast(message);
+    } catch (error) {
+      toast(t("accounts.failed", { error }), true);
     }
-    siteSignedIn = false;   // signed out: the site view mustn't keep the old account's sign-in for the next one
-    set("leaderboard.token", ""); fill(); showPrivacy(null); scheduleSave(t("save.signed_out"));
+    await loadAccounts();
+  }
+  $("[data-sign-out]").addEventListener("click", () => {
+    if (account.sign_in) void changeAccounts("account_sign_out", { id: account.sign_in }, t("save.signed_out"));
   });
+
+  // ---------------------------------------------------------------- game accounts on this PC
+  let accountsSeen = null;       // get_status' word on them: a change there is a switch (or a change made here)
+  async function loadAccounts() {
+    let next;
+    try { next = await invoke("accounts_view"); } catch { return; }
+    const was = account;
+    account = next;
+    if (was.token !== next.token || was.uid !== next.uid) {
+      accountShown = null;
+      siteSignedIn = false;      // the site view mustn't keep the last account's sign-in for the next one
+      photos.selected.clear(); photos.refused.clear(); photos.uploaded = new Map();
+      // the language agreed with the last person's account says nothing about this one's
+      if (was.sign_in && was.sign_in !== next.sign_in) set("app.language_account", "");
+      fill();
+      void syncAccountPrefs();
+      if (siteOpen()) void placeSite();
+      if ($('[data-page-body="photos"]').classList.contains("is-active")) void loadPhotos();
+    }
+    renderAccounts();
+  }
+  const signInName = (id) => account.sign_ins.find((s) => s.id === id)?.name || t("accounts.unnamed_sign_in", { n: id });
+  // a button that asks once more before it does something that can't be taken back
+  function askTwice(button, label, sure, act) {
+    button.textContent = label;
+    button.onclick = () => {
+      if (button.dataset.sure) { delete button.dataset.sure; button.textContent = label; act(); return; }
+      button.dataset.sure = "1";
+      button.textContent = sure;
+      setTimeout(() => { delete button.dataset.sure; button.textContent = label; }, 5000);
+    };
+  }
+  function renderAccounts() {
+    const rows = $("[data-account-rows]");
+    rows.replaceChildren(...account.characters.map((c) => {
+      const row = Object.assign(document.createElement("div"), { className: "account-row" });
+      const who = document.createElement("span");
+      who.textContent = c.name ? t("character.who.named", { name: c.name, uid: c.uid }) : `UID ${c.uid}`;
+      if (c.playing) who.append(" · ", Object.assign(document.createElement("strong"), { textContent: t("accounts.playing") }));
+      const pick = document.createElement("select");
+      pick.setAttribute("aria-label", t("accounts.choice.label", { name: c.name || c.uid }));
+      const option = (value, text) => pick.append(Object.assign(document.createElement("option"), { value, textContent: text }));
+      if (c.state === "not_chosen") option("", t("accounts.choice.none"));
+      for (const s of account.sign_ins) option(`s${s.id}`, signInName(s.id));
+      option("off", t("accounts.choice.off"));
+      option("new", t("accounts.choice.new"));
+      pick.value = c.state === "signed_in" ? `s${c.sign_in}` : c.state === "off" ? "off" : "";
+      pick.addEventListener("change", () => {
+        const to = pick.value;
+        if (to === "off") void changeAccounts("account_off", { uid: c.uid });
+        else if (to === "new") { renderAccounts(); void signIn($("[data-account-sign-in]"), c.uid); }
+        else if (to) void changeAccounts("account_choose", { uid: c.uid, id: to.slice(1) });
+      });
+      const remove = Object.assign(document.createElement("button"), { type: "button", disabled: c.playing });
+      if (c.playing) remove.title = t("accounts.forget.playing");
+      askTwice(remove, t("accounts.remove"), t("accounts.remove.confirm"), () => void changeAccounts("account_forget", { uid: c.uid }, t("accounts.removed")));
+      row.append(who, pick, remove);
+      return row;
+    }));
+    if (!account.characters.length) rows.append(Object.assign(document.createElement("p"), { className: "hint", textContent: t("accounts.none") }));
+    $("[data-sign-ins]").hidden = !account.sign_ins.length;
+    $("[data-sign-in-rows]").replaceChildren(...account.sign_ins.map((s) => {
+      const row = Object.assign(document.createElement("div"), { className: "account-row" });
+      const out = Object.assign(document.createElement("button"), { type: "button", textContent: t("nav.account.sign_out") });
+      out.addEventListener("click", () => void changeAccounts("account_sign_out", { id: s.id }, t("save.signed_out")));
+      const who = Object.assign(document.createElement("span"), { textContent: signInName(s.id) });
+      row.append(who);
+      if (s.id === account.sign_in) who.append(" · ", Object.assign(document.createElement("strong"), { textContent: t("accounts.shown") }));
+      else {
+        const go = Object.assign(document.createElement("button"), { type: "button", textContent: t("accounts.switch") });
+        go.addEventListener("click", () => void changeAccounts("account_switch", { id: s.id }, t("accounts.switched", { name: signInName(s.id) })));
+        row.append(go);
+      }
+      row.append(out);
+      return row;
+    }));
+    $("[data-account-auto]").checked = account.auto !== false;
+    // the pages show somebody else than who the game account being played belongs to: say where its runs go
+    const played = account.characters.find((c) => c.playing);
+    const other = $("[data-account-other]");
+    other.hidden = !(played && account.sign_in && played.state !== "off" && played.sign_in !== account.sign_in);
+    if (!other.hidden) {
+      const shown = signInName(account.sign_in);
+      other.textContent = played.sign_in ? t("accounts.other.sent", { shown, owner: signInName(played.sign_in) }) : t("accounts.other.not_sent", { shown });
+    }
+    askTwice($("[data-sign-out-all]"), t("accounts.sign_out_all"), t("accounts.sign_out_all.confirm"),
+      () => void changeAccounts("account_sign_out", { id: null }, t("accounts.signed_out_all")));
+    $("[data-account-warn]").hidden = !(account.playing && account.state === "not_chosen" && account.sign_ins.length && get("leaderboard.submit"));
+  }
+  $("[data-account-auto]").addEventListener("change", (event) => void changeAccounts("account_auto", { on: event.currentTarget.checked }));
+  $("[data-account-add]").addEventListener("click", (event) => void signIn(event.currentTarget, ""));
+  $("[data-account-warn-go]").addEventListener("click", () => { $('[data-page="general"]').click(); showTab("general", "account"); });
 
   let saveTimer = 0;
   function scheduleSave(message = t("save.saved")) {
@@ -1229,12 +1602,14 @@ window.alogsI18n.ready.then(() => {
   // online status" (also the site's Edit profile). Read when aLogs opens, after signing in and whenever this window
   // comes back to the front (you may have changed them on the site); sent when you change them here.
   async function accountPrefs(body) {
-    if (!get("leaderboard.token")) return null;
+    const token = signInToken();
+    if (!token) return null;
     const response = await fetch(`${api()}/account/preferences`, body
       ? { method: "POST", headers: { ...authHeaders(), "content-type": "application/json" }, body: JSON.stringify(body) }
       : { headers: authHeaders() });
     if (!response.ok) throw new Error(serverText(await response.json().catch(() => ({})), t("error.server_answered", { status: response.status })));
-    return response.json();
+    const prefs = await response.json();
+    return signInToken() === token ? prefs : null;   // another account since: not this one's settings
   }
   async function shareTheme(theme, custom) {
     try {
@@ -1246,7 +1621,7 @@ window.alogsI18n.ready.then(() => {
   // General Settings › Account: who can see the profile (Public, Custom with its parts, Private) and Show my online
   // status. Usable only signed in; filled from the account, so a change on the site shows here too.
   function showPrivacy(prefs) {
-    const signedIn = Boolean(get("leaderboard.token"));
+    const signedIn = Boolean(signInToken());
     for (const control of $$("[data-presence-toggle], [data-profile-visibility], [data-profile-part], [data-profile-name-shown], [data-profile-runs], [data-profile-switch]")) {
       control.disabled = !signedIn;
     }
@@ -1265,7 +1640,9 @@ window.alogsI18n.ready.then(() => {
   // one change at a time to the account; the answer is what the account now has (the site shows the same)
   async function saveProfileSetting(body) {
     try {
-      showPrivacy(await accountPrefs(body));
+      const prefs = await accountPrefs(body);
+      if (!prefs) return;
+      showPrivacy(prefs);
       toast(t("save.saved"));
     } catch (error) {
       toast(t("general.account.visibility.failed", { error: error.message || error }), true);
@@ -1301,7 +1678,8 @@ window.alogsI18n.ready.then(() => {
   $("[data-presence-toggle]").addEventListener("change", async (event) => {
     const box = event.target;
     try {
-      box.checked = (await accountPrefs({ showPresence: box.checked })).showPresence;
+      const prefs = await accountPrefs({ showPresence: box.checked });
+      if (prefs) box.checked = prefs.showPresence;
     } catch (error) {
       box.checked = !box.checked;
       toast(t("account.presence.failed", { error: error.message || error }), true);
@@ -1309,7 +1687,7 @@ window.alogsI18n.ready.then(() => {
   });
   window.addEventListener("focus", () => void syncAccountPrefs());
   // the website's language reaches aLogs within 5 minutes even while it sits in the tray
-  setInterval(() => { if (get("leaderboard.token")) void syncAccountPrefs(); }, 5 * 60 * 1000);
+  setInterval(() => { if (signInToken()) void syncAccountPrefs(); }, 5 * 60 * 1000);
 
   // ---------------------------------------------------------------- language
   // General Settings › General › Language (docs/languages.md). "Use the game's language" (app.language_follow_game,
@@ -1332,13 +1710,14 @@ window.alogsI18n.ready.then(() => {
     const following = get("app.language_follow_game") !== false && game;
     $("[data-language-hint]").textContent = [
       following ? t("general.language.hint_following", { language: names[game] || game }) : "",
-      t(get("leaderboard.token") ? "general.language.hint_signed_in" : "general.language.hint_signed_out"),
+      t(signInToken() ? "general.language.hint_signed_in" : "general.language.hint_signed_out"),
     ].filter(Boolean).join(" ");
   }
-  window.__TAURI__.event.listen("language-changed", () => {
+  function reloadWindow() {   // and back on the page that is open
     sessionStorage.setItem("alogs:page", $("[data-page].is-active")?.dataset.page || "");
     window.location.reload();
-  });
+  }
+  window.__TAURI__.event.listen("language-changed", reloadWindow);
   async function useLanguage(setting) {
     set("app.language", setting);
     markUserSet("app.language");
@@ -1349,7 +1728,7 @@ window.alogsI18n.ready.then(() => {
     const setting = event.target.value;
     // signed in: the account (and so the website) gets it too
     const code = setting;
-    if (get("leaderboard.token")) {
+    if (signInToken()) {
       try {
         await accountPrefs({ language: code });
         set("app.language_account", code);
@@ -1357,7 +1736,11 @@ window.alogsI18n.ready.then(() => {
         // offline: syncLanguage sends it at the next look
       }
     }
-    await useLanguage(setting);
+    try {
+      await useLanguage(setting);
+    } catch (error) {
+      toast(t("save.failed", { error }), true);
+    }
   });
   async function syncLanguage(shared) {
     const mine = get("app.language") || "auto";
@@ -1382,12 +1765,15 @@ window.alogsI18n.ready.then(() => {
   // (the API). Picked ones are made into WebP here, up to 2560 px wide, and uploaded with what the game recorded.
   const photos = { list: [], folder: null, uploaded: new Map(), selected: new Set(), refused: new Set(), busy: false, loaded: false };
   const convertFileSrc = window.__TAURI__.core.convertFileSrc;
-  const authHeaders = () => ({ authorization: `Bearer ${get("leaderboard.token")}` });
+  const authHeaders = (token = signInToken()) => ({ authorization: `Bearer ${token}` });
 
+  // on a PC with several game accounts, only the photos of the ones with this sign-in
+  const ownPhoto = (p) => !p.gameUid || (account.characters.length < 2 && account.sign_ins.length < 2)
+    || (account.sign_in ? account.characters.some((c) => c.uid === p.gameUid && c.sign_in === account.sign_in) : !account.uid || p.gameUid === account.uid);
   async function loadPhotos() {
     try {
       const found = await invoke("game_photos");
-      photos.list = (found.photos || []).map((p) => (p.localTime && p.takenAt
+      photos.list = (found.photos || []).filter(ownPhoto).map((p) => (p.localTime && p.takenAt
         // a time from the file name is local time read as UTC: to real time (it was hours off away from UTC)
         ? { ...p, takenAt: p.takenAt + new Date(p.takenAt * 1000).getTimezoneOffset() * 60, localTime: false } : p));
       photos.folder = found.folder;
@@ -1395,7 +1781,7 @@ window.alogsI18n.ready.then(() => {
       photos.list = [];
     }
     photos.uploaded = new Map();
-    if (get("leaderboard.token")) {
+    if (signInToken()) {
       try {
         const response = await fetch(`${api()}/profile/photos`, { headers: authHeaders() });
         if (response.ok) for (const photo of (await response.json()).photos || []) photos.uploaded.set(photo.gamePhotoId, photo.id);
@@ -1409,7 +1795,7 @@ window.alogsI18n.ready.then(() => {
   }
 
   function renderPhotos() {
-    const signedIn = Boolean(get("leaderboard.token"));
+    const signedIn = Boolean(signInToken());
     const onProfile = photos.list.filter((p) => photos.uploaded.has(p.id)).length;
     $("[data-photos-state]").textContent = !photos.folder
       ? t("photos.state.no_folder")
@@ -1470,31 +1856,44 @@ window.alogsI18n.ready.then(() => {
     return { blob, width, height };
   }
 
-  async function uploadPhoto(photo) {
+  // `token`: the sign-in the upload began with, so an account switching in the game meanwhile changes nothing for it
+  async function uploadPhoto(photo, token) {
     const { blob, width, height } = await photoWebp(photo);
     const form = new FormData();
     form.set("photo", blob, "photo.webp");
     form.set("meta", JSON.stringify({ gamePhotoId: photo.id, gameUid: photo.gameUid, takenAt: photo.takenAt, sceneId: photo.sceneId,
       pos: photo.pos, aniimo: photo.aniimo, width, height }));
-    const response = await fetch(`${api()}/profile/photos`, { method: "POST", headers: authHeaders(), body: form });
+    const response = await fetch(`${api()}/profile/photos`, { method: "POST", headers: authHeaders(token), body: form });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(serverText(result, t("error.server_answered", { status: response.status })));
-    photos.uploaded.set(photo.id, result.id);
+    if (!response.ok) {
+      const error = new Error(serverText(result, t("error.server_answered", { status: response.status })));
+      // the site turned down this one (another account's character, taken off by staff, too large): others can still go
+      error.thisPhoto = [400, 403, 409, 413].includes(response.status) && result.code !== "a_profile_holds_up_to_max_photos_delete";
+      throw error;
+    }
+    if (signInToken() === token) photos.uploaded.set(photo.id, result.id);
   }
 
   async function uploadSelected() {
     const picked = photos.list.filter((p) => photos.selected.has(p.id));
     if (!picked.length || photos.busy) return;
     photos.busy = true;
+    const token = signInToken();
     const button = $("[data-photos-upload]");
-    let done = 0;
+    let done = 0, turnedDown = null;
     try {
-      for (const photo of picked) {
-        button.textContent = t("photos.uploading", { done: done + 1, total: picked.length }); button.disabled = true;
-        await uploadPhoto(photo);
-        photos.selected.delete(photo.id); done += 1;
+      for (const [i, photo] of picked.entries()) {
+        button.textContent = t("photos.uploading", { done: i + 1, total: picked.length }); button.disabled = true;
+        try {
+          await uploadPhoto(photo, token);
+          photos.selected.delete(photo.id); done += 1;
+        } catch (error) {
+          if (!error.thisPhoto) throw error;   // no connection, signed out, the profile is full: the rest would fail too
+          turnedDown = error;                  // (it stays selected)
+        }
         renderPhotos();
       }
+      if (turnedDown) throw turnedDown;
       toast(tn("photos.toast.added", done));
     } catch (error) {
       const why = { error: error.message || error };
@@ -1530,12 +1929,15 @@ window.alogsI18n.ready.then(() => {
   // has changed and then held still for a check (the game has finished writing), the new ones are sent.
   let photoStamp = null, photoPending = false;
   async function uploadNewPhotos() {
+    await loadAccounts();        // (status here stops refreshing while the window is hidden)
+    const token = signInToken();
+    const uid = account.playing;
+    if (!uid || !token) return;
     await loadPhotos();
+    if (signInToken() !== token) return;
     const since = get("app.photos_auto_since");
     // only the character you're playing (other characters or accounts on this PC have their own photos), and not one
     // the site already turned down (it blocked every photo after it, with the same error each time)
-    const uid = status.character?.uid;
-    if (!uid) return;
     const fresh = photos.list.filter((p) => !photos.uploaded.has(p.id) && !photos.refused.has(p.id) && p.gameUid === uid
       && (p.takenAt || 0) >= since);
     if (!fresh.length) return;
@@ -1543,7 +1945,7 @@ window.alogsI18n.ready.then(() => {
     let added = 0;
     try {
       for (const photo of fresh) {
-        try { await uploadPhoto(photo); added += 1; }
+        try { await uploadPhoto(photo, token); added += 1; }
         catch (error) { photos.refused.add(photo.id); toast(t("photos.toast.new_failed", { error: error.message || error }), true); }
       }
       if (added) toast(tn("photos.toast.new_added", added));
@@ -1558,7 +1960,7 @@ window.alogsI18n.ready.then(() => {
       photoStamp = null;
       return;
     }
-    if (!get("leaderboard.token") || photos.busy) return;
+    if (!signInToken() || photos.busy) return;
     if (!get("app.photos_auto_since")) { set("app.photos_auto_since", Math.floor(Date.now() / 1000)); scheduleSave(""); return; }
     let stamp;
     try { stamp = await invoke("photos_stamp"); } catch { return; }
@@ -1581,11 +1983,6 @@ window.alogsI18n.ready.then(() => {
     input.addEventListener("change", () => {
       let value = input.type === "checkbox" ? input.checked : input.value.trim();
       if (input.dataset.type === "number") value = Number(value);
-      if (input.dataset.validate === "token" && value && !value.startsWith("alb_")) {
-        tokenHint();
-        $("[data-token-hint]").textContent = t("account.token.invalid_not_saved");
-        return;
-      }
       set(input.dataset.k, value);
       markUserSet(input.dataset.k);
       // 14 Nov: a Performance choice (perf.<id>) is the player's choice of that option's own setting too
@@ -1597,8 +1994,18 @@ window.alogsI18n.ready.then(() => {
     });
   }
   for (const input of $$("[data-k]")) bindSetting(input);
+  // the sidebar's own order (nav-order.js); the Dashboard's plug-in tiles come in the same one
+  window.alogsNavOrder.bind({ save: (order) => { set("app.nav_order", order); scheduleSave(); }, moved: plugTiles });
+  // a desktop token pasted instead of signing in: for the game account being played, like a sign-in; never shown again
+  $("[data-token-field]").addEventListener("change", async (event) => {
+    const value = event.target.value.trim();
+    if (!value) return;
+    if (!value.startsWith("alb_")) { $("[data-token-hint]").textContent = t("account.token.invalid_not_saved"); return; }
+    event.target.value = "";
+    try { await keepSignIn(value, "", account.playing || null); } catch (error) { toast(String(error), true); }
+  });
   $("[data-reveal]").addEventListener("click", (event) => {
-    const field = $('[data-k="leaderboard.token"]');
+    const field = $("[data-token-field]");
     field.type = field.type === "password" ? "text" : "password";
     event.currentTarget.textContent = field.type === "password" ? t("account.token.show") : t("account.token.hide");
   });
@@ -2328,7 +2735,7 @@ window.alogsI18n.ready.then(() => {
   async function sendBeta(kind, button, fields, shots) {
     const uid = status.character?.uid;
     if (!uid) { toast("aLogs hasn't seen your game UID yet: open Aniimo with the meter running, then try again.", true); return null; }
-    if (!get("leaderboard.token")) { toast("Sign in with Discord first: the Beta Menu sends as you.", true); return null; }
+    if (!signInToken()) { toast("Sign in with Discord first: the Beta Menu sends as you.", true); return null; }
     const label = button.textContent;
     button.disabled = true;
     button.textContent = "Sending…";
@@ -2483,9 +2890,11 @@ window.alogsI18n.ready.then(() => {
   }
   let siteUid = null;
   function render() {
+    const seen = JSON.stringify(status.accounts || null);
+    if (seen !== accountsSeen) { accountsSeen = seen; void loadAccounts(); }
     if ((status.character?.uid || null) !== siteUid) {               // the game switched characters: their checklists
       siteUid = status.character?.uid || null;
-      if ($('[data-page-body="site"]').classList.contains("is-active")) placeSite();
+      if (siteOpen()) placeSite();
     }
     const running = Boolean(status.running);
     $("[data-meter-dot]").classList.toggle("on", running);
@@ -2527,11 +2936,19 @@ window.alogsI18n.ready.then(() => {
       ? t("character.proof.proven")
       : t("character.proof.not_proven"));
     renderLink(fresh ? character.link : null);
+    const rename = fresh ? character.rename : null;
+    $("[data-rename]").hidden = !rename;
+    if (rename) {
+      $("[data-rename-text]").textContent = t("character.rename.text", rename);
+      $("[data-rename-yes]").textContent = t("character.rename.yes", rename);
+      $("[data-rename-no]").textContent = t("character.rename.no", rename);
+    }
     const dispute = character.dispute;
     $("[data-dispute]").hidden = !dispute;
     if (dispute) $("[data-dispute-text]").textContent = t("character.dispute.text", { uid: dispute.gameUid, name: dispute.name });
     const lb = status.leaderboard || {};
-    text("lb", !get("leaderboard.submit") ? t("dash.lb.off") : !get("leaderboard.token") ? t("dash.lb.not_signed_in")
+    text("lb", !get("leaderboard.submit") ? t("dash.lb.off") : (account.uid ? account.state !== "signed_in" : !signInToken())
+      ? t(account.state === "off" ? "dash.lb.account_off" : account.uid && account.sign_ins.length ? "dash.lb.account_not_chosen" : "dash.lb.not_signed_in")
       : lb.on ? t("dash.lb.on") : t("dash.lb.starting"));
     text("lb-detail", lb.on ? (lb.last ? t("dash.lb.detail_last", { pending: lb.pending || 0, last: lb.last[1] })
       : t("dash.lb.detail", { pending: lb.pending || 0 })) : "");
@@ -2707,6 +3124,16 @@ window.alogsI18n.ready.then(() => {
   });
   $("[data-link-cancel]").addEventListener("click", async () => { linkShown = false; await linkAction("cancel"); refresh(); });
 
+  for (const [button, yes] of [["[data-rename-yes]", true], ["[data-rename-no]", false]]) {
+    $(button).addEventListener("click", async () => {
+      const rename = status.character?.rename;
+      if (!rename) return;
+      $("[data-rename]").hidden = true;
+      try { await invoke("character_renamed", { uid: rename.uid, name: rename.name, yes }); toast(t("save.saved")); }
+      catch (error) { toast(t("save.failed", { error }), true); }
+    });
+  }
+
   async function refresh() {
     try {
       status = await invoke("get_status");
@@ -2737,7 +3164,7 @@ window.alogsI18n.ready.then(() => {
     guideAccount();
   }
   function guideAccount() {
-    const token = get("leaderboard.token");
+    const token = signInToken();
     $("[data-guide-account]").textContent = token ? ($("[data-account-state]")?.textContent || t("guide.account.signed_in")) : t("guide.account.signed_out");
     $("[data-guide-sign-in]").hidden = Boolean(token);
   }
@@ -2761,17 +3188,40 @@ window.alogsI18n.ready.then(() => {
   $("[data-guide-sign-in]").addEventListener("click", (event) => signIn(event.currentTarget));
   new MutationObserver(() => { if (!guide.hidden) guideAccount(); }).observe($("[data-account-state]"), { childList: true, characterData: true, subtree: true });
 
-  // About: the last five updates' notes, from the GitHub Releases (loadReleases); the copy built into the app
+  // About: the last three updates' notes, from the GitHub Releases (loadReleases); the copy built into the app
   // (ui/patch-notes.js, from CHANGELOG.md) shows until they load, or when GitHub can't be reached. **bold** is the only markup.
+  const rich = (text) => {
+    const node = document.createElement("span");
+    text.split(/\*\*(.+?)\*\*/u).forEach((part, i) => {
+      node.append(i % 2 ? Object.assign(document.createElement("strong"), { textContent: part }) : part);
+    });
+    return node;
+  };
+  // One version's notes, closed; `current`: the version installed (aLogs' own, or a plug-in's: pluginNotes)
+  function noteItem(release, current) {
+    const isNew = Boolean(current) && newer(release.version, current);
+    const item = document.createElement("details");
+    item.className = `note${isNew ? " is-new" : ""}`;
+    const summary = document.createElement("summary");
+    summary.textContent = release.beta ? t("about.notes.beta", { version: release.version })
+      : release.version === current ? t("about.notes.installed", { version: release.version })
+      : isNew ? t("about.notes.new", { version: release.version }) : release.version;
+    item.append(summary);
+    if (release.intro) item.append(Object.assign(document.createElement("p"), { textContent: release.intro }));
+    for (const section of release.sections) {
+      item.append(Object.assign(document.createElement("h3"), { textContent: section.heading }));
+      const list = document.createElement("ul");
+      for (const text of section.items) {
+        const li = document.createElement("li");
+        li.append(rich(text));
+        list.append(li);
+      }
+      item.append(list);
+    }
+    return item;
+  }
   function renderPatchNotes(current, releases = window.PATCH_NOTES || []) {
     const box = $("[data-patch-notes]");
-    const rich = (text) => {
-      const node = document.createElement("span");
-      text.split(/\*\*(.+?)\*\*/u).forEach((part, i) => {
-        node.append(i % 2 ? Object.assign(document.createElement("strong"), { textContent: part }) : part);
-      });
-      return node;
-    };
     // in aLogs' language where translated (app/changelog/<language>.md, built into patch-notes.js as PATCH_NOTES_I18N);
     // GitHub's release notes and any version not translated stay English
     const translated = (window.PATCH_NOTES_I18N || {})[window.alogsI18n.lang] || [];
@@ -2781,14 +3231,14 @@ window.alogsI18n.ready.then(() => {
     };
     releases = releases.map(localized);
     const builtIn = (window.PATCH_NOTES || []).map(localized);
-    const shown = releases.slice(0, 5);
+    const shown = releases.slice(0, 3);
     // A beta: its version isn't released yet, so GitHub's list doesn't have it; its notes so far (built into the app)
     // go on top
     if (current && !releases.some((release) => release.version === current) && releases.every((release) => newer(current, release.version))) {
       const own = builtIn.find((release) => release.version === current);
       if (own) shown.unshift({ ...own, beta: true });
     }
-    // A 6th slot when the installed version is older than all five: how far behind it is, with its own notes if known.
+    // A 4th slot when the installed version is older than all three: how far behind it is, with its own notes if known.
     const behind = current ? releases.filter((release) => newer(release.version, current)).length : 0;
     if (current && behind && !shown.some((release) => release.version === current)) {
       const own = releases.find((release) => release.version === current) || builtIn.find((release) => release.version === current);
@@ -2814,31 +3264,12 @@ window.alogsI18n.ready.then(() => {
         }
         return item;
       }
-      const isNew = Boolean(current) && newer(release.version, current);
-      const item = document.createElement("details");
-      item.className = `note${isNew ? " is-new" : ""}`;
-      const summary = document.createElement("summary");
-      summary.textContent = release.beta ? t("about.notes.beta", { version: release.version })
-        : release.version === current ? t("about.notes.installed", { version: release.version })
-        : isNew ? t("about.notes.new", { version: release.version }) : release.version;
-      item.append(summary);
-      if (release.intro) item.append(Object.assign(document.createElement("p"), { textContent: release.intro }));
-      for (const section of release.sections) {
-        item.append(Object.assign(document.createElement("h3"), { textContent: section.heading }));
-        const list = document.createElement("ul");
-        for (const text of section.items) {
-          const li = document.createElement("li");
-          li.append(rich(text));
-          list.append(li);
-        }
-        item.append(list);
-      }
-      return item;
+      return noteItem(release, current);
     }));
   }
 
   // ---------------------------------------------------------------- updates
-  // The GitHub Releases (the newest is what the Companion page's Download button gives): the last five fill Patch notes,
+  // The GitHub Releases (the newest is what the Companion page's Download button gives): the last three fill Patch notes,
   // and when the newest is newer than this install there is an update button next to Patch notes and a dot on About.
   const RELEASES_API = "https://api.github.com/repos/AniiLogs/aniilogs.github.io/releases?per_page=20";
   const newer = (a, b) => {
@@ -2859,6 +3290,16 @@ window.alogsI18n.ready.then(() => {
     }
     return notes;
   }
+  // A whole CHANGELOG.md: its "## <version>" sections, newest first, each as parseNotes gives it. Lines wrapped for
+  // editing are joined, as a release's notes have them.
+  function parseChangelog(text) {
+    const parts = String(text || "").replace(/\r\n/gu, "\n").split(/^## +v?(\d+\.\d+\.\d+)[^\n]*$/mu);
+    const releases = [];
+    for (let i = 1; i < parts.length; i += 2) {
+      releases.push({ version: parts[i], ...parseNotes(parts[i + 1].replace(/\n[ \t]+(?=\S)/gu, " ")) });
+    }
+    return releases.sort((a, b) => (newer(a.version, b.version) ? -1 : newer(b.version, a.version) ? 1 : 0));
+  }
   async function loadReleases(current) {
     try {
       const response = await fetch(RELEASES_API, { headers: { accept: "application/vnd.github+json" } });
@@ -2878,8 +3319,8 @@ window.alogsI18n.ready.then(() => {
   // update button restart aLogs into it. Before that, About's button still links to the download page.
   function showUpdate(info) {
     if (!info) return;
-    const label = info.beta ? t("update.label.beta", { version: info.version, beta: info.beta })
-      : info.rc ? t("update.label.rc", { version: info.version, rc: info.rc }) : t("update.label.plain", { version: info.version });
+    // a beta says which one it is; a release is its version alone (its RC only tells the updater its builds apart)
+    const label = info.beta ? t("update.label.beta", { version: info.version, beta: info.beta }) : t("update.label.plain", { version: info.version });
     const opened = !$("[data-update-box]").hidden;
     $("[data-update-pill]").hidden = opened;
     $("[data-update-pill]").textContent = info.next_start ? t("update.pill.next_start", { label }) : t("update.pill.available", { label });
@@ -2915,6 +3356,8 @@ window.alogsI18n.ready.then(() => {
     $("[data-update-pill]").hidden = true;
     $("[data-update-box]").hidden = false;
   });
+  // (the card opens where the button was: the second half of a double click presses nothing in it)
+  $("[data-update-box]").addEventListener("click", (event) => { if (event.detail > 1) event.stopPropagation(); }, true);
   $("[data-install-later]").addEventListener("click", async () => {
     for (const button of $$("[data-update-box] button")) button.disabled = true;
     try {
@@ -2972,7 +3415,13 @@ window.alogsI18n.ready.then(() => {
     });
     setInterval(() => loadReleases(version), 6 * 3600 * 1000);
     try {
-      const stored = await invoke("get_settings");
+      let stored;
+      for (let look = 1; stored === undefined; look++) {   // (another program may hold the file for a moment)
+        try { stored = await invoke("get_settings"); } catch (error) {
+          if (look >= 10) throw error;
+          await new Promise((done) => setTimeout(done, 1000));
+        }
+      }
       migrateStored(stored);
       const overlay = stored?.overlay;                    // settings from before 0.1.28: hide_from_capture, the opposite
       if (overlay && overlay.in_recordings === undefined && overlay.hide_from_capture !== undefined) overlay.in_recordings = !overlay.hide_from_capture;
@@ -2985,6 +3434,7 @@ window.alogsI18n.ready.then(() => {
     } catch {
       settings = structuredClone(DEFAULTS);
     }
+    await loadAccounts();
     fill();
     await loadPlugins();
     await refresh();

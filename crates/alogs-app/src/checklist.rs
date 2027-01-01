@@ -217,12 +217,10 @@ impl Sync {
 fn who() -> (Option<Api>, Who) {
     let settings = crate::read_settings();
     let board = &settings["leaderboard"];
-    let token = board["token"].as_str().unwrap_or("").trim().to_string();
     let url = board["api_url"].as_str().map(|u| u.trim().trim_end_matches('/')).filter(|u| u.starts_with("https://")).unwrap_or("https://aniilogs-api.pages.dev/api").to_string();
-    // the meter's word on the character, while it is fresh
-    let status = crate::read_json(&crate::data_dir().join("status.json"));
-    let fresh = status["time"].as_f64().is_some_and(|t| (crate::plugin_host::now_ms() as f64 / 1000.0 - t).abs() < 30.0);
-    let uid = status["character"]["uid"].as_str().filter(|u| fresh && u.chars().all(|c| c.is_ascii_digit())).map(str::to_string);
+    // the character in the game, with its own sign-in (never another's)
+    let (token, uid) = crate::accounts::current();
+    let token = token.unwrap_or_default();
     let signed_in = token.starts_with("alb_");
     (signed_in.then_some(Api { url, token }), Who { signed_in, uid })
 }

@@ -13,7 +13,7 @@ window.alogsI18n.ready.then(() => {
     HoldKey: 0xa2, ToggleMode: false, MapOpacity: 0.55, MarkerScale: 1, ShowMapImage: true, ShowLabels: true,
     ShowViewCone: true, CaptionPosition: "Below", CaptionLayout: true, CaptionDifficulty: true, UseGameLog: true,
     ShowNotifications: true, HoldButton: 0, GameLanguage: "Auto", Language: "Auto", ShowPlayer: true,
-    Layers: { doors: true, nest: true, key: true, challenge: true, legendary: true, luxurious: true, exquisite: false, simple: false, pot: false, pile: false },
+    Layers: { doors: true, nest: true, key: true, challenge: true, lucky: true, altar: true, legendary: true, luxurious: true, exquisite: false, simple: false, pot: false, pile: false },
     RecordableOverlay: true, MiniMapMode: "Corner", MiniMapCorner: "TopRight", MiniMapSize: 300, MiniMapZoom: 0.33,
     MiniMapOpacity: 0.85, OverlayZoom: 0.55, BigMapZoom: 0.8, BigMapSize: 0.8, OverlayOpacity: 0.65, IslandMap: true,
     Difficulty: "Auto", ForcedLayout: 0, TrackMinimap: true, WindowTitle: "Aniimo", SaveDebugFrames: false, WebMapNetwork: false,
@@ -27,6 +27,8 @@ window.alogsI18n.ready.then(() => {
     [OBJECTIVES, "nest", t("sanctum.markers.layer.nest"), "nest"],
     [OBJECTIVES, "key", t("sanctum.markers.layer.key"), "key"],
     [OBJECTIVES, "challenge", t("sanctum.markers.layer.challenge"), "challenge"],
+    [OBJECTIVES, "lucky", t("sanctum.markers.layer.lucky"), "lucky"],
+    [OBJECTIVES, "altar", t("sanctum.markers.layer.altar"), "altar"],
     [TREASURE, "legendary", t("sanctum.markers.layer.legendary"), "chest_gold"],
     [TREASURE, "luxurious", t("sanctum.markers.layer.luxurious"), "chest_purple"],
     [TREASURE, "exquisite", t("sanctum.markers.layer.exquisite"), "chest_blue"],
@@ -209,6 +211,50 @@ window.alogsI18n.ready.then(() => {
     return group(t("sanctum.general.live_map"), ...nodes.filter(Boolean));
   }
 
+  // ---------------------------------------------------------------- maps built from the player's own game
+  // Sanctum Helper builds its maps from the installed game (its build.rs) by itself after a game update; the button
+  // has it do so now, at full pace (sanctum_build_maps runs its one-shot `--build-maps`). What sanctum_state's `maps`
+  // says: can, built, building, failed. A Sanctum Helper from before 1.0.24 can't: no group for it.
+  let mapsAsked = 0;   // when the button was last pressed: "Starting…" until the build says how far it is
+  const mapsStarting = () => Date.now() - mapsAsked < 4000;
+  function mapsLine(m) {
+    if (m.building) return t("sanctum.general.maps.building", { done: m.building.done ?? 0, total: m.building.total ?? 0 });
+    if (mapsStarting()) return t("sanctum.general.maps.starting");
+    if (m.failed) return t(m.failed.code === "no_game" ? "sanctum.general.maps.failed.no_game" : "sanctum.general.maps.failed");
+    if (m.built) return t("sanctum.general.maps.built", { version: m.built.version || "", maps: tn("sanctum.general.maps.count", m.built.layouts || 0), size: Math.round((m.built.bytes || 0) / 1e6) });
+    return t("sanctum.general.maps.none");
+  }
+  const mapsLabel = (m) => t(m.built ? "sanctum.general.maps.rebuild" : "sanctum.general.maps.build");
+  function mapsGroup() {
+    const m = state.maps || {};
+    if (!m.can) return null;
+    const button = el("button", { type: "button", "data-maps-build": "", textContent: mapsLabel(m), disabled: Boolean(m.building) || mapsStarting() });
+    button.addEventListener("click", async () => {
+      mapsAsked = Date.now();
+      drawMaps();
+      try {
+        await invoke("sanctum_build_maps");
+      } catch (error) {
+        mapsAsked = 0;
+        toast(String(error), true);
+      }
+      drawMaps();
+    });
+    return group(t("sanctum.general.maps"),
+      el("div", { class: "setting" }, el("div", {}, el("strong", { textContent: t("sanctum.general.maps.title") }), el("small", { textContent: t("sanctum.general.maps.hint") })), button),
+      el("p", { class: "hint", "data-maps-line": "", textContent: mapsLine(m) }));
+  }
+  // The line and the button follow the build each second without the tab being built again (a list open on it stays open).
+  function drawMaps() {
+    const line = body.querySelector("[data-maps-line]");
+    const button = body.querySelector("[data-maps-build]");
+    if (!line || !button) return;
+    const m = state.maps || {};
+    line.textContent = mapsLine(m);
+    button.textContent = mapsLabel(m);
+    button.disabled = Boolean(m.building) || mapsStarting();
+  }
+
   function keyButton(kind) {
     const st = status();
     const capturing = st.capturing === kind;
@@ -358,6 +404,7 @@ window.alogsI18n.ready.then(() => {
         toggle("ShowNotifications", t("sanctum.general.notifications.title"), t("sanctum.general.notifications.hint")),
       ),
       liveMapGroup(),
+      mapsGroup(),
       el("p", { class: "hint" }, t("sanctum.general.runs_with_game")),
     ];
   }
@@ -413,7 +460,7 @@ window.alogsI18n.ready.then(() => {
   function draw(force = false) {
     const key = JSON.stringify([activeTab, state.running, state.waitingForGame, state.standaloneRunning, state.enabled, Boolean(state.info?.layouts),
       activeTab === "status" || activeTab === "overlay" ? state.status : null,
-      activeTab === "general" ? state.status?.ocrMissingLanguage : null]);
+      activeTab === "general" ? [state.status?.ocrMissingLanguage, Boolean(state.maps?.can)] : null]);
     if (!force && key === rendered) return;
     // not while you're typing in or dragging a field (it'd be rebuilt under you); a focused button (Overlay key) still updates
     const editing = document.activeElement?.matches?.("input:not([type=checkbox]):not([type=radio]):not([type=button]), select, textarea");
@@ -455,6 +502,7 @@ window.alogsI18n.ready.then(() => {
       // keep the last state
     }
     draw();
+    drawMaps();
     drawTip();
   }
   document.querySelector('[data-page="sanctum"]')?.addEventListener("click", () => { rendered = ""; refresh(); });

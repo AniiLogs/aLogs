@@ -60,6 +60,7 @@
   "server.sign_in_to_upload_photos": "เข้าสู่ระบบเพื่ออัปโหลดรูปภาพ",
   "server.sign_in_with_discord_to_create_a_short": "เข้าสู่ระบบด้วย Discord เพื่อสร้างลิงก์สั้น",
   "server.staff_have_stopped_this_account_from_commenting": "ทีมงานได้ระงับบัญชีนี้จากการแสดงความคิดเห็น",
+  "server.staff_removed_this_photo": "ทีมงานลบรูปนี้ออกจากโปรไฟล์ของคุณแล้ว",
   "server.storage_is_unavailable": "ไม่สามารถใช้พื้นที่จัดเก็บได้",
   "server.stored_progress_is_invalid": "ความคืบหน้าที่บันทึกไว้ไม่ถูกต้อง",
   "server.submission_is_too_large": "ข้อมูลที่ส่งมีขนาดใหญ่เกินไป",

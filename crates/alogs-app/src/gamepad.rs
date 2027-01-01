@@ -10,6 +10,17 @@ use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryA};
 /// LB 0x100, RB 0x200, Xbox 0x400, A 0x1000, B 0x2000, X 0x4000, Y 0x8000), plus the triggers pulled past half way.
 pub const LT: u32 = 0x1_0000;
 pub const RT: u32 = 0x2_0000;
+const LB: u32 = 0x100;
+const RB: u32 = 0x200;
+
+/// Whether the hotkey `want` was pressed between two looks at the buttons (`before`, then `now`): all of it is held now
+/// and wasn't before (a press, not a hold: once until it's let go). Held together with an LB, RB, LT or RT that isn't
+/// its own, it is another program's combination (LB + Xbox is a plug-in's, Xbox alone the on/off button's), also once
+/// that one is let go first. Any other button may be held (A while running).
+pub fn hotkey_pressed(want: u32, before: u32, now: u32) -> bool {
+    let all = |held: u32| held & want == want;
+    want != 0 && all(now) && !all(before) && now & (LB | RB | LT | RT) & !want == 0
+}
 
 #[repr(C)]
 #[derive(Default)]
@@ -90,6 +101,32 @@ fn stick_dir(v: i16) -> u64 {
 
 #[cfg(test)]
 mod tests {
+    /// How often the hotkey `want` fires as these buttons are held, one look after another.
+    fn fires(want: u32, looks: &[u32]) -> usize {
+        let mut before = 0;
+        looks.iter().filter(|&&now| super::hotkey_pressed(want, std::mem::replace(&mut before, now), now)).count()
+    }
+
+    #[test]
+    fn the_hotkey_leaves_other_combinations_alone() {
+        use super::{LB, LT, RB, RT};
+        const XBOX: u32 = 0x400;
+        const A: u32 = 0x1000;
+        assert_eq!(fires(XBOX, &[XBOX, XBOX, 0]), 1, "Xbox alone, once however long it's held");
+        assert_eq!(fires(XBOX, &[XBOX, 0, XBOX]), 2, "pressed again");
+        for other in [LB, RB, LT, RT] {
+            assert_eq!(fires(XBOX, &[other, other | XBOX, other, 0]), 0, "{other:#x} + Xbox is another combination");
+            assert_eq!(fires(XBOX, &[other | XBOX, 0]), 0, "{other:#x} and Xbox in the same look");
+            assert_eq!(fires(XBOX, &[other, other | XBOX, XBOX, XBOX, 0]), 0, "{other:#x} let go first");
+            assert_eq!(fires(XBOX, &[other, other | XBOX, XBOX, 0, XBOX]), 1, "then Xbox pressed afresh");
+            assert_eq!(fires(XBOX, &[XBOX, XBOX | other, XBOX, 0]), 1, "{other:#x} pressed during the hold");
+        }
+        assert_eq!(fires(LB | XBOX, &[LB, LB | XBOX, 0]), 1, "LB + Xbox as the hotkey");
+        assert_eq!(fires(LB | XBOX, &[LB | RB, LB | RB | XBOX, 0]), 0, "its own LB, somebody else's RB");
+        assert_eq!(fires(XBOX, &[A, A | XBOX, A, 0]), 1, "A held while running");
+        assert_eq!(fires(0, &[0, A, 0]), 0, "no hotkey set");
+    }
+
     #[test]
     fn a_stick_resting_off_centre_is_not_use() {
         use super::stick_dir;

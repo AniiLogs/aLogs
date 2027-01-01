@@ -145,3 +145,31 @@ fn written_game_data_checks_clean() {
     assert!(std::fs::read(&catalog).unwrap() == a && std::fs::read(&grades).unwrap() == b, "the same bytes");
     assert!(!a.contains(&b'\r'), "LF line ends");
 }
+
+/// A stale BREAK gauge is named, and writing the file from the game's data clears it.
+#[test]
+fn break_gauges_follow_the_game_data() {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("written-break-data");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let (catalog, gauges) = (dir.join("boss_catalog.csv"), dir.join("boss_break.json"));
+    g::write_catalog(&pm_path(), &catalog).unwrap();
+    // 777 is a boss the shipped file has, 10 one of the boss list's; 999 is nobody's, 11 has no gauge
+    let data = |size: f64| {
+        Value::json_loads(&format!(
+            r#"{{"777": {{"bp_max_v": {{"1": 31091, "2": {size}, "3": 1, "4": 1}}, "break_time": 8, "break_recover_time": 7}},
+                 "10": {{"bp_max_v": {{"1": 3051, "2": 60}}}}, "11": {{"species_hp_max_v": 0}}, "999": {{"bp_max_v": {{"1": 3, "2": 5}}}}}}"#
+        ))
+        .unwrap()
+    };
+    std::fs::write(&gauges, r#"{"777": {"formula": 31091, "args": [90, 1, 1], "break_time": 8, "recover_time": 7}}"#).unwrap();
+    let drift = g::break_drift(&data(120.0), &gauges, &catalog).unwrap();
+    assert!(drift.iter().any(|l| l.starts_with("propId 777: ")), "{drift:?}");
+    assert!(drift.iter().any(|l| l.starts_with("propId 10: ")), "a boss without its gauge: {drift:?}");
+    assert_eq!(drift.len(), 2, "{drift:?}");
+    assert_eq!(g::write_break(&data(120.0), &gauges, &catalog).unwrap(), 2);
+    assert_eq!(g::break_drift(&data(120.0), &gauges, &catalog).unwrap(), Vec::<String>::new());
+    let j: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&gauges).unwrap()).unwrap();
+    assert_eq!(j["777"]["args"][0].as_f64(), Some(120.0));
+    assert_eq!(j["10"]["args"].as_array().map(Vec::len), Some(3), "missing args are 0");
+}

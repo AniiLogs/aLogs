@@ -213,3 +213,16 @@ fn head_names_as_the_python_gives_them() {
     assert_eq!(head_name("99999", &by), None);
 }
 
+
+/// A portrait's form: its own Aniimo's before one that only borrows the picture; with no owner, the form all share.
+#[test]
+fn a_portrait_s_form_is_its_own_aniimo_s() {
+    let row = |r: [&str; 4]| r.map(str::to_string);
+    let rows = [row(["2050", "2050", "Turbo", "Basic Form"]), row(["900", "2050", "Turbo", "Plateau Form"]), row(["10100", "101", "Leafy", "Basic Form"]),
+                row(["10104", "101", "Leafy", "Grotto Form"]), row(["7", "300", "Hexxin", "Basic Form"]), row(["8", "300", "Hexxin", "Prismana Form"])];
+    let form = |key, name| alogs_reader::icons_extract::head_form(key, name, &rows);
+    assert_eq!(form("2050", "Turbo").as_deref(), Some("Basic Form"));
+    assert_eq!(form("101_male", "Leafy").as_deref(), Some("Basic Form"));
+    assert_eq!(form("300", "Hexxin"), None);
+    assert_eq!(form("101", "Turbo"), None);
+}
