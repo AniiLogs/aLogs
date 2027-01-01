@@ -16,6 +16,8 @@ const TRIES: usize = 6;
 /// Nothing of it is in sight: so long it may be on its way; so long a screen takes at most to come up after a click; and so long Esc
 /// may take, which closes what is open or brings up the game's menu. So often at most.
 const START_S: f64 = 0.3;
+/// Once one of its pages was there, what can't be told for a moment is mostly still one of them.
+const AWAY_S: f64 = 2.0;
 const COME_S: f64 = 7.0;
 const ESCAPE_S: f64 = 1.5;
 const ESCAPES: usize = 9;
@@ -123,6 +125,8 @@ pub struct Walk {
     nothing: Option<(f64, usize)>,
     escapes: usize,
     escaped: bool,
+    /// One of its pages was there.
+    was_up: bool,
     /// For the log.
     pub repeated: usize,
 }
@@ -138,6 +142,7 @@ impl Walk {
             adrift: false,
             again: AGAIN_S,
             escaped: false,
+            was_up: false,
             read: vec![Read::default(); blanks.len()],
             blanks,
             top: false,
@@ -213,6 +218,7 @@ impl Walk {
         let stood = self.stands(up, now);
         if *up != Up::Nothing {
             (self.nothing, self.escaped, self.escapes) = (None, false, if matches!(up, Up::Menu) { self.escapes } else { 0 });
+            self.was_up = *up != Up::Menu;
         }
         if new_page {
             self.doing = None;
@@ -230,14 +236,14 @@ impl Walk {
     fn call(&mut self, now: f64) -> Act {
         let (since, looks) = self.nothing.unwrap_or((now, 0));
         self.nothing = Some((since, looks + 1));
-        let wait = if self.escaped { ESCAPE_S } else if self.doing.is_some() { COME_S } else { START_S };
+        let wait = if self.escaped { ESCAPE_S } else if self.doing.is_some() { COME_S } else if self.was_up { AWAY_S } else { START_S };
         if looks + 1 < STOOD || now - since < wait {
             return Act::Wait;
         }
         if self.escapes >= ESCAPES {
             return Act::End(Stop::Lost);
         }
-        (self.nothing, self.doing, self.escaped, self.escapes) = (Some((now, 0)), None, true, self.escapes + 1);
+        (self.nothing, self.doing, self.escaped, self.was_up, self.escapes) = (Some((now, 0)), None, true, false, self.escapes + 1);
         Act::Escape
     }
 

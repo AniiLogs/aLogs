@@ -16,6 +16,8 @@ const TRIES: usize = 6;
 /// Nothing of it is in sight: so long it may be on its way; so long the case takes at most to be built; and so long Esc may take,
 /// which closes what is open or brings up the game's menu. So often at most.
 const START_S: f64 = 0.3;
+/// Once one of its pages was there, what can't be told for a moment is mostly still one of them.
+const AWAY_S: f64 = 2.0;
 const COME_S: f64 = 7.0;
 const ESCAPE_S: f64 = 1.5;
 const ESCAPES: usize = 9;
@@ -121,13 +123,15 @@ pub struct Walk {
     nothing: Option<(f64, usize)>,
     escapes: usize,
     escaped: bool,
+    /// One of its pages was there.
+    was_up: bool,
     /// For the log.
     pub repeated: usize,
 }
 
 impl Walk {
     pub fn new(worth: Vec<Vec<i64>>, now: f64) -> Walk {
-        Walk { began: now, read: vec![Read::default(); worth.len()], worth, season: None, opened: 0, opening: None, turns: 0, turned: now, last: None, doing: None, nothing: None, escapes: 0, escaped: false, repeated: 0 }
+        Walk { began: now, read: vec![Read::default(); worth.len()], worth, season: None, opened: 0, opening: None, turns: 0, turned: now, last: None, doing: None, nothing: None, escapes: 0, escaped: false, was_up: false, repeated: 0 }
     }
 
     pub fn past(&self) -> usize {
@@ -189,7 +193,7 @@ impl Walk {
         }
         let stood = self.stands(up, now);
         if *up != Up::Nothing {
-            (self.nothing, self.escaped) = (None, false);
+            (self.nothing, self.escaped, self.was_up) = (None, false, *up != Up::Menu);
             if *up != Up::Menu {
                 self.escapes = 0;
             }
@@ -208,14 +212,14 @@ impl Walk {
     fn call(&mut self, now: f64) -> Act {
         let (since, looks) = self.nothing.unwrap_or((now, 0));
         self.nothing = Some((since, looks + 1));
-        let wait = if self.escaped { ESCAPE_S } else if self.doing.is_some() { COME_S } else { START_S };
+        let wait = if self.escaped { ESCAPE_S } else if self.doing.is_some() { COME_S } else if self.was_up { AWAY_S } else { START_S };
         if looks + 1 < STOOD || now - since < wait {
             return Act::Wait;
         }
         if self.escapes >= ESCAPES {
             return Act::End(Stop::Lost);
         }
-        (self.nothing, self.doing, self.opening, self.escaped, self.escapes) = (Some((now, 0)), None, None, true, self.escapes + 1);
+        (self.nothing, self.doing, self.opening, self.escaped, self.was_up, self.escapes) = (Some((now, 0)), None, None, true, false, self.escapes + 1);
         Act::Escape
     }
 
