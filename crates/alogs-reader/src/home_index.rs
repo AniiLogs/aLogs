@@ -363,8 +363,9 @@ const WHOLE_NAME: BoxF = (2440.0, 262.0, 3640.0, 440.0);
 const SECOND: (usize, usize) = (80, 142);
 
 /// A click on a card opens it: the whole name stands there, which the card may have cut short. None: this isn't such a page;
-/// Some(None): its name isn't clear.
-pub fn own_page(im: &Image, s: &Sheet, group: &Group, d: &mut Drawn, r: &NameReader) -> Option<Option<usize>> {
+/// Some(None): its name isn't clear. `asked`: a card was just clicked. Then a name of the group in the right place says enough, also
+/// where the page has no arrows (nothing stands beside the piece).
+pub fn own_page(im: &Image, s: &Sheet, group: &Group, asked: bool, d: &mut Drawn, r: &NameReader) -> Option<Option<usize>> {
     let dark = |p: Rgb| far(p, TEXT) <= 44;
     let arrow = |i: usize| {
         let (side, (from, to)) = (if i == 0 { Side::Left } else { Side::Right }, ARROWS[i]);
@@ -373,23 +374,29 @@ pub fn own_page(im: &Image, s: &Sheet, group: &Group, d: &mut Drawn, r: &NameRea
         let (tip, ends, beside) = if i == 0 { (from + 9.0, to - 7.0, to + 14.0) } else { (to - 9.0, from + 7.0, from - 14.0) };
         inked(tip, 1056.0) >= 0.5 && inked(ends, 1031.0) >= 0.5 && inked(ends, 1081.0) >= 0.5 && inked(ends, 1056.0) <= 0.1 && inked(beside, 1031.0) <= 0.1
     };
-    if !(0..2).all(arrow) {
-        return None;
+    match (0..2).all(arrow) {
+        true => Some(whole_name(im, s, group, d, r)),
+        false if asked => whole_name(im, s, group, d, r).map(Some),
+        false => None,
     }
+}
+
+/// Which piece of the group a piece's own page is about, by the name that stands there.
+fn whole_name(im: &Image, s: &Sheet, group: &Group, d: &mut Drawn, r: &NameReader) -> Option<usize> {
     let part = s.part(im, (Side::Right, End::Top), WHOLE_NAME);
-    let Some(mask) = ink(&part, TEXT) else { return Some(None) };
+    let mask = ink(&part, TEXT)?;
     let lit = |y: usize| mask.data[y * mask.width..(y + 1) * mask.width].iter().any(|v| *v > 127);
     let rows: Vec<(usize, usize)> = runs(mask.height, 2, 18, lit).into_iter().filter(|(a, b)| b - a <= 90 && *a > 0).collect();
     let line = |(a, b): (usize, usize)| ink_of(&mask.crop_i(0, a as i64, mask.width as i64, b as i64 + 1));
-    let Some(first) = rows.first().copied().filter(|f| f.0 < SECOND.0).and_then(line) else { return Some(None) };
+    let first = rows.first().copied().filter(|f| f.0 < SECOND.0).and_then(line)?;
     let second = rows.get(1).copied().filter(|f| (SECOND.0..SECOND.1).contains(&f.0) && f.1 + 1 < mask.height).and_then(line);
     let Some(second) = second else {
         let drawn: Vec<Option<Image>> = group.pieces.iter().map(|p| r.drawn(&p.name)).collect();
         let texts: Vec<(&str, Option<&Image>)> = group.pieces.iter().zip(&drawn).map(|(p, d)| (p.name.as_str(), d.as_ref())).collect();
-        return Some(said(&first, &texts, r));
+        return said(&first, &texts, r);
     };
     let shown = [first, second];
-    Some(clear(group.pieces.iter().enumerate().map(|(i, p)| (name_fits(&shown, i, &p.name, d, r), i)), FITS, AHEAD))
+    clear(group.pieces.iter().enumerate().map(|(i, p)| (name_fits(&shown, i, &p.name, d, r), i)), FITS, AHEAD)
 }
 
 // ---- which piece a card is

@@ -103,7 +103,7 @@ impl HomeWay {
         let Some(mut page) = pages::page(im, s, &self.letters) else {
             let (part, (tab, group)) = (want.part?, want.names?);
             let group = &self.index.parts[part][tab].groups[group];
-            return pages::own_page(im, s, group, &mut self.drawn, &self.letters).map(Up::Own);
+            return pages::own_page(im, s, group, self.walk.opens_card(), &mut self.drawn, &self.letters).map(Up::Own);
         };
         let (mut tab, mut up, mut named) = (None, None, false);
         if let Some(part) = want.part {
@@ -184,6 +184,7 @@ impl Way for HomeWay {
     }
 
     fn says(&self) -> String {
-        format!("{} categories gone through again, {} clicks made again, {} pieces' own pages opened", self.walk.again, self.walk.repeated, self.walk.own)
+        let open: Vec<String> = self.walk.left.iter().filter_map(|(part, tab, group, n)| { let t = self.index.parts[*part].get(*tab)?; Some(format!("{} > {} {n}", t.name, t.groups.get(*group)?.name)) }).collect();
+        format!("{} categories gone through again, {} clicks made again, {} pieces' own pages opened, {} more not told as one; left open: {}", self.walk.again, self.walk.repeated, self.walk.own, self.walk.strange, open.join(", "))
     }
 }

@@ -244,6 +244,8 @@ pub fn send(store: &Mutex<Store>, data: &Path, uid: &str, site: &dyn Checklist, 
 const REQUEST_FILE: &str = "list_walk.json";
 /// So long the player has to go to the game after pressing the app's button.
 const COME_S: f64 = 180.0;
+/// After the game named another place, its loading screen is up for about so long.
+const ARRIVED_S: f64 = 8.0;
 /// The pointer has to rest this long before aLogs takes it.
 const REST_S: f64 = 0.8;
 const RETRY_S: f64 = 60.0;
@@ -514,7 +516,8 @@ impl Meter {
             }
             return false;
         }
-        if !ready {
+        // (just arrived somewhere: the loading screen is still up, and the game hears no key)
+        if !ready || now - self.space_at < ARRIVED_S {
             return false;
         }
         if Sheet::of((im.width, im.height)).is_empty() {

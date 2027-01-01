@@ -136,6 +136,8 @@ pub struct Meter {
     /// A contradiction between the two readers or with the fight said for this fight already.
     pub level_said: Option<(i64, i64)>,
     pub space: Option<String>,
+    /// When the game's log named it: its loading screen only comes then.
+    pub space_at: f64,
     pub bossrush_space: bool,
     pub holosim_space: bool,
     pub rush_spaces: std::collections::BTreeSet<String>,
@@ -380,6 +382,7 @@ impl Meter {
             title_font: None,
             level_said: None,
             space: None,
+            space_at: 0.0,
             bossrush_space: false,
             holosim_space: false,
             rush_spaces: Default::default(),
@@ -1192,6 +1195,7 @@ impl Meter {
                     self.egg_area_from_screen(&space);
                     self.dungeon_space = self.dungeon_spaces.contains(&space);
                     self.space = Some(space);
+                    self.space_at = self.env.now();
                     self.fight_end_off("the game entered another scene");
                     self.duds.clear();
                     self.dud_cand = None;

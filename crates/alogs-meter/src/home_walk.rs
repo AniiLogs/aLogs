@@ -23,6 +23,8 @@ const KEY_S: [f64; CALLS] = [2.0, 3.5, 5.0];
 const ESCAPE_S: f64 = 1.3;
 /// What isn't clear on a page that stands still gets so long.
 const UNCLEAR_S: f64 = 1.0;
+/// A piece's own page is told by then, or never.
+const OPENS_S: f64 = 1.8;
 /// The same, back from a piece's own page.
 const BACK_S: f64 = 0.3;
 /// A group without a collected piece looks like the next one: it has to stand longer.
@@ -165,6 +167,10 @@ pub struct Walk {
     pub again: usize,
     pub repeated: usize,
     pub own: usize,
+    /// Cards whose own page wasn't told as one.
+    pub strange: usize,
+    /// Where something stayed open: category, tab, group, and how many.
+    pub left: Vec<(usize, usize, usize, usize)>,
 }
 
 impl Walk {
@@ -196,7 +202,14 @@ impl Walk {
             again: 0,
             repeated: 0,
             own: 0,
+            strange: 0,
+            left: vec![],
         }
+    }
+
+    /// A card was clicked: its own page is to come.
+    pub fn opens_card(&self) -> bool {
+        self.open.is_some()
     }
 
     /// What the next picture is to be read for.
@@ -295,6 +308,17 @@ impl Walk {
     fn call(&mut self, now: f64) -> Act {
         let (since, looks) = self.nothing.unwrap_or((now, 0));
         self.nothing = Some((since, looks + 1));
+        // a card was clicked, and what came up isn't told: back, and its name stays open. It is never clicked twice
+        if let Some(place) = self.open
+            && self.calls == 0
+        {
+            if looks + 1 < STOOD || now - since < OPENS_S {
+                return Act::Wait;
+            }
+            self.opened.insert(place, None);
+            (self.open, self.nothing, self.doing, self.strange) = (None, Some((now, 0)), None, self.strange + 1);
+            return Act::Escape;
+        }
         let wait = match (self.calls, self.escaped) {
             (0, _) if self.doing.is_none() && !self.counted => START_S,
             (0, _) => LOST_S,
@@ -529,6 +553,7 @@ impl Walk {
             // (more than the game says: one of them is wrong, and nobody can say which)
             None => Found { have, of, unsure: have, ..Found::default() },
         });
+        self.left.extend(self.read.iter().filter(|(_, r)| r.unclear + r.untold > 0).map(|((tab, group), r)| (part, *tab, *group, r.unclear + r.untold)));
         self.read.clear();
         self.want = Want::default();
         self.doing = None;
