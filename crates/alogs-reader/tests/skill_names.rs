@@ -10,7 +10,9 @@ use alogs_reader::names::NameReader;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-const AT: (f64, f64) = (300.0, 200.0);
+/// The sign of the skill on E, and where it lies in the pictures here.
+const AT: (f64, f64) = (3532.0, 1151.5);
+const HERE: (f64, f64) = (300.0, 200.0);
 
 fn kit(all: &[(&str, &str, &str, &str)]) -> Vec<KitSkill> {
     all.iter().map(|k| KitSkill { icon: k.0.into(), kind: k.1.into(), id: k.2.into(), name: k.3.into(), element: String::new() }).collect()
@@ -27,9 +29,27 @@ fn panel(r: &NameReader, lines: &[&str], px: f64, k: f64) -> (Image, Page) {
     // (the game makes a name that is too wide for its label smaller)
     let widest = lines.iter().map(|t| r.font.field(t, px).0.width as f64).fold(0.0, f64::max);
     let px = px * (214.0 / widest).min(1.0);
-    let drawn: Vec<Image> = lines.iter().map(|t| r.font.field(t, px * k).0).collect();
+    // ("..." at the end: cut off, with three dots at half the letters' height)
+    let drawn: Vec<Image> = lines
+        .iter()
+        .map(|t| {
+            let text = r.font.field(t.trim_end_matches("..."), px * k).0;
+            let (_, top, _, low) = text.getbbox().unwrap();
+            let text = text.crop_i(0, top as i64, text.width as i64, low as i64);
+            if !t.ends_with("...") {
+                return text;
+            }
+            let (dot, step) = ((4.0 * k).round().max(2.0) as usize, (9.0 * k).round() as usize);
+            let mut out = Image::new(Mode::L, text.width + step * 4, text.height, &[0]);
+            out.paste(&text, 0, 0);
+            for i in 0..3 {
+                out.paste(&Image::new(Mode::L, dot, dot, &[255]), (text.width + step / 2 + i * step) as i64, (text.height / 2) as i64);
+            }
+            out
+        })
+        .collect();
     let high = drawn.iter().map(|d| d.height as f64 + 6.0 * k).sum::<f64>() + 22.0 * k;
-    let (x0, y0) = (AT.0 - 129.0, AT.1 + 95.0);
+    let (x0, y0) = (HERE.0 - 129.0, HERE.1 + 95.0);
     let mut fill = |b: (f64, f64, f64, f64), c: [u8; 3]| {
         for y in (b.1 * k) as usize..((b.3 * k) as usize).min(h) {
             for x in (b.0 * k) as usize..((b.2 * k) as usize).min(w) {
@@ -41,7 +61,7 @@ fn panel(r: &NameReader, lines: &[&str], px: f64, k: f64) -> (Image, Page) {
     fill((x0 + 3.0, y0 + 2.0, x0 + 255.0, y0 + high / k), [233, 234, 240]);
     let mut y = ((y0 + 11.0) * k) as usize;
     for d in &drawn {
-        let x = (AT.0 * k) as usize - d.width / 2;
+        let x = (HERE.0 * k) as usize - d.width / 2;
         for (i, v) in d.data.iter().enumerate().filter(|(_, v)| **v > 0) {
             let at = ((y + i / d.width) * w + x + i % d.width) * 3;
             for (c, ink) in [64.0, 64.0, 80.0].iter().enumerate() {
@@ -51,7 +71,7 @@ fn panel(r: &NameReader, lines: &[&str], px: f64, k: f64) -> (Image, Page) {
         }
         y += d.height + (6.0 * k) as usize;
     }
-    (im, Page { k, left: 0.0, middle: 0.0, right: 0.0, top: 0.0 })
+    (im, Page { k, left: 0.0, middle: 0.0, right: (HERE.0 - AT.0) * k, top: (HERE.1 - AT.1) * k })
 }
 
 #[test]
@@ -69,16 +89,19 @@ fn a_skill_is_told_by_the_name_under_its_sign() {
             assert_eq!(sure(&[line], 34.0, &names).as_deref(), Some(id), "{line} at {k}");
         }
         // (two lines of small letters may stay unclear: then its picture is asked, and never another name)
-        let two = sure(&["Song of the", "Long River"], 30.0, &names);
+        let two = sure(&["Song of the", "Long River"], 21.0, &names);
         assert!(two.as_deref() == Some("82") || k < 0.6 && two.is_none(), "in two lines at {k}: {two:?}");
         assert_eq!(sure(&["Silver Teapot"], 34.0, &names), None, "none of its skills");
+        // cut off: the beginning of one of them, and never one that would have fitted
+        assert_eq!(sure(&["Song of the Lo..."], 30.0, &names).as_deref(), Some("82"), "cut off at {k}");
+        assert_eq!(sure(&["Silver Te..."], 34.0, &names), None, "the beginning of none of them");
         // a name the game's text doesn't have: none of them is told by its name then
         let mut less = names.clone();
         less.remove("e");
         assert_eq!(sure(&["Quiet Lantern"], 34.0, &less), None);
     }
     let blank = Image::new(Mode::Rgb, 600, 560, &[250, 249, 245]);
-    assert!(titled(&blank, &Page { k: 1.0, left: 0.0, middle: 0.0, right: 0.0, top: 0.0 }, AT, &can, &names, &r).is_none(), "no label");
+    assert!(titled(&blank, &Page { k: 1.0, left: 0.0, middle: 0.0, right: HERE.0 - AT.0, top: HERE.1 - AT.1 }, AT, &can, &names, &r).is_none(), "no label");
 }
 
 #[test]

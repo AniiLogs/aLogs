@@ -559,10 +559,13 @@ const SKILLS: [(f64, f64); 2] = [(3033.5, 1151.5), (3532.0, 1151.5)];
 const ULTIMATE: (f64, f64) = (3283.0, 907.0);
 const SKILL_R: f64 = 82.0;
 const SKILL_DISC: Rgb = [99, 99, 113];
-/// Under each of them stands its name, dark on a light label: the label from side to side and from where, both from the sign's
-/// middle. It is as high as its name needs.
-const TITLE: (f64, f64) = (119.0, 99.0);
-const TITLE_HIGH: f64 = 130.0;
+/// Under each of them stands its name on a light label: how far to each side it can go, and from where to where, from the sign's
+/// middle (the trait's picture is not far under the Ultimate's). The label is as wide as its name, and the sign's own light lies
+/// over a part of it; the letters have a colour of their own, and nothing else there is as dark.
+const TITLE: (f64, f64) = (124.0, 99.0);
+const TITLE_END: (f64, f64) = (172.0, 150.0);
+const TITLE_GROUND: Rgb = [236, 237, 242];
+const TITLE_INK: Rgb = [64, 64, 80];
 /// At each skill's lower end hangs its element's sign, in the middle or left of another sign: their middles from the skill's, half
 /// the side of its picture (the disc is smaller than that), and how well it must fit.
 const ELEMENT_AT: [(f64, f64); 2] = [(1.5, 75.5), (-22.0, 75.0)];
@@ -641,32 +644,52 @@ fn skill_seen(x: f64, y: f64) -> bool {
     x.hypot(y) <= 0.86 && (-0.78..=0.48).contains(&y)
 }
 
-/// The lines of the name on the label under a sign, white on black: one, or two where it is too long for one.
-fn title(im: &Image, p: &Page, at: (f64, f64)) -> Option<Vec<Image>> {
-    let (x0, y0, x1, y1) = (at.0 - TITLE.0, at.1 + TITLE.1, at.0 + TITLE.0, at.1 + TITLE_HIGH * 2.0);
-    // (the light around the sign lies over the label's first px)
-    let ground = p.dot(im, p.right, x0 + 1.0, y0 + 14.0);
-    if lum(ground) < 215 {
+/// The name on the label under a sign, its lines white on black: one, or two where it is too long for one; and is it cut off
+/// (`…` at its end, which isn't in the picture then)?
+fn title(im: &Image, p: &Page, at: (f64, f64)) -> Option<(Vec<Image>, bool)> {
+    let end = if at.1 < SKILLS[0].1 { TITLE_END.1 } else { TITLE_END.0 };
+    let b = p.at(p.right, (at.0 - TITLE.0, at.1 + TITLE.1, at.0 + TITLE.0, at.1 + end));
+    let (x0, y0, x1, y1) = whole(b);
+    let all: Vec<Rgb> = (y0..y1).flat_map(|y| (x0..x1).map(move |x| (x, y))).map(|(x, y)| px(im, x, y)).collect();
+    if far(*all.iter().min_by_key(|c| lum(**c))?, TITLE_INK) > 48 {
         return None;
     }
-    // down to the label's lower edge, along its side where no letter is
-    let end = (0..).map(|i| y0 + 14.0 + f64::from(i)).take_while(|y| *y < y1).find(|y| far(p.dot(im, p.right, x0 + 1.0, *y), ground) > 8)?;
-    let mask = ink(im, p.at(p.right, (x0, y0, x1, end - 2.0)), ground, false, 90)?;
-    let (_, top, _, low) = mask.getbbox()?;
-    let (w, high) = (mask.width, low - top);
+    let half = far(TITLE_INK, TITLE_GROUND) / 2;
+    let mask = Image::from_raw(Mode::L, (x1 - x0) as usize, (y1 - y0) as usize, all.iter().map(|c| if far(*c, TITLE_INK) < half { 255 } else { 0 }).collect());
+    let (left, top, right, low) = mask.getbbox()?;
+    let mask = mask.crop_i(left as i64, top as i64, right as i64, low as i64);
+    let (w, high) = (mask.width, mask.height);
     let lit = |y: usize| mask.data[y * w..(y + 1) * w].iter().any(|&v| v > 127);
     // (a gap with much above it and below it; an accent over a letter isn't a line)
-    let gap = (top + high / 3..low - high / 3).find(|&y| !lit(y));
+    let gap = (high / 3..high - high / 3).find(|&y| !lit(y));
     let part = |a: usize, b: usize| mask.crop_i(0, a as i64, w as i64, b as i64);
-    Some(gap.map_or_else(|| vec![part(top, low)], |y| vec![part(top, y), part(y, low)]))
+    let mut lines = gap.map_or_else(|| vec![part(0, high)], |y| vec![part(0, y), part(y, high)]);
+    // three small dots, one like the other, at the end of the last line
+    let last = lines.pop()?;
+    let signs = characters_at(&last);
+    let tall = signs.iter().map(|s| s.2).max()?;
+    let dots = signs.len().checked_sub(3).filter(|n| {
+        let d = &signs[*n..];
+        let near = |a: usize, b: usize| a.abs_diff(b) <= 1 + tall / 12;
+        *n > 1 && d.iter().all(|s| s.2 * 3 <= tall && (s.1 - s.0) * 3 <= tall && near(s.2, d[0].2) && near(s.1 - s.0, d[0].1 - d[0].0)) && near(d[1].0 - d[0].0, d[2].0 - d[1].0)
+    });
+    lines.push(dots.map_or_else(|| last.clone(), |n| last.crop_i(0, 0, signs[n].0 as i64, last.height as i64)));
+    Some((lines, dots.is_some()))
 }
 
-/// How well these lines are this name: in one, or broken between two of its words.
-fn title_fits(lines: &[Image], name: &str, r: &NameReader) -> f64 {
+/// How well these lines are this name: in one, or broken between two of its words; and where it is cut off, its beginning.
+fn title_fits((lines, cut): &(Vec<Image>, bool), name: &str, r: &NameReader) -> f64 {
     let words: Vec<&str> = name.split_whitespace().collect();
-    match lines {
-        [one] => r.line_fit(one, name),
-        [a, b] => (1..words.len()).map(|i| (r.line_fit(a, &words[..i].join(" ")) + r.line_fit(b, &words[i..].join(" "))) / 2.0).fold(0.0, f64::max),
+    // the beginnings of a text with about as many letters as the line shows
+    let begins = |line: &Image, text: &str| {
+        let shown = characters_at(line).len();
+        let letters = |t: &str| t.chars().filter(|c| !c.is_whitespace()).count();
+        text.char_indices().map(|(i, _)| text[..i].trim_end()).filter(|t| (shown..shown + 4).contains(&letters(t))).map(|t| r.line_fit(line, t)).fold(0.0, f64::max)
+    };
+    let end = |line: &Image, text: &str| if *cut { begins(line, text) } else { r.line_fit(line, text) };
+    match &lines[..] {
+        [one] => end(one, name),
+        [a, b] => (1..words.len()).map(|i| (r.line_fit(a, &words[..i].join(" ")) + end(b, &words[i..].join(" "))) / 2.0).fold(0.0, f64::max),
         _ => 0.0,
     }
 }
@@ -678,8 +701,8 @@ pub fn titled<'a>(im: &Image, p: &Page, at: (f64, f64), can: &[&'a KitSkill], na
     if !called.iter().all(|c| r.font.covers(c.0)) {
         return None;
     }
-    let lines = title(im, p, at)?;
-    let mut fits: Vec<(f64, &str, &KitSkill)> = called.iter().map(|(name, k)| (title_fits(&lines, name, r), *name, *k)).collect();
+    let shown = title(im, p, at)?;
+    let mut fits: Vec<(f64, &str, &KitSkill)> = called.iter().map(|(name, k)| (title_fits(&shown, name, r), *name, *k)).collect();
     fits.sort_by(|a, b| b.0.total_cmp(&a.0));
     let best = *fits.first()?;
     let next = fits.iter().find(|f| f.1 != best.1).map_or(0.0, |f| f.0);
