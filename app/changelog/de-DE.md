@@ -6,7 +6,7 @@
 - **Diagnosemodus für Plug-ins** (Allgemeine Einstellungen › Leistung › Diagnose): Ist er an, sendet „Problem melden“ auch die Logs und Einstellungen der AniiLogs-Plug-ins und ein paar Bilder davon, was sie gesehen haben, damit sich ein Problem mit einem Plug-in finden lässt. Anfangs ist er aus. Das Log von Sanctum Helper ging bisher mit jeder Meldung mit, jetzt nur noch, wenn er an ist.
 
 ### Behoben
-- **Fähigkeiten werden an ihrem Namen erkannt.** Bisher ging aLogs nach den Bildern, und manche Aniimo haben zwei Fähigkeiten, die gleich aussehen: Eine davon blieb im Teamplaner leer. (Auf Chinesisch, Japanisch, Koreanisch und Thailändisch geht es weiter nach den Bildern.)
+- **Fähigkeiten werden an ihrem Namen erkannt.** Bisher ging aLogs nach den Bildern, und manche Aniimo haben zwei Fähigkeiten, die gleich aussehen: Eine davon blieb im Teamplaner leer. (Auf Chinesisch, Japanisch, Koreanisch und Thailändisch entscheiden das Bild und das Elementzeichen darunter.)
 - **„Meine Aniimo“ und der Teamplaner sagen dasselbe** darüber, was noch nicht gelesen ist, die Aktualisierung deiner Kampfteams öffnet diese Aniimo noch einmal, und eines, das nicht „Perfekt“ ist, gilt nicht mehr als ungelesen.
 
 ## 0.1.53

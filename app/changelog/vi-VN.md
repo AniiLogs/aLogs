@@ -6,7 +6,7 @@
 - **Chế độ chẩn đoán cho plug-in** (Cài đặt chung › Hiệu năng › Chẩn đoán): khi bật, “Báo cáo sự cố” gửi cả nhật ký và cài đặt của các plug-in AniiLogs cùng vài hình ảnh những gì chúng thấy, để tìm được sự cố của plug-in. Ban đầu chế độ này tắt. Trước đây nhật ký của Sanctum Helper đi kèm mọi báo cáo; giờ chỉ đi kèm khi bật chế độ này.
 
 ### Sửa lỗi
-- **Kỹ năng được đọc theo tên.** Trước đây aLogs dựa vào hình, mà một số Aniimo có hai kỹ năng trông giống nhau: một trong hai bị bỏ trống trong trang Xây dựng đội. (Với tiếng Trung, Nhật, Hàn và Thái, aLogs vẫn dựa vào hình.)
+- **Kỹ năng được đọc theo tên.** Trước đây aLogs dựa vào hình, mà một số Aniimo có hai kỹ năng trông giống nhau: một trong hai bị bỏ trống trong trang Xây dựng đội. (Với tiếng Trung, Nhật, Hàn và Thái, aLogs dựa vào hình và ký hiệu nguyên tố bên dưới.)
 - **“Aniimo của tôi” và trang Xây dựng đội hiển thị giống nhau** về những gì chưa đọc được, việc cập nhật Đội Hình Chiến Đấu sẽ mở lại các Aniimo đó, và Aniimo không phải “Hoàn Hảo” không còn bị tính là chưa đọc.
 
 ## 0.1.53

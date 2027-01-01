@@ -101,14 +101,11 @@ fn parties(file: &Value, builds: &[Value]) -> Vec<Value> {
     out
 }
 
-/// Is nothing left to read of its second tab? The same rule as the meter's (`Skills::told`) and the site's import: both skills,
-/// each told apart from another of its kit with the same picture; the held item, or that it has none; and of a Core skill that
-/// can be enhanced (it's in the kit twice then) whether it is.
+/// Is nothing left to read of its second tab? The same rule as the site's import and the meter's (`Skills::told`): both skills;
+/// the held item, or that it has none; and of a Core skill that can be enhanced (it's in the kit twice then) whether it is.
 fn second_tab_known(b: &Value, kit: &Value) -> bool {
-    let of = |picture: &Value| -> Vec<&Value> { list(kit).filter(|k| k[0] == *picture && (k[1] == "skill" || k[1] == "core")).collect() };
-    let sure = |i: usize| b["skills"][i].is_string() && (b["skill_ids"][i].is_string() || of(&b["skills"][i]).windows(2).all(|w| w[0][2] == w[1][2]));
-    let core = list(&b["skills"]).any(|s| of(s).iter().filter(|k| k[1] == "core").count() > 1);
-    sure(0) && sure(1) && b.get("item").is_some() && (!core || b["core_up"].is_boolean())
+    let core = list(&b["skills"]).any(|s| list(kit).filter(|k| k[0] == *s && k[1] == "core").count() > 1);
+    b["skills"][0].is_string() && b["skills"][1].is_string() && b.get("item").is_some() && (!core || b["core_up"].is_boolean())
 }
 
 /// The builds, the newest first. Skills and held items are the names of the game's pictures of them.
@@ -501,8 +498,7 @@ mod tests {
         };
         assert_eq!(read(json!({ "skills": ["wave", "bounce"] })), (true, true, true));
         assert_eq!(read(json!({ "skills": ["wave", null] })), (true, false, false), "one skill wasn't told");
-        assert_eq!(read(json!({ "skills": ["wave", "twin"] })), (true, false, false), "two of its skills have this picture");
-        assert_eq!(read(json!({ "skills": ["wave", "twin"], "skill_ids": [null, "83"] })), (true, true, true), "its name told which");
+        assert_eq!(read(json!({ "skills": ["wave", "twin"] })), (true, true, true), "two of its skills have this picture: looking again tells no more");
         assert_eq!(read(json!({ "skills": ["wave", "bounce"], "core_up": null })), (true, false, false), "enhanced or not?");
         assert_eq!(read(json!({ "skills": ["soft", "bounce"], "core_up": null })), (true, true, true), "no Core skill among them");
         assert_eq!(read(json!({ "skills": ["wave", "bounce"], "perfect": null })), (false, true, false));

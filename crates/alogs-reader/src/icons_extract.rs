@@ -18,6 +18,10 @@ use indexmap::{IndexMap, IndexSet};
 use serde_json::{Value as J, json};
 use std::path::{Path, PathBuf};
 
+/// The elements' small signs, by the game's names of the elements.
+pub const ELEMENT_PREFIX: &str = "ui_icontmp_element_";
+pub const ELEMENTS: [&str; 9] = ["ice", "water", "electric", "fire", "grass", "rock", "wind", "dark", "holy"];
+
 pub const CARD_SIZE: (usize, usize) = (96, 158);
 pub const CARD_PREFIX: &str = "ui_img_researchbook_enter_";
 pub const BUFF_PREFIXES: &[&str] =
@@ -192,10 +196,12 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
     }
     let skill_icons: IndexSet<String> = skills.iter().map(|s| s.4.clone()).collect();
     // for the Aniimo page (aniimo_page.rs): every form's skills and Ultimate, the held items and the page's own signs.
-    // "Name · Form" -> [[picture, "skill" | "core" | "ultimate" | "trait", its number, the number of its name]]; a form without
+    // "Name · Form" -> [[picture, "skill" | "core" | "ultimate" | "trait", its number, the number of its name, its element]]; a form without
     // skills of its own has its base form's. (Some have two skills with one picture, and most signs come in several colours: the
     // name under a sign tells for certain.)
-    let mut kits: IndexMap<String, Vec<[String; 4]>> = IndexMap::new();
+    let mut kits: IndexMap<String, Vec<[String; 5]>> = IndexMap::new();
+    let elements: std::collections::HashMap<String, String> =
+        table(&mut pm, "element_prop_data").unwrap_or_default().into_iter().filter_map(|(id, r)| Some((id.py_str(), r.get("name").as_str()?.to_lowercase()))).collect();
     let mut kit_names: IndexMap<String, Value> = IndexMap::new();
     let traits: std::collections::HashMap<String, Value> = table(&mut pm, "pet_character_data").unwrap_or_default().into_iter().map(|(k, v)| (k.py_str(), v)).collect();
     let mut kit_art: IndexMap<String, usize> = IndexMap::new();
@@ -231,7 +237,8 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
                 if !icon.is_empty() && !kit.iter().any(|k| k[0] == icon && k[1] == kind && k[3] == called.py_str()) {
                     kit_art.insert(icon.clone(), SKILL_SIZE);
                     kit_names.insert(called.py_str(), called.clone());
-                    kit.push([icon, kind.into(), skill.py_str(), called.py_str()]);
+                    let element = elements.get(&p.get("elementType").py_str()).cloned().unwrap_or_default();
+                    kit.push([icon, kind.into(), skill.py_str(), called.py_str(), element]);
                 }
             }
         }
@@ -241,7 +248,7 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
             let icon = icon_of(t.get("icon")).to_lowercase();
             if !icon.is_empty() && !kit.iter().any(|k| k[1] == "trait" && k[2] == id.py_str()) {
                 kit_art.insert(icon.clone(), SKILL_SIZE);
-                kit.push([icon, "trait".into(), id.py_str(), t.get("name").py_str()]);
+                kit.push([icon, "trait".into(), id.py_str(), t.get("name").py_str(), String::new()]);
             }
         }
     }
@@ -273,6 +280,7 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
     }
     kit_art.extend(LETTERS.chars().map(|c| (format!("{LETTER_PREFIX}{c}"), SKILL_SIZE)));
     kit_art.extend([PETAL_OFF, PETAL_ON, FULL_STAR].map(|n| (n.to_string(), 0)));
+    kit_art.extend(ELEMENTS.map(|e| (format!("{ELEMENT_PREFIX}{e}"), 0)));
     wanted.extend(kit_art.keys().cloned());
     // every Holo-gizmo by name: series id and rarity
     let mut sim_gizmos = serde_json::Map::new();

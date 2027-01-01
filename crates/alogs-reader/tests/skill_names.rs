@@ -2,9 +2,10 @@
 //! with one picture. Made-up names, the synthetic font, a label drawn as the game draws it.
 
 use alogs_pil::{Image, Mode};
-use alogs_reader::aniimo_page::{Held, NAME_AHEAD, NAME_FITS, Page, Skills, grade, perfect, titled};
+use alogs_reader::aniimo_page::{Held, NAME_AHEAD, NAME_FITS, Page, Skills, element, grade, perfect, second_tab, titled};
 use alogs_reader::gamefont::{FONT_NAME, GameFont};
-use alogs_reader::icons::KitSkill;
+use alogs_reader::icons::{CACHE_VERSION, Icons, KitSkill};
+use alogs_reader::icons_extract::{ELEMENT_PREFIX, ELEMENTS};
 use alogs_reader::names::NameReader;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -12,7 +13,7 @@ use std::path::PathBuf;
 const AT: (f64, f64) = (300.0, 200.0);
 
 fn kit(all: &[(&str, &str, &str, &str)]) -> Vec<KitSkill> {
-    all.iter().map(|k| KitSkill { icon: k.0.into(), kind: k.1.into(), id: k.2.into(), name: k.3.into() }).collect()
+    all.iter().map(|k| KitSkill { icon: k.0.into(), kind: k.1.into(), id: k.2.into(), name: k.3.into(), element: String::new() }).collect()
 }
 
 fn reader() -> NameReader {
@@ -84,14 +85,15 @@ fn a_skill_is_told_by_the_name_under_its_sign() {
 fn nothing_is_left_to_read_when_each_part_was_told() {
     let kit = kit(&[("bounce", "skill", "80", "a"), ("twin", "skill", "82", "c"), ("twin", "skill", "83", "d"), ("wave", "core", "90", "e"), ("wave", "core", "90", "f"), ("storm", "ultimate", "91", "g"), ("t", "trait", "1", "h")]);
     let of = |q: Option<&str>, e: Option<&str>| Skills { skills: [q, e].map(|s| s.map(str::to_string)), core_up: Some(false), no_item: true, ..Skills::default() };
-    assert!(of(Some("wave"), Some("bounce")).told(&kit));
-    assert!(!of(Some("wave"), None).told(&kit), "one wasn't told");
-    assert!(!of(Some("wave"), Some("twin")).told(&kit), "two have this picture");
-    assert!(Skills { ids: [None, Some("83".into())], ..of(Some("wave"), Some("twin")) }.told(&kit), "its name told which");
-    assert!(!Skills { core_up: None, ..of(Some("wave"), Some("bounce")) }.told(&kit), "enhanced or not?");
-    assert!(Skills { core_up: None, ..of(Some("bounce"), Some("bounce")) }.told(&kit), "no Core skill among them");
-    assert!(!Skills { no_item: false, ..of(Some("wave"), Some("bounce")) }.told(&kit), "its held item?");
-    assert!(Skills { no_item: false, item: Some(Held { icon: "i".into(), quality: 5, level: 1 }), ..of(Some("wave"), Some("bounce")) }.told(&kit));
+    assert!(of(Some("wave"), Some("bounce")).told(&kit, true));
+    assert!(!of(Some("wave"), None).told(&kit, false), "one wasn't told");
+    assert!(!of(Some("wave"), Some("twin")).told(&kit, true), "two have this picture, and its name can tell which");
+    assert!(of(Some("wave"), Some("twin")).told(&kit, false), "in a language whose names can't be read looking again tells no more");
+    assert!(Skills { ids: [None, Some("83".into())], ..of(Some("wave"), Some("twin")) }.told(&kit, true), "its name told which");
+    assert!(!Skills { core_up: None, ..of(Some("wave"), Some("bounce")) }.told(&kit, true), "enhanced or not?");
+    assert!(Skills { core_up: None, ..of(Some("bounce"), Some("bounce")) }.told(&kit, true), "no Core skill among them");
+    assert!(!Skills { no_item: false, ..of(Some("wave"), Some("bounce")) }.told(&kit, true), "its held item?");
+    assert!(Skills { no_item: false, item: Some(Held { icon: "i".into(), quality: 5, level: 1 }), ..of(Some("wave"), Some("bounce")) }.told(&kit, true));
 }
 
 #[test]
@@ -100,4 +102,103 @@ fn the_grade_by_its_ribbon() {
     assert_eq!((perfect([151, 191, 255]), grade([151, 191, 255])), (Some(false), Some(2)), "Good");
     assert_eq!((perfect([190, 150, 250]), grade([190, 150, 250])), (Some(false), None), "a colour not seen yet: not a Perfect one, and that is all");
     assert_eq!((perfect([236, 214, 150]), grade([236, 214, 150])), (None, None), "nearly the Perfect one's");
+}
+
+// ---- The element's sign under a skill's
+
+/// A made-up sign, 64 x 64: a shape on nothing, or (an element's) in white on a disc of this colour. `turn`: which shape.
+fn sign(colour: [u8; 3], disc: bool, turn: usize) -> Image {
+    let mut im = Image::new(Mode::Rgba, 64, 64, &[0, 0, 0, 0]);
+    let a = turn as f64 * 0.7;
+    for y in 0..64 {
+        for x in 0..64 {
+            let (dx, dy) = (x as f64 - 31.5, y as f64 - 31.5);
+            let (u, v) = (dx * a.cos() + dy * a.sin(), dy * a.cos() - dx * a.sin());
+            let shape = if disc { u.abs() < 3.0 + (turn % 4) as f64 * 2.0 && v.abs() < 15.0 && v > -12.0 + (turn % 3) as f64 * 5.0 } else { u.abs() < 9.0 && v.abs() < 17.0 || u > 0.0 && u < 20.0 && v.abs() < 4.0 };
+            let c = match (disc, shape) {
+                (true, true) => Some([255, 255, 255]),
+                (true, false) if dx.hypot(dy) <= 22.0 => Some(colour),
+                // (half of it in the colour, half white, as the game's)
+                (false, true) => Some(if v > 0.0 { colour } else { [255, 255, 255] }),
+                _ => None,
+            };
+            if let Some(c) = c {
+                im.data[(y * 64 + x) * 4..(y * 64 + x) * 4 + 4].copy_from_slice(&[c[0], c[1], c[2], 255]);
+            }
+        }
+    }
+    im
+}
+
+/// The second tab without a name on it, in a language the font can't write: which two skills, and the element under each.
+fn tab(ic: &Icons, two: [(&str, &str); 2], k: f64, beside: bool) -> (Image, Page) {
+    let (w, h) = (3840, 2160);
+    let mut im = Image::new(Mode::Rgb, w, h, &[250, 249, 245]);
+    for (i, at) in [(3033.5, 1151.5), (3532.0, 1151.5)].into_iter().enumerate() {
+        for y in (at.1 - 86.0) as usize..(at.1 + 86.0) as usize {
+            for x in (at.0 - 86.0) as usize..(at.0 + 86.0) as usize {
+                if (x as f64 - at.0).hypot(y as f64 - at.1) <= 86.0 {
+                    im.data[(y * w + x) * 3..(y * w + x) * 3 + 3].copy_from_slice(&[99, 99, 113]);
+                }
+            }
+        }
+        let mut put = |name: &str, mid: (f64, f64), side: usize| {
+            let art = ic.kit_picture(name).unwrap().resize(side, side, Some(alogs_pil::Filter::Bilinear));
+            let (x0, y0) = ((mid.0 - side as f64 / 2.0).round() as usize, (mid.1 - side as f64 / 2.0).round() as usize);
+            for (n, p) in art.data.chunks(4).enumerate() {
+                let at = ((y0 + n / side) * w + x0 + n % side) * 3;
+                for c in 0..3 {
+                    im.data[at + c] = ((u32::from(p[c]) * u32::from(p[3]) + u32::from(im.data[at + c]) * (255 - u32::from(p[3]))) / 255) as u8;
+                }
+            }
+        };
+        put(two[i].0, at, 164);
+        put(&format!("{ELEMENT_PREFIX}{}", two[i].1), if beside { (at.0 - 22.0, at.1 + 75.0) } else { (at.0 + 1.5, at.1 + 75.5) }, 61);
+        if beside {
+            put(&format!("{ELEMENT_PREFIX}holy"), (at.0 + 24.0, at.1 + 75.0), 61);
+        }
+    }
+    let im = if k == 1.0 { im } else { im.resize((w as f64 * k) as usize, (h as f64 * k) as usize, Some(alogs_pil::Filter::Box)) };
+    (im, Page { k, left: 0.0, middle: 0.0, right: 0.0, top: 0.0 })
+}
+
+#[test]
+fn of_skills_that_look_alike_the_element_under_it_tells_which() {
+    let dir = std::env::temp_dir().join(format!("alogs-element-signs-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("kit")).unwrap();
+    let colours = [[69, 194, 214], [48, 143, 243], [224, 196, 20], [228, 92, 92], [78, 177, 123], [190, 166, 120], [88, 199, 177], [146, 82, 205], [248, 170, 62]];
+    for (i, e) in ELEMENTS.iter().enumerate() {
+        sign(colours[i], true, i).save_png(&dir.join("kit").join(format!("{ELEMENT_PREFIX}{e}.png"))).unwrap();
+    }
+    for (name, colour, turn) in [("cyan", [115, 230, 245], 0), ("blue", [105, 185, 250], 0), ("twin", [240, 120, 90], 2)] {
+        sign(colour, false, turn).save_png(&dir.join("kit").join(format!("{name}.png"))).unwrap();
+    }
+    let row = |icon: &str, id: &str, element: &str| serde_json::json!([icon, "skill", id, id, element]);
+    let kit = [row("cyan", "80", "ice"), row("blue", "81", "water"), row("twin", "82", "fire"), row("twin", "83", "grass"), row("twin", "84", "grass")];
+    std::fs::write(dir.join("icons.json"), serde_json::json!({ "version": CACHE_VERSION, "heads": {}, "buffs": {}, "skills": [], "sim": {}, "kits": { "Made-up · Basic Form": kit } }).to_string()).unwrap();
+    let ic = Icons::open(&dir).expect("the made-up cache");
+    let (r, kit) = (reader(), &ic.kits["Made-up · Basic Form"]);
+    let said = |two: [(&str, &str); 2], k: f64, beside: bool| {
+        let (im, p) = tab(&ic, two, k, beside);
+        let s = second_tab(&im, &p, &r, &ic, kit, "ja");
+        (s.skills.map(|s| s.unwrap_or_default()), s.ids.map(|s| s.unwrap_or_default()))
+    };
+    for k in [1.0, 0.667, 0.5] {
+        for (i, e) in ELEMENTS.iter().enumerate() {
+            for beside in [false, true] {
+                let (im, p) = tab(&ic, [("cyan", e), ("blue", ELEMENTS[(i + 4) % 9])], k, beside);
+                assert_eq!(element(&im, &p, (3033.5, 1151.5), &ic), Some(*e), "{e} at {k}, {beside}");
+            }
+        }
+        for beside in [false, true] {
+            assert_eq!(said([("cyan", "ice"), ("blue", "water")], k, beside), (["cyan".into(), "blue".into()], ["80".into(), "81".into()]), "one shape in two colours at {k}");
+            assert_eq!(said([("twin", "fire"), ("cyan", "ice")], k, beside), (["twin".into(), "cyan".into()], ["82".into(), "80".into()]), "the same picture at {k}");
+        }
+        // two with this picture and this element: the picture is known, which of them it is isn't
+        assert_eq!(said([("twin", "grass"), ("cyan", "ice")], k, false), (["twin".into(), "cyan".into()], [String::new(), "80".into()]));
+        // an element none of them has: something is misread, and nothing is said
+        assert_eq!(said([("twin", "dark"), ("cyan", "fire")], k, false), ([String::new(), String::new()], [String::new(), String::new()]));
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
 }

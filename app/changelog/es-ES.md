@@ -6,7 +6,7 @@
 - **Modo de diagnóstico para complementos** (Ajustes generales › Rendimiento › Diagnóstico): si está activado, «Informar de un problema» envía también los registros y ajustes de los complementos de AniiLogs y algunas imágenes de lo que vieron, para poder encontrar un problema de un complemento. Al principio está desactivado. El registro de Sanctum Helper iba antes con todos los informes; ahora solo va con este modo activado.
 
 ### Correcciones
-- **Las habilidades se leen por su nombre.** Antes aLogs se guiaba por las imágenes, y algunos Aniimo tienen dos habilidades que se parecen: una de ellas quedaba vacía en el Creador de equipos. (En chino, japonés, coreano y tailandés se sigue guiando por las imágenes.)
+- **Las habilidades se leen por su nombre.** Antes aLogs se guiaba por las imágenes, y algunos Aniimo tienen dos habilidades que se parecen: una de ellas quedaba vacía en el Creador de equipos. (En chino, japonés, coreano y tailandés deciden la imagen y el símbolo del elemento que lleva debajo.)
 - **«Mis Aniimo» y el Creador de equipos dicen lo mismo** sobre lo que falta por leer, al actualizar tus alineaciones se vuelven a abrir esos Aniimo, y uno que no es «Perfecto» ya no cuenta como no leído.
 
 ## 0.1.53

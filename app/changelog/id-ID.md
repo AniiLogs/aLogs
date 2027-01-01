@@ -6,7 +6,7 @@
 - **Mode diagnostik untuk plug-in** (Pengaturan Umum › Performa › Diagnostik): jika menyala, “Laporkan masalah” juga mengirim log dan pengaturan plug-in AniiLogs serta beberapa gambar dari apa yang mereka lihat, agar masalah pada plug-in bisa ditemukan. Awalnya mati. Log Sanctum Helper dulu ikut di setiap laporan; sekarang hanya jika mode ini menyala.
 
 ### Perbaikan
-- **Skill dibaca dari namanya.** Sebelumnya aLogs melihat gambarnya, padahal beberapa Aniimo punya dua skill yang mirip: salah satunya tetap kosong di Penyusun tim. (Dalam bahasa Tionghoa, Jepang, Korea, dan Thai, aLogs masih melihat gambarnya.)
+- **Skill dibaca dari namanya.** Sebelumnya aLogs melihat gambarnya, padahal beberapa Aniimo punya dua skill yang mirip: salah satunya tetap kosong di Penyusun tim. (Dalam bahasa Tionghoa, Jepang, Korea, dan Thai, yang menentukan adalah gambar dan tanda elemen di bawahnya.)
 - **“Aniimo-ku” dan Penyusun tim kini sama** soal apa yang belum terbaca, pembaruan Roster Tempur membuka lagi Aniimo itu, dan yang bukan “Sempurna” tidak lagi dianggap belum terbaca.
 
 ## 0.1.53

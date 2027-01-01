@@ -17,8 +17,8 @@ use std::sync::Arc;
 /// 16: `profile`, the badges, avatar frames and titles of the Profile screen (26 Dec 2026). 17: its moving frames whole
 /// (30 Dec 2026). 18: `kits` and `held_items`, every form's skills and the held items, for the Aniimo page (31 Dec 2026).
 /// 19: `held_names`, what the held items are called. 20: `kits` with every skill's number and name, and the traits
-/// (1 Jan 2027).
-pub const CACHE_VERSION: i64 = 20;
+/// (1 Jan 2027). 21: with every skill's element, and the elements' signs.
+pub const CACHE_VERSION: i64 = 21;
 pub const HEAD_SIZE: usize = 96;
 pub const BUFF_SIZE: usize = 64;
 pub const SIM_SIZE: usize = 96;
@@ -132,6 +132,8 @@ pub struct KitSkill {
     pub id: String,
     /// The number of its name in the game's texts (`Icons::kit_names`).
     pub name: String,
+    /// Its element ("ice", "water"...); nothing for a trait.
+    pub element: String,
 }
 
 pub struct Icons {
@@ -289,8 +291,8 @@ impl Icons {
             skills,
             kits: meta
                 .get("kits")
-                .and_then(|k| serde_json::from_value::<HashMap<String, Vec<[String; 4]>>>(k.clone()).ok())
-                .map(|m| m.into_iter().map(|(who, all)| (who, all.into_iter().map(|[icon, kind, id, name]| KitSkill { icon, kind, id, name }).collect())).collect())
+                .and_then(|k| serde_json::from_value::<HashMap<String, Vec<[String; 5]>>>(k.clone()).ok())
+                .map(|m| m.into_iter().map(|(who, all)| (who, all.into_iter().map(|[icon, kind, id, name, element]| KitSkill { icon, kind, id, name, element }).collect())).collect())
                 .unwrap_or_default(),
             held_items: meta.get("held_items").and_then(|k| serde_json::from_value(k.clone()).ok()).unwrap_or_default(),
             held_names: meta.get("held_names").and_then(|k| serde_json::from_value(k.clone()).ok()).unwrap_or_default(),

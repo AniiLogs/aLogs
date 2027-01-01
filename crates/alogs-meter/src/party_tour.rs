@@ -701,7 +701,8 @@ impl Meter {
         }
         // (one with something left to read is gone to again)
         let none = vec![];
-        let known = |b: &&Build| b.told(self.icons.as_ref().and_then(|ic| ic.kits.get(&b.aniimo)).unwrap_or(&none));
+        let names = self.icons.as_ref().is_some_and(|ic| !ic.kit_names(self.game_lang.code_or_english()).is_empty());
+        let known = |b: &&Build| b.told(self.icons.as_ref().and_then(|ic| ic.kits.get(&b.aniimo)).unwrap_or(&none), names);
         let stored = self.page.builds.iter().filter(known).map(|b| (b.aniimo.clone(), b.cp)).collect();
         if let Some(r) = &mut self.tour.run {
             if r.update {

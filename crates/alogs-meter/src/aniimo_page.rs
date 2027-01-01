@@ -96,9 +96,9 @@ impl Build {
         v
     }
 
-    /// Is nothing left to read of it, for an Aniimo with this kit? (The same rule as the site's import and the app's page.)
-    pub fn told(&self, kit: &[KitSkill]) -> bool {
-        self.stats.is_some() && self.potential.is_some() && self.personality.is_some() && self.star.is_some() && self.perfect.is_some() && self.second.as_ref().is_some_and(|s| s.told(kit))
+    /// Is nothing left to read of it, for an Aniimo with this kit? (`Skills::told`)
+    pub fn told(&self, kit: &[KitSkill], names: bool) -> bool {
+        self.stats.is_some() && self.potential.is_some() && self.personality.is_some() && self.star.is_some() && self.perfect.is_some() && self.second.as_ref().is_some_and(|s| s.told(kit, names))
     }
 
     fn from(v: &J) -> Option<Build> {

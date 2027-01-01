@@ -10,7 +10,7 @@
 
 use crate::bar::px;
 use crate::icons::{Icons, KitSkill};
-use crate::icons_extract::{LETTER_PREFIX, LETTERS, PETAL_OFF, PETAL_ON};
+use crate::icons_extract::{ELEMENT_PREFIX, ELEMENTS, LETTER_PREFIX, LETTERS, PETAL_OFF, PETAL_ON};
 use crate::names::{NameReader, characters_at};
 use alogs_pil::{Filter, Image, Mode};
 use std::collections::HashMap;
@@ -324,20 +324,29 @@ fn rather(look: &Image, this: &Image, other: &Image, seen: impl Fn(f64, f64) -> 
     n >= 12 && to_this * 2 <= to_other
 }
 
-/// The picture that lies at a place, of those it can be: how well it fits (-1 to 1) and its name. None where it doesn't fit well,
-/// where another one might be it as well, or where one of them is missing (without it there is no telling that it isn't that one).
-pub fn picture_at<'a>(im: &Image, b: BoxF, ground: Rgb, names: impl Iterator<Item = &'a str>, ic: &Icons, least: f64, seen: impl Fn(f64, f64) -> bool + Copy) -> Option<(f64, String)> {
-    let looks = looks(im, b);
-    let mut fits = Vec::new();
+/// The pictures that may lie at a place, the best one first: how well it fits (-1 to 1), at which of `looks`, its name and it.
+/// Only those near the best, and none where that one doesn't fit well or one of them all is missing.
+type Fit<'a> = (f64, usize, &'a str, Image);
+fn fitting<'a>(looks: &[Image], ground: Rgb, names: impl Iterator<Item = &'a str>, ic: &Icons, least: f64, seen: impl Fn(f64, f64) -> bool + Copy) -> Option<Vec<Fit<'a>>> {
+    let mut fits: Vec<Fit> = Vec::new();
     for name in names {
         let art = drawn(&ic.kit_picture(name)?, ground);
         let (fit, look) = looks.iter().enumerate().map(|(i, l)| (alike(l, &art, seen), i)).max_by(|a, b| a.0.total_cmp(&b.0))?;
         fits.push((fit, look, name, art));
     }
     fits.sort_by(|a, b| b.0.total_cmp(&a.0));
-    let best = fits.first().filter(|f| f.0 >= least)?;
-    let alone = fits[1..].iter().take_while(|f| best.0 - f.0 < ART_AHEAD).all(|f| rather(&looks[best.1], &best.3, &f.3, seen));
-    alone.then(|| (best.0, best.2.to_string()))
+    let best = fits.first().map(|f| f.0).filter(|f| *f >= least)?;
+    fits.retain(|f| best - f.0 < ART_AHEAD);
+    Some(fits)
+}
+
+/// The picture that lies at a place, of those it can be: how well it fits (-1 to 1) and its name. None where it doesn't fit well,
+/// where another one might be it as well, or where one of them is missing (without it there is no telling that it isn't that one).
+pub fn picture_at<'a>(im: &Image, b: BoxF, ground: Rgb, names: impl Iterator<Item = &'a str>, ic: &Icons, least: f64, seen: impl Fn(f64, f64) -> bool + Copy) -> Option<(f64, String)> {
+    let looks = looks(im, b);
+    let fits = fitting(&looks, ground, names, ic, least, seen)?;
+    let best = &fits[0];
+    fits[1..].iter().all(|f| rather(&looks[best.1], &best.3, &f.3, seen)).then(|| (best.0, best.2.to_string()))
 }
 
 /// The personality as its letters ("ISFJ"): up to four round signs, one of each pair at most, in the game's own order.
@@ -552,6 +561,11 @@ const SKILL_DISC: Rgb = [99, 99, 113];
 /// middle. It is as high as its name needs.
 const TITLE: (f64, f64) = (119.0, 99.0);
 const TITLE_HIGH: f64 = 130.0;
+/// At each skill's lower end hangs its element's sign, in the middle or left of another sign: their middles from the skill's, half
+/// the side of its picture (the disc is smaller than that), and how well it must fit.
+const ELEMENT_AT: [(f64, f64); 2] = [(1.5, 75.5), (-22.0, 75.0)];
+const ELEMENT_R: f64 = 30.5;
+const ELEMENT_FITS: f64 = 0.8;
 /// The trait's round picture, in the middle of the three.
 const TRAIT: (f64, f64) = (3284.0, 1151.0);
 const TRAIT_R: f64 = 77.0;
@@ -595,10 +609,11 @@ pub struct Skills {
 }
 
 impl Skills {
-    /// Is nothing left to read of it, for an Aniimo with this kit? (The same rule as the site's import and the app's page.)
-    pub fn told(&self, kit: &[KitSkill]) -> bool {
+    /// Is nothing left to read of it, for an Aniimo with this kit? The same rule as the site's import and the app's page; and
+    /// where the skills' names can be read (`names`), which of two with one picture a skill is has to be told too.
+    pub fn told(&self, kit: &[KitSkill], names: bool) -> bool {
         let of = |icon: &str| -> Vec<&KitSkill> { kit.iter().filter(|k| k.icon == icon && (k.kind == "skill" || k.kind == "core")).collect() };
-        let sure = |i: usize| self.skills[i].as_ref().is_some_and(|s| self.ids[i].is_some() || of(s).windows(2).all(|w| w[0].id == w[1].id));
+        let sure = |i: usize| self.skills[i].as_ref().is_some_and(|s| !names || self.ids[i].is_some() || of(s).windows(2).all(|w| w[0].id == w[1].id));
         // (a Core skill that can be enhanced is there twice: it and its enhanced one)
         let core = self.skills.iter().flatten().any(|s| of(s).iter().filter(|k| k.kind == "core").count() > 1);
         sure(0) && sure(1) && (self.item.is_some() || self.no_item) && (!core || self.core_up.is_some())
@@ -669,7 +684,18 @@ pub fn titled<'a>(im: &Image, p: &Page, at: (f64, f64), can: &[&'a KitSkill], na
     Some((best.0, best.0 - next, best.2))
 }
 
-/// The skill whose sign this is, of those this Aniimo can have there: its picture, and its number where its name told it.
+/// The element whose sign hangs at the lower end of a skill's.
+pub fn element(im: &Image, p: &Page, at: (f64, f64), ic: &Icons) -> Option<&'static str> {
+    let names = ELEMENTS.map(|e| format!("{ELEMENT_PREFIX}{e}"));
+    ELEMENT_AT.iter().find_map(|d| {
+        let b = p.around(p.right, (at.0 + d.0, at.1 + d.1), ELEMENT_R, ELEMENT_R);
+        let found = picture_at(im, b, SKILL_DISC, names.iter().map(String::as_str), ic, ELEMENT_FITS, |x, y| x.hypot(y) <= 0.62)?.1;
+        ELEMENTS.into_iter().find(|e| found.ends_with(e))
+    })
+}
+
+/// The skill whose sign this is, of those this Aniimo can have there: its picture, and its number where its name or its element
+/// told it.
 fn skill(im: &Image, p: &Page, at: (f64, f64), ic: &Icons, r: &NameReader, can: &[&KitSkill], names: &HashMap<String, String>) -> (Option<String>, Option<String>) {
     let ring = (0..24).map(|i| f64::from(i) * std::f64::consts::TAU / 24.0).filter(|a| a.sin().abs() < 0.6);
     let disc = median(ring.map(|a| p.dot(im, p.right, at.0 + 77.0 * a.cos(), at.1 + 77.0 * a.sin())).collect());
@@ -687,6 +713,21 @@ fn skill(im: &Image, p: &Page, at: (f64, f64), ic: &Icons, r: &NameReader, can: 
     let mut pictures: Vec<&str> = can.iter().map(|k| k.icon.as_str()).collect();
     pictures.sort_unstable();
     pictures.dedup();
+    // several with this picture, or with its shape in another colour: most of them differ by their element
+    let near = fitting(&looks(im, b), disc, pictures.iter().copied(), ic, SKILL_FITS, skill_seen).unwrap_or_default();
+    let could: Vec<&&KitSkill> = can.iter().filter(|k| near.iter().any(|n| n.2 == k.icon)).collect();
+    let one = |of: &[&&KitSkill]| of.windows(2).all(|w| w[0].id == w[1].id);
+    if !one(&could)
+        && let Some(e) = element(im, p, at, ic)
+    {
+        let left: Vec<&&KitSkill> = could.iter().filter(|k| k.element == e).copied().collect();
+        if left.is_empty() {
+            return (None, None); // (none of them has the element that is shown: something is misread)
+        }
+        if one(&left) {
+            return (Some(left[0].icon.clone()), Some(left[0].id.clone()));
+        }
+    }
     (picture_at(im, b, disc, pictures.into_iter(), ic, SKILL_FITS, skill_seen).map(|f| f.1), None)
 }
 

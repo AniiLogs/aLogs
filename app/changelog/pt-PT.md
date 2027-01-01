@@ -6,7 +6,7 @@
 - **Modo de diagnóstico dos plug-ins** (Definições gerais › Desempenho › Diagnóstico): ligado, «Comunicar um problema» envia também os registos e definições dos plug-ins da AniiLogs e algumas imagens do que viram, para se poder encontrar um problema de um plug-in. No início está desligado. O registo do Sanctum Helper seguia antes com todas as comunicações; agora só segue com este modo ligado.
 
 ### Correções
-- **As habilidades são lidas pelo nome.** Até agora, o aLogs guiava-se pelas imagens, e alguns Aniimo têm duas habilidades parecidas: uma delas ficava vazia no Criador de equipa. (Em chinês, japonês, coreano e tailandês, continua a guiar-se pelas imagens.)
+- **As habilidades são lidas pelo nome.** Até agora, o aLogs guiava-se pelas imagens, e alguns Aniimo têm duas habilidades parecidas: uma delas ficava vazia no Criador de equipa. (Em chinês, japonês, coreano e tailandês, decidem a imagem e o símbolo do elemento por baixo dela.)
 - **«Os meus Aniimo» e o Criador de equipa dizem o mesmo** sobre o que ainda não foi lido, a atualização das suas formações volta a abrir esses Aniimo, e um que não seja «Perfeito» já não conta como não lido.
 
 ## 0.1.53
