@@ -1078,7 +1078,7 @@ impl Meter {
                 let heard = self.kill_sound();
                 let (kill, how) = match heard {
                     Some(at) => (at, "by its sound".to_string()),
-                    None => (self.catch_seen - crate::fights::KILL_TO_COUNTDOWN, format!("{:.0} s before the Catch Countdown", crate::fights::KILL_TO_COUNTDOWN)),
+                    None => (self.catch_seen - crate::fights::KILL_TO_COUNTDOWN, format!("{:.1} s before the Catch Countdown", crate::fights::KILL_TO_COUNTDOWN)),
                 };
                 if kill - f.t0 > f.elapsed {
                     log::info!(target: "meter", "fight {}: the bar was last read at {:.1}s; the kill, {how}, at {:.1}s", f.title, f.elapsed, kill - f.t0);

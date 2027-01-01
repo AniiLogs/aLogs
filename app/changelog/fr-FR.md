@@ -1,5 +1,16 @@
 # aLogs — notes de version (Français)
 
+## 0.1.55
+
+### Nouveautés
+- **Dernière frappe dans le Nexus :** aLogs lit qui a porté le dernier coup et l’envoie avec votre partie. Les classements l’affichent à côté de ce joueur. Dans une partie avec deux boss, il peut y avoir deux joueurs.
+
+### Améliorations
+- **Boss du monde ouvert :** quand aLogs n’entend pas le son de la mise à mort du boss, il calcule maintenant la fin du combat avec une demi-seconde de précision en plus.
+
+### Corrections
+- **L’image des Données de combat** montre le tampon « Dernière frappe » en entier. Jusqu’ici, le haut était coupé.
+
 ## 0.1.54
 
 ### Nouveautés

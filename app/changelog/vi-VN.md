@@ -1,5 +1,16 @@
 # aLogs — patch notes (Tiếng Việt)
 
+## 0.1.55
+
+### Mới
+- **Đòn Kết Liễu trong Liên Kết:** aLogs đọc xem ai tung đòn cuối và gửi kèm lượt chơi của bạn. Bảng xếp hạng hiển thị điều đó bên cạnh người chơi ấy. Trong lượt có hai trùm, có thể là hai người chơi.
+
+### Cải thiện
+- **Trùm ngoài thế giới:** khi aLogs không nghe được âm thanh hạ trùm, thời điểm kết thúc trận nay được tính chính xác hơn nửa giây.
+
+### Sửa lỗi
+- **Ảnh Dữ Liệu Chiến Đấu** nay hiện trọn con dấu “Đòn Kết Liễu”. Trước đây phần trên bị cắt mất.
+
 ## 0.1.54
 
 ### Mới

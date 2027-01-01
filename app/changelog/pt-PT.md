@@ -1,5 +1,16 @@
 # aLogs — notas de atualização (Português)
 
+## 0.1.55
+
+### Novidades
+- **Último golpe na Interligação:** o aLogs lê quem deu o último golpe e envia-o com a sua partida. As classificações mostram-no ao lado desse jogador. Numa partida com dois chefes, podem ser dois jogadores.
+
+### Melhorias
+- **Chefes no mundo aberto:** quando o aLogs não ouve o som da derrota do chefe, calcula agora o fim do combate com mais meio segundo de precisão.
+
+### Correções
+- **A imagem dos Dados de batalha** mostra o carimbo «Último golpe» por inteiro. Antes, a parte de cima ficava cortada.
+
 ## 0.1.54
 
 ### Novidades

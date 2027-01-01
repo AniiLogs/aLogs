@@ -1,5 +1,16 @@
 # aLogs — Patchnotes (Deutsch)
 
+## 0.1.55
+
+### Neu
+- **Letzter Treffer im Interlink:** aLogs liest, wer den letzten Treffer gelandet hat, und schickt es mit deinem Durchlauf mit. Die Bestenlisten zeigen es neben diesem Spieler. In einem Durchlauf mit zwei Bossen können es zwei Spieler sein.
+
+### Verbessert
+- **Bosse in der offenen Welt:** Wenn aLogs das Geräusch beim Bosskill nicht hört, berechnet es das Kampfende jetzt eine halbe Sekunde genauer.
+
+### Behoben
+- **Das Bild der Kampfdaten** zeigt den Stempel „Letzter Treffer“ jetzt ganz. Bisher war er oben abgeschnitten.
+
 ## 0.1.54
 
 ### Neu

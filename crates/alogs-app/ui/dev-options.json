@@ -30,7 +30,7 @@
     "area": "Accuracy",
     "title": "Say why the boss kill sound wasn't used",
     "what": "After each world boss is caught, the log says whether aLogs was listening, when it last heard the game, and how close the best match to the kill sound came. Nothing about the fight changes.",
-    "gain": "The sound wasn't used once in 24 log files, so fights fall back on 3 s before the Catch Countdown. This shows why, so it can be fixed.",
+    "gain": "It hears about five of six kills (82 of 98 in December); the others fall back on 3.5 s before the Catch Countdown. This shows why it missed one.",
     "risk": "None found; one more log line per boss caught.",
     "tested": "Bench tested with made-up values, not tried in a game",
     "revision": 1

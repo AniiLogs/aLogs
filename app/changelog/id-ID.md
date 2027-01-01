@@ -1,5 +1,16 @@
 # aLogs — patch notes (Bahasa Indonesia)
 
+## 0.1.55
+
+### Baru
+- **Hantam Terakhir di Interlink:** aLogs membaca siapa yang mendaratkan serangan terakhir dan mengirimnya bersama run-mu. Papan peringkat menampilkannya di samping pemain itu. Dalam run dengan dua bos, bisa jadi ada dua pemain.
+
+### Peningkatan
+- **Bos di dunia terbuka:** jika aLogs tidak mendengar suara bos dikalahkan, akhir pertarungan kini dihitung setengah detik lebih tepat.
+
+### Perbaikan
+- **Gambar Data Pertempuran** kini menampilkan cap “Hantam Terakhir” secara utuh. Sebelumnya bagian atasnya terpotong.
+
 ## 0.1.54
 
 ### Baru

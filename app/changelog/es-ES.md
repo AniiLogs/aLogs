@@ -1,5 +1,16 @@
 # aLogs — notas del parche (Español)
 
+## 0.1.55
+
+### Novedades
+- **Último golpe en Interconexión:** aLogs lee quién dio el último golpe y lo envía con tu partida. Las clasificaciones lo muestran junto a ese jugador. En una partida con dos jefes pueden ser dos jugadores.
+
+### Mejoras
+- **Jefes en el mundo abierto:** cuando aLogs no oye el sonido de jefe derrotado, ahora calcula el final del combate con medio segundo más de precisión.
+
+### Correcciones
+- **La imagen de Datos de batalla** muestra entero el sello «Último golpe». Antes se cortaba por arriba.
+
 ## 0.1.54
 
 ### Novedades
