@@ -177,13 +177,13 @@ const TITLE_INK: Rgb = [64, 64, 80];
 const WHITE: Rgb = [255, 255, 255];
 
 /// A part's text, white on black: what is nearer to the letters' colour than to the ground. The ground is the colour in the middle
-/// of all: letters cover little.
+/// of all (of every fifth point): letters cover little.
 fn ink(part: &Image, colour: Rgb) -> Option<Image> {
     let all: Vec<Rgb> = part.data.chunks_exact(3).map(|p| [p[0], p[1], p[2]]).collect();
     let mut ground = [0; 3];
-    let mut one: Vec<u8> = vec![0; all.len()];
+    let mut one: Vec<u8> = vec![0; all.len().div_ceil(5)];
     for (c, g) in ground.iter_mut().enumerate() {
-        one.iter_mut().zip(&all).for_each(|(o, p)| *o = p[c]);
+        one.iter_mut().zip(all.iter().step_by(5)).for_each(|(o, p)| *o = p[c]);
         let half = one.len() / 2;
         *g = *one.select_nth_unstable(half).1;
     }
@@ -243,16 +243,37 @@ fn breaks(text: &str) -> Vec<usize> {
     signs.windows(2).filter(|w| w[1].1.is_whitespace() || close(w[0].1) || close(w[1].1)).map(|w| w[1].0).chain([text.len()]).collect()
 }
 
-/// How well a line is a drawn text. (Not worth a look when one is much longer than the other.)
+/// How well a line is a drawn text. (Not worth a whole look when one is much longer than the other, or when next to nothing of
+/// their ink lies on each other at every sixth point.)
 fn like(line: &Image, drawn: &Image) -> f64 {
     let (a, b) = (line.width as f64 / line.height as f64, drawn.width as f64 / drawn.height as f64);
-    if a.min(b) / a.max(b) < 0.8 { 0.0 } else { drawn_fit(line, drawn) }
+    if a.min(b) / a.max(b) < 0.8 || rough(line, drawn) < ROUGH { 0.0 } else { drawn_fit(line, drawn) }
 }
 
-/// How well two lines are this name, broken in two.
+fn rough(line: &Image, drawn: &Image) -> f64 {
+    let (mut both, mut any) = (0, 0);
+    let columns: Vec<(usize, usize)> = (0..line.width).step_by(3).map(|x| (x, x * drawn.width / line.width)).collect();
+    for y in (0..line.height).step_by(2) {
+        let (a, b) = (&line.data[y * line.width..][..line.width], &drawn.data[y * drawn.height / line.height * drawn.width..][..drawn.width]);
+        for (x, u) in &columns {
+            let (s, t) = (a[*x] > 127, b[*u] > 127);
+            both += u32::from(s && t);
+            any += u32::from(s || t);
+        }
+    }
+    f64::from(both) / f64::from(any.max(1))
+}
+
+/// Texts that are the same share far more than this, also when they lie a point beside each other.
+const ROUGH: f64 = 0.3;
+
+/// How well two lines are this name, broken in two. Drawn is only what can be it by the lengths of both.
 fn two_fit(shown: [&Image; 2], name: &str, r: &NameReader) -> f64 {
-    let at = breaks(name).into_iter().filter(|i| *i < name.len());
-    at.filter_map(|i| Some((like(shown[0], &r.drawn(name[..i].trim())?) + like(shown[1], &r.drawn(name[i..].trim())?)) / 2.0)).fold(0.0, f64::max)
+    let long = |text: &str| r.font.width(text, TEXT_PX);
+    let first = shown[0].width as f64 / (shown[0].width + shown[1].width) as f64;
+    let parts = breaks(name).into_iter().filter(|i| *i < name.len()).map(|i| [name[..i].trim(), name[i..].trim()]);
+    let fits = parts.filter(|[a, b]| (long(a) / (long(a) + long(b)).max(1.0) - first).abs() < 0.08);
+    fits.filter_map(|[a, b]| Some((like(shown[0], &r.drawn(a)?) + like(shown[1], &r.drawn(b)?)) / 2.0)).fold(0.0, f64::max)
 }
 
 /// Is a line the first of two texts rather than the second? Told by the signs they don't share alone: "Part 1" and "Part 2" are
@@ -275,26 +296,9 @@ fn rather(line: &Image, (this, drawn): (&str, &Image), (other, drawn_other): (&s
     fit(&a, drawn) - fit(&b, drawn_other) >= RATHER
 }
 
-/// A line in so few points that many are compared at once.
-fn coarse(im: &Image) -> Vec<u8> {
-    im.convert(Mode::L).resize(48, 8, Some(Filter::Box)).data
-}
-
-/// Which of these texts a line is, drawn as they are: the one that fits best, when it is clearly ahead of every other one. Of
-/// many only the few that look most like it are compared point by point.
+/// Which of these texts a line is, drawn as they are: the one that fits best, when it is clearly ahead of every other one.
 fn said(line: &Image, texts: &[(&str, Option<&Image>)], r: &NameReader) -> Option<usize> {
-    let mut near: Vec<usize> = (0..texts.len()).collect();
-    if texts.len() > CLOSE {
-        let (this, long) = (coarse(line), line.width as f64 / line.height as f64);
-        let off = |i: &usize| {
-            let Some(d) = texts[*i].1 else { return u32::MAX };
-            let other = d.width as f64 / d.height as f64;
-            if long.min(other) / long.max(other) < 0.8 { u32::MAX } else { this.iter().zip(coarse(d)).map(|(a, b)| u32::from(a.abs_diff(b))).sum() }
-        };
-        near.sort_by_cached_key(off);
-        near.truncate(CLOSE);
-    }
-    let fits: Vec<f64> = (0..texts.len()).map(|i| texts[i].1.filter(|_| near.contains(&i)).map_or(0.0, |d| like(line, d))).collect();
+    let fits: Vec<f64> = texts.iter().map(|t| t.1.map_or(0.0, |d| like(line, d))).collect();
     let best = (0..fits.len()).max_by(|a, b| fits[*a].total_cmp(&fits[*b])).filter(|b| fits[*b] >= FITS)?;
     let this = (texts[best].0, texts[best].1?);
     let sure = (0..fits.len()).filter(|i| *i != best && fits[*i] > fits[best] - AHEAD).all(|i| texts[i].1.is_some_and(|d| rather(line, this, (texts[i].0, d), r)));
@@ -319,8 +323,6 @@ fn clear<T: Copy>(fits: impl Iterator<Item = (f64, T)>, least: f64, ahead: f64) 
 /// A line of the page is this name, title or text when it fits so well, and so far ahead of the next one.
 const FITS: f64 = 0.62;
 const AHEAD: f64 = 0.06;
-/// So many texts are compared with a line point by point.
-const CLOSE: usize = 7;
 /// By so much a line has to be one of two texts rather than the other, at the signs they don't share.
 const RATHER: f64 = 0.12;
 /// The same for a number as a whole: two of them differ in one digit only. (Each is read in two places.)
@@ -405,19 +407,18 @@ const FROM: f64 = 112.0;
 const LIST_TOP: f64 = 196.0;
 const LIST_LOW: f64 = 2010.0;
 pub const PITCH: f64 = 179.25;
-/// The dark edge at a row's left, and the chosen row's ground.
+/// The dark edge at a row's left.
 const EDGE: Rgb = [124, 129, 155];
-const CHOSEN: Rgb = [60, 60, 84];
 
 /// The list's rows, without their names. Empty on any other page.
 pub fn rows(im: &Image, s: &Sheet) -> Vec<Row> {
     let hang = (Side::Left, End::Top);
     let part = s.part(im, hang, (FROM, LIST_TOP, 184.0, LIST_LOW + s.high - 2160.0));
-    // runs of a colour down the list, in so many of these columns; a few lines missing don't matter
-    let runs = |(x0, x1): (f64, f64), c: Rgb, by: i32, wide: usize, least: usize| {
+    // where it is so down the list, in so many of these columns; a few lines missing don't matter
+    let runs = |(x0, x1): (f64, f64), is: &dyn Fn(Rgb) -> bool, wide: usize, least: usize| {
         let (x0, x1) = ((x0 - FROM) as i64, (x1 - FROM) as i64);
         let mut out: Vec<(usize, usize)> = vec![];
-        for y in (0..part.height).filter(|y| (x0..x1).filter(|x| far(px(&part, *x, *y as i64), c) <= by).count() >= wide) {
+        for y in (0..part.height).filter(|y| (x0..x1).filter(|x| is(px(&part, *x, *y as i64))).count() >= wide) {
             match out.last_mut() {
                 Some(r) if y - r.1 <= 4 => r.1 = y,
                 _ => out.push((y, y)),
@@ -433,9 +434,9 @@ pub fn rows(im: &Image, s: &Sheet) -> Vec<Row> {
         let middle = if whole { (a + b) / 2.0 } else if a < LIST_TOP + 120.0 { b - high / 2.0 } else { a + high / 2.0 };
         Row { middle, whole, chosen, entry: None }
     };
-    // (the row under the pointer is a little larger, and its edge a little further left)
-    let mut rows: Vec<Row> = runs((118.0, 152.0), EDGE, 16, 6, 40).into_iter().map(|r| row(r, 130.0, 10.0, false)).collect();
-    rows.extend(runs((164.0, 180.0), CHOSEN, 30, 11, 60).into_iter().map(|r| row(r, 154.0, 14.0, true)));
+    // (the chosen one has a pattern of dots there, in other colours at every window size: what stays is that it is dark)
+    let mut rows: Vec<Row> = runs((118.0, 152.0), &|p| far(p, EDGE) <= 16, 6, 40).into_iter().map(|r| row(r, 135.0, 15.0, false)).collect();
+    rows.extend(runs((153.0, 184.0), &|p| lum(p) <= 128, 22, 60).into_iter().map(|r| row(r, 154.0, 14.0, true)));
     rows.sort_by(|a, b| a.middle.total_cmp(&b.middle));
     // one below the other, as far apart as the list has them (a group's title takes more room), and one of them chosen at most
     let list = rows.windows(2).all(|w| w[1].middle - w[0].middle >= PITCH - 12.0) && rows.iter().filter(|r| r.chosen).count() <= 1 && rows.len() <= 24;
@@ -447,6 +448,16 @@ pub fn rows(im: &Image, s: &Sheet) -> Vec<Row> {
 pub struct List {
     pub rows: Vec<Row>,
     pub count: Option<usize>,
+    /// Where the list ends, as a row's middle: the last one that is whole stands above it.
+    pub low: f64,
+}
+
+/// An entry has one row. Where two are read as the same one, one of them is wrong, and nobody can say which.
+fn once(rows: &mut [Row]) {
+    let all: Vec<Option<usize>> = rows.iter().map(|r| r.entry).collect();
+    for r in rows.iter_mut().filter(|r| all.iter().filter(|e| **e == r.entry).count() > 1) {
+        r.entry = None;
+    }
 }
 
 /// Where a row is clicked.
@@ -467,13 +478,15 @@ pub fn rest_at(s: &Sheet) -> (f64, f64) {
 /// A part's rows with their names, as the part `part` has them, and the counter.
 pub fn named(im: &Image, s: &Sheet, mut rows: Vec<Row>, part: usize, d: &Drawn, r: &NameReader) -> List {
     for row in rows.iter_mut().filter(|r| r.whole) {
-        // (the name's box, and a little more: the longest names fill it to its end. Beside the chosen one the page is as light as its letters)
-        let b = (186.0, row.middle - 33.0, if row.chosen { 1027.0 } else { 1036.0 }, row.middle + 70.0);
+        // (the name's box, and a little more: the longest names fill it to its end. Beside the chosen one the page is as light as
+        // its letters)
+        let b = (174.0, row.middle - 33.0, if row.chosen { 1027.0 } else { 1036.0 }, row.middle + 70.0);
         row.entry = name_in(&s.part(im, (Side::Left, End::Top), b), row.chosen, part, d, r);
     }
+    once(&mut rows);
     let counter = s.part(im, (Side::Left, End::Low), (300.0, 1975.0, 1060.0, 2045.0));
     let count = ink(&counter, INK).and_then(|m| count_in(&last_word(&m)?, d.journal.of(part), r));
-    List { rows, count }
+    List { rows, count, low: LIST_LOW + s.high - 2160.0 - 100.0 }
 }
 
 /// Which entry a row's box names.
@@ -718,7 +731,7 @@ mod tests {
                     continue;
                 }
                 if i == 1 {
-                    self.fill(top, (146.0, a, 1030.0, b), CHOSEN);
+                    self.fill(top, (146.0, a, 1030.0, b), [60, 60, 84]);
                 } else {
                     self.fill(top, (150.0, a, 1030.0, b), [222, 228, 236]);
                     self.fill(top, (136.0, (m - 64.5).max(221.0), 150.0, (m + 65.0).min(end)), EDGE);

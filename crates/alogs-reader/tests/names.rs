@@ -56,3 +56,43 @@ fn matchers_match_reference() {
     }
     eprintln!("ink_colour (quantize, a documented difference): {ink_same} of {ink_total} the same");
 }
+
+/// How two shapes lie on each other, as it was worked out before with whole pictures (the goldens above hold a few): the same to the
+/// last digit for shapes of every size.
+#[test]
+fn two_shapes_lie_on_each_other_as_before() {
+    use alogs_pil::ops::{logical_and, logical_or};
+    let count = |im: &Image| im.convert(Mode::L).histogram(None)[255];
+    let before = |a: &Image, b: &Image, slack: i64| {
+        let (w, h) = (a.width.max(b.width) + 2 * slack as usize, a.height.max(b.height) + 2 * slack as usize);
+        let mut aa = Image::new(Mode::One, w, h, &[0]);
+        aa.paste(a, slack, slack);
+        let mut best = 0.0f64;
+        for dy in -slack..=slack {
+            for dx in -slack..=slack {
+                let mut bb = Image::new(Mode::One, w, h, &[0]);
+                bb.paste(b, slack + dx, slack + dy);
+                let u = count(&logical_or(&aa, &bb));
+                if u > 0 {
+                    best = best.max(count(&logical_and(&aa, &bb)) as f64 / u as f64);
+                }
+            }
+        }
+        best
+    };
+    let mut seed = 7u64;
+    let mut dice = |n: u64| {
+        seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        (seed >> 33) % n
+    };
+    for round in 0..300 {
+        let mut shape = |full: u64| {
+            let (w, h) = (1 + dice(if round % 3 == 0 { 300 } else { 70 }) as usize, 1 + dice(50) as usize);
+            Image::from_raw(Mode::One, w, h, (0..w * h).map(|_| if dice(10) < full { 255 } else { 0 }).collect())
+        };
+        let (a, b) = (shape(round % 11), shape(3));
+        for slack in 0..3 {
+            assert_eq!(names::overlap(&a, &b, slack), before(&a, &b, slack), "round {round}, slack {slack}: {}x{} and {}x{}", a.width, a.height, b.width, b.height);
+        }
+    }
+}

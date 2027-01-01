@@ -118,7 +118,7 @@ impl Says {
 #[derive(Default)]
 pub(crate) struct Hand {
     pub at: Option<(i32, i32)>,
-    since: f64,
+    pub since: f64,
     let_go: f64,
 }
 

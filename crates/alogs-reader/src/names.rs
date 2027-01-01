@@ -2,7 +2,7 @@
 //! Port of aLogs B16 `bossbar/namereader.py`.
 
 use crate::gamefont::GameFont;
-use alogs_pil::ops::{Stat, darker, difference, lighter, logical_and, logical_or, multiply, subtract};
+use alogs_pil::ops::{Stat, darker, difference, lighter, multiply, subtract};
 use alogs_pil::{Filter, Image, Mode};
 use indexmap::IndexMap;
 use std::cell::RefCell;
@@ -219,24 +219,41 @@ pub fn characters(mask: &Image) -> Vec<Image> {
     out
 }
 
-fn count(im: &Image) -> u64 {
-    im.convert(Mode::L).histogram(None)[255]
+/// A shape's rows as bits, `right` of it empty at the left; and how many are set.
+fn bits(im: &Image, right: usize, words: usize) -> (Vec<u64>, u32) {
+    let one;
+    let im = if im.mode == Mode::One {
+        im
+    } else {
+        one = im.convert(Mode::One);
+        &one
+    };
+    let mut out = vec![0u64; words * im.height];
+    for (row, line) in out.chunks_exact_mut(words).zip(im.data.chunks_exact(im.width.max(1))) {
+        for (x, _) in line.iter().enumerate().filter(|(_, v)| **v != 0) {
+            row[(x + right) / 64] |= 1 << ((x + right) % 64);
+        }
+    }
+    let set = out.iter().map(|w| w.count_ones()).sum();
+    (out, set)
 }
 
 /// Intersection over union of two 1-bit shapes at the best small shift.
 pub fn overlap(a: &Image, b: &Image, slack: i64) -> f64 {
-    let (w, h) = (a.width.max(b.width) + 2 * slack as usize, a.height.max(b.height) + 2 * slack as usize);
-    let mut aa = Image::new(Mode::One, w, h, &[0]);
-    aa.paste(a, slack, slack);
+    let slack = slack.max(0) as usize;
+    let words = (a.width.max(b.width) + 2 * slack).div_ceil(64).max(1);
+    let (aa, in_a) = bits(a, slack, words);
     let mut best = 0.0f64;
-    for dy in -slack..=slack {
-        for dx in -slack..=slack {
-            let mut bb = Image::new(Mode::One, w, h, &[0]);
-            bb.paste(b, slack + dx, slack + dy);
-            let u = count(&logical_or(&aa, &bb));
-            if u > 0 {
-                best = best.max(count(&logical_and(&aa, &bb)) as f64 / u as f64);
-            }
+    for dx in 0..=2 * slack {
+        let (bb, in_b) = bits(b, dx, words);
+        if in_a + in_b == 0 {
+            return 0.0;
+        }
+        for dy in 0..=2 * slack {
+            // (the first's rows begin `slack` down, the second's `dy`)
+            let (from_a, from_b) = (dy.saturating_sub(slack), slack.saturating_sub(dy));
+            let both: u32 = aa.iter().skip(from_a * words).zip(bb.iter().skip(from_b * words)).map(|(x, y)| (x & y).count_ones()).sum();
+            best = best.max(f64::from(both) / f64::from(in_a + in_b - both));
         }
     }
     best

@@ -359,6 +359,16 @@ pub fn scroll_at(x: i32, y: i32, notches: i32, keep: bool) {
     }
 }
 
+/// Turn the wheel where the pointer is, which has been there for a while (`scroll_at`).
+pub fn wheel(notches: i32) {
+    for n in 0..notches.unsigned_abs() {
+        if n > 0 {
+            sleep(15);
+        }
+        imp::mouse(WHEEL, 0, 0, if notches > 0 { 120 } else { -120 });
+    }
+}
+
 /// Is the process `pid` still running? (Only SYNCHRONIZE is asked, which a process of any integrity level may ask of
 /// another of the same user: an elevated aLogs process looks at the normal app this way.) Not on Windows: always.
 pub fn process_alive(pid: u32) -> bool {

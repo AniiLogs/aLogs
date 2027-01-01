@@ -58,5 +58,17 @@
     "risk": "A waiting record can reach the leaderboard later: up to 5 minutes per wait, and with fight after fight it is tried every 6 minutes instead of every minute. In the bench test both records arrived 2 minutes later than with this off. Records stay saved the whole time and are sent after a restart as before. Only fights the DPS meter follows count.",
     "tested": "Bench tested with made-up records, fights and a made-up connection (nothing lost, the same bytes delivered), not tried in a game",
     "revision": 1
+  },
+  {
+    "id": "journal-every-page",
+    "plugin": "core",
+    "section": "No known risk",
+    "area": "Accuracy",
+    "title": "Journal: open every part and turn to every page",
+    "what": "“Go through my Journal” usually takes a shortcut: a part the game counts as complete (70/70) isn't opened, and of an entry with all its pages only the first is looked at. With this on aLogs takes no shortcut: it opens every part with a page in it, turns to every page of every entry and reads which one it is by its title or text.",
+    "gain": "Shows whether aLogs reads the Journal right for somebody who hasn't everything. In a complete part the right answer is known, so every page has to be found by reading alone.",
+    "risk": "The walk takes longer, up to a minute. Opening an entry takes its “new” dot away, as opening it yourself does.",
+    "tested": "In 60 made-up complete Journals every page was turned to and found. Not tried in the game yet.",
+    "revision": 1
   }
 ]

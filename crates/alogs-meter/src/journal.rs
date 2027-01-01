@@ -12,7 +12,7 @@ use alogs_pil::Image;
 use alogs_pyval::Value;
 use alogs_reader::bundles;
 use alogs_reader::gamefont::{ASIAN_FONTS, FONT_NAME, GameFont};
-use alogs_reader::journal::{self as pages, Drawn, Entry, Journal, PARTS, Page, Row, Sheet};
+use alogs_reader::journal::{self as pages, Drawn, Entry, Journal, PARTS, Page, Sheet};
 use alogs_reader::names::NameReader;
 use serde_json::{Value as J, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -230,6 +230,10 @@ const REFUSED_S: f64 = 600.0;
 const STEPS_MAX: usize = 3000;
 /// So long the game's picture may be the same one.
 const SAME_S: f64 = 0.25;
+/// How many pages are found is said so often.
+const SAY_S: f64 = 0.4;
+/// The game turns what its pointer is over, once that has been there for so long.
+const ON_LIST_S: f64 = 0.15;
 
 /// The Journal's words in one language, drawn, and the letters to compare them with.
 pub struct Tools {
@@ -277,12 +281,16 @@ struct Running {
     mouse: bool,
     pointer: ((i32, i32), f64),
     next: f64,
-    told: usize,
-    /// When the game showed the picture looked at last, when that was, and where the list's rows stood in it.
+    /// How many pages were said to be found, and when.
+    told: (usize, f64),
+    /// When the game showed the picture looked at last, and when that was.
     shown: Option<f64>,
     looked: f64,
-    rows: Vec<Row>,
+    /// None of its pages was up in the last picture.
+    between: bool,
     steps: String,
+    /// How many pictures were read, and how long that took.
+    read: (usize, f64),
 }
 
 impl State {
@@ -296,8 +304,9 @@ impl State {
     }
 }
 
-/// What the picture shows, and how the page lies in the window. None: the list is on its way.
-fn see(im: &Image, t: &Tools, part: Option<usize>, before: &mut Vec<Row>) -> Option<(Up, Sheet)> {
+/// What the picture shows, and how the page lies in the window. `opening`: an entry was clicked, and the open page is looked at as
+/// one of its pages.
+fn see(im: &Image, t: &Tools, part: Option<usize>, opening: Option<usize>) -> Option<(Up, Sheet)> {
     let sheets = Sheet::of((im.width, im.height));
     for s in &sheets {
         if let Some(at) = pages::log_button(im, s) {
@@ -310,11 +319,6 @@ fn see(im: &Image, t: &Tools, part: Option<usize>, before: &mut Vec<Row>) -> Opt
         if rows.is_empty() {
             continue;
         }
-        let stands = rows.len() == before.len() && rows.iter().zip(before.iter()).all(|(a, b)| (a.middle - b.middle).abs() < 2.5 && a.chosen == b.chosen);
-        before.clone_from(&rows);
-        if !stands {
-            return None;
-        }
         // (begun on a part's page nobody knows which: the walk goes back to the page before it)
         let part = part.unwrap_or(0);
         let list = pages::named(im, s, rows, part, &t.words, &t.letters);
@@ -322,12 +326,10 @@ fn see(im: &Image, t: &Tools, part: Option<usize>, before: &mut Vec<Row>) -> Opt
         if list.count.is_none() && list.rows.iter().filter(|r| r.entry.is_some()).count() < 2 {
             continue;
         }
-        let signs = pages::pages(im, s);
-        let chosen = list.rows.iter().find(|r| r.chosen).and_then(|r| r.entry);
-        let open = signs.as_ref().zip(chosen).and_then(|(p, e)| pages::open_page(im, s, p.book, &t.words.journal.parts[part][e].pages, &t.letters));
+        let signs = opening.and_then(|_| pages::pages(im, s));
+        let open = signs.as_ref().zip(opening).and_then(|(p, e)| pages::open_page(im, s, p.book, &t.words.journal.parts[part][e].pages, &t.letters));
         return Some((Up::Part { list, pages: signs, open }, *s));
     }
-    before.clear();
     Some((Up::Nothing, *sheets.first()?))
 }
 
@@ -431,11 +433,12 @@ impl Meter {
                 mouse: false,
                 pointer: (win::pointer(), now),
                 next: 0.0,
-                told: 0,
+                told: (0, 0.0),
                 shown: None,
                 looked: 0.0,
-                rows: vec![],
+                between: true,
                 steps: String::new(),
+                read: (0, 0.0),
             });
             self.journal_say("waiting", None, now);
         }
@@ -511,6 +514,8 @@ impl Meter {
         log::info!(target: "meter", "Journal walk: {why}, pages found of those the game counts: {} in {:.0} s, {} parts gone through again, {} clicks made again", parts.join(", "),
             now - run.since, walk.again, walk.repeated);
         log::info!(target: "meter", "Journal walk, its steps (s):{}", run.steps);
+        let went: String = walk.went.iter().map(|(at, by)| format!(" {:.2} {by:.0},", at - run.since)).collect();
+        log::info!(target: "meter", "Journal walk: {} pictures read in {:.0} ms each; its lists went (s, px):{went}", run.read.0, 1000.0 * run.read.1 / run.read.0.max(1) as f64);
         let t = alogs_i18n::t;
         let (head, detail) = match why {
             "done" => (t("overlay.journal.done.head"), alogs_i18n::tf("overlay.journal.done.detail", &[("n", &n.to_string())])),
@@ -542,11 +547,12 @@ impl Meter {
             self.journal_end(out, "window", now);
             return false;
         }
-        log::info!(target: "meter", "Journal walk: begins");
+        let every = self.dev.on("journal-every-page");
+        log::info!(target: "meter", "Journal walk: begins{}", if every { " (every page is turned to)" } else { "" });
         let t = alogs_i18n::t;
         out.out("toast", Value::List(vec![Value::Str(t("overlay.journal.head")), Value::Str(t("overlay.walk.detail")), Value::Str("#9be27a".into())]));
         if let Some(r) = &mut self.journal.run {
-            r.walk = Some(Walk::new(now));
+            r.walk = Some(Walk::new(now, every));
         }
         self.journal_say("running", None, now);
         true
@@ -579,23 +585,25 @@ impl Meter {
             return true;
         }
         (run.shown, run.looked) = (shown, now);
-        let Some((up, sheet)) = see(im, tools, walk.part, &mut run.rows) else { return true };
+        let began = std::time::Instant::now();
+        let Some((up, sheet)) = see(im, tools, walk.part, walk.opening()) else { return true };
+        run.read = (run.read.0 + 1, run.read.1 + began.elapsed().as_secs_f64());
         let screen = |(x, y): (f64, f64)| (self.origin.0 + x.round() as i32, self.origin.1 + y.round() as i32);
-        let rest = screen(pages::rest_at(&sheet));
-        // the pointer stays where aLogs left it; in the world the game moves it, so that counts only on the pages
-        if up == Up::Nothing {
-            run.hand.at = None;
-        } else if let Some(left) = run.hand.at {
-            if !near(win::pointer(), left) {
+        // the pointer waits beside everything, and over a part's list for the wheel: a row looks the same with the pointer on it
+        let (rest, over) = (screen(pages::rest_at(&sheet)), screen(pages::list_at(&sheet)));
+        // it stays where aLogs left it. In the world the game moves it, so that counts only from one of the pages to the next
+        let between = std::mem::replace(&mut run.between, up == Up::Nothing);
+        if up != Up::Nothing && !run.hand.at.is_some_and(|left| near(win::pointer(), left)) {
+            if run.hand.at.is_some() && !between {
                 self.journal_end(out, "moved", now);
                 return false;
             }
-        } else {
             if !std::mem::replace(&mut run.mouse, true) {
                 win::wiggle_at(rest.0, rest.1);
                 run.next = now + 0.15;
             }
-            run.hand.to(rest);
+            run.hand.at = None;
+            run.hand.to(if walk.part.is_some() { over } else { rest });
             return true;
         }
         let act = walk.step(&up, &tools.words.journal, now);
@@ -605,11 +613,11 @@ impl Meter {
         }
         let game = self.hwnd.unwrap_or(0);
         let slow = walk.repeats();
+        let after = if walk.part.is_some() { over } else { rest };
         let mut click = |at: (f64, f64)| {
             let made = run.hand.click(screen(at), slow, game);
-            // (away from what it clicked: the row or sign under the pointer looks different)
             if made {
-                run.hand.to(rest);
+                run.hand.to(after);
             }
             made
         };
@@ -618,8 +626,12 @@ impl Meter {
             Act::Click(at) => click(at),
             Act::Row(middle) => click(pages::row_at(&sheet, middle)),
             Act::Wheel(by) => {
-                let (x, y) = screen(pages::list_at(&sheet));
-                win::scroll_at(x, y, by, false);
+                if run.hand.at == Some(over) && time() - run.hand.since >= ON_LIST_S {
+                    win::wheel(by);
+                } else {
+                    win::scroll_at(over.0, over.1, by, true);
+                    run.hand.at = Some(over);
+                }
                 true
             }
             Act::Shortcut => {
@@ -628,6 +640,9 @@ impl Meter {
             }
             Act::Escape => {
                 win::press_key(win::VK_ESCAPE);
+                if run.hand.at.is_some() {
+                    run.hand.to(rest);
+                }
                 true
             }
             Act::End(e) => {
@@ -651,9 +666,10 @@ impl Meter {
             walk.made(time());
         }
         if let Some(r) = &mut self.journal.run
-            && past > r.told
+            && past > r.told.0
+            && now - r.told.1 >= SAY_S
         {
-            r.told = past;
+            r.told = (past, now);
             self.journal_say("running", None, now);
         }
         true

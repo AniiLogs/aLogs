@@ -23,7 +23,7 @@ fn shown(lines: &[(String, f64)], size: (usize, usize), ink: Rgb, ground: Rgb, k
         }
     }
     // (its first letter begins here in the game, and its first line stands on this)
-    let left = 5;
+    let left = if h == 103 { 17 } else { 5 };
     let mut line = match h {
         103 => lines[0].1 * 1.035,
         96 => 18.0 + lines[0].1 * 0.74,
@@ -128,7 +128,7 @@ fn one_language(pm: &std::path::Path, code: &str, fonts: &std::path::Path, log: 
             for (i, e) in j.parts[part].iter().enumerate() {
                 let chosen = i % 4 == 0;
                 let (ink, ground) = if chosen { ([255, 255, 255], [60, 60, 84]) } else { ([94, 99, 112], [[218, 228, 240], [193, 206, 209], [186, 198, 197]][i % 3]) };
-                let row = shown(&name_lines(&e.name, r), (if chosen { 841 } else { 850 }, 103), ink, ground, k, r);
+                let row = shown(&name_lines(&e.name, r), (if chosen { 853 } else { 862 }, 103), ink, ground, k, r);
                 say(0, name_in(&row, chosen, part, &t.words, r).map(|i| j.parts[part][i].name.clone()), &e.name);
                 if e.pages.len() < 2 {
                     continue;
