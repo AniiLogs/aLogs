@@ -1,5 +1,10 @@
 # aLogs — notas de atualização (Português)
 
+## 0.1.53
+
+### Novidades
+- **As suas formações de batalha preenchem sozinhas o Criador de equipa:** em Os meus Aniimo, prima «Percorrer as minhas formações de batalha» e mude para o jogo. O aLogs abre as suas formações uma a uma e clica em cada Aniimo, e assim o Criador de equipa do AniiLogs pode importar todas as suas builds. No fim, a formação que tinha antes volta a estar posicionada. Usa o seu rato e para assim que o mover.
+
 ## 0.1.52
 
 ### Novidades

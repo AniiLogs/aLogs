@@ -5,6 +5,11 @@ changed for them, not how it was done. Group under the headings that apply: **Ne
 The same sections in the app's other languages are in `changelog/<language>.md` (docs/languages.md); this file stays
 the English source, and the GitHub Release notes are English.
 
+## 0.1.53
+
+### New
+- **Your Battle Parties fill the Team Builder by themselves:** on My Aniimo, press “Go through my Battle Parties” and switch to the game. aLogs opens each of your parties and clicks every Aniimo in them, so the Team Builder on AniiLogs can import all your builds. At the end, the party you had before is deployed again. It uses your mouse, and stops as soon as you move it.
+
 ## 0.1.52
 
 ### New

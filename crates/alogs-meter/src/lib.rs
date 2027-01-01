@@ -32,6 +32,8 @@ pub mod overlay;
 pub mod pacing;
 pub mod party;
 pub mod party_icons;
+pub mod party_tour;
+pub mod party_walk;
 pub mod payloads;
 pub mod profile_marks;
 pub mod results;

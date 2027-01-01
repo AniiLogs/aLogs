@@ -1,5 +1,10 @@
 # aLogs — patch notes (Bahasa Indonesia)
 
+## 0.1.53
+
+### Baru
+- **Roster Tempur-mu mengisi Penyusun tim dengan sendirinya:** di Aniimo-ku, tekan "Periksa semua Roster Tempur-ku" lalu beralih ke game. aLogs membuka roster-mu satu per satu dan mengklik setiap Aniimo di dalamnya, sehingga Penyusun tim di AniiLogs bisa mengimpor semua build-mu. Di akhir, roster yang kamu pakai sebelumnya dipakai lagi. aLogs memakai mouse-mu dan berhenti begitu kamu menggerakkannya.
+
 ## 0.1.52
 
 ### Baru

@@ -149,7 +149,7 @@ impl Meter {
         if self.frame_size.0 == 0 || self.frame_size.1 == 0 {
             return Due::Whole; // (the frame's size comes from a whole one)
         }
-        if self.rs.end_sig.is_some() || self.egg.hold.is_some() || self.sim.tour.is_some() || self.list_or_page_up(now) || self.types.up(now) {
+        if self.rs.end_sig.is_some() || self.egg.hold.is_some() || self.sim.tour.is_some() || self.list_or_page_up(now) || self.types.up(now) || self.tour.walking() {
             return Due::Whole;
         }
         // the rank screen can come any moment after a match: whole frames on every look
@@ -258,10 +258,10 @@ impl Meter {
     /// Is a script on the screen, or its screen about to come? Then the game window alone is wanted the whole time,
     /// not only from the look that spots a screen.
     /// Does aLogs have the screen: the Sim's end and its Gizmo tour, the automatic Battle Data session (while its time
-    /// runs: it is closed lazily), Egg Heist's hold, the walk through the Aniilogs. Each of these ends by itself within a minute or two.
+    /// runs: it is closed lazily), Egg Heist's hold, the walks through the Aniilogs and the Battle Parties. Each of these ends by itself within a minute or two.
     pub fn script_has_the_screen(&self, now: f64) -> bool {
         let auto = self.auto.auto_until != 0.0 && now <= self.auto.auto_until;
-        self.sim.ctl.is_some() || self.sim.tour.is_some() || auto || self.egg.hold.is_some() || self.types.walking()
+        self.sim.ctl.is_some() || self.sim.tour.is_some() || auto || self.egg.hold.is_some() || self.types.walking() || self.tour.walking()
     }
 
     pub fn game_only_wanted(&self, now: f64) -> bool {

@@ -1,5 +1,10 @@
 # aLogs — notes de version (Français)
 
+## 0.1.53
+
+### Nouveautés
+- **Vos compositions de combat remplissent d’elles-mêmes le Créateur d’équipe :** dans Mes Aniimo, appuyez sur « Parcourir mes compositions de combat » et passez au jeu. aLogs ouvre vos compositions une à une et clique sur chaque Aniimo, et le Créateur d’équipe d’AniiLogs peut importer tous vos builds. À la fin, la composition que vous aviez avant est de nouveau déployée. aLogs utilise votre souris et s’arrête dès que vous la bougez.
+
 ## 0.1.52
 
 ### Nouveautés

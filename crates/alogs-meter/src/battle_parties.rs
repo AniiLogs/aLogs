@@ -24,7 +24,7 @@ use alogs_reader::icons::Match;
 use alogs_reader::prep;
 use indexmap::IndexMap;
 use serde_json::{Value as J, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 /// The game's own most (sys_config_data MAX_FORMATION_COUNT), and how many Aniimo a party has.
@@ -42,6 +42,15 @@ const LIST_TOP: (f64, f64) = (0.206, 0.41);
 /// A card's height and the step to the next one.
 pub const CARD_H: f64 = 323.0;
 pub const CARD_PITCH: f64 = 350.5;
+/// Below the card of the party in use there is one line more ("Deployed").
+const IN_USE_FOOT: f64 = 52.5;
+/// The line under a party's name: x, and where it is looked for from the card's top; the card's plain ground below it; how
+/// many of ten places along it have to show it; and where it is on a card that stands still and isn't in use.
+const LINE_X: (f64, f64) = (240.0, 780.0);
+const LINE_Y: (f64, f64) = (78.0, 94.0);
+const BELOW_LINE: f64 = 99.0;
+const LINE_SEEN: usize = 8;
+const LINE_AT: f64 = 86.0;
 /// A portrait's middle: x, and y as a share of the card's height; the art's square; what of it is compared.
 pub const PORTRAIT_X: [f64; SLOTS] = [277.0, 445.0, 613.0, 781.0];
 pub const PORTRAIT_Y: f64 = 0.568;
@@ -154,6 +163,9 @@ impl Line {
 impl Card {
     fn new(im: &Image, (top, bottom): (f64, f64), u: f64, left: f64, now: f64) -> Card {
         let k = u / W;
+        // (by the line under its name: the edge of the blue card of the party in use is seen a little lower than the others')
+        let off = line_under(im, top, k, left).map_or(0.0, |y| (y as f64 - LINE_AT * k).round() - top);
+        let (top, bottom) = (top + off, bottom + off);
         let (faces, name) = card_boxes((top, bottom), u, left);
         let (x, y) = ((left + CARD.0 * k).max(0.0).floor(), (top + CARD.1 * k).max(0.0).floor());
         let pic = im.crop_i(x as i64, y as i64, (left + CARD.2 * k).ceil() as i64, (top + CARD.3 * k).ceil() as i64);
@@ -189,6 +201,8 @@ pub struct State {
     looks: Vec<Vec<usize>>,
     last: Vec<(usize, f64)>,
     moved: f64,
+    /// The four of the parties that the walk through them opened, by the number of their card.
+    pub opened: BTreeMap<usize, Vec<(Place, Option<i64>)>>,
     /// The list as known, in runs whose parties follow each other; loaded once for the account that plays.
     pub runs: Vec<Run>,
     loaded: bool,
@@ -265,8 +279,46 @@ pub fn cards(im: &Image, u: f64, left: f64, h: f64) -> Option<Vec<(f64, f64)>> {
             run.clear();
         }
     }
-    let steps = |a: &(f64, f64), b: &(f64, f64)| ((b.0 + b.1) - (a.0 + a.1)) / 2.0 / (CARD_PITCH * k);
+    let steps = |a: &(f64, f64), b: &(f64, f64)| (((b.0 + b.1) - (a.0 + a.1)) / 2.0 / k - if in_use(im, *a, u, left) { IN_USE_FOOT } else { 0.0 }) / CARD_PITCH;
     out.windows(2).all(|w| (steps(&w[0], &w[1]) - steps(&w[0], &w[1]).round()).abs() <= 0.03).then_some(out)
+}
+
+/// Is this whole card the party in use? It is blue, the others are a light grey.
+pub fn in_use(im: &Image, (top, bottom): (f64, f64), u: f64, left: f64) -> bool {
+    let (k, y) = (u / W, (top + (bottom - top) * 0.9) as i64);
+    [300.0, 420.0, 540.0].iter().all(|x| {
+        let c = px(im, (left + x * k) as i64, y);
+        i32::from(c[2]) - i32::from(c[0]) >= 42
+    })
+}
+
+/// The row of the line under a party's name; None on a card without one.
+fn line_under(im: &Image, top: f64, k: f64, left: f64) -> Option<i64> {
+    let at = |x: f64, y: i64| light(px(im, (left + x * k) as i64, y));
+    let rows = (top + LINE_Y.0 * k).round() as i64..=(top + LINE_Y.1 * k).round() as i64;
+    let mut seen: Vec<i64> = (0..10).filter_map(|i| {
+        let x = LINE_X.0 + (LINE_X.1 - LINE_X.0) * f64::from(i) / 9.0;
+        let (dark, y) = rows.clone().map(|y| (at(x, y), y)).min()?;
+        (at(x, (top + BELOW_LINE * k).round() as i64) - dark >= 15).then_some(y)
+    }).collect();
+    seen.sort_unstable();
+    (seen.len() >= LINE_SEEN).then(|| seen[seen.len() / 2])
+}
+
+/// Does this whole card show a party (true), or is it an empty one? None: neither for certain. The card that sells another
+/// party is no card of these at all: it is as light as the list's ground.
+pub fn has_party(im: &Image, (top, bottom): (f64, f64), u: f64, left: f64) -> Option<bool> {
+    let k = u / W;
+    let at = |x: f64, y: f64| light(px(im, (left + x * k) as i64, y as i64));
+    if line_under(im, top, k, left).is_some() {
+        return Some(true);
+    }
+    // the plus sign in an empty one's middle
+    let (x, y) = ((CARD_EDGE[0].0 + CARD_EDGE[1].1) / 2.0, (top + bottom) / 2.0);
+    let sign = [(0.0, 0.0), (-20.0, 0.0), (20.0, 0.0), (0.0, -20.0), (0.0, 20.0)].map(|(dx, dy)| at(x + dx, y + dy * k));
+    let beside = [(-34.0, -34.0), (34.0, -34.0), (-34.0, 34.0), (34.0, 34.0)].map(|(dx, dy)| at(x + dx, y + dy * k));
+    let (sign, beside) = (sign.iter().max().copied()?, beside.iter().min().copied()?);
+    (beside - sign >= 40).then_some(false)
 }
 
 /// A card's portraits: (what is compared, the art's square), and its name's box.
@@ -590,6 +642,22 @@ impl Meter {
         }
     }
 
+    /// For the walk through the parties (party_tour.rs): the cards of this look, each with its number and its top (px).
+    pub(crate) fn cards_seen(&mut self, im: &Image, now: f64, u: f64, left: f64, h: f64) -> &[(usize, f64)] {
+        self.parties.tried = 0.0;
+        self.battle_parties(im, now, u, left, h);
+        &self.parties.last
+    }
+
+    /// What a card says but for its name, which takes the longest to read. None: that card isn't there.
+    pub(crate) fn card_four(&mut self, i: usize) -> Option<Party> {
+        let card = self.parties.cards.get(i)?;
+        let (k, (pic, left, c)) = (card.k, card.pic.clone()?);
+        let places = card_boxes(c, k * W, left).0.into_iter().map(|p| self.party_face(&pic, p)).collect();
+        let total = self.name_reader().and_then(|r| alogs_reader::aniimo_page::plain_number(&pic, total_box(c.0, k, left), k, r));
+        Some(Party { name: String::new(), places, total, cp: None })
+    }
+
     /// Cards that came by and aren't read yet?
     pub fn cards_waiting(&self) -> bool {
         self.parties.cards.iter().any(|c| c.pic.is_some())
@@ -638,6 +706,12 @@ impl Meter {
         }
         self.cards_put_together(open, now);
         if !open && self.parties.looks.is_empty() {
+            for (i, four) in std::mem::take(&mut self.parties.opened) {
+                let name = self.parties.cards.get(i).and_then(|c| c.party.as_ref()).map(|p| p.name.clone());
+                if name.is_some_and(|name| team_open(&mut self.parties.runs, &four, &name)) {
+                    self.parties_changed(now);
+                }
+            }
             self.parties.cards.clear();
             self.parties.last.clear();
         }

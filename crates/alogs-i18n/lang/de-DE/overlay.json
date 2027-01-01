@@ -114,5 +114,12 @@
   "overlay.walk.lost.detail": "aLogs hat gestoppt. Öffne es mit Esc.",
   "overlay.walk.stopped.head": "Durchgang der Aniibücher gestoppt",
   "overlay.walk.stopped.moved": "Maus bewegt. Gelesenes bleibt erhalten.",
-  "overlay.walk.stopped.detail": "Gelesenes bleibt. Siehe „Meine Aniimo“."
+  "overlay.walk.stopped.detail": "Gelesenes bleibt. Siehe „Meine Aniimo“.",
+  "overlay.tour.head": "Deine Kampfteams werden durchgegangen",
+  "overlay.tour.done.head": "Deine Kampfteams sind fertig",
+  "overlay.tour.done.detail": "{n} Aniimo für den Teamplaner gelesen.",
+  "overlay.tour.lost.head": "Aniimo-Seite nicht gefunden",
+  "overlay.tour.lost.detail": "Gestoppt. Öffne sie und starte neu.",
+  "overlay.tour.stopped.head": "Durchgang der Kampfteams gestoppt",
+  "overlay.tour.other_party": "Jetzt ist ein anderes Team im Einsatz."
 }

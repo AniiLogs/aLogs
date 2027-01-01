@@ -141,6 +141,14 @@ impl Chosen {
     }
 }
 
+/// A tab of the panel was read for the one at this place of the open party, `all`: nothing of it was unclear.
+pub(crate) struct Told {
+    pub row: usize,
+    pub aniimo: String,
+    pub cp: i64,
+    pub all: bool,
+}
+
 /// What the panel's first tab says of the Aniimo it shows.
 #[derive(Debug, Clone, PartialEq)]
 struct Shown {
@@ -370,6 +378,38 @@ impl Meter {
         }
     }
 
+    /// For the walk through the parties (party_tour.rs), on each of its looks: what the panel's open tab says of the one chosen in
+    /// the party is read as on a usual look. None: nothing certain yet.
+    pub(crate) fn panel_read(&mut self, im: &Image, p: &Page, tab: Tab, now: f64) -> Option<Told> {
+        let told = |c: &Chosen, all: bool| match c.spot {
+            Spot::Row(row) => Some(Told { row, aniimo: c.aniimo.clone(), cp: c.cp, all }),
+            Spot::Tile(..) => None,
+        };
+        match tab {
+            Tab::Stats => {
+                self.page.second = None;
+                // (given up before it was clear whose it is: again)
+                if self.page.last.is_none() && matches!(self.page.shown, Some((_, _, true))) {
+                    self.page.shown = None;
+                }
+                self.first_tab(im, p, now);
+                let (c, b) = self.page.last.as_ref().filter(|_| matches!(self.page.shown, Some((_, _, true))))?;
+                told(c, b.star.is_some() && b.personality.is_some() && b.potential.is_some() && b.stats.is_some())
+            }
+            Tab::Skills => {
+                self.page.shown = None;
+                let all = |s: &page::Skills| s.skills.iter().all(Option::is_some) && s.ultimate.is_some() && s.core_up.is_some() && s.item.is_some();
+                // (its pictures come in after its words: looked at again until all of it is there)
+                if let Some(s) = self.page.second.as_mut().filter(|s| s.3 && !all(&s.1)) {
+                    (s.2, s.3) = (0, false);
+                }
+                self.second_tab(im, p, now);
+                let s = self.page.second.as_ref().filter(|s| s.3)?;
+                told(&s.0, all(&s.1))
+            }
+        }
+    }
+
     /// Puts a reading to what is known. (Whose it is stays out of the log: which Aniimo a player has is theirs.)
     fn keep(&mut self, new: Build, what: &str, told: usize, now: f64) {
         let party = new.party;
@@ -429,11 +469,16 @@ impl Meter {
         let (column, at) = p.part(im, p.left, PARTY);
         let Some(r) = self.font_reader.as_ref() else { return false };
         let rows = page::rows(&column, &at, r);
-        if rows.len() != SLOTS || rows.iter().any(|r| r.cp.is_none()) {
-            return false; // (the list of parties lies over it, or a place is empty: only whole parties)
+        if rows.len() != SLOTS || rows.iter().all(|r| r.cp.is_none()) {
+            return false; // (the list of parties lies over it, or nobody is in it)
         }
         let mut four = vec![];
         for row in &rows {
+            // (a place without a CP counts as empty: only where the list has the party like that is it taken, `team_open`)
+            if row.cp.is_none() {
+                four.push((Place::Empty, None));
+                continue;
+            }
             let Some(name) = self.page_face(u8::from(row.chosen), &column, &row.portrait) else { return false };
             four.push((Place::Known(name), row.cp));
         }
@@ -450,7 +495,7 @@ impl Meter {
 
     /// Who a portrait of the page shows, with the form; None unless both are clear. `kind`: a row, the chosen row, a tile
     /// (each shows a different part of the portrait).
-    fn page_face(&mut self, kind: u8, part: &Image, portrait: &Portrait) -> Option<String> {
+    pub(crate) fn page_face(&mut self, kind: u8, part: &Image, portrait: &Portrait) -> Option<String> {
         let small = bp::face(part, portrait.0);
         let known = |p: &Place| if let Place::Known(n) = p { n.contains(" · ").then(|| n.clone()) } else { None };
         if let Some(f) = self.page.faces.iter().find(|f| f.0 == kind && bp::same_face(&f.1, &small)) {

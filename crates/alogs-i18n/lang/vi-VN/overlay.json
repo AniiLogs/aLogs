@@ -107,5 +107,12 @@
   "overlay.walk.lost.detail": "aLogs đã dừng. Hãy mở bằng Esc.",
   "overlay.walk.stopped.head": "Đã dừng xem các Toàn Thư Aniimo",
   "overlay.walk.stopped.moved": "Chuột di chuyển. Phần đã đọc được giữ.",
-  "overlay.walk.stopped.detail": "Phần đã đọc được giữ. Xem Aniimo của tôi."
+  "overlay.walk.stopped.detail": "Phần đã đọc được giữ. Xem Aniimo của tôi.",
+  "overlay.tour.head": "Đang xem qua các đội hình",
+  "overlay.tour.done.head": "Đã xem xong các đội hình",
+  "overlay.tour.done.detail": "Đã đọc {n} Aniimo cho Xây dựng đội.",
+  "overlay.tour.lost.head": "Không mở được trang Aniimo",
+  "overlay.tour.lost.detail": "aLogs đã dừng. Hãy mở rồi thử lại.",
+  "overlay.tour.stopped.head": "Đã dừng xem các đội hình",
+  "overlay.tour.other_party": "Đội hình khác đang được triển khai."
 }

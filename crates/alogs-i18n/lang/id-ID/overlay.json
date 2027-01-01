@@ -107,5 +107,12 @@
   "overlay.walk.lost.detail": "aLogs berhenti. Buka dengan Esc.",
   "overlay.walk.stopped.head": "Pemeriksaan Aniilog berhenti",
   "overlay.walk.stopped.moved": "Mouse bergerak. Yang dibaca tetap disimpan.",
-  "overlay.walk.stopped.detail": "Yang dibaca disimpan. Lihat Aniimo-ku."
+  "overlay.walk.stopped.detail": "Yang dibaca disimpan. Lihat Aniimo-ku.",
+  "overlay.tour.head": "Memeriksa Roster Tempur-mu",
+  "overlay.tour.done.head": "Roster Tempur-mu selesai diperiksa",
+  "overlay.tour.done.detail": "{n} Aniimo dibaca untuk Penyusun tim.",
+  "overlay.tour.lost.head": "Halaman Aniimo tidak ditemukan",
+  "overlay.tour.lost.detail": "aLogs berhenti. Buka lalu coba lagi.",
+  "overlay.tour.stopped.head": "Pemeriksaan Roster Tempur berhenti",
+  "overlay.tour.other_party": "Sekarang roster lain yang dipakai."
 }

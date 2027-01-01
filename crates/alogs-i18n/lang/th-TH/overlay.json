@@ -107,5 +107,12 @@
   "overlay.walk.lost.detail": "หยุดแล้ว กด Esc เพื่อเปิดเมนู",
   "overlay.walk.stopped.head": "หยุดไล่ดูแอนีล็อกแล้ว",
   "overlay.walk.stopped.moved": "คุณขยับเมาส์ สิ่งที่อ่านแล้วยังเก็บไว้",
-  "overlay.walk.stopped.detail": "สิ่งที่อ่านแล้วยังเก็บไว้ ดูที่แอนีโมของฉัน"
+  "overlay.walk.stopped.detail": "สิ่งที่อ่านแล้วยังเก็บไว้ ดูที่แอนีโมของฉัน",
+  "overlay.tour.head": "กำลังไล่ดูปาร์ตี้ต่อสู้ของคุณ",
+  "overlay.tour.done.head": "ไล่ดูปาร์ตี้ต่อสู้ของคุณเสร็จแล้ว",
+  "overlay.tour.done.detail": "อ่านแอนีโม {n} ตัวสำหรับจัดทีมแล้ว",
+  "overlay.tour.lost.head": "เปิดหน้าแอนีโมไม่ได้",
+  "overlay.tour.lost.detail": "หยุดแล้ว เปิดหน้านั้นแล้วลองใหม่",
+  "overlay.tour.stopped.head": "หยุดไล่ดูปาร์ตี้ต่อสู้แล้ว",
+  "overlay.tour.other_party": "ตอนนี้ใช้ปาร์ตี้อื่นอยู่ โปรดตรวจสอบ"
 }

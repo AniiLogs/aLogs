@@ -175,6 +175,55 @@ fn whole_cards_are_found_wherever_the_list_was_scrolled_to() {
     }
 }
 
+/// What the walk through the parties may click and what it never may: a party, the one in use (blue, and one line higher), an
+/// empty one, and the last card, which sells another party.
+#[test]
+fn the_party_in_use_an_empty_one_and_the_card_that_sells_another_are_told_apart() {
+    const GREY: [u8; 3] = [219, 224, 235];
+    for (w, h) in [(3840, 2160), (2560, 1440), (1920, 1080), (1280, 720), (3440, 1440)] {
+        let u = (w as f64).min(h as f64 * 16.0 / 9.0);
+        let k = u / 3840.0;
+        let page = |draw: &dyn Fn(&mut dyn FnMut((f64, f64, f64, f64), [u8; 3]))| {
+            let mut im = Image::new(Mode::Rgb, w, h, &[120, 105, 118]);
+            let mut put = |b: (f64, f64, f64, f64), c: [u8; 3]| fill(&mut im, (b.0 * k, b.1 * k, b.2 * k, b.3 * k), c);
+            put((143.0, 405.0, 916.0, 1768.0), GROUND);
+            draw(&mut put);
+            im
+        };
+        let party = |put: &mut dyn FnMut((f64, f64, f64, f64), [u8; 3]), top: f64, c: [u8; 3], line: [u8; 3]| {
+            put((168.0, top, 890.0, top + CARD_H), c);
+            put((230.0, top + 84.0, 790.0, top + 88.0), line);
+        };
+        let empty = |put: &mut dyn FnMut((f64, f64, f64, f64), [u8; 3]), top: f64| {
+            put((168.0, top, 890.0, top + CARD_H), GREY);
+            let (x, y) = (527.0, top + CARD_H / 2.0);
+            put((x - 48.0, y - 8.0, x + 48.0, y + 8.0), [180, 190, 210]);
+            put((x - 8.0, y - 48.0, x + 8.0, y + 48.0), [180, 190, 210]);
+        };
+        let told = |im: &Image| -> Vec<(f64, bool, Option<bool>)> {
+            let all = cards(im, u, 0.0, h as f64).expect("cards one pitch apart");
+            all.into_iter().map(|c| ((c.0 / k).round(), bp::in_use(im, c, u, 0.0), bp::has_party(im, c, u, 0.0))).collect()
+        };
+        let near = |seen: &[(f64, bool, Option<bool>)], want: &[(f64, bool, bool)]| {
+            assert!(seen.len() == want.len() && seen.iter().zip(want).all(|(s, w)| (s.0 - w.0).abs() <= 3.0 && s.1 == w.1 && s.2 == Some(w.2)), "{w}x{h}: {seen:?} {want:?}");
+        };
+        let first = page(&|put| {
+            party(put, 441.0, [178, 212, 246], [164, 198, 231]);
+            party(put, 441.0 + CARD_PITCH + 52.5, GREY, [173, 177, 191]);
+            empty(put, 441.0 + 2.0 * CARD_PITCH + 52.5);
+        });
+        near(&told(&first), &[(441.0, true, true), (844.0, false, true), (1194.0, false, false)]);
+        // at the list's end: the last one is as light as the ground, within a thin line
+        let last = page(&|put| {
+            empty(put, 1422.0 - 2.0 * CARD_PITCH);
+            empty(put, 1422.0 - CARD_PITCH);
+            put((168.0, 1422.0, 890.0, 1422.0 + CARD_H), [219, 224, 235]);
+            put((171.0, 1425.0, 887.0, 1419.0 + CARD_H), GROUND);
+        });
+        near(&told(&last), &[(721.0, false, false), (1072.0, false, false)]);
+    }
+}
+
 #[test]
 fn other_screens_are_not_the_list() {
     let open = |im: &Image| list_open(im, im.width as f64, 0.0, im.height as f64);

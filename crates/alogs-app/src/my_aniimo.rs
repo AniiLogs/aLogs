@@ -15,6 +15,9 @@ const PARTS: [&str; 3] = ["battle-parties", "aniimo-builds", "aniilogs"];
 /// The Sparkling types of each form (alogs-meter: sparkling_types.rs), and the request to go through the Aniilogs for them.
 const TYPES: &str = "sparkling-types";
 const WALK: &str = "aniilog_walk.json";
+/// The request to go through the Battle Parties, and how that stands (alogs-meter: party_tour.rs).
+const TOUR: &str = "party_walk.json";
+const TOUR_STATE: &str = "party_walk_state.json";
 /// A request nobody took up after so long: the meter lets go of it after three minutes itself (COME_S).
 const ASKED_S: f64 = 200.0;
 /// The page's two switches, at the top of settings.json; both are on until the player says otherwise.
@@ -157,23 +160,34 @@ fn head(icons: &Value, name: &str) -> Option<String> {
     with(form).or_else(|| with("Basic")).or_else(|| keys.first()).map(|k| k.to_string())
 }
 
-/// The Sparkling types as the page shows them. How the walk stands comes from the meter; until it has seen a request, or when
-/// none is there any more, the request itself says it.
+/// How a walk through the game's pages stands. That comes from the meter (`said`); until it has seen a request, or when none is
+/// there any more, the request itself says it.
+fn walk_of(data: &Path, request: &str, said: &Value) -> Value {
+    let asked = crate::read_json(&data.join(request))["request"].as_f64();
+    let on = said["state"] == "waiting" || said["state"] == "running";
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64());
+    match asked {
+        Some(at) if said["at"].as_f64().is_none_or(|t| t < at.floor()) => {
+            if now - at < ASKED_S { json!({ "state": "waiting" }) } else { json!({ "state": "stopped", "why": "not_there" }) }
+        }
+        None if on => Value::Null,
+        _ => said.clone(),
+    }
+}
+
+/// The walk through this character's Battle Parties.
+fn tour(data: &Path, uid: &str) -> Value {
+    let said = crate::read_json(&data.join(TOUR_STATE));
+    let own = said["uid"] == uid;
+    walk_of(data, TOUR, if own { &said } else { &Value::Null })
+}
+
+/// The Sparkling types as the page shows them.
 fn types(data: &Path, uid: &str) -> Value {
     let f = crate::read_json(&file_of(data, TYPES, uid));
     let forms = f["forms"].as_object();
     let own = |v: &Value| list(v).count();
-    let mut walk = f["walk"].clone();
-    let asked = crate::read_json(&data.join(WALK))["request"].as_f64();
-    let on = walk["state"] == "waiting" || walk["state"] == "running";
-    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64());
-    match asked {
-        Some(at) if walk["at"].as_f64().is_none_or(|t| t < at.floor()) => {
-            walk = if now - at < ASKED_S { json!({ "state": "waiting" }) } else { json!({ "state": "stopped", "why": "not_there" }) };
-        }
-        None if on => walk = Value::Null,
-        _ => {}
-    }
+    let walk = walk_of(data, WALK, &f["walk"]);
     json!({ "forms": forms.map_or(0, |f| f.len()), "types": forms.into_iter().flatten().map(|(_, v)| own(v)).sum::<usize>(), "ticks": f["ticks"],
         "waits": own(&f["waiting"]) > 0, "at": f["at"], "walk": walk })
 }
@@ -185,7 +199,7 @@ fn view_of(data: &Path, settings: &Value, playing: Option<String>, dev_mode: boo
     let mut v = json!({
         "uid": uid, "block": block(settings, &accounts, uid.as_deref(), dev_mode),
         "team_import": on(settings, SWITCHES[0]), "aniilog_ticks": on(settings, SWITCHES[1]),
-        "parties": [], "builds": [], "aniilogs": {}, "types": {}, "heads": {}, "pictures": {}, "stored": false,
+        "parties": [], "builds": [], "aniilogs": {}, "types": {}, "tour": null, "heads": {}, "pictures": {}, "stored": false,
     });
     let Some(uid) = uid else { return v };
     let [party_file, build_file, log_file] = PARTS.map(|p| crate::read_json(&file_of(data, p, &uid)));
@@ -225,6 +239,7 @@ fn view_of(data: &Path, settings: &Value, playing: Option<String>, dev_mode: boo
     v["aniilogs"] = if log_file["aniilogs"].is_object() { log_file["aniilogs"].clone() } else { json!({}) };
     v["last"] = log_file["last"].clone();
     v["types"] = types(data, &uid);
+    v["tour"] = tour(data, &uid);
     v["sim"] = json!(sim(cache(&uid).as_deref(), &learned, &icons));
     v["stored"] = json!(!party_file.is_null() || !build_file.is_null() || log_file["aniilogs"].as_object().is_some_and(|a| !a.is_empty())
         || v["types"]["forms"] != 0);
@@ -246,7 +261,7 @@ fn waiting(data: &Path, kind: &str, uid: &str) -> Vec<PathBuf> {
 /// Whose page it would be and when each file it is made of last changed: nothing is read for it but accounts.json.
 fn stamp_of(data: &Path, playing: Option<String>, dev_mode: bool, cache: impl Fn(&str) -> Option<PathBuf>) -> String {
     let uid = whose(playing, &Accounts::load(data));
-    let mut files: Vec<PathBuf> = ["settings.json", "accounts.json", "icons/icons.json", WALK].iter().map(|f| data.join(f)).collect();
+    let mut files: Vec<PathBuf> = ["settings.json", "accounts.json", "icons/icons.json", WALK, TOUR, TOUR_STATE].iter().map(|f| data.join(f)).collect();
     if let Some(u) = &uid {
         files.extend(PARTS.iter().chain(&["aniimo-ids", TYPES]).map(|p| file_of(data, p, u)));
         files.extend(cache(u));
@@ -298,6 +313,9 @@ pub fn remove(data: &Path, uid: &str) {
     for part in PARTS.into_iter().chain(["aniimo-ids", TYPES]) {
         let _ = std::fs::remove_file(file_of(data, part, uid));
     }
+    if crate::read_json(&data.join(TOUR_STATE))["uid"] == uid {
+        let _ = std::fs::remove_file(data.join(TOUR_STATE));
+    }
 }
 
 /// Everything the page shows, in one answer.
@@ -330,10 +348,11 @@ pub fn my_aniimo_switch(what: String, on: bool) -> Result<(), String> {
     crate::write_setting(&format!("/{what}"), json!(on))
 }
 
-/// "Go through my Aniilogs": the meter finds the request and starts once the game is in front; taken away again, it stops.
+/// "Go through my Aniilogs", or `parties`: "Go through my Battle Parties". The meter finds the request and starts once the game
+/// is in front; taken away again, it stops.
 #[tauri::command(async)]
-pub fn my_aniimo_walk(uid: String, on: bool) -> Result<(), String> {
-    let file = crate::data_dir().join(WALK);
+pub fn my_aniimo_walk(uid: String, on: bool, parties: Option<bool>) -> Result<(), String> {
+    let file = crate::data_dir().join(if parties == Some(true) { TOUR } else { WALK });
     if !on {
         return match std::fs::remove_file(file) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
@@ -530,6 +549,32 @@ mod tests {
         assert_eq!(view(&dir)["types"]["forms"], 0);
         remove(&dir, UID);
         assert!(!file_of(&dir, TYPES, UID).exists());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn the_walk_through_the_battle_parties() {
+        let dir = folder("tour");
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs_f64();
+        let write = |file: &str, v: Value| std::fs::write(dir.join(file), v.to_string()).unwrap();
+        assert_eq!(view(&dir)["tour"], Value::Null);
+        write(TOUR, json!({ "request": now, "uid": UID }));
+        assert_eq!(view(&dir)["tour"], json!({ "state": "waiting" }));
+        let said = json!({ "uid": UID, "state": "running", "why": null, "past": 7, "parties": 11, "at": now as i64 + 1 });
+        write(TOUR_STATE, said.clone());
+        assert_eq!(view(&dir)["tour"], said);
+        // (the meter was closed in the middle of it)
+        std::fs::remove_file(dir.join(TOUR)).unwrap();
+        assert_eq!(view(&dir)["tour"], Value::Null);
+        write(TOUR_STATE, json!({ "uid": UID, "state": "stopped", "why": "moved", "past": 7, "parties": 11, "at": now as i64 }));
+        assert_eq!(view(&dir)["tour"]["why"], "moved");
+        // another character's says nothing here, and goes with that one
+        write(TOUR_STATE, json!({ "uid": "900", "state": "done", "at": now as i64 }));
+        assert_eq!(view(&dir)["tour"], Value::Null);
+        remove(&dir, UID);
+        assert!(dir.join(TOUR_STATE).exists());
+        remove(&dir, "900");
+        assert!(!dir.join(TOUR_STATE).exists());
         std::fs::remove_dir_all(dir).unwrap();
     }
 

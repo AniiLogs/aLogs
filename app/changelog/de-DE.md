@@ -1,5 +1,10 @@
 # aLogs — Patchnotes (Deutsch)
 
+## 0.1.53
+
+### Neu
+- **Deine Kampfteams füllen den Teamplaner von selbst:** Drück auf der Seite „Meine Aniimo“ auf „Meine Kampfteams durchgehen“ und wechsle zum Spiel. aLogs öffnet deine Kampfteams nacheinander und klickt jedes Aniimo darin an, und der Teamplaner auf AniiLogs kann alle deine Builds übernehmen. Am Ende ist wieder das Team im Einsatz, das du vorher hattest. Dabei bewegt aLogs deine Maus und hört auf, sobald du sie selbst bewegst.
+
 ## 0.1.52
 
 ### Neu

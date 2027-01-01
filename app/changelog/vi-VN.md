@@ -1,5 +1,10 @@
 # aLogs — patch notes (Tiếng Việt)
 
+## 0.1.53
+
+### Mới
+- **Các Đội Hình Chiến Đấu tự vào trang Xây dựng đội:** ở Aniimo của tôi, nhấn "Xem qua các Đội Hình Chiến Đấu của tôi" rồi chuyển sang game. aLogs lần lượt mở các đội hình của bạn và nhấp vào từng Aniimo, nhờ đó trang Xây dựng đội trên AniiLogs có thể nhập mọi build của bạn. Cuối cùng, đội hình bạn dùng trước đó được triển khai lại. aLogs dùng chuột của bạn và dừng ngay khi bạn di chuyển chuột.
+
 ## 0.1.52
 
 ### Mới

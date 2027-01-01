@@ -728,6 +728,7 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
             m.game_lang_check(t);
             m.ocr_recheck(t);
             m.types_tick(&mut console, t);
+            m.tour_tick(&mut console, t);
             m.aniilog_tick(t);
             write_status(&m, submitter.as_deref(), &live, t);
         }
@@ -740,7 +741,7 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
             && !win::is_foreground(h)
         {
             iv = iv.max(if m.fight.is_some() { 0.5 } else { AWAY_INTERVAL });
-        } else if m.types.walking() {
+        } else if m.types.walking() || m.tour.walking() {
             iv = alogs_meter::sparkling_types::EVERY_S;
         } else if m.list_up(t) {
             iv = iv.max(alogs_meter::battle_parties::EVERY_S);

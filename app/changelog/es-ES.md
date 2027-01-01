@@ -1,5 +1,10 @@
 # aLogs — notas del parche (Español)
 
+## 0.1.53
+
+### Novedades
+- **Tus alineaciones de combate llenan solas el Creador de equipos:** en Mis Aniimo, pulsa «Recorrer mis alineaciones de combate» y cambia al juego. aLogs abre tus alineaciones una a una y hace clic en cada Aniimo, y así el Creador de equipos de AniiLogs puede importar todas tus builds. Al final vuelve a quedar activa la alineación que tenías antes. Usa tu ratón y se detiene en cuanto lo mueves.
+
 ## 0.1.52
 
 ### Novedades
