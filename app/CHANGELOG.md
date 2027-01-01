@@ -10,6 +10,11 @@ the English source, and the GitHub Release notes are English.
 ### New
 - **Diagnostic mode for plug-ins** (General Settings › Performance › Diagnostics): with it on, “Report a problem” also sends the AniiLogs plug-ins' logs and settings and a few pictures of what they saw, so that a problem with a plug-in can be found. It's off at first. Sanctum Helper's log used to go with every report; now it only does with this on.
 
+### Fixed
+- **Skills are read by their names.** aLogs used to go by their pictures, and some Aniimo have two skills that look alike: one of those stayed empty in the Team Builder. (In Chinese, Japanese, Korean and Thai, the picture and the element's sign under it decide.)
+- **My Aniimo and the Team Builder say the same** about what hasn't been read yet, “Update my Battle Parties” opens those Aniimo again, and one that isn't “Perfect” no longer counts as not read.
+- **Two of the same Aniimo both stay in the list,** even with almost the same CP. Until now, the one you looked at last could take the place of the other.
+
 ## 0.1.53
 
 ### New

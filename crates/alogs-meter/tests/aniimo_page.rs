@@ -5,13 +5,13 @@ use alogs_meter::aniimo_page::{BUILDS_MAX, Build, load, of_parties, put, save, s
 use alogs_reader::aniimo_page::{Held, Skills};
 
 fn turbo(level: i64, cp: i64, potential: [i64; 6]) -> Build {
-    Build { aniimo: "Turbo · Basic Form".into(), at: 100, party: false, level, cp, gender: Some('m'), star: Some((5, 5)), perfect: true, personality: Some("ESFP".into()),
+    Build { aniimo: "Turbo · Basic Form".into(), at: 100, party: false, level, cp, gender: Some('m'), star: Some((5, 5)), perfect: Some(true), grade: None, personality: Some("ESFP".into()),
             potential: Some(potential), stats: Some([11088, 694, 294, 380, 394, 290]), second: None }
 }
 
 fn skills(e: &str, item_level: i64) -> Skills {
     Skills { skills: [Some("ui_skillicon_wind_march".into()), Some(e.into())], ultimate: Some("ui_skillicon_wind_4".into()), core_up: Some(true),
-             item: Some(Held { icon: "ui_item_553031".into(), quality: 5, level: item_level }), no_item: false }
+             item: Some(Held { icon: "ui_item_553031".into(), quality: 5, level: item_level }), no_item: false, ..Skills::default() }
 }
 
 const NOBODY: &dyn Fn(&Build) -> bool = &|_| false;
@@ -20,13 +20,26 @@ const NOBODY: &dyn Fn(&Build) -> bool = &|_| false;
 fn a_reading_completes_the_one_before() {
     let mut all = vec![];
     let full = turbo(70, 3280, [5, 18, 5, 17, 9, 5]);
-    let part = Build { potential: None, personality: None, perfect: false, ..full.clone() };
+    let part = Build { potential: None, personality: None, perfect: None, ..full.clone() };
     assert!(put(&mut all, &part, NOBODY));
     assert!(put(&mut all, &Build { at: 200, party: true, ..full.clone() }, NOBODY));
     assert_eq!(all, [Build { at: 200, party: true, ..full.clone() }]);
     // seen again, less of it told this time: nothing new, nothing lost
     assert!(!put(&mut all, &Build { at: 300, ..part }, NOBODY));
     assert_eq!(all, [Build { at: 300, party: true, ..full }]);
+}
+
+/// The site's copy of a look, or one that an older aLogs sent, can know less of it than this PC does: nothing is taken away. A
+/// later look that tells less is a new one: its skill may be the other one with that picture.
+#[test]
+fn a_copy_of_the_same_look_takes_nothing_away() {
+    let second = |ids: [Option<&str>; 2]| Some(Skills { ids: ids.map(|i| i.map(str::to_string)), talent: ids[0].map(|_| "ui_feature_made_up".to_string()), ..skills("ui_skillicon_wind_twin", 15) });
+    let here = Build { perfect: Some(false), grade: Some(2), second: second([Some("10"), Some("21")]), ..turbo(70, 3280, [5, 18, 5, 17, 9, 5]) };
+    let mut all = vec![here.clone()];
+    assert!(!put(&mut all, &Build { grade: None, second: second([None, None]), ..here.clone() }, NOBODY), "nothing new");
+    assert_eq!(all, [here.clone()]);
+    assert!(put(&mut all, &Build { at: here.at + 50, second: second([None, None]), ..here.clone() }, NOBODY));
+    assert_eq!((&all[0].second, all[0].grade), (&second([None, None]), Some(2)));
 }
 
 #[test]
@@ -132,6 +145,57 @@ fn several_of_a_kind_stay_apart() {
     assert_eq!(all, [main, twin]);
 }
 
+/// A player built the same Aniimo twice, with almost the same CP, and uses the one or the other: neither takes the other's place,
+/// whichever is looked at last and whether or not a party has it.
+#[test]
+fn two_built_the_same_way_both_stay() {
+    let with = |b: Build, core_up| Build { second: Some(Skills { core_up, ..skills("ui_skillicon_wind_windslash", 15) }), ..b };
+    let cps = |all: &[Build]| { let mut v: Vec<i64> = all.iter().map(|b| b.cp).collect(); v.sort_unstable(); v };
+    let pairs = [
+        // the same letters, and nothing of the second is lower than the first's: it could be that one, trained
+        (turbo(70, 3272, [6, 20, 4, 20, 9, 3]), turbo(70, 3301, [7, 20, 8, 20, 9, 5])),
+        (turbo(70, 3272, [6, 20, 4, 20, 9, 3]), turbo(70, 3301, [6, 20, 8, 20, 9, 5])),
+        // nothing left to train on either; one of them has its Core skill enhanced
+        (turbo(70, 3500, [20; 6]), turbo(70, 3541, [20; 6])),
+    ];
+    for (i, (one, other)) in pairs.iter().enumerate() {
+        for (a, b) in [(one, other), (other, one)] {
+            let core = |x: &Build| Some(x.cp == other.cp);
+            let mut all = vec![];
+            for (n, look) in [a.clone(), b.clone(), with(a.clone(), core(a)), with(b.clone(), core(b)), a.clone(), b.clone()].into_iter().enumerate() {
+                put(&mut all, &Build { at: n as i64, ..look }, NOBODY);
+                assert!(n == 0 || cps(&all) == cps(&[one.clone(), other.clone()]), "{i}, look {n}: {:?}", cps(&all));
+            }
+            assert!(!tidy(&mut all, NOBODY) && all.len() == 2, "{i}");
+            assert!(all.iter().all(|x| x.second.as_ref().unwrap().core_up == core(x)), "{i}: each with its own skills");
+        }
+    }
+    // the very same one with another held item: nothing else is different, also its Core skill
+    for (potential, core) in [([20; 6], Some(true)), ([5, 18, 5, 17, 9, 5], Some(false))] {
+        let mut all = vec![];
+        put(&mut all, &with(turbo(70, 3500, potential), core), NOBODY);
+        put(&mut all, &with(turbo(70, 3530, potential), core), NOBODY);
+        assert_eq!(cps(&all), [3530], "{potential:?}");
+    }
+    // enhanced ones never go back
+    let mut all = vec![];
+    put(&mut all, &with(turbo(70, 3541, [5, 18, 5, 17, 9, 5]), Some(true)), NOBODY);
+    put(&mut all, &with(turbo(70, 3500, [5, 18, 5, 17, 9, 5]), Some(false)), NOBODY);
+    assert_eq!(cps(&all), [3500, 3541]);
+}
+
+#[test]
+fn the_one_that_was_swapped_for_another_of_its_kind_is_in_no_party_any_more() {
+    use alogs_meter::battle_parties::{Party, Place, only_others};
+    let party = |cp: Option<Vec<Option<i64>>>| Party { name: "Wind".into(), places: vec![Place::Known("Turbo · Basic Form".into()), Place::Unknown, Place::Empty, Place::Empty], total: None, cp };
+    let now = |cp: i64, parties: Vec<Party>| only_others(&[parties], "Turbo · Basic Form", cp);
+    let has = |cp: i64| party(Some(vec![Some(cp), None, None, None]));
+    assert!(now(3272, vec![has(3301)]) && !now(3301, vec![has(3301)]));
+    assert!(!now(3272, vec![has(3301), has(3272)]), "another party has it");
+    assert!(!now(3272, vec![has(3301), party(None)]) && !now(3272, vec![party(None)]), "no telling");
+    assert!(!only_others(&[vec![has(3301)]], "Leafy · Basic Form", 3272) && !now(3272, vec![]), "none of its kind there");
+}
+
 #[test]
 fn kept_on_this_pc_and_never_more_than_the_site_takes() {
     let mut all = vec![];
@@ -150,7 +214,7 @@ fn kept_on_this_pc_and_never_more_than_the_site_takes() {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(&path, "not a list").unwrap();
     assert!(load(&path).is_empty());
-    let plain = Build { gender: None, star: None, perfect: false, personality: None, potential: None, stats: None, ..turbo(1, 188, [1; 6]) };
+    let plain = Build { gender: None, star: None, perfect: None, personality: None, potential: None, stats: None, ..turbo(1, 188, [1; 6]) };
     let half = Skills { skills: [None, Some("ui_skillicon_wind_windslash".into())], ..Skills::default() };
     let two = [Build { second: Some(skills("ui_skillicon_wind_windslash", 15)), ..turbo(70, 3280, [5, 18, 5, 17, 9, 5]) }, Build { cp: 189, second: Some(half), ..plain.clone() }, plain];
     save(&path, &two.iter().map(Build::json).collect::<Vec<_>>(), Some(5.0)).unwrap();

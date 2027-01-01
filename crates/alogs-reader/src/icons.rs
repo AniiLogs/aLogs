@@ -10,13 +10,15 @@ use serde_json::Value as J;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::Path;
+use std::sync::Arc;
 
 /// 13: `sim_gizmo_layers`, the names of a Core taken again (11 Dec 2026). 14: `sim_levels`, the Sim's level ids
 /// by trial name and recommended level (17 Dec 2026). 15: `head_forms`, the form each portrait shows (25 Dec 2026).
 /// 16: `profile`, the badges, avatar frames and titles of the Profile screen (26 Dec 2026). 17: its moving frames whole
 /// (30 Dec 2026). 18: `kits` and `held_items`, every form's skills and the held items, for the Aniimo page (31 Dec 2026).
-/// 19: `held_names`, what the held items are called.
-pub const CACHE_VERSION: i64 = 19;
+/// 19: `held_names`, what the held items are called. 20: `kits` with every skill's number and name, and the traits
+/// (1 Jan 2027). 21: with every skill's element, and the elements' signs.
+pub const CACHE_VERSION: i64 = 21;
 pub const HEAD_SIZE: usize = 96;
 pub const BUFF_SIZE: usize = 64;
 pub const SIM_SIZE: usize = 96;
@@ -119,6 +121,21 @@ pub struct Skill {
     pub icon: String,
 }
 
+/// A skill or trait an Aniimo can have, as the game's files say.
+#[derive(Clone, Debug, PartialEq)]
+pub struct KitSkill {
+    /// Its picture's name.
+    pub icon: String,
+    /// "skill", "core", "ultimate" or "trait".
+    pub kind: String,
+    /// Its number in the game (an enhanced skill has the one of the skill it was).
+    pub id: String,
+    /// The number of its name in the game's texts (`Icons::kit_names`).
+    pub name: String,
+    /// Its element ("ice", "water"...); nothing for a trait.
+    pub element: String,
+}
+
 pub struct Icons {
     pub build: J,
     pub heads: IndexMap<String, (String, Image)>,
@@ -136,14 +153,15 @@ pub struct Icons {
     /// Interlink week -> the Special Offering ids a player can pick that week (the game's own pick list).
     pub offer_pools: HashMap<String, Vec<String>>,
     pub skills: Vec<Skill>,
-    /// "Name · Form" -> its skills' pictures, each "skill", "core" or "ultimate" (the Aniimo page).
-    pub kits: HashMap<String, Vec<(String, String)>>,
+    /// "Name · Form" -> the skills and traits it can have (the Aniimo page).
+    pub kits: HashMap<String, Vec<KitSkill>>,
     /// The pictures of the Aniimo's held items (three qualities share one).
     pub held_items: Vec<String>,
     /// The game's language ("en", "de_DE"...) -> such a picture -> the item's name.
     pub held_names: HashMap<String, HashMap<String, String>>,
     dir: std::path::PathBuf,
     kit_art: RefCell<HashMap<String, Option<Image>>>,
+    kit_names: RefCell<Option<(String, Arc<HashMap<String, String>>)>>,
     skill_art: IndexMap<String, Image>,
     sim_art: IndexMap<(String, String), Image>,
     fades: HashMap<String, Image>,
@@ -271,11 +289,16 @@ impl Icons {
             sim_levels: meta.get("sim_levels").cloned().unwrap_or(J::Object(Default::default())),
             offer_pools: meta.get("offer_pools").and_then(J::as_object).map(|m| m.iter().map(|(k, v)| (k.clone(), v.as_array().map(|a| a.iter().map(|x| x.as_i64().map_or_else(|| x.as_str().unwrap_or("").to_string(), |i| i.to_string())).collect()).unwrap_or_default())).collect()).unwrap_or_default(),
             skills,
-            kits: meta.get("kits").and_then(|k| serde_json::from_value(k.clone()).ok()).unwrap_or_default(),
+            kits: meta
+                .get("kits")
+                .and_then(|k| serde_json::from_value::<HashMap<String, Vec<[String; 5]>>>(k.clone()).ok())
+                .map(|m| m.into_iter().map(|(who, all)| (who, all.into_iter().map(|[icon, kind, id, name, element]| KitSkill { icon, kind, id, name, element }).collect())).collect())
+                .unwrap_or_default(),
             held_items: meta.get("held_items").and_then(|k| serde_json::from_value(k.clone()).ok()).unwrap_or_default(),
             held_names: meta.get("held_names").and_then(|k| serde_json::from_value(k.clone()).ok()).unwrap_or_default(),
             dir: cache_dir.to_path_buf(),
             kit_art: RefCell::new(HashMap::new()),
+            kit_names: RefCell::new(None),
             skill_art,
             sim,
             sim_art,
@@ -742,9 +765,21 @@ impl Icons {
         kept.entry(name.to_string()).or_insert_with(|| Image::open_png(&self.dir.join("kit").join(format!("{name}.png"))).map(|i| i.convert(Mode::Rgba))).clone()
     }
 
-    /// Lets go of the Aniimo page's pictures (its page was left).
+    /// What the skills are called in the game's language ("en", "de_DE"...): number of the name -> name. Nothing in one the
+    /// game's own font at hand can't write.
+    pub fn kit_names(&self, lang: &str) -> Arc<HashMap<String, String>> {
+        let mut kept = self.kit_names.borrow_mut();
+        if kept.as_ref().is_none_or(|k| k.0 != lang) {
+            let read = std::fs::read(self.dir.join("kit").join(format!("names_{lang}.json"))).ok().and_then(|t| serde_json::from_slice(&t).ok());
+            *kept = Some((lang.to_string(), Arc::new(read.unwrap_or_default())));
+        }
+        kept.as_ref().map(|k| k.1.clone()).unwrap_or_default()
+    }
+
+    /// Lets go of the Aniimo page's pictures and names (its page was left).
     pub fn drop_kit(&self) {
         self.kit_art.borrow_mut().clear();
+        self.kit_names.replace(None);
     }
 
     /// Which Aniimo's Core skill (or Ultimate) a ready skill's circle shows, centred at (x, y) with radius `r` (pixels):
