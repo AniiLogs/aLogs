@@ -274,6 +274,14 @@ pub fn look(im: &Image, s: &Sheet, album: &Album) -> Option<Vec<Cell>> {
     Some(cells)
 }
 
+/// Is there a lock in this place of the page?
+pub(crate) fn lock_at(im: &Image, s: &Sheet, side: Side, (x, y): (f64, f64)) -> bool {
+    let b = 30.0;
+    let part = s.part(im, (side, End::Top), (x - b, y - b, x + b, y + b));
+    let n = (2.0 * b / FINE) as usize;
+    lock(&Small::of(&part.resize(n, n, Some(Filter::Box))), (b / FINE, b / FINE))
+}
+
 /// The lock: white, on a dark round ground.
 fn lock(fine: &Small, (x, y): (f64, f64)) -> bool {
     let at = |u: f64, v: f64| {

@@ -21,6 +21,7 @@ pub mod names;
 pub mod ocr;
 pub mod parse;
 pub mod prep;
+pub mod profile_edit;
 pub mod profile_marks;
 pub mod sparkling_list;
 pub mod text;

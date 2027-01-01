@@ -20,6 +20,7 @@ pub mod fight_end;
 pub mod fight_shots;
 pub mod fights;
 pub mod from_site;
+pub mod gallery_walk;
 pub mod game_lang;
 pub mod history;
 pub mod hits;
