@@ -8,6 +8,7 @@
 ### Perbaikan
 - **Skill dibaca dari namanya.** Sebelumnya aLogs melihat gambarnya, padahal beberapa Aniimo punya dua skill yang mirip: salah satunya tetap kosong di Penyusun tim. (Dalam bahasa Tionghoa, Jepang, Korea, dan Thai, yang menentukan adalah gambar dan tanda elemen di bawahnya.)
 - **“Aniimo-ku” dan Penyusun tim kini sama** soal apa yang belum terbaca, pembaruan Roster Tempur membuka lagi Aniimo itu, dan yang bukan “Sempurna” tidak lagi dianggap belum terbaca.
+- **Dua Aniimo yang sama kini tetap ada di daftar,** walaupun CP-nya hampir sama. Sebelumnya, yang terakhir dilihat bisa menggantikan yang satunya.
 
 ## 0.1.53
 

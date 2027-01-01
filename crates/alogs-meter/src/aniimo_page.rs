@@ -290,10 +290,23 @@ fn trained(b: &Build, now: &Build) -> bool {
         && matches!((b.star, now.star), (Some(x), Some(y)) if x <= y)
 }
 
+/// Is `b` for certain `now` before that, and not another one of its kind? A player can have two built the same way, with almost the
+/// same CP. But potentials nobody put anything into stay what the Aniimo was caught with: three of them alike are no chance. Or
+/// everything is alike, also what was read of its Core skill: then it only holds another item. Where it can't be told, both stay.
+fn before(b: &Build, now: &Build) -> bool {
+    let (Some(x), Some(y)) = (b.potential, now.potential) else { return false };
+    let untouched = x.iter().zip(&y).filter(|(a, b)| a == b && **a < page::POTENTIAL_MAX).count();
+    let core = |b: &Build| b.second.as_ref().map(|s| s.core_up);
+    let alike = x == y && (b.level, b.star) == (now.level, now.star) && core(b).is_some() && core(b) == core(now);
+    // (an enhanced Core skill stays enhanced)
+    let lost = core(b) == Some(Some(true)) && core(now) == Some(Some(false));
+    trained(b, now) && (untouched >= 3 || alike) && !lost
+}
+
 /// The ones that were trained since go once no party has them any more (`used`); true: some went.
 pub fn tidy(builds: &mut Vec<Build>, used: &dyn Fn(&Build) -> bool) -> bool {
     let all = builds.clone();
-    builds.retain(|b| used(b) || !all.iter().any(|n| n.at > b.at && n.cp != b.cp && trained(b, n)));
+    builds.retain(|b| used(b) || !all.iter().any(|n| n.at > b.at && n.cp != b.cp && before(b, n)));
     builds.len() != all.len()
 }
 
@@ -304,8 +317,8 @@ pub fn of_parties(builds: &[Build]) -> Vec<(&str, i64)> {
 }
 
 /// Put one reading into what is known; true: something new. The same Aniimo at the same level and CP is completed by it, unless
-/// something read before says otherwise (another of its kind with the same CP by chance). One it can have been before it was
-/// trained is taken out, except while a party still has it (`used`: another copy of the player's).
+/// something read before says otherwise (another of its kind with the same CP by chance). What it was before it was trained is taken
+/// out (`before`), except while a party still has it (`used`).
 pub fn put(builds: &mut Vec<Build>, new: &Build, used: &dyn Fn(&Build) -> bool) -> bool {
     let before = builds.clone();
     put_in(builds, new, used);
@@ -365,7 +378,7 @@ pub(crate) fn put_in(builds: &mut Vec<Build>, new: &Build, used: &dyn Fn(&Build)
             (s, o) => s.or(o),
         };
     }
-    builds.retain(|b| used(b) || !trained(b, &now));
+    builds.retain(|b| used(b) || !before(b, &now));
     builds.push(now);
     while builds.len() > BUILDS_MAX {
         let oldest = (0..builds.len() - 1).min_by_key(|&i| (used(&builds[i]), builds[i].cp > BUILT_CP, builds[i].at)).unwrap_or(0);
@@ -651,7 +664,7 @@ impl Meter {
     /// The whole list as it is kept and sent.
     pub(crate) fn builds_to_send(&self) -> Vec<J> {
         let runs = &self.parties.runs;
-        self.page.builds.iter().map(|b| Build { party: b.party || bp::has(runs, &b.aniimo, b.cp), ..b.clone() }.json()).collect()
+        self.page.builds.iter().map(|b| Build { party: bp::has(runs, &b.aniimo, b.cp) || b.party && !bp::only_others(runs, &b.aniimo, b.cp), ..b.clone() }.json()).collect()
     }
 
     /// What was read goes once nothing new came for a moment, or the page is closed (`open`), and only when it isn't what went

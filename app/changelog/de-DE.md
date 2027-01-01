@@ -8,6 +8,7 @@
 ### Behoben
 - **Fähigkeiten werden an ihrem Namen erkannt.** Bisher ging aLogs nach den Bildern, und manche Aniimo haben zwei Fähigkeiten, die gleich aussehen: Eine davon blieb im Teamplaner leer. (Auf Chinesisch, Japanisch, Koreanisch und Thailändisch entscheiden das Bild und das Elementzeichen darunter.)
 - **„Meine Aniimo“ und der Teamplaner sagen dasselbe** darüber, was noch nicht gelesen ist, die Aktualisierung deiner Kampfteams öffnet diese Aniimo noch einmal, und eines, das nicht „Perfekt“ ist, gilt nicht mehr als ungelesen.
+- **Zwei gleiche Aniimo bleiben beide in der Liste,** auch wenn ihre CP fast gleich sind. Bisher konnte das zuletzt angesehene den Platz des anderen einnehmen.
 
 ## 0.1.53
 

@@ -8,6 +8,7 @@
 ### Sửa lỗi
 - **Kỹ năng được đọc theo tên.** Trước đây aLogs dựa vào hình, mà một số Aniimo có hai kỹ năng trông giống nhau: một trong hai bị bỏ trống trong trang Xây dựng đội. (Với tiếng Trung, Nhật, Hàn và Thái, aLogs dựa vào hình và ký hiệu nguyên tố bên dưới.)
 - **“Aniimo của tôi” và trang Xây dựng đội hiển thị giống nhau** về những gì chưa đọc được, việc cập nhật Đội Hình Chiến Đấu sẽ mở lại các Aniimo đó, và Aniimo không phải “Hoàn Hảo” không còn bị tính là chưa đọc.
+- **Hai Aniimo giống nhau đều ở lại trong danh sách,** dù CP gần bằng nhau. Trước đây, con được xem sau cùng có thể chiếm chỗ của con kia.
 
 ## 0.1.53
 

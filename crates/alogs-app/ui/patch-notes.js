@@ -14,7 +14,8 @@ window.PATCH_NOTES = [
     "heading": "Fixed",
     "items": [
      "**Skills are read by their names.** aLogs used to go by their pictures, and some Aniimo have two skills that look alike: one of those stayed empty in the Team Builder. (In Chinese, Japanese, Korean and Thai, the picture and the element's sign under it decide.)",
-     "**My Aniimo and the Team Builder say the same** about what hasn't been read yet, “Update my Battle Parties” opens those Aniimo again, and one that isn't “Perfect” no longer counts as not read."
+     "**My Aniimo and the Team Builder say the same** about what hasn't been read yet, “Update my Battle Parties” opens those Aniimo again, and one that isn't “Perfect” no longer counts as not read.",
+     "**Two of the same Aniimo both stay in the list,** even with almost the same CP. Until now, the one you looked at last could take the place of the other."
     ]
    }
   ]
@@ -144,7 +145,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "Behoben",
      "items": [
       "**Fähigkeiten werden an ihrem Namen erkannt.** Bisher ging aLogs nach den Bildern, und manche Aniimo haben zwei Fähigkeiten, die gleich aussehen: Eine davon blieb im Teamplaner leer. (Auf Chinesisch, Japanisch, Koreanisch und Thailändisch entscheiden das Bild und das Elementzeichen darunter.)",
-      "**„Meine Aniimo“ und der Teamplaner sagen dasselbe** darüber, was noch nicht gelesen ist, die Aktualisierung deiner Kampfteams öffnet diese Aniimo noch einmal, und eines, das nicht „Perfekt“ ist, gilt nicht mehr als ungelesen."
+      "**„Meine Aniimo“ und der Teamplaner sagen dasselbe** darüber, was noch nicht gelesen ist, die Aktualisierung deiner Kampfteams öffnet diese Aniimo noch einmal, und eines, das nicht „Perfekt“ ist, gilt nicht mehr als ungelesen.",
+      "**Zwei gleiche Aniimo bleiben beide in der Liste,** auch wenn ihre CP fast gleich sind. Bisher konnte das zuletzt angesehene den Platz des anderen einnehmen."
      ]
     }
    ]
@@ -272,7 +274,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "Correcciones",
      "items": [
       "**Las habilidades se leen por su nombre.** Antes aLogs se guiaba por las imágenes, y algunos Aniimo tienen dos habilidades que se parecen: una de ellas quedaba vacía en el Creador de equipos. (En chino, japonés, coreano y tailandés deciden la imagen y el símbolo del elemento que lleva debajo.)",
-      "**«Mis Aniimo» y el Creador de equipos dicen lo mismo** sobre lo que falta por leer, al actualizar tus alineaciones se vuelven a abrir esos Aniimo, y uno que no es «Perfecto» ya no cuenta como no leído."
+      "**«Mis Aniimo» y el Creador de equipos dicen lo mismo** sobre lo que falta por leer, al actualizar tus alineaciones se vuelven a abrir esos Aniimo, y uno que no es «Perfecto» ya no cuenta como no leído.",
+      "**Dos Aniimo iguales se quedan los dos en la lista,** aunque sus CP sean casi los mismos. Hasta ahora, el último que se miraba podía ocupar el lugar del otro."
      ]
     }
    ]
@@ -400,7 +403,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "Corrections",
      "items": [
       "**Les compétences sont lues par leur nom.** Jusqu’ici, aLogs se fiait aux images, et certains Aniimo ont deux compétences qui se ressemblent : l’une d’elles restait vide dans le Créateur d’équipe. (En chinois, japonais, coréen et thaï, c’est l’image et le symbole de l’élément en dessous qui décident.)",
-      "**« Mes Aniimo » et le Créateur d’équipe disent la même chose** sur ce qui n’a pas encore été lu, la mise à jour de vos compositions rouvre ces Aniimo, et un Aniimo qui n’est pas « Parfait » ne compte plus comme non lu."
+      "**« Mes Aniimo » et le Créateur d’équipe disent la même chose** sur ce qui n’a pas encore été lu, la mise à jour de vos compositions rouvre ces Aniimo, et un Aniimo qui n’est pas « Parfait » ne compte plus comme non lu.",
+      "**Deux Aniimo identiques restent tous les deux dans la liste,** même si leurs CP sont presque les mêmes. Jusqu’ici, le dernier regardé pouvait prendre la place de l’autre."
      ]
     }
    ]
@@ -528,7 +532,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "Perbaikan",
      "items": [
       "**Skill dibaca dari namanya.** Sebelumnya aLogs melihat gambarnya, padahal beberapa Aniimo punya dua skill yang mirip: salah satunya tetap kosong di Penyusun tim. (Dalam bahasa Tionghoa, Jepang, Korea, dan Thai, yang menentukan adalah gambar dan tanda elemen di bawahnya.)",
-      "**“Aniimo-ku” dan Penyusun tim kini sama** soal apa yang belum terbaca, pembaruan Roster Tempur membuka lagi Aniimo itu, dan yang bukan “Sempurna” tidak lagi dianggap belum terbaca."
+      "**“Aniimo-ku” dan Penyusun tim kini sama** soal apa yang belum terbaca, pembaruan Roster Tempur membuka lagi Aniimo itu, dan yang bukan “Sempurna” tidak lagi dianggap belum terbaca.",
+      "**Dua Aniimo yang sama kini tetap ada di daftar,** walaupun CP-nya hampir sama. Sebelumnya, yang terakhir dilihat bisa menggantikan yang satunya."
      ]
     }
    ]
@@ -656,7 +661,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "修正",
      "items": [
       "**スキルを名前で読み取るようになりました。** これまでは画像で判断していたため、よく似たスキルを2つ持つアニモでは、片方がチームビルダーで空欄のままになることがありました。（日本語・中国語・韓国語・タイ語では、画像とその下の属性マークで判断します。）",
-      "**「マイアニモ」とチームビルダーで、まだ読み取れていない項目の表示が同じになりました。** 出撃編成の更新ではそのアニモをもう一度開きます。また、最高評価でないアニモが未読扱いになることもなくなりました。"
+      "**「マイアニモ」とチームビルダーで、まだ読み取れていない項目の表示が同じになりました。** 出撃編成の更新ではそのアニモをもう一度開きます。また、最高評価でないアニモが未読扱いになることもなくなりました。",
+      "**同じアニモが2体いても、両方が一覧に残ります。** CPがほとんど同じでも大丈夫です。これまでは、最後に見たほうがもう一方と入れ替わることがありました。"
      ]
     }
    ]
@@ -784,7 +790,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "수정",
      "items": [
       "**스킬을 이름으로 읽습니다.** 지금까지는 그림으로 판단해서, 비슷하게 생긴 스킬이 두 개인 애니모는 그중 하나가 팀 빌더에서 비어 있었습니다. (한국어, 중국어, 일본어, 태국어에서는 그림과 그 아래 속성 표시로 판단합니다.)",
-      "**“내 애니모” 페이지와 팀 빌더가 아직 읽지 못한 부분을 똑같이 표시합니다.** 출전 편성을 업데이트하면 그 애니모를 다시 열고, 최고 등급이 아닌 애니모도 더는 읽지 못한 것으로 세지 않습니다."
+      "**“내 애니모” 페이지와 팀 빌더가 아직 읽지 못한 부분을 똑같이 표시합니다.** 출전 편성을 업데이트하면 그 애니모를 다시 열고, 최고 등급이 아닌 애니모도 더는 읽지 못한 것으로 세지 않습니다.",
+      "**같은 애니모가 둘이면 둘 다 목록에 남습니다.** CP가 거의 같아도 마찬가지입니다. 지금까지는 마지막에 본 쪽이 다른 쪽의 자리를 차지할 수 있었습니다."
      ]
     }
    ]
@@ -912,7 +919,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "Correções",
      "items": [
       "**As habilidades são lidas pelo nome.** Até agora, o aLogs guiava-se pelas imagens, e alguns Aniimo têm duas habilidades parecidas: uma delas ficava vazia no Criador de equipa. (Em chinês, japonês, coreano e tailandês, decidem a imagem e o símbolo do elemento por baixo dela.)",
-      "**«Os meus Aniimo» e o Criador de equipa dizem o mesmo** sobre o que ainda não foi lido, a atualização das suas formações volta a abrir esses Aniimo, e um que não seja «Perfeito» já não conta como não lido."
+      "**«Os meus Aniimo» e o Criador de equipa dizem o mesmo** sobre o que ainda não foi lido, a atualização das suas formações volta a abrir esses Aniimo, e um que não seja «Perfeito» já não conta como não lido.",
+      "**Dois Aniimo iguais ficam ambos na lista,** mesmo com CP quase iguais. Até agora, o último a ser visto podia tomar o lugar do outro."
      ]
     }
    ]
@@ -1040,7 +1048,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "Исправлено",
      "items": [
       "**Навыки читаются по названиям.** Раньше aLogs смотрел на картинки, а у некоторых Анимо есть два похожих навыка: один из них оставался пустым в Сборщике команды. (На китайском, японском, корейском и тайском все решают картинка и знак стихии под ней.)",
-      "**«Мои Анимо» и Сборщик команды говорят одно и то же** о том, что еще не прочитано, обновление боевых составов снова открывает этих Анимо, а Анимо без оценки «Идеально» больше не считается непрочитанным."
+      "**«Мои Анимо» и Сборщик команды говорят одно и то же** о том, что еще не прочитано, обновление боевых составов снова открывает этих Анимо, а Анимо без оценки «Идеально» больше не считается непрочитанным.",
+      "**Два одинаковых Анимо остаются в списке оба,** даже если их CP почти равны. Раньше тот, на которого смотрели последним, мог занять место другого."
      ]
     }
    ]
@@ -1168,7 +1177,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "แก้ไข",
      "items": [
       "**อ่านสกิลจากชื่อ** เดิม aLogs ดูจากรูป แต่แอนีโมบางตัวมีสองสกิลที่หน้าตาคล้ายกัน ทำให้สกิลหนึ่งว่างอยู่ในหน้าจัดทีม (ในภาษาไทย จีน ญี่ปุ่น และเกาหลี จะดูจากรูปและเครื่องหมายธาตุที่อยู่ใต้รูป)",
-      "**หน้า “แอนีโมของฉัน” กับหน้าจัดทีมแสดงตรงกัน** ว่ายังอ่านอะไรไม่ได้ การอัปเดตปาร์ตี้ต่อสู้จะเปิดตัวเหล่านั้นอีกครั้ง และตัวที่ไม่ใช่ระดับ “สมบูรณ์แบบ” จะไม่นับว่ายังไม่ได้อ่านอีกต่อไป"
+      "**หน้า “แอนีโมของฉัน” กับหน้าจัดทีมแสดงตรงกัน** ว่ายังอ่านอะไรไม่ได้ การอัปเดตปาร์ตี้ต่อสู้จะเปิดตัวเหล่านั้นอีกครั้ง และตัวที่ไม่ใช่ระดับ “สมบูรณ์แบบ” จะไม่นับว่ายังไม่ได้อ่านอีกต่อไป",
+      "**แอนีโมชนิดเดียวกันสองตัวจะอยู่ในรายการทั้งคู่** แม้ CP จะเกือบเท่ากัน ก่อนหน้านี้ตัวที่ดูล่าสุดอาจไปแทนที่อีกตัว"
      ]
     }
    ]
@@ -1296,7 +1306,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "Sửa lỗi",
      "items": [
       "**Kỹ năng được đọc theo tên.** Trước đây aLogs dựa vào hình, mà một số Aniimo có hai kỹ năng trông giống nhau: một trong hai bị bỏ trống trong trang Xây dựng đội. (Với tiếng Trung, Nhật, Hàn và Thái, aLogs dựa vào hình và ký hiệu nguyên tố bên dưới.)",
-      "**“Aniimo của tôi” và trang Xây dựng đội hiển thị giống nhau** về những gì chưa đọc được, việc cập nhật Đội Hình Chiến Đấu sẽ mở lại các Aniimo đó, và Aniimo không phải “Hoàn Hảo” không còn bị tính là chưa đọc."
+      "**“Aniimo của tôi” và trang Xây dựng đội hiển thị giống nhau** về những gì chưa đọc được, việc cập nhật Đội Hình Chiến Đấu sẽ mở lại các Aniimo đó, và Aniimo không phải “Hoàn Hảo” không còn bị tính là chưa đọc.",
+      "**Hai Aniimo giống nhau đều ở lại trong danh sách,** dù CP gần bằng nhau. Trước đây, con được xem sau cùng có thể chiếm chỗ của con kia."
      ]
     }
    ]
@@ -1424,7 +1435,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "修复",
      "items": [
       "**改为按名称读取技能。**以前 aLogs 看的是图标，而有些伊莫有两个外观相似的技能，其中一个在队伍构建器中会是空的。（游戏语言为中文、日语、韩语和泰语时，看图标和它下方的属性标志。）",
-      "**“我的伊莫”和队伍构建器对哪些内容尚未读取的显示一致了，**更新出战编队时会重新打开这些伊莫，不是最高评价的伊莫也不再算作未读取。"
+      "**“我的伊莫”和队伍构建器对哪些内容尚未读取的显示一致了，**更新出战编队时会重新打开这些伊莫，不是最高评价的伊莫也不再算作未读取。",
+      "**两只相同的伊莫都会留在列表中，**即使 CP 几乎相同。以前，最后查看的那只可能会取代另一只。"
      ]
     }
    ]
@@ -1552,7 +1564,8 @@ window.PATCH_NOTES_I18N = {
      "heading": "修正",
      "items": [
       "**改為依名稱讀取技能。**以前 aLogs 看的是圖示，而有些伊莫有兩個外觀相似的技能，其中一個在隊伍建立器中會是空的。（遊戲語言為中文、日文、韓文和泰文時，看圖示和它下方的屬性標誌。）",
-      "**「我的伊莫」和隊伍建立器對哪些內容尚未讀取的顯示一致了，**更新出戰隊伍時會重新開啟這些伊莫，不是最高評價的伊莫也不再算作未讀取。"
+      "**「我的伊莫」和隊伍建立器對哪些內容尚未讀取的顯示一致了，**更新出戰隊伍時會重新開啟這些伊莫，不是最高評價的伊莫也不再算作未讀取。",
+      "**兩隻相同的伊莫都會留在清單中，**即使 CP 幾乎相同。以前，最後查看的那隻可能會取代另一隻。"
      ]
     }
    ]

@@ -145,6 +145,57 @@ fn several_of_a_kind_stay_apart() {
     assert_eq!(all, [main, twin]);
 }
 
+/// A player built the same Aniimo twice, with almost the same CP, and uses the one or the other: neither takes the other's place,
+/// whichever is looked at last and whether or not a party has it.
+#[test]
+fn two_built_the_same_way_both_stay() {
+    let with = |b: Build, core_up| Build { second: Some(Skills { core_up, ..skills("ui_skillicon_wind_windslash", 15) }), ..b };
+    let cps = |all: &[Build]| { let mut v: Vec<i64> = all.iter().map(|b| b.cp).collect(); v.sort_unstable(); v };
+    let pairs = [
+        // the same letters, and nothing of the second is lower than the first's: it could be that one, trained
+        (turbo(70, 3272, [6, 20, 4, 20, 9, 3]), turbo(70, 3301, [7, 20, 8, 20, 9, 5])),
+        (turbo(70, 3272, [6, 20, 4, 20, 9, 3]), turbo(70, 3301, [6, 20, 8, 20, 9, 5])),
+        // nothing left to train on either; one of them has its Core skill enhanced
+        (turbo(70, 3500, [20; 6]), turbo(70, 3541, [20; 6])),
+    ];
+    for (i, (one, other)) in pairs.iter().enumerate() {
+        for (a, b) in [(one, other), (other, one)] {
+            let core = |x: &Build| Some(x.cp == other.cp);
+            let mut all = vec![];
+            for (n, look) in [a.clone(), b.clone(), with(a.clone(), core(a)), with(b.clone(), core(b)), a.clone(), b.clone()].into_iter().enumerate() {
+                put(&mut all, &Build { at: n as i64, ..look }, NOBODY);
+                assert!(n == 0 || cps(&all) == cps(&[one.clone(), other.clone()]), "{i}, look {n}: {:?}", cps(&all));
+            }
+            assert!(!tidy(&mut all, NOBODY) && all.len() == 2, "{i}");
+            assert!(all.iter().all(|x| x.second.as_ref().unwrap().core_up == core(x)), "{i}: each with its own skills");
+        }
+    }
+    // the very same one with another held item: nothing else is different, also its Core skill
+    for (potential, core) in [([20; 6], Some(true)), ([5, 18, 5, 17, 9, 5], Some(false))] {
+        let mut all = vec![];
+        put(&mut all, &with(turbo(70, 3500, potential), core), NOBODY);
+        put(&mut all, &with(turbo(70, 3530, potential), core), NOBODY);
+        assert_eq!(cps(&all), [3530], "{potential:?}");
+    }
+    // enhanced ones never go back
+    let mut all = vec![];
+    put(&mut all, &with(turbo(70, 3541, [5, 18, 5, 17, 9, 5]), Some(true)), NOBODY);
+    put(&mut all, &with(turbo(70, 3500, [5, 18, 5, 17, 9, 5]), Some(false)), NOBODY);
+    assert_eq!(cps(&all), [3500, 3541]);
+}
+
+#[test]
+fn the_one_that_was_swapped_for_another_of_its_kind_is_in_no_party_any_more() {
+    use alogs_meter::battle_parties::{Party, Place, only_others};
+    let party = |cp: Option<Vec<Option<i64>>>| Party { name: "Wind".into(), places: vec![Place::Known("Turbo · Basic Form".into()), Place::Unknown, Place::Empty, Place::Empty], total: None, cp };
+    let now = |cp: i64, parties: Vec<Party>| only_others(&[parties], "Turbo · Basic Form", cp);
+    let has = |cp: i64| party(Some(vec![Some(cp), None, None, None]));
+    assert!(now(3272, vec![has(3301)]) && !now(3301, vec![has(3301)]));
+    assert!(!now(3272, vec![has(3301), has(3272)]), "another party has it");
+    assert!(!now(3272, vec![has(3301), party(None)]) && !now(3272, vec![party(None)]), "no telling");
+    assert!(!only_others(&[vec![has(3301)]], "Leafy · Basic Form", 3272) && !now(3272, vec![]), "none of its kind there");
+}
+
 #[test]
 fn kept_on_this_pc_and_never_more_than_the_site_takes() {
     let mut all = vec![];

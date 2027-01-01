@@ -8,6 +8,7 @@
 ### Correcciones
 - **Las habilidades se leen por su nombre.** Antes aLogs se guiaba por las imágenes, y algunos Aniimo tienen dos habilidades que se parecen: una de ellas quedaba vacía en el Creador de equipos. (En chino, japonés, coreano y tailandés deciden la imagen y el símbolo del elemento que lleva debajo.)
 - **«Mis Aniimo» y el Creador de equipos dicen lo mismo** sobre lo que falta por leer, al actualizar tus alineaciones se vuelven a abrir esos Aniimo, y uno que no es «Perfecto» ya no cuenta como no leído.
+- **Dos Aniimo iguales se quedan los dos en la lista,** aunque sus CP sean casi los mismos. Hasta ahora, el último que se miraba podía ocupar el lugar del otro.
 
 ## 0.1.53
 

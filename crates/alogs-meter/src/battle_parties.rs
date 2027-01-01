@@ -575,6 +575,13 @@ pub fn has(runs: &[Run], aniimo: &str, cp: i64) -> bool {
     runs.iter().flatten().any(at)
 }
 
+/// Does this kind stand in the parties, and each time with another CP than this one's? Then the player put another one there.
+pub fn only_others(runs: &[Run], aniimo: &str, cp: i64) -> bool {
+    let told = |p: &Party, i: usize| p.cp.as_ref().and_then(|all| all.get(i).copied().flatten());
+    let mut said = runs.iter().flatten().flat_map(|p| (0..p.places.len()).filter(|&i| matches!(&p.places[i], Place::Known(n) if n == aniimo)).map(move |i| told(p, i))).peekable();
+    said.peek().is_some() && said.all(|c| c.is_some_and(|c| c != cp))
+}
+
 /// The parties to send: those with an Aniimo that is known, in the list's order.
 pub fn list(runs: &[Run]) -> Vec<Party> {
     runs.iter().flatten().filter(|p| p.places.iter().any(|p| matches!(p, Place::Known(_)))).take(PARTIES_MAX).cloned().collect()
