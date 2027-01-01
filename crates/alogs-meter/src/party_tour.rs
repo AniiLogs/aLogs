@@ -506,7 +506,7 @@ impl Meter {
                 run.who[who].level = Some(level);
                 let second = run.later.remove(&who);
                 let told = [f.gender.is_some(), f.star.is_some(), f.personality.is_some(), f.potential.is_some(), f.stats.is_some()];
-                let new = Build { gender: f.gender, star: f.star, perfect: f.perfect, personality: f.personality, potential: f.potential, stats: f.stats, second, ..build(level) };
+                let new = Build { gender: f.gender, star: f.star, perfect: f.ribbon.and_then(page::perfect), grade: f.ribbon.and_then(page::grade), personality: f.personality, potential: f.potential, stats: f.stats, second, ..build(level) };
                 self.keep(new, "stats", told.iter().filter(|t| **t).count(), now);
             }
             Says::Second(s) => {
@@ -699,9 +699,9 @@ impl Meter {
             self.parties_known(&uid);
             self.builds_known(&uid);
         }
-        // (both tabs were read; a skill whose picture fits two stays unclear however often it is looked at)
-        let told = |s: &Skills| s.ultimate.is_some() && s.skills.iter().any(Option::is_some) && (s.no_item || s.item.is_some());
-        let known = |b: &&Build| b.stats.is_some() && b.potential.is_some() && b.personality.is_some() && b.star.is_some() && b.second.as_ref().is_some_and(told);
+        // (one with something left to read is gone to again)
+        let none = vec![];
+        let known = |b: &&Build| b.told(self.icons.as_ref().and_then(|ic| ic.kits.get(&b.aniimo)).unwrap_or(&none));
         let stored = self.page.builds.iter().filter(known).map(|b| (b.aniimo.clone(), b.cp)).collect();
         if let Some(r) = &mut self.tour.run {
             if r.update {

@@ -20,6 +20,7 @@ use crate::meter::Meter;
 use alogs_pil::{Image, ops::difference};
 use alogs_pyval::Value;
 use alogs_reader::aniimo_page::{self as page, PANEL, PARTY, Page, Portrait, STORAGE, Tab};
+use alogs_reader::icons::KitSkill;
 use alogs_reader::prep;
 use indexmap::IndexMap;
 use serde_json::{Value as J, json};
@@ -57,7 +58,9 @@ pub struct Build {
     pub cp: i64,
     pub gender: Option<char>,
     pub star: Option<(i64, i64)>,
-    pub perfect: bool,
+    /// Is it a "Perfect" one, and its grade where that was told: 1 Common, 2 Good, 3 Elite, 4 Perfect.
+    pub perfect: Option<bool>,
+    pub grade: Option<i64>,
     pub personality: Option<String>,
     pub potential: Option<[i64; 6]>,
     pub stats: Option<[i64; 6]>,
@@ -76,12 +79,15 @@ impl Build {
         };
         put("gender", self.gender.map(|g| json!(g.to_string())));
         put("star", self.star.map(|s| json!([s.0, s.1])));
-        put("perfect", self.perfect.then_some(json!(true)));
+        put("perfect", self.perfect.map(|p| json!(p)));
+        put("grade", self.grade.map(|g| json!(g)));
         put("personality", self.personality.as_ref().map(|p| json!(p)));
         put("potential", self.potential.map(|p| json!(p)));
         put("stats", self.stats.map(|s| json!(s)));
         if let Some(s) = &self.second {
             put("skills", Some(json!(s.skills)));
+            put("skill_ids", s.ids.iter().any(Option::is_some).then(|| json!(s.ids)));
+            put("trait", s.talent.as_ref().map(|t| json!(t)));
             put("ultimate", s.ultimate.as_ref().map(|u| json!(u)));
             put("core_up", s.core_up.map(|c| json!(c)));
             // (null: it holds none; nothing at all: not told)
@@ -90,11 +96,19 @@ impl Build {
         v
     }
 
+    /// Is nothing left to read of it, for an Aniimo with this kit? (The same rule as the site's import and the app's page.)
+    pub fn told(&self, kit: &[KitSkill]) -> bool {
+        self.stats.is_some() && self.potential.is_some() && self.personality.is_some() && self.star.is_some() && self.perfect.is_some() && self.second.as_ref().is_some_and(|s| s.told(kit))
+    }
+
     fn from(v: &J) -> Option<Build> {
         let six = |k: &str| v.get(k)?.as_array()?.iter().map(J::as_i64).collect::<Option<Vec<_>>>()?.try_into().ok();
         let text = |v: &J, k: &str| v.get(k).and_then(J::as_str).map(str::to_string);
-        let second = v.get("skills").and_then(J::as_array).map(|s| page::Skills {
-            skills: [0, 1].map(|i| s.get(i).and_then(J::as_str).map(str::to_string)),
+        let two = |k: &str| [0, 1].map(|i| v.get(k).and_then(|s| s.get(i)).and_then(J::as_str).map(str::to_string));
+        let second = v.get("skills").filter(|s| s.is_array()).map(|_| page::Skills {
+            skills: two("skills"),
+            ids: two("skill_ids"),
+            talent: text(v, "trait"),
             ultimate: text(v, "ultimate"),
             core_up: v.get("core_up").and_then(J::as_bool),
             item: v.get("item").and_then(|i| Some(page::Held { icon: text(i, "icon")?, quality: i.get("quality")?.as_i64()?, level: i.get("level")?.as_i64()? })),
@@ -109,7 +123,8 @@ impl Build {
             cp: v.get("cp")?.as_i64()?,
             gender: v.get("gender").and_then(J::as_str).and_then(|g| g.chars().next()).filter(|g| matches!(g, 'm' | 'f')),
             star,
-            perfect: v.get("perfect").and_then(J::as_bool).unwrap_or(false),
+            perfect: v.get("perfect").and_then(J::as_bool),
+            grade: v.get("grade").and_then(J::as_i64).filter(|g| (1..=4).contains(g)),
             personality: text(v, "personality"),
             potential: six("potential"),
             stats: six("stats"),
@@ -328,7 +343,8 @@ pub(crate) fn put_in(builds: &mut Vec<Build>, new: &Build, used: &dyn Fn(&Build)
     if let Some(i) = old {
         let old = builds.remove(i);
         now.party |= old.party;
-        now.perfect |= old.perfect;
+        now.perfect = now.perfect.or(old.perfect);
+        now.grade = now.grade.or(old.grade);
         now.gender = now.gender.or(old.gender);
         now.star = now.star.or(old.star);
         now.personality = now.personality.or(old.personality);
@@ -455,7 +471,7 @@ impl Meter {
             return;
         };
         let f = shown.first;
-        let new = Build { aniimo: who.aniimo.clone(), at: now as i64, party: who.party(), level, cp, gender: f.gender, star: f.star, perfect: f.perfect, personality: f.personality,
+        let new = Build { aniimo: who.aniimo.clone(), at: now as i64, party: who.party(), level, cp, gender: f.gender, star: f.star, perfect: f.ribbon.and_then(page::perfect), grade: f.ribbon.and_then(page::grade), personality: f.personality,
                           potential: f.potential, stats: f.stats, second: None };
         let Some(new) = self.page.pair.first(who, new) else { return };
         let told = [new.gender.is_some(), new.star.is_some(), new.personality.is_some(), new.potential.is_some(), new.stats.is_some()];
@@ -511,6 +527,9 @@ impl Meter {
         if put(&mut self.page.builds, &new, &|b| bp::has(parties, &b.aniimo, b.cp)) {
             self.page.changed_at = Some(now);
             log::info!(target: "meter", "Aniimo page: {what} read ({told} of 5 parts, {}), {} known", if party { "in the open party" } else { "in storage" }, self.page.builds.len());
+            if what != "skills" && new.perfect == Some(false) && new.grade.is_none() {
+                log::info!(target: "meter", "Aniimo page: a grade whose ribbon isn't known yet");
+            }
             self.cps_from_builds(now);
         }
     }

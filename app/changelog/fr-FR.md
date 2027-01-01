@@ -5,6 +5,10 @@
 ### Nouveautés
 - **Mode diagnostic des plug-ins** (Paramètres généraux › Performances › Diagnostic) : une fois activé, « Signaler un problème » envoie aussi les journaux et réglages des plug-ins AniiLogs et quelques images de ce qu’ils ont vu, pour pouvoir trouver un problème de plug-in. Il est désactivé au départ. Le journal de Sanctum Helper partait auparavant avec chaque signalement ; désormais, il ne part que si ce mode est activé.
 
+### Corrections
+- **Les compétences sont lues par leur nom.** Jusqu’ici, aLogs se fiait aux images, et certains Aniimo ont deux compétences qui se ressemblent : l’une d’elles restait vide dans le Créateur d’équipe. (En chinois, japonais, coréen et thaï, il se fie toujours aux images.)
+- **« Mes Aniimo » et le Créateur d’équipe disent la même chose** sur ce qui n’a pas encore été lu, la mise à jour de vos compositions rouvre ces Aniimo, et un Aniimo qui n’est pas « Parfait » ne compte plus comme non lu.
+
 ## 0.1.53
 
 ### Nouveautés

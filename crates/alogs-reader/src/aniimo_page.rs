@@ -9,10 +9,11 @@
 //! Star-Up, personality and gender; the second one the held item and the skills.
 
 use crate::bar::px;
-use crate::icons::Icons;
+use crate::icons::{Icons, KitSkill};
 use crate::icons_extract::{LETTER_PREFIX, LETTERS, PETAL_OFF, PETAL_ON};
 use crate::names::{NameReader, characters_at};
 use alogs_pil::{Filter, Image, Mode};
+use std::collections::HashMap;
 
 type Rgb = [u8; 3];
 type BoxF = (f64, f64, f64, f64);
@@ -94,7 +95,7 @@ const DISC: Rgb = [221, 218, 235];
 const HEAD: Rgb = [250, 249, 245];
 const NAME_Y: (f64, f64) = (402.0, 470.0);
 const NAME_X: (f64, f64) = (2948.0, 3470.0);
-/// The yellow ribbon of a "Perfect" one, right of the word.
+/// The ribbon that says how good it is, right of its word.
 const RIBBON: [(f64, f64); 4] = [(3180.0, 632.0), (3180.0, 676.0), (3262.0, 640.0), (3262.0, 668.0)];
 
 fn lum(p: Rgb) -> i32 {
@@ -477,12 +478,26 @@ pub fn star(im: &Image, p: &Page, ic: &Icons) -> Option<((i64, i64), f64, f64)> 
     Some((fits[0].1, fits[0].0, fits[0].0 - fits[1].0))
 }
 
-/// Does the yellow ribbon of a "Perfect" one hang under the head?
-pub fn perfect(im: &Image, p: &Page) -> bool {
-    RIBBON.iter().all(|&(x, y)| {
-        let c = p.dot(im, p.right, x, y);
-        c[0] >= 244 && c[1] >= 226 && (120..=200).contains(&c[2])
-    })
+/// The ribbon under the head with the word for how good it is: its colour, where it is there. Each of the game's four grades
+/// (1 Common, 2 Good, 3 Elite, 4 Perfect) has its own.
+pub fn ribbon(im: &Image, p: &Page) -> Option<Rgb> {
+    let c = RIBBON.map(|(x, y)| p.dot(im, p.right, x, y));
+    let strong = |c: Rgb| c.iter().max().zip(c.iter().min()).is_some_and(|(a, b)| a - b >= 60);
+    (c.iter().all(|c| yellow(*c)) || strong(c[0]) && c.iter().all(|o| far(*o, c[0]) <= 6)).then_some(c[0])
+}
+fn yellow(c: Rgb) -> bool {
+    c[0] >= 244 && c[1] >= 226 && (120..=200).contains(&c[2])
+}
+const GOOD: Rgb = [151, 191, 255];
+
+/// Is it a "Perfect" one, by its ribbon's colour? None where that is near the yellow one's and still isn't it.
+pub fn perfect(ribbon: Rgb) -> Option<bool> {
+    if yellow(ribbon) { Some(true) } else { (far(ribbon, [250, 235, 160]) > 60).then_some(false) }
+}
+
+/// The grade, of those whose colour is known: the ribbons of "Common" and "Elite" weren't seen yet.
+pub fn grade(ribbon: Rgb) -> Option<i64> {
+    if yellow(ribbon) { Some(4) } else { (far(ribbon, GOOD) <= 12).then_some(2) }
 }
 
 /// Where the game has a switch that shows the stats and potentials of the highest level instead of the real ones. It isn't
@@ -506,7 +521,8 @@ pub struct Stats {
     pub personality: Option<String>,
     pub gender: Option<char>,
     pub star: Option<(i64, i64)>,
-    pub perfect: bool,
+    /// The ribbon with its grade (`perfect`, `grade`).
+    pub ribbon: Option<Rgb>,
 }
 
 /// How clearly a Star-Up sign must fit, and be ahead of the next.
@@ -523,7 +539,7 @@ pub fn first_tab(im: &Image, p: &Page, r: &NameReader, ic: &Icons) -> Stats {
         personality: personality(im, p, ic).filter(|l| !l.is_empty()),
         gender: gender(im, p),
         star: star(im, p, ic).filter(|s| s.0.0 == 7 || (s.1 >= STAR_FITS && s.2 >= STAR_AHEAD)).map(|s| s.0),
-        perfect: perfect(im, p),
+        ribbon: ribbon(im, p),
     }
 }
 
@@ -532,6 +548,14 @@ const SKILLS: [(f64, f64); 2] = [(3033.5, 1151.5), (3532.0, 1151.5)];
 const ULTIMATE: (f64, f64) = (3283.0, 907.0);
 const SKILL_R: f64 = 82.0;
 const SKILL_DISC: Rgb = [99, 99, 113];
+/// Under each of them stands its name, dark on a light label: the label from side to side and from where, both from the sign's
+/// middle. It is as high as its name needs.
+const TITLE: (f64, f64) = (119.0, 99.0);
+const TITLE_HIGH: f64 = 130.0;
+/// The trait's round picture, in the middle of the three.
+const TRAIT: (f64, f64) = (3284.0, 1151.0);
+const TRAIT_R: f64 = 77.0;
+const TRAIT_FITS: f64 = 0.85;
 /// The middle of the diamond at the upper end of a Core skill's ring, above the sign's middle: light in an enhanced one, as dark
 /// as the sign in one that isn't.
 const DIAMOND_Y: f64 = -88.5;
@@ -558,6 +582,10 @@ const ITEM_FITS: f64 = 0.7;
 pub struct Skills {
     /// The skills on Q and E, by the names of their pictures.
     pub skills: [Option<String>; 2],
+    /// Their numbers in the game, where the name under the sign told: some Aniimo have two skills with one picture.
+    pub ids: [Option<String>; 2],
+    /// The trait, by the name of its picture.
+    pub talent: Option<String>,
     pub ultimate: Option<String>,
     /// Is the Core skill enhanced? Only told where it is one of the two.
     pub core_up: Option<bool>,
@@ -567,6 +595,15 @@ pub struct Skills {
 }
 
 impl Skills {
+    /// Is nothing left to read of it, for an Aniimo with this kit? (The same rule as the site's import and the app's page.)
+    pub fn told(&self, kit: &[KitSkill]) -> bool {
+        let of = |icon: &str| -> Vec<&KitSkill> { kit.iter().filter(|k| k.icon == icon && (k.kind == "skill" || k.kind == "core")).collect() };
+        let sure = |i: usize| self.skills[i].as_ref().is_some_and(|s| self.ids[i].is_some() || of(s).windows(2).all(|w| w[0].id == w[1].id));
+        // (a Core skill that can be enhanced is there twice: it and its enhanced one)
+        let core = self.skills.iter().flatten().any(|s| of(s).iter().filter(|k| k.kind == "core").count() > 1);
+        sure(0) && sure(1) && (self.item.is_some() || self.no_item) && (!core || self.core_up.is_some())
+    }
+
     /// Is all of it told?
     pub fn whole(&self) -> bool {
         self.skills.iter().all(Option::is_some) && self.ultimate.is_some() && self.core_up.is_some() && (self.item.is_some() || self.no_item)
@@ -587,15 +624,70 @@ fn skill_seen(x: f64, y: f64) -> bool {
     x.hypot(y) <= 0.86 && (-0.78..=0.48).contains(&y)
 }
 
-/// The skill whose sign this is, of those this Aniimo can have there.
-fn skill(im: &Image, p: &Page, at: (f64, f64), ic: &Icons, kit: &[(String, String)], ultimate: bool) -> Option<String> {
+/// The lines of the name on the label under a sign, white on black: one, or two where it is too long for one.
+fn title(im: &Image, p: &Page, at: (f64, f64)) -> Option<Vec<Image>> {
+    let (x0, y0, x1, y1) = (at.0 - TITLE.0, at.1 + TITLE.1, at.0 + TITLE.0, at.1 + TITLE_HIGH * 2.0);
+    // (the light around the sign lies over the label's first px)
+    let ground = p.dot(im, p.right, x0 + 1.0, y0 + 14.0);
+    if lum(ground) < 215 {
+        return None;
+    }
+    // down to the label's lower edge, along its side where no letter is
+    let end = (0..).map(|i| y0 + 14.0 + f64::from(i)).take_while(|y| *y < y1).find(|y| far(p.dot(im, p.right, x0 + 1.0, *y), ground) > 8)?;
+    let mask = ink(im, p.at(p.right, (x0, y0, x1, end - 2.0)), ground, false, 90)?;
+    let (_, top, _, low) = mask.getbbox()?;
+    let (w, high) = (mask.width, low - top);
+    let lit = |y: usize| mask.data[y * w..(y + 1) * w].iter().any(|&v| v > 127);
+    // (a gap with much above it and below it; an accent over a letter isn't a line)
+    let gap = (top + high / 3..low - high / 3).find(|&y| !lit(y));
+    let part = |a: usize, b: usize| mask.crop_i(0, a as i64, w as i64, b as i64);
+    Some(gap.map_or_else(|| vec![part(top, low)], |y| vec![part(top, y), part(y, low)]))
+}
+
+/// How well these lines are this name: in one, or broken between two of its words.
+fn title_fits(lines: &[Image], name: &str, r: &NameReader) -> f64 {
+    let words: Vec<&str> = name.split_whitespace().collect();
+    match lines {
+        [one] => r.line_fit(one, name),
+        [a, b] => (1..words.len()).map(|i| (r.line_fit(a, &words[..i].join(" ")) + r.line_fit(b, &words[i..].join(" "))) / 2.0).fold(0.0, f64::max),
+        _ => 0.0,
+    }
+}
+
+/// Of these, the one whose name stands under the sign: how well it fits, and how far it is ahead of the next name. None in a
+/// language the game's font at hand can't write.
+pub fn titled<'a>(im: &Image, p: &Page, at: (f64, f64), can: &[&'a KitSkill], names: &HashMap<String, String>, r: &NameReader) -> Option<(f64, f64, &'a KitSkill)> {
+    let called: Vec<(&str, &KitSkill)> = can.iter().map(|k| Some((names.get(&k.name)?.as_str(), *k))).collect::<Option<_>>()?;
+    if !called.iter().all(|c| r.font.covers(c.0)) {
+        return None;
+    }
+    let lines = title(im, p, at)?;
+    let mut fits: Vec<(f64, &str, &KitSkill)> = called.iter().map(|(name, k)| (title_fits(&lines, name, r), *name, *k)).collect();
+    fits.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let best = *fits.first()?;
+    let next = fits.iter().find(|f| f.1 != best.1).map_or(0.0, |f| f.0);
+    Some((best.0, best.0 - next, best.2))
+}
+
+/// The skill whose sign this is, of those this Aniimo can have there: its picture, and its number where its name told it.
+fn skill(im: &Image, p: &Page, at: (f64, f64), ic: &Icons, r: &NameReader, can: &[&KitSkill], names: &HashMap<String, String>) -> (Option<String>, Option<String>) {
     let ring = (0..24).map(|i| f64::from(i) * std::f64::consts::TAU / 24.0).filter(|a| a.sin().abs() < 0.6);
     let disc = median(ring.map(|a| p.dot(im, p.right, at.0 + 77.0 * a.cos(), at.1 + 77.0 * a.sin())).collect());
     if far(disc, SKILL_DISC) > 16 {
-        return None;
+        return (None, None);
     }
-    let names = kit.iter().filter(|k| (k.1 == "ultimate") == ultimate).map(|k| k.0.as_str());
-    picture_at(im, p.around(p.right, at, SKILL_R, SKILL_R), disc, names, ic, SKILL_FITS, skill_seen).map(|f| f.1)
+    let b = p.around(p.right, at, SKILL_R, SKILL_R);
+    // its name decides, which nobody can change; the picture has to be that skill's too
+    if let Some((_, _, k)) = titled(im, p, at, can, names, r).filter(|t| t.0 >= NAME_FITS && t.1 >= NAME_AHEAD) {
+        let shown = ic.kit_picture(&k.icon).map(|art| drawn(&art, disc));
+        let fits = shown.is_some_and(|art| looks(im, b).iter().any(|l| alike(l, &art, skill_seen) >= SKILL_FITS));
+        let twice = can.iter().any(|o| o.id != k.id && names.get(&o.name) == names.get(&k.name));
+        return if fits { (Some(k.icon.clone()), (!twice).then(|| k.id.clone())) } else { (None, None) };
+    }
+    let mut pictures: Vec<&str> = can.iter().map(|k| k.icon.as_str()).collect();
+    pictures.sort_unstable();
+    pictures.dedup();
+    (picture_at(im, b, disc, pictures.into_iter(), ic, SKILL_FITS, skill_seen).map(|f| f.1), None)
 }
 
 /// The quality a held item's ring has the colour of.
@@ -674,16 +766,24 @@ fn held(im: &Image, p: &Page, r: &NameReader, ic: &Icons, lang: &str) -> Option<
 }
 
 /// Everything of the panel's second tab. `kit`: the skills this Aniimo can have (`Icons::kits`); `lang`: the game's language.
-pub fn second_tab(im: &Image, p: &Page, r: &NameReader, ic: &Icons, kit: &[(String, String)], lang: &str) -> Skills {
-    let skills = SKILLS.map(|at| skill(im, p, at, ic, kit, false));
-    let core = |name: &Option<String>| name.as_ref().is_some_and(|n| kit.iter().any(|k| k.0 == *n && k.1 == "core"));
+pub fn second_tab(im: &Image, p: &Page, r: &NameReader, ic: &Icons, kit: &[KitSkill], lang: &str) -> Skills {
+    let names = ic.kit_names(lang);
+    let of = |kinds: &[&str]| -> Vec<&KitSkill> { kit.iter().filter(|k| kinds.contains(&k.kind.as_str())).collect() };
+    let (two, last) = (of(&["skill", "core"]), of(&["ultimate"]));
+    let [(q, q_id), (e, e_id)] = SKILLS.map(|at| skill(im, p, at, ic, r, &two, &names));
+    let skills = [q, e];
+    let core = |name: &Option<String>| name.as_ref().is_some_and(|n| kit.iter().any(|k| k.icon == *n && k.kind == "core"));
     let core_up = SKILLS.iter().zip(&skills).find(|s| core(s.1)).and_then(|(at, _)| {
         let c = p.dot(im, p.right, at.0, at.1 + DIAMOND_Y);
         // (it shines white now and then)
         if far(c, [87, 87, 107]) <= 14 { Some(false) } else { (c[1] >= 200 && c[2] >= 200).then_some(true) }
     });
     let no_item = nothing_held(im, p);
-    Skills { skills, ultimate: skill(im, p, ULTIMATE, ic, kit, true), core_up, item: if no_item { None } else { held(im, p, r, ic, lang) }, no_item }
+    let traits = of(&["trait"]);
+    let around = p.around(p.right, TRAIT, TRAIT_R, TRAIT_R);
+    let talent = picture_at(im, around, HEAD, traits.iter().map(|k| k.icon.as_str()), ic, TRAIT_FITS, |x, y| x.hypot(y) <= 0.86).map(|f| f.1);
+    let ultimate = skill(im, p, ULTIMATE, ic, r, &last, &names).0;
+    Skills { skills, ids: [q_id, e_id], talent, ultimate, core_up, item: if no_item { None } else { held(im, p, r, ic, lang) }, no_item }
 }
 
 /// The part of the page the panel is in.

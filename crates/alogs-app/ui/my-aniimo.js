@@ -142,7 +142,7 @@ window.alogsI18n.ready.then(() => {
   }
   // skills and held item by the game's pictures of them, as on its page: Q, E, the Ultimate, the item in its quality's ring
   function gear(b) {
-    if (!b.skills_known) return null;
+    if (!Array.isArray(b.skills)) return null;
     const sign = (x, more = "") => {
       const file = x?.picture && view.pictures?.[x.picture], box = el("span", { class: `mya-sign${more}`, title: x?.enhanced ? t("mine.enhanced") : x?.picture ? "" : t("mine.unsure") });
       if (file) { const img = el("img", { alt: "" }); img.src = convertFileSrc(file); box.append(img); } else box.append(x?.picture ? "✓" : "?");

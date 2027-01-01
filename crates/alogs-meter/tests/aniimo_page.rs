@@ -5,13 +5,13 @@ use alogs_meter::aniimo_page::{BUILDS_MAX, Build, load, of_parties, put, save, s
 use alogs_reader::aniimo_page::{Held, Skills};
 
 fn turbo(level: i64, cp: i64, potential: [i64; 6]) -> Build {
-    Build { aniimo: "Turbo · Basic Form".into(), at: 100, party: false, level, cp, gender: Some('m'), star: Some((5, 5)), perfect: true, personality: Some("ESFP".into()),
+    Build { aniimo: "Turbo · Basic Form".into(), at: 100, party: false, level, cp, gender: Some('m'), star: Some((5, 5)), perfect: Some(true), grade: None, personality: Some("ESFP".into()),
             potential: Some(potential), stats: Some([11088, 694, 294, 380, 394, 290]), second: None }
 }
 
 fn skills(e: &str, item_level: i64) -> Skills {
     Skills { skills: [Some("ui_skillicon_wind_march".into()), Some(e.into())], ultimate: Some("ui_skillicon_wind_4".into()), core_up: Some(true),
-             item: Some(Held { icon: "ui_item_553031".into(), quality: 5, level: item_level }), no_item: false }
+             item: Some(Held { icon: "ui_item_553031".into(), quality: 5, level: item_level }), no_item: false, ..Skills::default() }
 }
 
 const NOBODY: &dyn Fn(&Build) -> bool = &|_| false;
@@ -20,7 +20,7 @@ const NOBODY: &dyn Fn(&Build) -> bool = &|_| false;
 fn a_reading_completes_the_one_before() {
     let mut all = vec![];
     let full = turbo(70, 3280, [5, 18, 5, 17, 9, 5]);
-    let part = Build { potential: None, personality: None, perfect: false, ..full.clone() };
+    let part = Build { potential: None, personality: None, perfect: None, ..full.clone() };
     assert!(put(&mut all, &part, NOBODY));
     assert!(put(&mut all, &Build { at: 200, party: true, ..full.clone() }, NOBODY));
     assert_eq!(all, [Build { at: 200, party: true, ..full.clone() }]);
@@ -150,7 +150,7 @@ fn kept_on_this_pc_and_never_more_than_the_site_takes() {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(&path, "not a list").unwrap();
     assert!(load(&path).is_empty());
-    let plain = Build { gender: None, star: None, perfect: false, personality: None, potential: None, stats: None, ..turbo(1, 188, [1; 6]) };
+    let plain = Build { gender: None, star: None, perfect: None, personality: None, potential: None, stats: None, ..turbo(1, 188, [1; 6]) };
     let half = Skills { skills: [None, Some("ui_skillicon_wind_windslash".into())], ..Skills::default() };
     let two = [Build { second: Some(skills("ui_skillicon_wind_windslash", 15)), ..turbo(70, 3280, [5, 18, 5, 17, 9, 5]) }, Build { cp: 189, second: Some(half), ..plain.clone() }, plain];
     save(&path, &two.iter().map(Build::json).collect::<Vec<_>>(), Some(5.0)).unwrap();

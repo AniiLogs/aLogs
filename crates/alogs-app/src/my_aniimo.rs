@@ -76,7 +76,7 @@ fn list(v: &Value) -> impl Iterator<Item = &Value> {
 /// kind, so without the place's CP none does (the same rule as the site's import). The list is read in pieces when it was
 /// scrolled too fast: what may lie between two of them isn't known, and the page says so there (`gap`).
 fn parties(file: &Value, builds: &[Value]) -> Vec<Value> {
-    let read = |name: &str, cp: Option<i64>| cp.is_some() && builds.iter().any(|b| b["aniimo"] == name && b["cp"].as_i64() == cp);
+    let read = |name: &str, cp: Option<i64>| cp.is_some() && builds.iter().any(|b| b["aniimo"] == name && b["cp"].as_i64() == cp && b["stats_known"] == true && b["skills_known"] == true);
     let mut out: Vec<Value> = vec![];
     for run in list(&file["runs"]) {
         let mut gap = !out.is_empty();
@@ -101,6 +101,16 @@ fn parties(file: &Value, builds: &[Value]) -> Vec<Value> {
     out
 }
 
+/// Is nothing left to read of its second tab? The same rule as the meter's (`Skills::told`) and the site's import: both skills,
+/// each told apart from another of its kit with the same picture; the held item, or that it has none; and of a Core skill that
+/// can be enhanced (it's in the kit twice then) whether it is.
+fn second_tab_known(b: &Value, kit: &Value) -> bool {
+    let of = |picture: &Value| -> Vec<&Value> { list(kit).filter(|k| k[0] == *picture && (k[1] == "skill" || k[1] == "core")).collect() };
+    let sure = |i: usize| b["skills"][i].is_string() && (b["skill_ids"][i].is_string() || of(&b["skills"][i]).windows(2).all(|w| w[0][2] == w[1][2]));
+    let core = list(&b["skills"]).any(|s| of(s).iter().filter(|k| k[1] == "core").count() > 1);
+    sure(0) && sure(1) && b.get("item").is_some() && (!core || b["core_up"].is_boolean())
+}
+
 /// The builds, the newest first. Skills and held items are the names of the game's pictures of them.
 fn builds(file: &Value, icons: &Value) -> Vec<Value> {
     let mut all: Vec<Value> = list(&file["aniimo"])
@@ -112,9 +122,9 @@ fn builds(file: &Value, icons: &Value) -> Vec<Value> {
                     out.insert(key.into(), v.clone());
                 }
             }
-            // (what wasn't clear is left out by the meter: open that tab once more)
-            out.insert("stats_known".into(), json!(["star", "personality", "potential"].iter().all(|k| !b[k].is_null())));
-            out.insert("skills_known".into(), json!(b["skills"].is_array()));
+            // (what wasn't clear is left out by the meter: open that tab once more. The site's import calls the same Aniimo not read)
+            out.insert("stats_known".into(), json!(["star", "personality", "potential", "perfect"].iter().all(|k| !b[k].is_null())));
+            out.insert("skills_known".into(), json!(second_tab_known(b, &icons["kits"][b["aniimo"].as_str().unwrap_or("")])));
             if let Some(skills) = b["skills"].as_array() {
                 let kit = &icons["kits"][b["aniimo"].as_str().unwrap_or("")];
                 let core = |s: &Value| list(kit).any(|k| k[0] == *s && k[1] == "core");
@@ -451,7 +461,7 @@ mod tests {
             { "name": "Nobody known", "aniimo": [null, null, null, null] }], [{ "name": "Battle Party 11", "aniimo": ["Nimbi"] }]] }));
         put(&dir, "aniimo-builds", json!({ "version": 1, "sent": 90, "aniimo": [
             { "aniimo": "Celestis · Prismana", "at": 10, "party": true, "cp": 4000, "star": [7, 0], "personality": "ISFJ", "potential": [20, 20, 20, 20, 20, 20],
-              "skills": ["ui_core", null], "ultimate": "ui_../../accounts", "core_up": true, "item": { "icon": "ui_item", "quality": 5, "level": 15 } },
+              "perfect": false, "skills": ["ui_core", "ui_other"], "ultimate": "ui_../../accounts", "core_up": true, "item": { "icon": "ui_item", "quality": 5, "level": 15 } },
             { "aniimo": "Nimbi", "at": 80, "party": false, "cp": 2999, "star": [1, 0], "personality": "ENTJ", "skills": [null, null], "item": null },
             { "aniimo": "Helmut", "at": 20 }, { "at": 5 }, "no build"] }));
         std::fs::write(dir.join("icons/icons.json"), json!({ "heads": { "1002": "Celestis", "1001": "Celestis" }, "head_forms": { "1001": "Basic Form", "1002": "Prismana Form" },
@@ -468,13 +478,35 @@ mod tests {
         let builds = v["builds"].as_array().unwrap();
         assert_eq!(builds.iter().map(|b| b["aniimo"].as_str().unwrap()).collect::<Vec<_>>(), ["Nimbi", "Helmut", "Celestis · Prismana"]);
         assert_eq!((&builds[0]["item"], &builds[1]["item"], &builds[2]["item"]), (&json!({ "none": true }), &Value::Null, &json!({ "picture": "ui_item", "quality": 5, "level": 15 })));
-        assert_eq!(builds.iter().map(|b| (b["stats_known"] == true, b["skills_known"] == true)).collect::<Vec<_>>(), [(false, true), (false, false), (true, true)]);
-        assert_eq!(builds[2]["skills"], json!([{ "picture": "ui_core", "enhanced": true }, { "picture": null, "enhanced": false }]));
-        assert_eq!(v["pictures"].as_object().unwrap().keys().collect::<Vec<_>>(), ["ui_core", "ui_item"], "only what is shown, and no other file of this PC");
+        assert_eq!(builds.iter().map(|b| (b["stats_known"] == true, b["skills_known"] == true)).collect::<Vec<_>>(), [(false, false), (false, false), (true, true)]);
+        assert_eq!((&builds[0]["skills"][1], &builds[2]["skills"]), (&json!({ "picture": null, "enhanced": false }), &json!([{ "picture": "ui_core", "enhanced": true }, { "picture": "ui_other", "enhanced": false }])));
+        assert_eq!(v["pictures"].as_object().unwrap().keys().collect::<Vec<_>>(), ["ui_core", "ui_item", "ui_other"], "only what is shown, and no other file of this PC");
         assert_eq!((&v["sent"], &v["waits"], &v["stored"]), (&json!(90), &json!(false), &json!(true)));
         assert!(v["heads"]["Celestis · Prismana"].as_str().unwrap().ends_with("1002.png"));
         assert_eq!(v["heads"].as_object().unwrap().len(), 1, "no picture: no entry");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// "Read" means the same here as in the site's import: a party whose Aniimo has one skill that wasn't told isn't done.
+    #[test]
+    fn an_aniimo_is_read_when_nothing_is_left_to_read_of_it() {
+        let kit = json!([["bounce", "skill", "80", "a"], ["soft", "skill", "81", "b"], ["twin", "skill", "82", "c"], ["twin", "skill", "83", "d"], ["wave", "core", "90", "e"], ["wave", "core", "90", "f"]]);
+        let whole = json!({ "aniimo": "Made-up", "cp": 3081, "star": [5, 5], "perfect": true, "personality": "ISTP", "potential": [1, 1, 1, 1, 1, 1], "core_up": false, "item": null });
+        let read = |change: Value| {
+            let mut b = whole.clone();
+            b.as_object_mut().unwrap().extend(change.as_object().unwrap().clone());
+            let b = builds(&json!({ "aniimo": [b] }), &json!({ "kits": { "Made-up": kit } }));
+            let there = parties(&json!({ "runs": [[{ "name": "", "aniimo": ["Made-up"], "cp": [3081] }]] }), &b)[0]["places"][0]["read"] == true;
+            (b[0]["stats_known"] == true, b[0]["skills_known"] == true, there)
+        };
+        assert_eq!(read(json!({ "skills": ["wave", "bounce"] })), (true, true, true));
+        assert_eq!(read(json!({ "skills": ["wave", null] })), (true, false, false), "one skill wasn't told");
+        assert_eq!(read(json!({ "skills": ["wave", "twin"] })), (true, false, false), "two of its skills have this picture");
+        assert_eq!(read(json!({ "skills": ["wave", "twin"], "skill_ids": [null, "83"] })), (true, true, true), "its name told which");
+        assert_eq!(read(json!({ "skills": ["wave", "bounce"], "core_up": null })), (true, false, false), "enhanced or not?");
+        assert_eq!(read(json!({ "skills": ["soft", "bounce"], "core_up": null })), (true, true, true), "no Core skill among them");
+        assert_eq!(read(json!({ "skills": ["wave", "bounce"], "perfect": null })), (false, true, false));
+        assert_eq!(read(json!({})), (true, false, false), "its second tab wasn't open yet");
     }
 
     #[test]

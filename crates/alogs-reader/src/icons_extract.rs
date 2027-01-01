@@ -192,19 +192,32 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
     }
     let skill_icons: IndexSet<String> = skills.iter().map(|s| s.4.clone()).collect();
     // for the Aniimo page (aniimo_page.rs): every form's skills and Ultimate, the held items and the page's own signs.
-    // "Name · Form" -> [[picture, "skill" | "core" | "ultimate"]]; a form without skills of its own has its base form's
-    let mut kits: IndexMap<String, Vec<(String, &str)>> = IndexMap::new();
+    // "Name · Form" -> [[picture, "skill" | "core" | "ultimate" | "trait", its number, the number of its name]]; a form without
+    // skills of its own has its base form's. (Some have two skills with one picture, and most signs come in several colours: the
+    // name under a sign tells for certain.)
+    let mut kits: IndexMap<String, Vec<[String; 4]>> = IndexMap::new();
+    let mut kit_names: IndexMap<String, Value> = IndexMap::new();
+    let traits: std::collections::HashMap<String, Value> = table(&mut pm, "pet_character_data").unwrap_or_default().into_iter().map(|(k, v)| (k.py_str(), v)).collect();
     let mut kit_art: IndexMap<String, usize> = IndexMap::new();
     let form_of: std::collections::HashMap<String, String> =
         table(&mut pm, "pet_form_type_data").unwrap_or_default().into_iter().map(|(id, r)| Ok((id.py_str(), en(r.get("name"))?))).collect::<Result<_, String>>()?;
     let kit_rows: std::collections::HashMap<String, Value> = table(&mut pm, "pet_skill_data")?.into_iter().map(|(k, v)| (k.py_str(), v)).collect();
+    // (bosses and people's Aniimo carry the same names, with skills no player's has: a player's has a number of seven digits)
+    let mut own: IndexMap<String, (bool, &String, &Value)> = IndexMap::new();
     for (id, pet) in &pets {
-        let Some(row) = kit_rows.get(id).or_else(|| kit_rows.get(&pet.get("baseFormPet").py_str())) else { continue };
         let (name, form) = (en(pet.get("name"))?, form_of.get(&pet.get("formId").py_str()).cloned().unwrap_or_default());
         if name.is_empty() || form.is_empty() {
             continue;
         }
-        let kit = kits.entry(format!("{name} · {form}")).or_default();
+        let this = (id.len() != 7, id, pet);
+        let kept = own.entry(format!("{name} · {form}")).or_insert(this);
+        if (this.0, this.1) < (kept.0, kept.1) {
+            *kept = this;
+        }
+    }
+    for (who, (_, id, pet)) in own {
+        let Some(row) = kit_rows.get(id).or_else(|| kit_rows.get(&pet.get("baseFormPet").py_str())) else { continue };
+        let kit = kits.entry(who).or_default();
         for (skill, s) in row.as_dict().iter().flat_map(|d| d.iter()) {
             let kind = match s.get("abilityType").as_str() {
                 Some("ultimate") => "ultimate",
@@ -213,11 +226,22 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
                 _ => continue,
             };
             for id in [skill.py_str(), s.get("enhancedSkillId").py_str()] {
-                let icon = params.get(&id).map(|p| icon_of(p.get("icon")).to_lowercase()).unwrap_or_default();
-                if !icon.is_empty() && !kit.iter().any(|k| k.0 == icon && k.1 == kind) {
+                let Some(p) = params.get(&id) else { continue };
+                let (icon, called) = (icon_of(p.get("icon")).to_lowercase(), p.get("name"));
+                if !icon.is_empty() && !kit.iter().any(|k| k[0] == icon && k[1] == kind && k[3] == called.py_str()) {
                     kit_art.insert(icon.clone(), SKILL_SIZE);
-                    kit.push((icon, kind));
+                    kit_names.insert(called.py_str(), called.clone());
+                    kit.push([icon, kind.into(), skill.py_str(), called.py_str()]);
                 }
+            }
+        }
+        // (every one has one trait today; the game's file has room for more)
+        for (_, id) in pet.get("feature").as_dict().iter().flat_map(|d| d.iter()) {
+            let Some(t) = traits.get(&id.py_str()) else { continue };
+            let icon = icon_of(t.get("icon")).to_lowercase();
+            if !icon.is_empty() && !kit.iter().any(|k| k[1] == "trait" && k[2] == id.py_str()) {
+                kit_art.insert(icon.clone(), SKILL_SIZE);
+                kit.push([icon, "trait".into(), id.py_str(), t.get("name").py_str()]);
             }
         }
     }
@@ -236,6 +260,7 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
     }
     // what they are called, in each language that the game's own font at hand can write (gamefont.rs)
     let mut held_names = serde_json::Map::new();
+    let mut names_of_kits: Vec<(&str, serde_json::Map<String, J>)> = Vec::new();
     for l in LANGS.iter().filter(|l| matches!(l.script, Script::Latin | Script::Cyrillic)) {
         let Ok(text) = GameText::open_lang(&pm_path, l.code) else { continue };
         let of = |v: &Value| text.en(v).ok().map(|n| n.trim().to_string()).filter(|n| !n.is_empty());
@@ -244,6 +269,7 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
         if !names.is_empty() {
             held_names.insert(l.code.into(), names.into());
         }
+        names_of_kits.push((l.code, kit_names.iter().filter_map(|(id, v)| Some((id.clone(), J::String(of(v)?)))).collect()));
     }
     kit_art.extend(LETTERS.chars().map(|c| (format!("{LETTER_PREFIX}{c}"), SKILL_SIZE)));
     kit_art.extend([PETAL_OFF, PETAL_ON, FULL_STAR].map(|n| (n.to_string(), 0)));
@@ -434,6 +460,9 @@ pub fn extract(cache_dir: &Path, player_log: Option<&Path>) -> Result<bool, Stri
         }
     }
     std::fs::create_dir_all(cache_dir.join("kit")).map_err(|e| e.to_string())?;
+    for (lang, names) in names_of_kits {
+        std::fs::write(cache_dir.join("kit").join(format!("names_{lang}.json")), J::from(names).to_string()).map_err(|e| e.to_string())?;
+    }
     for (low, size) in &kit_art {
         if let Some((img, _)) = art.get(low) {
             let img = if *size > 0 { img.resize(*size, *size, Some(Filter::Lanczos)) } else { img.clone() };
