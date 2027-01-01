@@ -218,7 +218,7 @@ impl Meter {
                 true => Kind::Party(seen.iter().find(|s| s.1 == c.0)?.0),
                 false => Kind::Empty,
             };
-            Some(Card { kind, top: c.0 / k, in_use: bp::in_use(im, c, u, left) })
+            Some(Card { kind, top: c.0 / k, open: bp::is_open(im, c, u, left), in_use: bp::in_use(im, c, u, left) })
         };
         cards.into_iter().filter_map(card).collect()
     }

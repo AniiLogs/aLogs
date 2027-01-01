@@ -42,8 +42,10 @@ const LIST_TOP: (f64, f64) = (0.206, 0.41);
 /// A card's height and the step to the next one.
 pub const CARD_H: f64 = 323.0;
 pub const CARD_PITCH: f64 = 350.5;
-/// Below the card of the party in use there is one line more ("Deployed").
+/// Below the card of the party in use there is one line more, "Deployed" in blue: how much lower the next card is for it, and
+/// where the word is (x, and y from the card's bottom).
 const IN_USE_FOOT: f64 = 52.5;
+const IN_USE: (f64, f64, f64, f64) = (400.0, 10.0, 650.0, 46.0);
 /// The line under a party's name: x, and where it is looked for from the card's top; the card's plain ground below it; how
 /// many of ten places along it have to show it; and where it is on a card that stands still and isn't in use.
 const LINE_X: (f64, f64) = (240.0, 780.0);
@@ -279,17 +281,30 @@ pub fn cards(im: &Image, u: f64, left: f64, h: f64) -> Option<Vec<(f64, f64)>> {
             run.clear();
         }
     }
-    let steps = |a: &(f64, f64), b: &(f64, f64)| (((b.0 + b.1) - (a.0 + a.1)) / 2.0 / k - if in_use(im, *a, u, left) { IN_USE_FOOT } else { 0.0 }) / CARD_PITCH;
-    out.windows(2).all(|w| (steps(&w[0], &w[1]) - steps(&w[0], &w[1]).round()).abs() <= 0.03).then_some(out)
+    let whole = |px: f64| (px / CARD_PITCH).round() >= 1.0 && (px / CARD_PITCH - (px / CARD_PITCH).round()).abs() <= 0.03;
+    let steps: Vec<f64> = out.windows(2).map(|w| ((w[1].0 + w[1].1) - (w[0].0 + w[0].1)) / 2.0 / k).collect();
+    // (one of them is the party in use, and the next one lower for it)
+    let feet = steps.iter().filter(|s| !whole(**s) && whole(**s - IN_USE_FOOT)).count();
+    (feet <= 1 && steps.iter().filter(|s| !whole(**s)).count() == feet).then_some(out)
 }
 
-/// Is this whole card the party in use? It is blue, the others are a light grey.
-pub fn in_use(im: &Image, (top, bottom): (f64, f64), u: f64, left: f64) -> bool {
+/// Is this whole card the party that is open on the page? It is blue, the others are a light grey.
+pub fn is_open(im: &Image, (top, bottom): (f64, f64), u: f64, left: f64) -> bool {
     let (k, y) = (u / W, (top + (bottom - top) * 0.9) as i64);
     [300.0, 420.0, 540.0].iter().all(|x| {
         let c = px(im, (left + x * k) as i64, y);
         i32::from(c[2]) - i32::from(c[0]) >= 42
     })
+}
+
+/// Is this whole card the party in use, as the blue word below it says? (Mostly the one that is open too. An empty party can
+/// be open, and another one stays in use.)
+pub fn in_use(im: &Image, (_, bottom): (f64, f64), u: f64, left: f64) -> bool {
+    let k = u / W;
+    let (x0, y0, x1, y1) = (left + IN_USE.0 * k, bottom + IN_USE.1 * k, left + IN_USE.2 * k, bottom + IN_USE.3 * k);
+    let blue = |c: [u8; 3]| i32::from(c[2]) - i32::from(c[0]) >= 60 && light(c) < 600;
+    let seen = (y0 as i64..y1 as i64).flat_map(|y| (x0 as i64..x1 as i64).map(move |x| (x, y))).filter(|(x, y)| blue(px(im, *x, *y))).count();
+    seen as f64 >= 250.0 * k * k
 }
 
 /// The row of the line under a party's name; None on a card without one.

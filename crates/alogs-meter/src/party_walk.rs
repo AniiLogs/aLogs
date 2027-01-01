@@ -76,6 +76,8 @@ pub struct Card {
     pub kind: Kind,
     /// Its upper edge (px of a 4K screen).
     pub top: f64,
+    /// It is open on the page; and it is the one in use. Mostly one party is both.
+    pub open: bool,
     pub in_use: bool,
 }
 
@@ -122,7 +124,7 @@ pub struct View {
 }
 
 fn alike(a: &[Card], b: &[Card]) -> bool {
-    a.len() == b.len() && a.iter().zip(b).all(|(a, b)| a.kind == b.kind && a.in_use == b.in_use && (a.top - b.top).abs() <= 1.5)
+    a.len() == b.len() && a.iter().zip(b).all(|(a, b)| (a.kind, a.open, a.in_use) == (b.kind, b.open, b.in_use) && (a.top - b.top).abs() <= 1.5)
 }
 
 fn same(a: &Up, b: &Up) -> bool {
@@ -205,7 +207,8 @@ pub struct Walk {
     /// Which way the list is moved for a party that isn't in sight.
     down: Option<bool>,
     home: Option<Home>,
-    /// Who stood in the open party at the beginning, and how often the one at the end was another.
+    /// The party that was open at the beginning, as the list says it, who stood in it, and how often the one at the end was another.
+    begun: Option<Home>,
     first: Option<[Option<usize>; SLOTS]>,
     astray: usize,
     moved: bool,
@@ -233,7 +236,7 @@ pub struct Walk {
 
 impl Walk {
     pub fn new(now: f64) -> Walk {
-        Walk { started: now, order: vec![], before: BTreeSet::new(), scan: Scan::Up, wheel: None, flat: 0, notch: 0.0, step: 1, seeks: 0, down: None, home: None, first: None, astray: 0, moved: false,
+        Walk { started: now, order: vec![], before: BTreeSet::new(), scan: Scan::Up, wheel: None, flat: 0, notch: 0.0, step: 1, seeks: 0, down: None, home: None, begun: None, first: None, astray: 0, moved: false,
             open: None, gone: false, done: BTreeSet::new(), given_up: BTreeSet::new(), got: BTreeMap::new(), clicks: BTreeMap::new(), blank: 0, unclear: 0, openings: 0, seen: None, did: None, acted: now, lost: 0, pressed: None }
     }
 
@@ -434,7 +437,7 @@ impl Walk {
         };
         if self.scan == Scan::Done && home && self.target(known).is_none() {
             let other = |a: Option<usize>, b: Option<usize>| a.zip(b).is_some_and(|(a, b)| a != b);
-            if self.moved && self.astray < 2 && self.first.is_some_and(|f| f.iter().zip(rows).any(|(f, r)| other(*f, r.who))) {
+            if self.moved && self.astray < 2 && self.begun == self.home && self.first.is_some_and(|f| f.iter().zip(rows).any(|(f, r)| other(*f, r.who))) {
                 // (another party than at the beginning: the list says which one it is)
                 self.astray += 1;
                 self.open = None;
@@ -469,18 +472,24 @@ impl Walk {
         if self.wheel.is_some() && now - self.acted < WHEEL_S {
             return Act::Wait;
         }
-        if let Some(i) = cards.iter().position(|c| c.in_use) {
-            let (home, open) = match cards[i].kind {
-                Kind::Party(id) => (Home::Party(id), Some(id)),
-                Kind::Empty => {
-                    let before = cards[..i].iter().enumerate().rev().find_map(|(j, c)| if let Kind::Party(id) = c.kind { Some((id, i - j)) } else { None });
-                    (Home::Empty(before.map(|b| b.0), before.map_or(0, |b| b.1)), None)
-                }
-            };
-            if self.home.is_none() || !self.moved && matches!(self.home, Some(Home::Empty(None, _))) {
-                self.home = Some(home);
+        let which = |i: usize| match cards[i].kind {
+            Kind::Party(id) => Home::Party(id),
+            Kind::Empty => {
+                let before = cards[..i].iter().enumerate().rev().find_map(|(j, c)| if let Kind::Party(id) = c.kind { Some((id, i - j)) } else { None });
+                Home::Empty(before.map(|b| b.0), before.map_or(0, |b| b.1))
             }
-            self.open = open;
+        };
+        // (until a party is chosen: the one in use, wherever in the list it comes into sight)
+        let better = |old: Option<Home>| matches!(old, None | Some(Home::Empty(None, _)));
+        if let Some(i) = cards.iter().position(|c| c.in_use).filter(|_| !self.moved && better(self.home)) {
+            self.home = Some(which(i));
+        }
+        if let Some(i) = cards.iter().position(|c| c.open) {
+            let open = which(i);
+            if !self.moved && better(self.begun) {
+                self.begun = Some(open);
+            }
+            self.open = if let Home::Party(id) = open { Some(id) } else { None };
         }
         if let Some(o) = self.open.filter(|_| self.gone) {
             self.done.insert(o);
@@ -527,6 +536,9 @@ impl Walk {
             } else {
                 return self.turn(-self.step, cards, now);
             }
+        }
+        if self.home.is_none() {
+            self.home = self.begun; // (none of them says that it is in use)
         }
         if let Some(id) = self.target(known) {
             if let Some(c) = cards.iter().find(|c| c.kind == Kind::Party(id)) {
@@ -608,7 +620,12 @@ mod tests {
     struct Game {
         /// Each party's Aniimo; fewer than 16 of them: a card that sells another one comes after them.
         parties: Vec<Vec<usize>>,
+        /// The party open on the page, the one in use, and how long the game takes to put a chosen one in use.
+        open: usize,
         in_use: usize,
+        slow: f64,
+        in_use_from: (usize, f64),
+        takes_empty: bool,
         at: At,
         chosen: Option<usize>,
         tab: usize,
@@ -671,6 +688,9 @@ mod tests {
                 parties[0].clear();
             }
             let in_use = dice(cards as u64) as usize;
+            // (an empty one can be open while another one stays in use)
+            let empty: Vec<usize> = (0..cards).filter(|&i| parties[i].is_empty()).collect();
+            let open = if dice(8) == 0 && !empty.is_empty() && !parties[in_use].is_empty() { empty[dice(empty.len() as u64) as usize] } else { in_use };
             let at = match dice(9) {
                 0 => At::World,
                 1 => At::Menu,
@@ -681,7 +701,8 @@ mod tests {
             };
             let some = |dice: &mut dyn FnMut(u64) -> u64, of: u64| (0..kinds as usize).filter(|_| dice(of) == 0).collect::<BTreeSet<usize>>();
             let (nobody, partly) = (some(&mut dice, 25), some(&mut dice, 8));
-            let mut g = Game { chosen: (!parties[in_use].is_empty()).then_some(0), shown: parties[in_use].first().copied(), parties, in_use, at, tab: dice(3) as usize, scroll: 0.0,
+            let takes_empty = parties[in_use].is_empty();
+            let mut g = Game { takes_empty, chosen: (!parties[open].is_empty()).then_some(0), shown: parties[open].first().copied(), parties, open, in_use, slow: dice(5) as f64 / 10.0, in_use_from: (in_use, 0.0), at, tab: dice(3) as usize, scroll: 0.0,
                 notch: [348.5, 174.0, 120.0, 90.0, 350.0, 233.0][dice(6) as usize], until: 0.0, comes: dice(200) as f64 / 100.0, loads: 0.05 + dice(60) as f64 / 100.0, panel_at: 0.0,
                 drops: [0, 0, 0, 5, 7, 11][dice(6) as usize], clicks: 0, wheel: true, usual_key: dice(5) != 0, nobody, partly, bare: if dice(3) == 0 { dice(250) as f64 / 100.0 } else { 0.0 }, bare_until: 0.0,
                 flickers: (dice(12) == 0).then(|| dice(kinds) as usize), two_names: (dice(12) == 0).then(|| dice(kinds) as usize), read: BTreeSet::new(), escapes: 0, shortcuts: 0, chosen_parties: 0 };
@@ -704,7 +725,7 @@ mod tests {
 
         /// The open list stands so that two cards before the one in use can be seen.
         fn to_the_one_in_use(&mut self) {
-            self.scroll = (self.in_use.saturating_sub(1) as f64 * CARD_PITCH).min(self.end());
+            self.scroll = (self.open.saturating_sub(1) as f64 * CARD_PITCH).min(self.end());
         }
 
         fn view(&self, walk: &Walk, now: f64) -> View {
@@ -720,11 +741,11 @@ mod tests {
                 At::Elsewhere => view(Up::Elsewhere, Read::Nothing),
                 At::Page { list: true } => {
                     let tops = self.tops();
-                    let cards = self.parties.iter().enumerate().map(|(i, p)| Card { kind: if p.is_empty() { Kind::Empty } else { Kind::Party(i) }, top: tops[i].round(), in_use: i == self.in_use });
+                    let cards = self.parties.iter().enumerate().map(|(i, p)| Card { kind: if p.is_empty() { Kind::Empty } else { Kind::Party(i) }, top: tops[i].round(), open: i == self.open, in_use: i == self.in_use });
                     view(Up::List(cards.filter(|c| c.top >= SIGHT.0 && c.top + CARD_H <= SIGHT.1).collect()), Read::Nothing)
                 }
                 At::Page { .. } => {
-                    let four = &self.parties[self.in_use];
+                    let four = &self.parties[self.open];
                     if now < self.bare_until {
                         return view(Up::Party { rows: Default::default(), tab: None }, Read::Nothing);
                     }
@@ -764,14 +785,18 @@ mod tests {
                     assert_eq!((s.0, s.1), (Hang::Left, 300.0), "a click beside the cards: {s:?}");
                     let i = self.tops().iter().position(|t| (s.2 - t - 290.0).abs() < 5.0).unwrap_or_else(|| panic!("a click between the cards: {s:?}"));
                     assert!(i < self.parties.len(), "another party was nearly bought");
-                    self.in_use = i;
+                    self.open = i;
+                    // (an empty one is put in use only where one was at the beginning)
+                    if !self.parties[i].is_empty() || self.takes_empty {
+                        self.in_use_from = (i, now + self.slow);
+                    }
                     self.chosen_parties += 1;
                     self.at = At::Page { list: false };
                     // (who was chosen stays chosen where the new party has it too)
                     self.chosen = self.shown.and_then(|a| self.parties[i].iter().position(|b| *b == a));
                 }
                 At::Page { .. } => {
-                    let four = self.parties[self.in_use].clone();
+                    let four = self.parties[self.open].clone();
                     if let Some(t) = TABS.iter().position(|t| near(*t)) {
                         assert!(self.shown.is_some(), "a tab of a panel that isn't there");
                         self.tab = t;
@@ -822,6 +847,9 @@ mod tests {
     fn walk(g: &mut Game) -> (End, f64, Walk) {
         let (mut w, mut now) = (Walk::new(0.0), 0.0);
         loop {
+            if now >= g.in_use_from.1 {
+                g.in_use = g.in_use_from.0;
+            }
             let v = g.view(&w, now);
             if let (Up::Party { tab: Some(t), .. }, Some(a), true) = (&v.up, g.shown, v.read > Read::Nothing && g.chosen.is_some()) {
                 g.read.insert((a, *t));
@@ -839,7 +867,10 @@ mod tests {
                 }
                 Act::Shortcut => g.shortcut(now),
                 Act::Escape => g.escape(now),
-                Act::End(e) => return (e, now, w),
+                Act::End(e) => {
+                    g.in_use = g.in_use_from.0;
+                    return (e, now, w);
+                }
             }
             now += 0.08;
         }
@@ -875,6 +906,7 @@ mod tests {
         let mut g = Game::new(1);
         g.parties = vec![vec![0, 1, 2, 3], vec![1, 4, 5, 6], vec![7, 8, 9, 4], vec![10, 11, 4, 12], vec![3, 4, 13, 14], vec![0, 4, 15, 16], vec![17, 4, 18, 8], vec![2, 11, 4, 19],
             vec![20, 21, 22, 23], vec![0, 4, 15, 16], vec![3, 9, 4, 1], vec![], vec![], vec![], vec![]];
+        (g.open, g.in_use_from, g.slow) = (0, (0, 0.0), 0.1);
         (g.in_use, g.at, g.tab, g.drops, g.notch, g.loads, g.scroll) = (0, At::Page { list: false }, 0, 0, 348.5, 0.12, 0.0);
         (g.chosen, g.shown) = (Some(0), Some(0));
         (g.nobody, g.partly, g.bare, g.flickers, g.two_names) = (BTreeSet::new(), BTreeSet::new(), 0.0, None, None);
@@ -914,6 +946,7 @@ mod tests {
     fn a_player_without_any_party_is_done_at_once() {
         let mut g = Game::new(7);
         g.parties = vec![vec![]; 8];
+        (g.open, g.in_use_from) = (0, (0, 0.0));
         (g.in_use, g.chosen, g.shown, g.at, g.drops, g.scroll) = (0, None, None, At::Page { list: false }, 0, 0.0);
         let (end, took, w) = walk(&mut g);
         assert_eq!((end, w.aniimo().count(), g.in_use), (End::Done, 0, 0));
