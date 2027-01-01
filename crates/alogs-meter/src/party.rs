@@ -6,7 +6,7 @@
 use crate::edges::Edge::Left;
 use crate::meter::{Frames, Meter, Out};
 use crate::results::star_caps;
-use crate::results_parse::{bot_sign, is_bot_name, names_alike};
+use crate::results_parse::{bot_called, bot_sign, bots_in_scraps, is_bot_name, names_alike};
 use crate::sim::str_map_repr;
 use crate::team::{Teammates, party_pill};
 use alogs_gamelog::difflib::ratio;
@@ -443,6 +443,10 @@ impl Meter {
             if mine && let Some(k) = &known {
                 name = k.clone();
             }
+            // (a bot as the game calls it, without the sign behind its name)
+            if !mine && !self.ps.egg_party && cp.is_none() && let Some(called) = bot_called(&name) {
+                name = called.to_string();
+            }
             let nick = pet.clone();
             let empty = Dict::new();
             // a look that reads nothing of the card (the screen fading out, or something over it) takes nothing from the
@@ -461,6 +465,7 @@ impl Meter {
             let m = dict([
                 ("slot", Value::Int(slot)), ("name", Value::Str(name)), ("self", Value::Bool(mine)), ("pill", Value::Int(i as i64)), ("ai", Value::Bool(ai)),
                 ("ai_sign", sign.map_or(Value::None, Value::Bool)),
+                ("bare", Value::Bool(!card.trim().is_empty() && cp.is_none())),
                 ("aniimo", md(old, "aniimo")),
                 ("nickname", nick.map_or_else(|| md(old, "nickname"), Value::Str)),
                 ("aniimo_level", lv.map_or_else(|| md(old, "aniimo_level"), Value::Int)),
@@ -469,6 +474,7 @@ impl Meter {
             ]);
             members.push(m.as_dict().cloned().unwrap());
         }
+        bots_in_scraps(&mut members);
         let bt = g(&t, "boss");
         let boss = self.cycle_boss(bt.trim_matches(|c| c == ' ' || c == '/' || c == '|'));
         let row = if boss.is_empty() { None } else { self.stage_first(self.cycle_row(&boss)) };

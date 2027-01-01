@@ -17,6 +17,12 @@ window.PATCH_NOTES = [
      "**On another PC,** aLogs gets your Battle Parties and Aniimo from your account and goes on from there. Before, the first list from a new PC replaced the other one.",
      "**The buttons on My Aniimo that use your mouse** only work while the game is running."
     ]
+   },
+   {
+    "heading": "Fixed",
+    "items": [
+     "**Interlink with the game in a language other than English:** AI teammates no longer count as players. A solo run used to stand among the teams of four."
+    ]
    }
   ]
  },
@@ -153,6 +159,12 @@ window.PATCH_NOTES_I18N = {
       "**Auf einem anderen PC** holt sich aLogs deine Kampfteams und Aniimo aus deinem Konto und macht von dort aus weiter. Bisher hat die erste Liste eines neuen PCs die andere ersetzt.",
       "**Die Knöpfe auf der Seite „Meine Aniimo“, die deine Maus benutzen,** funktionieren nur, während das Spiel läuft."
      ]
+    },
+    {
+     "heading": "Behoben",
+     "items": [
+      "**Interlink mit dem Spiel in einer anderen Sprache als Englisch:** KI-Teammitglieder zählen nicht mehr als Spieler. Ein Solo-Kampf stand bisher unter den Viererteams."
+     ]
     }
    ]
   },
@@ -286,6 +298,12 @@ window.PATCH_NOTES_I18N = {
       "**Cualquier Aniimo de tu almacenamiento también puede entrar:** elígelo en el juego y abre su primera pestaña (estadísticas) y su segunda pestaña (habilidades), en cualquier orden. aLogs lo añade, o lo actualiza si desde entonces lo has entrenado o le has cambiado una habilidad o el objeto transportado.",
       "**En otro PC,** aLogs toma tus alineaciones de combate y tus Aniimo de tu cuenta y sigue desde ahí. Antes, la primera lista de un PC nuevo sustituía a la otra.",
       "**Los botones de Mis Aniimo que usan tu ratón** solo funcionan con el juego abierto."
+     ]
+    },
+    {
+     "heading": "Correcciones",
+     "items": [
+      "**Interconexión con el juego en un idioma que no sea inglés:** los compañeros de IA ya no cuentan como jugadores. Antes, una partida en solitario aparecía entre los equipos de cuatro."
      ]
     }
    ]
@@ -421,6 +439,12 @@ window.PATCH_NOTES_I18N = {
       "**Sur un autre PC,** aLogs récupère vos compositions de combat et vos Aniimo depuis votre compte et continue à partir de là. Avant, la première liste d’un nouveau PC remplaçait l’autre.",
       "**Les boutons de Mes Aniimo qui utilisent votre souris** ne marchent que pendant que le jeu tourne."
      ]
+    },
+    {
+     "heading": "Corrections",
+     "items": [
+      "**Nexus avec le jeu dans une autre langue que l’anglais :** les coéquipiers IA ne comptent plus comme des joueurs. Avant, une partie en solo apparaissait parmi les équipes de quatre."
+     ]
     }
    ]
   },
@@ -554,6 +578,12 @@ window.PATCH_NOTES_I18N = {
       "**Aniimo mana pun dari penyimpananmu juga bisa masuk:** pilih di game, lalu buka tab pertamanya (statistik) dan tab keduanya (skill), urutannya bebas. aLogs menambahkannya, atau memperbaruinya jika sejak itu kamu melatihnya atau mengganti skill atau item bawaannya.",
       "**Di PC lain,** aLogs mengambil Roster Tempur dan Aniimo-mu dari akunmu dan melanjutkan dari sana. Sebelumnya, daftar pertama dari PC baru menggantikan daftar yang lain.",
       "**Tombol di Aniimo-ku yang memakai mouse-mu** hanya berfungsi saat game berjalan."
+     ]
+    },
+    {
+     "heading": "Perbaikan",
+     "items": [
+      "**Interlink saat game memakai bahasa selain Inggris:** rekan setim AI tidak lagi dihitung sebagai pemain. Sebelumnya, run solo muncul di antara tim berempat."
      ]
     }
    ]
@@ -689,6 +719,12 @@ window.PATCH_NOTES_I18N = {
       "**別のPCでは、** aLogs がアカウントから出撃編成とアニモを読み込んで、その続きから始めます。これまでは、新しいPCの最初のリストがもう一方のリストを置き換えていました。",
       "**マウスを使うマイアニモのボタンは、** ゲームの起動中だけ使えます。"
      ]
+    },
+    {
+     "heading": "修正",
+     "items": [
+      "**協力バトル（ゲームの言語が英語以外のとき）：** AIメンバーがプレイヤーとして数えられなくなりました。これまでは、ソロのプレイが4人チームとして表示されていました。"
+     ]
     }
    ]
   },
@@ -822,6 +858,12 @@ window.PATCH_NOTES_I18N = {
       "**박스에 있는 애니모도 추가할 수 있습니다:** 게임에서 애니모를 선택하고 첫 번째 탭(능력치)과 두 번째 탭(스킬)을 순서에 상관없이 여세요. aLogs가 추가하고, 그 뒤에 육성했거나 스킬 또는 장착 아이템을 바꿨다면 업데이트합니다.",
       "**다른 PC에서는** aLogs가 계정에서 출전 편성과 애니모를 가져와 이어서 진행합니다. 전에는 새 PC의 첫 목록이 다른 목록을 대체했습니다.",
       "**마우스를 사용하는 내 애니모의 버튼은** 게임이 실행 중일 때만 작동합니다."
+     ]
+    },
+    {
+     "heading": "수정",
+     "items": [
+      "**협동전(게임 언어가 영어가 아닐 때):** AI 파티원이 더 이상 플레이어로 집계되지 않습니다. 전에는 솔로 플레이가 4인 팀으로 표시되었습니다."
      ]
     }
    ]
@@ -957,6 +999,12 @@ window.PATCH_NOTES_I18N = {
       "**Noutro PC,** o aLogs vai buscar as suas formações de batalha e os seus Aniimo à sua conta e continua a partir daí. Antes, a primeira lista de um PC novo substituía a outra.",
       "**Os botões de Os meus Aniimo que usam o seu rato** só funcionam com o jogo aberto."
      ]
+    },
+    {
+     "heading": "Correções",
+     "items": [
+      "**Interligação com o jogo noutra língua que não o inglês:** os aliados de IA já não contam como jogadores. Antes, uma partida a solo aparecia entre as equipas de quatro."
+     ]
     }
    ]
   },
@@ -1090,6 +1138,12 @@ window.PATCH_NOTES_I18N = {
       "**Туда может попасть и любой Анимо из хранилища:** выберите его в игре и откройте его первую вкладку (параметры) и вторую вкладку (навыки) в любом порядке. aLogs добавит его или обновит, если с тех пор вы его тренировали, сменили навык или артефакт.",
       "**На другом ПК** aLogs берёт ваши боевые составы и Анимо из вашего аккаунта и продолжает с этого места. Раньше первый список с нового ПК заменял прежний.",
       "**Кнопки на странице «Мои Анимо», которые управляют мышью,** работают, только пока игра открыта."
+     ]
+    },
+    {
+     "heading": "Исправлено",
+     "items": [
+      "**Командный бой, если игра не на английском:** ИИ-союзники больше не считаются игроками. Раньше одиночный забег стоял среди команд из четырёх человек."
      ]
     }
    ]
@@ -1225,6 +1279,12 @@ window.PATCH_NOTES_I18N = {
       "**บนพีซีเครื่องอื่น** aLogs จะดึงปาร์ตี้ต่อสู้และแอนีโมของคุณจากบัญชีแล้วทำต่อจากนั้น ก่อนหน้านี้รายการแรกจากพีซีเครื่องใหม่จะเข้าไปแทนที่รายการเดิม",
       "**ปุ่มในหน้าแอนีโมของฉันที่ใช้เมาส์ของคุณ** ใช้ได้เฉพาะตอนที่เกมกำลังทำงาน"
      ]
+    },
+    {
+     "heading": "แก้ไข",
+     "items": [
+      "**อินเตอร์ลิงก์เมื่อเกมใช้ภาษาอื่นที่ไม่ใช่ภาษาอังกฤษ:** เพื่อนร่วมทีม AI จะไม่ถูกนับเป็นผู้เล่นอีกต่อไป ก่อนหน้านี้รอบที่เล่นคนเดียวไปแสดงอยู่ในกลุ่มทีมสี่คน"
+     ]
     }
    ]
   },
@@ -1358,6 +1418,12 @@ window.PATCH_NOTES_I18N = {
       "**Aniimo nào trong kho cũng thêm được:** chọn nó trong game rồi mở thẻ đầu tiên (chỉ số) và thẻ thứ hai (kỹ năng), thứ tự nào cũng được. aLogs sẽ thêm nó, hoặc cập nhật nếu từ đó bạn đã huấn luyện nó, đổi kỹ năng hay hành trang.",
       "**Trên một PC khác,** aLogs lấy các Đội Hình Chiến Đấu và Aniimo của bạn từ tài khoản rồi tiếp tục từ đó. Trước đây, danh sách đầu tiên từ PC mới sẽ thay thế danh sách kia.",
       "**Các nút ở Aniimo của tôi có dùng chuột của bạn** chỉ hoạt động khi game đang chạy."
+     ]
+    },
+    {
+     "heading": "Sửa lỗi",
+     "items": [
+      "**Liên Kết khi trò chơi dùng ngôn ngữ khác tiếng Anh:** đồng đội AI không còn bị tính là người chơi. Trước đây, một lượt chơi đơn lại nằm trong các đội bốn người."
      ]
     }
    ]
@@ -1493,6 +1559,12 @@ window.PATCH_NOTES_I18N = {
       "**在另一台电脑上，**aLogs 会从你的账号获取你的出战编队和伊莫，并从那里继续。以前，新电脑的第一份列表会取代另一份。",
       "**“我的伊莫”中会使用鼠标的按钮，**只有游戏运行时才能使用。"
      ]
+    },
+    {
+     "heading": "修复",
+     "items": [
+      "**游戏语言不是英语时的全息协战：**AI队友不再算作玩家。以前单人对局会被列为四人队伍。"
+     ]
     }
    ]
   },
@@ -1626,6 +1698,12 @@ window.PATCH_NOTES_I18N = {
       "**盒子裡的任何伊莫也能加入：**在遊戲中選擇它，開啟它的第一個分頁（屬性）和第二個分頁（技能），先後順序不限。aLogs 會加入它；如果之後你培養過它，或更換了技能或攜帶物，就會更新它。",
       "**在另一台電腦上，**aLogs 會從你的帳號取得你的出戰隊伍和伊莫，並從那裡繼續。以前，新電腦的第一份清單會取代另一份。",
       "**「我的伊莫」中會使用滑鼠的按鈕，**只有遊戲執行時才能使用。"
+     ]
+    },
+    {
+     "heading": "修正",
+     "items": [
+      "**遊戲語言不是英語時的全像協戰：**AI隊友不再算作玩家。以前單人對局會被列為四人隊伍。"
      ]
     }
    ]

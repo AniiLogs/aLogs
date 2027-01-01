@@ -282,7 +282,7 @@ pub struct Meter {
     pub team: crate::team::Teammates,
     /// The Party screen this run started from, kept as proof.
     pub party_picture: Option<Image>,
-    /// The Interlink bots' names (the game's own, else results_parse::INTERLINK_NPCS), read again with the schedule.
+    /// The Interlink bots' names (the game's own, else results_parse::BOTS), read again with the schedule.
     pub bot_names: Vec<String>,
 }
 

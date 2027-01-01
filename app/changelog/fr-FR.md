@@ -10,6 +10,9 @@
 - **Sur un autre PC,** aLogs récupère vos compositions de combat et vos Aniimo depuis votre compte et continue à partir de là. Avant, la première liste d’un nouveau PC remplaçait l’autre.
 - **Les boutons de Mes Aniimo qui utilisent votre souris** ne marchent que pendant que le jeu tourne.
 
+### Corrections
+- **Nexus avec le jeu dans une autre langue que l’anglais :** les coéquipiers IA ne comptent plus comme des joueurs. Avant, une partie en solo apparaissait parmi les équipes de quatre.
+
 ## 0.1.52
 
 ### Nouveautés

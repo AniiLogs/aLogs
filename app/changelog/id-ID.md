@@ -10,6 +10,9 @@
 - **Di PC lain,** aLogs mengambil Roster Tempur dan Aniimo-mu dari akunmu dan melanjutkan dari sana. Sebelumnya, daftar pertama dari PC baru menggantikan daftar yang lain.
 - **Tombol di Aniimo-ku yang memakai mouse-mu** hanya berfungsi saat game berjalan.
 
+### Perbaikan
+- **Interlink saat game memakai bahasa selain Inggris:** rekan setim AI tidak lagi dihitung sebagai pemain. Sebelumnya, run solo muncul di antara tim berempat.
+
 ## 0.1.52
 
 ### Baru

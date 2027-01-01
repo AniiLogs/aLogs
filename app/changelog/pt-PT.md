@@ -10,6 +10,9 @@
 - **Noutro PC,** o aLogs vai buscar as suas formações de batalha e os seus Aniimo à sua conta e continua a partir daí. Antes, a primeira lista de um PC novo substituía a outra.
 - **Os botões de Os meus Aniimo que usam o seu rato** só funcionam com o jogo aberto.
 
+### Correções
+- **Interligação com o jogo noutra língua que não o inglês:** os aliados de IA já não contam como jogadores. Antes, uma partida a solo aparecia entre as equipas de quatro.
+
 ## 0.1.52
 
 ### Novidades

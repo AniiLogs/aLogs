@@ -10,6 +10,9 @@
 - **En otro PC,** aLogs toma tus alineaciones de combate y tus Aniimo de tu cuenta y sigue desde ahí. Antes, la primera lista de un PC nuevo sustituía a la otra.
 - **Los botones de Mis Aniimo que usan tu ratón** solo funcionan con el juego abierto.
 
+### Correcciones
+- **Interconexión con el juego en un idioma que no sea inglés:** los compañeros de IA ya no cuentan como jugadores. Antes, una partida en solitario aparecía entre los equipos de cuatro.
+
 ## 0.1.52
 
 ### Novedades

@@ -135,6 +135,48 @@ fn a_bot_sign_needs_a_bot_name_and_no_cp() {
     assert_eq!(bot_sign(&bots, "Zarvok", false, None), Some(false));
 }
 
+/// The game shows the four in the language it runs in, with the headset sign behind the name.
+#[test]
+fn the_bots_are_known_in_every_language() {
+    use alogs_meter::results_parse::{BOTS, bot_called, bot_sign, settle_bots};
+    for called in BOTS.iter().flat_map(|b| b.iter()) {
+        assert_eq!(bot_called(called), Some(*called));
+        assert_eq!((bot_sign(&[], called, true, None), bot_sign(&[], called, true, Some(3010))), (Some(true), Some(false)), "{called}");
+    }
+    for (read, called) in [("フルーラ闪", "フルーラ"), ("♡レナード日", "レナード"), ("タイ三", "タイミ"), ("タイ三汉", "タイミ"), ("夕イミ", "タイミ"), ("マリオー", "マリオ"), ("Tammy³", "Tammy"), ("leonardº", "Leonard"), ("ФЛОРА", "Флора")] {
+        assert_eq!(bot_called(read), Some(called), "{read}");
+    }
+    for other in ["Marion", "Mario21", "Leonardo", "マリオネット", "マリオさん", "レナ", "플로라진", "タイ", "", "シンディ日"] {
+        assert_eq!(bot_called(other), None, "{other}");
+    }
+    // the result screen's own reading of a bot's name becomes the game's too
+    let mut players = vec![member(1, "フルーラ闪", false), member(2, "シンディ日", false)];
+    settle_bots(&mut players, Some(&[Value::Dict(member(1, "フルーラ", true)), Value::Dict(member(2, "シンディ日", false))]), &[]);
+    assert_eq!(players.iter().map(|p| (p.at("name").py_str(), p.at("ai").truthy())).collect::<Vec<_>>(), [("フルーラ".to_string(), true), ("シンディ日".to_string(), false)]);
+}
+
+#[test]
+fn a_scrap_of_a_bots_name_counts_beside_two_that_are_sure() {
+    use alogs_meter::results_parse::bots_in_scraps;
+    let look = |names: [&str; 3], cp: Option<i64>| {
+        let mut all: Vec<alogs_pyval::Dict> = names.iter().enumerate().map(|(i, n)| signed(i as i64 + 1, n, Some(alogs_meter::results_parse::bot_called(n).is_some()), false)).collect();
+        for m in &mut all {
+            m.insert("bare".into(), Value::Bool(cp.is_none()));
+        }
+        all[0].insert("cp".into(), cp.map_or(Value::None, Value::Int));
+        bots_in_scraps(&mut all);
+        assert!(all.iter().all(|m| m.get_str("bare").is_none()));
+        (all[0].at("name").py_str(), all[0].at("ai_sign").truthy())
+    };
+    for scrap in ["タイ", "タ", "夕自", "夕往", "タE"] {
+        assert_eq!(look([scrap, "マリオ", "フルーラ"], None), ("タイミ".to_string(), true), "{scrap}");
+        assert_eq!(look([scrap, "マリオ", "Briar"], None), (scrap.to_string(), false), "only one is sure");
+        assert_eq!(look([scrap, "マリオ", "フルーラ"], Some(3000)), (scrap.to_string(), false), "a CP: a player");
+        assert_eq!(look([scrap, "タイミ", "フルーラ"], None), (scrap.to_string(), false), "that one is there already");
+    }
+    assert_eq!(look(["Briar", "マリオ", "フルーラ"], None), ("Briar".to_string(), false));
+}
+
 #[test]
 fn the_bots_names_come_from_the_game_data() {
     use alogs_meter::results_parse::load_bot_names;
