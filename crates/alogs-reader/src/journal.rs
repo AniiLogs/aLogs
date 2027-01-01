@@ -9,8 +9,8 @@ use crate::bar::px;
 use crate::names::{NameReader, characters_at, drawn_fit, ink_of, overlap};
 use alogs_pil::{Filter, Image, Mode};
 
-type Rgb = [u8; 3];
-type BoxF = (f64, f64, f64, f64);
+pub(crate) type Rgb = [u8; 3];
+pub(crate) type BoxF = (f64, f64, f64, f64);
 
 /// Writings, Landscapes, Curio.
 pub const PARTS: usize = 3;
@@ -144,7 +144,7 @@ impl Sheet {
     }
 
     /// A box of the page as it would be on a 4K screen: everything is read from such parts, by the same places and limits.
-    fn part(&self, im: &Image, hang: Hang, b: BoxF) -> Image {
+    pub(crate) fn part(&self, im: &Image, hang: Hang, b: BoxF) -> Image {
         let ((x0, y0), (x1, y1)) = (self.at(hang, b.0, b.1), self.at(hang, b.2, b.3));
         let part = im.crop_i(x0.round() as i64, y0.round() as i64, x1.round() as i64, y1.round() as i64).convert(Mode::Rgb);
         let (w, h) = ((b.2 - b.0).round().max(1.0) as usize, (b.3 - b.1).round().max(1.0) as usize);
@@ -156,11 +156,11 @@ impl Sheet {
     }
 }
 
-fn lum(p: Rgb) -> i32 {
+pub(crate) fn lum(p: Rgb) -> i32 {
     (299 * i32::from(p[0]) + 587 * i32::from(p[1]) + 114 * i32::from(p[2])) / 1000
 }
 
-fn far(a: Rgb, b: Rgb) -> i32 {
+pub(crate) fn far(a: Rgb, b: Rgb) -> i32 {
     (0..3).map(|c| (i32::from(a[c]) - i32::from(b[c])).abs()).max().unwrap_or(0)
 }
 
@@ -174,11 +174,11 @@ fn ring(im: &Image, (x, y): (f64, f64), r: f64, n: usize, is: impl Fn(Rgb) -> bo
 /// The letters' colour: of names, texts and the counter; of titles; and the chosen row's.
 const INK: Rgb = [94, 99, 112];
 const TITLE_INK: Rgb = [64, 64, 80];
-const WHITE: Rgb = [255, 255, 255];
+pub(crate) const WHITE: Rgb = [255, 255, 255];
 
 /// A part's text, white on black: what is nearer to the letters' colour than to the ground. The ground is the colour in the middle
 /// of all (of every fifth point): letters cover little.
-fn ink(part: &Image, colour: Rgb) -> Option<Image> {
+pub(crate) fn ink(part: &Image, colour: Rgb) -> Option<Image> {
     let all: Vec<Rgb> = part.data.chunks_exact(3).map(|p| [p[0], p[1], p[2]]).collect();
     let mut ground = [0; 3];
     let mut one: Vec<u8> = vec![0; all.len().div_ceil(5)];
@@ -198,12 +198,12 @@ fn lit_rows(mask: &Image) -> Vec<bool> {
     (0..mask.height).map(|y| mask.data[y * mask.width..(y + 1) * mask.width].iter().any(|v| *v > 127)).collect()
 }
 
-/// A name in its box: one line, or two where it is too long for one.
-fn one_or_two(mask: &Image) -> Option<Vec<Image>> {
+/// A name in its box: one line, which is never higher than this, or two where it is too long for one.
+pub(crate) fn one_or_two(mask: &Image, one_line: usize) -> Option<Vec<Image>> {
     let (_, top, _, low) = mask.getbbox()?;
     let (top, low) = (top as usize, low as usize);
     let part = |a: usize, b: usize| ink_of(&mask.crop_i(0, a as i64, mask.width as i64, b as i64));
-    if low - top <= ONE_LINE {
+    if low - top <= one_line {
         return Some(vec![part(top, low)?]);
     }
     // the emptiest line near the middle
@@ -217,7 +217,7 @@ fn one_or_two(mask: &Image) -> Option<Vec<Image>> {
 const ONE_LINE: usize = 64;
 
 /// The lines of a text: where there is ink, with nothing between them.
-fn lines(mask: &Image) -> Vec<Image> {
+pub(crate) fn lines(mask: &Image) -> Vec<Image> {
     let lit = lit_rows(mask);
     let mut out = vec![];
     let mut from = None;
@@ -237,7 +237,7 @@ fn lines(mask: &Image) -> Vec<Image> {
 }
 
 /// Where a line of this text can end: between two words, or between any two signs in a script without spaces.
-fn breaks(text: &str) -> Vec<usize> {
+pub(crate) fn breaks(text: &str) -> Vec<usize> {
     let close = |c: char| ('\u{e00}'..='\u{e7f}').contains(&c) || ('\u{2e80}'..='\u{9fff}').contains(&c) || ('\u{f900}'..='\u{ffef}').contains(&c);
     let signs: Vec<(usize, char)> = text.char_indices().collect();
     signs.windows(2).filter(|w| w[1].1.is_whitespace() || close(w[0].1) || close(w[1].1)).map(|w| w[1].0).chain([text.len()]).collect()
@@ -245,7 +245,7 @@ fn breaks(text: &str) -> Vec<usize> {
 
 /// How well a line is a drawn text. (Not worth a whole look when one is much longer than the other, or when next to nothing of
 /// their ink lies on each other at every sixth point.)
-fn like(line: &Image, drawn: &Image) -> f64 {
+pub(crate) fn like(line: &Image, drawn: &Image) -> f64 {
     let (a, b) = (line.width as f64 / line.height as f64, drawn.width as f64 / drawn.height as f64);
     if a.min(b) / a.max(b) < 0.8 || rough(line, drawn) < ROUGH { 0.0 } else { drawn_fit(line, drawn) }
 }
@@ -297,7 +297,7 @@ fn rather(line: &Image, (this, drawn): (&str, &Image), (other, drawn_other): (&s
 }
 
 /// Which of these texts a line is, drawn as they are: the one that fits best, when it is clearly ahead of every other one.
-fn said(line: &Image, texts: &[(&str, Option<&Image>)], r: &NameReader) -> Option<usize> {
+pub(crate) fn said(line: &Image, texts: &[(&str, Option<&Image>)], r: &NameReader) -> Option<usize> {
     let fits: Vec<f64> = texts.iter().map(|t| t.1.map_or(0.0, |d| like(line, d))).collect();
     let best = (0..fits.len()).max_by(|a, b| fits[*a].total_cmp(&fits[*b])).filter(|b| fits[*b] >= FITS)?;
     let this = (texts[best].0, texts[best].1?);
@@ -306,7 +306,7 @@ fn said(line: &Image, texts: &[(&str, Option<&Image>)], r: &NameReader) -> Optio
 }
 
 /// The best of some, when it fits well and is clearly ahead of the next.
-fn clear<T: Copy>(fits: impl Iterator<Item = (f64, T)>, least: f64, ahead: f64) -> Option<T> {
+pub(crate) fn clear<T: Copy>(fits: impl Iterator<Item = (f64, T)>, least: f64, ahead: f64) -> Option<T> {
     let (mut best, mut next): (Option<(f64, T)>, f64) = (None, 0.0);
     for f in fits {
         match best {
@@ -321,15 +321,15 @@ fn clear<T: Copy>(fits: impl Iterator<Item = (f64, T)>, least: f64, ahead: f64) 
 }
 
 /// A line of the page is this name, title or text when it fits so well, and so far ahead of the next one.
-const FITS: f64 = 0.62;
-const AHEAD: f64 = 0.06;
+pub(crate) const FITS: f64 = 0.62;
+pub(crate) const AHEAD: f64 = 0.06;
 /// By so much a line has to be one of two texts rather than the other, at the signs they don't share.
 const RATHER: f64 = 0.12;
 /// The same for a number as a whole: two of them differ in one digit only. (Each is read in two places.)
 const COUNT_FITS: f64 = 0.68;
 const COUNT_AHEAD: f64 = 0.03;
 /// And for one digit.
-const DIGIT_AHEAD: f64 = 0.05;
+pub(crate) const DIGIT_AHEAD: f64 = 0.05;
 
 /// "37/85", when a part has 85: digit by digit on both sides of the stroke. Where a small window lets digits touch, the whole.
 fn count_in(line: &Image, of: usize, r: &NameReader) -> Option<usize> {
@@ -498,7 +498,7 @@ pub fn name_in(row: &Image, chosen: bool, part: usize, d: &Drawn, r: &NameReader
         let (w, h) = (mask.width, mask.height);
         (h.saturating_sub(16)..h).for_each(|y| mask.data[(y + 1) * w - 14.min(w)..(y + 1) * w].fill(0));
     }
-    let shown = one_or_two(&mask)?;
+    let shown = one_or_two(&mask, ONE_LINE)?;
     match &shown[..] {
         [one] => said(one, &entries.iter().zip(&d.names[part]).map(|(e, drawn)| (e.name.as_str(), drawn.as_ref())).collect::<Vec<_>>(), r),
         [a, b] => clear(entries.iter().enumerate().map(|(i, e)| (two_fit([a, b], &e.name, r), i)), FITS, AHEAD),

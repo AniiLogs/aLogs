@@ -10,6 +10,7 @@ pub mod cooldown;
 pub mod cyrillic;
 pub mod gamefont;
 pub mod hangul;
+pub mod home_index;
 pub mod icons;
 pub mod icons_extract;
 pub mod journal;
