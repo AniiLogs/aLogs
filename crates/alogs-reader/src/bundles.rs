@@ -98,23 +98,29 @@ pub fn manifest_entries(d: &[u8], hashes: &HashSet<String>) -> Vec<(String, Stri
     out
 }
 
+/// The game's lists of its files, the newest first.
+pub fn manifests(game: &Path) -> Vec<PathBuf> {
+    let mut found: Vec<(u64, PathBuf)> = Vec::new();
+    for dir in [cache_dir(game).join("ManifestFiles"), shipped_dir(game)] {
+        for p in sorted_files(&dir, |n| n.starts_with("PackageManifest_DefaultPackage_") && n.ends_with(".bytes")) {
+            let stem = p.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+            if let Ok(v) = stem.trim_start_matches("PackageManifest_DefaultPackage_").parse::<u64>() {
+                found.push((v, p));
+            }
+        }
+    }
+    found.sort_by_key(|m| std::cmp::Reverse(m.0));
+    found.into_iter().map(|m| m.1).collect()
+}
+
 /// Downloaded bundles by name: name -> cdata.uab, from the manifests of the newest build that names each.
 pub fn cached_by_name(game: &Path) -> HashMap<String, PathBuf> {
     let root = cache_dir(game).join("CacheBundleFiles");
     let files = cached(game);
     let hashes: HashSet<String> = files.iter().filter_map(|p| p.parent()?.file_name().map(|n| n.to_string_lossy().to_lowercase())).collect();
-    let mut manifests: Vec<(u64, PathBuf)> = Vec::new();
-    for dir in [cache_dir(game).join("ManifestFiles"), shipped_dir(game)] {
-        for p in sorted_files(&dir, |n| n.starts_with("PackageManifest_DefaultPackage_") && n.ends_with(".bytes")) {
-            let stem = p.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-            if let Ok(v) = stem.trim_start_matches("PackageManifest_DefaultPackage_").parse::<u64>() {
-                manifests.push((v, p));
-            }
-        }
-    }
-    manifests.sort_by_key(|m| std::cmp::Reverse(m.0));
+    let manifests = manifests(game);
     let mut out = HashMap::new();
-    for (_, p) in manifests {
+    for p in manifests {
         let Ok(d) = std::fs::read(&p) else { continue };
         for (name, hash) in manifest_entries(&d, &hashes) {
             out.entry(name).or_insert_with(|| root.join(&hash[..2]).join(&hash).join("cdata.uab"));

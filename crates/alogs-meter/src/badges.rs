@@ -16,8 +16,6 @@ use alogs_reader::names::NameReader;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
-/// The bundles that hold the badges' pictures.
-const ART: [&str; 1] = ["ar_xgui_icon_person"];
 /// The words on the Character screen's tabs, by the game's names of them.
 const TABS: [&str; 3] = ["PERSONAL_TAB_0", "PERSONAL_TAB_BADGE", "PERSONAL_TAB_1"];
 /// A badge that nobody can get asks for something that never happens.
@@ -29,7 +27,7 @@ pub fn read(pm: &Path, lang: &str, player_log: &Path, icons: &Path) -> Result<Ba
     let text = GameText::from_xdf(&xdf_of(pm).ok_or("the game's words aren't there")?, lang)?;
     let mut badges = badges_of(&|name| data.table(name), &|id| text.get(id).map(str::to_string))?;
     let names: HashSet<String> = badges.1.values().cloned().collect();
-    let art = game_art::named(Some(player_log), &ART, &names)?;
+    let art = game_art::named(Some(player_log), &names)?;
     let small = |id: i64| Image::open_png(&icons.join("badges").join(format!("{id}.png")));
     for level in badges.0.paths.iter_mut().flatten().flat_map(|c| c.big.iter_mut().chain(c.badges.iter_mut())).flat_map(|b| b.levels.iter_mut()) {
         level.art = badges.1.get(&level.id).and_then(|name| art.get(name).cloned());
