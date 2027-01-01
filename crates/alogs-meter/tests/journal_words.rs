@@ -22,14 +22,19 @@ fn shown(lines: &[(String, f64)], size: (usize, usize), ink: Rgb, ground: Rgb, k
             }
         }
     }
-    // (its first capital's upper left corner stands here in the game)
-    let (left, mut top) = (5, if h == 96 { 18.0 } else { 15.0 });
+    // (its first letter begins here in the game, and its first line stands on this)
+    let left = 5;
+    let mut line = match h {
+        103 => lines[0].1 * 1.035,
+        96 => 18.0 + lines[0].1 * 0.74,
+        _ => 15.0 + lines[0].1 * 0.74,
+    };
     for (text, px) in lines {
         let (field, base) = r.font.field(text, *px);
         let first = (0..field.width).find(|x| (0..field.height).any(|y| field.data[y * field.width + x] > 120)).unwrap_or(0);
         for y in 0..field.height {
             for x in first.saturating_sub(2)..field.width {
-                let (tx, ty) = (x + left - first, (top + px * 0.74 - base + y as f64).round() as i64);
+                let (tx, ty) = (x + left - first, (line - base + y as f64).round() as i64);
                 if tx >= w || ty < 0 || ty as usize >= h {
                     continue;
                 }
@@ -40,7 +45,7 @@ fn shown(lines: &[(String, f64)], size: (usize, usize), ink: Rgb, ground: Rgb, k
                 }
             }
         }
-        top += px * if h == 99 { 1.2 } else { 1.44 };
+        line += px * if h == 103 { 1.2 } else { 1.44 };
     }
     if k >= 1.0 {
         return im;
@@ -123,7 +128,7 @@ fn one_language(pm: &std::path::Path, code: &str, fonts: &std::path::Path, log: 
             for (i, e) in j.parts[part].iter().enumerate() {
                 let chosen = i % 4 == 0;
                 let (ink, ground) = if chosen { ([255, 255, 255], [60, 60, 84]) } else { ([94, 99, 112], [[218, 228, 240], [193, 206, 209], [186, 198, 197]][i % 3]) };
-                let row = shown(&name_lines(&e.name, r), (if chosen { 841 } else { 850 }, 99), ink, ground, k, r);
+                let row = shown(&name_lines(&e.name, r), (if chosen { 841 } else { 850 }, 103), ink, ground, k, r);
                 say(0, name_in(&row, chosen, part, &t.words, r).map(|i| j.parts[part][i].name.clone()), &e.name);
                 if e.pages.len() < 2 {
                     continue;

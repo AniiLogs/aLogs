@@ -456,7 +456,7 @@ pub fn row_at(s: &Sheet, middle: f64) -> (f64, f64) {
 
 /// Over the list, for the wheel.
 pub fn list_at(s: &Sheet) -> (f64, f64) {
-    s.at((Side::Left, End::Half), 1050.0, 1100.0)
+    s.at((Side::Left, End::Half), 600.0, 1100.0)
 }
 
 /// Where the pointer is in nothing's way, on each of the pages.
@@ -468,7 +468,7 @@ pub fn rest_at(s: &Sheet) -> (f64, f64) {
 pub fn named(im: &Image, s: &Sheet, mut rows: Vec<Row>, part: usize, d: &Drawn, r: &NameReader) -> List {
     for row in rows.iter_mut().filter(|r| r.whole) {
         // (the name's box, and a little more: the longest names fill it to its end. Beside the chosen one the page is as light as its letters)
-        let b = (186.0, row.middle - 33.0, if row.chosen { 1027.0 } else { 1036.0 }, row.middle + 66.0);
+        let b = (186.0, row.middle - 33.0, if row.chosen { 1027.0 } else { 1036.0 }, row.middle + 70.0);
         row.entry = name_in(&s.part(im, (Side::Left, End::Top), b), row.chosen, part, d, r);
     }
     let counter = s.part(im, (Side::Left, End::Low), (300.0, 1975.0, 1060.0, 2045.0));
@@ -479,7 +479,13 @@ pub fn named(im: &Image, s: &Sheet, mut rows: Vec<Row>, part: usize, d: &Drawn, 
 /// Which entry a row's box names.
 pub fn name_in(row: &Image, chosen: bool, part: usize, d: &Drawn, r: &NameReader) -> Option<usize> {
     let entries = &d.journal.parts[part];
-    let shown = one_or_two(&ink(row, if chosen { WHITE } else { INK })?)?;
+    let mut mask = ink(row, if chosen { WHITE } else { INK })?;
+    if chosen {
+        // (its round corner: what is beside it is light too)
+        let (w, h) = (mask.width, mask.height);
+        (h.saturating_sub(16)..h).for_each(|y| mask.data[(y + 1) * w - 14.min(w)..(y + 1) * w].fill(0));
+    }
+    let shown = one_or_two(&mask)?;
     match &shown[..] {
         [one] => said(one, &entries.iter().zip(&d.names[part]).map(|(e, drawn)| (e.name.as_str(), drawn.as_ref())).collect::<Vec<_>>(), r),
         [a, b] => clear(entries.iter().enumerate().map(|(i, e)| (two_fit([a, b], &e.name, r), i)), FITS, AHEAD),
@@ -550,11 +556,19 @@ pub fn pages(im: &Image, s: &Sheet) -> Option<Pages> {
         let at = |dx: i64, dy: i64| dark(px(&part, (HALF + x).round() as i64 + dx, 70 + dy));
         at(0, 0) && at(-3, 0) && at(3, 0) && !at(0, 13) && !at(0, -13) && !at(13, 0) && !at(-13, 0)
     };
+    // an arrow that leads somewhere is a light sign with a dark tip; one that doesn't only a thin ring with a grey one
     let arrow = |x: f64| {
         let at = (HALF + x, 70.0);
-        // (the one to the next page: a light sign with a dark tip; with no next page it is only a ring)
         let tip = (-14..=18).any(|dx| dark(px(&part, at.0 as i64 + dx, 70)));
         ring(&part, at, 42.0, 12, light) >= 10 && tip
+    };
+    let idle = |x: f64| {
+        let dot = |a: f64, r: f64| lum(px(&part, (HALF + x + r * a.cos()).round() as i64, (70.0 + r * a.sin()).round() as i64));
+        let on = |a: f64| (47..=53).map(|r| dot(a, f64::from(r))).min().unwrap_or(0) + 9 <= dot(a, 41.0).min(dot(a, 60.0));
+        let around = (0..16).map(|i| f64::from(i) * std::f64::consts::TAU / 16.0);
+        let ground = around.clone().map(|a| dot(a, 41.0)).sum::<i32>() / 16;
+        let tip = (-16..=16).map(|dx| lum(px(&part, (HALF + x).round() as i64 + dx, 70))).min().unwrap_or(0);
+        around.filter(|a| on(*a)).count() >= 11 && (ground - 130..=ground - 30).contains(&tip)
     };
     for n in (1..=MOST_PAGES).rev() {
         let dots: Vec<bool> = (0..n).map(|i| dot(place(i, n, DOT_STEP))).collect();
@@ -565,9 +579,9 @@ pub fn pages(im: &Image, s: &Sheet) -> Option<Pages> {
             continue;
         }
         let side = 100.5 + DOT_STEP / 2.0 * (n as f64 - 1.0);
-        let (back, on) = (arrow(-side), arrow(side));
         // the arrows say the same: back from every page but the first, on from every page but the last
-        if n > 1 && back == (nth > 0) && on == (nth + 1 < n) {
+        let says = |x: f64, leads: bool| if leads { arrow(x) } else { !arrow(x) && idle(x) };
+        if says(-side, nth > 0) && says(side, nth + 1 < n) {
             return Some(Pages { of: n, nth, book: true, to: vec![s.at(hang, TURN.0 + side, TURN.1); n] });
         }
     }
@@ -716,6 +730,20 @@ mod tests {
     const WINDOWS: [(usize, usize); 17] = [(1280, 720), (1366, 768), (1600, 900), (1920, 1080), (2560, 1440), (3840, 2160), (1280, 800), (1920, 1200), (2560, 1600), (2880, 1800), (3000, 2000), (1600, 1200),
         (2560, 1080), (3440, 1440), (3840, 1600), (5120, 1440), (3840, 1080)];
 
+    /// The list's own place in the game's layout, as far as rows are clicked and the wheel is turned over it; and the pointer rests beside it.
+    #[test]
+    fn clicks_and_the_wheel_are_on_the_list_and_the_pointer_rests_beside_it() {
+        for size in WINDOWS {
+            for s in Sheet::of(size) {
+                let ((x0, y0), (x1, y1)) = (s.at((Side::Left, End::Top), 111.0, 221.0), s.at((Side::Left, End::Low), 1033.0, 1987.0));
+                let on = |(x, y): (f64, f64)| (x0..x1).contains(&x) && (y0..y1).contains(&y);
+                assert!(on(list_at(&s)) && on(row_at(&s, 430.0)) && on(row_at(&s, 1872.0 + s.high - 2160.0)), "{size:?}");
+                let rest = rest_at(&s);
+                assert!(!on(rest) && rest.0 > 0.0 && rest.0 < size.0 as f64 && rest.1 > 0.0 && rest.1 < y0, "{size:?}");
+            }
+        }
+    }
+
     #[test]
     fn the_list_in_every_window() {
         for size in WINDOWS {
@@ -755,13 +783,17 @@ mod tests {
                 let x = p.s.at(low, TURN.0 - (n as f64 - 1.0) / 2.0 * NUMBER_STEP, TURN.1);
                 assert!((got.to[0].0 - x.0).abs() < 1.0 && (got.to[0].1 - x.1).abs() < 1.0);
             }
-            for (n, nth) in [(2, 0), (2, 1), (3, 1), (5, 4), (9, 0), (9, 5)] {
+            for (n, nth) in [(1, 0), (2, 0), (2, 1), (3, 1), (5, 4), (9, 0), (9, 5)] {
                 let mut p = Paint::new(size);
                 let side = 100.5 + DOT_STEP / 2.0 * (n as f64 - 1.0);
                 for (x, on) in [(-side, nth > 0), (side, nth + 1 < n)] {
                     if on {
                         p.disc(low, (TURN.0 + x, TURN.1), 51.0, [248, 248, 246]);
                         p.fill(low, (TURN.0 + x - 8.0, TURN.1 - 12.0, TURN.0 + x + 8.0, TURN.1 + 12.0), [61, 61, 80]);
+                    } else {
+                        p.disc(low, (TURN.0 + x, TURN.1), 52.0, [168, 176, 172]);
+                        p.disc(low, (TURN.0 + x, TURN.1), 48.0, [205, 216, 214]);
+                        p.fill(low, (TURN.0 + x - 8.0, TURN.1 - 12.0, TURN.0 + x + 8.0, TURN.1 + 12.0), [150, 152, 152]);
                     }
                 }
                 for i in 0..n {

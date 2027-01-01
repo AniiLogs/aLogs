@@ -112,6 +112,9 @@ impl Store {
     }
 
     fn save(&mut self, data: &Path) {
+        if self.uid.is_empty() {
+            return; // (nobody's yet)
+        }
         let path = store_path(data, &self.uid);
         let _ = path.parent().map(std::fs::create_dir_all);
         if let Err(e) = alogs_protocol::settings::write_whole(&path, &self.v.to_string()) {
