@@ -328,6 +328,17 @@ fn desc(mut v: Vec<(f64, char)>) -> Vec<(f64, char)> {
 
 type ShapeKey = (u32, (usize, usize), Vec<u8>);
 
+/// A line's ink, cut to it.
+pub fn ink_of(line: &Image) -> Option<Image> {
+    cut_one(&line.point(|v| if v > EDGE { 255.0 } else { 0.0 }))
+}
+
+/// `NameReader::line_fit` of two that are cut to their ink (`ink_of`, `NameReader::drawn`).
+pub fn drawn_fit(line: &Image, drawn: &Image) -> f64 {
+    let (a, b) = (line.width as f64 / line.height as f64, drawn.width as f64 / drawn.height as f64);
+    overlap(line, &drawn.resize(line.width, line.height, Some(Filter::Nearest)), 1) * a.min(b) / a.max(b)
+}
+
 pub struct NameReader {
     pub font: GameFont,
     cache: RefCell<HashMap<(char, i64), Option<Image>>>,
@@ -410,10 +421,13 @@ impl NameReader {
 
     /// How well a line's ink is this text in the game's font, whatever its size: how much of both lies on each other (0 to 1).
     pub fn line_fit(&self, line: &Image, text: &str) -> f64 {
-        let ink = |m: &Image| cut_one(&m.point(|v| if v > EDGE { 255.0 } else { 0.0 }));
-        let (Some(line), Some(drawn)) = (ink(line), ink(&self.font.field(text, LINE_PX).0)) else { return 0.0 };
-        let (a, b) = (line.width as f64 / line.height as f64, drawn.width as f64 / drawn.height as f64);
-        overlap(&line, &drawn.resize(line.width, line.height, Some(Filter::Nearest)), 1) * a.min(b) / a.max(b)
+        let (Some(line), Some(drawn)) = (ink_of(line), self.drawn(text)) else { return 0.0 };
+        drawn_fit(&line, &drawn)
+    }
+
+    /// A text's ink in the game's font, cut to it: for a text that many lines are compared with.
+    pub fn drawn(&self, text: &str) -> Option<Image> {
+        ink_of(&self.font.field(text, LINE_PX).0)
     }
 
     /// The boss's level in the bar's title box ("Lv. 65 Alpha Stellarys"), read against the game's own font. The level

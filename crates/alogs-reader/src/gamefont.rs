@@ -11,6 +11,8 @@ use std::path::Path;
 
 pub const FONT_NAME: &str = "UI_Font_Europe";
 pub const KOREAN_FONT: &str = "UI_Font_Korea";
+/// The two that together have the signs of Chinese, Japanese and Korean, in this order.
+pub const ASIAN_FONTS: [&str; 2] = ["UI_Font_Japan", "UI_Font_Japan_Other"];
 pub const CACHE_VERSION: i64 = 1;
 
 fn stem(font_name: &str) -> String {
@@ -22,6 +24,8 @@ pub struct GameFont {
     pub atlas: Image,
     /// code point -> [x, y, w, h, bearing x, bearing y, advance]
     pub glyphs: HashMap<u32, [f64; 7]>,
+    /// Where the signs come from that this one lacks.
+    pub others: Vec<GameFont>,
 }
 
 /// Writes `<cache_dir>/gamefont.png` and `gamefont.json` (or the other font's own pair) from the game install, as
@@ -118,25 +122,37 @@ impl GameFont {
             }
             glyphs.insert(k.parse().ok()?, g);
         }
-        Some(GameFont { meta, atlas, glyphs })
+        Some(GameFont { meta, atlas, glyphs, others: vec![] })
     }
 
     /// Whether the font has every letter of a text (the overlay's translations: a letter it lacks would show as "?").
     pub fn covers(&self, text: &str) -> bool {
-        text.chars().all(|c| c.is_whitespace() || self.glyphs.contains_key(&(c as u32)))
+        text.chars().all(|c| c.is_whitespace() || self.has(c).is_some())
     }
 
-    fn glyph(&self, c: char) -> Option<&[f64; 7]> {
-        self.glyphs.get(&(c as u32)).or_else(|| self.glyphs.get(&63))
+    fn has(&self, c: char) -> Option<(&GameFont, &[f64; 7])> {
+        self.glyphs.get(&(c as u32)).map(|g| (self, g)).or_else(|| self.others.iter().find_map(|f| f.has(c)))
+    }
+
+    fn glyph(&self, c: char) -> Option<(&GameFont, &[f64; 7])> {
+        self.has(c).or_else(|| self.glyphs.get(&63).map(|g| (self, g)))
+    }
+
+    fn scale(&self, px: f64) -> f64 {
+        px / self.meta["point_size"].as_f64().unwrap_or(1.0)
+    }
+
+    /// How wide a text is at `px` font size.
+    pub fn width(&self, text: &str, px: f64) -> f64 {
+        text.chars().map(|c| self.glyph(c).map_or(0.0, |(f, g)| g[6] * f.scale(px))).sum()
     }
 
     /// The text's distance field (0..255, 128 = the glyph edge) at `px` font size, and the baseline y.
     pub fn field(&self, text: &str, px: f64) -> (Image, f64) {
         let m = &self.meta;
-        let s = px / m["point_size"].as_f64().unwrap_or(1.0);
-        let pad = m["padding"].as_f64().unwrap_or(2.0);
+        let s = self.scale(px);
         let spread = 10.0;
-        let width: f64 = text.chars().map(|c| self.glyph(c).map_or(0.0, |g| g[6])).sum::<f64>() * s;
+        let width = self.width(text, px);
         let asc = m["ascent"].as_f64().unwrap_or(0.0) * s;
         let desc = -m["descent"].as_f64().unwrap_or(0.0) * s;
         let w = (width + 2.0 * spread * s + 4.0) as usize;
@@ -144,12 +160,13 @@ impl GameFont {
         let mut field = Image::new(Mode::L, w, h, &[0]);
         let mut x = spread * s;
         let base = spread * s + asc;
-        let ah = m["atlas_height"].as_f64().unwrap_or(self.atlas.height as f64);
         let r = |v: f64| v.round_ties_even() as i64;
         for c in text.chars() {
-            let Some(&[gx, gy, gw, gh, bx, by, adv]) = self.glyph(c) else { continue };
+            let Some((f, &[gx, gy, gw, gh, bx, by, adv])) = self.glyph(c) else { continue };
+            let (s, pad) = (f.scale(px), f.meta["padding"].as_f64().unwrap_or(2.0));
             if gw != 0.0 && gh != 0.0 {
-                let crop = self.atlas.crop(gx - pad, ah - (gy + gh) - pad, gx + gw + pad, ah - gy + pad);
+                let ah = f.meta["atlas_height"].as_f64().unwrap_or(f.atlas.height as f64);
+                let crop = f.atlas.crop(gx - pad, ah - (gy + gh) - pad, gx + gw + pad, ah - gy + pad);
                 let cw = (r(crop.width as f64 * s)).max(1) as usize;
                 let ch = (r(crop.height as f64 * s)).max(1) as usize;
                 let crop = crop.resize(cw, ch, Some(Filter::Bicubic));
@@ -185,7 +202,7 @@ impl GameFont {
         if let Some((n, _)) = lead {
             let ps = self.meta["point_size"].as_f64().unwrap_or(1.0);
             let s = px / ps;
-            let adv: f64 = text.chars().take(n).map(|c| self.glyph(c).or_else(|| self.glyph('?')).map_or(0.0, |g| g[6])).sum();
+            let adv: f64 = text.chars().take(n).map(|c| self.glyph(c).or_else(|| self.glyph('?')).map_or(0.0, |(_, g)| g[6])).sum();
             upto = w.min((10.0 * s + 2.0 + adv * s).round_ties_even() as usize);
         }
         let oc = if stroke { [0, 0, 0] } else { outline };

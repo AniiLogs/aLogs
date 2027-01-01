@@ -499,13 +499,22 @@ pub trait Checklist {
     fn add(&self, uid: &str, set: &[&String]) -> Result<(), u16>;
 }
 
-struct Site<'a>(&'a Submitter);
+pub(crate) struct Site<'a>(pub &'a Submitter);
 
 impl Site<'_> {
     fn ask(&self, method: &str, uid: &str, body: Option<J>) -> Result<J, u16> {
+        self.at(method, "progress/completed", uid, body)
+    }
+
+    /// Something else the site says about its checklist.
+    pub fn get(&self, path: &str, uid: &str) -> Result<J, u16> {
+        self.at("GET", path, uid, None)
+    }
+
+    fn at(&self, method: &str, path: &str, uid: &str, body: Option<J>) -> Result<J, u16> {
         // (asked anew each time: signed out, or sending off, since the last look)
         let acct = self.0.account_of(uid).filter(|a| a.submit && a.link_character && !self.0.dev_plugins && !self.0.silent()).ok_or(401u16)?;
-        let r = ureq::request(method, &format!("{}/progress/completed", acct.api_url))
+        let r = ureq::request(method, &format!("{}/{path}", acct.api_url))
             .query("uid", uid)
             .set("authorization", &format!("Bearer {}", acct.token))
             .set("user-agent", &self.0.client_version)

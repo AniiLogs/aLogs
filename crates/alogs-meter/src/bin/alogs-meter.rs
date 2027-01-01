@@ -729,6 +729,7 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
             m.ocr_recheck(t);
             m.types_tick(&mut console, t);
             m.tour_tick(&mut console, t);
+            m.journal_tick(&mut console, t);
             m.from_site(t);
             m.aniilog_tick(t);
             write_status(&m, submitter.as_deref(), &live, t);
@@ -742,7 +743,7 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
             && !win::is_foreground(h)
         {
             iv = iv.max(if m.fight.is_some() { 0.5 } else { AWAY_INTERVAL });
-        } else if m.types.walking() || m.tour.walking() {
+        } else if m.types.walking() || m.tour.walking() || m.journal.walking() {
             iv = alogs_meter::sparkling_types::EVERY_S;
         } else if m.list_up(t) {
             iv = iv.max(alogs_meter::battle_parties::EVERY_S);
@@ -764,6 +765,9 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
     }
     if m.tour.asked() {
         m.tour_end(&mut console, "closed", now());
+    }
+    if m.journal.asked() {
+        m.journal_end(&mut console, "closed", now());
     }
     m.hold.stop();
     m.told_inactive.stop(); // (a game left told it is inactive would read no controller until it's clicked away from and back)

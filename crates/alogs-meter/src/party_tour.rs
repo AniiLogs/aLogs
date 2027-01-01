@@ -116,19 +116,19 @@ impl Says {
 
 /// The pointer: where aLogs left it on the screen, since when it is there, and when the button was last let go of.
 #[derive(Default)]
-struct Hand {
-    at: Option<(i32, i32)>,
+pub(crate) struct Hand {
+    pub at: Option<(i32, i32)>,
     since: f64,
     let_go: f64,
 }
 
-fn near(a: (i32, i32), b: (i32, i32)) -> bool {
+pub(crate) fn near(a: (i32, i32), b: (i32, i32)) -> bool {
     (a.0 - b.0).abs() <= MOVED_PX && (a.1 - b.1).abs() <= MOVED_PX
 }
 
 impl Hand {
     /// To this place, but never before the game has seen the last click.
-    fn to(&mut self, at: (i32, i32)) {
+    pub fn to(&mut self, at: (i32, i32)) {
         if self.at == Some(at) {
             return;
         }
@@ -138,7 +138,7 @@ impl Hand {
     }
 
     /// false: not made, because somebody moved the mouse meanwhile, or the game isn't in front any more.
-    fn click(&mut self, at: (i32, i32), slow: bool, game: usize) -> bool {
+    pub fn click(&mut self, at: (i32, i32), slow: bool, game: usize) -> bool {
         self.to(at);
         if slow {
             win::wiggle_at(at.0, at.1);
@@ -155,7 +155,7 @@ impl Hand {
 }
 
 /// The time as the meter's looks have it, but right now.
-fn time() -> f64 {
+pub(crate) fn time() -> f64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64())
 }
 
@@ -679,7 +679,7 @@ impl Meter {
         }
         let rested = now - run.pointer.1 >= REST_S;
         // never in the middle of a run, nor while the Aniilogs are gone through
-        let run_on = self.types.walking() || self.place(now).is_some_and(|p| p != "world") || self.auto_active() || self.sim.tour.is_some() || self.sim.ctl.is_some();
+        let run_on = self.types.walking() || self.journal.walking() || self.place(now).is_some_and(|p| p != "world") || self.auto_active() || self.sim.tour.is_some() || self.sim.ctl.is_some();
         if !rested || run_on || self.fight.is_some() || self.egg.hold.is_some() {
             return false;
         }

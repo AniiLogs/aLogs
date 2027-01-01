@@ -12,6 +12,7 @@ pub mod gamefont;
 pub mod hangul;
 pub mod icons;
 pub mod icons_extract;
+pub mod journal;
 pub mod names;
 pub mod ocr;
 pub mod parse;
