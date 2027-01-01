@@ -44,6 +44,7 @@ pub mod party_icons;
 pub mod party_tour;
 pub mod party_walk;
 pub mod payloads;
+pub mod profile_lists;
 pub mod profile_marks;
 pub mod results;
 pub mod skill_uses;

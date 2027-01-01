@@ -5,6 +5,7 @@
 use crate::aniilog_export::{Checklist, Site};
 use crate::badges::BadgeWay;
 use crate::home_index::HomeWay;
+use crate::profile_lists::ProfileWay;
 use crate::meter::{Frames, HOMELAND_SCENE, Meter, Out};
 use crate::party_tour::{Hand, near, time};
 use crate::submit::Submitter;
@@ -27,16 +28,19 @@ pub enum List {
     /// What was ever in the player's Homeland.
     Home,
     Badges,
+    /// What they can put on their profile.
+    Profile,
 }
 
 impl List {
-    const ALL: [List; 2] = [List::Home, List::Badges];
+    const ALL: [List; 3] = [List::Home, List::Badges, List::Profile];
 
     /// As the request and the file call it.
     pub fn name(self) -> &'static str {
         match self {
             List::Home => "home",
             List::Badges => "badges",
+            List::Profile => "profile",
         }
     }
 
@@ -45,6 +49,7 @@ impl List {
         match self {
             List::Home => "Home Index",
             List::Badges => "Badges",
+            List::Profile => "Profile lists",
         }
     }
 
@@ -57,6 +62,7 @@ impl List {
         match self {
             List::Home => HomeWay::load(pm, lang, fonts, player_log).map(|w| Box::new(w) as Box<dyn Way>),
             List::Badges => BadgeWay::load(pm, lang, fonts, player_log).map(|w| Box::new(w) as Box<dyn Way>),
+            List::Profile => ProfileWay::load(pm, lang, fonts, player_log).map(|w| Box::new(w) as Box<dyn Way>),
         }
     }
 }
@@ -64,7 +70,7 @@ impl List {
 /// What was read of one part of a list.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Found {
-    /// How many of its pieces the player has, as the game says, and of how many.
+    /// How many of its pieces the player has, as the game says, and of how many (0: the game doesn't say).
     pub have: usize,
     pub of: usize,
     /// The ticks they are on the checklist.
@@ -173,7 +179,7 @@ impl Store {
         let mut ids = set(&of["parts"][part]["ids"]);
         ids.extend(found.ids.iter().cloned());
         let have = found.have.max(ids.len());
-        of["parts"][part] = json!({ "have": have, "of": found.of.max(have), "unsure": found.unsure.min(have - ids.len()), "ids": ids });
+        of["parts"][part] = json!({ "have": have, "of": (found.of > 0).then_some(found.of.max(have)), "unsure": found.unsure.min(have - ids.len()), "ids": ids });
         of["at"] = json!(now);
     }
 

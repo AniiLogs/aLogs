@@ -80,7 +80,8 @@ pub struct Read {
 
 pub struct Walk {
     began: f64,
-    shelves: usize,
+    /// For each list how many of its places are empty although they belong to it: "None", and what has no picture.
+    blanks: Vec<usize>,
     /// The list that is being read.
     pub shelf: usize,
     pub read: Vec<Read>,
@@ -100,12 +101,12 @@ pub struct Walk {
 }
 
 impl Walk {
-    pub fn new(shelves: usize, now: f64) -> Walk {
+    pub fn new(blanks: Vec<usize>, now: f64) -> Walk {
         Walk {
             began: now,
-            shelves,
             shelf: 0,
-            read: vec![Read::default(); shelves],
+            read: vec![Read::default(); blanks.len()],
+            blanks,
             top: false,
             before: None,
             stuck: 0,
@@ -229,7 +230,7 @@ impl Walk {
         let end = cells.iter().position(|c| c.what == What::Locked);
         let theirs = &cells[..end.unwrap_or(cells.len())];
         let last = theirs.iter().rposition(|c| matches!(c.what, What::Have(_))).map_or(0, |i| i + 1);
-        let unclear = theirs[..if end.is_some() { theirs.len() } else { last }].iter().filter(|c| c.what == What::Unknown).count();
+        let unclear = theirs[..if end.is_some() { theirs.len() } else { last }].iter().filter(|c| c.what == What::Unknown).count().saturating_sub(self.blanks[self.shelf]);
         let r = &mut self.read[self.shelf];
         r.has.extend(theirs.iter().filter_map(|c| if let What::Have(i) = c.what { Some(i) } else { None }));
         // (behind the last clear one there may be nothing, or one that isn't clear for a moment)
@@ -252,7 +253,7 @@ impl Walk {
 
     fn next(&mut self, now: f64) -> Act {
         (self.shelf, self.top, self.stuck, self.before, self.last, self.reading) = (self.shelf + 1, false, 0, None, None, None);
-        if self.shelf < self.shelves {
+        if self.shelf < self.blanks.len() {
             return self.act(For::Shelf(self.shelf), Act::Toward, now);
         }
         Act::End(Stop::Done)
@@ -406,7 +407,7 @@ mod tests {
     }
 
     fn walk(g: &mut Game) -> (Walk, Stop, f64) {
-        let mut w = Walk::new(g.lists.len(), 0.0);
+        let mut w = Walk::new(vec![0; g.lists.len()], 0.0);
         let mut now = 0.0;
         loop {
             let wait = if g.dice.one_in(40) { 80 + g.dice.below(300) } else { 30 + g.dice.below(40) };
