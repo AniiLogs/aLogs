@@ -30,7 +30,7 @@
     "area": "Accuracy",
     "title": "Say why the boss kill sound wasn't used",
     "what": "After each world boss is caught, the log says whether aLogs was listening, when it last heard the game, and how close the best match to the kill sound came. Nothing about the fight changes.",
-    "gain": "The sound wasn't used once in 24 log files, so fights fall back on 3 s before the Catch Countdown. This shows why, so it can be fixed.",
+    "gain": "It hears about five of six kills (82 of 98 in December); the others fall back on 3.5 s before the Catch Countdown. This shows why it missed one.",
     "risk": "None found; one more log line per boss caught.",
     "tested": "Bench tested with made-up values, not tried in a game",
     "revision": 1
@@ -57,6 +57,18 @@
     "gain": "No opening and shrinking of screenshots and no failing connection in the middle of a fight because of older records. In a made-up 15 minutes, the first 7 without a connection: 4 tries instead of 9, and the same records delivered. It only matters while a record is waiting; unknown until tested in a game.",
     "risk": "A waiting record can reach the leaderboard later: up to 5 minutes per wait, and with fight after fight it is tried every 6 minutes instead of every minute. In the bench test both records arrived 2 minutes later than with this off. Records stay saved the whole time and are sent after a restart as before. Only fights the DPS meter follows count.",
     "tested": "Bench tested with made-up records, fights and a made-up connection (nothing lost, the same bytes delivered), not tried in a game",
+    "revision": 1
+  },
+  {
+    "id": "journal-every-page",
+    "plugin": "core",
+    "section": "No known risk",
+    "area": "Accuracy",
+    "title": "Journal: open every part and turn to every page",
+    "what": "“Go through my Journal” usually takes a shortcut: a part the game counts as complete (70/70) isn't opened, and of an entry with all its pages only the first is looked at. With this on aLogs takes no shortcut: it opens every part with a page in it, turns to every page of every entry and reads which one it is by its title or text.",
+    "gain": "Shows whether aLogs reads the Journal right for somebody who hasn't everything. In a complete part the right answer is known, so every page has to be found by reading alone.",
+    "risk": "The walk takes longer, up to a minute. Opening an entry takes its “new” dot away, as opening it yourself does.",
+    "tested": "In 60 made-up complete Journals every page was turned to and found. Not tried in the game yet.",
     "revision": 1
   }
 ]

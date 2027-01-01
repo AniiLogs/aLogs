@@ -699,6 +699,10 @@ pub fn run_payload(summary: &Value, uid: &Value, sched: &Schedule, clock: &dyn C
         } else {
             c.get("name").clone()
         };
+        // who landed the last hit; with a card missing (somebody had left) only on a card of this one player's name
+        let name = |v: &Value| fold(v.get("name").as_str().unwrap_or(""));
+        let own = || !name(&c).is_empty() && name(&c) == name(p) && listed.iter().filter(|o| name(o) == name(&c)).count() == 1;
+        let last_strike = c.get("last_strike").truthy() && (cards.len() >= listed.len() || own());
         players.push(no_nones(vec![
             ("name", cut(&name_src, 40)),
             ("stat", cut(p.get("stat"), 60)),
@@ -709,6 +713,7 @@ pub fn run_payload(summary: &Value, uid: &Value, sched: &Schedule, clock: &dyn C
             ("breakValue", c.get("break").clone()),
             ("damageTaken", c.get("taken").clone()),
             ("heal", c.get("heal").clone()),
+            ("lastStrike", if last_strike { Value::Bool(true) } else { Value::None }),
         ]));
     }
     let secs = res.get("time_s").clone();

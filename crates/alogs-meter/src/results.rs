@@ -25,6 +25,17 @@ pub const BD_ROWS: [(&str, f64); 4] = [("avg_dps", 0.5833), ("break", 0.6255), (
 pub const BD_LAYOUTS: [f64; 2] = [0.0, -0.0176];
 /// A card's width across its middle at rest (share of u; 0.1663 on every saved picture, in both layouts).
 const BD_CARD_W: f64 = 0.1663;
+/// The "Last Strike" stamp on a card: slanted cream letters on an orange glow over the card's top right corner. Places
+/// on a card as (x0, y0, x1, y1), x from the card's centre in 4800ths of u, y up from BD_MIDDLE in 2700ths of the
+/// height. STAMP_GLOW is the top of the award's tab under the middle of the glow, STAMP_BARE the tab's lower left,
+/// which the glow hardly reaches: one flat colour on a card without the stamp, whatever the award's colour is.
+const STAMP_GLOW: (i64, i64, i64, i64) = (90, 568, 200, 588);
+const STAMP_BARE: (i64, i64, i64, i64) = (-240, 474, -60, 484);
+const BD_MIDDLE: f64 = 0.5358;
+/// The stamp's letters end at this place of the card in every language and lean down by 10 degrees from the left; what
+/// is looked at of them, along and up their own line from there.
+const STAMP_END: (f64, f64) = (414.0, 505.0);
+const STAMP_LETTERS: (i64, i64, i64, i64) = (-240, 70, -30, 138);
 pub const LEADER_NOTE: (f64, f64, f64, f64) = (0.33, 0.140, 0.67, 0.195);
 /// The same line one row down: where the game puts it while another message is up ("Remaining 10 s"). Seen on a run
 /// whose early exit was missed and sent as a kill (19 Dec 2026).
@@ -1058,6 +1069,45 @@ impl Meter {
         })
     }
 
+    /// Which of Battle Data's n cards, at rest in the layout shifted by dy, have the "Last Strike" stamp, by its look:
+    /// (the glow, and the letters on it). Only the glow: the stamp isn't all there yet, or something lies over it. The
+    /// glow is looked for on the card itself, so nothing behind the cards can pass for it.
+    pub fn bd_stamps(im: &Image, u: f64, ux: f64, h: f64, n: usize, dy: f64) -> Vec<(bool, bool)> {
+        (0..n)
+            .map(|i| {
+                let px = |x: f64, y: f64| ((ux + u * (bd_centre(i, n) + x / 4800.0)) as i64, (h * (BD_MIDDLE + dy - y / 2700.0)) as i64);
+                let ((x0, y0), (x1, y1)) = (px(-260.0, 710.0), px(430.0, 460.0));
+                let top = im.crop_i(x0, y0, x1, y1).convert(Mode::Rgb);
+                let at = |x: f64, y: f64| {
+                    let (a, b) = px(x, y);
+                    let p = top.px((a - x0).clamp(0, top.width as i64 - 1) as usize, (b - y0).clamp(0, top.height as i64 - 1) as usize);
+                    [p[0] as i64, p[1] as i64, p[2] as i64]
+                };
+                let usual = |(x0, y0, x1, y1): (i64, i64, i64, i64)| {
+                    let seen: Vec<[i64; 3]> = (y0..=y1).step_by(4).flat_map(|y| (x0..=x1).step_by(6).map(move |x| (x, y))).map(|(x, y)| at(x as f64, y as f64)).collect();
+                    [0, 1, 2].map(|c| {
+                        let mut v: Vec<i64> = seen.iter().map(|p| p[c]).collect();
+                        v.sort_unstable();
+                        v[v.len() / 2]
+                    })
+                };
+                // the glow takes about 55 of blue out of the tab, adds as much red and leaves the green nearly as it was:
+                // nothing plain red or dark over the card does (without it the two places differ by 8 at most)
+                let (lit, bare) = (usual(STAMP_GLOW), usual(STAMP_BARE));
+                let glow = bare[2] - lit[2] >= 34 && (lit[0] >= 246 || lit[0] - bare[0] >= 30) && (-22..=12).contains(&(lit[1] - bare[1]));
+                let (sin, cos) = 10f64.to_radians().sin_cos();
+                let (x0, y0, x1, y1) = STAMP_LETTERS;
+                let (mut all, mut cream) = (0, 0);
+                for (x, y) in (y0..=y1).step_by(4).flat_map(|y| (x0..=x1).step_by(5).map(move |x| (x as f64, y as f64))) {
+                    let p = at(STAMP_END.0 + x * cos + y * sin, STAMP_END.1 - x * sin + y * cos);
+                    all += 1;
+                    cream += i32::from(p[0] >= 215 && p[1] >= 200 && p[2] >= 95);
+                }
+                (glow, (all * 15 / 100..=all * 70 / 100).contains(&cream))
+            })
+            .collect()
+    }
+
     /// Each card's values by the game's own digits (a frame whose cards aren't in place gives none).
     pub fn battle_data_font(&mut self, im: &Image, u: f64, ux: f64, h: f64, read: &mut [Dict]) {
         let n = read.len();
@@ -1220,6 +1270,12 @@ impl Meter {
                     c.insert(Value::Str(kk.into()), read[i].at(kk).clone());
                 }
             }
+        }
+        if let Some(dy) = Self::bd_cards_in_place(im, u, ux, h, n) {
+            rp::vote_last_strike(&mut self.rs.bd_votes, &Self::bd_stamps(im, u, ux, h, n, dy));
+        }
+        for i in rp::last_strike(&self.rs.bd_votes, n) {
+            cards[i].insert("last_strike".into(), Value::Bool(true));
         }
         let (bcrops, grey) = Self::bd_names(im, n, u, ux, h, dy);
         let pad: IndexMap<String, usize> = bcrops.keys().map(|k| (k.clone(), 0)).collect();

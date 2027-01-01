@@ -5,6 +5,19 @@ changed for them, not how it was done. Group under the headings that apply: **Ne
 The same sections in the app's other languages are in `changelog/<language>.md` (docs/languages.md); this file stays
 the English source, and the GitHub Release notes are English.
 
+## 0.1.55
+
+### New
+- **Your Journey Journal ticks your checklist:** on My Collections, open “Journal”, press “Go through my Journal” and switch to the game. aLogs opens the Journal, reads Writings, Landscapes and Curio, and ticks every page you have found.
+- **Last Strike in Interlink:** aLogs reads who landed the last hit and sends it with your run, and the leaderboards show it beside that player. In a run with two bosses, it can be two players.
+
+### Improved
+- **My Aniimo is now called My Collections** and has tabs at the top: Battle Parties, Aniilog, Journal and Sim Teams.
+- **Bosses in the open world:** when aLogs doesn't hear the kill sound, it now works out the end of the fight half a second more precisely.
+
+### Fixed
+- **The picture of Battle Data** shows the whole Last Strike stamp. Its top used to be cut off.
+
 ## 0.1.54
 
 ### New

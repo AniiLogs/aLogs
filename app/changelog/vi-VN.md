@@ -1,5 +1,18 @@
 # aLogs — patch notes (Tiếng Việt)
 
+## 0.1.55
+
+### Mới
+- **Nhật Ký Hành Trình đánh dấu danh sách kiểm tra cho bạn:** trong “Bộ sưu tập của tôi”, mở “Nhật Ký Hành Trình”, nhấn “Xem qua Nhật Ký Hành Trình của tôi” rồi chuyển sang game. aLogs mở Nhật Ký Hành Trình, đọc Bài Viết, Phong Cảnh và Bảo Vật rồi đánh dấu mọi trang bạn đã tìm thấy.
+- **Đòn Kết Liễu trong Liên Kết:** aLogs đọc xem ai tung đòn cuối và gửi kèm lượt chơi của bạn. Bảng xếp hạng hiển thị điều đó bên cạnh người chơi ấy. Trong lượt có hai trùm, có thể là hai người chơi.
+
+### Cải thiện
+- **“Aniimo của tôi” nay là “Bộ sưu tập của tôi”** và có các thẻ ở trên cùng: Đội Hình Chiến Đấu, Toàn Thư Aniimo, Nhật Ký Hành Trình và Đội Mô Phỏng.
+- **Trùm ngoài thế giới:** khi aLogs không nghe được âm thanh hạ trùm, thời điểm kết thúc trận nay được tính chính xác hơn nửa giây.
+
+### Sửa lỗi
+- **Ảnh Dữ Liệu Chiến Đấu** nay hiện trọn con dấu “Đòn Kết Liễu”. Trước đây phần trên bị cắt mất.
+
 ## 0.1.54
 
 ### Mới

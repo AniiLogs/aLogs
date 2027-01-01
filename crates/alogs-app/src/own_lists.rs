@@ -10,7 +10,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 /// The meter's folder for it: `<uid>.json`, the answer, until the meter has taken it; and `<uid>.cleared`, when the player
-/// cleared My Aniimo: nothing from before that comes back.
+/// cleared My Collections: nothing from before that comes back.
 const FOLDER: &str = "from-site";
 /// Nobody signed in for who plays, or the site didn't answer: asked again after so long.
 const AGAIN: Duration = Duration::from_secs(30);
@@ -25,7 +25,7 @@ fn list(v: &Value) -> impl Iterator<Item = &Value> {
     v.as_array().into_iter().flatten()
 }
 
-/// My Aniimo was cleared for this game account.
+/// My Collections was cleared for this game account.
 pub fn cleared(data: &Path, uid: &str, now: f64) -> Result<(), String> {
     let _ = std::fs::remove_file(file(data, uid, "json"));
     std::fs::create_dir_all(data.join(FOLDER)).and_then(|()| std::fs::write(file(data, uid, "cleared"), (now as i64).to_string())).map_err(|e| e.to_string())

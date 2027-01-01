@@ -2,7 +2,7 @@
 //! Port of aLogs B16 `bossbar/namereader.py`.
 
 use crate::gamefont::GameFont;
-use alogs_pil::ops::{Stat, darker, difference, lighter, logical_and, logical_or, multiply, subtract};
+use alogs_pil::ops::{Stat, darker, difference, lighter, multiply, subtract};
 use alogs_pil::{Filter, Image, Mode};
 use indexmap::IndexMap;
 use std::cell::RefCell;
@@ -219,24 +219,41 @@ pub fn characters(mask: &Image) -> Vec<Image> {
     out
 }
 
-fn count(im: &Image) -> u64 {
-    im.convert(Mode::L).histogram(None)[255]
+/// A shape's rows as bits, `right` of it empty at the left; and how many are set.
+fn bits(im: &Image, right: usize, words: usize) -> (Vec<u64>, u32) {
+    let one;
+    let im = if im.mode == Mode::One {
+        im
+    } else {
+        one = im.convert(Mode::One);
+        &one
+    };
+    let mut out = vec![0u64; words * im.height];
+    for (row, line) in out.chunks_exact_mut(words).zip(im.data.chunks_exact(im.width.max(1))) {
+        for (x, _) in line.iter().enumerate().filter(|(_, v)| **v != 0) {
+            row[(x + right) / 64] |= 1 << ((x + right) % 64);
+        }
+    }
+    let set = out.iter().map(|w| w.count_ones()).sum();
+    (out, set)
 }
 
 /// Intersection over union of two 1-bit shapes at the best small shift.
 pub fn overlap(a: &Image, b: &Image, slack: i64) -> f64 {
-    let (w, h) = (a.width.max(b.width) + 2 * slack as usize, a.height.max(b.height) + 2 * slack as usize);
-    let mut aa = Image::new(Mode::One, w, h, &[0]);
-    aa.paste(a, slack, slack);
+    let slack = slack.max(0) as usize;
+    let words = (a.width.max(b.width) + 2 * slack).div_ceil(64).max(1);
+    let (aa, in_a) = bits(a, slack, words);
     let mut best = 0.0f64;
-    for dy in -slack..=slack {
-        for dx in -slack..=slack {
-            let mut bb = Image::new(Mode::One, w, h, &[0]);
-            bb.paste(b, slack + dx, slack + dy);
-            let u = count(&logical_or(&aa, &bb));
-            if u > 0 {
-                best = best.max(count(&logical_and(&aa, &bb)) as f64 / u as f64);
-            }
+    for dx in 0..=2 * slack {
+        let (bb, in_b) = bits(b, dx, words);
+        if in_a + in_b == 0 {
+            return 0.0;
+        }
+        for dy in 0..=2 * slack {
+            // (the first's rows begin `slack` down, the second's `dy`)
+            let (from_a, from_b) = (dy.saturating_sub(slack), slack.saturating_sub(dy));
+            let both: u32 = aa.iter().skip(from_a * words).zip(bb.iter().skip(from_b * words)).map(|(x, y)| (x & y).count_ones()).sum();
+            best = best.max(f64::from(both) / f64::from(in_a + in_b - both));
         }
     }
     best
@@ -328,6 +345,17 @@ fn desc(mut v: Vec<(f64, char)>) -> Vec<(f64, char)> {
 
 type ShapeKey = (u32, (usize, usize), Vec<u8>);
 
+/// A line's ink, cut to it.
+pub fn ink_of(line: &Image) -> Option<Image> {
+    cut_one(&line.point(|v| if v > EDGE { 255.0 } else { 0.0 }))
+}
+
+/// `NameReader::line_fit` of two that are cut to their ink (`ink_of`, `NameReader::drawn`).
+pub fn drawn_fit(line: &Image, drawn: &Image) -> f64 {
+    let (a, b) = (line.width as f64 / line.height as f64, drawn.width as f64 / drawn.height as f64);
+    overlap(line, &drawn.resize(line.width, line.height, Some(Filter::Nearest)), 1) * a.min(b) / a.max(b)
+}
+
 pub struct NameReader {
     pub font: GameFont,
     cache: RefCell<HashMap<(char, i64), Option<Image>>>,
@@ -410,10 +438,13 @@ impl NameReader {
 
     /// How well a line's ink is this text in the game's font, whatever its size: how much of both lies on each other (0 to 1).
     pub fn line_fit(&self, line: &Image, text: &str) -> f64 {
-        let ink = |m: &Image| cut_one(&m.point(|v| if v > EDGE { 255.0 } else { 0.0 }));
-        let (Some(line), Some(drawn)) = (ink(line), ink(&self.font.field(text, LINE_PX).0)) else { return 0.0 };
-        let (a, b) = (line.width as f64 / line.height as f64, drawn.width as f64 / drawn.height as f64);
-        overlap(&line, &drawn.resize(line.width, line.height, Some(Filter::Nearest)), 1) * a.min(b) / a.max(b)
+        let (Some(line), Some(drawn)) = (ink_of(line), self.drawn(text)) else { return 0.0 };
+        drawn_fit(&line, &drawn)
+    }
+
+    /// A text's ink in the game's font, cut to it: for a text that many lines are compared with.
+    pub fn drawn(&self, text: &str) -> Option<Image> {
+        ink_of(&self.font.field(text, LINE_PX).0)
     }
 
     /// The boss's level in the bar's title box ("Lv. 65 Alpha Stellarys"), read against the game's own font. The level

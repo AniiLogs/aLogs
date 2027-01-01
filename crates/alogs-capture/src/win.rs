@@ -359,6 +359,12 @@ pub fn scroll_at(x: i32, y: i32, notches: i32, keep: bool) {
     }
 }
 
+/// Turn the wheel where the pointer is, which has been there for a while (`scroll_at`): all notches in one go, as a wheel that is
+/// turned quickly says it.
+pub fn wheel(notches: i32) {
+    imp::mouse(WHEEL, 0, 0, 120 * notches);
+}
+
 /// Is the process `pid` still running? (Only SYNCHRONIZE is asked, which a process of any integrity level may ask of
 /// another of the same user: an elevated aLogs process looks at the normal app this way.) Not on Windows: always.
 pub fn process_alive(pid: u32) -> bool {

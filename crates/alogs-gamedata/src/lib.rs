@@ -6,3 +6,4 @@ pub mod gamewords;
 pub mod hpcalc;
 pub mod pmdata;
 pub mod titles;
+pub mod whole;

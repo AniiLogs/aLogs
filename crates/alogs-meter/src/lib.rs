@@ -22,6 +22,8 @@ pub mod game_lang;
 pub mod history;
 pub mod hits;
 pub mod housekeeping;
+pub mod journal;
+pub mod journal_walk;
 pub mod language;
 pub mod leaderboards;
 pub mod menu;

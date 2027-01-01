@@ -711,6 +711,22 @@ pub fn confirmed(votes: &Votes, key: &str) -> Value {
     }
 }
 
+/// One look at Battle Data's cards for the "Last Strike" stamp (`Meter::bd_stamps`): each card that has it, of how many. One
+/// without it says nothing: the stamp fades in after its card.
+pub fn vote_last_strike(votes: &mut Votes, stamps: &[(bool, bool)]) {
+    for (i, _) in stamps.iter().enumerate().filter(|(_, s)| s.0 && s.1) {
+        vote(votes, &format!("last_strike|{i} of {}", stamps.len()), Value::Bool(true));
+    }
+}
+
+/// The cards of n with the "Last Strike" stamp, each seen in at least two looks. There is one for every boss of the run, so
+/// two at most (one where the same player landed both).
+pub fn last_strike(votes: &Votes, n: usize) -> Vec<usize> {
+    let twice = |i: &usize| votes.get(&format!("last_strike|{i} of {n}")).is_some_and(|c| c.values().any(|(_, looks)| *looks >= 2));
+    let seen: Vec<usize> = (0..n).filter(twice).collect();
+    if seen.len() <= 2 { seen } else { Vec::new() }
+}
+
 /// The slots whose name most reads agree on, by at least two of them.
 pub fn agreed_slots(votes: &Votes, key: impl Fn(usize) -> String) -> BTreeSet<i64> {
     (0..4).filter(|&i| votes.get(&key(i)).is_some_and(|c| c.values().map(|x| x.1).max().unwrap_or(0) >= 2)).map(|i| i as i64).collect()

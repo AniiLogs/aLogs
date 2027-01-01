@@ -1,6 +1,32 @@
 // Generated from CHANGELOG.md by `cargo xtask notes` - edit the changelog, not this file.
 window.PATCH_NOTES = [
  {
+  "version": "0.1.55",
+  "intro": "",
+  "sections": [
+   {
+    "heading": "New",
+    "items": [
+     "**Your Journey Journal ticks your checklist:** on My Collections, open “Journal”, press “Go through my Journal” and switch to the game. aLogs opens the Journal, reads Writings, Landscapes and Curio, and ticks every page you have found.",
+     "**Last Strike in Interlink:** aLogs reads who landed the last hit and sends it with your run, and the leaderboards show it beside that player. In a run with two bosses, it can be two players."
+    ]
+   },
+   {
+    "heading": "Improved",
+    "items": [
+     "**My Aniimo is now called My Collections** and has tabs at the top: Battle Parties, Aniilog, Journal and Sim Teams.",
+     "**Bosses in the open world:** when aLogs doesn't hear the kill sound, it now works out the end of the fight half a second more precisely."
+    ]
+   },
+   {
+    "heading": "Fixed",
+    "items": [
+     "**The picture of Battle Data** shows the whole Last Strike stamp. Its top used to be cut off."
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.1.54",
   "intro": "",
   "sections": [
@@ -101,36 +127,37 @@ window.PATCH_NOTES = [
     ]
    }
   ]
- },
- {
-  "version": "0.1.49",
-  "intro": "",
-  "sections": [
-   {
-    "heading": "New",
-    "items": [
-     "**Choose how notices move,** in General Settings › Notifications: how they come in and how they go, such as fading or sliding from or to any side, how long that takes and how long they stay. It goes for every plug-in's notices, and a small preview plays what you picked."
-    ]
-   },
-   {
-    "heading": "Improved",
-    "items": [
-     "**Checklists and Guides are tabs on the AniiLogs page now.** The tabs come from the site itself, so a section added there shows up without an update of aLogs.",
-     "**Nothing covers the AniiLogs page any more:** the bell, **Open in browser**, the language and Settings are at the end of the tabs. They used to float over the page's own buttons."
-    ]
-   },
-   {
-    "heading": "Fixed",
-    "items": [
-     "**AniiLogs stays on the page you had open** when your theme, language or character changes. It used to go back to the tab you last clicked, and a new theme only showed with the next tab."
-    ]
-   }
-  ]
  }
 ];
 // The same notes in aLogs' other languages (app/changelog/<language>.md), where translated.
 window.PATCH_NOTES_I18N = {
  "de-DE": [
+  {
+   "version": "0.1.55",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Neu",
+     "items": [
+      "**Dein Reisetagebuch hakt deine Checkliste ab:** Öffne unter „Meine Sammlungen“ den Tab „Reisetagebuch“, drücke „Mein Reisetagebuch durchgehen“ und wechsle ins Spiel. aLogs öffnet das Reisetagebuch, liest Schriften, Landschaften und Kuriosität und hakt jede Seite ab, die du gefunden hast.",
+      "**Letzter Treffer im Interlink:** aLogs liest, wer den letzten Treffer gelandet hat, und schickt es mit deinem Durchlauf mit. Die Bestenlisten zeigen es neben diesem Spieler. In einem Durchlauf mit zwei Bossen können es zwei Spieler sein."
+     ]
+    },
+    {
+     "heading": "Verbessert",
+     "items": [
+      "**„Meine Aniimo“ heißt jetzt „Meine Sammlungen“** und hat oben Tabs: Kampfteams, Aniibuch, Reisetagebuch und Sim-Teams.",
+      "**Bosse in der offenen Welt:** Wenn aLogs das Geräusch beim Bosskill nicht hört, berechnet es das Kampfende jetzt eine halbe Sekunde genauer."
+     ]
+    },
+    {
+     "heading": "Behoben",
+     "items": [
+      "**Das Bild der Kampfdaten** zeigt den Stempel „Letzter Treffer“ jetzt ganz. Bisher war er oben abgeschnitten."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.54",
    "intro": "",
@@ -232,34 +259,35 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.49",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Neu",
-     "items": [
-      "**Wähle, wie sich die Hinweise bewegen,** unter Allgemeine Einstellungen › Benachrichtigungen: wie sie erscheinen und wie sie verschwinden, zum Beispiel durch Ein- und Ausblenden oder indem sie an einer beliebigen Seite herein- oder hinausgleiten, wie lange das dauert und wie lange sie bleiben. Das gilt für die Hinweise aller Plug-ins, und eine kleine Vorschau spielt deine Auswahl ab."
-     ]
-    },
-    {
-     "heading": "Verbessert",
-     "items": [
-      "**Checkliste und Guides sind jetzt Tabs auf der Seite AniiLogs.** Die Tabs kommen nun von der Website selbst: Kommt dort ein Bereich dazu, erscheint er ohne Update von aLogs.",
-      "**Auf der Seite AniiLogs wird nichts mehr verdeckt:** Die Glocke, **Im Browser öffnen**, die Sprache und die Einstellungen stehen am Ende der Tabs. Vorher schwebten sie über den Schaltflächen der Seite."
-     ]
-    },
-    {
-     "heading": "Behoben",
-     "items": [
-      "**AniiLogs bleibt auf der Seite, die du offen hattest,** wenn sich dein Design, deine Sprache oder dein Charakter ändert. Vorher ging es zurück zum zuletzt angeklickten Tab, und ein neues Design war erst mit dem nächsten Tab zu sehen."
-     ]
-    }
-   ]
   }
  ],
  "es-ES": [
+  {
+   "version": "0.1.55",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Novedades",
+     "items": [
+      "**Tu Diario de viaje marca tu lista de control:** en «Mis colecciones», abre «Diario de viaje», pulsa «Recorrer mi Diario de viaje» y cambia al juego. aLogs abre el Diario de viaje, lee Escritos, Paisajes y Rareza y marca cada página que has encontrado.",
+      "**Último golpe en Interconexión:** aLogs lee quién dio el último golpe y lo envía con tu partida. Las clasificaciones lo muestran junto a ese jugador. En una partida con dos jefes pueden ser dos jugadores."
+     ]
+    },
+    {
+     "heading": "Mejoras",
+     "items": [
+      "**«Mis Aniimo» ahora se llama «Mis colecciones»** y tiene pestañas arriba: Alineaciones de combate, Aniirregistro, Diario de viaje y Equipos del simulador.",
+      "**Jefes en el mundo abierto:** cuando aLogs no oye el sonido de jefe derrotado, ahora calcula el final del combate con medio segundo más de precisión."
+     ]
+    },
+    {
+     "heading": "Correcciones",
+     "items": [
+      "**La imagen de Datos de batalla** muestra entero el sello «Último golpe». Antes se cortaba por arriba."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.54",
    "intro": "",
@@ -361,34 +389,35 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.49",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Novedades",
-     "items": [
-      "**Elige cómo se mueven los avisos,** en Ajustes generales › Notificaciones: cómo entran y cómo se van, por ejemplo apareciendo gradualmente o deslizándose desde o hacia cualquier lado, cuánto dura la animación y cuánto tiempo se quedan. Vale para los avisos de todos los plug-ins, y una pequeña vista previa muestra lo que has elegido."
-     ]
-    },
-    {
-     "heading": "Mejoras",
-     "items": [
-      "**Lista de control y Guías ya son pestañas de la página AniiLogs.** Ahora las pestañas vienen del propio sitio, así que una sección nueva aparece sin actualizar aLogs.",
-      "**Ya nada tapa la página AniiLogs:** la campana, **Abrir en el navegador**, el idioma y los ajustes están al final de las pestañas. Antes flotaban sobre los botones de la página."
-     ]
-    },
-    {
-     "heading": "Correcciones",
-     "items": [
-      "**AniiLogs se queda en la página que tenías abierta** cuando cambia tu tema, tu idioma o tu personaje. Antes volvía a la última pestaña en la que habías hecho clic, y un tema nuevo no se veía hasta abrir otra pestaña."
-     ]
-    }
-   ]
   }
  ],
  "fr-FR": [
+  {
+   "version": "0.1.55",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Nouveautés",
+     "items": [
+      "**Votre Journal de voyage coche votre liste de contrôle :** dans « Mes collections », ouvrez « Journal de voyage », appuyez sur « Parcourir mon Journal de voyage » et passez au jeu. aLogs ouvre le Journal de voyage, lit Écrits, Paysages et Curiosités et coche chaque page que vous avez trouvée.",
+      "**Dernière frappe dans le Nexus :** aLogs lit qui a porté le dernier coup et l’envoie avec votre partie. Les classements l’affichent à côté de ce joueur. Dans une partie avec deux boss, il peut y avoir deux joueurs."
+     ]
+    },
+    {
+     "heading": "Améliorations",
+     "items": [
+      "**« Mes Aniimo » s’appelle maintenant « Mes collections »** et a des onglets en haut : Compositions de combat, Aniimopédia, Journal de voyage et Équipes du simulateur.",
+      "**Boss du monde ouvert :** quand aLogs n’entend pas le son de la mise à mort du boss, il calcule maintenant la fin du combat avec une demi-seconde de précision en plus."
+     ]
+    },
+    {
+     "heading": "Corrections",
+     "items": [
+      "**L’image des Données de combat** montre le tampon « Dernière frappe » en entier. Jusqu’ici, le haut était coupé."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.54",
    "intro": "",
@@ -490,34 +519,35 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.49",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Nouveautés",
-     "items": [
-      "**Choisissez comment les notifications se déplacent,** dans Paramètres généraux › Notifications : leur apparition et leur disparition, par exemple en fondu ou en glissant depuis ou vers n’importe quel côté, la durée de l’animation et leur durée d’affichage. Cela vaut pour les notifications de tous les plug-ins, et un petit aperçu joue ce que vous avez choisi."
-     ]
-    },
-    {
-     "heading": "Améliorations",
-     "items": [
-      "**Liste de contrôle et Guides sont désormais des onglets de la page AniiLogs.** Les onglets viennent maintenant du site lui-même : une section qui y est ajoutée apparaît sans mise à jour d’aLogs.",
-      "**Plus rien ne recouvre la page AniiLogs :** la cloche, **Ouvrir dans le navigateur**, la langue et les paramètres se trouvent au bout des onglets. Auparavant, ils flottaient sur les boutons de la page."
-     ]
-    },
-    {
-     "heading": "Corrections",
-     "items": [
-      "**AniiLogs reste sur la page que vous aviez ouverte** quand votre thème, votre langue ou votre personnage change. Auparavant, on revenait au dernier onglet cliqué, et un nouveau thème n’apparaissait qu’à l’onglet suivant."
-     ]
-    }
-   ]
   }
  ],
  "id-ID": [
+  {
+   "version": "0.1.55",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Baru",
+     "items": [
+      "**Jurnal Perjalanan-mu mencentang daftar periksamu:** di “Koleksiku”, buka “Jurnal Perjalanan”, tekan “Periksa Jurnal Perjalanan-ku”, lalu beralih ke game. aLogs membuka Jurnal Perjalanan, membaca Tulisan, Lanskap, dan Barang Antik, lalu mencentang setiap halaman yang sudah kamu temukan.",
+      "**Hantam Terakhir di Interlink:** aLogs membaca siapa yang mendaratkan serangan terakhir dan mengirimnya bersama run-mu. Papan peringkat menampilkannya di samping pemain itu. Dalam run dengan dua bos, bisa jadi ada dua pemain."
+     ]
+    },
+    {
+     "heading": "Peningkatan",
+     "items": [
+      "**“Aniimo-ku” sekarang bernama “Koleksiku”** dan punya tab di bagian atas: Roster Tempur, Aniilog, Jurnal Perjalanan, dan Tim Sim.",
+      "**Bos di dunia terbuka:** jika aLogs tidak mendengar suara bos dikalahkan, akhir pertarungan kini dihitung setengah detik lebih tepat."
+     ]
+    },
+    {
+     "heading": "Perbaikan",
+     "items": [
+      "**Gambar Data Pertempuran** kini menampilkan cap “Hantam Terakhir” secara utuh. Sebelumnya bagian atasnya terpotong."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.54",
    "intro": "",
@@ -619,34 +649,35 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.49",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Baru",
-     "items": [
-      "**Pilih cara notifikasi bergerak** di Pengaturan Umum › Notifikasi: cara muncul dan cara menghilang, misalnya memudar atau bergeser dari atau ke sisi mana pun, lama animasi, dan lama tampil. Ini berlaku untuk notifikasi semua plug-in, dan pratinjau kecil memutar pilihanmu."
-     ]
-    },
-    {
-     "heading": "Peningkatan",
-     "items": [
-      "**Daftar periksa dan Panduan kini menjadi tab di halaman AniiLogs.** Tab-tab itu sekarang berasal dari situsnya sendiri, jadi bagian baru di sana muncul tanpa pembaruan aLogs.",
-      "**Tidak ada lagi yang menutupi halaman AniiLogs:** lonceng, **Buka di browser**, bahasa, dan Pengaturan ada di ujung deretan tab. Sebelumnya semuanya melayang di atas tombol halaman."
-     ]
-    },
-    {
-     "heading": "Perbaikan",
-     "items": [
-      "**AniiLogs tetap di halaman yang kamu buka** saat tema, bahasa, atau karaktermu berubah. Sebelumnya AniiLogs kembali ke tab yang terakhir kamu klik, dan tema baru hanya terlihat di tab berikutnya."
-     ]
-    }
-   ]
   }
  ],
  "ja": [
+  {
+   "version": "0.1.55",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新機能",
+     "items": [
+      "**旅路メモからチェックリストにチェック：** 「マイコレクション」の「旅路メモ」で「旅路メモを順に確認」を押し、ゲームに切り替えてください。aLogsが旅路メモを開き、書物、絵画、珍品を読み取って、見つけたページすべてにチェックを入れます。",
+      "**協力バトルの「とどめの一撃」：** 最後の一撃を決めたプレイヤーをaLogsが読み取り、記録と一緒に送信します。リーダーボードではそのプレイヤーの横に表示されます。BOSSが2体のときは、2人になることもあります。"
+     ]
+    },
+    {
+     "heading": "改善",
+     "items": [
+      "**「マイアニモ」は「マイコレクション」になりました。** 上にタブがあります：出撃編成、アニモ図鑑、旅路メモ、訓練チーム。",
+      "**フィールドのBOSS：** BOSS撃破の効果音が聞き取れなかったときも、戦闘の終了時刻を0.5秒ほど正確に割り出すようになりました。"
+     ]
+    },
+    {
+     "heading": "修正",
+     "items": [
+      "**戦闘データの画像**に「とどめの一撃」のマークが全部写るようになりました。これまでは上が切れていました。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.54",
    "intro": "",
@@ -748,34 +779,35 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.49",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "新機能",
-     "items": [
-      "**通知の動きを選べるようになりました：** 一般設定 › 通知で、表示のしかたと消え方（フェードや、好きな方向からのスライドなど）、アニメーションの長さ、表示しておく時間を設定できます。すべてのプラグインの通知に適用され、小さなプレビューで動きを確認できます。"
-     ]
-    },
-    {
-     "heading": "改善",
-     "items": [
-      "**AniiLogs ページに「チェックリスト」と「ガイド」のタブが加わりました：** タブはサイト自体のものになったので、サイトにセクションが増えると、aLogs を更新しなくても表示されます。",
-      "**AniiLogs ページに重なるものがなくなりました：** ベル、**ブラウザで開く**、言語、設定は、タブの並びの端に移りました。これまではページのボタンの上に浮いていました。"
-     ]
-    },
-    {
-     "heading": "修正",
-     "items": [
-      "**テーマ、言語、キャラクターが変わっても、AniiLogs は開いていたページのままです：** これまでは最後にクリックしたタブに戻り、新しいテーマは次のタブを開くまで反映されませんでした。"
-     ]
-    }
-   ]
   }
  ],
  "ko": [
+  {
+   "version": "0.1.55",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "새 기능",
+     "items": [
+      "**여정 기록으로 체크리스트 체크:** ‘내 컬렉션’에서 ‘여정 기록’을 열고 ‘내 여정 기록 살펴보기’를 누른 다음 게임으로 전환하세요. aLogs가 여정 기록을 열고 문헌, 풍경, 비보를 읽어 찾은 페이지를 모두 체크합니다.",
+      "**협동전의 마지막 일격:** aLogs가 마지막 일격을 넣은 플레이어를 읽어 기록과 함께 보냅니다. 리더보드에서는 그 플레이어 옆에 표시됩니다. 보스가 둘인 판에서는 두 명일 수도 있습니다."
+     ]
+    },
+    {
+     "heading": "개선",
+     "items": [
+      "**‘내 애니모’가 ‘내 컬렉션’으로 바뀌었고** 위쪽에 탭이 생겼습니다: 출전 편성, 애니모 도감, 여정 기록, 훈련 팀.",
+      "**필드 보스:** 보스 처치 소리를 듣지 못했을 때도 전투가 끝난 시점을 0.5초 더 정확하게 계산합니다."
+     ]
+    },
+    {
+     "heading": "수정",
+     "items": [
+      "**전투 데이터 이미지**에 ‘마지막 일격’ 도장이 전부 나옵니다. 이전에는 위쪽이 잘렸습니다."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.54",
    "intro": "",
@@ -877,34 +909,35 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.49",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "새 기능",
-     "items": [
-      "**알림의 움직임을 고를 수 있습니다:** 일반 설정 › 알림에서 나타나는 방식과 사라지는 방식(서서히 나타나거나 원하는 쪽에서 밀려 들어오는 등), 애니메이션 시간, 표시 시간을 정할 수 있습니다. 모든 플러그인의 알림에 적용되며, 작은 미리 보기에서 고른 움직임을 확인할 수 있습니다."
-     ]
-    },
-    {
-     "heading": "개선",
-     "items": [
-      "**AniiLogs 페이지에 체크리스트와 가이드 탭이 생겼습니다:** 이제 탭은 사이트의 것을 그대로 쓰므로, 사이트에 새 항목이 추가되면 aLogs를 업데이트하지 않아도 나타납니다.",
-      "**이제 AniiLogs 페이지를 가리는 것이 없습니다:** 종, **브라우저에서 열기**, 언어, 설정이 탭 줄 끝에 있습니다. 전에는 페이지의 버튼 위에 떠 있었습니다."
-     ]
-    },
-    {
-     "heading": "수정",
-     "items": [
-      "**테마, 언어, 캐릭터가 바뀌어도 AniiLogs는 열어 둔 페이지에 그대로 있습니다:** 전에는 마지막으로 클릭한 탭으로 돌아갔고, 새 테마는 다음 탭을 열어야 보였습니다."
-     ]
-    }
-   ]
   }
  ],
  "pt-PT": [
+  {
+   "version": "0.1.55",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Novidades",
+     "items": [
+      "**O seu Diário da Jornada marca a sua lista de verificação:** em “As minhas coleções”, abra “Diário da Jornada”, prima “Percorrer o meu Diário da Jornada” e mude para o jogo. O aLogs abre o Diário da Jornada, lê Escritos, Paisagens e Curiosidade e marca cada página que encontrou.",
+      "**Último golpe na Interligação:** o aLogs lê quem deu o último golpe e envia-o com a sua partida. As classificações mostram-no ao lado desse jogador. Numa partida com dois chefes, podem ser dois jogadores."
+     ]
+    },
+    {
+     "heading": "Melhorias",
+     "items": [
+      "**“Os meus Aniimo” chama-se agora “As minhas coleções”** e tem separadores no topo: Formações de batalha, Registro Anii, Diário da Jornada e Equipas do simulador.",
+      "**Chefes no mundo aberto:** quando o aLogs não ouve o som da derrota do chefe, calcula agora o fim do combate com mais meio segundo de precisão."
+     ]
+    },
+    {
+     "heading": "Correções",
+     "items": [
+      "**A imagem dos Dados de batalha** mostra o carimbo «Último golpe» por inteiro. Antes, a parte de cima ficava cortada."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.54",
    "intro": "",
@@ -1006,34 +1039,35 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.49",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Novidades",
-     "items": [
-      "**Escolha como os avisos se movem,** em Definições gerais › Notificações: como entram e como saem, por exemplo aparecendo gradualmente ou deslizando de ou para qualquer lado, a duração da animação e quanto tempo ficam. Aplica-se aos avisos de todos os plug-ins, e uma pequena pré-visualização mostra o que escolheu."
-     ]
-    },
-    {
-     "heading": "Melhorias",
-     "items": [
-      "**Lista de verificação e Guias já são separadores na página AniiLogs.** Os separadores vêm agora do próprio site, por isso uma secção nova aparece sem atualizar o aLogs.",
-      "**Já nada tapa a página AniiLogs:** o sino, **Abrir no navegador**, o idioma e as definições estão no fim dos separadores. Antes flutuavam sobre os botões da página."
-     ]
-    },
-    {
-     "heading": "Correções",
-     "items": [
-      "**O AniiLogs fica na página que tinha aberta** quando muda o seu tema, o seu idioma ou a sua personagem. Antes voltava ao último separador em que tinha clicado, e um tema novo só aparecia no separador seguinte."
-     ]
-    }
-   ]
   }
  ],
  "ru-RU": [
+  {
+   "version": "0.1.55",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Новое",
+     "items": [
+      "**Дневник путешествий отмечает ваш список:** откройте «Мои коллекции» › «Дневник путешествий», нажмите «Просмотреть мой Дневник путешествий» и переключитесь в игру. aLogs откроет Дневник, прочитает разделы «Записи», «Пейзажи» и «Любопытная вещица» и отметит каждую найденную вами страницу.",
+      "**Последний удар в Командном бою:** aLogs считывает, кто нанес последний удар, и отправляет это вместе с вашим забегом. В таблицах лидеров это видно рядом с игроком. В забеге с двумя боссами таких игроков может быть двое."
+     ]
+    },
+    {
+     "heading": "Улучшено",
+     "items": [
+      "**«Мои Анимо» теперь называются «Мои коллекции»,** и вверху есть вкладки: «Боевые составы», «Анилог», «Дневник путешествий» и «Команды симулятора».",
+      "**Боссы в открытом мире:** если aLogs не услышал звук убийства босса, конец боя теперь вычисляется на полсекунды точнее."
+     ]
+    },
+    {
+     "heading": "Исправлено",
+     "items": [
+      "**На снимке «О бое»** отметка «Последний удар» видна целиком. Раньше ее верх был обрезан."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.54",
    "intro": "",
@@ -1135,34 +1169,35 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.49",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Новое",
-     "items": [
-      "**Выберите, как движутся уведомления:** Общие настройки › Уведомления. Можно задать, как они появляются и исчезают, например плавно или выезжая с любой стороны и уезжая в любую сторону, сколько длится анимация и сколько они остаются на экране. Это действует для уведомлений всех плагинов, а небольшой предпросмотр показывает ваш выбор."
-     ]
-    },
-    {
-     "heading": "Улучшено",
-     "items": [
-      "**На странице AniiLogs появились вкладки «Список» и «Гайды».** Вкладки теперь берутся с самого сайта, поэтому новый раздел сайта появится без обновления aLogs.",
-      "**Страницу AniiLogs больше ничего не закрывает:** колокольчик, **Открыть в браузере**, язык и настройки теперь в конце ряда вкладок. Раньше они висели поверх кнопок страницы."
-     ]
-    },
-    {
-     "heading": "Исправлено",
-     "items": [
-      "**AniiLogs остаётся на странице, которую вы открыли,** когда меняется тема, язык или персонаж. Раньше открывалась последняя нажатая вкладка, а новая тема появлялась только на следующей."
-     ]
-    }
-   ]
   }
  ],
  "th-TH": [
+  {
+   "version": "0.1.55",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "ใหม่",
+     "items": [
+      "**บันทึกการเดินทางติ๊กรายการตรวจสอบให้คุณ:** ที่ “คอลเลกชันของฉัน” เปิด “บันทึกการเดินทาง” กด “ไล่ดูบันทึกการเดินทางของฉัน” แล้วสลับไปที่เกม aLogs จะเปิดบันทึกการเดินทาง อ่านงานเขียน ทิวทัศน์ และของโบราณ แล้วติ๊กทุกหน้าที่คุณพบแล้ว",
+      "**โจมตีครั้งสุดท้ายในอินเตอร์ลิงก์:** aLogs จะอ่านว่าใครเป็นคนโจมตีครั้งสุดท้าย แล้วส่งไปพร้อมรอบของคุณ กระดานจัดอันดับจะแสดงไว้ข้างผู้เล่นคนนั้น ในรอบที่มีบอสสองตัวอาจมีผู้เล่นได้สองคน"
+     ]
+    },
+    {
+     "heading": "ปรับปรุง",
+     "items": [
+      "**“แอนีโมของฉัน” เปลี่ยนชื่อเป็น “คอลเลกชันของฉัน”** และมีแท็บด้านบน: ปาร์ตี้ต่อสู้ แอนีล็อก บันทึกการเดินทาง และทีมจำลองศึก",
+      "**บอสในโลกภายนอก:** เมื่อ aLogs ไม่ได้ยินเสียงตอนกำจัดบอส จะคำนวณเวลาจบการต่อสู้ได้แม่นยำขึ้นครึ่งวินาที"
+     ]
+    },
+    {
+     "heading": "แก้ไข",
+     "items": [
+      "**ภาพข้อมูลการต่อสู้** แสดงตรา “โจมตีครั้งสุดท้าย” เต็มดวงแล้ว ก่อนหน้านี้ด้านบนถูกตัดออก"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.54",
    "intro": "",
@@ -1264,34 +1299,35 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.49",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "ใหม่",
-     "items": [
-      "**เลือกได้ว่าการแจ้งเตือนจะเคลื่อนไหวอย่างไร** ที่การตั้งค่าทั่วไป › การแจ้งเตือน: วิธีปรากฏและวิธีหายไป เช่น ค่อยๆ ปรากฏหรือเลื่อนเข้าออกจากด้านใดก็ได้ ระยะเวลาของแอนิเมชัน และระยะเวลาที่แสดงค้างไว้ มีผลกับการแจ้งเตือนของทุกปลั๊กอิน และมีตัวอย่างเล็กๆ แสดงแบบที่คุณเลือก"
-     ]
-    },
-    {
-     "heading": "ปรับปรุง",
-     "items": [
-      "**หน้า AniiLogs มีแท็บรายการตรวจสอบและไกด์แล้ว** ตอนนี้แท็บมาจากเว็บไซต์โดยตรง เมื่อเว็บไซต์เพิ่มส่วนใหม่ก็จะแสดงโดยไม่ต้องอัปเดต aLogs",
-      "**ไม่มีอะไรบังหน้า AniiLogs อีกแล้ว:** กระดิ่ง **เปิดในเบราว์เซอร์** ภาษา และการตั้งค่าอยู่ท้ายแถวแท็บ ก่อนหน้านี้ลอยทับปุ่มของหน้า"
-     ]
-    },
-    {
-     "heading": "แก้ไข",
-     "items": [
-      "**AniiLogs จะอยู่ที่หน้าเดิมที่คุณเปิดไว้** เมื่อธีม ภาษา หรือตัวละครของคุณเปลี่ยน ก่อนหน้านี้จะกลับไปที่แท็บที่คลิกล่าสุด และธีมใหม่จะแสดงเมื่อเปิดแท็บถัดไปเท่านั้น"
-     ]
-    }
-   ]
   }
  ],
  "vi-VN": [
+  {
+   "version": "0.1.55",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Mới",
+     "items": [
+      "**Nhật Ký Hành Trình đánh dấu danh sách kiểm tra cho bạn:** trong “Bộ sưu tập của tôi”, mở “Nhật Ký Hành Trình”, nhấn “Xem qua Nhật Ký Hành Trình của tôi” rồi chuyển sang game. aLogs mở Nhật Ký Hành Trình, đọc Bài Viết, Phong Cảnh và Bảo Vật rồi đánh dấu mọi trang bạn đã tìm thấy.",
+      "**Đòn Kết Liễu trong Liên Kết:** aLogs đọc xem ai tung đòn cuối và gửi kèm lượt chơi của bạn. Bảng xếp hạng hiển thị điều đó bên cạnh người chơi ấy. Trong lượt có hai trùm, có thể là hai người chơi."
+     ]
+    },
+    {
+     "heading": "Cải thiện",
+     "items": [
+      "**“Aniimo của tôi” nay là “Bộ sưu tập của tôi”** và có các thẻ ở trên cùng: Đội Hình Chiến Đấu, Toàn Thư Aniimo, Nhật Ký Hành Trình và Đội Mô Phỏng.",
+      "**Trùm ngoài thế giới:** khi aLogs không nghe được âm thanh hạ trùm, thời điểm kết thúc trận nay được tính chính xác hơn nửa giây."
+     ]
+    },
+    {
+     "heading": "Sửa lỗi",
+     "items": [
+      "**Ảnh Dữ Liệu Chiến Đấu** nay hiện trọn con dấu “Đòn Kết Liễu”. Trước đây phần trên bị cắt mất."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.54",
    "intro": "",
@@ -1393,34 +1429,35 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.49",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Mới",
-     "items": [
-      "**Chọn cách thông báo chuyển động** trong Cài đặt chung › Thông báo: cách xuất hiện và cách biến mất, chẳng hạn hiện dần hoặc trượt vào, trượt ra ở bất kỳ phía nào, thời gian chuyển động và thời gian hiển thị. Áp dụng cho thông báo của mọi plug-in, và một bản xem trước nhỏ cho bạn thấy lựa chọn của mình."
-     ]
-    },
-    {
-     "heading": "Cải thiện",
-     "items": [
-      "**Danh sách kiểm tra và Hướng dẫn giờ là các thẻ trên trang AniiLogs.** Các thẻ giờ lấy từ chính trang web, nên mục mới trên đó sẽ hiện ra mà không cần cập nhật aLogs.",
-      "**Không còn gì che trang AniiLogs:** chuông, **Mở trong trình duyệt**, ngôn ngữ và cài đặt nằm ở cuối hàng thẻ. Trước đây chúng nổi trên các nút của trang."
-     ]
-    },
-    {
-     "heading": "Sửa lỗi",
-     "items": [
-      "**AniiLogs giữ nguyên trang bạn đang mở** khi chủ đề, ngôn ngữ hoặc nhân vật của bạn thay đổi. Trước đây AniiLogs quay về thẻ bạn bấm gần nhất, và chủ đề mới chỉ hiện ở thẻ tiếp theo."
-     ]
-    }
-   ]
   }
  ],
  "zh-CN": [
+  {
+   "version": "0.1.55",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新增",
+     "items": [
+      "**旅途札记自动勾选清单：** 在“我的收藏”中打开“旅途札记”，点击“逐一查看我的旅途札记”，然后切换到游戏。aLogs 会打开旅途札记，读取书文、绘景和奇物，并勾选你找到的每一页。",
+      "**全息协战的“最后一击”：**aLogs 会读取是谁打出了最后一击，并随你的对局一起发送，排行榜会在该玩家旁边显示。在有两个 BOSS 的对局中，可能会有两名玩家。"
+     ]
+    },
+    {
+     "heading": "改进",
+     "items": [
+      "**“我的伊莫”现在叫“我的收藏”，** 顶部有标签页：出战编队、宠物图鉴、旅途札记和训练队伍。",
+      "**野外 BOSS：**没有听到 BOSS 击杀音效时，战斗结束时间的推算现在精确了半秒。"
+     ]
+    },
+    {
+     "heading": "修复",
+     "items": [
+      "**战斗数据的图片**现在会完整显示“最后一击”印章，以前上半部分会被截掉。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.54",
    "intro": "",
@@ -1522,34 +1559,35 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
+  }
+ ],
+ "zh-TW": [
   {
-   "version": "0.1.49",
+   "version": "0.1.55",
    "intro": "",
    "sections": [
     {
      "heading": "新增",
      "items": [
-      "**可以选择通知的动画效果：** 在“常规设置 › 通知”中设置出现方式和消失方式（例如淡入淡出，或从任意一侧滑入滑出）、动画时长和停留时间。对所有插件的通知都有效，还有一个小预览演示你选择的效果。"
+      "**旅途札記自動勾選檢查清單：** 在「我的收藏」中開啟「旅途札記」，點擊「逐一查看我的旅途札記」，然後切換到遊戲。aLogs 會開啟旅途札記，讀取書文、繪景和奇物，並勾選你找到的每一頁。",
+      "**全像協戰的「終結一擊」：**aLogs 會讀取是誰打出了最後一擊，並隨你的對局一起送出，排行榜會在該玩家旁邊顯示。在有兩個 BOSS 的對局中，可能會有兩名玩家。"
      ]
     },
     {
-     "heading": "改进",
+     "heading": "改進",
      "items": [
-      "**AniiLogs 页面新增“清单”和“攻略”页签：** 页签现在直接来自网站，网站新增栏目时，无需更新 aLogs 就会显示。",
-      "**AniiLogs 页面不再被遮挡：** 铃铛、**在浏览器中打开**、语言和设置现在位于页签栏末端。以前它们浮在页面自己的按钮上方。"
+      "**「我的伊莫」現在叫「我的收藏」，** 頂部有分頁：出戰隊伍、伊莫圖鑑、旅途札記和訓練隊伍。",
+      "**大世界的 BOSS：**沒有聽到 BOSS 擊殺音效時，戰鬥結束時間的推算現在精確了半秒。"
      ]
     },
     {
-     "heading": "修复",
+     "heading": "修正",
      "items": [
-      "**主题、语言或角色变化时，AniiLogs 会停留在你打开的页面：** 以前会回到你最后点击的页签，而且新主题要到打开下一个页签时才会显示。"
+      "**戰鬥資訊的圖片**現在會完整顯示「終結一擊」印章，以前上半部分會被截掉。"
      ]
     }
    ]
-  }
- ],
- "zh-TW": [
+  },
   {
    "version": "0.1.54",
    "intro": "",
@@ -1648,31 +1686,6 @@ window.PATCH_NOTES_I18N = {
       "**aLogs 的設定不再遺失：** 以前如果設定檔一時無法讀取，下一次變更可能會讓整個檔案只剩下那一項設定。現在檔案會保持原樣。",
       "**連續兩次變更同一項設定時，會保留第二次的選擇：** 以前如果第一次變更還在儲存，第二次變更就會遺失，設定又變回第一次的選擇。",
       "**全像協戰：亮點「被擊中次數最少」**以前會被讀成意思相反的「被擊中次數最多」。現在無論遊戲使用哪種語言，都能正確讀取。"
-     ]
-    }
-   ]
-  },
-  {
-   "version": "0.1.49",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "新增",
-     "items": [
-      "**可以選擇通知的動畫效果：** 在「一般設定 › 通知」中設定出現方式和消失方式（例如淡入淡出，或從任一側滑入滑出）、動畫時間和停留時間。適用於所有外掛的通知，還有一個小預覽示範你選擇的效果。"
-     ]
-    },
-    {
-     "heading": "改進",
-     "items": [
-      "**AniiLogs 頁面新增「檢查清單」和「攻略」分頁：** 分頁現在直接來自網站，網站新增單元時，不必更新 aLogs 就會顯示。",
-      "**AniiLogs 頁面不再被遮住：** 鈴鐺、**在瀏覽器中開啟**、語言和設定現在位於分頁列末端。以前它們浮在頁面自己的按鈕上方。"
-     ]
-    },
-    {
-     "heading": "修正",
-     "items": [
-      "**主題、語言或角色變更時，AniiLogs 會停留在你開啟的頁面：** 以前會回到你最後點選的分頁，而且新主題要到開啟下一個分頁時才會顯示。"
      ]
     }
    ]

@@ -8,7 +8,9 @@ use std::collections::VecDeque;
 
 pub const KILL_SOUND_WINDOW: (f64, f64) = (2.5, 6.0);
 pub const SLIDE_IN_RISE: f64 = 0.15;
-pub const KILL_TO_COUNTDOWN: f64 = 3.0;
+/// Where the kill sound wasn't heard: so long before the Catch Countdown the killing blow was. (82 kills dated by their sound,
+/// 9 to 30 Dec 2026: 3.5 s, two thirds of them within 0.15 s of it, all between 3.2 and 4.2.)
+pub const KILL_TO_COUNTDOWN: f64 = 3.5;
 pub const FIGHT_INTERVAL: f64 = 1.0 / 30.0;
 pub const LEVEL_CONFIRM: f64 = 3.0;
 pub const XN_STALE: f64 = 40.0;
