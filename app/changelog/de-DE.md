@@ -1,5 +1,10 @@
 # aLogs — Patchnotes (Deutsch)
 
+## 0.1.54
+
+### Neu
+- **Diagnosemodus für Plug-ins** (Allgemeine Einstellungen › Leistung › Diagnose): Ist er an, sendet „Problem melden“ auch die Logs und Einstellungen der AniiLogs-Plug-ins und ein paar Bilder davon, was sie gesehen haben, damit sich ein Problem mit einem Plug-in finden lässt. Anfangs ist er aus. Das Log von Sanctum Helper ging bisher mit jeder Meldung mit, jetzt nur noch, wenn er an ist.
+
 ## 0.1.53
 
 ### Neu

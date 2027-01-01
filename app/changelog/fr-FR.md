@@ -1,5 +1,10 @@
 # aLogs — notes de version (Français)
 
+## 0.1.54
+
+### Nouveautés
+- **Mode diagnostic des plug-ins** (Paramètres généraux › Performances › Diagnostic) : une fois activé, « Signaler un problème » envoie aussi les journaux et réglages des plug-ins AniiLogs et quelques images de ce qu’ils ont vu, pour pouvoir trouver un problème de plug-in. Il est désactivé au départ. Le journal de Sanctum Helper partait auparavant avec chaque signalement ; désormais, il ne part que si ce mode est activé.
+
 ## 0.1.53
 
 ### Nouveautés

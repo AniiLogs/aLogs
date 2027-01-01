@@ -3,7 +3,8 @@
 //! on in `<its folder>/debug`. A report then carries the newest of them (as many as fit DEBUG_BUDGET) as
 //! `sanctum/debug.zip`. Once the report is sent, those pictures are deleted from that folder and the zip stays in
 //! `<aLogs data>/diagnostics`, until it is older than the days the player chose (settings.sanctum.diagnostics_keep_days;
-//! 0 keeps them). With the switch off nothing is added and nothing is deleted.
+//! 0 keeps them). With the switch off nothing is added and nothing is deleted. Diagnostic mode for plug-ins (General
+//! Settings › Performance › Diagnostics) turns it on too.
 
 use serde_json::Value;
 use std::io::Write;
@@ -73,10 +74,11 @@ pub fn zip_frames(dir: &Path, budget: u64) -> Option<(Vec<u8>, Vec<PathBuf>)> {
     Some((zip.finish().ok()?.into_inner(), taken))
 }
 
-/// For a report being made: the zip to add (None with the switch off or no pictures), remembered until it's sent.
-pub fn for_report(sh: &Path) -> Option<Vec<u8>> {
+/// For a report being made: the zip to add (None with both switches off or no pictures), remembered until it's sent.
+/// `all`: Diagnostic mode for all of our plug-ins is on (plugin_host::diagnostic_mode), the other switch that counts.
+pub fn for_report(sh: &Path, all: bool) -> Option<Vec<u8>> {
     *PENDING.lock().unwrap() = None;
-    if !frames_on(sh) {
+    if !frames_on(sh) && !all {
         return None;
     }
     let (bytes, taken) = zip_frames(&sh.join("debug"), DEBUG_BUDGET)?;
@@ -157,11 +159,12 @@ mod tests {
         std::fs::create_dir_all(sh.join("debug")).unwrap();
         std::fs::write(sh.join("debug").join("a.png"), [1u8; 10]).unwrap();
         std::fs::write(sh.join("settings.json"), r#"{"SaveDebugFrames": false}"#).unwrap();
-        assert!(for_report(&sh).is_none(), "switch off: nothing added");
+        assert!(for_report(&sh, false).is_none(), "switch off: nothing added");
         report_sent(&data, 14, 1_800_000_000);
         assert!(sh.join("debug").join("a.png").exists(), "switch off: nothing deleted");
+        assert!(for_report(&sh, true).is_some(), "Diagnostic mode for all plug-ins counts as well");
         std::fs::write(sh.join("settings.json"), r#"{"SaveDebugFrames": true}"#).unwrap();
-        assert!(for_report(&sh).is_some());
+        assert!(for_report(&sh, false).is_some());
         report_sent(&data, 14, 1_800_000_000);
         assert!(!sh.join("debug").join("a.png").exists(), "sent: the picture is gone");
         assert!(data.join("diagnostics").join("sanctum-debug-1800000000.zip").exists(), "and its zip kept");

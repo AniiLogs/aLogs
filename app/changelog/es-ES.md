@@ -1,5 +1,10 @@
 # aLogs — notas del parche (Español)
 
+## 0.1.54
+
+### Novedades
+- **Modo de diagnóstico para complementos** (Ajustes generales › Rendimiento › Diagnóstico): si está activado, «Informar de un problema» envía también los registros y ajustes de los complementos de AniiLogs y algunas imágenes de lo que vieron, para poder encontrar un problema de un complemento. Al principio está desactivado. El registro de Sanctum Helper iba antes con todos los informes; ahora solo va con este modo activado.
+
 ## 0.1.53
 
 ### Novedades

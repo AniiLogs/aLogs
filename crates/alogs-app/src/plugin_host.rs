@@ -155,7 +155,96 @@ pub fn dev_dir() -> PathBuf {
 
 /// A plug-in's own data folder (its settings.json, hosted\status.json, hosted\cmd-*.json): Sanctum Helper keeps its own.
 pub fn data_of(id: &str) -> PathBuf {
-    if id == "sanctum" { crate::sanctum::sh_dir() } else { app_root().join("plugin-data").join(id) }
+    if id == "sanctum" { crate::sanctum::sh_dir() } else { plugin_data_root().join(id) }
+}
+
+/// The folder holding every plug-in's data folder but Sanctum Helper's (for Send logs).
+pub fn plugin_data_root() -> PathBuf {
+    app_root().join("plugin-data")
+}
+
+/// Diagnostic mode for plug-ins (General Settings › Performance › Diagnostics, `app.diagnostic_mode`, off unless the
+/// player turns it on): only then do AniiLogs plug-ins' logs and proof go with Report a problem, and only then are they
+/// asked to keep proof (their `hosted\diagnostics.json`, `{"on": true}`, written at their start and on a change).
+pub fn diagnostic_mode(settings: &Value) -> bool {
+    settings.pointer("/app/diagnostic_mode").and_then(Value::as_bool).unwrap_or(false)
+}
+
+/// Tells every plug-in whether diagnostic mode is on, when the player changed it.
+pub fn share_diagnostics(settings: &Value) {
+    let dirs = fs::read_dir(plugin_data_root()).map(|d| d.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect::<Vec<_>>()).unwrap_or_default();
+    for dir in dirs.iter().chain([&crate::sanctum::sh_dir()]) {   // Sanctum Helper keeps its own folder
+        tell_diagnostics(dir, settings);
+    }
+}
+
+/// Tells one plug-in, by its data folder (hosted\diagnostics.json, written whole). What it is started with is the same:
+/// ALOGS_DIAGNOSTICS, 1 or 0.
+pub fn tell_diagnostics(data: &Path, settings: &Value) -> &'static str {
+    let on = diagnostic_mode(settings);
+    let hosted = data.join("hosted");
+    let tmp = hosted.join("diagnostics.json.tmp");
+    let _ = fs::create_dir_all(&hosted)
+        .and_then(|()| fs::write(&tmp, json!({ "on": on }).to_string()))
+        .and_then(|()| fs::rename(&tmp, hosted.join("diagnostics.json")));
+    if on { "1" } else { "0" }
+}
+
+/// A file for a report: its name there, and where it is.
+pub type ReportFile = (String, PathBuf);
+/// The proof files a report takes from each plug-in, the newest.
+const PROOF: usize = 10;
+
+/// What our own plug-ins add to a report with diagnostic mode on, Sanctum Helper's among them (nothing with it off):
+/// their logs, settings and state, and apart from those the proof they kept, so that every log goes in before any
+/// picture.
+pub fn report_files(settings: &Value) -> (Vec<ReportFile>, Vec<ReportFile>) {
+    if !diagnostic_mode(settings) {
+        return Default::default();
+    }
+    let mut ids: Vec<String> = fs::read_dir(plugin_data_root())
+        .map(|d| d.flatten().filter(|e| e.path().is_dir()).filter_map(|e| e.file_name().into_string().ok()).collect())
+        .unwrap_or_default();
+    ids.retain(|id| from_our_org(id));
+    ids.sort();
+    let mut folders = vec![("sanctum".to_string(), crate::sanctum::sh_dir())];
+    folders.extend(ids.into_iter().map(|id| (format!("plugins/{id}"), plugin_data_root().join(id))));
+    files_of(&folders)
+}
+
+fn files_of(folders: &[ReportFile]) -> (Vec<ReportFile>, Vec<ReportFile>) {
+    let plain = |dir: &Path| -> Vec<(SystemTime, String, PathBuf)> {
+        let mut all: Vec<_> = fs::read_dir(dir)
+            .map(|d| d.flatten().filter_map(|e| {
+                let about = e.metadata().ok().filter(|m| m.is_file())?;
+                Some((about.modified().unwrap_or(UNIX_EPOCH), e.file_name().into_string().ok()?, e.path()))
+            }).collect())
+            .unwrap_or_default();
+        all.sort();
+        all
+    };
+    let (mut texts, mut proof) = (vec![], vec![]);
+    for (name, dir) in folders {
+        // log.txt and the one before it, or a log by another name (outings.log)
+        let mut top: Vec<_> = plain(dir).into_iter().map(|(_, file, path)| (file, path))
+            .filter(|(file, _)| ["log.txt", "log.txt.1", "settings.json"].contains(&file.as_str()) || file.ends_with(".log")).collect();
+        top.sort();
+        texts.extend(top.into_iter().map(|(file, path)| (format!("{name}/{file}"), path)));
+        texts.extend(["status.json", "info.json"].into_iter().map(|file| (format!("{name}/{file}"), dir.join("hosted").join(file))).filter(|(_, path)| path.is_file()));
+        proof.extend(plain(&dir.join("report")).into_iter().rev().take(PROOF).map(|(_, file, path)| (format!("{name}/report/{file}"), path)));
+    }
+    (texts, proof)
+}
+
+/// Whether plug-in `id` comes from one of the approved list's orgs (AniiLogs): its listed or offered repository is
+/// owned by one. With diagnostic mode on, Send logs carries these plug-ins' files; one made by anyone else may run its
+/// own reporting.
+pub fn from_our_org(id: &str) -> bool {
+    let host = HOST.lock().unwrap();
+    let Some(list) = host.list.as_ref() else { return false };
+    let listed = list.get(id).and_then(|e| e.repo.clone());
+    let offered = host.releases.get(id).map(|r| r.repo.clone());
+    [listed, offered].into_iter().flatten().any(|repo| list.org_of(&repo).is_some())
 }
 
 /// `--dev-plugins` on aLogs' command line (main): for this launch only.
@@ -1178,7 +1267,8 @@ pub fn ensure(settings: &Value) {
         let _ = fs::create_dir_all(data.join("hosted"));
         let mut cmd = Command::new(&exe);
         cmd.args(&r.manifest.args).arg("--parent").arg(std::process::id().to_string()).arg("--data").arg(&data)
-            .env("ALOGS_PLUGIN_DATA", &data).current_dir(&r.dir).creation_flags(NO_WINDOW);
+            .env("ALOGS_PLUGIN_DATA", &data).current_dir(&r.dir).creation_flags(NO_WINDOW)
+            .env("ALOGS_DIAGNOSTICS", tell_diagnostics(&data, settings));   // and live, as the player changes it: its hosted\diagnostics.json
         if dev_mode() {
             cmd.env("ALOGS_DEV_PLUGINS", "1");
         }
@@ -1464,6 +1554,44 @@ pub fn list_entries() -> Vec<Value> {
 mod tests {
     use super::*;
     use base64::Engine as _;
+
+    /// Diagnostic mode for plug-ins: off without a word from the player, each plug-in is told, and a report takes each
+    /// one's logs, settings and state first, then the newest of what it kept, and nothing else of its folder.
+    #[test]
+    fn a_report_takes_our_plug_ins_files_only_with_diagnostic_mode_on() {
+        let (off, on) = (json!({}), json!({ "app": { "diagnostic_mode": true } }));
+        assert!(!diagnostic_mode(&off) && !diagnostic_mode(&json!({ "app": { "diagnostic_mode": false } })) && diagnostic_mode(&on));
+        assert!(report_files(&off).0.is_empty() && report_files(&off).1.is_empty(), "off: nothing of any plug-in");
+
+        let home = std::env::temp_dir().join(format!("alogs-plugin-report-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&home);
+        let (sanctum, outings) = (home.join("sanctum"), home.join("outings"));
+        for (settings, said, file) in [(&off, "0", r#"{"on":false}"#), (&on, "1", r#"{"on":true}"#)] {
+            assert_eq!(tell_diagnostics(&sanctum, settings), said);
+            assert_eq!(fs::read_to_string(sanctum.join("hosted").join("diagnostics.json")).unwrap(), file);
+        }
+        fs::create_dir_all(sanctum.join("report")).unwrap();
+        fs::create_dir_all(outings.join("hosted")).unwrap();
+        for file in ["log.txt", "log.txt.1", "settings.json", "rocks.txt", "hosted/status.json", "hosted/info.json"] {
+            fs::write(sanctum.join(file), "x").unwrap();
+        }
+        for file in ["outings.log", "digits.json", "hosted/status.json"] {
+            fs::write(outings.join(file), "x").unwrap();
+        }
+        let long_ago = SystemTime::now() - Duration::from_secs(1000);
+        for n in 0..12u64 {   // (the newest has the lowest number: it goes by the time, not by the name)
+            let path = sanctum.join("report").join(format!("{n:02}.jpg"));
+            fs::write(&path, "x").unwrap();
+            fs::File::options().write(true).open(&path).unwrap().set_modified(long_ago - Duration::from_secs(n)).unwrap();
+        }
+        let (logs, proof) = files_of(&[("sanctum".into(), sanctum), ("plugins/aniimo-outings".into(), outings)]);
+        let names = |files: &[ReportFile]| files.iter().map(|(name, _)| name.clone()).collect::<Vec<_>>();
+        assert_eq!(names(&logs), ["sanctum/log.txt", "sanctum/log.txt.1", "sanctum/settings.json", "sanctum/status.json", "sanctum/info.json",
+            "plugins/aniimo-outings/outings.log", "plugins/aniimo-outings/status.json"]);
+        assert_eq!(names(&proof), (0..10).map(|n| format!("sanctum/report/{n:02}.jpg")).collect::<Vec<_>>());
+        assert!(logs.iter().chain(&proof).all(|(_, path)| path.is_file()));
+        fs::remove_dir_all(&home).unwrap();
+    }
 
     /// The light: the app the plug-in names, only while exactly that one runs.
     #[test]

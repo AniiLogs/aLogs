@@ -1,5 +1,10 @@
 # aLogs — patch notes (Bahasa Indonesia)
 
+## 0.1.54
+
+### Baru
+- **Mode diagnostik untuk plug-in** (Pengaturan Umum › Performa › Diagnostik): jika menyala, “Laporkan masalah” juga mengirim log dan pengaturan plug-in AniiLogs serta beberapa gambar dari apa yang mereka lihat, agar masalah pada plug-in bisa ditemukan. Awalnya mati. Log Sanctum Helper dulu ikut di setiap laporan; sekarang hanya jika mode ini menyala.
+
 ## 0.1.53
 
 ### Baru

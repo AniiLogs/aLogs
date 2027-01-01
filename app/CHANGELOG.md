@@ -5,6 +5,11 @@ changed for them, not how it was done. Group under the headings that apply: **Ne
 The same sections in the app's other languages are in `changelog/<language>.md` (docs/languages.md); this file stays
 the English source, and the GitHub Release notes are English.
 
+## 0.1.54
+
+### New
+- **Diagnostic mode for plug-ins** (General Settings › Performance › Diagnostics): with it on, “Report a problem” also sends the AniiLogs plug-ins' logs and settings and a few pictures of what they saw, so that a problem with a plug-in can be found. It's off at first. Sanctum Helper's log used to go with every report; now it only does with this on.
+
 ## 0.1.53
 
 ### New

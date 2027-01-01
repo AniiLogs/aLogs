@@ -1,5 +1,10 @@
 # aLogs — notas de atualização (Português)
 
+## 0.1.54
+
+### Novidades
+- **Modo de diagnóstico dos plug-ins** (Definições gerais › Desempenho › Diagnóstico): ligado, «Comunicar um problema» envia também os registos e definições dos plug-ins da AniiLogs e algumas imagens do que viram, para se poder encontrar um problema de um plug-in. No início está desligado. O registo do Sanctum Helper seguia antes com todas as comunicações; agora só segue com este modo ligado.
+
 ## 0.1.53
 
 ### Novidades

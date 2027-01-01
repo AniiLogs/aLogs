@@ -719,6 +719,9 @@ fn save_settings(app: AppHandle, meter: State<'_, Meter>, mut settings: Value) -
     ensure_meter(&app)?;
     languages::apply_settings(Some(&app), &settings, true);   // the tray, Sanctum Helper and the page (the meter reads the setting itself)
     sanctum::share_settings(&settings);
+    if plugin_host::diagnostic_mode(&old) != plugin_host::diagnostic_mode(&settings) {
+        plugin_host::share_diagnostics(&settings);
+    }
     gpu_capture::apply_settings(&settings);
     game_saved::ensure(&settings, game_gate::phase());
     sanctum::ensure(&app, &settings);
@@ -1055,12 +1058,14 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
         add(&mut files, &format!("bar_lost/{}", name.replace(".jpg", ".txt")), path.with_extension("txt"));
     }
     add(&mut files, "status.json", data.join("status.json"));
-    files.push(("settings.json".into(), serde_json::to_vec_pretty(&settings_for_report(read_settings())).unwrap_or_default()));
-    let sh = sanctum::sh_dir();
-    add(&mut files, "sanctum/log.txt", sh.join("log.txt"));
-    add(&mut files, "sanctum/settings.json", sh.join("settings.json"));
-    add(&mut files, "sanctum/status.json", sh.join("hosted").join("status.json"));
-    add(&mut files, "sanctum/info.json", sh.join("hosted").join("info.json"));
+    let settings = read_settings();
+    files.push(("settings.json".into(), serde_json::to_vec_pretty(&settings_for_report(settings.clone())).unwrap_or_default()));
+    // with Diagnostic mode for plug-ins on (off unless the player turned it on): our own plug-ins' logs, settings and
+    // state, Sanctum Helper's among them; one made by anyone else may run its own reporting (docs/plugin-makers.md)
+    let (plugin_logs, plugin_proof) = plugin_host::report_files(&settings);
+    for (name, path) in plugin_logs {
+        add(&mut files, &name, path);
+    }
     // the game's own log: its area and scene lines only (game_log_extract.rs), scrubbed below like the rest
     if let Some(text) = photos::player_log_dirs(&read_settings()).iter().find(|d| d.join("Player.log").is_file()).and_then(|d| game_log_extract::extract(d)) {
         files.push(("game/player-log-areas.txt".into(), text.into_bytes()));
@@ -1071,8 +1076,12 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
     }
     add(&mut files, "meter.log.1", logs.join("meter.log.1"));
     // Sanctum Helper's diagnostic pictures, with its switch on (diagnostics.rs): last, so the logs come first
-    if let Some(zip) = diagnostics::for_report(&sh) {
+    if let Some(zip) = diagnostics::for_report(&sanctum::sh_dir(), plugin_host::diagnostic_mode(&settings)) {
         files.push(("sanctum/debug.zip".into(), zip));
+    }
+    // what those plug-ins kept of what they saw: last, so that every log is in before any picture
+    for (name, path) in plugin_proof {
+        add(&mut files, &name, path);
     }
 
     // Each file is compressed on its own first to see what it adds, and only added if the report stays under the

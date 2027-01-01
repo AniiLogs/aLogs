@@ -201,6 +201,7 @@ pub fn ensure(app: &AppHandle, settings: &Value) {
     let Some((path, assets)) = exe(app) else { return };
     let mut cmd = Command::new(&path);
     cmd.args(["--hosted", "--parent", &std::process::id().to_string()]).creation_flags(NO_WINDOW);
+    cmd.env("ALOGS_DIAGNOSTICS", crate::plugin_host::tell_diagnostics(&sh_dir(), settings));   // Diagnostic mode for plug-ins
     if let Some(a) = assets {
         cmd.arg("--assets").arg(a);
     }

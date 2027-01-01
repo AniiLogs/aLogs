@@ -1,5 +1,10 @@
 # aLogs — patch notes (Tiếng Việt)
 
+## 0.1.54
+
+### Mới
+- **Chế độ chẩn đoán cho plug-in** (Cài đặt chung › Hiệu năng › Chẩn đoán): khi bật, “Báo cáo sự cố” gửi cả nhật ký và cài đặt của các plug-in AniiLogs cùng vài hình ảnh những gì chúng thấy, để tìm được sự cố của plug-in. Ban đầu chế độ này tắt. Trước đây nhật ký của Sanctum Helper đi kèm mọi báo cáo; giờ chỉ đi kèm khi bật chế độ này.
+
 ## 0.1.53
 
 ### Mới
