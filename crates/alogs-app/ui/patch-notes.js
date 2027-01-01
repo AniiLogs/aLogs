@@ -1,6 +1,33 @@
 // Generated from CHANGELOG.md by `cargo xtask notes` - edit the changelog, not this file.
 window.PATCH_NOTES = [
  {
+  "version": "0.1.53",
+  "intro": "",
+  "sections": [
+   {
+    "heading": "New",
+    "items": [
+     "**Your Battle Parties fill the Team Builder by themselves:** on My Aniimo, press “Go through my Battle Parties” and switch to the game. aLogs opens each of your parties and clicks every Aniimo in them, so the Team Builder on AniiLogs can import all your builds. At the end, the party you had before is deployed again. After that, the button says “Update my Battle Parties” and only opens the ones where an Aniimo or its CP changed. It uses your mouse, and stops as soon as you move it."
+    ]
+   },
+   {
+    "heading": "Improved",
+    "items": [
+     "**Any Aniimo from your storage can go there too:** choose it in the game and open its first tab (stats) and its second tab (skills), in any order. aLogs adds it, or updates it if you trained it or changed a skill or its held item since.",
+     "**On another PC,** aLogs gets your Battle Parties and Aniimo from your account and goes on from there. Before, the first list from a new PC replaced the other one.",
+     "**The buttons on My Aniimo that use your mouse** only work while the game is running.",
+     "**Sparkling goes by its type:** aLogs ticks Sparkling on your checklist as soon as it knows one of the Aniimo’s types. An Aniilog picture only tells Dazzling and Shadow; “Go through my Aniilogs” reads every type. The rows under “Aniilog pictures” now count those too."
+    ]
+   },
+   {
+    "heading": "Fixed",
+    "items": [
+     "**Interlink with the game in a language other than English:** AI teammates no longer count as players. A solo run used to stand among the teams of four."
+    ]
+   }
+  ]
+ },
+ {
   "version": "0.1.52",
   "intro": "",
   "sections": [
@@ -111,44 +138,38 @@ window.PATCH_NOTES = [
     ]
    }
   ]
- },
- {
-  "version": "0.1.47",
-  "intro": "",
-  "sections": [
-   {
-    "heading": "New",
-    "items": [
-     "**A switch for the Lucky Pouchwisp's possible spots** on Sanctum Helper's maps, in Sanctum Helper › Markers › Objectives. Needs Sanctum Helper 1.0.27 or newer."
-    ]
-   },
-   {
-    "heading": "Improved",
-    "items": [
-     "**An official update shows just its version,** such as \"aLogs 0.1.47\", without an internal build number after it. A beta still says which beta it is."
-    ]
-   },
-   {
-    "heading": "Fixed",
-    "items": [
-     "**Holo-Battle Sim: the level on the Training Details screen is read again:** the game writes it differently since Season 2, so the Team Builder's **Import from game** got no teams and runs went without the level picked.",
-     "**Needless processor use with some game windows:** with one wider than 3840 or taller than 2160 pixels, or on Windows 10 one hanging over the edge of the screen, aLogs could keep most of a processor core busy for nothing.",
-     "**Game windows bigger than 4K:** with one wider than 3840 or taller than 2160 pixels, such as 5120 x 1440, aLogs and its plug-ins saw nothing of the game. Now they do.",
-     "**Ultrawide screens (21:9):** at 2560 x 1080 and 3440 x 1440, aLogs missed what the game shows at the left and right edges of the screen: Profiles and player cards, your Party before a battle, Egg Heist's end screen and Rank Info, the Sim's Training Details, and your team's portraits and skills in a fight. It now reads them there too, and the aLogs button shows beside the game's Chat icon. On even wider screens, such as 32:9, it may still miss some of this.",
-     "**The \"You're being attacked\" alert:** after it had shown once, an invisible window as big as the game stayed over it until aLogs closed. Now it goes away with the alert.",
-     "**Interlink: fights with two bosses start on time even after a long wait:** if the team stayed more than three minutes on the screen before the fight, which names both bosses, aLogs didn't recognize it and started the fight a little late.",
-     "**Interlink: Alpha Jartillary's DPS and HP:** from 9 stars on this boss splits in two, and aLogs didn't count its twin's part of the damage, then took the boss for one with more HP. Now the DPS comes close to the game's own, and the HP on the boss bar is right.",
-     "**Interlink: Alpha Blazen's and Alpha Rookey's DPS and HP:** the game's files still list these two with their old, much lower HP, so aLogs showed less than half of the team's real DPS. Now both numbers are close to the game's own.",
-     "**\"You're being attacked\" only when you are:** most of these alerts came from a misread HP number, such as 15,395 read as 1,595. Now the length of your HP bar has to agree with the number. You can also turn the alert off: DPS meter › Overlay › \"You're being attacked\" alert.",
-     "**DPS meter: menus and scenery are no longer taken for a boss bar:** the meter now looks for the bar only at the height where the game shows it, which also makes each search about three times faster."
-    ]
-   }
-  ]
  }
 ];
 // The same notes in aLogs' other languages (app/changelog/<language>.md), where translated.
 window.PATCH_NOTES_I18N = {
  "de-DE": [
+  {
+   "version": "0.1.53",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Neu",
+     "items": [
+      "**Deine Kampfteams füllen den Teamplaner von selbst:** Drück auf der Seite „Meine Aniimo“ auf „Meine Kampfteams durchgehen“ und wechsle zum Spiel. aLogs öffnet deine Kampfteams nacheinander und klickt jedes Aniimo darin an, und der Teamplaner auf AniiLogs kann alle deine Builds übernehmen. Am Ende ist wieder das Team im Einsatz, das du vorher hattest. Danach heißt der Knopf „Meine Kampfteams aktualisieren“ und öffnet nur noch die Teams, in denen sich ein Aniimo oder seine CP geändert haben. Dabei bewegt aLogs deine Maus und hört auf, sobald du sie selbst bewegst."
+     ]
+    },
+    {
+     "heading": "Verbessert",
+     "items": [
+      "**Jedes Aniimo aus deinem Lager kann auch dorthin:** Wähl es im Spiel aus und öffne seinen ersten Reiter (Werte) und seinen zweiten Reiter (Fähigkeiten), in beliebiger Reihenfolge. aLogs fügt es hinzu oder aktualisiert es, wenn du es seitdem trainiert oder eine Fähigkeit oder seinen getragenen Gegenstand gewechselt hast.",
+      "**Auf einem anderen PC** holt sich aLogs deine Kampfteams und Aniimo aus deinem Konto und macht von dort aus weiter. Bisher hat die erste Liste eines neuen PCs die andere ersetzt.",
+      "**Die Knöpfe auf der Seite „Meine Aniimo“, die deine Maus benutzen,** funktionieren nur, während das Spiel läuft.",
+      "**Funkelnd richtet sich nach dem Typ:** aLogs hakt Funkelnd auf deiner Checkliste ab, sobald es einen Typ des Aniimo kennt. Ein Aniibuch-Bild verrät nur Zauberfunkeln und Schattenfunkeln; „Meine Aniibücher durchgehen“ liest jeden Typ. Die Zeilen unter „Aniibuch-Bilder“ zählen diese jetzt mit."
+     ]
+    },
+    {
+     "heading": "Behoben",
+     "items": [
+      "**Interlink mit dem Spiel in einer anderen Sprache als Englisch:** KI-Teammitglieder zählen nicht mehr als Spieler. Ein Solo-Kampf stand bisher unter den Viererteams."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.52",
    "intro": "",
@@ -260,42 +281,36 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.47",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Neu",
-     "items": [
-      "**Ein Schalter für die möglichen Plätze des Glücks-Beutelirrwischs** auf den Karten von Sanctum Helper, unter Sanctum Helper › Markierungen › Ziele. Benötigt Sanctum Helper 1.0.27 oder neuer."
-     ]
-    },
-    {
-     "heading": "Verbessert",
-     "items": [
-      "**Ein offizielles Update zeigt nur noch seine Version,** zum Beispiel „aLogs 0.1.47“, ohne interne Build-Nummer dahinter. Bei einer Beta steht weiterhin dabei, welche es ist."
-     ]
-    },
-    {
-     "heading": "Behoben",
-     "items": [
-      "**Holo-Kampfsimulation: Die Stufe auf dem Trainingsdetails-Bildschirm wird wieder gelesen:** Das Spiel schreibt sie seit Saison 2 anders. Deshalb bekam der Teamplaner über **Aus dem Spiel importieren** keine Teams, und Durchläufe wurden ohne die gewählte Stufe gesendet.",
-      "**Unnötige Prozessorlast bei manchen Spielfenstern:** War das Fenster breiter als 3840 oder höher als 2160 Pixel oder ragte es unter Windows 10 über den Bildschirmrand hinaus, konnte aLogs grundlos den Großteil eines Prozessorkerns belegen.",
-      "**Spielfenster größer als 4K:** War das Fenster breiter als 3840 oder höher als 2160 Pixel, zum Beispiel 5120 x 1440, sahen aLogs und seine Plug-ins nichts vom Spiel. Jetzt sehen sie es.",
-      "**Ultrawide-Bildschirme (21:9):** Bei 2560 x 1080 und 3440 x 1440 entging aLogs, was das Spiel am linken und rechten Bildschirmrand zeigt: Profile und Spielerkarten, dein Team vor einem Kampf, den Endbildschirm und die Ranginfo von Eierraub, die Trainingsdetails der Holo-Kampfsimulation sowie die Porträts und Fähigkeiten deines Teams im Kampf. Jetzt liest aLogs all das auch dort, und der aLogs-Knopf erscheint neben dem Plaudern-Symbol des Spiels. Auf noch breiteren Bildschirmen, etwa 32:9, kann aLogs davon weiterhin etwas entgehen.",
-      "**Die Warnung „Du wirst in Aniimo angegriffen“:** Nachdem sie einmal erschienen war, blieb ein unsichtbares Fenster in der Größe des Spiels darüber liegen, bis aLogs geschlossen wurde. Jetzt verschwindet es mit der Warnung.",
-      "**Interlink: Kämpfe mit zwei Bossen starten auch nach langem Warten pünktlich:** Blieb das Team vor dem Kampf länger als drei Minuten auf dem Bildschirm, der beide Bosse nennt, erkannte aLogs ihn nicht und startete den Kampf etwas zu spät.",
-      "**Interlink: DPS und HP von Alpha-Krugtillerie:** Ab 9 Sternen teilt sich dieser Boss in zwei. aLogs zählte den Schadensanteil des Zwillings nicht mit und schrieb dem Boss danach zu viel HP zu. Jetzt liegt die DPS nah an der des Spiels, und die HP an der Bossleiste stimmen.",
-      "**Interlink: DPS und HP von Alpha Wolschock und Alpha-Turmon:** In den Spieldateien stehen diese beiden noch mit ihren alten, viel niedrigeren HP, daher zeigte aLogs weniger als die Hälfte der echten Team-DPS. Jetzt liegen beide Werte nah an denen des Spiels.",
-      "**„Du wirst angegriffen“ nur, wenn es stimmt:** Die meisten dieser Warnungen kamen von einer falsch gelesenen HP-Zahl, etwa 1.595 statt 15.395. Jetzt muss die Länge deiner HP-Leiste zur Zahl passen. Du kannst die Warnung auch ausschalten, unter DPS-Meter › Overlay › Warnung „Du wirst angegriffen“.",
-      "**DPS-Meter: Menüs und Landschaft werden nicht mehr für eine Bossleiste gehalten:** Das Meter sucht die Leiste jetzt nur noch auf der Höhe, auf der das Spiel sie zeigt. Dadurch ist jede Suche auch etwa dreimal so schnell."
-     ]
-    }
-   ]
   }
  ],
  "es-ES": [
+  {
+   "version": "0.1.53",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Novedades",
+     "items": [
+      "**Tus alineaciones de combate llenan solas el Creador de equipos:** en Mis Aniimo, pulsa «Recorrer mis alineaciones de combate» y cambia al juego. aLogs abre tus alineaciones una a una y hace clic en cada Aniimo, y así el Creador de equipos de AniiLogs puede importar todas tus builds. Al final vuelve a quedar activa la alineación que tenías antes. Después, el botón dice «Actualizar mis alineaciones de combate» y solo abre aquellas en las que ha cambiado un Aniimo o su CP. Usa tu ratón y se detiene en cuanto lo mueves."
+     ]
+    },
+    {
+     "heading": "Mejoras",
+     "items": [
+      "**Cualquier Aniimo de tu almacenamiento también puede entrar:** elígelo en el juego y abre su primera pestaña (estadísticas) y su segunda pestaña (habilidades), en cualquier orden. aLogs lo añade, o lo actualiza si desde entonces lo has entrenado o le has cambiado una habilidad o el objeto transportado.",
+      "**En otro PC,** aLogs toma tus alineaciones de combate y tus Aniimo de tu cuenta y sigue desde ahí. Antes, la primera lista de un PC nuevo sustituía a la otra.",
+      "**Los botones de Mis Aniimo que usan tu ratón** solo funcionan con el juego abierto.",
+      "**Brillante depende de su tipo:** aLogs marca Brillante en tu lista de control en cuanto conoce uno de los tipos del Aniimo. Una imagen del Aniirregistro solo revela el reluciente y el sombrío; «Recorrer mis Aniirregistros» lee todos los tipos. Las filas de «Imágenes del Aniirregistro» ahora también los cuentan."
+     ]
+    },
+    {
+     "heading": "Correcciones",
+     "items": [
+      "**Interconexión con el juego en un idioma que no sea inglés:** los compañeros de IA ya no cuentan como jugadores. Antes, una partida en solitario aparecía entre los equipos de cuatro."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.52",
    "intro": "",
@@ -407,42 +422,36 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.47",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Novedades",
-     "items": [
-      "**Un interruptor para las posibles ubicaciones del Pouchwisp de la suerte** en los mapas de Sanctum Helper, en Sanctum Helper › Marcadores › Objetivos. Requiere Sanctum Helper 1.0.27 o posterior."
-     ]
-    },
-    {
-     "heading": "Mejoras",
-     "items": [
-      "**Una actualización oficial muestra solo su versión,** como «aLogs 0.1.47», sin un número de compilación interno detrás. Una beta sigue indicando cuál es."
-     ]
-    },
-    {
-     "heading": "Correcciones",
-     "items": [
-      "**Holosimulador de batalla: se vuelve a leer el nivel en la pantalla de Detalles del entrenamiento:** el juego lo escribe de otra forma desde la temporada 2, así que el botón **Importar del juego** del Creador de equipos no recibía equipos y las partidas se enviaban sin el nivel elegido.",
-      "**Uso innecesario del procesador con algunas ventanas del juego:** con una de más de 3840 píxeles de ancho o 2160 de alto, o en Windows 10 con una que sobresalía del borde de la pantalla, aLogs podía ocupar sin motivo la mayor parte de un núcleo del procesador.",
-      "**Ventanas del juego más grandes que 4K:** con una de más de 3840 píxeles de ancho o 2160 de alto, como 5120 x 1440, aLogs y sus plug-ins no veían nada del juego. Ahora sí lo ven.",
-      "**Pantallas ultraanchas (21:9):** a 2560 x 1080 y 3440 x 1440, a aLogs se le escapaba lo que el juego muestra en los bordes izquierdo y derecho de la pantalla: los Perfiles y las tarjetas de jugador, tu Alineación antes de un combate, la pantalla final y la Información de rango de Robo de huevos, los Detalles del entrenamiento del Holosimulador de batalla, y los retratos y las habilidades de tu equipo en combate. Ahora también los lee ahí, y el botón de aLogs aparece junto al icono Conversar del juego. En pantallas aún más anchas, como las de 32:9, todavía puede escapársele algo de esto.",
-      "**El aviso «Te están atacando en Aniimo»:** después de aparecer una vez, una ventana invisible del tamaño del juego se quedaba encima de él hasta cerrar aLogs. Ahora desaparece con el aviso.",
-      "**Interconexión: los combates con dos jefes empiezan a tiempo aunque la espera sea larga:** si el equipo pasaba más de tres minutos en la pantalla previa al combate, que nombra a los dos jefes, aLogs no la reconocía e iniciaba el combate un poco tarde.",
-      "**Interconexión: DPS y HP de Jartillary alfa:** a partir de 9 estrellas este jefe se divide en dos, y aLogs no contaba la parte del daño de su gemelo y después le atribuía más HP de los que tiene. Ahora los DPS se acercan a los del juego y los HP de la barra del jefe son correctos.",
-      "**Interconexión: DPS y HP de Blazen alfa y Rookey alfa:** los archivos del juego aún les asignan sus HP antiguos, mucho más bajos, así que aLogs mostraba menos de la mitad de los DPS reales del equipo. Ahora ambos valores se acercan a los del juego.",
-      "**«Te están atacando» solo cuando es verdad:** la mayoría de estos avisos venían de un número de HP mal leído, como 1595 en vez de 15 395. Ahora la longitud de tu barra de HP tiene que coincidir con el número. También puedes desactivar el aviso en Medidor de DPS › Superposición › Aviso «Te están atacando».",
-      "**Medidor de DPS: los menús y el paisaje ya no se confunden con la barra de un jefe:** ahora el medidor busca la barra solo a la altura en la que la muestra el juego, y cada búsqueda es además unas tres veces más rápida."
-     ]
-    }
-   ]
   }
  ],
  "fr-FR": [
+  {
+   "version": "0.1.53",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Nouveautés",
+     "items": [
+      "**Vos compositions de combat remplissent d’elles-mêmes le Créateur d’équipe :** dans Mes Aniimo, appuyez sur « Parcourir mes compositions de combat » et passez au jeu. aLogs ouvre vos compositions une à une et clique sur chaque Aniimo, et le Créateur d’équipe d’AniiLogs peut importer tous vos builds. À la fin, la composition que vous aviez avant est de nouveau déployée. Ensuite, le bouton s’appelle « Mettre à jour mes compositions de combat » et n’ouvre que celles où un Aniimo ou sa CP a changé. aLogs utilise votre souris et s’arrête dès que vous la bougez."
+     ]
+    },
+    {
+     "heading": "Améliorations",
+     "items": [
+      "**N’importe quel Aniimo de votre stockage peut aussi y aller :** choisissez-le dans le jeu et ouvrez son premier onglet (stats) et son deuxième onglet (compétences), dans n’importe quel ordre. aLogs l’ajoute, ou le met à jour si vous l’avez entraîné depuis ou si vous avez changé une compétence ou son objet porté.",
+      "**Sur un autre PC,** aLogs récupère vos compositions de combat et vos Aniimo depuis votre compte et continue à partir de là. Avant, la première liste d’un nouveau PC remplaçait l’autre.",
+      "**Les boutons de Mes Aniimo qui utilisent votre souris** ne marchent que pendant que le jeu tourne.",
+      "**Étincelant dépend de son type :** aLogs coche Étincelant dans votre liste de contrôle dès qu’il connaît un des types de l’Aniimo. Une image de l’Aniimopédia ne révèle que l’Éclat étincelant et l’Ombre étincelante ; « Parcourir mes Aniimopédias » lit tous les types. Les lignes de « Images de l’Aniimopédia » les comptent maintenant aussi."
+     ]
+    },
+    {
+     "heading": "Corrections",
+     "items": [
+      "**Nexus avec le jeu dans une autre langue que l’anglais :** les coéquipiers IA ne comptent plus comme des joueurs. Avant, une partie en solo apparaissait parmi les équipes de quatre."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.52",
    "intro": "",
@@ -554,42 +563,36 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.47",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Nouveautés",
-     "items": [
-      "**Une option pour les emplacements possibles du Farfabourse veinard** sur les cartes de Sanctum Helper, dans Sanctum Helper › Marqueurs › Objectifs. Nécessite Sanctum Helper 1.0.27 ou plus récent."
-     ]
-    },
-    {
-     "heading": "Améliorations",
-     "items": [
-      "**Une mise à jour officielle n’affiche que sa version,** par exemple « aLogs 0.1.47 », sans numéro de compilation interne à la suite. Une bêta indique toujours laquelle c’est."
-     ]
-    },
-    {
-     "heading": "Corrections",
-     "items": [
-      "**Simulateur de holo-combat : le niveau de l’écran Détails de l’entraînement est de nouveau lu :** le jeu l’écrit autrement depuis la saison 2, si bien que le bouton **Importer depuis le jeu** du Créateur d’équipe ne recevait aucune équipe et que les parties étaient envoyées sans le niveau choisi.",
-      "**Utilisation inutile du processeur avec certaines fenêtres du jeu :** si la fenêtre faisait plus de 3840 pixels de large ou 2160 de haut, ou si elle débordait de l’écran sous Windows 10, aLogs pouvait occuper pour rien la majeure partie d’un cœur du processeur.",
-      "**Fenêtres du jeu plus grandes que la 4K :** si la fenêtre faisait plus de 3840 pixels de large ou 2160 de haut, par exemple 5120 x 1440, aLogs et ses plug-ins ne voyaient rien du jeu. Désormais, ils le voient.",
-      "**Écrans ultra-larges (21:9) :** en 2560 x 1080 et en 3440 x 1440, aLogs manquait ce que le jeu affiche aux bords gauche et droit de l’écran : les Profils et les cartes de joueur, votre Composition avant un combat, l’écran de fin et les Infos sur le rang de Chasse aux œufs, les Détails de l’entraînement du Simulateur de holo-combat, ainsi que les portraits et les compétences de votre équipe en combat. Il les lit désormais là aussi, et le bouton aLogs s’affiche à côté de l’icône Chat du jeu. Sur des écrans encore plus larges, comme en 32:9, une partie peut encore lui échapper.",
-      "**L’alerte « Vous êtes attaqué dans Aniimo » :** après sa première apparition, une fenêtre invisible de la taille du jeu restait par-dessus jusqu’à la fermeture d’aLogs. Désormais, elle disparaît avec l’alerte.",
-      "**Nexus : les combats à deux boss démarrent à temps même après une longue attente :** si l’équipe restait plus de trois minutes sur l’écran d’avant combat, qui nomme les deux boss, aLogs ne le reconnaissait pas et démarrait le combat un peu tard.",
-      "**Nexus : DPS et HP de Jarrtillerie Alpha :** à partir de 9 étoiles, ce boss se divise en deux. aLogs ne comptait pas la part de dégâts de son jumeau, puis lui attribuait trop de HP. Désormais, le DPS est proche de celui du jeu et les HP affichés sur la barre du boss sont justes.",
-      "**Nexus : DPS et HP de Voltignasse Alpha et de Casquillon Alpha :** les fichiers du jeu leur donnent encore leurs anciens HP, bien plus bas, et aLogs affichait donc moins de la moitié des vrais DPS de l’équipe. Les deux valeurs sont maintenant proches de celles du jeu.",
-      "**« Vous êtes attaqué » seulement quand c’est vrai :** la plupart de ces alertes venaient d’un nombre de HP mal lu, comme 1 595 au lieu de 15 395. La longueur de votre barre de HP doit maintenant correspondre au nombre. Vous pouvez aussi désactiver l’alerte dans Compteur de DPS › Superposition › Alerte « Vous êtes attaqué ».",
-      "**Compteur de DPS : les menus et le décor ne sont plus pris pour une barre de boss :** le compteur ne cherche plus la barre qu’à la hauteur où le jeu l’affiche, et chaque recherche est aussi environ trois fois plus rapide."
-     ]
-    }
-   ]
   }
  ],
  "id-ID": [
+  {
+   "version": "0.1.53",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Baru",
+     "items": [
+      "**Roster Tempur-mu mengisi Penyusun tim dengan sendirinya:** di Aniimo-ku, tekan \"Periksa semua Roster Tempur-ku\" lalu beralih ke game. aLogs membuka roster-mu satu per satu dan mengklik setiap Aniimo di dalamnya, sehingga Penyusun tim di AniiLogs bisa mengimpor semua build-mu. Di akhir, roster yang kamu pakai sebelumnya dipakai lagi. Setelah itu, tombolnya menjadi \"Perbarui Roster Tempur-ku\" dan hanya membuka roster yang Aniimo atau CP-nya berubah. aLogs memakai mouse-mu dan berhenti begitu kamu menggerakkannya."
+     ]
+    },
+    {
+     "heading": "Peningkatan",
+     "items": [
+      "**Aniimo mana pun dari penyimpananmu juga bisa masuk:** pilih di game, lalu buka tab pertamanya (statistik) dan tab keduanya (skill), urutannya bebas. aLogs menambahkannya, atau memperbaruinya jika sejak itu kamu melatihnya atau mengganti skill atau item bawaannya.",
+      "**Di PC lain,** aLogs mengambil Roster Tempur dan Aniimo-mu dari akunmu dan melanjutkan dari sana. Sebelumnya, daftar pertama dari PC baru menggantikan daftar yang lain.",
+      "**Tombol di Aniimo-ku yang memakai mouse-mu** hanya berfungsi saat game berjalan.",
+      "**Sparkling mengikuti tipenya:** aLogs mencentang Sparkling di daftar periksamu begitu salah satu tipe Aniimo itu diketahui. Gambar Aniilog hanya menunjukkan Sparkling Memukau dan Sparkling Bayangan; “Periksa semua Aniilog-ku” membaca setiap tipe. Baris di “Gambar Aniilog” kini ikut menghitungnya."
+     ]
+    },
+    {
+     "heading": "Perbaikan",
+     "items": [
+      "**Interlink saat game memakai bahasa selain Inggris:** rekan setim AI tidak lagi dihitung sebagai pemain. Sebelumnya, run solo muncul di antara tim berempat."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.52",
    "intro": "",
@@ -701,42 +704,36 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.47",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Baru",
-     "items": [
-      "**Sakelar untuk kemungkinan lokasi Pouchwisp Beruntung** di peta Sanctum Helper, di Sanctum Helper › Penanda › Tujuan. Memerlukan Sanctum Helper 1.0.27 atau yang lebih baru."
-     ]
-    },
-    {
-     "heading": "Peningkatan",
-     "items": [
-      "**Pembaruan resmi hanya menampilkan versinya,** misalnya \"aLogs 0.1.47\", tanpa nomor build internal di belakangnya. Versi beta tetap menyebutkan beta ke berapa."
-     ]
-    },
-    {
-     "heading": "Perbaikan",
-     "items": [
-      "**Sim Tempur Holo: level di layar Detail Latihan terbaca lagi:** game menuliskannya secara berbeda sejak Musim 2, sehingga tombol **Impor dari game** di Penyusun tim tidak mendapat tim dan run terkirim tanpa level yang dipilih.",
-      "**Pemakaian prosesor yang tidak perlu dengan jendela game tertentu:** jika jendelanya lebih lebar dari 3840 atau lebih tinggi dari 2160 piksel, atau di Windows 10 melewati tepi layar, aLogs sebelumnya bisa menyibukkan sebagian besar satu inti prosesor tanpa guna.",
-      "**Jendela game yang lebih besar dari 4K:** jika jendelanya lebih lebar dari 3840 atau lebih tinggi dari 2160 piksel, misalnya 5120 x 1440, aLogs dan plug-in-nya sebelumnya tidak melihat apa pun dari game. Sekarang sudah bisa.",
-      "**Layar ultrawide (21:9):** pada 2560 x 1080 dan 3440 x 1440, aLogs sebelumnya melewatkan yang ditampilkan game di tepi kiri dan kanan layar: Profil dan kartu pemain, Roster-mu sebelum pertarungan, layar akhir dan Info Peringkat Curi Telur, Detail Latihan Sim Tempur Holo, serta potret dan skill timmu dalam pertarungan. Sekarang semuanya juga terbaca di sana, dan tombol aLogs tampil di samping ikon Chat game. Di layar yang lebih lebar lagi, seperti 32:9, sebagian masih bisa terlewat.",
-      "**Peringatan \"Kamu sedang diserang di Aniimo\":** setelah muncul sekali, jendela tak terlihat seukuran game tetap berada di atasnya sampai aLogs ditutup. Sekarang jendela itu hilang bersama peringatannya.",
-      "**Interlink: pertarungan dengan dua bos dimulai tepat waktu walau menunggu lama:** jika tim berada lebih dari tiga menit di layar sebelum pertarungan, yang menyebut kedua bos, aLogs tidak mengenalinya dan memulai pertarungan sedikit terlambat.",
-      "**Interlink: DPS dan HP Jartillary Alpha:** mulai 9 bintang bos ini terbelah menjadi dua, dan aLogs tidak menghitung bagian damage kembarannya, lalu menganggap HP bos lebih besar dari sebenarnya. Sekarang DPS-nya mendekati angka dari game, dan HP di bar bos sudah benar.",
-      "**Interlink: DPS dan HP Blazen Alpha dan Rookey Alpha:** file game masih mencantumkan HP lama keduanya yang jauh lebih rendah, sehingga aLogs menampilkan kurang dari setengah DPS tim yang sebenarnya. Sekarang kedua angka itu mendekati angka dari game.",
-      "**\"Kamu sedang diserang\" hanya saat memang diserang:** sebagian besar peringatan ini muncul karena angka HP salah terbaca, misalnya 1.595 padahal 15.395. Sekarang panjang bar HP-mu harus cocok dengan angkanya. Peringatan ini juga bisa dimatikan di Meter DPS › Overlay › Peringatan \"Kamu sedang diserang\".",
-      "**Meter DPS: menu dan pemandangan tidak lagi dikira bar bos:** sekarang meter hanya mencari bar di ketinggian tempat game menampilkannya, sehingga setiap pencarian juga sekitar tiga kali lebih cepat."
-     ]
-    }
-   ]
   }
  ],
  "ja": [
+  {
+   "version": "0.1.53",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新機能",
+     "items": [
+      "**出撃編成がチームビルダーに自動で入ります：** マイアニモで「出撃編成を順に確認」を押して、ゲームに切り替えてください。aLogs が編成を1つずつ開いて中のアニモをすべてクリックするので、AniiLogs のチームビルダーにすべてのビルドをインポートできます。最後に、元の編成が再び出撃中になります。2回目からはボタンが「出撃編成を更新」になり、アニモかそのCPが変わった編成だけを開きます。マウスは aLogs が操作し、自分で動かすとすぐに止まります。"
+     ]
+    },
+    {
+     "heading": "改善",
+     "items": [
+      "**ボックスのどのアニモも追加できます：** ゲームで選んで、最初のタブ（ステータス）と2番目のタブ（スキル）を開いてください。順番は自由です。aLogs が追加し、その後に育成したり、スキルや携帯アイテムを替えたりした場合は更新します。",
+      "**別のPCでは、** aLogs がアカウントから出撃編成とアニモを読み込んで、その続きから始めます。これまでは、新しいPCの最初のリストがもう一方のリストを置き換えていました。",
+      "**マウスを使うマイアニモのボタンは、** ゲームの起動中だけ使えます。",
+      "**シャイニーは型で決まります：** アニモの型が1つでも分かると、aLogs がチェックリストのシャイニーにチェックを入れます。図鑑の画像から分かるのは光シャイニーと影シャイニーだけで、「アニモ図鑑を順に確認」ならすべての型を読み取ります。「アニモ図鑑の画像」の行にも、その分が数えられるようになりました。"
+     ]
+    },
+    {
+     "heading": "修正",
+     "items": [
+      "**協力バトル（ゲームの言語が英語以外のとき）：** AIメンバーがプレイヤーとして数えられなくなりました。これまでは、ソロのプレイが4人チームとして表示されていました。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.52",
    "intro": "",
@@ -848,42 +845,36 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.47",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "新機能",
-     "items": [
-      "**ラッキーゼニマクラの出現候補地点の表示切り替え：** Sanctum Helper のマップに表示するかどうかを、Sanctum Helper › マーカー › 目標で選べます。Sanctum Helper 1.0.27 以降が必要です。"
-     ]
-    },
-    {
-     "heading": "改善",
-     "items": [
-      "**正式版のアップデートはバージョンだけを表示：**「aLogs 0.1.47」のように表示され、内部のビルド番号は付きません。ベータ版では、これまでどおり何番目のベータかが表示されます。"
-     ]
-    },
-    {
-     "heading": "修正",
-     "items": [
-      "**ホログラフィ訓練：訓練詳細画面のレベルを再び読み取れるようになりました：** シーズン2から表記が変わったため、チームビルダーの**ゲームからインポート**にチームが届かず、挑戦も選んだレベルなしで送信されていました。",
-      "**一部のゲームウィンドウでの無駄なプロセッサー使用：** ウィンドウの幅が3840ピクセルか高さが2160ピクセルを超えるとき、または Windows 10 でウィンドウが画面の端からはみ出しているときに、aLogs がプロセッサーの1コアの大半を無駄に使い続けることがありました。",
-      "**4Kより大きいゲームウィンドウ：** ウィンドウの幅が3840ピクセルか高さが2160ピクセルを超えると（5120 x 1440 など）、aLogs とプラグインにはゲームの画面がまったく見えていませんでした。これが見えるようになりました。",
-      "**ウルトラワイド画面（21:9）：** 2560 x 1080 と 3440 x 1440 では、ゲームが画面の左右の端に表示するものを aLogs が読み取れていませんでした。プロフィールとプレイヤーカード、戦闘前のチーム、タマゴ争奪の終了画面とランク情報、ホログラフィ訓練の訓練詳細、戦闘中のチームの肖像とスキルです。これらも読み取れるようになり、aLogs のボタンもゲームの雑談アイコンの隣に表示されます。32:9 など、さらに幅の広い画面では、一部をまだ読み取れないことがあります。",
-      "**「Aniimoで攻撃を受けています」の警告：** 一度表示されると、ゲームと同じ大きさの見えないウィンドウが aLogs を閉じるまでゲームの上に残っていました。これが警告と一緒に消えるようになりました。",
-      "**協力バトル：長く待ったあとでも、ボス2体の戦闘が正しいタイミングで始まります：** 2体のボス名が並ぶ戦闘前の画面に3分より長くいると、aLogs がその画面を認識できず、戦闘の開始が少し遅れていました。",
-      "**協力バトル：ツボット・アルファのDPSとHP：** このボスは星9から2体に分裂しますが、aLogs は分身に入ったダメージを数えておらず、その後はボスのHPを実際より多く見積もっていました。DPSがゲームの数値に近くなり、ボスバーのHPも正しくなりました。",
-      "**協力バトル：ボルトミンク・エリートとメットガード・アルファの DPS と HP：** ゲームのファイルではこの 2 体の HP が以前のかなり低い値のままで、aLogs はチームの実際の DPS の半分未満しか表示していませんでした。どちらの数値もゲームの値に近くなりました。",
-      "**「攻撃を受けています」は本当に攻撃されたときだけ：** この警告の多くは、15,395 を 1,595 と読むような HP の数字の読み間違いが原因でした。今後は HP バーの長さが数字と一致したときだけ表示します。警告は DPSメーター › オーバーレイ › 「攻撃を受けています」の警告でオフにすることもできます。",
-      "**DPSメーター：メニューや風景を BOSS バーと間違えなくなりました：** ゲームがバーを表示する高さだけを探すようになり、1 回の検索も約 3 倍速くなりました。"
-     ]
-    }
-   ]
   }
  ],
  "ko": [
+  {
+   "version": "0.1.53",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "새 기능",
+     "items": [
+      "**출전 편성이 팀 빌더에 저절로 채워집니다:** 내 애니모에서 \"내 출전 편성 살펴보기\"를 누르고 게임으로 전환하세요. aLogs가 편성을 하나씩 열고 그 안의 애니모를 모두 클릭하므로, AniiLogs의 팀 빌더에서 모든 빌드를 가져올 수 있습니다. 끝나면 원래 쓰던 편성이 다시 출전합니다. 그 뒤에는 버튼이 \"내 출전 편성 업데이트\"로 바뀌고, 애니모나 CP가 바뀐 편성만 엽니다. aLogs가 마우스를 사용하며, 직접 마우스를 움직이면 바로 멈춥니다."
+     ]
+    },
+    {
+     "heading": "개선",
+     "items": [
+      "**박스에 있는 애니모도 추가할 수 있습니다:** 게임에서 애니모를 선택하고 첫 번째 탭(능력치)과 두 번째 탭(스킬)을 순서에 상관없이 여세요. aLogs가 추가하고, 그 뒤에 육성했거나 스킬 또는 장착 아이템을 바꿨다면 업데이트합니다.",
+      "**다른 PC에서는** aLogs가 계정에서 출전 편성과 애니모를 가져와 이어서 진행합니다. 전에는 새 PC의 첫 목록이 다른 목록을 대체했습니다.",
+      "**마우스를 사용하는 내 애니모의 버튼은** 게임이 실행 중일 때만 작동합니다.",
+      "**스파클은 유형으로 정해집니다:** 애니모의 유형을 하나라도 알게 되면 aLogs가 체크리스트의 스파클을 체크합니다. 도감 이미지로는 찬란한 스파클과 그림자 스파클만 알 수 있고, ‘내 애니모 도감 살펴보기’ 버튼은 모든 유형을 읽습니다. 이제 ‘애니모 도감 이미지’ 줄에도 함께 집계됩니다."
+     ]
+    },
+    {
+     "heading": "수정",
+     "items": [
+      "**협동전(게임 언어가 영어가 아닐 때):** AI 파티원이 더 이상 플레이어로 집계되지 않습니다. 전에는 솔로 플레이가 4인 팀으로 표시되었습니다."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.52",
    "intro": "",
@@ -995,42 +986,36 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.47",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "새 기능",
-     "items": [
-      "**럭키 코인포켓 후보 위치 표시 전환:** Sanctum Helper 지도에 표시할지 Sanctum Helper › 마커 › 목표에서 선택할 수 있습니다. Sanctum Helper 1.0.27 이상이 필요합니다."
-     ]
-    },
-    {
-     "heading": "개선",
-     "items": [
-      "**정식 업데이트는 버전만 표시됩니다.** \"aLogs 0.1.47\"처럼 표시되며 내부 빌드 번호는 붙지 않습니다. 베타는 지금처럼 몇 번째 베타인지 표시됩니다."
-     ]
-    },
-    {
-     "heading": "수정",
-     "items": [
-      "**홀로그램 훈련: 훈련 상세 화면의 레벨을 다시 읽습니다:** 시즌 2부터 게임의 표기가 달라져 팀 빌더의 **게임에서 가져오기**에 팀이 오지 않았고, 도전 기록도 선택한 레벨 없이 전송되었습니다.",
-      "**일부 게임 창에서의 불필요한 프로세서 사용:** 창의 너비가 3840픽셀을 넘거나 높이가 2160픽셀을 넘을 때, 또는 Windows 10에서 창이 화면 가장자리 밖으로 나가 있을 때 aLogs가 프로세서 코어 하나의 대부분을 쓸데없이 차지할 수 있었습니다.",
-      "**4K보다 큰 게임 창:** 창의 너비가 3840픽셀을 넘거나 높이가 2160픽셀을 넘으면(예: 5120 x 1440) aLogs와 플러그인이 게임 화면을 전혀 보지 못했습니다. 이제는 볼 수 있습니다.",
-      "**울트라와이드 화면(21:9):** 2560 x 1080과 3440 x 1440에서는 게임이 화면의 왼쪽과 오른쪽 가장자리에 표시하는 내용을 aLogs가 읽지 못했습니다. 프로필과 플레이어 카드, 전투 전 편성, 알 쟁탈의 종료 화면과 티어 정보, 홀로그램 훈련의 훈련 상세, 전투 중 팀의 초상화와 스킬입니다. 이제 이것들도 읽으며, aLogs 버튼도 게임의 잡담 아이콘 옆에 표시됩니다. 32:9처럼 더 넓은 화면에서는 일부를 아직 읽지 못할 수 있습니다.",
-      "**\"Aniimo에서 공격받고 있습니다\" 알림:** 한 번 표시된 뒤에는 게임 크기만 한 보이지 않는 창이 aLogs를 닫을 때까지 게임 위에 남아 있었습니다. 이제는 알림과 함께 사라집니다.",
-      "**협동전: 오래 기다린 뒤에도 보스 둘과의 전투가 제때 시작됩니다:** 두 보스의 이름이 함께 나오는 전투 전 화면에 팀이 3분 넘게 머물면 aLogs가 그 화면을 알아보지 못해 전투를 조금 늦게 시작했습니다.",
-      "**협동전: 클레이리온 엘리트의 DPS와 HP:** 이 보스는 별 9개부터 둘로 갈라지는데, aLogs가 분신이 받은 피해를 세지 않았고 그 뒤에는 보스의 HP를 실제보다 높게 잡았습니다. 이제 DPS가 게임의 수치에 가까워지고 보스 바의 HP도 정확합니다.",
-      "**협동전: 볼트밍 엘리트와 아머누니 엘리트의 DPS와 HP:** 게임 파일에는 두 보스의 HP가 예전의 훨씬 낮은 값으로 남아 있어 aLogs가 팀의 실제 DPS의 절반도 안 되는 값을 표시했습니다. 이제 두 수치 모두 게임의 값에 가깝습니다.",
-      "**\"공격받고 있습니다\"는 실제로 공격받을 때만:** 이 알림의 대부분은 15,395를 1,595로 읽는 것처럼 HP 숫자를 잘못 읽어서 나왔습니다. 이제 HP 바의 길이가 숫자와 맞아야 표시됩니다. 이 알림은 DPS 미터 › 오버레이 › \"공격받고 있습니다\" 알림에서 끌 수도 있습니다.",
-      "**DPS 미터: 메뉴나 풍경을 보스 HP 바로 착각하지 않습니다:** 이제 게임이 바를 표시하는 높이에서만 찾으며, 한 번 찾는 속도도 약 3배 빨라졌습니다."
-     ]
-    }
-   ]
   }
  ],
  "pt-PT": [
+  {
+   "version": "0.1.53",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Novidades",
+     "items": [
+      "**As suas formações de batalha preenchem sozinhas o Criador de equipa:** em Os meus Aniimo, prima «Percorrer as minhas formações de batalha» e mude para o jogo. O aLogs abre as suas formações uma a uma e clica em cada Aniimo, e assim o Criador de equipa do AniiLogs pode importar todas as suas builds. No fim, a formação que tinha antes volta a estar posicionada. Depois disso, o botão diz «Atualizar as minhas formações de batalha» e só abre aquelas em que um Aniimo ou a sua CP mudou. Usa o seu rato e para assim que o mover."
+     ]
+    },
+    {
+     "heading": "Melhorias",
+     "items": [
+      "**Qualquer Aniimo do seu armazenamento também pode entrar:** escolha-o no jogo e abra o primeiro separador (atributos) e o segundo separador (habilidades), por qualquer ordem. O aLogs adiciona-o, ou atualiza-o se entretanto o treinou ou lhe trocou uma habilidade ou o item transportado.",
+      "**Noutro PC,** o aLogs vai buscar as suas formações de batalha e os seus Aniimo à sua conta e continua a partir daí. Antes, a primeira lista de um PC novo substituía a outra.",
+      "**Os botões de Os meus Aniimo que usam o seu rato** só funcionam com o jogo aberto.",
+      "**Cintilante depende do tipo:** o aLogs marca Cintilante na sua lista de verificação assim que conhece um dos tipos do Aniimo. Uma imagem do Registro Anii só revela o Deslumbrante e o Sombrio; “Percorrer os meus Registros Anii” lê todos os tipos. As linhas em “Imagens do Registro Anii” agora também os contam."
+     ]
+    },
+    {
+     "heading": "Correções",
+     "items": [
+      "**Interligação com o jogo noutra língua que não o inglês:** os aliados de IA já não contam como jogadores. Antes, uma partida a solo aparecia entre as equipas de quatro."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.52",
    "intro": "",
@@ -1142,42 +1127,36 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.47",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Novidades",
-     "items": [
-      "**Um interruptor para os locais possíveis do Bolsifada Sortudo** nos mapas do Sanctum Helper, em Sanctum Helper › Marcadores › Objetivos. Requer o Sanctum Helper 1.0.27 ou mais recente."
-     ]
-    },
-    {
-     "heading": "Melhorias",
-     "items": [
-      "**Uma atualização oficial mostra apenas a sua versão,** como «aLogs 0.1.47», sem um número de compilação interno a seguir. Uma beta continua a indicar qual é."
-     ]
-    },
-    {
-     "heading": "Correções",
-     "items": [
-      "**Simulador de Holobatalha: o nível no ecrã de Detalhes do treino volta a ser lido:** o jogo escreve-o de outra forma desde a temporada 2, por isso o botão **Importar do jogo** do Criador de equipa não recebia equipas e as partidas eram enviadas sem o nível escolhido.",
-      "**Uso desnecessário do processador com algumas janelas do jogo:** com uma de mais de 3840 píxeis de largura ou 2160 de altura, ou no Windows 10 com uma que saía para fora do ecrã, o aLogs podia ocupar sem motivo a maior parte de um núcleo do processador.",
-      "**Janelas do jogo maiores do que 4K:** com uma de mais de 3840 píxeis de largura ou 2160 de altura, como 5120 x 1440, o aLogs e os seus plug-ins não viam nada do jogo. Agora já o veem.",
-      "**Ecrãs ultralargos (21:9):** a 2560 x 1080 e a 3440 x 1440, escapava ao aLogs o que o jogo mostra nas margens esquerda e direita do ecrã: os Perfis e os cartões de jogador, a sua Formação antes de um combate, o ecrã final e as Informações do ranque do Roubo dos Ovos, os Detalhes do treino do Simulador de Holobatalha, e os retratos e as habilidades da sua equipa em combate. Agora também os lê aí, e o botão do aLogs aparece ao lado do ícone de Bate-papo do jogo. Em ecrãs ainda mais largos, como os de 32:9, ainda lhe pode escapar parte disto.",
-      "**O alerta «Está a ser atacado no Aniimo»:** depois de aparecer uma vez, uma janela invisível do tamanho do jogo ficava por cima dele até fechar o aLogs. Agora desaparece com o alerta.",
-      "**Interligação: os combates com dois chefes começam a tempo mesmo após uma longa espera:** se a equipa ficasse mais de três minutos no ecrã antes do combate, que mostra o nome dos dois chefes, o aLogs não o reconhecia e iniciava o combate um pouco tarde.",
-      "**Interligação: DPS e HP de Guerrivás Alfa:** a partir de 9 estrelas este chefe divide-se em dois, e o aLogs não contava a parte do dano do gémeo e depois atribuía-lhe HP a mais. Agora o DPS fica próximo do do jogo e o HP na barra do chefe está certo.",
-      "**Interligação: DPS e HP de Pelirraio Alfa e Guerrônio Alfa:** os ficheiros do jogo ainda lhes dão os HP antigos, muito mais baixos, por isso o aLogs mostrava menos de metade dos DPS reais da equipa. Agora os dois valores ficam perto dos do jogo.",
-      "**«Está a ser atacado» só quando é verdade:** a maioria destes alertas vinha de um número de HP mal lido, como 1595 em vez de 15 395. Agora o comprimento da sua barra de HP tem de coincidir com o número. Também pode desligar o alerta em Medidor de DPS › Sobreposição › Alerta «Está a ser atacado».",
-      "**Medidor de DPS: os menus e a paisagem já não são confundidos com a barra de um chefe:** o medidor procura agora a barra só à altura a que o jogo a mostra, e cada procura é também cerca de três vezes mais rápida."
-     ]
-    }
-   ]
   }
  ],
  "ru-RU": [
+  {
+   "version": "0.1.53",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Новое",
+     "items": [
+      "**Ваши боевые составы сами попадают в Сборщик команды:** на странице «Мои Анимо» нажмите «Просмотреть мои боевые составы» и переключитесь на игру. aLogs по очереди откроет ваши составы и нажмёт на каждого Анимо в них, и Сборщик команды на AniiLogs сможет перенести все ваши сборки. В конце снова будет задействован состав, который был у вас до этого. После этого кнопка называется «Обновить мои боевые составы» и открывает только те составы, где изменился Анимо или его CP. aLogs управляет вашей мышью и остановится, как только вы ею двинете."
+     ]
+    },
+    {
+     "heading": "Улучшено",
+     "items": [
+      "**Туда может попасть и любой Анимо из хранилища:** выберите его в игре и откройте его первую вкладку (параметры) и вторую вкладку (навыки) в любом порядке. aLogs добавит его или обновит, если с тех пор вы его тренировали, сменили навык или артефакт.",
+      "**На другом ПК** aLogs берёт ваши боевые составы и Анимо из вашего аккаунта и продолжает с этого места. Раньше первый список с нового ПК заменял прежний.",
+      "**Кнопки на странице «Мои Анимо», которые управляют мышью,** работают, только пока игра открыта.",
+      "**Искристость определяется типом:** aLogs отмечает искристого в вашем списке, как только знает хотя бы один его тип. По картинке из Анилога видны только сверкающая и теневая искристость, а кнопка «Просмотреть мои Анилоги» считывает все типы. Строки в разделе «Картинки из Анилога» теперь учитывают и их."
+     ]
+    },
+    {
+     "heading": "Исправлено",
+     "items": [
+      "**Командный бой, если игра не на английском:** ИИ-союзники больше не считаются игроками. Раньше одиночный забег стоял среди команд из четырёх человек."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.52",
    "intro": "",
@@ -1289,42 +1268,36 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.47",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Новое",
-     "items": [
-      "**Переключатель возможных мест Везучего кошмарика** на картах Sanctum Helper: Sanctum Helper › Метки › Цели. Нужен Sanctum Helper 1.0.27 или новее."
-     ]
-    },
-    {
-     "heading": "Улучшено",
-     "items": [
-      "**У официального обновления указана только версия,** например «aLogs 0.1.47», без внутреннего номера сборки. У бета-версии по-прежнему указан её номер."
-     ]
-    },
-    {
-     "heading": "Исправлено",
-     "items": [
-      "**Голосимулятор боя: уровень на экране «Детали тренировки» снова читается:** со 2-го сезона игра пишет его иначе, поэтому **Импорт из игры** в Сборщике команды не получал ваших команд, а забеги отправлялись без выбранного уровня.",
-      "**Лишняя нагрузка на процессор при некоторых окнах игры:** если окно было шире 3840 или выше 2160 пикселей (а в Windows 10 — и когда оно выходило за край экрана), aLogs мог впустую занимать большую часть ядра процессора.",
-      "**Окна игры больше 4K:** если окно было шире 3840 или выше 2160 пикселей, например 5120 x 1440, aLogs и его плагины совсем не видели игру. Теперь видят.",
-      "**Сверхширокие экраны (21:9):** при 2560 x 1080 и 3440 x 1440 aLogs пропускал то, что игра показывает у левого и правого края экрана: профили и карточки игроков, вашу группу перед боем, финальный экран и «О ранге» в «Краже яиц», «Детали тренировки» в Голосимуляторе боя, а также портреты и навыки вашей команды в бою. Теперь он читает их и там, а кнопка aLogs появляется рядом со значком «Чат» в игре. На ещё более широких экранах, например 32:9, часть этого он пока может пропускать.",
-      "**Предупреждение «На вас напали в Aniimo»:** после первого появления невидимое окно размером с игру оставалось поверх неё до закрытия aLogs. Теперь оно исчезает вместе с предупреждением.",
-      "**Командный бой: сражения с двумя боссами начинаются вовремя даже после долгого ожидания:** если команда проводила больше трёх минут на экране перед боем, где указаны оба босса, aLogs не узнавал его и начинал отсчёт боя с небольшим опозданием.",
-      "**Командный бой: DPS и HP босса Альфа-керамик:** с 9 звёзд этот босс разделяется надвое, а aLogs не учитывал урон, приходящийся на двойника, и затем приписывал боссу лишние HP. Теперь DPS близок к игровому, а HP на полосе босса верны.",
-      "**Командный бой: DPS и HP боссов Альфа-разряд и Альфа-робкут:** в файлах игры у них всё ещё указаны старые, намного меньшие HP, поэтому aLogs показывал меньше половины настоящего DPS команды. Теперь оба значения близки к игровым.",
-      "**«На вас напали» только когда это правда:** большинство таких предупреждений появлялось из-за неверно прочитанного числа HP, например 1595 вместо 15 395. Теперь длина вашей полосы HP должна совпадать с числом. Предупреждение также можно отключить: DPS-метр › Оверлей › Предупреждение «На вас напали».",
-      "**DPS-метр: меню и пейзаж больше не принимаются за полосу босса:** теперь DPS-метр ищет полосу только на той высоте, где её показывает игра, и каждый поиск идёт примерно втрое быстрее."
-     ]
-    }
-   ]
   }
  ],
  "th-TH": [
+  {
+   "version": "0.1.53",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "ใหม่",
+     "items": [
+      "**ปาร์ตี้ต่อสู้ของคุณเข้าหน้าจัดทีมได้เอง:** ที่หน้าแอนีโมของฉัน กด \"ไล่ดูปาร์ตี้ต่อสู้ของฉัน\" แล้วสลับไปที่เกม aLogs จะเปิดปาร์ตี้ของคุณทีละปาร์ตี้และคลิกแอนีโมทุกตัวในนั้น แล้วหน้าจัดทีมบน AniiLogs ก็นำเข้าบิลด์ทั้งหมดของคุณได้ ตอนท้ายจะกลับไปใช้ปาร์ตี้เดิมของคุณ หลังจากนั้นปุ่มจะเปลี่ยนเป็น \"อัปเดตปาร์ตี้ต่อสู้ของฉัน\" และเปิดเฉพาะปาร์ตี้ที่แอนีโมหรือ CP เปลี่ยนไป aLogs จะใช้เมาส์ของคุณ และหยุดทันทีที่คุณขยับเมาส์"
+     ]
+    },
+    {
+     "heading": "ปรับปรุง",
+     "items": [
+      "**แอนีโมตัวไหนในที่เก็บก็เพิ่มได้เช่นกัน:** เลือกแอนีโมในเกม แล้วเปิดแท็บแรก (ค่าสถานะ) และแท็บที่สอง (สกิล) จะเปิดแท็บไหนก่อนก็ได้ aLogs จะเพิ่มให้ หรืออัปเดตให้ถ้าหลังจากนั้นคุณฝึกมัน หรือเปลี่ยนสกิลหรือไอเทมพกติดตัว",
+      "**บนพีซีเครื่องอื่น** aLogs จะดึงปาร์ตี้ต่อสู้และแอนีโมของคุณจากบัญชีแล้วทำต่อจากนั้น ก่อนหน้านี้รายการแรกจากพีซีเครื่องใหม่จะเข้าไปแทนที่รายการเดิม",
+      "**ปุ่มในหน้าแอนีโมของฉันที่ใช้เมาส์ของคุณ** ใช้ได้เฉพาะตอนที่เกมกำลังทำงาน",
+      "**ส่องประกายดูจากประเภท:** aLogs จะติ๊กส่องประกายในรายการตรวจสอบของคุณทันทีที่รู้ประเภทใดประเภทหนึ่งของแอนีโมตัวนั้น ภาพแอนีล็อกบอกได้แค่ส่องประกายตระการตาและส่องประกายเงามืด ส่วนปุ่ม “ไล่ดูแอนีล็อกของฉัน” จะอ่านทุกประเภท แถวใน “ภาพแอนีล็อก” นับรวมส่วนนี้ด้วยแล้ว"
+     ]
+    },
+    {
+     "heading": "แก้ไข",
+     "items": [
+      "**อินเตอร์ลิงก์เมื่อเกมใช้ภาษาอื่นที่ไม่ใช่ภาษาอังกฤษ:** เพื่อนร่วมทีม AI จะไม่ถูกนับเป็นผู้เล่นอีกต่อไป ก่อนหน้านี้รอบที่เล่นคนเดียวไปแสดงอยู่ในกลุ่มทีมสี่คน"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.52",
    "intro": "",
@@ -1436,42 +1409,36 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.47",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "ใหม่",
-     "items": [
-      "**สวิตช์สำหรับจุดที่ภูตถุงเหรียญนําโชคอาจปรากฏ** บนแผนที่ของ Sanctum Helper ที่ Sanctum Helper › เครื่องหมาย › เป้าหมาย ต้องใช้ Sanctum Helper 1.0.27 ขึ้นไป"
-     ]
-    },
-    {
-     "heading": "ปรับปรุง",
-     "items": [
-      "**อัปเดตอย่างเป็นทางการแสดงเฉพาะเวอร์ชัน** เช่น \"aLogs 0.1.47\" โดยไม่มีหมายเลขบิลด์ภายในต่อท้าย ส่วนเบต้ายังคงบอกว่าเป็นเบต้าลำดับใด"
-     ]
-    },
-    {
-     "heading": "แก้ไข",
-     "items": [
-      "**จำลองศึกโฮโล: อ่านเลเวลในหน้ารายละเอียดการฝึกฝนได้อีกครั้ง:** เกมเขียนเลเวลต่างไปตั้งแต่ซีซัน 2 ปุ่ม **นำเข้าจากเกม** ในหน้าจัดทีมจึงไม่ได้รับทีม และการเล่นถูกส่งโดยไม่มีเลเวลที่เลือก",
-      "**การใช้โปรเซสเซอร์โดยไม่จำเป็นกับหน้าต่างเกมบางแบบ:** เมื่อหน้าต่างกว้างกว่า 3840 หรือสูงกว่า 2160 พิกเซล หรือใน Windows 10 เมื่อหน้าต่างเลยขอบหน้าจอออกไป aLogs อาจใช้กำลังส่วนใหญ่ของโปรเซสเซอร์หนึ่งคอร์ไปโดยเปล่าประโยชน์",
-      "**หน้าต่างเกมที่ใหญ่กว่า 4K:** เมื่อหน้าต่างกว้างกว่า 3840 หรือสูงกว่า 2160 พิกเซล เช่น 5120 x 1440 aLogs และปลั๊กอินเคยมองไม่เห็นเกมเลย ตอนนี้มองเห็นแล้ว",
-      "**หน้าจออัลตราไวด์ (21:9):** ที่ 2560 x 1080 และ 3440 x 1440 aLogs เคยอ่านสิ่งที่เกมแสดงตรงขอบซ้ายและขวาของหน้าจอไม่ได้ ได้แก่ โปรไฟล์และการ์ดผู้เล่น ปาร์ตี้ของคุณก่อนการต่อสู้ หน้าจบเกมและข้อมูลแรงก์ของขโมยไข่ รายละเอียดการฝึกฝนของจําลองศึกโฮโล รวมถึงภาพและสกิลของทีมคุณระหว่างการต่อสู้ ตอนนี้อ่านได้แล้ว และปุ่ม aLogs จะแสดงข้างไอคอนแชตของเกม ส่วนหน้าจอที่กว้างกว่านั้น เช่น 32:9 อาจยังอ่านบางส่วนไม่ได้",
-      "**การแจ้งเตือน \"คุณกำลังถูกโจมตีใน Aniimo\":** หลังจากแสดงขึ้นมาครั้งหนึ่ง หน้าต่างที่มองไม่เห็นขนาดเท่าเกมจะค้างอยู่เหนือเกมจนกว่าจะปิด aLogs ตอนนี้หน้าต่างนั้นจะหายไปพร้อมกับการแจ้งเตือน",
-      "**อินเตอร์ลิงก์: การต่อสู้กับบอสสองตัวเริ่มตรงเวลาแม้รอนาน:** หากทีมอยู่ในหน้าจอก่อนการต่อสู้ ซึ่งแสดงชื่อบอสทั้งสองตัว นานกว่าสามนาที aLogs จะจำหน้าจอนั้นไม่ได้และเริ่มการต่อสู้ช้าไปเล็กน้อย",
-      "**อินเตอร์ลิงก์: DPS และ HP ของไหหุ่นรบอัลฟา:** ตั้งแต่ 9 ดาวขึ้นไป บอสตัวนี้จะแยกเป็นสองตัว แต่ aLogs ไม่ได้นับดาเมจส่วนของร่างแฝด แล้วยังเข้าใจว่าบอสมี HP มากกว่าความจริง ตอนนี้ DPS ใกล้เคียงกับของเกม และ HP บนแถบบอสถูกต้องแล้ว",
-      "**อินเตอร์ลิงก์: DPS และ HP ของเจ้าปุยอัสนีอัลฟาและอัศวินน้องใหม่อัลฟา:** ไฟล์เกมยังระบุ HP เดิมที่ต่ำกว่ามากของบอสสองตัวนี้ aLogs จึงแสดง DPS ของทีมไม่ถึงครึ่งของค่าจริง ตอนนี้ทั้งสองค่าใกล้เคียงกับในเกมแล้ว",
-      "**\"คุณกำลังถูกโจมตี\" แจ้งเฉพาะเมื่อถูกโจมตีจริง:** การแจ้งเตือนนี้ส่วนใหญ่เกิดจากการอ่านตัวเลข HP ผิด เช่น อ่าน 15,395 เป็น 1,595 ตอนนี้ความยาวของแถบ HP ต้องตรงกับตัวเลขด้วย และคุณยังปิดการแจ้งเตือนได้ที่ มิเตอร์ DPS › โอเวอร์เลย์ › การแจ้งเตือน \"คุณกำลังถูกโจมตี\"",
-      "**มิเตอร์ DPS: ไม่เข้าใจผิดว่าเมนูหรือฉากเป็นแถบบอสอีกแล้ว:** ตอนนี้มิเตอร์มองหาแถบเฉพาะที่ความสูงที่เกมแสดงเท่านั้น การค้นหาแต่ละครั้งจึงเร็วขึ้นราวสามเท่าด้วย"
-     ]
-    }
-   ]
   }
  ],
  "vi-VN": [
+  {
+   "version": "0.1.53",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "Mới",
+     "items": [
+      "**Các Đội Hình Chiến Đấu tự vào trang Xây dựng đội:** ở Aniimo của tôi, nhấn \"Xem qua các Đội Hình Chiến Đấu của tôi\" rồi chuyển sang game. aLogs lần lượt mở các đội hình của bạn và nhấp vào từng Aniimo, nhờ đó trang Xây dựng đội trên AniiLogs có thể nhập mọi build của bạn. Cuối cùng, đội hình bạn dùng trước đó được triển khai lại. Sau đó, nút này ghi \"Cập nhật các Đội Hình Chiến Đấu của tôi\" và chỉ mở những đội hình có Aniimo hoặc CP thay đổi. aLogs dùng chuột của bạn và dừng ngay khi bạn di chuyển chuột."
+     ]
+    },
+    {
+     "heading": "Cải thiện",
+     "items": [
+      "**Aniimo nào trong kho cũng thêm được:** chọn nó trong game rồi mở thẻ đầu tiên (chỉ số) và thẻ thứ hai (kỹ năng), thứ tự nào cũng được. aLogs sẽ thêm nó, hoặc cập nhật nếu từ đó bạn đã huấn luyện nó, đổi kỹ năng hay hành trang.",
+      "**Trên một PC khác,** aLogs lấy các Đội Hình Chiến Đấu và Aniimo của bạn từ tài khoản rồi tiếp tục từ đó. Trước đây, danh sách đầu tiên từ PC mới sẽ thay thế danh sách kia.",
+      "**Các nút ở Aniimo của tôi có dùng chuột của bạn** chỉ hoạt động khi game đang chạy.",
+      "**Lấp Lánh tính theo loại:** aLogs đánh dấu Lấp Lánh trong danh sách kiểm tra của bạn ngay khi biết một loại của Aniimo đó. Ảnh Toàn Thư Aniimo chỉ cho biết Chói Lóa và Tối Tăm; “Xem qua các Toàn Thư Aniimo của tôi” đọc mọi loại. Các dòng ở “Ảnh Toàn Thư Aniimo” nay cũng tính cả chúng."
+     ]
+    },
+    {
+     "heading": "Sửa lỗi",
+     "items": [
+      "**Liên Kết khi trò chơi dùng ngôn ngữ khác tiếng Anh:** đồng đội AI không còn bị tính là người chơi. Trước đây, một lượt chơi đơn lại nằm trong các đội bốn người."
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.52",
    "intro": "",
@@ -1583,42 +1550,36 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
-  {
-   "version": "0.1.47",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "Mới",
-     "items": [
-      "**Công tắc cho các vị trí Pouchwisp May Mắn có thể xuất hiện** trên bản đồ của Sanctum Helper, trong Sanctum Helper › Điểm đánh dấu › Mục tiêu. Cần Sanctum Helper 1.0.27 trở lên."
-     ]
-    },
-    {
-     "heading": "Cải thiện",
-     "items": [
-      "**Bản cập nhật chính thức chỉ hiện số phiên bản,** ví dụ \"aLogs 0.1.47\", không kèm số bản dựng nội bộ. Bản beta vẫn cho biết đó là bản beta thứ mấy."
-     ]
-    },
-    {
-     "heading": "Sửa lỗi",
-     "items": [
-      "**Mô Phỏng Chiến Đấu Holo: cấp độ trên màn hình Chi Tiết Huấn Luyện lại được đọc:** từ Mùa 2 game ghi cấp độ theo cách khác, nên nút **Nhập từ game** trong Xây dựng đội không nhận được đội nào và lượt chơi được gửi mà không có cấp độ đã chọn.",
-      "**Dùng bộ xử lý không cần thiết với một số cửa sổ game:** khi cửa sổ rộng hơn 3840 hoặc cao hơn 2160 pixel, hoặc trên Windows 10 khi cửa sổ tràn ra ngoài mép màn hình, aLogs từng có thể chiếm phần lớn một nhân của bộ xử lý một cách vô ích.",
-      "**Cửa sổ game lớn hơn 4K:** khi cửa sổ rộng hơn 3840 hoặc cao hơn 2160 pixel, ví dụ 5120 x 1440, aLogs và các plug-in trước đây không thấy gì của game. Giờ thì đã thấy.",
-      "**Màn hình siêu rộng (21:9):** ở 2560 x 1080 và 3440 x 1440, aLogs trước đây bỏ sót những gì game hiển thị ở mép trái và mép phải màn hình: Hồ sơ và thẻ người chơi, Đội Hình của bạn trước trận đấu, màn hình kết thúc và Thông Tin Xếp Hạng của Trộm Trứng, Chi Tiết Huấn Luyện của Mô Phỏng Chiến Đấu Holo, cùng chân dung và kỹ năng của đội bạn trong trận. Giờ aLogs đọc được cả những thứ này, và nút aLogs hiện cạnh biểu tượng Trò Chuyện của game. Trên màn hình rộng hơn nữa, chẳng hạn 32:9, aLogs vẫn có thể bỏ sót một phần.",
-      "**Cảnh báo \"Bạn đang bị tấn công trong Aniimo\":** sau khi hiện một lần, một cửa sổ vô hình to bằng game vẫn nằm trên game cho đến khi đóng aLogs. Giờ thì nó biến mất cùng với cảnh báo.",
-      "**Liên Kết: trận đấu hai boss bắt đầu đúng lúc dù chờ lâu:** nếu đội ở hơn ba phút tại màn hình trước trận, nơi ghi tên cả hai boss, aLogs không nhận ra màn hình đó và bắt đầu trận đấu hơi muộn.",
-      "**Liên Kết: DPS và HP của Jartillary Ưu Tú:** từ 9 sao trở đi, boss này tách làm hai, nhưng aLogs không tính phần sát thương lên bản sao, rồi còn cho rằng boss có nhiều HP hơn thực tế. Giờ DPS đã gần với số của game và HP trên thanh boss đã đúng.",
-      "**Liên Kết: DPS và HP của Blazen Ưu Tú và Rookey Ưu Tú:** file game vẫn ghi mức HP cũ, thấp hơn nhiều của hai boss này, nên aLogs hiển thị chưa tới một nửa DPS thực của đội. Giờ cả hai số đều gần với số của game.",
-      "**\"Bạn đang bị tấn công\" chỉ hiện khi đúng là vậy:** phần lớn cảnh báo này là do đọc sai số HP, chẳng hạn 15.395 thành 1.595. Giờ độ dài thanh HP của bạn phải khớp với con số. Bạn cũng có thể tắt cảnh báo trong Bộ đo DPS › Lớp phủ › Cảnh báo \"Bạn đang bị tấn công\".",
-      "**Bộ đo DPS: menu và cảnh vật không còn bị nhầm là thanh boss:** giờ bộ đo chỉ tìm thanh ở độ cao mà game hiển thị, nên mỗi lần tìm cũng nhanh hơn khoảng ba lần."
-     ]
-    }
-   ]
   }
  ],
  "zh-CN": [
+  {
+   "version": "0.1.53",
+   "intro": "",
+   "sections": [
+    {
+     "heading": "新增",
+     "items": [
+      "**出战编队自动填入队伍构建器：**在“我的伊莫”中点击“逐一查看我的出战编队”，然后切换到游戏。aLogs 会逐一打开你的编队并点击其中的每只伊莫，这样 AniiLogs 的队伍构建器就能导入你的所有配置。结束后会重新使用你原来的编队。之后按钮会变为“更新我的出战编队”，只打开伊莫或其 CP 有变化的编队。期间会使用你的鼠标，你一移动鼠标就会停止。"
+     ]
+    },
+    {
+     "heading": "改进",
+     "items": [
+      "**盒子里的任何伊莫也能加入：**在游戏中选择它，打开它的第一个标签页（属性）和第二个标签页（技能），先后顺序不限。aLogs 会添加它；如果之后你培养过它，或更换了技能或携带物，就会更新它。",
+      "**在另一台电脑上，**aLogs 会从你的账号获取你的出战编队和伊莫，并从那里继续。以前，新电脑的第一份列表会取代另一份。",
+      "**“我的伊莫”中会使用鼠标的按钮，**只有游戏运行时才能使用。",
+      "**闪耀以类型为准：**只要知道伊莫的任一闪耀类型，aLogs 就会在你的清单上勾选闪耀。宠物图鉴图片只能看出炫之闪耀和影之闪耀；“逐一查看我的宠物图鉴”会读取所有类型。“宠物图鉴图片”中的各行现在也会计入这些。"
+     ]
+    },
+    {
+     "heading": "修复",
+     "items": [
+      "**游戏语言不是英语时的全息协战：**AI队友不再算作玩家。以前单人对局会被列为四人队伍。"
+     ]
+    }
+   ]
+  },
   {
    "version": "0.1.52",
    "intro": "",
@@ -1730,42 +1691,36 @@ window.PATCH_NOTES_I18N = {
      ]
     }
    ]
-  },
+  }
+ ],
+ "zh-TW": [
   {
-   "version": "0.1.47",
+   "version": "0.1.53",
    "intro": "",
    "sections": [
     {
      "heading": "新增",
      "items": [
-      "**幸运钱兜兜可能出现位置的开关：**可以在 Sanctum Helper › 标记 › 目标中选择是否在 Sanctum Helper 的地图上显示。需要 Sanctum Helper 1.0.27 或更高版本。"
+      "**出戰隊伍自動填入隊伍建立器：**在「我的伊莫」中點擊「逐一查看我的出戰隊伍」，然後切換到遊戲。aLogs 會逐一開啟你的隊伍並點擊其中的每隻伊莫，這樣 AniiLogs 的隊伍建立器就能匯入你的所有配置。結束後會重新使用你原來的隊伍。之後按鈕會變為「更新我的出戰隊伍」，只開啟伊莫或其 CP 有變化的隊伍。期間會使用你的滑鼠，你一移動滑鼠就會停止。"
      ]
     },
     {
-     "heading": "改进",
+     "heading": "改進",
      "items": [
-      "**正式更新只显示版本号，**例如“aLogs 0.1.47”，后面不再带内部编号。测试版仍会显示是第几个测试版。"
+      "**盒子裡的任何伊莫也能加入：**在遊戲中選擇它，開啟它的第一個分頁（屬性）和第二個分頁（技能），先後順序不限。aLogs 會加入它；如果之後你培養過它，或更換了技能或攜帶物，就會更新它。",
+      "**在另一台電腦上，**aLogs 會從你的帳號取得你的出戰隊伍和伊莫，並從那裡繼續。以前，新電腦的第一份清單會取代另一份。",
+      "**「我的伊莫」中會使用滑鼠的按鈕，**只有遊戲執行時才能使用。",
+      "**閃耀以類型為準：**只要知道伊莫的任一閃耀類型，aLogs 就會在你的檢查清單上勾選閃耀。伊莫圖鑑圖片只能看出炫之閃耀和影之閃耀；「逐一查看我的伊莫圖鑑」會讀取所有類型。「伊莫圖鑑圖片」中的各行現在也會計入這些。"
      ]
     },
     {
-     "heading": "修复",
+     "heading": "修正",
      "items": [
-      "**全息训练：又能读取训练详情画面上的等级了：** 从第 2 赛季起游戏的写法变了，因此队伍构建器的**从游戏导入**得不到队伍，挑战记录也没有带上所选的等级。",
-      "**某些游戏窗口下不必要的处理器占用：** 窗口宽度超过 3840 像素或高度超过 2160 像素时，或在 Windows 10 上窗口超出屏幕边缘时，aLogs 之前可能会白白占用一个处理器核心的大部分性能。",
-      "**大于 4K 的游戏窗口：** 窗口宽度超过 3840 像素或高度超过 2160 像素时（例如 5120 x 1440），aLogs 及其插件之前完全看不到游戏画面，现在可以了。",
-      "**超宽屏（21:9）：** 在 2560 x 1080 和 3440 x 1440 下，aLogs 之前读不到游戏显示在屏幕左右边缘的内容：个人资料和玩家名片、战斗前的队伍、抢蛋的结束画面和段位信息、全息训练的训练详情，以及战斗中队伍的头像和技能。现在这些也能读取了，aLogs 按钮也会显示在游戏的闲聊图标旁边。在更宽的屏幕（例如 32:9）上，仍可能有部分内容读不到。",
-      "**“你在 Aniimo 中正遭受攻击”提醒：** 提醒出现过一次后，会有一个与游戏一样大的隐形窗口一直留在游戏上方，直到关闭 aLogs。现在它会随提醒一起消失。",
-      "**全息协战：等待很久后，双首领战斗也能准时开始：** 队伍在战斗前的画面（会同时显示两个首领的名字）停留超过三分钟时，aLogs 之前认不出这个画面，战斗开始得稍晚。",
-      "**全息协战：魔陶偶头目的 DPS 和生命值：** 从 9 星开始，该首领会一分为二，而 aLogs 没有计入分身承受的伤害，之后又把首领的生命值算得过高。现在 DPS 接近游戏自身的数值，首领血条上的生命值也正确了。",
-      "**全息协战：雷光貂头目和盔卫士头目的 DPS 与 HP：** 游戏文件里这两个首领的 HP 仍是以前低得多的数值，因此 aLogs 显示的队伍 DPS 还不到实际的一半。现在两项数值都接近游戏中的数值。",
-      "**只有真的受到攻击时才提醒“正遭受攻击”：** 这类提醒大多是因为读错了 HP 数字，例如把 15,395 读成 1,595。现在 HP 条的长度必须与数字一致。你也可以在 DPS 统计 › 叠加层 › “正遭受攻击”提醒中将其关闭。",
-      "**DPS 统计：不再把菜单和景物误认为 BOSS 血条：** DPS 统计现在只在游戏显示血条的高度查找，每次查找的速度也提高到约三倍。"
+      "**遊戲語言不是英語時的全像協戰：**AI隊友不再算作玩家。以前單人對局會被列為四人隊伍。"
      ]
     }
    ]
-  }
- ],
- "zh-TW": [
+  },
   {
    "version": "0.1.52",
    "intro": "",
@@ -1874,39 +1829,6 @@ window.PATCH_NOTES_I18N = {
       "**比 16:9 更高的視窗中的「正遭受攻擊」提醒**（如 1920 x 1200 和 2560 x 1600）**：** aLogs 尋找 HP 條的位置偏高，因此提醒很可能從未出現過。",
       "**全像協戰：又能在戰鬥前的畫面上認出首領了：** 第 2 賽季改動了這個畫面，aLogs 讀不出來，戰鬥可能開始得稍晚。",
       "**全像協戰：不再缺少某位玩家的主力 Aniimo：** 如果名字讀錯，或最後一次讀取隊伍時什麼都沒讀到，挑戰紀錄可能會在缺少一位玩家的主力 Aniimo 的情況下送出。"
-     ]
-    }
-   ]
-  },
-  {
-   "version": "0.1.47",
-   "intro": "",
-   "sections": [
-    {
-     "heading": "新增",
-     "items": [
-      "**幸運錢兜兜可能出現位置的開關：**可以在 Sanctum Helper › 標記 › 目標中選擇是否在 Sanctum Helper 的地圖上顯示。需要 Sanctum Helper 1.0.27 或更新版本。"
-     ]
-    },
-    {
-     "heading": "改進",
-     "items": [
-      "**正式更新只顯示版本號，**例如「aLogs 0.1.47」，後面不再帶內部編號。測試版仍會顯示是第幾個測試版。"
-     ]
-    },
-    {
-     "heading": "修正",
-     "items": [
-      "**全像訓練：又能讀取訓練詳情畫面上的等級了：** 從第 2 賽季起遊戲的寫法變了，因此隊伍建立器的**從遊戲匯入**得不到隊伍，挑戰紀錄也沒有帶上所選的等級。",
-      "**某些遊戲視窗下不必要的處理器用量：** 視窗寬度超過 3840 像素或高度超過 2160 像素時，或在 Windows 10 上視窗超出螢幕邊緣時，aLogs 先前可能會白白占用一個處理器核心的大部分效能。",
-      "**大於 4K 的遊戲視窗：** 視窗寬度超過 3840 像素或高度超過 2160 像素時（例如 5120 x 1440），aLogs 及其外掛先前完全看不到遊戲畫面，現在可以了。",
-      "**超寬螢幕（21:9）：** 在 2560 x 1080 和 3440 x 1440 下，aLogs 先前讀不到遊戲顯示在螢幕左右邊緣的內容：個人檔案和玩家名片、戰鬥前的隊伍、搶蛋的結束畫面和段位資訊、全像訓練的訓練詳情，以及戰鬥中隊伍的頭像和技能。現在這些也能讀取了，aLogs 按鈕也會顯示在遊戲的閒聊圖示旁邊。在更寬的螢幕（例如 32:9）上，仍可能有部分內容讀不到。",
-      "**「你在 Aniimo 中正遭受攻擊」提醒：** 提醒出現過一次後，會有一個與遊戲一樣大的隱形視窗一直留在遊戲上方，直到關閉 aLogs。現在它會隨提醒一起消失。",
-      "**全像協戰：等待很久後，雙首領戰鬥也能準時開始：** 隊伍在戰鬥前的畫面（會同時顯示兩個首領的名字）停留超過三分鐘時，aLogs 先前認不出這個畫面，戰鬥開始得稍晚。",
-      "**全像協戰：頭目級魔陶傀的 DPS 和生命值：** 從 9 星開始，該首領會一分為二，而 aLogs 沒有計入分身承受的傷害，之後又把首領的生命值算得過高。現在 DPS 接近遊戲自身的數值，首領血條上的生命值也正確了。",
-      "**全像協戰：頭目級雷光貂和頭目級盔衛士的 DPS 與 HP：** 遊戲檔案裡這兩個首領的 HP 仍是以前低得多的數值，因此 aLogs 顯示的隊伍 DPS 還不到實際的一半。現在兩項數值都接近遊戲中的數值。",
-      "**只有真的受到攻擊時才提醒「正遭受攻擊」：** 這類提醒大多是因為讀錯了 HP 數字，例如把 15,395 讀成 1,595。現在 HP 條的長度必須與數字一致。你也可以在 DPS 計量器 › 覆蓋層 › 「正遭受攻擊」提醒中將其關閉。",
-      "**DPS 計量器：不再把選單和景物誤認為 BOSS 血條：** 計量器現在只在遊戲顯示血條的高度尋找，每次尋找的速度也提高到約三倍。"
      ]
     }
    ]

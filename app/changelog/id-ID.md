@@ -1,5 +1,19 @@
 # aLogs — patch notes (Bahasa Indonesia)
 
+## 0.1.53
+
+### Baru
+- **Roster Tempur-mu mengisi Penyusun tim dengan sendirinya:** di Aniimo-ku, tekan "Periksa semua Roster Tempur-ku" lalu beralih ke game. aLogs membuka roster-mu satu per satu dan mengklik setiap Aniimo di dalamnya, sehingga Penyusun tim di AniiLogs bisa mengimpor semua build-mu. Di akhir, roster yang kamu pakai sebelumnya dipakai lagi. Setelah itu, tombolnya menjadi "Perbarui Roster Tempur-ku" dan hanya membuka roster yang Aniimo atau CP-nya berubah. aLogs memakai mouse-mu dan berhenti begitu kamu menggerakkannya.
+
+### Peningkatan
+- **Aniimo mana pun dari penyimpananmu juga bisa masuk:** pilih di game, lalu buka tab pertamanya (statistik) dan tab keduanya (skill), urutannya bebas. aLogs menambahkannya, atau memperbaruinya jika sejak itu kamu melatihnya atau mengganti skill atau item bawaannya.
+- **Di PC lain,** aLogs mengambil Roster Tempur dan Aniimo-mu dari akunmu dan melanjutkan dari sana. Sebelumnya, daftar pertama dari PC baru menggantikan daftar yang lain.
+- **Tombol di Aniimo-ku yang memakai mouse-mu** hanya berfungsi saat game berjalan.
+- **Sparkling mengikuti tipenya:** aLogs mencentang Sparkling di daftar periksamu begitu salah satu tipe Aniimo itu diketahui. Gambar Aniilog hanya menunjukkan Sparkling Memukau dan Sparkling Bayangan; “Periksa semua Aniilog-ku” membaca setiap tipe. Baris di “Gambar Aniilog” kini ikut menghitungnya.
+
+### Perbaikan
+- **Interlink saat game memakai bahasa selain Inggris:** rekan setim AI tidak lagi dihitung sebagai pemain. Sebelumnya, run solo muncul di antara tim berempat.
+
 ## 0.1.52
 
 ### Baru

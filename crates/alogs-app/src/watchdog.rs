@@ -114,6 +114,10 @@ pub fn start(app: AppHandle) {
     });
 }
 
+/// Windows fills in a thread's context only where it lies on a multiple of 16 bytes, and the type doesn't say so itself.
+#[repr(C, align(16))]
+struct Aligned(CONTEXT);
+
 /// The return addresses on the window thread's stack, innermost first. The thread is stopped for the walk, and nothing
 /// between stopping it and letting it go may allocate or take a lock: it may be holding the heap's.
 fn window_stack() -> Vec<u64> {
@@ -124,10 +128,11 @@ fn window_stack() -> Vec<u64> {
         if thread.is_null() {
             return Vec::new();
         }
-        let mut context: CONTEXT = std::mem::zeroed();
+        let mut aligned = Aligned(std::mem::zeroed());
+        let context = &mut aligned.0;
         context.ContextFlags = 0x0010_000B; // CONTEXT_AMD64 | CONTROL | INTEGER | FLOATING_POINT
         if SuspendThread(thread) != u32::MAX {
-            if GetThreadContext(thread, &mut context) != 0 {
+            if GetThreadContext(thread, context) != 0 {
                 while count < FRAMES && context.Rip != 0 {
                     frames[count] = context.Rip;
                     count += 1;
@@ -142,7 +147,7 @@ fn window_stack() -> Vec<u64> {
                         context.Rsp += 8;
                     } else {
                         let (mut data, mut frame) = (std::ptr::null_mut(), 0u64);
-                        RtlVirtualUnwind(0, base, context.Rip, function, &mut context, &mut data, &mut frame, std::ptr::null_mut());
+                        RtlVirtualUnwind(0, base, context.Rip, function, context, &mut data, &mut frame, std::ptr::null_mut());
                     }
                 }
             }

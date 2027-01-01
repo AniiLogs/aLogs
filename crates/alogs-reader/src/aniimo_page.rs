@@ -562,6 +562,15 @@ pub struct Skills {
     /// Is the Core skill enhanced? Only told where it is one of the two.
     pub core_up: Option<bool>,
     pub item: Option<Held>,
+    /// It holds none, as the page says: that is something else than one that wasn't clear.
+    pub no_item: bool,
+}
+
+impl Skills {
+    /// Is all of it told?
+    pub fn whole(&self) -> bool {
+        self.skills.iter().all(Option::is_some) && self.ultimate.is_some() && self.core_up.is_some() && (self.item.is_some() || self.no_item)
+    }
 }
 
 /// A held item: its picture's name, its quality (3 Rare, 4 Epic, 5 Legendary) and its level.
@@ -603,6 +612,15 @@ fn quality(im: &Image, p: &Page) -> Option<i64> {
         _ if hi == b && g - r > 25 => Some(3),
         _ => None,
     }
+}
+
+/// "No held items equipped": a plain grey disc within a white ring, where a held item has its picture within the ring of its
+/// quality's colour.
+fn nothing_held(im: &Image, p: &Page) -> bool {
+    let at = |r: f64| (0..16).map(move |i| f64::from(i) * std::f64::consts::TAU / 16.0).map(move |a| p.dot(im, p.right, ITEM.0 + r * a.cos(), ITEM.1 + r * a.sin()));
+    let plain = |c: Rgb| c.iter().max().zip(c.iter().min()).is_some_and(|(a, b)| a - b <= 10);
+    let share = |r: f64, is: &dyn Fn(Rgb) -> bool| at(r).filter(|c| is(*c)).count();
+    [55.0, 60.0].iter().all(|r| share(*r, &|c| plain(c) && (196..=222).contains(&lum(c))) >= 15) && share(ITEM_RING, &|c| plain(c) && lum(c) >= 232) >= 15
 }
 
 /// A line's plus sign near its end: from where to where.
@@ -664,7 +682,8 @@ pub fn second_tab(im: &Image, p: &Page, r: &NameReader, ic: &Icons, kit: &[(Stri
         // (it shines white now and then)
         if far(c, [87, 87, 107]) <= 14 { Some(false) } else { (c[1] >= 200 && c[2] >= 200).then_some(true) }
     });
-    Skills { skills, ultimate: skill(im, p, ULTIMATE, ic, kit, true), core_up, item: held(im, p, r, ic, lang) }
+    let no_item = nothing_held(im, p);
+    Skills { skills, ultimate: skill(im, p, ULTIMATE, ic, kit, true), core_up, item: if no_item { None } else { held(im, p, r, ic, lang) }, no_item }
 }
 
 /// The part of the page the panel is in.
@@ -708,6 +727,10 @@ pub fn rows(im: &Image, p: &Page, r: &NameReader) -> Vec<Row> {
         } else {
             ((358.0, y + 575.0, 471.0, y + 615.0), (560.0, y + 566.0, 716.0, y + 620.0), (238.0, y + 536.0, 272.0), (163.0, y + 514.0, 301.0, y + 622.0))
         };
+        // (the pill is as wide as the level in it, and the CP stands behind it)
+        let (from, low, usual) = if chosen { (360.0, 600.0, 463.0) } else { (372.0, 611.0, 475.0) };
+        let off = pill_end(im, p, from, y + low).map_or(0.0, |x| x - usual).clamp(-60.0, 30.0);
+        let (pill, b) = if off < -8.0 || off > 12.0 { ((pill.0, pill.1, pill.2 + off, pill.3), (b.0 + off, b.1, b.2, b.3)) } else { (pill, b) };
         let b = p.at(p.left, b);
         let cp = ink(im, b, ground(im, b), false, 40).and_then(|m| r.number_in(&m, AHEAD, true, false)).filter(|&n| n > 0);
         let level = level_in(im, p.at(p.left, pill), r);
@@ -715,6 +738,17 @@ pub fn rows(im: &Image, p: &Page, r: &NameReader) -> Vec<Row> {
         out.push(Row { chosen, level, cp, portrait: (p.at(p.left, window), (sx, sy, square.2 * p.k)) });
     }
     out
+}
+
+/// Where the dark pill with the level ends, along its lower edge where no digit is.
+fn pill_end(im: &Image, p: &Page, from: f64, y: f64) -> Option<f64> {
+    let at = |x: f64| lum(p.dot(im, p.left, x, y));
+    let (dark, light) = (at(from), at(548.0).max(at(700.0)));
+    let half = (dark + light) / 2;
+    if light - dark < 24 {
+        return None;
+    }
+    (0..160).map(|i| from + f64::from(i)).find(|&x| at(x) > half && at(x + 1.0) > half && at(x + 2.0) > half)
 }
 
 /// The level on a row's pill: the digits behind the dot of "Lv.70".
@@ -726,10 +760,31 @@ fn level_in(im: &Image, b: BoxF, r: &NameReader) -> Option<i64> {
     r.number_in(&mask.crop_i(dot.1 as i64, 0, mask.width as i64, mask.height as i64), AHEAD, true, false).filter(|l| (1..=100).contains(l))
 }
 
-/// The chosen Aniimo of the storage, where one is chosen: its CP and portrait. Its tile has a white ring that grows and shrinks a
-/// little all the time, and the portrait with it; both upright sides of the ring say where it is, whatever the storage's view and
-/// however far it's scrolled.
-pub fn chosen_tile(im: &Image, p: &Page, r: &NameReader) -> Option<(i64, Portrait)> {
+/// The CP on a tile's light pill under its picture (`y`: somewhere in it), and the pill's lower end. None: it says something else.
+fn tile_cp(im: &Image, x: i64, y: i64, r: &NameReader) -> Option<(i64, i64)> {
+    // (between its element signs and the number only its ground is seen, down to its lower end)
+    let beside = |y: i64| median((-13..-7).map(|i| px(im, x + i, y)).collect());
+    let ground = median((-8..8).map(|i| beside(y + i)).collect());
+    let low = (y..y + 50).find(|&y| far(beside(y), ground) > 24)?;
+    if lum(ground) < 215 {
+        return None;
+    }
+    // (no number without such a sign is a CP)
+    let bright = |c: Rgb| c.iter().max().unwrap_or(&0) - c.iter().min().unwrap_or(&0) > 90;
+    let sign = (low - 46..low - 14).step_by(4).flat_map(|y| (x - 84..x - 20).step_by(4).map(move |x| (x, y))).filter(|&(x, y)| bright(px(im, x, y))).count();
+    if sign < 12 {
+        return None;
+    }
+    let end = (x + 24..x + 150).find(|&x| far(px(im, x, low - 8), ground) > 24)?;
+    let b = ((x - 14) as f64, (low - 56) as f64, end as f64, (low - 10) as f64);
+    r.number_in(&ink(im, b, ground, false, 60)?, AHEAD, true, false).filter(|&n| n > 0).map(|cp| (cp, low))
+}
+
+/// The chosen Aniimo of the storage, where one is chosen: its portrait, and its CP where the tile says it (in some of the storage's
+/// orders it says the level, the number or the day instead). Its tile has a white ring that grows and shrinks a little all the time,
+/// and the portrait with it; both upright sides of the ring say where it is, whatever the storage's view and however far it's
+/// scrolled.
+pub fn chosen_tile(im: &Image, p: &Page, r: &NameReader) -> Option<(Option<i64>, Portrait)> {
     // how far apart the ring's sides are where it's at its widest, and how much closer they come
     const WIDEST: i64 = 259;
     const CLOSER: i64 = 24;
@@ -762,19 +817,12 @@ pub fn chosen_tile(im: &Image, p: &Page, r: &NameReader) -> Option<(i64, Portrai
     let mut rings = sides.into_iter().filter(|s| (60..=140).contains(&(s.3 - s.2)));
     let (Some(ring), None) = (rings.next(), rings.next()) else { return None };
     let x = (ring.0 + ring.1) / 2;
-    // the CP stands on a light pill under the picture: between its element sign and the number only its ground is seen, down to
-    // its lower end
-    let inside = (ring.2 + ring.3) / 2 + 138;
-    let beside = |y: i64| median((-13..-7).map(|i| px(im, x + i, y)).collect());
-    let ground = median((-8..8).map(|i| beside(inside + i)).collect());
-    let low = (inside..inside + 50).find(|&y| far(beside(y), ground) > 24)?;
-    if lum(ground) < 215 {
-        return None;
-    }
-    let end = (x + 24..x + 150).find(|&x| far(px(im, x, low - 8), ground) > 24)?;
-    let b = ((x - 14) as f64, (low - 56) as f64, end as f64, (low - 10) as f64);
-    let cp = r.number_in(&ink(im, b, ground, false, 60)?, AHEAD, true, false).filter(|&n| n > 0)?;
-    let (cx, cy) = (x as f64, (low - 170) as f64);
+    let middle = (ring.2 + ring.3) / 2;
+    let (cp, cy) = match tile_cp(im, x, middle + 138, r) {
+        Some((cp, low)) => (Some(cp), (low - 170) as f64),
+        None => (None, (middle - 3) as f64),
+    };
+    let cx = x as f64;
     let side = 416.0 * (ring.1 - ring.0) as f64 / WIDEST as f64;
     Some((cp, ((cx - 90.0, cy - 58.0, cx + 90.0, cy + 26.0), (cx - side / 2.0, cy + 8.0 - side / 2.0, side)))).filter(|_| p.k == 1.0)
 }

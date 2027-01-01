@@ -114,5 +114,13 @@
   "overlay.walk.lost.detail": "aLogs s’est arrêté. Ouvrez-le avec Échap.",
   "overlay.walk.stopped.head": "Parcours des Aniimopédias arrêté",
   "overlay.walk.stopped.moved": "Souris bougée. Ce qui a été lu est conservé.",
-  "overlay.walk.stopped.detail": "Ce qui a été lu est gardé. Voir Mes Aniimo."
+  "overlay.walk.stopped.detail": "Ce qui a été lu est gardé. Voir Mes Aniimo.",
+  "overlay.tour.head": "Parcours de vos compositions",
+  "overlay.tour.done.head": "Vos compositions sont terminées",
+  "overlay.tour.done.detail": "Lus pour le Créateur d’équipe : {n}.",
+  "overlay.tour.same": "Rien n’a changé.",
+  "overlay.tour.lost.head": "Page Aniimo introuvable",
+  "overlay.tour.lost.detail": "aLogs s’est arrêté. Ouvrez-la et réessayez.",
+  "overlay.tour.stopped.head": "Parcours des compositions arrêté",
+  "overlay.tour.other_party": "Une autre composition est déployée."
 }

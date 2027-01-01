@@ -114,5 +114,13 @@
   "overlay.walk.lost.detail": "O aLogs parou. Abra-o com Esc.",
   "overlay.walk.stopped.head": "Leitura dos Registros Anii parada",
   "overlay.walk.stopped.moved": "Moveu o rato. O que foi lido é mantido.",
-  "overlay.walk.stopped.detail": "O que foi lido fica. Veja Os meus Aniimo."
+  "overlay.walk.stopped.detail": "O que foi lido fica. Veja Os meus Aniimo.",
+  "overlay.tour.head": "A percorrer as suas formações",
+  "overlay.tour.done.head": "As suas formações estão prontas",
+  "overlay.tour.done.detail": "Lidos para o Criador de equipa: {n}.",
+  "overlay.tour.same": "Nada mudou.",
+  "overlay.tour.lost.head": "Página Aniimo não encontrada",
+  "overlay.tour.lost.detail": "O aLogs parou. Abra-a e tente de novo.",
+  "overlay.tour.stopped.head": "Leitura das formações parada",
+  "overlay.tour.other_party": "Agora está posicionada outra formação."
 }

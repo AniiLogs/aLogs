@@ -127,5 +127,13 @@
   "overlay.walk.lost.detail": "Остановлено. Откройте его: Esc.",
   "overlay.walk.stopped.head": "Просмотр Анилогов остановлен",
   "overlay.walk.stopped.moved": "Мышь сдвинута. Прочитанное сохранено.",
-  "overlay.walk.stopped.detail": "Прочитанное сохранено. См. «Мои Анимо»."
+  "overlay.walk.stopped.detail": "Прочитанное сохранено. См. «Мои Анимо».",
+  "overlay.tour.head": "Просмотр ваших составов",
+  "overlay.tour.done.head": "Ваши составы просмотрены",
+  "overlay.tour.done.detail": "Прочитано для сборщика команды: {n}.",
+  "overlay.tour.same": "Ничего не изменилось.",
+  "overlay.tour.lost.head": "Не удалось открыть страницу Анимо",
+  "overlay.tour.lost.detail": "Остановлено. Откройте её и повторите.",
+  "overlay.tour.stopped.head": "Просмотр составов остановлен",
+  "overlay.tour.other_party": "Сейчас задействован другой состав."
 }

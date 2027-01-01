@@ -1,5 +1,19 @@
 # aLogs — Patchnotes (Deutsch)
 
+## 0.1.53
+
+### Neu
+- **Deine Kampfteams füllen den Teamplaner von selbst:** Drück auf der Seite „Meine Aniimo“ auf „Meine Kampfteams durchgehen“ und wechsle zum Spiel. aLogs öffnet deine Kampfteams nacheinander und klickt jedes Aniimo darin an, und der Teamplaner auf AniiLogs kann alle deine Builds übernehmen. Am Ende ist wieder das Team im Einsatz, das du vorher hattest. Danach heißt der Knopf „Meine Kampfteams aktualisieren“ und öffnet nur noch die Teams, in denen sich ein Aniimo oder seine CP geändert haben. Dabei bewegt aLogs deine Maus und hört auf, sobald du sie selbst bewegst.
+
+### Verbessert
+- **Jedes Aniimo aus deinem Lager kann auch dorthin:** Wähl es im Spiel aus und öffne seinen ersten Reiter (Werte) und seinen zweiten Reiter (Fähigkeiten), in beliebiger Reihenfolge. aLogs fügt es hinzu oder aktualisiert es, wenn du es seitdem trainiert oder eine Fähigkeit oder seinen getragenen Gegenstand gewechselt hast.
+- **Auf einem anderen PC** holt sich aLogs deine Kampfteams und Aniimo aus deinem Konto und macht von dort aus weiter. Bisher hat die erste Liste eines neuen PCs die andere ersetzt.
+- **Die Knöpfe auf der Seite „Meine Aniimo“, die deine Maus benutzen,** funktionieren nur, während das Spiel läuft.
+- **Funkelnd richtet sich nach dem Typ:** aLogs hakt Funkelnd auf deiner Checkliste ab, sobald es einen Typ des Aniimo kennt. Ein Aniibuch-Bild verrät nur Zauberfunkeln und Schattenfunkeln; „Meine Aniibücher durchgehen“ liest jeden Typ. Die Zeilen unter „Aniibuch-Bilder“ zählen diese jetzt mit.
+
+### Behoben
+- **Interlink mit dem Spiel in einer anderen Sprache als Englisch:** KI-Teammitglieder zählen nicht mehr als Spieler. Ein Solo-Kampf stand bisher unter den Viererteams.
+
 ## 0.1.52
 
 ### Neu

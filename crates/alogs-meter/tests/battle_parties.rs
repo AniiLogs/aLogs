@@ -171,7 +171,95 @@ fn whole_cards_are_found_wherever_the_list_was_scrolled_to() {
             let got = cards(&im, u, 0.0, h as f64).unwrap();
             assert_eq!(got.len(), want.len(), "{w}x{h} at {scroll}: {got:?}");
             assert!(got.iter().zip(&want).all(|(g, t)| (g.0 / k - t).abs() < 4.0), "{w}x{h} at {scroll}: {got:?}, {want:?}");
+            assert!(!bp::past_top(&im, &got, u, 0.0, h as f64), "{w}x{h} at {scroll}");
         }
+        // pulled down past its top: nothing but the list's ground above the first card
+        for (pulled, past) in [(0.0, false), (20.0, false), (60.0, false), (130.0, true), (210.0, true)] {
+            let im = screen((w, h), &TEAMS, -pulled);
+            let got = cards(&im, u, 0.0, h as f64).unwrap();
+            assert!((got[0].0 / k - 438.0 - pulled).abs() < 4.0, "{w}x{h} pulled by {pulled}: {got:?}");
+            assert!(list_open(&im, u, 0.0, h as f64), "{w}x{h} pulled by {pulled}");
+            assert_eq!(bp::past_top(&im, &got, u, 0.0, h as f64), past, "{w}x{h} pulled by {pulled}");
+        }
+    }
+}
+
+/// What the walk through the parties may click and what it never may: a party, the one that is open (blue), the one in use (with
+/// a blue word below it), an empty one, and the last card, which sells another party.
+#[test]
+fn the_party_in_use_an_empty_one_and_the_card_that_sells_another_are_told_apart() {
+    const GREY: [u8; 3] = [219, 224, 235];
+    for (w, h) in [(3840, 2160), (2560, 1440), (1920, 1080), (1280, 720), (3440, 1440)] {
+        let u = (w as f64).min(h as f64 * 16.0 / 9.0);
+        let k = u / 3840.0;
+        let page = |draw: &dyn Fn(&mut dyn FnMut((f64, f64, f64, f64), [u8; 3]))| {
+            let mut im = Image::new(Mode::Rgb, w, h, &[120, 105, 118]);
+            let mut put = |b: (f64, f64, f64, f64), c: [u8; 3]| fill(&mut im, (b.0 * k, b.1 * k, b.2 * k, b.3 * k), c);
+            put((143.0, 405.0, 916.0, 1768.0), GROUND);
+            draw(&mut put);
+            im
+        };
+        let party = |put: &mut dyn FnMut((f64, f64, f64, f64), [u8; 3]), top: f64, c: [u8; 3], line: [u8; 3]| {
+            put((168.0, top, 890.0, top + CARD_H), c);
+            put((230.0, top + 84.0, 790.0, top + 88.0), line);
+        };
+        let empty = |put: &mut dyn FnMut((f64, f64, f64, f64), [u8; 3]), top: f64| {
+            put((168.0, top, 890.0, top + CARD_H), GREY);
+            let (x, y) = (527.0, top + CARD_H / 2.0);
+            put((x - 48.0, y - 8.0, x + 48.0, y + 8.0), [180, 190, 210]);
+            put((x - 8.0, y - 48.0, x + 8.0, y + 48.0), [180, 190, 210]);
+        };
+        // (its word below it: some upright strokes)
+        let foot = |put: &mut dyn FnMut((f64, f64, f64, f64), [u8; 3]), top: f64| {
+            put((168.0, top + CARD_H, 890.0, top + CARD_H + 52.0), [225, 238, 251]);
+            (0..8).for_each(|i| put((450.0 + 20.0 * f64::from(i), top + CARD_H + 14.0, 456.0 + 20.0 * f64::from(i), top + CARD_H + 42.0), [70, 140, 215]));
+        };
+        // top, open, in use, a party
+        type Told = (f64, bool, bool, Option<bool>);
+        let told = |im: &Image| -> Vec<Told> {
+            let all = cards(im, u, 0.0, h as f64).expect("cards one pitch apart");
+            all.into_iter().map(|c| ((c.0 / k).round(), bp::is_open(im, c, u, 0.0), bp::in_use(im, c, u, 0.0), bp::has_party(im, c, u, 0.0))).collect()
+        };
+        let near = |seen: &[Told], want: &[(f64, bool, bool, bool)]| {
+            assert!(seen.len() == want.len() && seen.iter().zip(want).all(|(s, w)| (s.0 - w.0).abs() <= 3.0 && (s.1, s.2, s.3) == (w.1, w.2, Some(w.3))), "{w}x{h}: {seen:?} {want:?}");
+        };
+        let first = page(&|put| {
+            party(put, 441.0, [178, 212, 246], [164, 198, 231]);
+            foot(put, 441.0);
+            party(put, 441.0 + CARD_PITCH + 52.5, GREY, [173, 177, 191]);
+            empty(put, 441.0 + 2.0 * CARD_PITCH + 52.5);
+        });
+        near(&told(&first), &[(441.0, true, true, true), (844.0, false, false, true), (1194.0, false, false, false)]);
+        // (of the one in use only its last part is still in sight above the next one, or the blue word below it)
+        for gone in [250.0, 290.0, 310.0, 330.0, 345.0, 360.0] {
+            let under = page(&|put| {
+                party(put, 441.0 - gone, [178, 212, 246], [164, 198, 231]);
+                foot(put, 441.0 - gone);
+                party(put, 441.0 - gone + CARD_PITCH + 52.5, GREY, [173, 177, 191]);
+                put((143.0, 380.0, 916.0, 404.0), [120, 105, 118]);
+                put((143.0, 0.0, 916.0, 404.0), [120, 105, 118]);
+            });
+            let all = cards(&under, u, 0.0, h as f64).unwrap();
+            assert!(!bp::past_top(&under, &all, u, 0.0, h as f64), "{w}x{h}, scrolled by {gone}");
+        }
+        // an empty one is open, another one in use
+        let other = page(&|put| {
+            party(put, 500.0, GREY, [173, 177, 191]);
+            foot(put, 500.0);
+            put((168.0, 500.0 + CARD_PITCH + 52.5, 890.0, 500.0 + CARD_PITCH + 52.5 + CARD_H), [178, 212, 246]);
+            let y = 500.0 + CARD_PITCH + 52.5 + CARD_H / 2.0;
+            put((479.0, y - 8.0, 575.0, y + 8.0), [140, 172, 210]);
+            put((519.0, y - 48.0, 535.0, y + 48.0), [140, 172, 210]);
+        });
+        near(&told(&other), &[(500.0, false, true, true), (903.0, true, false, false)]);
+        // at the list's end: the last one is as light as the ground, within a thin line
+        let last = page(&|put| {
+            empty(put, 1422.0 - 2.0 * CARD_PITCH);
+            empty(put, 1422.0 - CARD_PITCH);
+            put((168.0, 1422.0, 890.0, 1422.0 + CARD_H), [219, 224, 235]);
+            put((171.0, 1425.0, 887.0, 1419.0 + CARD_H), GROUND);
+        });
+        near(&told(&last), &[(721.0, false, false, false), (1072.0, false, false, false)]);
     }
 }
 
@@ -359,6 +447,16 @@ fn each_ones_cp_goes_to_the_party_whose_card_says_their_sum() {
     let mut unsure = four([4000, 3000, 1500, 500]);
     unsure[1].0 = Place::Unknown;
     assert!(!bp::team_open(&mut runs, &unsure, "Fire"));
+    // a place whose CP wasn't read isn't an empty one where the card shows somebody, known or not
+    for there in [Place::Unknown, Place::Known("Turbo · Basic Form".into())] {
+        let mut one = vec![vec![at_cp("Fire", who, 9000)]];
+        one[0][0].places[1] = there;
+        let mut three = four([4000, 3000, 1500, 500]);
+        three[1] = (Place::Empty, None);
+        assert!(!bp::team_open(&mut one, &three, "Fire"));
+        one[0][0].places[1] = Place::Empty;
+        assert!(bp::team_open(&mut one, &three, "Fire"));
+    }
     // a card whose portrait didn't tell the form: the page does
     runs[0][0].places[1] = Place::Known("Turbo".into());
     assert!(bp::team_open(&mut runs, &four([4000, 3000, 1500, 500]), "Fire"));

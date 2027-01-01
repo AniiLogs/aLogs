@@ -1,5 +1,19 @@
 # aLogs — notas del parche (Español)
 
+## 0.1.53
+
+### Novedades
+- **Tus alineaciones de combate llenan solas el Creador de equipos:** en Mis Aniimo, pulsa «Recorrer mis alineaciones de combate» y cambia al juego. aLogs abre tus alineaciones una a una y hace clic en cada Aniimo, y así el Creador de equipos de AniiLogs puede importar todas tus builds. Al final vuelve a quedar activa la alineación que tenías antes. Después, el botón dice «Actualizar mis alineaciones de combate» y solo abre aquellas en las que ha cambiado un Aniimo o su CP. Usa tu ratón y se detiene en cuanto lo mueves.
+
+### Mejoras
+- **Cualquier Aniimo de tu almacenamiento también puede entrar:** elígelo en el juego y abre su primera pestaña (estadísticas) y su segunda pestaña (habilidades), en cualquier orden. aLogs lo añade, o lo actualiza si desde entonces lo has entrenado o le has cambiado una habilidad o el objeto transportado.
+- **En otro PC,** aLogs toma tus alineaciones de combate y tus Aniimo de tu cuenta y sigue desde ahí. Antes, la primera lista de un PC nuevo sustituía a la otra.
+- **Los botones de Mis Aniimo que usan tu ratón** solo funcionan con el juego abierto.
+- **Brillante depende de su tipo:** aLogs marca Brillante en tu lista de control en cuanto conoce uno de los tipos del Aniimo. Una imagen del Aniirregistro solo revela el reluciente y el sombrío; «Recorrer mis Aniirregistros» lee todos los tipos. Las filas de «Imágenes del Aniirregistro» ahora también los cuentan.
+
+### Correcciones
+- **Interconexión con el juego en un idioma que no sea inglés:** los compañeros de IA ya no cuentan como jugadores. Antes, una partida en solitario aparecía entre los equipos de cuatro.
+
 ## 0.1.52
 
 ### Novedades

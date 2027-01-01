@@ -483,6 +483,8 @@ pub struct Submitter {
     account_changed: AtomicBool,
     /// Queue files whose game account has no sign-in here: they wait for one and hold nothing else up.
     held: Mutex<std::collections::HashSet<String>>,
+    /// The game accounts whose own lists (Battle Parties, Aniimo) may go: `lists_go`.
+    lists: Mutex<std::collections::HashSet<String>>,
     /// Your own lists the site doesn't take yet, and when each is offered again: they hold nothing else up either.
     later: Mutex<std::collections::HashMap<String, f64>>,
     linked: Mutex<Option<(String, String, bool)>>,
@@ -536,6 +538,7 @@ impl Submitter {
             accounts: Mutex::new(Accounts::load(&data)),
             account_changed: AtomicBool::new(false),
             held: Mutex::new(Default::default()),
+            lists: Mutex::new(Default::default()),
             later: Mutex::new(Default::default()),
             linked: Mutex::new(None),
             dispute: Mutex::new(read_json(&data.join("character_dispute.json"))),
@@ -982,6 +985,7 @@ impl Submitter {
             ("queued_at", Value::Float(now())),
         ]);
         let key = format!("{:016x}", fnv1a(uid.as_bytes()));
+        self.lists_go(uid);
         let kept = self.put_list(&format!("parties__{key}.json"), &item);
         log::info!(target: "meter", "leaderboard: queued your Battle Parties for the Team Builder");
         self.wake();
@@ -1001,6 +1005,7 @@ impl Submitter {
             ("queued_at", Value::Float(now())),
         ]);
         let key = format!("{:016x}", fnv1a(uid.as_bytes()));
+        self.lists_go(uid);
         let kept = self.put_list(&format!("aniimo__{key}.json"), &item);
         log::info!(target: "meter", "leaderboard: queued your Aniimo for the Team Builder");
         self.wake();
@@ -1009,6 +1014,23 @@ impl Submitter {
 
     /// The newest list takes the place of the one before it, also of one the site turned down, and goes at once. As long as
     /// a file of it is here the page My Aniimo says that it isn't sent (my_aniimo.rs).
+    /// Which of this game account's own lists never got to the site, [parties, Aniimo]: they still wait here, or it didn't take them.
+    /// One that waits is taken out: going now, it would take the place of a newer one from another PC.
+    pub fn lists_left(&self, uid: &str) -> [bool; 2] {
+        let key = format!("{:016x}", fnv1a(uid.as_bytes()));
+        ["parties__", "aniimo__"].map(|kind| {
+            let path = self.queue.join(format!("{kind}{key}.json"));
+            std::fs::remove_file(&path).is_ok() || path.with_extension("json.rejected").exists()
+        })
+    }
+
+    /// From now on this game account's own lists may go: what the site has is put to them (from_site.rs).
+    pub fn lists_go(&self, uid: &str) {
+        if self.lists.lock().unwrap().insert(uid.to_string()) {
+            self.wake();
+        }
+    }
+
     fn put_list(&self, file: &str, item: &Value) -> bool {
         let path = self.queue.join(file);
         let _ = std::fs::remove_file(path.with_extension("json.rejected"));
@@ -1441,6 +1463,9 @@ impl Submitter {
                     continue;
                 };
                 self.held.lock().unwrap().remove(&name);
+                if (name.starts_with("parties__") || name.starts_with("aniimo__")) && !self.lists.lock().unwrap().contains(&uid) {
+                    continue;
+                }
                 let own = ["characters", "characters/stats", "disputes"].contains(&ep.as_str());
                 if !acct.submit && !own {
                     continue;

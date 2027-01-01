@@ -107,5 +107,13 @@
   "overlay.walk.lost.detail": "중지했습니다. Esc로 열어 주세요.",
   "overlay.walk.stopped.head": "애니모 도감 확인이 멈춤",
   "overlay.walk.stopped.moved": "마우스가 움직였습니다. 읽은 내용은 남습니다.",
-  "overlay.walk.stopped.detail": "읽은 내용은 남습니다. 내 애니모를 보세요."
+  "overlay.walk.stopped.detail": "읽은 내용은 남습니다. 내 애니모를 보세요.",
+  "overlay.tour.head": "출전 편성을 살펴보는 중",
+  "overlay.tour.done.head": "출전 편성 확인 완료",
+  "overlay.tour.done.detail": "팀 빌더용으로 애니모 {n}마리 읽음",
+  "overlay.tour.same": "바뀐 것이 없습니다.",
+  "overlay.tour.lost.head": "애니모 화면을 열지 못했습니다",
+  "overlay.tour.lost.detail": "중지했습니다. 연 뒤 다시 시도해 주세요.",
+  "overlay.tour.stopped.head": "출전 편성 확인이 멈춤",
+  "overlay.tour.other_party": "지금은 다른 편성이 출전 중입니다."
 }

@@ -113,5 +113,13 @@
   "overlay.walk.lost.detail": "aLogs paró. Ábrelo con Esc.",
   "overlay.walk.stopped.head": "Recorrido de Aniirregistros detenido",
   "overlay.walk.stopped.moved": "Moviste el ratón. Lo leído se conserva.",
-  "overlay.walk.stopped.detail": "Lo leído se conserva. Mira Mis Aniimo."
+  "overlay.walk.stopped.detail": "Lo leído se conserva. Mira Mis Aniimo.",
+  "overlay.tour.head": "Recorriendo tus alineaciones",
+  "overlay.tour.done.head": "Tus alineaciones están listas",
+  "overlay.tour.done.detail": "Leídos para el Creador de equipos: {n}.",
+  "overlay.tour.same": "No ha cambiado nada.",
+  "overlay.tour.lost.head": "No se llegó a la página Aniimo",
+  "overlay.tour.lost.detail": "aLogs paró. Ábrela y prueba otra vez.",
+  "overlay.tour.stopped.head": "Recorrido de alineaciones detenido",
+  "overlay.tour.other_party": "Ahora hay otra alineación activa."
 }

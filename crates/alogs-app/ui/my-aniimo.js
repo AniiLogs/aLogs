@@ -13,7 +13,7 @@ window.alogsI18n.ready.then(() => {
   const STATS = [t("mine.stat.hp"), t("mine.stat.atk"), t("mine.stat.pdef"), t("mine.stat.regen"), t("mine.stat.mdef"), t("mine.stat.break")]; // (the game's order)
   const PROBLEM = { species: t("mine.problem.species"), other_uid: t("mine.problem.other_uid"), unreadable: t("mine.problem.unreadable"), unknown_aniilog: t("mine.problem.unknown_aniilog") };
 
-  const WALK = { moved: t("mine.types.stopped.moved"), away: t("mine.types.stopped.away"), not_there: t("mine.types.stopped.not_there"), lost: t("mine.types.stopped.lost"), window: t("mine.types.stopped.window"), cancelled: "" };
+  const WALK = { moved: t("mine.types.stopped.moved"), away: t("mine.types.stopped.away"), not_there: t("mine.types.stopped.not_there"), lost: t("mine.types.stopped.lost"), window: t("mine.types.stopped.window"), no_game: t("mine.walk.no_game"), cancelled: "" };
 
   let view = null;                             // my_aniimo_view's answer
   let failed = false, asked = 0, looking = false;
@@ -184,23 +184,28 @@ window.alogsI18n.ready.then(() => {
     // Of the ones in no party only those that are built up; the others were only looked at. A player with none built up yet sees them.
     const isBuilt = (b) => b.cp > BUILT_CP, built = others.filter(isBuilt);
     const first = view.builds.some(isBuilt) ? Math.min(built.length, FEW) : FEW;
+    // one button: with something read already, on this PC or another one of the player's, it only looks for what changed
+    const tour = walk(view.tour, view.types.walk, true, view.team_import, t(read ? "mine.tour.update" : "mine.tour.start"), "mine.tour.running", !!read);
     return el("div", { class: "group" }, el("h2", {}, t("mine.teams.title")), toggle("team_import", t("mine.teams.switch"), t("mine.teams.switch.desc")), line,
+      el("div", { class: "mya-clear" }, el("p", { class: "hint" }, t(read ? "mine.tour.update.what" : "mine.tour.what")), tour.button),
+      tour.text ? el("p", { class: "mya-status", role: "status" }, tour.text) : null,
       rows("parties", t("mine.parties"), view.parties, t("mine.parties.none"), party),
       // (one note under the list, wherever in it something may be missing)
       how(view.parties.some((p) => p.gap) ? t("mine.party.gap") : t("mine.how.parties"), t("mine.how.parties.way"), t("mine.names")),
       rows("builds", t("mine.builds"), used, t("mine.builds.none"), build),
       how(t("mine.how.builds"), t("mine.how.builds.way")),
-      others.length ? rows("others", t("mine.others"), [...built, ...others.filter((b) => !isBuilt(b))], "", build, first) : null);
+      others.length ? rows("others", t("mine.others"), [...built, ...others.filter((b) => !isBuilt(b))], "", build, first) : null,
+      how(t("mine.how.storage"), t("mine.how.storage.way")));
   }
 
   function aniilogs() {
-    let hidden = false; // the game shows fewer Sparkling than there are
+    let hidden = false; // the game shows fewer Sparkling than there are, or no type of theirs
     const row = ([id, name]) => {
       const a = view.aniilogs[id];
       if (!a || typeof a !== "object") return el("div", { class: "mya-row mya-log is-none" }, el("strong", {}, name), el("span", {}, t("mine.log.none")));
       const total = Array.isArray(a.totals) && number(a.totals[1]) ? a.totals[1] : null;
       const fewer = total !== null && number(a.sparkling) && a.sparkling < total;
-      hidden ||= fewer;
+      hidden ||= fewer || a.untold > 0;
       return el("div", { class: "mya-row mya-log" }, el("span", { class: "mya-name" }, el("strong", {}, name), number(a.at) ? el("small", {}, day.format(new Date(a.at * 1000))) : null),
         el("span", {}, number(a.caught) && number(a.places) ? t("mine.log.caught", { n: count.format(a.caught), of: count.format(a.places) }) : "", a.unsure > 0 ? el("small", {}, t("mine.log.unsure", { n: count.format(a.unsure) })) : null),
         el("span", { class: fewer ? "is-fewer" : "" }, number(a.sparkling) ? (total === null ? t("mine.log.sparkling", { n: count.format(a.sparkling) }) : t("mine.log.sparkling.of", { n: count.format(a.sparkling), of: count.format(total) })) : "",
@@ -217,20 +222,32 @@ window.alogsI18n.ready.then(() => {
       how(t("mine.how.log"), t("mine.how.log.way")));
   }
 
-  // the meter goes through the game's Aniilogs: this asks for it and says how it stands
-  function types() {
-    const s = view.types, walk = s.walk || {}, on = walk.state === "waiting" || walk.state === "running";
-    const text = walk.state === "running" ? t("mine.types.running", { n: count.format(walk.past || 0) }) : walk.state === "waiting" ? t("mine.types.waiting")
-      : walk.state === "stopped" ? WALK[walk.why] ?? t("mine.types.stopped") : "";
+  // the meter goes through the game's pages by itself: the button that asks for it or takes it back, and how it stands.
+  // `other`: the other walk's state, for there is only one at a time; `update`: only what changed
+  function walk(state, other, parties, switched, start, running, update = false) {
+    const isOn = (w) => w?.state === "waiting" || w?.state === "running";
+    const on = isOn(state);
+    const text = state?.state === "running" ? t(running, { n: count.format(state.past || 0) }) : state?.state === "waiting" ? t("mine.types.waiting")
+      : state?.state === "stopped" ? WALK[state.why] ?? t("mine.types.stopped") : "";
     const ask = async () => {
-      try { await invoke("my_aniimo_walk", { uid: view.uid, on: !on }); } catch (error) { toast(t("mine.failed", { error: String(error) }), true); }
+      try { await invoke("my_aniimo_walk", { uid: view.uid, on: !on, parties, update }); } catch (error) { toast(t("mine.failed", { error: String(error) }), true); }
       await load();
     };
+    // never without the game: there is nothing to go through, and the mouse would be taken for it
+    const may = view.game && !isOn(other) && !view.block && switched && !!view.uid;
+    // (a click on a party puts it in use: stopped halfway, that is another one than before)
+    const now = parties && !on && state?.home === false ? t("mine.tour.other") : "";
+    return { on, text: [text, now].filter(Boolean).join(" ") || (view.game || view.block || !switched ? "" : t("mine.walk.no_game")),
+      button: button(on ? t("mine.cancel") : start, ask, { "data-mya": parties ? "tour" : "walk", disabled: !on && !may }) };
+  }
+
+  // the Sparkling types, out of the game's Aniilogs
+  function types() {
+    const s = view.types, { on, text, button: start } = walk(s.walk, view.tour, false, view.aniilog_ticks, t("mine.types.start"), "mine.types.running");
     const read = !s.forms ? t("mine.types.none") : t("mine.types.read", { n: count.format(s.forms), types: count.format(s.types) });
     const ticks = s.waits ? t("mine.waits") : number(s.ticks) ? `${t("mine.log.ticks", { n: count.format(s.ticks) })}.` : "";
     return el("section", { class: "mya-part mya-types" }, el("h3", {}, t("mine.types")),
-      el("div", { class: "mya-clear" }, el("p", { class: "hint" }, t("mine.types.what")),
-        button(on ? t("mine.cancel") : t("mine.types.start"), ask, { "data-mya": "walk", disabled: !on && (!!view.block || !view.aniilog_ticks || !view.uid) })),
+      el("div", { class: "mya-clear" }, el("p", { class: "hint" }, t("mine.types.what")), start),
       el("p", { class: "mya-status", role: "status" }, [text, ...(on ? [] : [read, ticks])].filter(Boolean).join(" ")),
       how(t("mine.how.types"), t("mine.how.types.way")));
   }

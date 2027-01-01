@@ -205,6 +205,8 @@ pub struct Meter {
     pub aniilog: crate::aniilog_export::State,
     /// The Sparkling types of each form, and the walk through the Aniilogs that reads them all (sparkling_types.rs).
     pub types: crate::sparkling_types::State,
+    /// The walk through the Battle Parties that reads every build (party_tour.rs).
+    pub tour: crate::party_tour::State,
     /// The Holo-Battle Sim run's levels, kept for its win (sim_stages.rs).
     pub stages: crate::sim_stages::Stages,
     /// Run History: the player's own local record (history.rs).
@@ -280,7 +282,7 @@ pub struct Meter {
     pub team: crate::team::Teammates,
     /// The Party screen this run started from, kept as proof.
     pub party_picture: Option<Image>,
-    /// The Interlink bots' names (the game's own, else results_parse::INTERLINK_NPCS), read again with the schedule.
+    /// The Interlink bots' names (the game's own, else results_parse::BOTS), read again with the schedule.
     pub bot_names: Vec<String>,
 }
 
@@ -428,6 +430,7 @@ impl Meter {
             page: Default::default(),
             aniilog: Default::default(),
             types: Default::default(),
+            tour: Default::default(),
             stages: Default::default(),
             history: Default::default(),
             egg: Default::default(),
@@ -1440,6 +1443,9 @@ impl Meter {
             return;
         }
         if self.types.asked() && (self.frame_full || !self.types.walking()) && self.types_walk(frames, out, &im, now) {
+            return;
+        }
+        if self.tour.asked() && (self.frame_full || !self.tour.walking()) && self.tour_walk(frames, out, &im, now) {
             return;
         }
         if self.bar.is_none() && self.holosim_space {

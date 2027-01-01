@@ -1,7 +1,7 @@
 //! The Aniimo page: what is read goes to the right entry, and nothing that isn't certain is kept. (What the pictures say is
 //! tested in the reader, alogs-reader/src/aniimo_page.rs.)
 
-use alogs_meter::aniimo_page::{BUILDS_MAX, Build, load, put, save, store_path};
+use alogs_meter::aniimo_page::{BUILDS_MAX, Build, load, of_parties, put, save, store_path, tidy};
 use alogs_reader::aniimo_page::{Held, Skills};
 
 fn turbo(level: i64, cp: i64, potential: [i64; 6]) -> Build {
@@ -11,7 +11,7 @@ fn turbo(level: i64, cp: i64, potential: [i64; 6]) -> Build {
 
 fn skills(e: &str, item_level: i64) -> Skills {
     Skills { skills: [Some("ui_skillicon_wind_march".into()), Some(e.into())], ultimate: Some("ui_skillicon_wind_4".into()), core_up: Some(true),
-             item: Some(Held { icon: "ui_item_553031".into(), quality: 5, level: item_level }) }
+             item: Some(Held { icon: "ui_item_553031".into(), quality: 5, level: item_level }), no_item: false }
 }
 
 const NOBODY: &dyn Fn(&Build) -> bool = &|_| false;
@@ -70,6 +70,29 @@ fn trained_since_takes_the_place_of_the_old_one() {
     // another held item: another CP, the same Aniimo
     put(&mut all, &turbo(70, 3350, [5, 18, 5, 17, 9, 5]), NOBODY);
     assert_eq!(all.iter().map(|b| b.cp).collect::<Vec<_>>(), [3350]);
+}
+
+/// One of a party that was trained, and seen since only in storage: the party keeps what it had until its card says the new CP
+/// together; then it is the new one's, and the old one goes.
+#[test]
+fn one_trained_since_moves_on_with_its_party() {
+    use alogs_meter::battle_parties::{Party, Place, add_cps, has};
+    let (before, now) = (Build { party: true, ..turbo(60, 2500, [5, 10, 5, 10, 9, 5]) }, Build { at: 200, ..turbo(70, 3280, [5, 18, 5, 17, 9, 5]) });
+    let other = Build { aniimo: "Leafy · Basic Form".into(), at: 200, ..turbo(70, 3072, [1; 6]) };
+    let party = |total: i64, cp: Option<Vec<Option<i64>>>| Party { name: "Wind".into(), places: vec![Place::Known(now.aniimo.clone()), Place::Empty, Place::Empty, Place::Empty], total: Some(total), cp };
+    let mut runs = vec![vec![party(2500, Some(vec![Some(2500), None, None, None]))]];
+    let mut all = vec![];
+    for b in [&before, &now, &other] {
+        put(&mut all, b, &|b| has(&runs, &b.aniimo, b.cp));
+    }
+    assert_eq!(all.len(), 3);
+    assert!(!tidy(&mut all, &|b| has(&runs, &b.aniimo, b.cp)), "the party still has it");
+    runs = vec![vec![party(3280, None)]];
+    assert_eq!(of_parties(&all), [("Turbo · Basic Form", 2500), ("Turbo · Basic Form", 3280)], "one seen in storage alone isn't a party's");
+    assert!(add_cps(&mut runs, &of_parties(&all)));
+    assert_eq!(runs[0][0].cp, Some(vec![Some(3280), None, None, None]));
+    assert!(tidy(&mut all, &|b| has(&runs, &b.aniimo, b.cp)));
+    assert_eq!(all, [now, other]);
 }
 
 #[test]
@@ -174,11 +197,11 @@ fn forgotten_stays_forgotten() {
     }
 }
 
-/// By hand: the player's own way through the Aniimo page, a folder of PNGs in order, each looked at three times (private, never in the
-/// repository). `ALOGS_ICONS=... ALOGS_FONT=... ALOGS_OCR=...ocr-helper.exe ALOGS_PAGES=<folder> [ALOGS_HEIGHT=1080] cargo test -p
-/// alogs-meter --release --test aniimo_page -- --ignored --nocapture`
+/// By hand: the player's own way through the Aniimo page, a folder of PNGs in order, each looked at a few times (private, never in the
+/// repository). `ALOGS_ICONS=... ALOGS_FONT=... [ALOGS_OCR=...ocr-helper.exe] ALOGS_PAGES=<folder> [ALOGS_HEIGHT=1080] cargo test -p
+/// alogs-meter --release --test aniimo_page -- --ignored --nocapture` (without the OCR helper the parties have no names)
 #[test]
-#[ignore = "needs real pages, the game's icons and font, and the OCR helper"]
+#[ignore = "needs real pages, and the game's icons and font"]
 fn real_pages() {
     use alogs_meter::{env::Env, meter::{Args, Meter}};
     use alogs_pil::{Filter, Image, Mode};
@@ -192,7 +215,10 @@ fn real_pages() {
     let env = Env::new(data.join("res"), data.clone());
     let args = Args { cfg: alogs_protocol::settings::defaults(), duration: 180.0, level: None, boss_id: None, replay: true,
                       no_submit: true, no_debug_frames: true, no_overlay: true, no_auto_click: true, player_log: PathBuf::new() };
-    let mut m = Meter::new(env, args, Box::new(alogs_reader::ocr::Ocr::new(&var("ALOGS_OCR")).expect("the OCR helper")), None);
+    let mut m = match std::env::var("ALOGS_OCR") {
+        Ok(helper) => Meter::new(env, args, Box::new(alogs_reader::ocr::Ocr::new(std::path::Path::new(&helper)).expect("the OCR helper")), None),
+        Err(_) => Meter::new(env, args, Box::new(alogs_reader::ocr::NoOcr), None),
+    };
     m.icons = alogs_reader::icons::Icons::open(&var("ALOGS_ICONS"));
     m.icons_state = Some("ready".into());
     m.font_reader = GameFont::load(&var("ALOGS_FONT"), None, FONT_NAME).ok().map(alogs_reader::names::NameReader::new);
@@ -207,7 +233,7 @@ fn real_pages() {
             im = im.resize(im.width * height / im.height, height, Some(Filter::Lanczos));
         }
         let mut took = vec![];
-        for _ in 0..4 {
+        for _ in 0..6 {
             now += 1.1;
             m.env.fixed_now.set(Some(now));
             let t = std::time::Instant::now();

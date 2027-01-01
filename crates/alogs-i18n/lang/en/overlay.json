@@ -109,5 +109,13 @@
   "overlay.walk.lost.detail": "aLogs stopped. Open it with Esc and try again.",
   "overlay.walk.stopped.head": "Stopped going through your Aniilogs",
   "overlay.walk.stopped.moved": "You moved the mouse. What was read is kept.",
-  "overlay.walk.stopped.detail": "What was read is kept. See My Aniimo in aLogs."
+  "overlay.walk.stopped.detail": "What was read is kept. See My Aniimo in aLogs.",
+  "overlay.tour.head": "Going through your Battle Parties",
+  "overlay.tour.done.head": "Your Battle Parties are done",
+  "overlay.tour.done.detail": "{n} Aniimo read for the Team Builder.",
+  "overlay.tour.same": "Nothing has changed.",
+  "overlay.tour.lost.head": "Couldn't get to the Aniimo page",
+  "overlay.tour.lost.detail": "aLogs stopped. Open it and try again.",
+  "overlay.tour.stopped.head": "Stopped going through your parties",
+  "overlay.tour.other_party": "Another party is deployed now. Check it."
 }
