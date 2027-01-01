@@ -200,7 +200,8 @@ fn proof_boxes(kind: &str) -> IndexMap<&'static str, (f64, f64, f64, f64)> {
     let mut m = IndexMap::new();
     if kind == "interlink_run" {
         m.insert("evidence", (0.13, 0.06, 0.88, 0.67));
-        m.insert("battle", (0.115, 0.295, 0.885, 0.755));
+        // (the cards' top is at 0.304, 0.287 in the controller's layout; the "Last Strike" stamp on one stands up to 0.224)
+        m.insert("battle", (0.115, 0.22, 0.885, 0.755));
     }
     m
 }
