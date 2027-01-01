@@ -741,8 +741,9 @@ button.rh-danger { border-color: var(--coral); background: var(--coral); color: 
   .rh-notice .row { flex: 0 1 auto; }
 }
 
-/* My Aniimo (my-aniimo.js): what aLogs read, in rows, and how to add more */
+/* My Collections (my-aniimo.js): what aLogs read, in rows, and how to add more */
 .mya { max-width: 1100px; container-type: inline-size; }
+.mya .tabs { margin-bottom: 12px; }
 .mya .group { gap: 12px; }
 .mya .group > h2 { margin: 0; }
 .mya-status { font-weight: 600; }
@@ -758,6 +759,7 @@ button.rh-danger { border-color: var(--coral); background: var(--coral); color: 
 .mya-party { grid-template-columns: minmax(0, 1fr) auto minmax(130px, auto); }
 .mya-build { grid-template-columns: 30px minmax(0, 1fr) 56px 78px auto; }
 .mya-log { grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)); }
+.mya-journal { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr); }
 .mya-log.is-none > :last-child { grid-column: 2 / -1; }
 .mya-log.is-none > span, .mya-num { color: var(--muted); }
 .mya-log .is-fewer { color: var(--gold-text); }
