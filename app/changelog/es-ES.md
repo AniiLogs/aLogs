@@ -3,9 +3,11 @@
 ## 0.1.55
 
 ### Novedades
+- **Tu Diario de viaje marca tu lista de control:** en «Mis colecciones», abre «Diario de viaje», pulsa «Recorrer mi Diario de viaje» y cambia al juego. aLogs abre el Diario de viaje, lee Escritos, Paisajes y Rareza y marca cada página que has encontrado.
 - **Último golpe en Interconexión:** aLogs lee quién dio el último golpe y lo envía con tu partida. Las clasificaciones lo muestran junto a ese jugador. En una partida con dos jefes pueden ser dos jugadores.
 
 ### Mejoras
+- **«Mis Aniimo» ahora se llama «Mis colecciones»** y tiene pestañas arriba: Alineaciones de combate, Aniirregistro, Diario de viaje y Equipos del simulador.
 - **Jefes en el mundo abierto:** cuando aLogs no oye el sonido de jefe derrotado, ahora calcula el final del combate con medio segundo más de precisión.
 
 ### Correcciones

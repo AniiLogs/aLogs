@@ -3,9 +3,11 @@
 ## 0.1.55
 
 ### Nouveautés
+- **Votre Journal de voyage coche votre liste de contrôle :** dans « Mes collections », ouvrez « Journal de voyage », appuyez sur « Parcourir mon Journal de voyage » et passez au jeu. aLogs ouvre le Journal de voyage, lit Écrits, Paysages et Curiosités et coche chaque page que vous avez trouvée.
 - **Dernière frappe dans le Nexus :** aLogs lit qui a porté le dernier coup et l’envoie avec votre partie. Les classements l’affichent à côté de ce joueur. Dans une partie avec deux boss, il peut y avoir deux joueurs.
 
 ### Améliorations
+- **« Mes Aniimo » s’appelle maintenant « Mes collections »** et a des onglets en haut : Compositions de combat, Aniimopédia, Journal de voyage et Équipes du simulateur.
 - **Boss du monde ouvert :** quand aLogs n’entend pas le son de la mise à mort du boss, il calcule maintenant la fin du combat avec une demi-seconde de précision en plus.
 
 ### Corrections

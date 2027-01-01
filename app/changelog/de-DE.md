@@ -3,9 +3,11 @@
 ## 0.1.55
 
 ### Neu
+- **Dein Reisetagebuch hakt deine Checkliste ab:** Öffne unter „Meine Sammlungen“ den Tab „Reisetagebuch“, drücke „Mein Reisetagebuch durchgehen“ und wechsle ins Spiel. aLogs öffnet das Reisetagebuch, liest Schriften, Landschaften und Kuriosität und hakt jede Seite ab, die du gefunden hast.
 - **Letzter Treffer im Interlink:** aLogs liest, wer den letzten Treffer gelandet hat, und schickt es mit deinem Durchlauf mit. Die Bestenlisten zeigen es neben diesem Spieler. In einem Durchlauf mit zwei Bossen können es zwei Spieler sein.
 
 ### Verbessert
+- **„Meine Aniimo“ heißt jetzt „Meine Sammlungen“** und hat oben Tabs: Kampfteams, Aniibuch, Reisetagebuch und Sim-Teams.
 - **Bosse in der offenen Welt:** Wenn aLogs das Geräusch beim Bosskill nicht hört, berechnet es das Kampfende jetzt eine halbe Sekunde genauer.
 
 ### Behoben

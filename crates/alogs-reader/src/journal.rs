@@ -466,20 +466,25 @@ pub fn rest_at(s: &Sheet) -> (f64, f64) {
 
 /// A part's rows with their names, as the part `part` has them, and the counter.
 pub fn named(im: &Image, s: &Sheet, mut rows: Vec<Row>, part: usize, d: &Drawn, r: &NameReader) -> List {
-    let entries = &d.journal.parts[part];
     for row in rows.iter_mut().filter(|r| r.whole) {
-        let b = (186.0, row.middle - 33.0, 1022.0, row.middle + 66.0);
-        let Some(mask) = ink(&s.part(im, (Side::Left, End::Top), b), if row.chosen { WHITE } else { INK }) else { continue };
-        let Some(shown) = one_or_two(&mask) else { continue };
-        row.entry = match &shown[..] {
-            [one] => said(one, &entries.iter().zip(&d.names[part]).map(|(e, drawn)| (e.name.as_str(), drawn.as_ref())).collect::<Vec<_>>(), r),
-            [a, b] => clear(entries.iter().enumerate().map(|(i, e)| (two_fit([a, b], &e.name, r), i)), FITS, AHEAD),
-            _ => None,
-        };
+        // (the name's box, and a little more: the longest names fill it to its end. Beside the chosen one the page is as light as its letters)
+        let b = (186.0, row.middle - 33.0, if row.chosen { 1027.0 } else { 1036.0 }, row.middle + 66.0);
+        row.entry = name_in(&s.part(im, (Side::Left, End::Top), b), row.chosen, part, d, r);
     }
     let counter = s.part(im, (Side::Left, End::Low), (300.0, 1975.0, 1060.0, 2045.0));
     let count = ink(&counter, INK).and_then(|m| count_in(&last_word(&m)?, d.journal.of(part), r));
     List { rows, count }
+}
+
+/// Which entry a row's box names.
+pub fn name_in(row: &Image, chosen: bool, part: usize, d: &Drawn, r: &NameReader) -> Option<usize> {
+    let entries = &d.journal.parts[part];
+    let shown = one_or_two(&ink(row, if chosen { WHITE } else { INK })?)?;
+    match &shown[..] {
+        [one] => said(one, &entries.iter().zip(&d.names[part]).map(|(e, drawn)| (e.name.as_str(), drawn.as_ref())).collect::<Vec<_>>(), r),
+        [a, b] => clear(entries.iter().enumerate().map(|(i, e)| (two_fit([a, b], &e.name, r), i)), FITS, AHEAD),
+        _ => None,
+    }
 }
 
 /// What stands behind a line's last wide gap.
@@ -572,16 +577,23 @@ pub fn pages(im: &Image, s: &Sheet) -> Option<Pages> {
 /// Which page of an entry is open, by its title; where several have the same, by how its text begins. None: not clear.
 pub fn open_page(im: &Image, s: &Sheet, book: bool, all: &[Page], r: &NameReader) -> Option<i64> {
     let same = |a: &str, b: &str| a.trim() == b.trim();
-    let by_title = all.iter().enumerate().all(|(i, a)| all[..i].iter().all(|b| !same(&a.title, &b.title)));
-    if by_title {
+    if all.iter().enumerate().all(|(i, a)| all[..i].iter().all(|b| !same(&a.title, &b.title))) {
         let (hang, b) = if book { ((Side::Left, End::Top), (1340.0, 262.0, 3700.0, 352.0)) } else { ((Side::Middle, End::Top), (1400.0, 1372.0, 3660.0, 1478.0)) };
-        let line = ink_of(&ink(&s.part(im, hang, b), TITLE_INK)?)?;
-        let drawn: Vec<Option<Image>> = all.iter().map(|p| r.drawn(p.title.trim())).collect();
-        return said(&line, &all.iter().zip(&drawn).map(|(p, d)| (p.title.trim(), d.as_ref())).collect::<Vec<_>>(), r).map(|i| all[i].id);
+        return title_in(&s.part(im, hang, b), all, r);
     }
-    // the text's first two lines
-    let (hang, b) = ((Side::Left, End::Top), (1340.0, 432.0, 3740.0, 652.0));
-    let shown = lines(&ink(&s.part(im, hang, b), INK)?);
+    text_in(&s.part(im, (Side::Left, End::Top), (1340.0, 432.0, 3740.0, 652.0)), all, r)
+}
+
+/// Which page has the title in this box.
+pub fn title_in(title: &Image, all: &[Page], r: &NameReader) -> Option<i64> {
+    let line = ink_of(&ink(title, TITLE_INK)?)?;
+    let drawn: Vec<Option<Image>> = all.iter().map(|p| r.drawn(p.title.trim())).collect();
+    said(&line, &all.iter().zip(&drawn).map(|(p, d)| (p.title.trim(), d.as_ref())).collect::<Vec<_>>(), r).map(|i| all[i].id)
+}
+
+/// Which page has the text whose beginning is in this box: its first two lines.
+pub fn text_in(text: &Image, all: &[Page], r: &NameReader) -> Option<i64> {
+    let shown = lines(&ink(text, INK)?);
     let shown = shown.get(..2).or(shown.get(..1))?;
     // as each page's text would stand there: what its first line says, and its second
     let of = |p: &Page| -> Vec<String> {
@@ -652,6 +664,115 @@ mod tests {
         let s = Sheet::of((1920, 1200))[0];
         assert_eq!(s.at((Side::Left, End::Low), 0.0, 2160.0), (0.0, 1200.0));
         assert_eq!(s.at((Side::Middle, End::Half), 1920.0, 1080.0), (960.0, 600.0));
+    }
+
+    /// A window with parts of the Journal painted where the game hangs them.
+    struct Paint {
+        im: Image,
+        s: Sheet,
+    }
+
+    impl Paint {
+        fn new(size: (usize, usize)) -> Paint {
+            Paint { im: Image::new(Mode::Rgb, size.0, size.1, &[205, 216, 214]), s: Sheet::of(size)[0] }
+        }
+        fn fill(&mut self, hang: Hang, b: BoxF, c: Rgb) {
+            let ((x0, y0), (x1, y1)) = (self.s.at(hang, b.0, b.1), self.s.at(hang, b.2, b.3));
+            for y in y0.round() as usize..(y1.round() as usize).min(self.im.height) {
+                for x in x0.round() as usize..(x1.round() as usize).min(self.im.width) {
+                    let i = (y * self.im.width + x) * 3;
+                    self.im.data[i..i + 3].copy_from_slice(&c);
+                }
+            }
+        }
+        fn disc(&mut self, hang: Hang, (x, y): (f64, f64), r: f64, c: Rgb) {
+            let mut dy = -r;
+            while dy < r {
+                let w = (r * r - dy * dy).max(0.0).sqrt();
+                self.fill(hang, (x - w, y + dy, x + w, y + dy + 4.0), c);
+                dy += 4.0;
+            }
+        }
+        /// A list moved up by `off`, its second row the chosen one.
+        fn list(&mut self, off: f64, rows: usize) {
+            let top = (Side::Left, End::Top);
+            let end = LIST_LOW - 23.0 + self.s.high - 2160.0;
+            for i in 0..rows {
+                let m = 430.5 + i as f64 * PITCH - off;
+                let (a, b) = ((m - 77.0).max(221.0), (m + 77.0).min(end));
+                if b - a < 10.0 {
+                    continue;
+                }
+                if i == 1 {
+                    self.fill(top, (146.0, a, 1030.0, b), CHOSEN);
+                } else {
+                    self.fill(top, (150.0, a, 1030.0, b), [222, 228, 236]);
+                    self.fill(top, (136.0, (m - 64.5).max(221.0), 150.0, (m + 65.0).min(end)), EDGE);
+                }
+            }
+        }
+    }
+
+    const WINDOWS: [(usize, usize); 17] = [(1280, 720), (1366, 768), (1600, 900), (1920, 1080), (2560, 1440), (3840, 2160), (1280, 800), (1920, 1200), (2560, 1600), (2880, 1800), (3000, 2000), (1600, 1200),
+        (2560, 1080), (3440, 1440), (3840, 1600), (5120, 1440), (3840, 1080)];
+
+    #[test]
+    fn the_list_in_every_window() {
+        for size in WINDOWS {
+            let mut p = Paint::new(size);
+            p.list(0.0, 14);
+            let got = rows(&p.im, &p.s);
+            let whole: Vec<&Row> = got.iter().filter(|r| r.whole).collect();
+            let fit = ((p.s.high - 2160.0 + 1987.0 - 221.0 - 56.0) / PITCH) as usize;
+            assert!(whole.len() >= fit.min(14) - 1, "{size:?}: {} of {fit}", whole.len());
+            for (i, r) in whole.iter().enumerate() {
+                assert!((r.middle - 430.5 - i as f64 * PITCH).abs() < 4.0, "{size:?}: {r:?}");
+                assert_eq!(r.chosen, i == 1, "{size:?}");
+            }
+            // moved by less than a row: the first is cut off
+            let mut p = Paint::new(size);
+            p.list(170.0, 14);
+            let got = rows(&p.im, &p.s);
+            assert!(!got[0].whole && got[1].whole && got[1].chosen, "{size:?}: {got:?}");
+            assert!(rows(&Paint::new(size).im, &p.s).is_empty());
+        }
+    }
+
+    #[test]
+    fn the_open_entrys_signs_in_every_window() {
+        let low = (Side::Middle, End::Low);
+        for size in WINDOWS {
+            for n in 1..=9 {
+                let nth = n / 2;
+                let mut p = Paint::new(size);
+                for i in 0..n {
+                    let x = TURN.0 + (i as f64 - (n as f64 - 1.0) / 2.0) * NUMBER_STEP;
+                    p.disc(low, (x, TURN.1), 51.0, if i == nth { [61, 61, 80] } else { [248, 249, 241] });
+                    p.fill(low, (x - 6.0, TURN.1 - 20.0, x + 6.0, TURN.1 + 20.0), if i == nth { [250, 250, 250] } else { [61, 61, 80] });
+                }
+                let got = pages(&p.im, &p.s).unwrap_or_else(|| panic!("{size:?}, {n} numbers"));
+                assert_eq!((got.of, got.nth, got.book, got.to.len()), (n, nth, false, n), "{size:?}");
+                let x = p.s.at(low, TURN.0 - (n as f64 - 1.0) / 2.0 * NUMBER_STEP, TURN.1);
+                assert!((got.to[0].0 - x.0).abs() < 1.0 && (got.to[0].1 - x.1).abs() < 1.0);
+            }
+            for (n, nth) in [(2, 0), (2, 1), (3, 1), (5, 4), (9, 0), (9, 5)] {
+                let mut p = Paint::new(size);
+                let side = 100.5 + DOT_STEP / 2.0 * (n as f64 - 1.0);
+                for (x, on) in [(-side, nth > 0), (side, nth + 1 < n)] {
+                    if on {
+                        p.disc(low, (TURN.0 + x, TURN.1), 51.0, [248, 248, 246]);
+                        p.fill(low, (TURN.0 + x - 8.0, TURN.1 - 12.0, TURN.0 + x + 8.0, TURN.1 + 12.0), [61, 61, 80]);
+                    }
+                }
+                for i in 0..n {
+                    let x = TURN.0 + (i as f64 - (n as f64 - 1.0) / 2.0) * DOT_STEP;
+                    p.disc(low, (x, TURN.1), 7.0, if i == nth { [255, 255, 255] } else { [61, 61, 80] });
+                }
+                let got = pages(&p.im, &p.s).unwrap_or_else(|| panic!("{size:?}, {nth} of {n} dots"));
+                assert_eq!((got.of, got.nth, got.book), (n, nth, true), "{size:?}");
+            }
+            assert_eq!(pages(&Paint::new(size).im, &Sheet::of(size)[0]), None, "{size:?}: nothing there");
+        }
     }
 
     #[test]

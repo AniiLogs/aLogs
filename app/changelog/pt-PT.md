@@ -3,9 +3,11 @@
 ## 0.1.55
 
 ### Novidades
+- **O seu Diário da Jornada marca a sua lista de verificação:** em “As minhas coleções”, abra “Diário da Jornada”, prima “Percorrer o meu Diário da Jornada” e mude para o jogo. O aLogs abre o Diário da Jornada, lê Escritos, Paisagens e Curiosidade e marca cada página que encontrou.
 - **Último golpe na Interligação:** o aLogs lê quem deu o último golpe e envia-o com a sua partida. As classificações mostram-no ao lado desse jogador. Numa partida com dois chefes, podem ser dois jogadores.
 
 ### Melhorias
+- **“Os meus Aniimo” chama-se agora “As minhas coleções”** e tem separadores no topo: Formações de batalha, Registro Anii, Diário da Jornada e Equipas do simulador.
 - **Chefes no mundo aberto:** quando o aLogs não ouve o som da derrota do chefe, calcula agora o fim do combate com mais meio segundo de precisão.
 
 ### Correções

@@ -229,14 +229,14 @@ const STEPS_MAX: usize = 3000;
 const SAME_S: f64 = 0.25;
 
 /// The Journal's words in one language, drawn, and the letters to compare them with.
-struct Tools {
+pub struct Tools {
     lang: String,
-    words: Drawn,
-    letters: NameReader,
+    pub words: Drawn,
+    pub letters: NameReader,
 }
 
 impl Tools {
-    fn load(pm: &Path, lang: &str, fonts: &Path, player_log: &Path) -> Result<Tools, String> {
+    pub fn load(pm: &Path, lang: &str, fonts: &Path, player_log: &Path) -> Result<Tools, String> {
         let journal = words(pm, lang)?;
         let load = |name: &str| GameFont::load(fonts, Some(player_log), name);
         let mut font = load(FONT_NAME)?;
@@ -315,6 +315,10 @@ fn see(im: &Image, t: &Tools, part: Option<usize>, before: &mut Vec<Row>) -> Opt
         // (begun on a part's page nobody knows which: the walk goes back to the page before it)
         let part = part.unwrap_or(0);
         let list = pages::named(im, s, rows, part, &t.words, &t.letters);
+        // (something in the world that only looks like a row has neither a name nor a counter)
+        if list.count.is_none() && list.rows.iter().filter(|r| r.entry.is_some()).count() < 2 {
+            continue;
+        }
         let signs = pages::pages(im, s);
         let chosen = list.rows.iter().find(|r| r.chosen).and_then(|r| r.entry);
         let open = signs.as_ref().zip(chosen).and_then(|(p, e)| pages::open_page(im, s, p.book, &t.words.journal.parts[part][e].pages, &t.letters));
@@ -650,5 +654,157 @@ impl Meter {
             self.journal_say("running", None, now);
         }
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::RefCell;
+
+    const UID: &str = "100200300";
+
+    fn folder(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("alogs-journal-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn tick(id: &str, pages: &[i64]) -> Tick {
+        Tick { id: id.into(), pages: pages.iter().copied().collect() }
+    }
+
+    fn found(have: usize, ids: &[i64], unsure: usize) -> Found {
+        Found { have, ids: ids.iter().copied().collect(), unsure }
+    }
+
+    #[derive(Default)]
+    struct Shelf {
+        all: Vec<Tick>,
+        has: RefCell<BTreeSet<String>>,
+        down: RefCell<Option<u16>>,
+    }
+    impl Checklist for Shelf {
+        fn completed(&self, _: &str) -> Result<Vec<String>, u16> {
+            self.down.borrow().map_or(Ok(self.has.borrow().iter().cloned().collect()), Err)
+        }
+        fn add(&self, _: &str, set: &[&String]) -> Result<(), u16> {
+            self.has.borrow_mut().extend(set.iter().map(|s| s.to_string()));
+            Ok(())
+        }
+    }
+    impl Book for Shelf {
+        fn journal(&self, _: &str) -> Result<Vec<Tick>, u16> {
+            Ok(self.all.clone())
+        }
+    }
+
+    fn shelf() -> Shelf {
+        // a find with two pages, one that lies in three places, and a page without a place
+        Shelf { all: vec![tick("pin:a", &[1]), tick("pin:b", &[2, 3]), tick("pin:c1", &[4]), tick("pin:c2", &[4]), tick("pin:c3", &[4]), tick("page:5", &[5])], ..Shelf::default() }
+    }
+
+    #[test]
+    fn a_find_is_ticked_once_all_its_pages_are_found_and_one_place_is_enough() {
+        let (dir, site) = (folder("ticks"), shelf());
+        let store = Mutex::new(Store::load(&dir, UID));
+        lock(&store).take(0, 9, &found(3, &[1, 2, 4], 0), 10);
+        assert!(lock(&store).waits());
+        assert_eq!(send(&store, &dir, UID, &site, 11), Ok(Some(2)));
+        assert_eq!(*site.has.borrow(), ["pin:a".to_string(), "pin:c1".into()].into());
+        assert_eq!(send(&store, &dir, UID, &site, 12), Ok(None), "nothing waits");
+        // the second page of the find comes with a later walk, in another part too
+        let mut s = Store::load(&dir, UID);
+        s.take(0, 9, &found(4, &[1, 2, 3, 4], 0), 13);
+        s.take(2, 68, &found(1, &[5], 0), 13);
+        let store = Mutex::new(s);
+        assert_eq!(send(&store, &dir, UID, &site, 14), Ok(Some(2)));
+        assert!(site.has.borrow().contains("pin:b") && site.has.borrow().contains("page:5"));
+    }
+
+    #[test]
+    fn what_the_player_unticks_stays_so() {
+        let (dir, site) = (folder("untick"), shelf());
+        site.has.borrow_mut().insert("pin:c3".into());
+        let store = Mutex::new(Store::load(&dir, UID));
+        lock(&store).take(0, 9, &found(2, &[1, 4], 0), 10);
+        assert_eq!(send(&store, &dir, UID, &site, 11), Ok(Some(1)), "the page in three places is ticked already, in the third");
+        site.has.borrow_mut().clear();
+        // read again, also after "Clear this page", which keeps what was given
+        let given = lock(&store).v["given"].clone();
+        std::fs::write(store_path(&dir, UID), json!({ "v": 1, "parts": {}, "waiting": [], "given": given }).to_string()).unwrap();
+        let store = Mutex::new(Store::load(&dir, UID));
+        lock(&store).take(0, 9, &found(2, &[1, 4], 0), 20);
+        assert_eq!(send(&store, &dir, UID, &site, 21), Ok(Some(0)));
+        assert!(site.has.borrow().is_empty());
+    }
+
+    #[test]
+    fn what_cant_be_sent_waits() {
+        let (dir, site) = (folder("waits"), shelf());
+        *site.down.borrow_mut() = Some(503);
+        let store = Mutex::new(Store::load(&dir, UID));
+        lock(&store).take(0, 9, &found(1, &[1], 0), 10);
+        assert_eq!(send(&store, &dir, UID, &site, 11), Err(503));
+        assert!(lock(&store).waits() && site.has.borrow().is_empty());
+        assert_eq!(send(&store, &dir, "another", &site, 11), Ok(None), "another character's is never sent for this one");
+        *site.down.borrow_mut() = None;
+        assert_eq!(send(&store, &dir, UID, &site, 12), Ok(Some(1)));
+        assert!(!lock(&store).waits());
+    }
+
+    #[test]
+    fn a_page_once_found_stays_found() {
+        let dir = folder("stays");
+        let mut s = Store::load(&dir, UID);
+        s.take(0, 85, &found(3, &[1, 2, 3], 0), 10);
+        s.take(0, 85, &found(4, &[1, 9], 2), 20);
+        s.save(&dir);
+        let s = Store::load(&dir, UID);
+        assert_eq!(s.v["parts"]["writings"], json!({ "have": 4, "of": 85, "ids": [1, 2, 3, 9], "unsure": 0 }));
+        assert_eq!(s.found(), [1, 2, 3, 9].into());
+    }
+
+    #[test]
+    fn the_journal_as_the_games_files_have_it() {
+        let v = |j: J| -> Value { value(&j) };
+        let table = |name: &str| {
+            Some(v(match name {
+                "knowledge_total_data" => json!({
+                    "1": { "maxNum": 2, "5002": { "1011": { "name": 7, "#101102": { "pageId": 2 }, "#101101": { "pageId": 1 } } } },
+                    "2": { "5003": { "1012": { "name": 8, "#101201": { "pageId": 1 } } } },
+                    "3": { "5005": { "1030": { "name": 9, "#103002": { "pageId": 1 } } } },
+                }),
+                "knowledge_index_data" => json!({ "101101": { "type": 2, "id": 14 }, "101102": { "type": 2, "id": 15 }, "101201": { "type": 4 }, "103002": { "type": 1, "id": 700 } }),
+                "item_data" => json!({ "700": { "itemName": 3, "itemDes": 4 } }),
+                "item_viewer_data" => json!({ "14": { "title": 1, "text": 2 }, "15": { "title": 1, "desc": 4 } }),
+                "knowledge_assets_data" => json!({ "101201": { "title": 5 } }),
+                _ => return None,
+            }))
+        };
+        let word = |id: u32| ["", "Notes", "<style=X>Page</style> 1", "Aimo Core", "A core", "A Mural", "", "Old Notes", "Mural", "Core"].get(id as usize).map(|w| w.to_string());
+        let j = journal_of(&table, &word).unwrap();
+        let page = |id, title: &str, text: &str| Page { id, title: title.into(), text: text.into() };
+        assert_eq!(j.parts[0], [Entry { name: "Old Notes".into(), pages: vec![page(101101, "Notes", "Page 1"), page(101102, "Notes", "A core")] }]);
+        assert_eq!(j.parts[1], [Entry { name: "Mural".into(), pages: vec![page(101201, "A Mural", "")] }]);
+        assert_eq!(j.parts[2], [Entry { name: "Core".into(), pages: vec![page(103002, "Aimo Core", "A core")] }]);
+        assert!(journal_of(&|n| table(n).filter(|_| n != "item_data"), &word).is_err(), "a table that can't be read is no empty Journal");
+    }
+
+    /// As the game's file has it: keys that are numbers are numbers ("#": only to have two kinds in one row here).
+    fn value(j: &J) -> Value {
+        match j {
+            J::Object(o) => {
+                let mut d = alogs_pyval::Dict::new();
+                for (k, v) in o {
+                    d.insert(k.trim_start_matches('#').parse::<i64>().map_or_else(|_| Value::Str(k.clone()), Value::Int), value(v));
+                }
+                Value::Dict(d)
+            }
+            J::Number(n) => Value::Int(n.as_i64().unwrap()),
+            J::String(s) => Value::Str(s.clone()),
+            _ => Value::None,
+        }
     }
 }

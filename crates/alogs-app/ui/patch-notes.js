@@ -7,12 +7,14 @@ window.PATCH_NOTES = [
    {
     "heading": "New",
     "items": [
+     "**Your Journey Journal ticks your checklist:** on My Collections, open “Journal”, press “Go through my Journal” and switch to the game. aLogs opens the Journal, reads Writings, Landscapes and Curio, and ticks every page you have found.",
      "**Last Strike in Interlink:** aLogs reads who landed the last hit and sends it with your run, and the leaderboards show it beside that player. In a run with two bosses, it can be two players."
     ]
    },
    {
     "heading": "Improved",
     "items": [
+     "**My Aniimo is now called My Collections** and has tabs at the top: Battle Parties, Aniilog, Journal and Sim Teams.",
      "**Bosses in the open world:** when aLogs doesn't hear the kill sound, it now works out the end of the fight half a second more precisely."
     ]
    },
@@ -137,12 +139,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Neu",
      "items": [
+      "**Dein Reisetagebuch hakt deine Checkliste ab:** Öffne unter „Meine Sammlungen“ den Tab „Reisetagebuch“, drücke „Mein Reisetagebuch durchgehen“ und wechsle ins Spiel. aLogs öffnet das Reisetagebuch, liest Schriften, Landschaften und Kuriosität und hakt jede Seite ab, die du gefunden hast.",
       "**Letzter Treffer im Interlink:** aLogs liest, wer den letzten Treffer gelandet hat, und schickt es mit deinem Durchlauf mit. Die Bestenlisten zeigen es neben diesem Spieler. In einem Durchlauf mit zwei Bossen können es zwei Spieler sein."
      ]
     },
     {
      "heading": "Verbessert",
      "items": [
+      "**„Meine Aniimo“ heißt jetzt „Meine Sammlungen“** und hat oben Tabs: Kampfteams, Aniibuch, Reisetagebuch und Sim-Teams.",
       "**Bosse in der offenen Welt:** Wenn aLogs das Geräusch beim Bosskill nicht hört, berechnet es das Kampfende jetzt eine halbe Sekunde genauer."
      ]
     },
@@ -265,12 +269,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Novedades",
      "items": [
+      "**Tu Diario de viaje marca tu lista de control:** en «Mis colecciones», abre «Diario de viaje», pulsa «Recorrer mi Diario de viaje» y cambia al juego. aLogs abre el Diario de viaje, lee Escritos, Paisajes y Rareza y marca cada página que has encontrado.",
       "**Último golpe en Interconexión:** aLogs lee quién dio el último golpe y lo envía con tu partida. Las clasificaciones lo muestran junto a ese jugador. En una partida con dos jefes pueden ser dos jugadores."
      ]
     },
     {
      "heading": "Mejoras",
      "items": [
+      "**«Mis Aniimo» ahora se llama «Mis colecciones»** y tiene pestañas arriba: Alineaciones de combate, Aniirregistro, Diario de viaje y Equipos del simulador.",
       "**Jefes en el mundo abierto:** cuando aLogs no oye el sonido de jefe derrotado, ahora calcula el final del combate con medio segundo más de precisión."
      ]
     },
@@ -393,12 +399,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Nouveautés",
      "items": [
+      "**Votre Journal de voyage coche votre liste de contrôle :** dans « Mes collections », ouvrez « Journal de voyage », appuyez sur « Parcourir mon Journal de voyage » et passez au jeu. aLogs ouvre le Journal de voyage, lit Écrits, Paysages et Curiosités et coche chaque page que vous avez trouvée.",
       "**Dernière frappe dans le Nexus :** aLogs lit qui a porté le dernier coup et l’envoie avec votre partie. Les classements l’affichent à côté de ce joueur. Dans une partie avec deux boss, il peut y avoir deux joueurs."
      ]
     },
     {
      "heading": "Améliorations",
      "items": [
+      "**« Mes Aniimo » s’appelle maintenant « Mes collections »** et a des onglets en haut : Compositions de combat, Aniimopédia, Journal de voyage et Équipes du simulateur.",
       "**Boss du monde ouvert :** quand aLogs n’entend pas le son de la mise à mort du boss, il calcule maintenant la fin du combat avec une demi-seconde de précision en plus."
      ]
     },
@@ -521,12 +529,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Baru",
      "items": [
+      "**Jurnal Perjalanan-mu mencentang daftar periksamu:** di “Koleksiku”, buka “Jurnal Perjalanan”, tekan “Periksa Jurnal Perjalanan-ku”, lalu beralih ke game. aLogs membuka Jurnal Perjalanan, membaca Tulisan, Lanskap, dan Barang Antik, lalu mencentang setiap halaman yang sudah kamu temukan.",
       "**Hantam Terakhir di Interlink:** aLogs membaca siapa yang mendaratkan serangan terakhir dan mengirimnya bersama run-mu. Papan peringkat menampilkannya di samping pemain itu. Dalam run dengan dua bos, bisa jadi ada dua pemain."
      ]
     },
     {
      "heading": "Peningkatan",
      "items": [
+      "**“Aniimo-ku” sekarang bernama “Koleksiku”** dan punya tab di bagian atas: Roster Tempur, Aniilog, Jurnal Perjalanan, dan Tim Sim.",
       "**Bos di dunia terbuka:** jika aLogs tidak mendengar suara bos dikalahkan, akhir pertarungan kini dihitung setengah detik lebih tepat."
      ]
     },
@@ -649,12 +659,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "新機能",
      "items": [
+      "**旅路メモからチェックリストにチェック：** 「マイコレクション」の「旅路メモ」で「旅路メモを順に確認」を押し、ゲームに切り替えてください。aLogsが旅路メモを開き、書物、絵画、珍品を読み取って、見つけたページすべてにチェックを入れます。",
       "**協力バトルの「とどめの一撃」：** 最後の一撃を決めたプレイヤーをaLogsが読み取り、記録と一緒に送信します。リーダーボードではそのプレイヤーの横に表示されます。BOSSが2体のときは、2人になることもあります。"
      ]
     },
     {
      "heading": "改善",
      "items": [
+      "**「マイアニモ」は「マイコレクション」になりました。** 上にタブがあります：出撃編成、アニモ図鑑、旅路メモ、訓練チーム。",
       "**フィールドのBOSS：** BOSS撃破の効果音が聞き取れなかったときも、戦闘の終了時刻を0.5秒ほど正確に割り出すようになりました。"
      ]
     },
@@ -777,12 +789,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "새 기능",
      "items": [
+      "**여정 기록으로 체크리스트 체크:** ‘내 컬렉션’에서 ‘여정 기록’을 열고 ‘내 여정 기록 살펴보기’를 누른 다음 게임으로 전환하세요. aLogs가 여정 기록을 열고 문헌, 풍경, 비보를 읽어 찾은 페이지를 모두 체크합니다.",
       "**협동전의 마지막 일격:** aLogs가 마지막 일격을 넣은 플레이어를 읽어 기록과 함께 보냅니다. 리더보드에서는 그 플레이어 옆에 표시됩니다. 보스가 둘인 판에서는 두 명일 수도 있습니다."
      ]
     },
     {
      "heading": "개선",
      "items": [
+      "**‘내 애니모’가 ‘내 컬렉션’으로 바뀌었고** 위쪽에 탭이 생겼습니다: 출전 편성, 애니모 도감, 여정 기록, 훈련 팀.",
       "**필드 보스:** 보스 처치 소리를 듣지 못했을 때도 전투가 끝난 시점을 0.5초 더 정확하게 계산합니다."
      ]
     },
@@ -905,12 +919,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Novidades",
      "items": [
+      "**O seu Diário da Jornada marca a sua lista de verificação:** em “As minhas coleções”, abra “Diário da Jornada”, prima “Percorrer o meu Diário da Jornada” e mude para o jogo. O aLogs abre o Diário da Jornada, lê Escritos, Paisagens e Curiosidade e marca cada página que encontrou.",
       "**Último golpe na Interligação:** o aLogs lê quem deu o último golpe e envia-o com a sua partida. As classificações mostram-no ao lado desse jogador. Numa partida com dois chefes, podem ser dois jogadores."
      ]
     },
     {
      "heading": "Melhorias",
      "items": [
+      "**“Os meus Aniimo” chama-se agora “As minhas coleções”** e tem separadores no topo: Formações de batalha, Registro Anii, Diário da Jornada e Equipas do simulador.",
       "**Chefes no mundo aberto:** quando o aLogs não ouve o som da derrota do chefe, calcula agora o fim do combate com mais meio segundo de precisão."
      ]
     },
@@ -1033,12 +1049,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Новое",
      "items": [
+      "**Дневник путешествий отмечает ваш список:** откройте «Мои коллекции» › «Дневник путешествий», нажмите «Просмотреть мой Дневник путешествий» и переключитесь в игру. aLogs откроет Дневник, прочитает разделы «Записи», «Пейзажи» и «Любопытная вещица» и отметит каждую найденную вами страницу.",
       "**Последний удар в Командном бою:** aLogs считывает, кто нанес последний удар, и отправляет это вместе с вашим забегом. В таблицах лидеров это видно рядом с игроком. В забеге с двумя боссами таких игроков может быть двое."
      ]
     },
     {
      "heading": "Улучшено",
      "items": [
+      "**«Мои Анимо» теперь называются «Мои коллекции»,** и вверху есть вкладки: «Боевые составы», «Анилог», «Дневник путешествий» и «Команды симулятора».",
       "**Боссы в открытом мире:** если aLogs не услышал звук убийства босса, конец боя теперь вычисляется на полсекунды точнее."
      ]
     },
@@ -1161,12 +1179,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "ใหม่",
      "items": [
+      "**บันทึกการเดินทางติ๊กรายการตรวจสอบให้คุณ:** ที่ “คอลเลกชันของฉัน” เปิด “บันทึกการเดินทาง” กด “ไล่ดูบันทึกการเดินทางของฉัน” แล้วสลับไปที่เกม aLogs จะเปิดบันทึกการเดินทาง อ่านงานเขียน ทิวทัศน์ และของโบราณ แล้วติ๊กทุกหน้าที่คุณพบแล้ว",
       "**โจมตีครั้งสุดท้ายในอินเตอร์ลิงก์:** aLogs จะอ่านว่าใครเป็นคนโจมตีครั้งสุดท้าย แล้วส่งไปพร้อมรอบของคุณ กระดานจัดอันดับจะแสดงไว้ข้างผู้เล่นคนนั้น ในรอบที่มีบอสสองตัวอาจมีผู้เล่นได้สองคน"
      ]
     },
     {
      "heading": "ปรับปรุง",
      "items": [
+      "**“แอนีโมของฉัน” เปลี่ยนชื่อเป็น “คอลเลกชันของฉัน”** และมีแท็บด้านบน: ปาร์ตี้ต่อสู้ แอนีล็อก บันทึกการเดินทาง และทีมจำลองศึก",
       "**บอสในโลกภายนอก:** เมื่อ aLogs ไม่ได้ยินเสียงตอนกำจัดบอส จะคำนวณเวลาจบการต่อสู้ได้แม่นยำขึ้นครึ่งวินาที"
      ]
     },
@@ -1289,12 +1309,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "Mới",
      "items": [
+      "**Nhật Ký Hành Trình đánh dấu danh sách kiểm tra cho bạn:** trong “Bộ sưu tập của tôi”, mở “Nhật Ký Hành Trình”, nhấn “Xem qua Nhật Ký Hành Trình của tôi” rồi chuyển sang game. aLogs mở Nhật Ký Hành Trình, đọc Bài Viết, Phong Cảnh và Bảo Vật rồi đánh dấu mọi trang bạn đã tìm thấy.",
       "**Đòn Kết Liễu trong Liên Kết:** aLogs đọc xem ai tung đòn cuối và gửi kèm lượt chơi của bạn. Bảng xếp hạng hiển thị điều đó bên cạnh người chơi ấy. Trong lượt có hai trùm, có thể là hai người chơi."
      ]
     },
     {
      "heading": "Cải thiện",
      "items": [
+      "**“Aniimo của tôi” nay là “Bộ sưu tập của tôi”** và có các thẻ ở trên cùng: Đội Hình Chiến Đấu, Toàn Thư Aniimo, Nhật Ký Hành Trình và Đội Mô Phỏng.",
       "**Trùm ngoài thế giới:** khi aLogs không nghe được âm thanh hạ trùm, thời điểm kết thúc trận nay được tính chính xác hơn nửa giây."
      ]
     },
@@ -1417,12 +1439,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "新增",
      "items": [
+      "**旅途札记自动勾选清单：** 在“我的收藏”中打开“旅途札记”，点击“逐一查看我的旅途札记”，然后切换到游戏。aLogs 会打开旅途札记，读取书文、绘景和奇物，并勾选你找到的每一页。",
       "**全息协战的“最后一击”：**aLogs 会读取是谁打出了最后一击，并随你的对局一起发送，排行榜会在该玩家旁边显示。在有两个 BOSS 的对局中，可能会有两名玩家。"
      ]
     },
     {
      "heading": "改进",
      "items": [
+      "**“我的伊莫”现在叫“我的收藏”，** 顶部有标签页：出战编队、宠物图鉴、旅途札记和训练队伍。",
       "**野外 BOSS：**没有听到 BOSS 击杀音效时，战斗结束时间的推算现在精确了半秒。"
      ]
     },
@@ -1545,12 +1569,14 @@ window.PATCH_NOTES_I18N = {
     {
      "heading": "新增",
      "items": [
+      "**旅途札記自動勾選檢查清單：** 在「我的收藏」中開啟「旅途札記」，點擊「逐一查看我的旅途札記」，然後切換到遊戲。aLogs 會開啟旅途札記，讀取書文、繪景和奇物，並勾選你找到的每一頁。",
       "**全像協戰的「終結一擊」：**aLogs 會讀取是誰打出了最後一擊，並隨你的對局一起送出，排行榜會在該玩家旁邊顯示。在有兩個 BOSS 的對局中，可能會有兩名玩家。"
      ]
     },
     {
      "heading": "改進",
      "items": [
+      "**「我的伊莫」現在叫「我的收藏」，** 頂部有分頁：出戰隊伍、伊莫圖鑑、旅途札記和訓練隊伍。",
       "**大世界的 BOSS：**沒有聽到 BOSS 擊殺音效時，戰鬥結束時間的推算現在精確了半秒。"
      ]
     },

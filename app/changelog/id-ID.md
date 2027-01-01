@@ -3,9 +3,11 @@
 ## 0.1.55
 
 ### Baru
+- **Jurnal Perjalanan-mu mencentang daftar periksamu:** di “Koleksiku”, buka “Jurnal Perjalanan”, tekan “Periksa Jurnal Perjalanan-ku”, lalu beralih ke game. aLogs membuka Jurnal Perjalanan, membaca Tulisan, Lanskap, dan Barang Antik, lalu mencentang setiap halaman yang sudah kamu temukan.
 - **Hantam Terakhir di Interlink:** aLogs membaca siapa yang mendaratkan serangan terakhir dan mengirimnya bersama run-mu. Papan peringkat menampilkannya di samping pemain itu. Dalam run dengan dua bos, bisa jadi ada dua pemain.
 
 ### Peningkatan
+- **“Aniimo-ku” sekarang bernama “Koleksiku”** dan punya tab di bagian atas: Roster Tempur, Aniilog, Jurnal Perjalanan, dan Tim Sim.
 - **Bos di dunia terbuka:** jika aLogs tidak mendengar suara bos dikalahkan, akhir pertarungan kini dihitung setengah detik lebih tepat.
 
 ### Perbaikan
