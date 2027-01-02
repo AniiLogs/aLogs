@@ -1457,6 +1457,7 @@ impl Meter {
             return;
         }
         if self.types.asked() && (self.frame_full || !self.types.walking()) && self.types_walk(frames, out, &im, now) {
+            self.types_go_on(frames, out);
             return;
         }
         if self.tour.asked() && (self.frame_full || !self.tour.walking()) && self.tour_walk(frames, out, &im, now) {

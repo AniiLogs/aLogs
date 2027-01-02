@@ -9,7 +9,9 @@ use crate::aniilog_export::{ART, Aniilogs, Checklist, Face, aniilogs, face, fit}
 use crate::aniilog_walk::{Act, End, View, Walk};
 use crate::aniimo_page::page_of;
 use crate::meter::{Frames, Meter, Out};
+use crate::party_tour::{Hand, Stands};
 use crate::submit::Submitter;
+use crate::way_in::{self, Do, To, Veil, WayIn};
 use alogs_capture::win;
 use alogs_gamedata::pmdata::PmData;
 use alogs_pil::Image;
@@ -307,7 +309,6 @@ const COME_S: f64 = 180.0;
 /// The pointer has to rest this long before aLogs takes it, and counts as moved by the player this far (px) from where aLogs
 /// left it.
 const REST_S: f64 = 0.8;
-const MOVED_PX: i32 = 12;
 /// How often the walk looks.
 pub const EVERY_S: f64 = 0.01;
 /// The arrow key is held this long at least.
@@ -339,8 +340,8 @@ pub struct State {
 struct Running {
     since: f64,
     walk: Option<Walk>,
-    /// Where aLogs left the pointer on the screen, and since when it stands where it is.
-    rest: Option<(i32, i32)>,
+    hand: Hand,
+    /// Where the player's pointer was, and since when it stands there.
     pointer: ((i32, i32), f64),
     next: f64,
     told: usize,
@@ -352,7 +353,24 @@ struct Running {
     streak: bool,
     /// The game takes the mouse (it was moved for that once).
     mouse: bool,
+    /// On its way to its first page; then the black that page comes out of lies over it still.
+    way_in: Option<WayIn>,
+    veil: Veil,
+    /// Its steps with their times, for the log: the many from one Aniimo to the next only as their number.
+    steps: String,
+    onward: usize,
+    /// For the log: how many pictures were looked at on the way from one Aniimo to the next, and how long the game took from the arrow
+    /// key to the next one (when it was pressed, who was marked then, how often, and the sum).
+    looks: usize,
+    pressed: Option<(f64, Option<i64>)>,
+    answers: (usize, f64),
 }
+
+/// So long the looks from one Aniimo to the next follow each other before the rest of the meter gets its turn.
+const GO_ON_S: f64 = 2.0;
+
+/// So long is the log's line of them at most.
+const STEPS_MAX: usize = 4000;
 
 impl State {
     /// A walk is asked for, or on.
@@ -391,6 +409,14 @@ impl Meter {
     fn reads_types(&self) -> bool {
         let to = |s: &Arc<Submitter>| !s.dev_plugins && !s.silent() && s.account_of(self.uid.as_deref().unwrap_or("")).is_some_and(|a| a.submit && a.link_character);
         !matches!(self.args.cfg.get("aniilog_ticks"), Value::Bool(false)) && self.submitter.as_ref().is_some_and(to)
+    }
+
+    /// They come next: what the walk needs is read already, and kept.
+    pub fn types_ahead(&mut self, now: f64) {
+        if self.reads_types() {
+            self.types_table(now);
+            self.types.up_until = self.types.up_until.max(now - KEPT_S);
+        }
     }
 
     /// The forms' portraits and looks, taken from the game's files on a thread of its own.
@@ -547,8 +573,8 @@ impl Meter {
             self.types_end(out, "no_game", now);
         } else {
             log::info!(target: "meter", "Aniilog walk: asked for, waiting for the game");
-            self.types.walk = Some(Running { since: now, walk: None, rest: None, pointer: (win::pointer(), now), next: 0.0, told: 0, down: None,
-                shown: None, streak: false, mouse: false });
+            self.types.walk = Some(Running { since: now, walk: None, hand: Hand::default(), pointer: (win::pointer(), now), next: 0.0, told: 0, down: None,
+                shown: None, streak: false, mouse: false, way_in: None, veil: Veil::default(), steps: String::new(), onward: 0, looks: 0, pressed: None, answers: (0, 0.0) });
             self.types_say("waiting", None, now);
         }
     }
@@ -581,7 +607,7 @@ impl Meter {
     }
 
     pub fn types_end(&mut self, out: &mut dyn Out, why: &'static str, now: f64) {
-        self.one_ended(why);
+        self.one_ended(why, 2);
         let done = why == "done";
         let run = self.types.walk.as_ref().and_then(|r| r.walk.as_ref());
         let (past, unread, again) = run.map_or((0, 0, 0), |w| (w.past(), w.unread.len(), w.again));
@@ -592,12 +618,15 @@ impl Meter {
         if run.as_ref().is_some_and(|r| r.down.is_some()) {
             win::key_up(win::VK_RIGHT);
         }
+        let (steps, looks, (n, answers)) = run.as_ref().map(|r| (r.steps.clone(), r.looks, r.answers)).unwrap_or_default();
         let began = run.is_some_and(|r| r.walk.is_some());
         let _ = std::fs::remove_file(self.env.data.join(REQUEST_FILE));
         self.aniilog.soon(); // (what was read goes to the site now)
         if began {
             log::info!(target: "meter", "Aniilog walk: {why}, {past} forms gone through in {took:.0} s, {unread} not read, {late} lists changed before and {changed} after they were read, {once} seen only once, \
                 {again} gone back for, an Aniimo's page opened {openings} times");
+            log::info!(target: "meter", "Aniilog walk, its steps (s):{steps}");
+            log::info!(target: "meter", "Aniilog walk: {looks} pictures looked at between two Aniimo, {:.0} ms from the arrow key to the next one", 1000.0 * answers / n.max(1) as f64);
             let t = alogs_i18n::t;
             let n = past.to_string();
             let (head, detail) = match why {
@@ -608,6 +637,31 @@ impl Meter {
             };
             out.out("toast", Value::List(vec![Value::Str(head), Value::Str(detail), Value::Str(if done { "#9be27a" } else { "#f0c674" }.into())]));
         }
+    }
+
+    /// On the way from one Aniimo to the next the looks follow each other at once, each only of what the walk needs; the rest of the
+    /// meter gets its turn every so often.
+    pub fn types_go_on(&mut self, frames: &mut dyn Frames, out: &mut dyn Out) {
+        let until = self.env.now() + GO_ON_S;
+        frames.set_quick(true);
+        while self.env.now() < until {
+            let (Some(parts), Some(hwnd)) = (self.types.parts(self.frame_size), self.hwnd) else { break };
+            frames.wait_for_new();
+            let now = self.env.now();
+            let grabbed = frames.grab_parts(hwnd, &parts);
+            self.game_only_keep(frames, now);
+            let Some(im) = grabbed else {
+                std::thread::sleep(std::time::Duration::from_millis(2));
+                continue; // (not there yet)
+            };
+            // (our own overlays in a copy of the screen, or another size: the meter's own look takes care of those)
+            if im.size() != self.frame_size || frames.screen_copy() {
+                break;
+            }
+            self.parts_frame = true;
+            self.types_walk(frames, out, &im, now);
+        }
+        frames.set_quick(false);
     }
 
     /// On every look while the walk is on. True: the look was its own.
@@ -623,9 +677,11 @@ impl Meter {
             if !front || at != run.pointer.0 {
                 run.pointer = (at, now);
             }
-            let rested = now - run.pointer.1 >= REST_S;
+            // (right after another one the mouse is still aLogs')
+            let follows = self.all.follows(now);
+            let rested = follows.is_some() || now - run.pointer.1 >= REST_S;
             // never in the middle of a run
-            let run_on = self.tour.walking() || self.journal.walking() || self.lists.walking() || self.place(now).is_some_and(|p| p != "world") || self.auto_active() || self.sim.tour.is_some() || self.sim.ctl.is_some() || self.all.closing();
+            let run_on = self.tour.walking() || self.journal.walking() || self.lists.walking() || self.place(now).is_some_and(|p| p != "world") || self.auto_active() || self.sim.tour.is_some() || self.sim.ctl.is_some();
             if !self.types_table(now) || !rested || run_on || self.fight.is_some() || self.egg.hold.is_some() {
                 return false;
             }
@@ -637,7 +693,7 @@ impl Meter {
             let t = alogs_i18n::t;
             out.out("toast", Value::List(vec![Value::Str(self.one_of(t("overlay.walk.head"))), Value::Str(t("overlay.walk.detail")), Value::Str("#9be27a".into())]));
             if let Some(r) = &mut self.types.walk {
-                r.walk = Some(Walk::new(now));
+                (r.walk, r.way_in) = (Some(Walk::new(now)), Some(WayIn::new(To::Key(ANIILOG_KEY, true), follows, now)));
             }
             self.types_say("running", None, now);
             return true;
@@ -658,7 +714,7 @@ impl Meter {
         if waits || self.game_only(frames, "Aniilog", now) {
             return true;
         }
-        let (Some(p), Some(table)) = (page_of(im), &self.types.table) else { return true };
+        let Some(p) = page_of(im) else { return true };
         let (shown, parts) = (frames.frame_time(), self.parts_frame);
         if let Some(run) = &mut self.types.walk {
             // (on the way from one to the next, the same picture again says nothing new; on a page where nothing moves there may
@@ -668,6 +724,24 @@ impl Meter {
             }
             run.shown = shown;
         }
+        if let Some(run) = &mut self.types.walk {
+            if let Some(way_in) = &mut run.way_in {
+                let act = way_in.look(way_in::sight(im, pages::kind(im, &p).is_some_and(|k| k != Kind::Menu)), now);
+                if act != Do::Begin {
+                    if let Some(key) = act.key() {
+                        win::press_key(key);
+                        run.steps += &format!(" {:.1} to it: Key({key}),", now - run.since);
+                    }
+                    return true;
+                }
+                run.way_in = None;
+            }
+            if !parts && run.veil.lies(way_in::light(im), now) {
+                return true;
+            }
+        }
+        let middle = self.middle();
+        let Some(table) = &self.types.table else { return true };
         let v = view(im, &p, table);
         if parts && v.kind != Some(Kind::Looks) {
             // (something else is up now: the whole picture says what)
@@ -685,36 +759,63 @@ impl Meter {
         run.next = now;
         run.streak = v.kind == Some(Kind::Looks) && !v.family_list && v.marked.is_some();
         // the pointer rests where nothing is under it; in the world the game moves it, so it counts only on the pages
+        let rest = screen(pages::REST);
         if v.kind.is_none() {
-            run.rest = None;
-        } else if let Some((x, y)) = run.rest {
-            let at = win::pointer();
-            if (at.0 - x).abs() > MOVED_PX || (at.1 - y).abs() > MOVED_PX {
-                self.types_end(out, "moved", now);
-                return false;
-            }
+            run.hand.at = None;
         } else {
-            let (x, y) = screen(pages::REST);
-            if std::mem::replace(&mut run.mouse, true) {
-                win::move_to(x, y);
-            } else {
-                win::wiggle_at(x, y);
-                run.next = now + 0.3;
+            match run.hand.stands(false, middle, now) {
+                Stands::There => {}
+                Stands::Unsure => return true,
+                Stands::Moved => {
+                    self.types_end(out, "moved", now);
+                    return false;
+                }
+                Stands::Place => {
+                    if !std::mem::replace(&mut run.mouse, true) {
+                        win::wiggle_at(rest.0, rest.1);
+                        run.next = now + 0.3;
+                    }
+                    run.hand.at = None;
+                    run.hand.to(rest);
+                    return true;
+                }
             }
-            run.rest = Some((x, y));
-            return true;
         }
         let Some(walk) = &mut run.walk else { return false };
         let step = walk.step(&v, now);
-        let past = walk.past();
+        let (past, slow) = (walk.past(), walk.repeats());
+        run.looks += usize::from(run.streak);
+        let who = v.who.map(|w| w.0);
+        if let Some((at, _)) = run.pressed.filter(|p| who.is_some() && who != p.1) {
+            (run.pressed, run.answers) = (None, (run.answers.0 + 1, run.answers.1 + now - at));
+        }
+        if step.act == Act::Right {
+            run.pressed = Some((now, who));
+        }
+        match step.act {
+            Act::Wait => {}
+            Act::Right => run.onward += 1,
+            act if run.steps.len() < STEPS_MAX => {
+                if run.onward > 0 {
+                    run.steps += &format!(" {} onward,", std::mem::take(&mut run.onward));
+                }
+                run.steps += &format!(" {:.1} {act:.0?} on {:?},", now - run.since, v.kind);
+            }
+            _ => {}
+        }
         if let Some((form, owned)) = step.read {
             self.types_take(form, &owned, now);
         }
         match step.act {
             Act::Wait => {}
             Act::Click(s) => {
-                let (x, y) = screen(s);
-                win::click_at(x, y, false);
+                let game = self.hwnd.unwrap_or(0);
+                let Some(run) = &mut self.types.walk else { return false };
+                if !run.hand.click(screen(s), slow, game) {
+                    self.types_end(out, if win::is_foreground(game) { "moved" } else { "away" }, now);
+                    return false;
+                }
+                run.hand.to(rest);
             }
             Act::Right => {
                 if let Some(run) = &mut self.types.walk {

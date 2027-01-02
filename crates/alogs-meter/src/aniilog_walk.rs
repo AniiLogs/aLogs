@@ -200,6 +200,11 @@ impl Walk {
         self.past.len()
     }
 
+    /// The last click was made before, and nothing came of it.
+    pub fn repeats(&self) -> bool {
+        self.did.is_some_and(|d| d.2 > 1)
+    }
+
     /// Back: the Esc key, or the sign beside the title where the key did nothing.
     fn back(&mut self, kind: Kind, now: f64) -> Act {
         let a = self.click(For::Back(kind), pages::BACK, now);

@@ -335,6 +335,11 @@ impl Walk {
         (self.on, self.on_since) = (Some(place), since);
     }
 
+    /// The list of parties is open, as far as was seen last.
+    pub fn list_open(&self) -> bool {
+        matches!(self.seen, Some((Up::List { .. }, _)))
+    }
+
     /// Is the party from the beginning in use, as far as is known?
     pub fn at_home(&self) -> bool {
         // (a card that was clicked just now counts)
@@ -706,7 +711,11 @@ impl Walk {
             }
             return self.seek(id, cards, now);
         }
-        // all is read: the party from the beginning again
+        // all is read, and none had to be opened: the one in use still is, and the page shows what it showed
+        if !self.moved {
+            return Act::End(End::Done);
+        }
+        // the party from the beginning again
         match self.home {
             Some(Home::Party(id)) => match cards.iter().find(|c| c.kind == Kind::Party(id)) {
                 Some(c) => self.click(For::Card(c.kind), card(c.top), now),

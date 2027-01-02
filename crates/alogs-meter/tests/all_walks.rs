@@ -77,7 +77,7 @@ fn the_player_ends_all_of_it() {
     // the mouse was moved
     ask(&data, NOW);
     m.all_tick(&mut said, NOW);
-    m.one_ended("moved");
+    m.one_ended("moved", 1);
     m.all_tick(&mut said, NOW + 1.0);
     let s = state(&data);
     assert_eq!((s["state"].as_str(), s["why"].as_str(), s["n"].as_u64()), (Some("stopped"), Some("moved"), Some(1)));

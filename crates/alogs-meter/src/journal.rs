@@ -3,8 +3,9 @@
 use crate::aniilog_export::{Checklist, Site};
 use crate::journal_walk::{Act, Found, Stop, Up, Walk};
 use crate::meter::{Frames, Meter, Out};
-use crate::party_tour::{Hand, near, time};
+use crate::party_tour::{Hand, Stands, time};
 use crate::submit::Submitter;
+use crate::way_in::{self, Do, To, Veil, WayIn};
 use alogs_capture::win;
 use alogs_gamedata::gamewords::{GameText, xdf_of};
 use alogs_gamedata::whole::Whole;
@@ -293,6 +294,9 @@ struct Running {
     looked: f64,
     /// None of its pages was up in the last picture.
     between: bool,
+    /// On its way to its first page; then the black that page comes out of lies over it still.
+    way_in: Option<WayIn>,
+    veil: Veil,
     steps: String,
     /// How many pictures were read, and how long that took.
     read: (usize, f64),
@@ -380,6 +384,12 @@ impl Meter {
         false
     }
 
+    /// It comes next: what it needs is read already, and kept.
+    pub fn journal_ahead(&mut self, now: f64) {
+        self.journal_tools(now);
+        self.journal.used = now;
+    }
+
     /// This character's file is the one in `store`.
     fn journal_mine(&mut self) -> bool {
         let Some(uid) = &self.uid else { return false };
@@ -442,6 +452,8 @@ impl Meter {
                 shown: None,
                 looked: 0.0,
                 between: true,
+                way_in: None,
+                veil: Veil::default(),
                 steps: String::new(),
                 read: (0, 0.0),
             });
@@ -497,7 +509,7 @@ impl Meter {
     }
 
     pub fn journal_end(&mut self, out: &mut dyn Out, why: &'static str, now: f64) {
-        self.one_ended(why);
+        self.one_ended(why, 2);
         let done = why == "done";
         let run = self.journal.run.take();
         let walk = run.as_ref().and_then(|r| r.walk.as_ref());
@@ -543,9 +555,11 @@ impl Meter {
         if !front || at != run.pointer.0 {
             run.pointer = (at, now);
         }
-        let rested = now - run.pointer.1 >= REST_S;
+        // (right after another one the mouse is still aLogs')
+        let follows = self.all.follows(now);
+        let rested = follows.is_some() || now - run.pointer.1 >= REST_S;
         // never in the middle of a run, nor while something else is gone through
-        let run_on = self.types.walking() || self.tour.walking() || self.lists.walking() || self.place(now).is_some_and(|p| p != "world") || self.auto_active() || self.sim.tour.is_some() || self.sim.ctl.is_some() || self.all.closing();
+        let run_on = self.types.walking() || self.tour.walking() || self.lists.walking() || self.place(now).is_some_and(|p| p != "world") || self.auto_active() || self.sim.tour.is_some() || self.sim.ctl.is_some();
         if !self.journal_tools(now) || !rested || run_on || self.fight.is_some() || self.egg.hold.is_some() {
             return false;
         }
@@ -558,7 +572,7 @@ impl Meter {
         let t = alogs_i18n::t;
         out.out("toast", Value::List(vec![Value::Str(self.one_of(t("overlay.journal.head"))), Value::Str(t("overlay.walk.detail")), Value::Str("#9be27a".into())]));
         if let Some(r) = &mut self.journal.run {
-            r.walk = Some(Walk::new(now, every));
+            (r.walk, r.way_in) = (Some(Walk::new(now, every)), Some(WayIn::new(To::Key(LOG_KEY, false), follows, now)));
         }
         self.journal_say("running", None, now);
         true
@@ -583,6 +597,7 @@ impl Meter {
         if waits || self.game_only(frames, "Journey Journal", now) {
             return true;
         }
+        let middle = self.middle();
         let (Some(run), Some(tools)) = (&mut self.journal.run, &self.journal.tools) else { return false };
         let Some(walk) = &mut run.walk else { return false };
         // (the same picture again says nothing new; where nothing moves no other one comes for a while)
@@ -597,20 +612,40 @@ impl Meter {
         let screen = |(x, y): (f64, f64)| (self.origin.0 + x.round() as i32, self.origin.1 + y.round() as i32);
         // the pointer waits beside everything, and over a part's list for the wheel: a row looks the same with the pointer on it
         let (rest, over) = (screen(pages::rest_at(&sheet)), screen(pages::list_at(&sheet)));
+        if let Some(way_in) = &mut run.way_in {
+            let act = way_in.look(way_in::sight(im, up != Up::Nothing), now);
+            if act != Do::Begin {
+                if let Some(key) = act.key() {
+                    win::press_key(key);
+                    run.steps += &format!(" {:.1} to it: Key({key}),", now - run.since);
+                }
+                return true;
+            }
+            run.way_in = None;
+        }
+        if run.veil.lies(way_in::light(im), now) {
+            return true;
+        }
         // it stays where aLogs left it. In the world the game moves it, so that counts only from one of the pages to the next
         let between = std::mem::replace(&mut run.between, up == Up::Nothing);
-        if up != Up::Nothing && !run.hand.at.is_some_and(|left| near(win::pointer(), left)) {
-            if run.hand.at.is_some() && !between {
-                self.journal_end(out, "moved", now);
-                return false;
+        if up != Up::Nothing {
+            match run.hand.stands(between, middle, now) {
+                Stands::There => {}
+                Stands::Unsure => return true,
+                Stands::Moved => {
+                    self.journal_end(out, "moved", now);
+                    return false;
+                }
+                Stands::Place => {
+                    if !std::mem::replace(&mut run.mouse, true) {
+                        win::wiggle_at(rest.0, rest.1);
+                        run.next = now + 0.15;
+                    }
+                    run.hand.at = None;
+                    run.hand.to(if walk.part.is_some() { over } else { rest });
+                    return true;
+                }
             }
-            if !std::mem::replace(&mut run.mouse, true) {
-                win::wiggle_at(rest.0, rest.1);
-                run.next = now + 0.15;
-            }
-            run.hand.at = None;
-            run.hand.to(if walk.part.is_some() { over } else { rest });
-            return true;
         }
         let act = walk.step(&up, &tools.words.journal, now);
         let past = walk.past();

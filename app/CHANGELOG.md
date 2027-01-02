@@ -8,7 +8,7 @@ the English source, and the GitHub Release notes are English.
 ## 0.1.56
 
 ### New
-- **Five more lists tick your checklist:** on My Collections, the new tab “Collectibles” has a button each for your Home Index, Badges, Profile (avatars, frames, titles and cards), the Display Case of Operation: Egg Heist, and Appearance (clothes, accessories and hairstyles). aLogs opens the list in the game, goes through it and ticks what you have. It only looks: nothing is claimed, put on or moved. For the Home Index you have to be in your Homeland.
+- **Five more lists tick your checklist:** My Collections has two parts now, “My Aniimo” and “My Collectibles”, and there a tab each for your Home Index, Badges, Profile (avatars, frames, titles and cards), the Display Case of Operation: Egg Heist, and Appearance (clothes, accessories and hairstyles). aLogs opens the list in the game, goes through it and ticks what you have. It only looks: nothing is claimed, put on or moved. For the Home Index you have to be in your Homeland.
 - **One button for everything:** “Go through everything”, at the right end of the tabs on My Collections, goes through your Battle Parties, Aniilog, Journal and all five lists one after the other. It stops as soon as you move the mouse.
 
 ## 0.1.55

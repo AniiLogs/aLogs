@@ -261,7 +261,7 @@ impl Meter {
     /// runs: it is closed lazily), Egg Heist's hold, the walks through the Aniilogs, the Battle Parties and the Journal. Each of these ends by itself within a minute or two.
     pub fn script_has_the_screen(&self, now: f64) -> bool {
         let auto = self.auto.auto_until != 0.0 && now <= self.auto.auto_until;
-        self.sim.ctl.is_some() || self.sim.tour.is_some() || auto || self.egg.hold.is_some() || self.types.walking() || self.tour.walking() || self.journal.walking() || self.lists.walking()
+        self.sim.ctl.is_some() || self.sim.tour.is_some() || auto || self.egg.hold.is_some() || self.types.walking() || self.tour.walking() || self.journal.walking() || self.lists.walking() || self.all.follows(now).is_some()
     }
 
     pub fn game_only_wanted(&self, now: f64) -> bool {

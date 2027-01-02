@@ -4,7 +4,6 @@
 
 use crate::lists::List;
 use crate::meter::{HOMELAND_SCENE, Meter, Out};
-use alogs_capture::win;
 use alogs_gamelog::scene_of;
 use alogs_pyval::Value;
 use serde_json::{Value as J, json};
@@ -14,9 +13,8 @@ const REQUEST_FILE: &str = "all_walks.json";
 const STATE_FILE: &str = "all_walks_state.json";
 /// A request is taken up within so long, or it is from before the meter started.
 const COME_S: f64 = 180.0;
-/// Between two of them the pages that are still open are closed, one after the other: Esc, each so long after the one before. (What is
-/// open all the same the next one closes itself, as it does when it is gone through alone. That takes it several seconds.)
-const CLOSES_S: f64 = 0.45;
+/// The next one follows at once: for so long the mouse is still aLogs'.
+const FOLLOWS_S: f64 = 15.0;
 /// Nothing was heard of one that isn't asked for any more.
 const SILENT_S: f64 = 15.0;
 
@@ -49,22 +47,6 @@ impl One {
         }
     }
 
-    /// So many pages are open when it is done; and do they lie over the game's menu? The others lie over the world.
-    fn leaves(self) -> (usize, bool) {
-        match self {
-            One::Parties | One::List(List::Home | List::Badges) => (1, false),
-            One::Aniilogs | One::Journal => (2, false),
-            One::List(List::Wardrobe) => (1, true),
-            One::List(List::Profile) => (2, true),
-            One::List(List::Case) => (3, true),
-        }
-    }
-
-    /// Does it begin in the game's menu? The others have a key of their own, which the game hears in the world.
-    fn from_menu(self) -> bool {
-        matches!(self, One::List(List::Profile | List::Case | List::Wardrobe))
-    }
-
     fn said(self) -> String {
         alogs_i18n::t(&match self {
             One::Parties => "mine.parties".to_string(),
@@ -84,12 +66,6 @@ fn order(parties: bool, aniilogs: bool, journal: bool, lists: bool, at_home: boo
     home().filter(|_| at_home).into_iter().chain(rest.into_iter().filter(|o| o.0).map(|o| o.1)).chain(home().filter(|_| !at_home)).collect()
 }
 
-/// So often Esc leads from the end of one to where the next one begins. (In the world it opens the game's menu, and there it closes it.)
-fn escapes(done: One, next: One) -> usize {
-    let (pages, menu) = done.leaves();
-    pages + usize::from(menu != next.from_menu())
-}
-
 /// Does this end of one of them end all of it? The player took the mouse back, or the game is gone, or nobody let go of the mouse.
 /// Anything else leaves only that one out.
 fn ends_all(one: One, why: &str) -> bool {
@@ -106,11 +82,11 @@ struct Running {
     all: Vec<One>,
     at: usize,
     left: Vec<(One, &'static str)>,
-    /// How the one that was on has ended; and since when that one is on.
-    ended: Option<&'static str>,
+    /// How the one that was on has ended, and how many pages it has left open; and since when that one is on.
+    ended: Option<(&'static str, usize)>,
     since: f64,
-    /// So often Esc is still to be pressed, and when it was pressed last.
-    closing: Option<(usize, f64)>,
+    /// So many pages of the one before are open still, if that was gone through to its end.
+    pages: Option<usize>,
 }
 
 impl State {
@@ -123,17 +99,31 @@ impl State {
         self.run.as_ref().is_some_and(|r| r.ended.is_some())
     }
 
-    /// The pages of the one before are still being closed: the next one gets ready, and waits for that.
-    pub fn closing(&self) -> bool {
-        self.run.as_ref().is_some_and(|r| r.closing.is_some())
+    /// The one that is on follows another one at once: the mouse is still aLogs', and so many pages of that one are open.
+    pub fn follows(&self, now: f64) -> Option<usize> {
+        self.run.as_ref().filter(|r| now - r.since < FOLLOWS_S).and_then(|r| r.pages)
     }
 }
 
 impl Meter {
-    /// Each of them says when it ends, and how.
-    pub fn one_ended(&mut self, why: &'static str) {
+    /// Each of them says when it ends, and how, and how many of its pages are open then.
+    pub fn one_ended(&mut self, why: &'static str, pages: usize) {
         if let Some(r) = &mut self.all.run {
-            r.ended = Some(why);
+            r.ended = Some((why, pages));
+        }
+    }
+
+    /// What the next one needs of the game's files is read while the one before it is still on.
+    fn all_ahead(&mut self, now: f64) {
+        match self.all.run.as_ref().and_then(|r| r.all.get(r.at + 1).copied()) {
+            Some(One::Parties) => {
+                self.load_icons();
+                self.poll_icons();
+            }
+            Some(One::Aniilogs) => self.types_ahead(now),
+            Some(One::Journal) => self.journal_ahead(now),
+            Some(One::List(l)) => self.lists_ahead(l),
+            None => {}
         }
     }
 
@@ -166,7 +156,7 @@ impl Meter {
             let all = order(on("team_import"), on("aniilog_ticks"), on("journal_ticks"), on("list_ticks"), at_home);
             let why = if self.hwnd.is_none() { Some("no_game") } else if self.uid.as_deref() != Some(uid) || all.is_empty() { Some("off") } else { None };
             log::info!(target: "meter", "Everything: asked for, {} to go through{}", all.len(), if why.is_some() { ", not begun" } else { "" });
-            self.all.run = Some(Running { all, at: 0, left: vec![], ended: None, since: now, closing: None });
+            self.all.run = Some(Running { all, at: 0, left: vec![], ended: None, since: now, pages: None });
             match why {
                 Some(why) => self.all_end(out, why, now),
                 None => self.all_ask(out, now),
@@ -176,7 +166,10 @@ impl Meter {
         let Some(run) = &mut self.all.run else { return };
         let one = run.all[run.at];
         let silent = now - run.since > SILENT_S && !self.env.data.join(one.file()).exists();
-        let Some(why) = run.ended.take().or(silent.then_some("stuck")) else { return };
+        let Some((why, pages)) = run.ended.take().or(silent.then_some(("stuck", 0))) else {
+            self.all_ahead(now);
+            return;
+        };
         if why != "done" {
             run.left.push((one, why));
         }
@@ -185,26 +178,11 @@ impl Meter {
             return;
         }
         run.at += 1;
-        if let Some(next) = run.all.get(run.at) {
-            run.closing = (why == "done").then(|| (escapes(one, *next), 0.0));
+        run.pages = (why == "done").then_some(pages);
+        if run.at < run.all.len() {
             self.all_ask(out, now);
         } else {
             self.all_end(out, "done", now);
-        }
-    }
-
-    /// On every look: what the one before left open is closed.
-    pub fn all_close(&mut self, now: f64) {
-        let front = self.hwnd.is_some_and(win::is_foreground);
-        let Some(run) = &mut self.all.run else { return };
-        let Some((n, at)) = run.closing else { return };
-        if !front {
-            run.closing = None;
-        } else if now - at >= CLOSES_S {
-            run.closing = n.checked_sub(1).map(|left| (left, now));
-            if n > 0 {
-                win::press_key(win::VK_ESCAPE);
-            }
         }
     }
 
@@ -216,7 +194,7 @@ impl Meter {
         let request = json!({ "request": now, "uid": self.uid, "update": true, "list": if let One::List(l) = one { Some(l.name()) } else { None } });
         if let Err(e) = alogs_protocol::settings::write_whole(&self.env.data.join(one.file()), &request.to_string()) {
             log::info!(target: "meter", "Everything: {} can't be asked for ({e})", one.name());
-            self.one_ended("stuck");
+            self.one_ended("stuck", 0);
             return;
         }
         self.all_say("running", None, now);
@@ -271,17 +249,6 @@ mod tests {
         assert_eq!(names(order(false, true, false, false, true)), "aniilog");
         assert_eq!(names(order(true, false, true, true, false)), "parties journal badges profile case wardrobe home");
         assert!(order(false, false, false, false, true).is_empty());
-    }
-
-    /// As it was in the game: from the Journal two pages back into the world, where the key for the badges is heard, and from there by
-    /// one page and the menu to the profile, whose pages lie over the menu.
-    #[test]
-    fn what_is_open_is_closed_up_to_where_the_next_one_begins() {
-        let all = order(true, true, true, true, true);
-        let escapes: Vec<usize> = all.windows(2).map(|w| escapes(w[0], w[1])).collect();
-        assert_eq!(escapes, [1, 1, 2, 2, 2, 2, 3]);
-        // (the Home Index last: out of Appearance, and the menu is closed too)
-        assert_eq!(super::escapes(One::List(List::Wardrobe), One::List(List::Home)), 2);
     }
 
     #[test]

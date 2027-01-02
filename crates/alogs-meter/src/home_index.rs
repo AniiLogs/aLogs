@@ -74,7 +74,7 @@ fn index_of(table: &dyn Fn(&str) -> Option<Value>, word: &dyn Fn(u32) -> Option<
 /// Its parts in the file, as the app's page has them.
 const NAMES: [&str; PARTS] = ["resources", "building", "mutants", "furniture"];
 /// The game's key for the Home Index, unless the player changed it: 9. It does something only in the Homeland.
-const KEY: u16 = 0x39;
+pub(crate) const KEY: u16 = 0x39;
 
 /// A category's pictures, and which pieces each of them stands for: their tab, their group and their number in it.
 struct PartPictures {

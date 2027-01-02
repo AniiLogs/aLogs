@@ -16,7 +16,6 @@ window.alogsI18n.ready.then(() => {
   const WALK = { moved: t("mine.types.stopped.moved"), away: t("mine.types.stopped.away"), not_there: t("mine.types.stopped.not_there"), lost: t("mine.types.stopped.lost"), window: t("mine.types.stopped.window"), no_game: t("mine.walk.no_game"), cancelled: "" };
 
   const JOURNAL = [["writings", t("mine.journal.writings")], ["landscapes", t("mine.journal.landscapes")], ["curio", t("mine.journal.curio")]]; // (the game's order)
-  const TABS = [["parties", t("mine.parties")], ["aniilog", t("mine.tab.aniilog")], ["journal", t("mine.tab.journal")], ["lists", t("mine.tab.lists")], ["sim", t("mine.tab.sim")]];
   // the game's other lists for the checklist, with their parts (the game's order)
   const LISTS = [
     { id: "home", name: t("mine.list.home"), what: t("mine.list.home.what"), start: t("mine.list.home.start"), update: t("mine.list.home.update"), waiting: t("mine.list.home.waiting"), lost: t("mine.list.home.lost"),
@@ -25,14 +24,20 @@ window.alogsI18n.ready.then(() => {
       parts: [["twining", t("mine.list.badges.twining")], ["victory", t("mine.list.badges.victory")], ["discovery", t("mine.list.badges.discovery")], ["splendor", t("mine.list.badges.splendor")], ["keepsakes", t("mine.list.badges.keepsakes")]] },
     { id: "profile", name: t("mine.list.profile"), what: t("mine.list.profile.what"), start: t("mine.list.profile.start"), update: t("mine.list.profile.update"), lost: t("mine.list.profile.lost"),
       parts: [["avatars", t("mine.list.profile.avatars")], ["frames", t("mine.list.profile.frames")], ["titles", t("mine.list.profile.titles")], ["cards", t("mine.list.profile.cards")]] },
-    { id: "case", name: t("mine.list.case"), what: t("mine.list.case.what"), start: t("mine.list.case.start"), update: t("mine.list.case.update"), lost: t("mine.list.case.lost"),
+    { id: "case", name: t("mine.list.case"), tab: t("mine.tab.case"), what: t("mine.list.case.what"), start: t("mine.list.case.start"), update: t("mine.list.case.update"), lost: t("mine.list.case.lost"),
       parts: [1, 2].map((n) => [`s${n}`, t("mine.list.case.season", { n })]) },
     { id: "wardrobe", name: t("mine.list.wardrobe"), what: t("mine.list.wardrobe.what"), start: t("mine.list.wardrobe.start"), update: t("mine.list.wardrobe.update"), lost: t("mine.list.wardrobe.lost"),
       parts: [["clothing", t("mine.list.wardrobe.clothing")], ["accessories", t("mine.list.wardrobe.accessories")], ["hair", t("mine.list.wardrobe.hair")], ["effects", t("mine.list.wardrobe.effects")]] },
   ];
 
+  // two parts, each with its own tabs: the player's Aniimo, and everything they collect
+  const PARTS = [["aniimo", t("mine.part.aniimo"), ["parties", "aniilog", "sim"]], ["collect", t("mine.part.collect"), ["journal", ...LISTS.map(({ id }) => id)]]];
+  const TABS = { parties: t("mine.parties"), aniilog: t("mine.tab.aniilog"), sim: t("mine.tab.sim"), journal: t("mine.tab.journal"), ...Object.fromEntries(LISTS.map(({ id, name, tab }) => [id, tab ?? name])) };
+
   let view = null;                             // my_aniimo_view's answer
-  let tab = TABS[0][0];                        // the open one
+  let tab = PARTS[0][2][0];                    // the open one
+  const last = {};                             // the one that was open last in each part
+  const partOf = (id) => PARTS.find(([, , tabs]) => tabs.includes(id));
   let failed = false, asked = 0, looking = false;
   const all = new Set();                       // the lists shown whole
   let open = "";                               // the build opened in place
@@ -245,8 +250,7 @@ window.alogsI18n.ready.then(() => {
     const isOn = (w) => w?.state === "waiting" || w?.state === "running";
     const on = isOn(state), parties = what === "parties", journal = what === "journal", list = LISTS.find(({ id }) => id === what);
     // there is only one at a time, and another tab's isn't seen here
-    const tabOf = (id) => TABS.find((x) => x[0] === id)[1];
-    const other = [["all", view.all, t("mine.all.start")], ["parties", view.tour, tabOf("parties")], ["aniilog", view.types.walk, tabOf("aniilog")], ["journal", view.journal.walk, tabOf("journal")], ...LISTS.map(({ id, name }) => [id, view.lists[id]?.walk, name])]
+    const other = [["all", view.all, t("mine.all.start")], ["parties", view.tour, TABS.parties], ["aniilog", view.types.walk, TABS.aniilog], ["journal", view.journal.walk, TABS.journal], ...LISTS.map(({ id }) => [id, view.lists[id]?.walk, TABS[id]])]
       .find(([id, w]) => id !== what && isOn(w));
     // (the Journal and the lists work in every window)
     const why = list ? { ...WALK, lost: list.lost, data: t("mine.list.data"), window: null } : journal ? { ...WALK, lost: t("mine.journal.lost"), window: null } : WALK;
@@ -273,16 +277,15 @@ window.alogsI18n.ready.then(() => {
   const stands = el("p", { class: "mya-status mya-stands", role: "status", hidden: true });
   function drawAll() {
     const a = view.all, isOn = (w) => w?.state === "waiting" || w?.state === "running";
-    const names = { parties: t("mine.parties"), aniilog: t("mine.tab.aniilog"), journal: t("mine.tab.journal"), ...Object.fromEntries(LISTS.map(({ id, name }) => [id, name])) };
     const one = [view.tour, view.types.walk, view.journal.walk, ...LISTS.map(({ id }) => view.lists[id]?.walk)].some(isOn);
     const switched = view.team_import || view.aniilog_ticks || view.journal_ticks || view.list_ticks;
     everything.isOn = isOn(a);
     everything.textContent = everything.isOn ? t("mine.cancel") : t(view.stored ? "mine.all.update" : "mine.all.start");
     everything.disabled = !everything.isOn && !(view.game && !one && !view.block && switched && !!view.uid);
-    const left = (a?.left || []).map(([id]) => names[id]).filter(Boolean);
+    const left = (a?.left || []).map(([id]) => TABS[id]).filter(Boolean);
     // (the one that waits for the player says where to go)
     const waits = a?.state === "waiting" ? t("mine.types.waiting") : a?.now === "home" && view.lists.home?.walk?.state === "waiting" ? t("mine.list.home.waiting") : "";
-    const text = a?.state === "running" ? [t("mine.all.running", { n: a.n, of: a.of, name: names[a.now] ?? "" }), waits].filter(Boolean).join(" · ") : a?.state === "waiting" ? waits
+    const text = a?.state === "running" ? [t("mine.all.running", { n: a.n, of: a.of, name: TABS[a.now] ?? "" }), waits].filter(Boolean).join(" · ") : a?.state === "waiting" ? waits
       : a?.state === "done" ? `${t("mine.all.done")} ${number(a.at) ? t("mine.journal.read", { when: day.format(new Date(a.at * 1000)) }) : ""}` : a?.state === "stopped" ? WALK[a.why] ?? t("mine.types.stopped") : "";
     stands.textContent = [text.trim(), left.length && !everything.isOn ? t("mine.all.left", { names: left.join(", ") }) : ""].filter(Boolean).join(" ");
     stands.hidden = !stands.textContent;
@@ -322,20 +325,18 @@ window.alogsI18n.ready.then(() => {
       read ? el("div", { class: "mya-list" }, JOURNAL.map(([id, name]) => part(name, j.parts[id]))) : null);
   }
 
-  // the game's other lists for the checklist, each with a button of its own
-  function lists() {
-    const one = ({ id, name, what, start, update, parts }) => {
-      const l = view.lists[id] || { parts: {} }, read = parts.some(([p]) => l.parts[p]);
-      const { on, text, button: go } = walk(id, l.walk, view.list_ticks, read ? update : start, "mine.list.running");
-      return el("section", { class: "mya-part" }, el("h3", {}, name),
-        el("div", { class: "mya-clear" }, el("p", { class: "hint" }, what), go),
-        // (while this list is being tested: what its runs leave for a report)
-        id === "case" && view.diagnostic ? el("p", { class: "hint" }, t("mine.list.case.diagnostic")) : null,
-        el("p", { class: "mya-status", role: "status" }, [text, ...(on ? [] : readAt(read, l))].filter(Boolean).join(" ")),
-        read ? el("div", { class: "mya-list" }, parts.map(([p, called]) => part(called, l.parts[p]))) : null);
-    };
-    return el("div", { class: "group" }, toggle("list_ticks", t("mine.lists.switch"), t("mine.log.switch.desc")),
-      view.list_ticks ? null : el("p", { class: "mya-status" }, t("mine.off")), LISTS.map(one));
+  // one of the game's other lists for the checklist, on a tab of its own. They have one switch for all of them
+  const together = intl((l) => new Intl.ListFormat(l, { type: "conjunction" })).format(LISTS.map(({ id }) => TABS[id]));
+  function list({ id, name, what, start, update, parts }) {
+    const l = view.lists[id] || { parts: {} }, read = parts.some(([p]) => l.parts[p]);
+    const { on, text, button: go } = walk(id, l.walk, view.list_ticks, read ? update : start, "mine.list.running");
+    return el("div", { class: "group" }, el("h2", {}, name), toggle("list_ticks", t("mine.lists.switch"), `${t("mine.lists.switch.for", { names: together })} ${t("mine.log.switch.desc")}`),
+      view.list_ticks ? null : el("p", { class: "mya-status" }, t("mine.off")),
+      el("div", { class: "mya-clear" }, el("p", { class: "hint" }, what), go),
+      // (while this list is being tested: what its runs leave for a report)
+      id === "case" && view.diagnostic ? el("p", { class: "hint" }, t("mine.list.case.diagnostic")) : null,
+      el("p", { class: "mya-status", role: "status" }, [text, ...(on ? [] : readAt(read, l))].filter(Boolean).join(" ")),
+      read ? el("div", { class: "mya-list" }, parts.map(([p, called]) => part(called, l.parts[p]))) : null);
   }
 
   function sim() {
@@ -368,14 +369,24 @@ window.alogsI18n.ready.then(() => {
 
   // ---------------------------------------------------------------- drawing
   // The title and the tabs stay as they are, only what is under them is drawn again.
-  const PANELS = { parties: teams, aniilog: aniilogs, journal, lists, sim };
+  const PANELS = { parties: teams, aniilog: aniilogs, journal, sim, ...Object.fromEntries(LISTS.map((l) => [l.id, () => list(l)])) };
   const body = el("div", { role: "tabpanel" });
-  const tabs = el("div", { class: "tabs", role: "tablist", "aria-label": t("nav.my_aniimo") },
-    TABS.map(([id, name]) => button(name, () => choose(id), { role: "tab", "data-tab": id })));
-  const frame = [head(), el("p", { class: "lead" }, t("mine.lead")), el("div", { class: "mya-bar" }, tabs, everything), stands, body];
+  const parts = el("div", { class: "mya-parts", role: "tablist", "aria-label": t("nav.my_aniimo") },
+    PARTS.map(([id, name, its]) => button(name, () => choose(last[id] ?? its[0]), { role: "tab", "data-part": id })));
+  const tabs = el("div", { class: "tabs", role: "tablist" });
+  const bar = el("div", { class: "mya-bar" }, el("div", { class: "mya-top" }, parts, everything), tabs, stands);
+  const frame = [head(), el("p", { class: "lead" }, t("mine.lead")), bar, body];
   function markTab() {
+    const [part, name, its] = partOf(tab);
+    last[part] = tab;
+    for (const b of parts.children) b.setAttribute("aria-selected", String(b.dataset.part === part));
+    if (tabs.dataset.of !== part) {
+      tabs.dataset.of = part;
+      tabs.setAttribute("aria-label", name);
+      tabs.replaceChildren(...its.map((id) => button(TABS[id], () => choose(id), { role: "tab", "data-tab": id })));
+    }
     for (const b of tabs.children) b.setAttribute("aria-selected", String(b.dataset.tab === tab));
-    body.setAttribute("aria-label", TABS.find(([id]) => id === tab)[1]);
+    body.setAttribute("aria-label", TABS[tab]);
   }
   function choose(id) {
     if (id === tab) return;
@@ -383,7 +394,7 @@ window.alogsI18n.ready.then(() => {
     markTab();
     if (!view || failed) return;
     // scrolled down in the one before: this one is seen from its start, the tabs stay where they are
-    const main = root.closest("main"), start = main.scrollTop + body.getBoundingClientRect().top - tabs.getBoundingClientRect().bottom;
+    const main = root.closest("main"), start = main.scrollTop + body.getBoundingClientRect().top - bar.getBoundingClientRect().bottom;
     const top = Math.min(main.scrollTop, Math.max(0, start));
     draw();
     main.scrollTop = top;

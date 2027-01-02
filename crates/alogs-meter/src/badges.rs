@@ -89,7 +89,7 @@ fn gettable(of: &Value) -> bool {
 /// The paths in the file, as the app's page has them.
 const NAMES: [&str; PATHS] = ["twining", "victory", "discovery", "splendor", "keepsakes"];
 /// The game's key for the Character screen, unless the player changed it: I.
-const KEY: u16 = 0x49;
+pub(crate) const KEY: u16 = 0x49;
 const TAB: usize = 1;
 
 pub struct BadgeWay {

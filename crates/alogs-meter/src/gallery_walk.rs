@@ -14,6 +14,9 @@ const STOOD: usize = 3;
 /// The same thing is done again after so long without an answer, and so often at most.
 pub const AGAIN_S: f64 = 1.5;
 const TRIES: usize = 6;
+/// One that does harm where the game did hear it is made again after so many times the longest answer so far, and so many pictures.
+const ANSWERS: f64 = 6.0;
+const PICTURES: usize = 30;
 /// Nothing of it is in sight: so long it may be on its way; so long a screen takes at most to come up after a click; and so long Esc
 /// may take, which closes what is open or brings up the game's menu. So often at most.
 const START_S: f64 = 0.3;
@@ -267,8 +270,13 @@ pub struct Walk {
     /// The order of its things, where the game has one. Mixed: in the other lists locked ones can stand before what the player has.
     orders: Vec<Option<Order>>,
     mixed: bool,
-    /// A click toward a list is made again after so long without an answer.
+    /// A click toward a list is made again after so long without an answer. `harms`: on a list that is open already it would do harm, so
+    /// it has to be certain that the game didn't hear it.
     pub again: f64,
+    harms: bool,
+    /// How long the game has taken at most to answer a click; what was up when the last one was made, and how many pictures there were since.
+    answer: Option<f64>,
+    asked: Option<(Up, usize)>,
     /// The page says by itself that the open list is at its upper end: then it needn't be turned up first.
     pub at_top: bool,
     /// Some of the open list went by unseen.
@@ -299,6 +307,9 @@ impl Walk {
             at_top: false, adrift: false, strong: GENTLY,
             mixed: false,
             again: AGAIN_S,
+            harms: false,
+            answer: None,
+            asked: None,
             escaped: false,
             was_up: false,
             read: vec![Read::default(); blanks.len()],
@@ -315,8 +326,16 @@ impl Walk {
     /// The game has an order for these lists (None: one in which locked ones stand between the others), and a click toward one is
     /// made again only after so long.
     pub fn in_order(mut self, orders: Vec<Option<Order>>, again: f64) -> Walk {
-        (self.orders, self.mixed, self.again) = (orders, true, again);
+        (self.orders, self.mixed, self.again, self.harms) = (orders, true, again, true);
         self
+    }
+
+    /// So long a click toward a list stays without an answer before it is made once more.
+    fn patience(&self) -> f64 {
+        match self.answer.filter(|_| self.harms) {
+            Some(answer) => (ANSWERS * answer).clamp(AGAIN_S, self.again),
+            None => self.again,
+        }
     }
 
     pub fn past(&self) -> usize {
@@ -339,9 +358,12 @@ impl Walk {
     /// Done once, and again only when nothing comes of it.
     fn act(&mut self, what: For, act: Act, now: f64) -> Act {
         // (the later it gets, the longer it may take)
-        let again = |n: usize| if what == For::Menu { AGAIN_S } else { self.again.max((self.again * n as f64).min(AGAIN_S)) };
+        let patience = self.patience();
+        let again = |n: usize| if what == For::Menu { AGAIN_S } else { patience.max((patience * n as f64).min(AGAIN_S)) };
+        // (a game that stands still hasn't heard it yet: it shows no new pictures)
+        let few = self.harms && what != For::Menu && self.asked.as_ref().is_some_and(|a| a.1 < PICTURES);
         let tries = match self.doing {
-            Some((w, at, n)) if w == what && now - at < again(n) => return Act::Wait,
+            Some((w, at, n)) if w == what && (now - at < again(n) || few && now - at < self.again) => return Act::Wait,
             Some((w, _, n)) if w == what => n + 1,
             _ => 1,
         };
@@ -351,6 +373,7 @@ impl Walk {
         self.repeated += usize::from(tries > 1);
         self.open = None;
         self.doing = Some((what, now, tries));
+        self.asked = self.last.as_ref().map(|l| (l.0.clone(), 0));
         act
     }
 
@@ -375,6 +398,15 @@ impl Walk {
             return Act::End(Stop::TimeUp);
         }
         let stood = self.stands(up, now);
+        if let Some((was, pictures)) = &mut self.asked {
+            *pictures += 1;
+            if !same(was, up) || new_page {
+                if let Some((_, at, 1)) = self.doing {
+                    self.answer = Some(self.answer.unwrap_or(0.0).max(now - at));
+                }
+                self.asked = None;
+            }
+        }
         if *up != Up::Nothing {
             (self.nothing, self.escaped, self.escapes) = (None, false, if matches!(up, Up::Menu) { self.escapes } else { 0 });
             self.was_up = *up != Up::Menu;

@@ -132,6 +132,17 @@ fn menu(dot: &dyn Fn(f64, f64) -> Rgb) -> bool {
         && GAPS.iter().filter(|&&(x, y)| lum(dot(x, y)) < lum(usual) - 45.0).count() + 3 >= GAPS.len()
 }
 
+/// The world: the sign of the game's menu stands at the upper right, as in no page over it: a white disc with a round hole, through which
+/// what is behind it is seen.
+pub fn world(im: &Image, p: &Page) -> bool {
+    const WHITE: [(f64, f64); 5] = [(3677.0, 99.0), (3687.0, 66.0), (3707.0, 63.0), (3687.0, 123.0), (3707.0, 131.0)];
+    const BEHIND: [(f64, f64); 2] = [(3715.0, 97.0), (3653.0, 96.0)];
+    let dot = |(x, y): (f64, f64)| px(im, (p.right + x * p.k).round() as i64, (p.top + y * p.k).round() as i64);
+    let white = WHITE.map(|at| i32::from(dot(at).into_iter().min().unwrap_or(0)));
+    let least = white.into_iter().min().unwrap_or(0);
+    least >= 210 && BEHIND.iter().all(|at| lum(dot(*at)) < f64::from(least) - 25.0)
+}
+
 /// The page a picture of the whole window shows; None: none of the Aniilog's.
 pub fn kind(im: &Image, p: &Page) -> Option<Kind> {
     let at = |x0: f64, x: f64, y: f64| px(im, (x0 + x * p.k).round() as i64, (p.top + y * p.k).round() as i64);

@@ -9,9 +9,10 @@ use crate::display_case::CaseWay;
 use crate::home_index::HomeWay;
 use crate::profile_lists::ProfileWay;
 use crate::meter::{Frames, HOMELAND_SCENE, Meter, Out};
-use crate::party_tour::{Hand, near, time};
+use crate::party_tour::{Hand, Stands, time};
 use crate::submit::Submitter;
 use crate::wardrobe::WardrobeWay;
+use crate::way_in::{self, Do, To, Veil, WayIn};
 use alogs_capture::win;
 use alogs_gamelog::scene_of;
 use alogs_pil::Image;
@@ -50,6 +51,24 @@ impl List {
             List::Profile => "profile",
             List::Case => "case",
             List::Wardrobe => "wardrobe",
+        }
+    }
+
+    /// Where it begins: two have a key of their own, the others are reached by way of the game's menu.
+    fn begins(self) -> To {
+        match self {
+            List::Home => To::Key(crate::home_index::KEY, false),
+            List::Badges => To::Key(crate::badges::KEY, false),
+            List::Profile | List::Case | List::Wardrobe => To::Menu,
+        }
+    }
+
+    /// So many pages are open when it is done.
+    fn pages(self) -> usize {
+        match self {
+            List::Home | List::Badges | List::Wardrobe => 1,
+            List::Profile => 2,
+            List::Case => 3,
         }
     }
 
@@ -282,6 +301,8 @@ pub struct State {
     /// The last request dealt with, and the walk that is on.
     asked: f64,
     run: Option<Running>,
+    /// The next list's data, read while another one is still gone through.
+    ahead: Option<(List, Receiver<Result<Box<dyn Way>, String>>)>,
     sending: Option<Receiver<Result<Option<usize>, u16>>>,
     send_after: f64,
     refused: Option<u16>,
@@ -309,6 +330,10 @@ struct Running {
     looked: f64,
     /// None of its pages was up in the last picture.
     between: bool,
+    /// On its way to where it begins. Then: the black a page comes out of lies over it still; and only parts of the picture were taken.
+    way_in: Option<WayIn>,
+    veil: Veil,
+    part: bool,
     steps: String,
     /// How many pictures were read, and how long that took.
     read: (usize, f64),
@@ -383,10 +408,11 @@ impl Meter {
         if why.is_none() {
             log::info!(target: "meter", "{}: asked for, waiting for the game", list.screen());
         }
+        let ahead = self.lists.ahead.take().filter(|a| a.0 == list).map(|a| a.1);
         self.lists.run = Some(Running {
             list,
             since: now,
-            job: why.is_none().then(|| self.list_way(list)).flatten(),
+            job: why.is_none().then(|| ahead.or_else(|| self.list_way(list))).flatten(),
             way: None,
             on: false,
             where_to: false,
@@ -398,6 +424,9 @@ impl Meter {
             shown: None,
             looked: 0.0,
             between: true,
+            way_in: None,
+            veil: Veil::default(),
+            part: false,
             steps: String::new(),
             read: (0, 0.0),
             kept: None,
@@ -405,6 +434,13 @@ impl Meter {
         match why {
             Some(why) => self.lists_end(out, why, now),
             None => self.lists_say("waiting", None, now),
+        }
+    }
+
+    /// This list comes next: what it needs is read already.
+    pub fn lists_ahead(&mut self, list: List) {
+        if self.lists.ahead.as_ref().is_none_or(|a| a.0 != list) {
+            self.lists.ahead = self.list_way(list).map(|rx| (list, rx));
         }
     }
 
@@ -468,8 +504,8 @@ impl Meter {
     }
 
     pub fn lists_end(&mut self, out: &mut dyn Out, why: &'static str, now: f64) {
-        self.one_ended(why);
         let Some(run) = self.lists.run.take() else { return };
+        self.one_ended(why, run.list.pages());
         let (done, list) = (why == "done", run.list);
         let way = run.way.as_ref().filter(|_| run.on);
         let n = way.map_or(0, |w| w.past());
@@ -522,10 +558,12 @@ impl Meter {
         if !front || at != run.pointer.0 {
             run.pointer = (at, now);
         }
-        let (rested, list, ready) = (now - run.pointer.1 >= REST_S, run.list, run.way.is_some());
+        // (right after another one the mouse is still aLogs')
+        let follows = self.all.follows(now).filter(|_| !run.where_to);
+        let (rested, list, ready) = (follows.is_some() || now - run.pointer.1 >= REST_S, run.list, run.way.is_some());
         let t = alogs_i18n::t;
         // never in the middle of a run, nor while something else is gone through
-        let run_on = self.types.walking() || self.tour.walking() || self.journal.walking() || self.place(now).is_some_and(|p| p != "world") || self.auto_active() || self.sim.tour.is_some() || self.sim.ctl.is_some() || self.all.closing();
+        let run_on = self.types.walking() || self.tour.walking() || self.journal.walking() || self.place(now).is_some_and(|p| p != "world") || self.auto_active() || self.sim.tour.is_some() || self.sim.ctl.is_some();
         if !rested || run_on || self.fight.is_some() || self.egg.hold.is_some() {
             return false;
         }
@@ -550,7 +588,7 @@ impl Meter {
         out.out("toast", Value::List(vec![Value::Str(self.one_of(t(&format!("mine.list.{}", list.name())))), Value::Str(t("overlay.walk.detail")), Value::Str("#9be27a".into())]));
         let diagnostic = matches!(self.args.cfg.get("app").get("diagnostic_mode"), Value::Bool(true));
         if let Some(r) = &mut self.lists.run {
-            r.on = true;
+            (r.on, r.way_in) = (true, Some(WayIn::new(list.begins(), follows, now)));
             if list == List::Case {
                 r.kept = Kept::of(&self.env.data.join("logs"), diagnostic, im.size(), now);
             }
@@ -572,6 +610,9 @@ impl Meter {
             let Some(hwnd) = self.hwnd else { break };
             let (w, h) = (self.frame_size.0.max(1) as f64, self.frame_size.1.max(1) as f64);
             let needs = self.lists.run.as_ref().and_then(|r| r.way.as_ref()).and_then(|w| w.needs());
+            if let Some(r) = &mut self.lists.run {
+                r.part = needs.is_some();
+            }
             let now = self.env.now();
             let grabbed = match needs {
                 Some(parts) => frames.grab_parts(hwnd, &parts.iter().map(|p| (p.0 / w, p.1 / h, p.2 / w, p.3 / h)).collect::<Vec<_>>()),
@@ -588,6 +629,9 @@ impl Meter {
                 break;
             }
             self.lists_walk(frames, out, &im, now);
+        }
+        if let Some(r) = &mut self.lists.run {
+            r.part = false;
         }
         frames.set_quick(false);
     }
@@ -611,6 +655,7 @@ impl Meter {
         if waits || self.game_only(frames, screen, now) {
             return true;
         }
+        let middle = self.middle();
         let Some(run) = &mut self.lists.run else { return false };
         let Some(way) = &mut run.way else { return false };
         // (the same picture again says nothing new; where nothing moves no other one comes for a while)
@@ -624,20 +669,41 @@ impl Meter {
         run.read = (run.read.0 + 1, run.read.1 + began.elapsed().as_secs_f64());
         let screen = |(x, y): (f64, f64)| (self.origin.0 + x.round() as i32, self.origin.1 + y.round() as i32);
         let rest = screen(seen.rest);
+        if let Some(way_in) = &mut run.way_in {
+            let act = way_in.look(way_in::sight(im, seen.up), now);
+            if act != Do::Begin {
+                if let Some(key) = act.key() {
+                    win::press_key(key);
+                    run.steps += &format!(" {:.1} to it: Key({key}),", now - run.since);
+                }
+                return true;
+            }
+            run.way_in = None;
+        }
+        // (it is seen already, but hears no click yet)
+        if !run.part && run.veil.lies(way_in::light(im), now) {
+            return true;
+        }
         // it stays where aLogs left it. In the world the game moves it, so that counts only from one of the pages to the next
         let between = std::mem::replace(&mut run.between, !seen.up);
-        if seen.up && !run.hand.at.is_some_and(|left| near(win::pointer(), left)) {
-            if run.hand.at.is_some() && !between {
-                self.lists_end(out, "moved", now);
-                return false;
+        if seen.up {
+            match run.hand.stands(between, middle, now) {
+                Stands::There => {}
+                Stands::Unsure => return true,
+                Stands::Moved => {
+                    self.lists_end(out, "moved", now);
+                    return false;
+                }
+                Stands::Place => {
+                    if !std::mem::replace(&mut run.mouse, true) {
+                        win::wiggle_at(rest.0, rest.1);
+                        run.next = now + 0.15;
+                    }
+                    run.hand.at = None;
+                    run.hand.to(rest);
+                    return true;
+                }
             }
-            if !std::mem::replace(&mut run.mouse, true) {
-                win::wiggle_at(rest.0, rest.1);
-                run.next = now + 0.15;
-            }
-            run.hand.at = None;
-            run.hand.to(rest);
-            return true;
         }
         let act = way.step(now);
         if let (Some(kept), Some(told)) = (&mut run.kept, way.told()) {

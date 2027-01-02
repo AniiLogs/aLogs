@@ -13,6 +13,7 @@ use crate::battle_parties::{self as bp, Party, Place, SLOTS};
 use crate::edges::Edge::Left;
 use crate::meter::{Frames, Meter, Out};
 use crate::party_walk::{Act, Card, End, Kind, LIST, Read, Row, Stand, Up, View, Walk};
+use crate::way_in::{self, Do, To, Veil, WayIn};
 use alogs_capture::win;
 use alogs_pil::Image;
 use alogs_pyval::Value;
@@ -120,7 +121,26 @@ pub(crate) struct Hand {
     pub at: Option<(i32, i32)>,
     pub since: f64,
     let_go: f64,
+    /// Since when it isn't where it was left, and how often the game has taken it from there.
+    off: Option<f64>,
+    taken: usize,
 }
+
+/// Where the pointer stands while one of the walk's pages is up.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Stands {
+    /// Where aLogs left it.
+    There,
+    /// It wasn't put anywhere yet, or the game has moved it: it is put there again.
+    Place,
+    /// Elsewhere: the next picture says whether somebody moved it.
+    Unsure,
+    Moved,
+}
+
+/// Somebody moved the mouse only where it isn't in its place for so long. So often the game may take it.
+const ELSEWHERE_S: f64 = 0.12;
+const TAKEN: usize = 12;
 
 pub(crate) fn near(a: (i32, i32), b: (i32, i32)) -> bool {
     (a.0 - b.0).abs() <= MOVED_PX && (a.1 - b.1).abs() <= MOVED_PX
@@ -134,7 +154,30 @@ impl Hand {
         }
         pause(self.let_go + STAYS_S - time());
         win::move_to(at.0, at.1);
-        (self.at, self.since) = (Some(at), time());
+        (self.at, self.since, self.off) = (Some(at), time(), None);
+    }
+
+    /// Did somebody move the mouse? Going back into the world the game puts the pointer in the middle of its window, and the picture can
+    /// still show the page it was on: so what one picture says isn't enough, and the middle is nobody's doing. `between`: no page was up in
+    /// the picture before.
+    pub fn stands(&mut self, between: bool, middle: (i32, i32), now: f64) -> Stands {
+        self.stands_at(win::pointer(), between, middle, now)
+    }
+
+    fn stands_at(&mut self, pointer: (i32, i32), between: bool, middle: (i32, i32), now: f64) -> Stands {
+        let Some(left) = self.at else { return Stands::Place };
+        if near(pointer, left) {
+            self.off = None;
+            return Stands::There;
+        }
+        if between {
+            return Stands::Place;
+        }
+        if near(pointer, middle) && self.taken < TAKEN {
+            self.taken += 1;
+            return Stands::Place;
+        }
+        if now - *self.off.get_or_insert(now) < ELSEWHERE_S { Stands::Unsure } else { Stands::Moved }
     }
 
     /// false: not made, because somebody moved the mouse meanwhile, or the game isn't in front any more.
@@ -211,6 +254,9 @@ struct Running {
     /// Whether the list's cards stand still; and the picture looked at last.
     stand: Stand,
     shown: Option<Shown>,
+    /// On its way to its first page; then the black that page comes out of lies over it still.
+    way_in: Option<WayIn>,
+    veil: Veil,
     /// Its steps with their times, for the log.
     steps: String,
     /// Who stands where in the open party, once that is clear; the four as they go to the party's entry; and those of each party
@@ -225,10 +271,17 @@ struct Running {
     later: BTreeMap<usize, Skills>,
 }
 
+impl Meter {
+    /// The middle of the game's window on the screen: there the game keeps the pointer while its world is up.
+    pub fn middle(&self) -> (i32, i32) {
+        (self.origin.0 + self.frame_size.0 as i32 / 2, self.origin.1 + self.frame_size.1 as i32 / 2)
+    }
+}
+
 impl Running {
     fn new(now: f64, update: bool) -> Running {
         Running { since: now, update, stored: BTreeSet::new(), walk: None, hand: Hand::default(), pointer: (win::pointer(), now), next: 0.0, mouse: false, told: 0, who: vec![], cards: BTreeMap::new(), looks: BTreeMap::new(),
-            known: ((0, 0), BTreeMap::new()), stand: Stand::default(), shown: None, steps: String::new(), rows: None, four: None, opened: BTreeMap::new(), says: None, before: [None, None], later: BTreeMap::new() }
+            known: ((0, 0), BTreeMap::new()), stand: Stand::default(), shown: None, way_in: None, veil: Veil::default(), steps: String::new(), rows: None, four: None, opened: BTreeMap::new(), says: None, before: [None, None], later: BTreeMap::new() }
     }
 
     fn number(&mut self, aniimo: &str, cp: i64, level: Option<i64>) -> usize {
@@ -336,7 +389,9 @@ impl Meter {
     }
 
     pub fn tour_end(&mut self, out: &mut dyn Out, why: &'static str, now: f64) {
-        self.one_ended(why);
+        // (the page, and its list where that was left open)
+        let list = self.tour.run.as_ref().and_then(|r| r.walk.as_ref()).is_some_and(Walk::list_open);
+        self.one_ended(why, 1 + usize::from(list));
         let done = why == "done";
         self.tour_say(if done { "done" } else { "stopped" }, (!done).then_some(why), now);
         let _ = std::fs::remove_file(self.env.data.join(REQUEST_FILE));
@@ -555,26 +610,47 @@ impl Meter {
         }
         let at = shown.at.filter(|_| !same).unwrap_or(now);
         run.shown = Some(shown);
+        if let Some(way_in) = &mut run.way_in {
+            let act = way_in.look(way_in::sight(im, part(im, &p).is_some()), now);
+            if act != Do::Begin {
+                if let Some(key) = act.key() {
+                    win::press_key(key);
+                    run.steps += &format!(" {:.1} to it: Key({key}),", now - run.since);
+                }
+                return true;
+            }
+            run.way_in = None;
+        }
+        if run.veil.lies(way_in::light(im), now) {
+            return true;
+        }
         let v = self.tour_view(im, &p, at, now);
         let origin = self.origin;
         let screen = |s: Spot| (origin.0 + s.x(&p).round() as i32, origin.1 + s.y(&p).round() as i32);
+        let middle = self.middle();
         let Some(run) = &mut self.tour.run else { return false };
         // the pointer stays where aLogs left it; in the world the game moves it, so that counts only on the pages
         if v.up == Up::Nothing {
             run.hand.at = None;
-        } else if let Some(left) = run.hand.at {
-            if !near(win::pointer(), left) {
-                self.tour_end(out, "moved", now);
-                return false;
-            }
         } else {
-            let at = screen(pages::REST);
-            if !std::mem::replace(&mut run.mouse, true) {
-                win::wiggle_at(at.0, at.1);
-                run.next = now + 0.15;
+            match run.hand.stands(false, middle, now) {
+                Stands::There => {}
+                Stands::Unsure => return true,
+                Stands::Moved => {
+                    self.tour_end(out, "moved", now);
+                    return false;
+                }
+                Stands::Place => {
+                    let at = screen(pages::REST);
+                    if !std::mem::replace(&mut run.mouse, true) {
+                        win::wiggle_at(at.0, at.1);
+                        run.next = now + 0.15;
+                    }
+                    run.hand.at = None;
+                    run.hand.to(at);
+                    return true;
+                }
             }
-            run.hand.to(at);
-            return true;
         }
         let Some(walk) = &mut run.walk else { return false };
         let before = walk.clone();
@@ -678,9 +754,11 @@ impl Meter {
         if !front || at != run.pointer.0 {
             run.pointer = (at, now);
         }
-        let rested = now - run.pointer.1 >= REST_S;
+        // (right after another one the mouse is still aLogs')
+        let follows = self.all.follows(now);
+        let rested = follows.is_some() || now - run.pointer.1 >= REST_S;
         // never in the middle of a run, nor while the Aniilogs are gone through
-        let run_on = self.types.walking() || self.journal.walking() || self.lists.walking() || self.place(now).is_some_and(|p| p != "world") || self.auto_active() || self.sim.tour.is_some() || self.sim.ctl.is_some() || self.all.closing();
+        let run_on = self.types.walking() || self.journal.walking() || self.lists.walking() || self.place(now).is_some_and(|p| p != "world") || self.auto_active() || self.sim.tour.is_some() || self.sim.ctl.is_some();
         if !rested || run_on || self.fight.is_some() || self.egg.hold.is_some() {
             return false;
         }
@@ -709,7 +787,7 @@ impl Meter {
             if r.update {
                 r.stored = stored;
             }
-            r.walk = Some(Walk::new(now));
+            (r.walk, r.way_in) = (Some(Walk::new(now)), Some(WayIn::new(To::Key(ANIIMO_KEY, true), follows, now)));
         }
         self.tour_say("running", None, now);
         true
@@ -720,6 +798,33 @@ impl Meter {
 mod tests {
     use super::*;
     use alogs_pil::Mode;
+
+    /// The player's hand ends a walk, the game's own doesn't: back in its world it puts the pointer in the middle of its window.
+    #[test]
+    fn only_the_player_moves_the_mouse() {
+        let (left, middle) = ((3600, 2000), (1920, 1080));
+        let mut h = Hand::default();
+        assert_eq!(h.stands_at((5, 5), false, middle, 0.0), Stands::Place, "it wasn't put anywhere yet");
+        (h.at, h.since) = (Some(left), 1.0);
+        assert_eq!(h.stands_at((3604, 1995), false, middle, 1.1), Stands::There);
+        // somebody takes the mouse: two pictures have to say so
+        assert_eq!(h.stands_at((3000, 1700), false, middle, 2.0), Stands::Unsure);
+        assert_eq!(h.stands_at((2900, 1600), false, middle, 2.05), Stands::Unsure);
+        assert_eq!(h.stands_at((2900, 1600), false, middle, 2.15), Stands::Moved);
+        // (a picture that came too late)
+        h.off = None;
+        assert_eq!(h.stands_at((2900, 1600), false, middle, 3.0), Stands::Unsure);
+        assert_eq!(h.stands_at(left, false, middle, 3.2), Stands::There);
+        assert_eq!(h.stands_at((2900, 1600), false, middle, 3.4), Stands::Unsure);
+        // the game: out of the world, or in the middle; but it doesn't take it for ever
+        h.off = None;
+        assert_eq!(h.stands_at((2900, 1600), true, middle, 4.0), Stands::Place);
+        for i in 0..TAKEN {
+            assert_eq!(h.stands_at((1921, 1078), false, middle, 5.0 + i as f64), Stands::Place);
+        }
+        assert_eq!(h.stands_at((1921, 1078), false, middle, 60.0), Stands::Unsure);
+        assert_eq!(h.stands_at((1921, 1078), false, middle, 61.0), Stands::Moved);
+    }
 
     #[test]
     fn the_same_picture_twice_is_one_look() {
