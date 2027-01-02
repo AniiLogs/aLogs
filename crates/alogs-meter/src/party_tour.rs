@@ -336,6 +336,7 @@ impl Meter {
     }
 
     pub fn tour_end(&mut self, out: &mut dyn Out, why: &'static str, now: f64) {
+        self.one_ended(why);
         let done = why == "done";
         self.tour_say(if done { "done" } else { "stopped" }, (!done).then_some(why), now);
         let _ = std::fs::remove_file(self.env.data.join(REQUEST_FILE));
@@ -694,7 +695,7 @@ impl Meter {
         }
         log::info!(target: "meter", "Battle Party walk: begins");
         let t = alogs_i18n::t;
-        out.out("toast", Value::List(vec![Value::Str(t("overlay.tour.head")), Value::Str(t("overlay.walk.detail")), Value::Str("#9be27a".into())]));
+        out.out("toast", Value::List(vec![Value::Str(self.one_of(t("overlay.tour.head"))), Value::Str(t("overlay.walk.detail")), Value::Str("#9be27a".into())]));
         if let Some(uid) = self.uid.clone() {
             self.parties_known(&uid);
             self.builds_known(&uid);

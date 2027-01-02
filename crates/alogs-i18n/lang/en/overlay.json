@@ -116,6 +116,7 @@
   "overlay.journal.lost.head": "Couldn't get to the Journey Journal",
   "overlay.journal.lost.detail": "aLogs stopped. Open your Log in the game and try again.",
   "overlay.journal.stopped.head": "Stopped going through your Journal",
+  "overlay.all.done.detail": "Your collections are up to date.",
   "overlay.list.done.head": "{name}: done",
   "overlay.list.done.detail": "{n} found. They go on your checklist.",
   "overlay.list.lost.head": "{name} didn't open",

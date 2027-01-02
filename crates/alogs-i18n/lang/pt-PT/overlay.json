@@ -121,6 +121,7 @@
   "overlay.journal.lost.head": "Diário da Jornada não encontrado",
   "overlay.journal.lost.detail": "O aLogs parou. Abra o Registro no jogo.",
   "overlay.journal.stopped.head": "Leitura do Diário da Jornada parada",
+  "overlay.all.done.detail": "As suas coleções estão atualizadas.",
   "overlay.list.done.head": "{name}: concluído",
   "overlay.list.done.detail": "Encontrados: {n}. Vão para a sua lista.",
   "overlay.list.lost.head": "{name} não abriu",

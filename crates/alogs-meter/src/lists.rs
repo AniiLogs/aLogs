@@ -468,6 +468,7 @@ impl Meter {
     }
 
     pub fn lists_end(&mut self, out: &mut dyn Out, why: &'static str, now: f64) {
+        self.one_ended(why);
         let Some(run) = self.lists.run.take() else { return };
         let (done, list) = (why == "done", run.list);
         let way = run.way.as_ref().filter(|_| run.on);
@@ -546,7 +547,7 @@ impl Meter {
             return false;
         }
         log::info!(target: "meter", "{}: begins", list.screen());
-        out.out("toast", Value::List(vec![Value::Str(t(&format!("mine.list.{}", list.name()))), Value::Str(t("overlay.walk.detail")), Value::Str("#9be27a".into())]));
+        out.out("toast", Value::List(vec![Value::Str(self.one_of(t(&format!("mine.list.{}", list.name())))), Value::Str(t("overlay.walk.detail")), Value::Str("#9be27a".into())]));
         let diagnostic = matches!(self.args.cfg.get("app").get("diagnostic_mode"), Value::Bool(true));
         if let Some(r) = &mut self.lists.run {
             r.on = true;

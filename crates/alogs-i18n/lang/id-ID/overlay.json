@@ -114,6 +114,7 @@
   "overlay.journal.lost.head": "Jurnal Perjalanan tidak ditemukan",
   "overlay.journal.lost.detail": "aLogs berhenti. Buka Log-mu di game.",
   "overlay.journal.stopped.head": "Pemeriksaan Jurnal Perjalanan berhenti",
+  "overlay.all.done.detail": "Koleksimu sudah yang terbaru.",
   "overlay.list.done.head": "{name}: selesai",
   "overlay.list.done.detail": "{n} ditemukan. Masuk ke daftarmu.",
   "overlay.list.lost.head": "{name} tidak terbuka",

@@ -114,6 +114,7 @@
   "overlay.journal.lost.head": "Không mở được Nhật Ký Hành Trình",
   "overlay.journal.lost.detail": "aLogs đã dừng. Hãy mở Nhật Ký trong game.",
   "overlay.journal.stopped.head": "Đã dừng xem Nhật Ký Hành Trình",
+  "overlay.all.done.detail": "Bộ sưu tập của bạn đã được cập nhật.",
   "overlay.list.done.head": "{name}: đã xong",
   "overlay.list.done.detail": "Tìm thấy {n}. Sẽ đánh dấu danh sách.",
   "overlay.list.lost.head": "{name} không mở ra",

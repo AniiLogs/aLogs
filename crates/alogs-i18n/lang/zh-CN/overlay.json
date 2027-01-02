@@ -114,6 +114,7 @@
   "overlay.journal.lost.head": "无法打开旅途札记",
   "overlay.journal.lost.detail": "已停止。请在游戏中打开任务手册后重试。",
   "overlay.journal.stopped.head": "已停止查看旅途札记",
+  "overlay.all.done.detail": "你的收藏已是最新。",
   "overlay.list.done.head": "{name}查看完毕",
   "overlay.list.done.detail": "找到 {n} 个，将勾选到清单。",
   "overlay.list.lost.head": "{name}没有打开",

@@ -581,6 +581,7 @@ impl Meter {
     }
 
     pub fn types_end(&mut self, out: &mut dyn Out, why: &'static str, now: f64) {
+        self.one_ended(why);
         let done = why == "done";
         let run = self.types.walk.as_ref().and_then(|r| r.walk.as_ref());
         let (past, unread, again) = run.map_or((0, 0, 0), |w| (w.past(), w.unread.len(), w.again));
@@ -634,7 +635,7 @@ impl Meter {
             }
             log::info!(target: "meter", "Aniilog walk: begins");
             let t = alogs_i18n::t;
-            out.out("toast", Value::List(vec![Value::Str(t("overlay.walk.head")), Value::Str(t("overlay.walk.detail")), Value::Str("#9be27a".into())]));
+            out.out("toast", Value::List(vec![Value::Str(self.one_of(t("overlay.walk.head"))), Value::Str(t("overlay.walk.detail")), Value::Str("#9be27a".into())]));
             if let Some(r) = &mut self.types.walk {
                 r.walk = Some(Walk::new(now));
             }

@@ -733,6 +733,7 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
             m.presence_tick(t, open, front);
             m.game_lang_check(t);
             m.ocr_recheck(t);
+            m.all_tick(&mut console, t);
             m.types_tick(&mut console, t);
             m.tour_tick(&mut console, t);
             m.journal_tick(&mut console, t);
@@ -740,6 +741,10 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
             m.from_site(t);
             m.aniilog_tick(t);
             write_status(&m, submitter.as_deref(), &live, t);
+        }
+        // (one of all the walks has ended: the next one follows at once)
+        if m.all.due() {
+            m.all_tick(&mut console, t);
         }
         interval = alogs_meter::pacing::look_interval(interval, &mut look_setting, &m.args.cfg);
         let mut iv = if m.fight.is_some() { m.fight_interval() } else { interval };

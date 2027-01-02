@@ -120,6 +120,7 @@
   "overlay.journal.lost.head": "No se llegó al Diario de viaje",
   "overlay.journal.lost.detail": "aLogs paró. Abre tu Registro en el juego.",
   "overlay.journal.stopped.head": "Recorrido del Diario de viaje detenido",
+  "overlay.all.done.detail": "Tus colecciones están al día.",
   "overlay.list.done.head": "{name}: listo",
   "overlay.list.done.detail": "Encontrados: {n}. Van a tu lista de control.",
   "overlay.list.lost.head": "{name} no se abrió",

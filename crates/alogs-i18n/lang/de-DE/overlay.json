@@ -121,6 +121,7 @@
   "overlay.journal.lost.head": "Reisetagebuch nicht gefunden",
   "overlay.journal.lost.detail": "Gestoppt. Öffne dein Logbuch im Spiel.",
   "overlay.journal.stopped.head": "Durchgang des Reisetagebuchs gestoppt",
+  "overlay.all.done.detail": "Deine Sammlungen sind auf dem neuesten Stand.",
   "overlay.list.done.head": "{name}: fertig",
   "overlay.list.done.detail": "Gefunden: {n}. Kommt in die Checkliste.",
   "overlay.list.lost.head": "{name} ging nicht auf",

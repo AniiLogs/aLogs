@@ -114,6 +114,7 @@
   "overlay.journal.lost.head": "เปิดบันทึกการเดินทางไม่ได้",
   "overlay.journal.lost.detail": "หยุดแล้ว เปิดบันทึกในเกมแล้วลองใหม่",
   "overlay.journal.stopped.head": "หยุดไล่ดูบันทึกการเดินทางแล้ว",
+  "overlay.all.done.detail": "คอลเลกชันของคุณเป็นปัจจุบันแล้ว",
   "overlay.list.done.head": "{name}: เสร็จแล้ว",
   "overlay.list.done.detail": "พบ {n} รายการ จะติ๊กในรายการตรวจสอบ",
   "overlay.list.lost.head": "{name} ไม่เปิด",

@@ -271,8 +271,9 @@ impl Way for ProfileWay {
         self.walk.repeats()
     }
 
+    /// (a title that comes with a badge is ticked there, not here)
     fn past(&self) -> usize {
-        self.walk.past()
+        self.profile.lists.iter().zip(&self.walk.read).map(|(l, r)| r.has.iter().filter(|i| l.ticks[**i].is_some()).count()).sum()
     }
 
     fn parts(&self) -> Vec<(&'static str, Found)> {

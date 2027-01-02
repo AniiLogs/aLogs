@@ -2,6 +2,7 @@
 //! Ports of aLogs B16 `bossbar/fights.py`, `results.py`, `core.py` and `live.py`.
 
 pub mod account;
+pub mod all_walks;
 pub mod aniilog_export;
 pub mod aniilog_walk;
 pub mod aniimo_ids;

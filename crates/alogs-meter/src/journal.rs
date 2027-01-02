@@ -497,6 +497,7 @@ impl Meter {
     }
 
     pub fn journal_end(&mut self, out: &mut dyn Out, why: &'static str, now: f64) {
+        self.one_ended(why);
         let done = why == "done";
         let run = self.journal.run.take();
         let walk = run.as_ref().and_then(|r| r.walk.as_ref());
@@ -555,7 +556,7 @@ impl Meter {
         let every = self.dev.on("journal-every-page");
         log::info!(target: "meter", "Journal walk: begins{}", if every { " (every page is turned to)" } else { "" });
         let t = alogs_i18n::t;
-        out.out("toast", Value::List(vec![Value::Str(t("overlay.journal.head")), Value::Str(t("overlay.walk.detail")), Value::Str("#9be27a".into())]));
+        out.out("toast", Value::List(vec![Value::Str(self.one_of(t("overlay.journal.head"))), Value::Str(t("overlay.walk.detail")), Value::Str("#9be27a".into())]));
         if let Some(r) = &mut self.journal.run {
             r.walk = Some(Walk::new(now, every));
         }

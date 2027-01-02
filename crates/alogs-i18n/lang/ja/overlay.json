@@ -114,6 +114,7 @@
   "overlay.journal.lost.head": "旅路メモを開けませんでした",
   "overlay.journal.lost.detail": "停止。ゲームでクエストブックを開いてください。",
   "overlay.journal.stopped.head": "旅路メモの確認を停止",
+  "overlay.all.done.detail": "コレクションは最新の状態です。",
   "overlay.list.done.head": "{name}の確認が完了",
   "overlay.list.done.detail": "{n}個発見。リストにチェックします",
   "overlay.list.lost.head": "{name}が開きませんでした",

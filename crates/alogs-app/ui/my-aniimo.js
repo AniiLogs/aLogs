@@ -246,7 +246,7 @@ window.alogsI18n.ready.then(() => {
     const on = isOn(state), parties = what === "parties", journal = what === "journal", list = LISTS.find(({ id }) => id === what);
     // there is only one at a time, and another tab's isn't seen here
     const tabOf = (id) => TABS.find((x) => x[0] === id)[1];
-    const other = [["parties", view.tour, tabOf("parties")], ["aniilog", view.types.walk, tabOf("aniilog")], ["journal", view.journal.walk, tabOf("journal")], ...LISTS.map(({ id, name }) => [id, view.lists[id]?.walk, name])]
+    const other = [["all", view.all, t("mine.all.start")], ["parties", view.tour, tabOf("parties")], ["aniilog", view.types.walk, tabOf("aniilog")], ["journal", view.journal.walk, tabOf("journal")], ...LISTS.map(({ id, name }) => [id, view.lists[id]?.walk, name])]
       .find(([id, w]) => id !== what && isOn(w));
     // (the Journal and the lists work in every window)
     const why = list ? { ...WALK, lost: list.lost, data: t("mine.list.data"), window: null } : journal ? { ...WALK, lost: t("mine.journal.lost"), window: null } : WALK;
@@ -263,6 +263,29 @@ window.alogsI18n.ready.then(() => {
     const now = parties && !on && state?.home === false ? t("mine.tour.other") : "";
     return { on, text: [text, now].filter(Boolean).join(" ") || (view.game || view.block || !switched ? "" : t("mine.walk.no_game")),
       button: button(on ? t("mine.cancel") : start, ask, { "data-mya": `walk-${what}`, disabled: !on && !may }) };
+  }
+
+  // everything one after the other. Its button and how it stands are there on every tab, and stay when the page is drawn again
+  const everything = button(t("mine.all.start"), async () => {
+    try { await invoke("my_aniimo_walk", { uid: view.uid, on: !everything.isOn, all: true }); } catch (error) { toast(t("mine.failed", { error: String(error) }), true); }
+    await load();
+  }, { class: "mya-all", title: t("mine.all.what"), disabled: true, "data-mya": "walk-all" });
+  const stands = el("p", { class: "mya-status mya-stands", role: "status", hidden: true });
+  function drawAll() {
+    const a = view.all, isOn = (w) => w?.state === "waiting" || w?.state === "running";
+    const names = { parties: t("mine.parties"), aniilog: t("mine.tab.aniilog"), journal: t("mine.tab.journal"), ...Object.fromEntries(LISTS.map(({ id, name }) => [id, name])) };
+    const one = [view.tour, view.types.walk, view.journal.walk, ...LISTS.map(({ id }) => view.lists[id]?.walk)].some(isOn);
+    const switched = view.team_import || view.aniilog_ticks || view.journal_ticks || view.list_ticks;
+    everything.isOn = isOn(a);
+    everything.textContent = everything.isOn ? t("mine.cancel") : t(view.stored ? "mine.all.update" : "mine.all.start");
+    everything.disabled = !everything.isOn && !(view.game && !one && !view.block && switched && !!view.uid);
+    const left = (a?.left || []).map(([id]) => names[id]).filter(Boolean);
+    // (the one that waits for the player says where to go)
+    const waits = a?.state === "waiting" ? t("mine.types.waiting") : a?.now === "home" && view.lists.home?.walk?.state === "waiting" ? t("mine.list.home.waiting") : "";
+    const text = a?.state === "running" ? [t("mine.all.running", { n: a.n, of: a.of, name: names[a.now] ?? "" }), waits].filter(Boolean).join(" · ") : a?.state === "waiting" ? waits
+      : a?.state === "done" ? `${t("mine.all.done")} ${number(a.at) ? t("mine.journal.read", { when: day.format(new Date(a.at * 1000)) }) : ""}` : a?.state === "stopped" ? WALK[a.why] ?? t("mine.types.stopped") : "";
+    stands.textContent = [text.trim(), left.length && !everything.isOn ? t("mine.all.left", { names: left.join(", ") }) : ""].filter(Boolean).join(" ");
+    stands.hidden = !stands.textContent;
   }
 
   // the Sparkling types, out of the game's Aniilogs
@@ -349,7 +372,7 @@ window.alogsI18n.ready.then(() => {
   const body = el("div", { role: "tabpanel" });
   const tabs = el("div", { class: "tabs", role: "tablist", "aria-label": t("nav.my_aniimo") },
     TABS.map(([id, name]) => button(name, () => choose(id), { role: "tab", "data-tab": id })));
-  const frame = [head(), el("p", { class: "lead" }, t("mine.lead")), tabs, body];
+  const frame = [head(), el("p", { class: "lead" }, t("mine.lead")), el("div", { class: "mya-bar" }, tabs, everything), stands, body];
   function markTab() {
     for (const b of tabs.children) b.setAttribute("aria-selected", String(b.dataset.tab === tab));
     body.setAttribute("aria-label", TABS.find(([id]) => id === tab)[1]);
@@ -369,6 +392,7 @@ window.alogsI18n.ready.then(() => {
     const main = root.closest("main"), top = main.scrollTop;
     const focused = body.contains(document.activeElement) ? document.activeElement.dataset.mya : null;
     if (!body.isConnected) root.replaceChildren(...frame);
+    drawAll();
     body.replaceChildren(...[blocked(), PANELS[tab](), view.stored ? clearing() : null].filter(Boolean));
     main.scrollTop = top;
     if (focused) [...body.querySelectorAll("[data-mya]")].find((x) => x.dataset.mya === focused)?.focus({ preventScroll: true });

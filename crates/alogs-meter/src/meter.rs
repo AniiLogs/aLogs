@@ -213,6 +213,7 @@ pub struct Meter {
     pub types: crate::sparkling_types::State,
     pub journal: crate::journal::State,
     pub lists: crate::lists::State,
+    pub all: crate::all_walks::State,
     /// The walk through the Battle Parties that reads every build (party_tour.rs).
     pub tour: crate::party_tour::State,
     /// The Holo-Battle Sim run's levels, kept for its win (sim_stages.rs).
@@ -441,6 +442,7 @@ impl Meter {
             types: Default::default(),
             journal: Default::default(),
             lists: Default::default(),
+            all: Default::default(),
             tour: Default::default(),
             stages: Default::default(),
             history: Default::default(),

@@ -27,6 +27,9 @@ const LIST_WALK: &str = "list_walk.json";
 /// The request to go through the Battle Parties, and how that stands (alogs-meter: party_tour.rs).
 const TOUR: &str = "party_walk.json";
 const TOUR_STATE: &str = "party_walk_state.json";
+/// The request to go through all of them one after the other, and how that stands (alogs-meter: all_walks.rs).
+const ALL: &str = "all_walks.json";
+const ALL_STATE: &str = "all_walks_state.json";
 /// A request nobody took up after so long: the meter lets go of it after three minutes itself (COME_S).
 const ASKED_S: f64 = 200.0;
 /// How long a walk can take at most, with some time to spare (alogs-meter: party_walk.rs, aniilog_walk.rs).
@@ -203,11 +206,11 @@ fn walk_asked(asked: Option<f64>, said: &Value) -> Value {
     }
 }
 
-/// The walk through this character's Battle Parties.
-fn tour(data: &Path, uid: &str) -> Value {
-    let said = crate::read_json(&data.join(TOUR_STATE));
+/// The walk through this character's Battle Parties (TOUR), or through everything (ALL).
+fn told(data: &Path, request: &str, state: &str, uid: &str) -> Value {
+    let said = crate::read_json(&data.join(state));
     let own = said["uid"] == uid;
-    walk_of(data, TOUR, if own { &said } else { &Value::Null })
+    walk_of(data, request, if own { &said } else { &Value::Null })
 }
 
 /// The Sparkling types as the page shows them.
@@ -280,7 +283,7 @@ fn view_of(data: &Path, settings: &Value, playing: Option<String>, dev_mode: boo
         "uid": uid, "block": block(settings, &accounts, uid.as_deref(), dev_mode),
         "team_import": on(settings, SWITCHES[0]), "aniilog_ticks": on(settings, SWITCHES[1]), "journal_ticks": on(settings, SWITCHES[2]), "list_ticks": on(settings, SWITCHES[3]), "diagnostic": crate::plugin_host::diagnostic_mode(settings),
         "game": crate::accounts::game_runs(data),
-        "parties": [], "builds": [], "aniilogs": {}, "types": {}, "journal": { "parts": {} }, "lists": {}, "tour": null, "heads": {}, "pictures": {}, "stored": false,
+        "parties": [], "builds": [], "aniilogs": {}, "types": {}, "journal": { "parts": {} }, "lists": {}, "tour": null, "all": null, "heads": {}, "pictures": {}, "stored": false,
     });
     let Some(uid) = uid else { return v };
     let [party_file, build_file, log_file] = PARTS.map(|p| crate::read_json(&file_of(data, p, &uid)));
@@ -323,7 +326,8 @@ fn view_of(data: &Path, settings: &Value, playing: Option<String>, dev_mode: boo
     v["types"] = types(data, &uid);
     v["journal"] = journal(data, &uid);
     v["lists"] = lists(data, &uid);
-    v["tour"] = tour(data, &uid);
+    v["tour"] = told(data, TOUR, TOUR_STATE, &uid);
+    v["all"] = told(data, ALL, ALL_STATE, &uid);
     v["sim"] = json!(sim(cache(&uid).as_deref(), &learned, &icons));
     v["stored"] = json!(!party_file.is_null() || !build_file.is_null() || log_file["aniilogs"].as_object().is_some_and(|a| !a.is_empty())
         || v["types"]["forms"] != 0 || [&v["journal"]].into_iter().chain(v["lists"].as_object().into_iter().flat_map(|l| l.values())).any(|l| l["parts"].as_object().is_some_and(|p| !p.is_empty())));
@@ -345,7 +349,7 @@ fn waiting(data: &Path, kind: &str, uid: &str) -> Vec<PathBuf> {
 /// Whose page it would be and when each file it is made of last changed: nothing is read for it but accounts.json.
 fn stamp_of(data: &Path, playing: Option<String>, dev_mode: bool, cache: impl Fn(&str) -> Option<PathBuf>) -> String {
     let uid = whose(playing, &Accounts::load(data));
-    let mut files: Vec<PathBuf> = ["settings.json", "accounts.json", "icons/icons.json", WALK, TOUR, TOUR_STATE, JOURNAL_WALK, LIST_WALK].iter().map(|f| data.join(f)).collect();
+    let mut files: Vec<PathBuf> = ["settings.json", "accounts.json", "icons/icons.json", WALK, TOUR, TOUR_STATE, JOURNAL_WALK, LIST_WALK, ALL, ALL_STATE].iter().map(|f| data.join(f)).collect();
     if let Some(u) = &uid {
         files.extend(PARTS.iter().chain(&["aniimo-ids", TYPES, JOURNAL, LISTS]).map(|p| file_of(data, p, u)));
         files.extend(cache(u));
@@ -402,8 +406,10 @@ pub fn remove(data: &Path, uid: &str) {
         let _ = std::fs::remove_file(file_of(data, part, uid));
     }
     crate::own_lists::remove(data, uid);
-    if crate::read_json(&data.join(TOUR_STATE))["uid"] == uid {
-        let _ = std::fs::remove_file(data.join(TOUR_STATE));
+    for state in [TOUR_STATE, ALL_STATE] {
+        if crate::read_json(&data.join(state))["uid"] == uid {
+            let _ = std::fs::remove_file(data.join(state));
+        }
     }
 }
 
@@ -438,14 +444,15 @@ pub fn my_aniimo_switch(what: String, on: bool) -> Result<(), String> {
 }
 
 /// "Go through my Aniilogs", or `parties`: "Go through my Battle Parties" (`update`: only what changed), or `journal`: "Go
-/// through my Journal", or `list`: one of the other lists. The meter finds the request and starts once the game is in front; taken away again, it stops. Never without the game running.
+/// through my Journal", or `list`: one of the other lists, or `all`: everything one after the other. The meter finds the request and starts once the game is in front; taken away again, it stops. Never without the game running.
 #[tauri::command(async)]
-pub fn my_aniimo_walk(uid: String, on: bool, parties: Option<bool>, update: Option<bool>, journal: Option<bool>, list: Option<String>) -> Result<(), String> {
+pub fn my_aniimo_walk(uid: String, on: bool, parties: Option<bool>, update: Option<bool>, journal: Option<bool>, list: Option<String>, all: Option<bool>) -> Result<(), String> {
     let data = crate::data_dir();
     if list.as_deref().is_some_and(|l| LIST_PARTS.iter().all(|(name, _)| *name != l)) {
         return Err("no such list".into());
     }
     let file = data.join(match (journal, parties) {
+        _ if all == Some(true) => ALL,
         _ if list.is_some() => LIST_WALK,
         (Some(true), _) => JOURNAL_WALK,
         (_, Some(true)) => TOUR,

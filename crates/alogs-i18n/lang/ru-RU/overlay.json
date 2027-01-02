@@ -134,6 +134,7 @@
   "overlay.journal.lost.head": "Дневник путешествий не открылся",
   "overlay.journal.lost.detail": "Остановлено. Откройте Журнал в игре.",
   "overlay.journal.stopped.head": "Просмотр Дневника остановлен",
+  "overlay.all.done.detail": "Ваши коллекции обновлены.",
   "overlay.list.done.head": "{name}: готово",
   "overlay.list.done.detail": "Найдено: {n}. Они попадут в ваш список.",
   "overlay.list.lost.head": "{name}: не открывается",
