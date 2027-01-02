@@ -777,6 +777,7 @@ fn same(a: &Up, b: &Up) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::home_walk::SLOW_PC;
 
     /// Numbers that look random and are the same in every run.
     struct Dice(u64);
@@ -879,7 +880,7 @@ mod tests {
                 List { columns: *columns, pitch: *pitch, high: *high, seen: (*edge, high - edge), locked: n - has.len(), has, y: 0.0, goal: 0.0, fast: 1.0, gives: None, waits: 0.0, ordered: false, none: 0 }
             }).collect();
             let at = [At::World, At::World, At::OtherPage, At::Menu, At::Shelf(dice.below(7) as usize)][dice.below(5) as usize];
-            let (slow, notch) = (0.05 + dice.below(60) as f64 / 100.0, [862.0, 512.0, 300.0, 700.0][dice.below(4) as usize]);
+            let (slow, notch) = ((0.05 + dice.below(60) as f64 / 100.0) * if dice.one_in(8) { SLOW_PC } else { 1.0 }, [862.0, 512.0, 300.0, 700.0][dice.below(4) as usize]);
             let each = [0.0, 0.15, 0.25][dice.below(3) as usize];
             Game { lists, at, to: None, slow, old: None, since: 0.0, each, answers: None, opens: false, anew: dice.one_in(2), springs: dice.one_in(2), notch, blind: [0, 60, 20][dice.below(3) as usize], wanted: 0, dice, clicks: 0 }
         }

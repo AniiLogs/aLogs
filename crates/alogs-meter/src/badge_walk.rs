@@ -245,7 +245,8 @@ impl Walk {
             (0, _) => START_S,
             (_, 0) if self.was_up => COVERED_S,
             (n, 0) => KEY_S[n.min(CALLS) - 1],
-            _ => SHOW_S,
+            // (the key does nothing while the game's menu is still closing: on a slow PC that takes longer)
+            (n, _) => SHOW_S * n as f64,
         };
         if looks + 1 < STOOD || now - since < wait {
             return Act::Wait;
@@ -389,6 +390,7 @@ fn join(was: &mut [Seen], now: &[Seen]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::home_walk::SLOW_PC;
     use std::collections::HashMap;
 
     /// Numbers that look random and are the same in every run.
@@ -447,7 +449,7 @@ mod tests {
             let sees = BOXES.map(|b| if b.len() > 1 && dice.one_in(12) { (1..b.len()).collect() } else { (0..b.len()).collect::<Vec<usize>>() });
             let index = std::array::from_fn(|p| dice.below(sees[p].len() as u64) as usize);
             let at = [At::World, At::World, At::Menu, At::Tab, At::Badges][dice.below(5) as usize];
-            let (path, slow, blind) = (dice.below(5) as usize, 0.05 + dice.below(60) as f64 / 100.0, [0, 40, 12][dice.below(3) as usize]);
+            let (path, slow, blind) = (dice.below(5) as usize, (0.05 + dice.below(60) as f64 / 100.0) * if dice.one_in(8) { SLOW_PC } else { 1.0 }, [0, 40, 12][dice.below(3) as usize]);
             let shows = if dice.one_in(3) { dice.below(12) as usize } else { 0 };
             Game { has, sees, comes: HashMap::new(), at, to: None, path, index, stale: None, slide: None, slow, shows, between: 0.0, blind, key: true, dice }
         }
@@ -590,7 +592,7 @@ mod tests {
         }
         let usual = all / GAMES as f64;
         println!("{usual:.1} s on average, the slowest took {slowest:.0} s");
-        assert!(usual < 13.0 && slowest < 45.0, "{usual:.1} s, {slowest:.0} s");
+        assert!(usual < 13.0 && slowest < 70.0, "{usual:.1} s, {slowest:.0} s");
     }
 
     #[test]

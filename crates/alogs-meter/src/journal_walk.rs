@@ -406,7 +406,8 @@ impl Walk {
             (0, _) if self.doing.is_none() && !self.counted => START_S,
             (0, _) => LOST_S,
             (n, false) => KEY_S[n.min(CALLS) - 1],
-            _ => ESCAPE_S,
+            // (the key does nothing while what Esc closes or opens is still on its way: on a slow PC that takes longer)
+            (n, true) => ESCAPE_S * n as f64,
         };
         if looks + 1 < STOOD || now - since < wait {
             return Act::Wait;
@@ -651,6 +652,7 @@ fn same(a: &Up, b: &Up, opening: bool) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::home_walk::SLOW_PC;
     use alogs_reader::journal::{Entry, Page};
 
     /// Numbers that look random and are the same in every run.
@@ -755,7 +757,7 @@ mod tests {
             let share = [0, 3, 40, 70, 95, 100][dice.below(6) as usize];
             let all: Vec<i64> = j.parts.iter().flatten().flat_map(|e| &e.pages).map(|p| p.id).collect();
             let has = all.into_iter().filter(|_| dice.below(100) < share).collect();
-            let slow = 0.05 + dice.below(90) as f64 / 100.0;
+            let slow = (0.05 + dice.below(90) as f64 / 100.0) * if dice.one_in(8) { SLOW_PC } else { 1.0 };
             let notch = [90.0, 179.25, 300.0, 538.0, 862.0, 862.0, 1050.0, 1400.0][dice.below(8) as usize];
             let at = [At::World, At::World, At::Menu, At::Log, At::Covers, At::Part(dice.below(3) as usize)][dice.below(6) as usize];
             let glide = [Glide::Adds, Glide::Anew, Glide::Rolls, Glide::Even, Glide::Even][dice.below(5) as usize];
@@ -951,7 +953,8 @@ mod tests {
                     self.new.remove(&page);
                 }
                 (Act::Wheel(n), At::Part(_)) => self.later.push((now + self.lag, -f64::from(if self.flat { n.signum() } else { n }) * self.notch)),
-                (Act::Wait, _) | (Act::Shortcut, At::World | At::Menu) => {}
+                // (over an open page the key does nothing: on a slow PC it can come up just then)
+                (Act::Wait | Act::Shortcut, _) => {}
                 (a, at) => panic!("{a:?} on {at:?}"),
             }
         }
@@ -993,7 +996,7 @@ mod tests {
             let about = format!("game {seed}: {} pages, {} px a notch, {:?} in {:.2} s after {:.2}, {:.2} s a page, blind {}", g.has.len(), g.notch, g.glide, g.takes, g.lag, g.slow, g.blind);
             assert_eq!(end, Stop::Done, "{about}");
             for (p, f) in w.found.iter().enumerate() {
-                let f = f.as_ref().expect("read");
+                let f = f.as_ref().unwrap_or_else(|| panic!("{about}, part {p} wasn't read"));
                 assert!(f.ids.is_subset(&g.has), "{about}, part {p}: a page the player hasn't got");
                 assert_eq!((f.have, f.ids.len() + f.unsure), (g.count(p), f.have), "{about}, part {p}");
                 // (where a notch takes nearly all rows out of sight some may go by: that is said, and nothing guessed)
@@ -1019,7 +1022,7 @@ mod tests {
     #[test]
     fn the_whole_journal_in_the_usual_time() {
         for (flat, most) in [(true, 21.0), (false, 16.0)] {
-            let mut g = usual(5, flat);
+            let mut g = usual(3, flat);
             let (w, end, took) = walk(&mut g);
             assert_eq!(end, Stop::Done);
             assert!(w.again == 0 && w.repeated == 0, "{} {}", w.again, w.repeated);

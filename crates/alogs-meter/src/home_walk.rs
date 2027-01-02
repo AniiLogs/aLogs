@@ -20,6 +20,9 @@ const AGAIN_S: f64 = 1.6;
 const GROUP_AGAIN_S: f64 = 0.5;
 const TRIES: usize = 5;
 pub const LONGER: usize = 4;
+/// For the tests: so many times as long a page can take on a slow PC.
+#[cfg(test)]
+pub const SLOW_PC: f64 = 4.0;
 /// Nothing of the Home Index is in sight: so long it may be on its way, and so long the key's answer may take.
 const START_S: f64 = 0.3;
 const LOST_S: f64 = 2.5;

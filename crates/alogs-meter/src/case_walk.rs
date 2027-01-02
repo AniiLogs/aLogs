@@ -435,6 +435,7 @@ impl Walk {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::home_walk::SLOW_PC;
 
     /// Numbers that look random and are the same in every run.
     struct Dice(u64);
@@ -505,7 +506,7 @@ mod tests {
             }
             let blurred = if seed % 5 == 4 { has.iter().enumerate().flat_map(|(s, h)| h.keys().map(move |p| (s, *p))).filter(|_| dice.one_in(4)).collect() } else { BTreeSet::new() };
             let at = [At::World, At::World, At::OtherPage, At::Menu, At::Heist, At::Case(dice.below(2) as usize, false)][dice.below(6) as usize];
-            let (slow, notch) = (0.05 + dice.below(60) as f64 / 100.0, [862.0, 512.0, 640.0][dice.below(3) as usize]);
+            let (slow, notch) = ((0.05 + dice.below(60) as f64 / 100.0) * if dice.one_in(8) { SLOW_PC } else { 1.0 }, [862.0, 512.0, 640.0][dice.below(3) as usize]);
             let each = [0.0, 0.15, 0.25][dice.below(3) as usize];
             Game { has, holds, blurred, at, to: None, y: 0.0, goal: 0.0, slow, notch, fast: 1.0, each, since: 0.0, waits: None, blind: [0, 60, 20][dice.below(3) as usize], order: vec![], touched: false, dice }
         }
