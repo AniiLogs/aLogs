@@ -229,6 +229,8 @@ pub const DARK: f64 = 7.0;
 #[derive(Default)]
 pub struct Veil {
     dark: Option<f64>,
+    /// The first light picture after it, and what was seen lately.
+    since: Option<f64>,
     seen: VecDeque<(f64, f64)>,
 }
 
@@ -236,21 +238,27 @@ pub struct Veil {
 const STEADY_S: f64 = 0.1;
 const AS_LIGHT: f64 = 0.012;
 const LIFTS_S: f64 = 1.5;
+/// The game takes half a second to lift it. What moves on the page itself changes the light after that, but by no more than such a
+/// share: where it still changes more, the game has stood still meanwhile, and the black is on its way out.
+const LASTS_S: f64 = 0.5;
+const MOVES: f64 = 0.06;
 
 impl Veil {
     /// Does it still lie over what this picture shows?
     pub fn lies(&mut self, light: f64, now: f64) -> bool {
         if light < DARK {
-            self.dark = Some(now);
+            (self.dark, self.since) = (Some(now), None);
             self.seen.clear();
             return false; // (there is nothing under it that could be clicked)
         }
         let Some(dark) = self.dark else { return false };
+        let since = *self.since.get_or_insert(now);
         self.seen.push_back((now, light));
         while self.seen.get(1).is_some_and(|s| now - s.0 >= STEADY_S) {
             self.seen.pop_front();
         }
-        let steady = self.seen.front().is_some_and(|(at, then)| now - at >= STEADY_S && (light - then).abs() <= light * AS_LIGHT);
+        let share = if now - since >= LASTS_S { MOVES } else { AS_LIGHT };
+        let steady = self.seen.front().is_some_and(|(at, then)| now - at >= STEADY_S && (light - then).abs() <= light * share);
         if steady || now - dark > LIFTS_S {
             self.dark = None;
             self.seen.clear();
@@ -465,10 +473,18 @@ mod tests {
         assert!(!v.lies(80.0, 0.0) && !v.lies(160.0, 0.02));
         assert!(!v.lies(1.2, 1.0));
         // (as measured: half there after a quarter of a second, and the last of it comes slowly)
-        let light = |t: f64| 134.5 * (1.0 - (1.0 - (t / 0.55).min(1.0)).powi(2));
+        let light = |t: f64| 134.5 * (1.0 - (1.0 - (t / 0.5).min(1.0)).powi(2));
         let lifts = (1..200).map(|i| f64::from(i) * 0.012).find(|t| !v.lies(light(*t).max(7.5), 1.0 + t)).unwrap();
-        assert!((0.5..0.7).contains(&lifts), "{lifts}");
+        assert!((0.49..0.56).contains(&lifts), "{lifts}");
         assert!(!v.lies(90.0, 2.0));
+        // (a page on which something moves all the time isn't waited for any longer)
+        v.lies(1.2, 4.0);
+        let lifts = (1..200).map(|i| f64::from(i) * 0.012).find(|t| !v.lies(light(*t).max(7.5) * (1.0 + 0.03 * (t * 21.0).sin()), 4.0 + t)).unwrap();
+        assert!((0.49..0.56).contains(&lifts), "{lifts}");
+        // (the game stands still for a while in the middle of it)
+        v.lies(1.2, 6.0);
+        let lifts = (1..200).map(|i| f64::from(i) * 0.012).filter(|t| !(0.15..0.45).contains(t)).find(|t| !v.lies(light(if *t < 0.3 { *t } else { *t - 0.3 }).max(7.5), 6.0 + t)).unwrap();
+        assert!((0.7..0.9).contains(&lifts), "{lifts}");
         // (something that never rests isn't waited for forever)
         v.lies(1.0, 3.0);
         let lifts = (1..400).map(|i| f64::from(i) * 0.012).find(|t| !v.lies(100.0 + 20.0 * (t * 9.0).sin(), 3.0 + t)).unwrap();

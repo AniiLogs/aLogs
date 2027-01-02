@@ -4,7 +4,8 @@
 
 ### Nouveautés
 - **Cinq listes de plus cochent votre liste de contrôle :** « Mes collections » a maintenant deux parties, « Mes Aniimo » et « Mes objets de collection », et dans celle-ci un onglet pour chacune : Index du logis, Badges, Profil (avatars, cadres, titres et cartes), la Vitrine d’Opération : Chasse aux œufs et Apparence (vêtements, accessoires et coiffures). aLogs ouvre la liste dans le jeu, la parcourt et coche ce que vous avez. aLogs ne fait que regarder : rien n’est récupéré, enfilé ni déplacé. Pour l’Index du logis, vous devez être dans votre Foyer.
-- **Un bouton pour tout :** « Tout parcourir », à droite des onglets de « Mes collections », parcourt vos compositions, votre Aniimopédia, votre Journal de voyage et les cinq listes, l’un après l’autre. aLogs s’arrête dès que vous bougez la souris.
+- **Un bouton pour tout :** « Tout parcourir », à droite des onglets de « Mes collections », parcourt vos compositions, votre Aniimopédia, votre Journal de voyage et les cinq listes, l’un après l’autre. aLogs met lui-même le jeu au premier plan et s’arrête dès que vous bougez la souris.
+- **Les nouveautés se cochent toutes seules :** quand le jeu affiche « Index du logis déverrouillé » dans votre Foyer, ou « Badge obtenu » n’importe où, aLogs le coche aussitôt sur votre liste. Inutile de reparcourir les listes.
 
 ## 0.1.55
 

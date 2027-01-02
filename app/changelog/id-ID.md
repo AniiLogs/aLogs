@@ -4,7 +4,8 @@
 
 ### Baru
 - **Lima daftar lagi mencentang daftar periksamu:** “Koleksiku” kini punya dua bagian, “Aniimo-ku” dan “Barang koleksiku”, dengan satu tab untuk masing-masing: Indeks Rumah, Lencana, Profil (avatar, bingkai, gelar, dan kartu), Lemari Pajangan Operasi: Curi Telur, dan Penampilan (baju, aksesori, dan gaya rambut). aLogs membuka daftarnya di game, memeriksanya, lalu mencentang yang kamu punya. aLogs hanya melihat: tidak ada yang diklaim, dipakai, atau dipindahkan. Untuk Indeks Rumah kamu harus berada di Rumah-mu.
-- **Satu tombol untuk semuanya:** “Periksa semuanya”, di ujung kanan tab “Koleksiku”, memeriksa Roster Tempur, Aniilog, Jurnal Perjalanan, dan kelima daftar satu per satu. aLogs berhenti begitu kamu menggerakkan mouse.
+- **Satu tombol untuk semuanya:** “Periksa semuanya”, di ujung kanan tab “Koleksiku”, memeriksa Roster Tempur, Aniilog, Jurnal Perjalanan, dan kelima daftar satu per satu. aLogs menampilkan game ke depan dengan sendirinya dan berhenti begitu kamu menggerakkan mouse.
+- **Yang baru tercentang sendiri:** saat game menampilkan “Indeks Rumah Terbuka” di Rumah-mu, atau “Lencana Diperoleh” di mana pun, aLogs langsung mencentangnya di daftarmu. Daftar tidak perlu diperiksa lagi.
 
 ## 0.1.55
 

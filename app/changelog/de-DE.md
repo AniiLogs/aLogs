@@ -4,7 +4,8 @@
 
 ### Neu
 - **Fünf weitere Listen haken deine Checkliste ab:** „Meine Sammlungen“ hat jetzt zwei Teile, „Meine Aniimo“ und „Meine Sammelstücke“, und dort je einen Tab für Heimatindex, Abzeichen, Profil (Avatare, Rahmen, Titel und Karten), die Vitrine von Operation: Eierraub und Erscheinungsbild (Kleidung, Accessoires und Frisuren). aLogs öffnet die Liste im Spiel, geht sie durch und hakt ab, was du hast. aLogs schaut nur: Nichts wird abgeholt, angezogen oder verschoben. Für den Heimatindex musst du in deiner Heimstatt sein.
-- **Ein Knopf für alles:** „Alles durchgehen“, rechts neben den Tabs unter „Meine Sammlungen“, geht Kampfteams, Aniibuch, Reisetagebuch und alle fünf Listen nacheinander durch. aLogs hört auf, sobald du die Maus bewegst.
+- **Ein Knopf für alles:** „Alles durchgehen“, rechts neben den Tabs unter „Meine Sammlungen“, geht Kampfteams, Aniibuch, Reisetagebuch und alle fünf Listen nacheinander durch. aLogs holt das Spiel selbst nach vorne und hört auf, sobald du die Maus bewegst.
+- **Neues hakt sich selbst ab:** Wenn das Spiel in deiner Heimstatt „Heimatindex freigeschaltet“ oder irgendwo „Abzeichen erhalten“ meldet, hakt aLogs das gleich auf deiner Checkliste ab. Die Listen müssen dafür nicht noch einmal durchgegangen werden.
 
 ## 0.1.55
 

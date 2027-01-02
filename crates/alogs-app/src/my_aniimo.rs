@@ -444,7 +444,8 @@ pub fn my_aniimo_switch(what: String, on: bool) -> Result<(), String> {
 }
 
 /// "Go through my Aniilogs", or `parties`: "Go through my Battle Parties" (`update`: only what changed), or `journal`: "Go
-/// through my Journal", or `list`: one of the other lists, or `all`: everything one after the other. The meter finds the request and starts once the game is in front; taken away again, it stops. Never without the game running.
+/// through my Journal", or `list`: one of the other lists, or `all`: everything one after the other. The game comes to
+/// the front; the meter finds the request and starts once it is there. Taken away again, it stops. Never without the game running.
 #[tauri::command(async)]
 pub fn my_aniimo_walk(uid: String, on: bool, parties: Option<bool>, update: Option<bool>, journal: Option<bool>, list: Option<String>, all: Option<bool>) -> Result<(), String> {
     let data = crate::data_dir();
@@ -471,7 +472,13 @@ pub fn my_aniimo_walk(uid: String, on: bool, parties: Option<bool>, update: Opti
         return Err(alogs_i18n::t("mine.walk.no_game"));
     }
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64());
-    alogs_protocol::settings::write_whole(&file, &json!({ "request": now, "uid": uid, "update": update == Some(true), "list": list }).to_string()).map_err(|e| e.to_string())
+    alogs_protocol::settings::write_whole(&file, &json!({ "request": now, "uid": uid, "update": update == Some(true), "list": list }).to_string()).map_err(|e| e.to_string())?;
+    // (right after the player's click in aLogs Windows lets it. Where that fails, they switch to the game themselves)
+    let game = crate::capture::find_game();
+    if !game.is_null() {
+        alogs_capture::layered::bring_back(game as usize);
+    }
+    Ok(())
 }
 
 /// Deletes what was read for this character from this PC. The site keeps what it has.

@@ -4,7 +4,8 @@
 
 ### Novedades
 - **Cinco listas más marcan tu lista de control:** «Mis colecciones» tiene ahora dos partes, «Mis Aniimo» y «Mis coleccionables», y en esta una pestaña para cada una: Índice del hogar, Medallas, Perfil (avatares, marcos, títulos y tarjetas), la Vitrina de Operación: Robo de huevos y Apariencia (ropa, accesorios y peinados). aLogs abre la lista en el juego, la recorre y marca lo que tienes. Solo mira: no reclama, pone ni mueve nada. Para el Índice del hogar tienes que estar en tu Tierra natal.
-- **Un botón para todo:** «Recorrer todo», a la derecha de las pestañas de «Mis colecciones», recorre tus alineaciones, tu Aniirregistro, tu Diario de viaje y las cinco listas, una tras otra. Se detiene en cuanto mueves el ratón.
+- **Un botón para todo:** «Recorrer todo», a la derecha de las pestañas de «Mis colecciones», recorre tus alineaciones, tu Aniirregistro, tu Diario de viaje y las cinco listas, una tras otra. aLogs pone el juego delante por sí solo y se detiene en cuanto mueves el ratón.
+- **Lo nuevo se marca solo:** cuando el juego dice «Índice del hogar desbloqueado» en tu Tierra natal, o «Medalla obtenida» en cualquier lugar, aLogs lo marca enseguida en tu lista de control. No hace falta volver a recorrer las listas.
 
 ## 0.1.55
 

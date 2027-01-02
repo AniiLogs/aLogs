@@ -4,7 +4,8 @@
 
 ### Mới
 - **Thêm năm danh sách đánh dấu danh sách kiểm tra của bạn:** “Bộ sưu tập của tôi” nay có hai phần, “Aniimo của tôi” và “Vật phẩm sưu tầm của tôi”, và ở đó có một thẻ cho mỗi danh sách: Danh Mục Gia Viên, Huy Hiệu, Trang Cá Nhân (hình đại diện, khung, danh hiệu và thẻ), Tủ Trưng Bày của Chiến Dịch Trộm Trứng và Ngoại Hình (quần áo, phụ kiện và kiểu tóc). aLogs mở danh sách trong game, xem qua rồi đánh dấu những gì bạn có. aLogs chỉ xem: không nhận, không mặc và không di chuyển gì cả. Với Danh Mục Gia Viên, bạn phải ở trong RV Gia Viên của mình.
-- **Một nút cho tất cả:** “Xem qua tất cả”, ở bên phải các thẻ trong “Bộ sưu tập của tôi”, lần lượt xem qua Đội Hình Chiến Đấu, Toàn Thư Aniimo, Nhật Ký Hành Trình và cả năm danh sách. aLogs dừng ngay khi bạn di chuyển chuột.
+- **Một nút cho tất cả:** “Xem qua tất cả”, ở bên phải các thẻ trong “Bộ sưu tập của tôi”, lần lượt xem qua Đội Hình Chiến Đấu, Toàn Thư Aniimo, Nhật Ký Hành Trình và cả năm danh sách. aLogs tự đưa game lên phía trước và dừng ngay khi bạn di chuyển chuột.
+- **Món mới tự được đánh dấu:** khi game báo “Đã Mở Khóa Chỉ Mục Gia Viên” trong RV Gia Viên của bạn, hoặc “Đã Nhận Được Huy Hiệu” ở bất cứ đâu, aLogs đánh dấu ngay vào danh sách của bạn. Không cần xem qua các danh sách lần nữa.
 
 ## 0.1.55
 
