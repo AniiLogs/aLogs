@@ -41,6 +41,11 @@ const FIRST_S: f64 = 0.7;
 const ENDS: f64 = 60.0;
 /// A list that goes back again by so much in two looks, against the way it was turned, has come to its end: no other one does.
 const GIVES: f64 = 5.0;
+/// While it springs back the game hears no wheel: it is turned again once it stood still for so long, and in any case after so long.
+const RESTS_S: f64 = 0.15;
+const RESTS_LATE_S: f64 = 1.0;
+/// So a turn that moved nothing says little: a list whose end gave no sign has ended after so many more of them.
+const SILENT: usize = 2;
 /// And whatever a list does, after so many turns the same way that brought nothing else into sight it has ended.
 const IDLE: usize = 2;
 const IDLE_LOCKS: usize = 20;
@@ -463,7 +468,8 @@ impl Walk {
         let springs = open.back_again >= 2.0 * GIVES;
         // (or it is back where it was before anybody saw it)
         let same = open.by.is_finite() && (open.went - open.back_again).abs() < ENDS;
-        let ended = springs || open.idle >= IDLE * IDLE_LOCKS && turned >= UP_S || (open.by < ENDS || same) && still.min(now - open.moved) >= STOPPED_S && (turned >= if open.turns > 1 { ENDED_S } else { FIRST_S } && open.looks >= ENDED || turned >= ENDED_LATE_S.max(if open.turns > 1 { 0.0 } else { FIRST_S }));
+        let proved = springs || open.idle >= IDLE * IDLE_LOCKS && turned >= UP_S;
+        let ended = proved || (open.by < ENDS || same) && still.min(now - open.moved) >= STOPPED_S && (turned >= if open.turns > 1 { ENDED_S } else { FIRST_S } && open.looks >= ENDED || turned >= ENDED_LATE_S.max(if open.turns > 1 { 0.0 } else { FIRST_S }));
         let stands = open.by >= ENDS && now - open.moved >= STOPPED_S;
         if stands {
             open.to_go = 0.0;
@@ -511,6 +517,7 @@ impl Walk {
             open.take(cells, &sure, columns, base, now);
         }
         let base = open.base.unwrap_or(0);
+        let springing = (springs || open.first_row) && now - open.moved < RESTS_S && turned < RESTS_LATE_S;
 
         // what the player has stands before the first lock. Of the rest nothing is told: some lists show that in full colour too
         let mixed = self.mixed && self.orders[self.shelf].is_none();
@@ -521,8 +528,7 @@ impl Walk {
         let behind = ends(cells).filter(|_| self.mixed).map(|n| base + n);
         // (also one that was only just seen)
         let last = open.slots.iter().filter(|s| !s.1.read.is_empty() || s.1.some && s.1.locked == 0).map(|s| s.0 + 1).next_back().unwrap_or(0);
-        // (after it was turned back one turn that moves nothing is no proof)
-        let low = open.way < 0 && ended && (open.back == 0 || open.stuck > 0);
+        let low = open.way < 0 && ended && (proved && open.back == 0 || open.stuck >= SILENT);
         let end = lock.or(behind.filter(|_| still >= BEHIND_S)).or(low.then_some(last)).or(open.end);
         open.end = end;
         self.read[self.shelf].has.extend(open.slots.range(..end.unwrap_or(last)).flat_map(|s| &s.1.read));
@@ -540,7 +546,7 @@ impl Walk {
         let up_to = |p: usize| Act::Wheel((((base - p).div_ceil(columns) as f64 * pitch / NOTCH).ceil() as i32).clamp(1, AT_ONCE));
         if let Some(p) = open.again.filter(|p| *p < base && open.back < BACK) {
             // (on the way back to it)
-            if !stands && !ended {
+            if !stands && !ended || springing {
                 return Some(Act::Wait);
             }
             open.back += 1;
@@ -550,6 +556,9 @@ impl Walk {
         if end.is_some() && !more {
             // (and what went by before it was clear is looked at again)
             if many && unclear[0] < base && open.back < BACK {
+                if springing {
+                    return Some(Act::Wait);
+                }
                 (open.back, open.again) = (open.back + 1, Some(unclear[0]));
                 self.strong = (self.strong - 1).max(1);
                 return Some(up_to(unclear[0]));
@@ -560,6 +569,9 @@ impl Walk {
         // (a lock that was seen once, or nothing behind the last one)
         let waits = behind.is_some() || !mixed && cells.iter().any(|c| c.what == What::Locked);
         if end.is_none() && waits && now - open.moved < UNCLEAR_S {
+            return Some(Act::Wait);
+        }
+        if springing {
             return Some(Act::Wait);
         }
         if open.way < 0 && ended {
@@ -990,6 +1002,10 @@ mod tests {
                 (Act::Toward, At::Shelf(_)) => self.to = Some((At::Shelf(self.wanted), now + 0.01)),
                 (Act::Wheel(n), At::Shelf(i)) => {
                     let l = &mut self.lists[i];
+                    // (while it springs back it hears no wheel)
+                    if l.gives.is_some_and(|g| (g.0..g.0 + 0.35).contains(&now)) {
+                        return;
+                    }
                     let late = (self.since + self.each + 0.1 - now).max(0.0);
                     let n = if late > 0.0 { n.signum() } else { n };
                     let to = if self.anew { l.y } else { l.goal } - f64::from(n) * self.notch;
