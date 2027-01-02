@@ -19,6 +19,7 @@ const STOOD: usize = 3;
 const AGAIN_S: f64 = 1.6;
 const GROUP_AGAIN_S: f64 = 0.5;
 const TRIES: usize = 5;
+pub const LONGER: usize = 4;
 /// Nothing of the Home Index is in sight: so long it may be on its way, and so long the key's answer may take.
 const START_S: f64 = 0.3;
 const LOST_S: f64 = 2.5;
@@ -305,7 +306,8 @@ impl Walk {
     fn act(&mut self, what: For, act: Act, now: f64) -> Act {
         let again = if matches!(what, For::Group(..)) { GROUP_AGAIN_S } else { AGAIN_S };
         let tries = match self.doing {
-            Some((w, at, _)) if w == what && now - at < again => return Act::Wait,
+            // (each time longer: on a slow PC the page may be on its way, and another click can begin it anew)
+            Some((w, at, n)) if w == what && now - at < again * n.min(LONGER) as f64 => return Act::Wait,
             Some((w, _, n)) if w == what => n + 1,
             _ => 1,
         };

@@ -2,6 +2,7 @@
 //! here touches the game. Each of the five paths is opened, and its boxes are turned to, from the one that is open to the one end and
 //! from there to the other. Which box lies there its own badges say, and so one look is enough where each of its places has one.
 
+use crate::home_walk::LONGER;
 use alogs_reader::badges::{Light, PATHS, Page, Seen};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -184,7 +185,7 @@ impl Walk {
     fn act(&mut self, what: For, act: Act, now: f64) -> Act {
         let again = if what == For::Close { CLOSE_S } else { AGAIN_S };
         let tries = match self.doing {
-            Some((w, at, _)) if w == what && now - at < again => return Act::Wait,
+            Some((w, at, n)) if w == what && now - at < again * n.min(LONGER) as f64 => return Act::Wait,
             Some((w, _, n)) if w == what => n + 1,
             _ => 1,
         };

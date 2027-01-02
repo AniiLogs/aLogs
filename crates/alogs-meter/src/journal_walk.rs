@@ -13,6 +13,7 @@
 //! no entry has to be opened it goes as fast as it can, and only has to show some of the same rows from one look to the next.
 //! Where it doesn't, rows may have gone by: then the list is gone through more slowly, and again when the numbers don't agree.
 
+use crate::home_walk::LONGER;
 use alogs_reader::journal::{Covers, Journal, List, PARTS, PITCH, Pages, Row};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -338,7 +339,7 @@ impl Walk {
     /// Done once, and again only when nothing comes of it.
     fn act(&mut self, what: For, act: Act, now: f64) -> Act {
         let tries = match self.doing {
-            Some((w, at, _)) if w == what && now - at < AGAIN_S => return Act::Wait,
+            Some((w, at, n)) if w == what && now - at < AGAIN_S * n.min(LONGER) as f64 => return Act::Wait,
             Some((w, _, n)) if w == what => n + 1,
             _ => 1,
         };

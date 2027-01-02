@@ -6,6 +6,7 @@
 //! The details say by their name whose they are, whatever was clicked: one look is enough there. And the list is turned only where
 //! what is in sight doesn't make the points.
 
+use crate::home_walk::LONGER;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Another page counts once so many pictures in a row show the same of it.
@@ -237,8 +238,10 @@ impl Walk {
     /// Done once, and again only when nothing comes of it.
     fn act(&mut self, what: For, act: Act, now: f64) -> Act {
         let again = if matches!(what, For::Season(_) | For::Entry(_)) { SOON_AGAIN_S } else { AGAIN_S };
+        // (a page that has to be built can take longer on a slow PC; a name that isn't read stays so)
+        let longer = |n: usize| if matches!(what, For::Entry(_)) { 1 } else { n.min(LONGER) } as f64;
         let tries = match self.doing {
-            Some((w, at, _)) if w == what && now - at < again => return Act::Wait,
+            Some((w, at, n)) if w == what && now - at < again * longer(n) => return Act::Wait,
             Some((w, _, n)) if w == what => n + 1,
             _ => 1,
         };
