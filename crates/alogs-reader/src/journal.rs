@@ -278,7 +278,7 @@ pub(crate) fn two_fit(shown: [&Image; 2], name: &str, r: &NameReader) -> f64 {
 
 /// Is a line the first of two texts rather than the second? Told by the signs they don't share alone: "Part 1" and "Part 2" are
 /// nearly the same as a whole.
-fn rather(line: &Image, (this, drawn): (&str, &Image), (other, drawn_other): (&str, &Image), r: &NameReader) -> bool {
+pub(crate) fn rather(line: &Image, (this, drawn): (&str, &Image), (other, drawn_other): (&str, &Image), r: &NameReader) -> bool {
     let (a, b): (Vec<char>, Vec<char>) = (this.chars().collect(), other.chars().collect());
     let before = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
     let after = a[before..].iter().rev().zip(b[before..].iter().rev()).take_while(|(x, y)| x == y).count();

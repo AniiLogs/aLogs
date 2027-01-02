@@ -6,8 +6,8 @@
 //! All places are px of a 4K screen, from the edge of the window the game hangs each part at (journal.rs, `Sheet`).
 
 use crate::gallery;
-use crate::journal::{AHEAD, BoxF, DIGIT_AHEAD, End, FITS, Rgb, Sheet, Side, WHITE, breaks, clear, far, ink, like, lines, lum, one_or_two, said};
-use crate::names::{NameReader, characters_at, ink_of};
+use crate::journal::{AHEAD, BoxF, DIGIT_AHEAD, End, FITS, Rgb, Sheet, Side, WHITE, breaks, clear, far, ink, like, lines, lum, one_or_two, rather, said};
+use crate::names::{MIN_SCORE, NameReader, characters_at, ink_of};
 use alogs_pil::{Image, Mode};
 use std::collections::HashMap;
 
@@ -199,6 +199,8 @@ pub struct Page {
     pub sets: bool,
     /// Nothing stands below its last row: there is room for more.
     pub ends: bool,
+    /// So many cards stand side by side where the list goes on.
+    pub columns: usize,
 }
 
 /// Runs of lines that are so, a few lines between them don't matter: the first and last line of each.
@@ -239,7 +241,7 @@ pub fn page(im: &Image, s: &Sheet, r: &NameReader) -> Option<Page> {
     let sets = !wide.is_empty();
     let (cards, down) = if sets { (wide, WIDE.down) } else { (small, SMALL.down) };
     let ends = cards.last().is_some_and(|c| c.whole && c.top + down + 30.0 < end);
-    Some(Page { count, counter, sign, sets, cards, ends })
+    Some(Page { count, counter, sign, sets, cards, ends, columns: columns(im, s, sets) })
 }
 
 fn at(im: &Image, x: usize, y: usize) -> Rgb {
@@ -448,18 +450,114 @@ pub fn picture_at(c: &Card) -> (f64, f64) {
     (PICTURES.columns[0] + SMALL.step * c.column as f64, c.top + 185.0)
 }
 
-/// Which of a few pieces a small card is, by its name: for those whose pictures are the same, or nearly so. No other name of the
-/// group may fit better.
-pub fn among(im: &Image, s: &Sheet, c: &Card, which: (usize, usize, usize), group: &Group, pieces: &[usize], d: &mut Drawn, r: &NameReader) -> Option<usize> {
+/// The first card's upper edge while the list isn't moved.
+pub const FIRST: f64 = 303.0;
+/// Something the player hasn't got is darker than the page's ground as soon as a third of it is there. Nothing else is.
+const DARKER: f64 = 12.0;
+
+/// How many cards stand side by side, and how far apart their rows are.
+pub fn columns(im: &Image, s: &Sheet, sets: bool) -> usize {
+    let g = if sets { WIDE } else { SMALL };
+    (0..MOST_COLUMNS).take_while(|c| s.at((Side::Left, End::Top), g.x + g.step * *c as f64 + g.wide, 0.0).0 <= im.width as f64).count()
+}
+
+pub fn row_step(sets: bool) -> f64 {
+    if sets { WIDE.down } else { SMALL.down }
+}
+
+/// The colour most of a part's points have, one by one of its three.
+fn mostly(part: &Image) -> [f64; 3] {
+    let mut out = [0.0; 3];
+    for (c, o) in out.iter_mut().enumerate() {
+        let mut one: Vec<u8> = part.data.chunks_exact(3).step_by(5).map(|p| p[c]).collect();
+        let half = one.len() / 2;
+        *o = if one.is_empty() { 0.0 } else { f64::from(*one.select_nth_unstable(half).1) };
+    }
+    out
+}
+
+/// The page's own colours left and right of a small card. (A group's long name can reach up to the first one: most of the strip is
+/// free all the same.)
+pub fn ground(im: &Image, s: &Sheet, c: &Card) -> [[f64; 3]; 2] {
+    let x = SMALL.x + SMALL.step * c.column as f64;
+    [x - 28.0, x + SMALL.wide + 28.0].map(|x| mostly(&s.part(im, (Side::Left, End::Top), (x - 8.0, c.top + 60.0, x + 8.0, c.top + 330.0))))
+}
+
+/// The places of a list that isn't moved, while its cards are still fading in: whether one is there the pictures say. What the player
+/// hasn't got is told by its side, which is darker than the page. None where cards that are there already say that the list is moved.
+pub fn fading(im: &Image, s: &Sheet, page: &Page) -> Vec<Card> {
+    let (end, columns) = (page.counter - ABOVE, columns(im, s, false));
+    if page.sets || page.cards.first().is_some_and(|c| c.whole && !(-8.0..=12.0).contains(&(c.top - FIRST))) {
+        return vec![];
+    }
+    let rows = (0..).map(|r| FIRST + SMALL.down * f64::from(r)).take_while(|top| top + SMALL.high <= end + 4.0);
+    rows.enumerate().flat_map(|(row, top)| (0..columns).map(move |column| (row, column, top))).map(|(row, column, top)| {
+        let x = SMALL.x + SMALL.step * column as f64;
+        let side = |a: f64, b: f64| mostly(&s.part(im, (Side::Left, End::Top), (x + a, top + 60.0, x + b, top + 300.0)));
+        let (card, page) = (side(4.0, 16.0), side(-36.0, -20.0));
+        let lighter = (0..3).map(|k| card[k] - page[k]).sum::<f64>() / 3.0;
+        Card { row, column, top, whole: true, has: lighter > -DARKER, piece: None }
+    }).collect()
+}
+
+/// Which of a few pieces a small card is, by its name: for those whose pictures are the same, or nearly so. Names that differ by a
+/// sign or two ("Well (Level 3)") are told by those signs. `there`: how much of the card is there already, over this ground.
+pub fn among(im: &Image, s: &Sheet, c: &Card, (there, ground): (f64, [[f64; 3]; 2]), which: (usize, usize, usize), group: &Group, pieces: &[usize], d: &mut Drawn, r: &NameReader) -> Option<usize> {
     if d.of != which {
         *d = Drawn { of: which, lines: HashMap::new() };
     }
     let x = SMALL.x + SMALL.step * c.column as f64;
     let part = s.part(im, (Side::Left, End::Top), (x + SMALL.name.0, c.top + SMALL.name.1, x + SMALL.name.2, c.top + SMALL.name.3));
-    let shown = one_or_two(&ink(&part, TEXT)?, ONE_LINE)?;
-    let fits: Vec<f64> = group.pieces.iter().enumerate().map(|(i, p)| name_fits(&shown, i, &p.name, d, r)).collect();
-    let one = clear(pieces.iter().filter_map(|p| Some((*fits.get(*p)?, *p))), FITS, AHEAD)?;
-    fits.iter().enumerate().all(|(i, f)| pieces.contains(&i) || *f <= fits[one]).then_some(one)
+    let there = there.clamp(0.0, 1.0);
+    let text = [0, 1, 2].map(|k| (f64::from(TEXT[k]) * there + (ground[0][k] + ground[1][k]) / 2.0 * (1.0 - there)).round() as u8);
+    let shown = one_or_two(&ink(&part, text)?, ONE_LINE)?;
+    let fits: Vec<(f64, usize)> = pieces.iter().filter_map(|p| Some((name_fits(&shown, *p, &group.pieces.get(*p)?.name, d, r), *p))).collect();
+    let (best, one) = fits.iter().copied().filter(|f| f.0 >= FITS).max_by(|a, b| a.0.total_cmp(&b.0))?;
+    fits.into_iter().filter(|f| f.1 != one).all(|(f, i)| f <= best - AHEAD || by_signs(&shown, (one, &group.pieces[one].name), (i, &group.pieces[i].name), d, r)).then_some(one)
+}
+
+/// Two texts that differ in one sign, where each sign of the line stands by itself: that sign is the first one's, and clearly not
+/// the second one's.
+fn one_sign(line: &Image, this: &str, other: &str, r: &NameReader) -> bool {
+    let signs = |t: &str| t.chars().filter(|c| !c.is_whitespace()).collect::<Vec<char>>();
+    let (a, b, spans) = (signs(this), signs(other), characters_at(line));
+    let differ: Vec<usize> = a.iter().zip(&b).enumerate().filter(|(_, (x, y))| x != y).map(|(i, _)| i).collect();
+    let ([i], true) = (&differ[..], a.len() == b.len() && a.len() == spans.len()) else { return false };
+    let Some(sign) = ink_of(&line.crop_i(spans[*i].0 as i64, 0, spans[*i].1 as i64, line.height as i64)) else { return false };
+    let (x, y) = (r.shape_fit(&sign, a[*i], 64), r.shape_fit(&sign, b[*i], 64));
+    x >= MIN_SCORE && x - y >= DIGIT_AHEAD
+}
+
+/// Is a card's name the first of two rather than the second? Told by the signs they don't share, in the line these stand in.
+fn by_signs(shown: &[Image], (this, name): (usize, &str), (other, name_other): (usize, &str), d: &mut Drawn, r: &NameReader) -> bool {
+    let parts = |name: &str| -> Option<Vec<(usize, usize)>> {
+        let [a, b] = shown else { return Some(vec![(0, name.len())]) };
+        let long = |t: &str| r.font.width(t.trim(), 48.0).max(1.0);
+        let first = a.width as f64 / (a.width + b.width) as f64;
+        let off = |i: &usize| (long(&name[..*i]) / (long(&name[..*i]) + long(&name[*i..])) - first).abs();
+        let at = breaks(name).into_iter().filter(|i| *i < name.len()).min_by(|x, y| off(x).total_cmp(&off(y)))?;
+        Some(vec![(0, at), (at, name.len())])
+    };
+    // (of a name that is cut short what differs may not be there at all)
+    if shown.last().and_then(before_dots).is_some() {
+        return false;
+    }
+    let (Some(a), Some(b)) = (parts(name), parts(name_other)) else { return false };
+    let mut said = false;
+    for ((line, p), q) in shown.iter().zip(a).zip(b) {
+        let (t, u) = (name[p.0..p.1].trim(), name_other[q.0..q.1].trim());
+        if t == u {
+            continue;
+        }
+        if !one_sign(line, t, u, r) {
+            let (Some(x), Some(y)) = (d.part(this, p, name, r).cloned(), d.part(other, q, name_other, r).cloned()) else { return false };
+            if !rather(line, (t, &x), (u, &y), r) {
+                return false;
+            }
+        }
+        said = true;
+    }
+    said
 }
 
 /// Which piece each of some cards is, by how well their names fit each piece, in the game's order.

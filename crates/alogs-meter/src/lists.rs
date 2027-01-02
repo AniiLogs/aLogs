@@ -130,6 +130,10 @@ pub trait Way: Send {
     fn step(&mut self, now: f64) -> Act;
     /// That was done only now: clicks and the wheel take their time.
     fn made(&mut self, now: f64);
+    /// After a click: where the next one is likely to be, so that the pointer can wait there. None: where the last look said.
+    fn rest(&self) -> Option<(f64, f64)> {
+        None
+    }
     /// The last click was made before, and nothing came of it.
     fn repeats(&self) -> bool;
     /// How many pieces are found so far.
@@ -592,7 +596,7 @@ impl Meter {
             Act::Click(at) => {
                 let made = run.hand.click(screen(at), way.repeats(), self.hwnd.unwrap_or(0));
                 if made {
-                    run.hand.to(rest);
+                    run.hand.to(way.rest().map_or(rest, screen));
                 }
                 made
             }

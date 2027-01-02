@@ -130,6 +130,34 @@ impl Look {
         self.free.iter().map(light).sum::<i64>() as f64 / (3 * self.free.len()) as f64
     }
 
+    /// The same while it may still be fading in: how much of it is there says what fits best, and by how much the rest differs is
+    /// told as if all of it were there.
+    fn over(&self, s: &Over, (x, y): (f64, f64), dim: Option<Dim>) -> (f64, f64) {
+        let (left, top) = ((x - self.wide as f64 / 2.0).round(), (y - self.high as f64 / 2.0).round());
+        if left < 0.0 || top < 0.0 || left as usize + self.wide > s.wide || top as usize + self.high > s.high {
+            return (255.0, 0.0);
+        }
+        let (left, top) = (left as usize, top as usize);
+        let (own, add) = dim.map_or((1.0, [0.0; 3]), |(own, add)| (own as f32, add.map(f32::from)));
+        let (mut seen, mut both, mut whole) = (0.0f32, 0.0f32, 0.0f32);
+        for (u, v, c) in &self.points {
+            let column = left + usize::from(*u);
+            let (p, g) = (s.points[(top + usize::from(*v)) * s.wide + column], s.ground[column]);
+            for k in 0..3 {
+                let full = f32::from(c[k]) * own + add[k] - g[k];
+                seen += p[k] * p[k];
+                both += p[k] * full;
+                whole += full * full;
+            }
+        }
+        let there = f64::from(both / whole.max(1.0));
+        if !(FAINT..=MORE_THAN_ALL).contains(&there) {
+            return (255.0, there.max(0.0));
+        }
+        let rest = (f64::from(seen) - there * f64::from(both)).max(0.0) / (3 * self.points.len()) as f64;
+        (rest.sqrt() / there / f64::from(own), there)
+    }
+
     /// How much what is there differs from it, with its middle at this point. Over `most`: some number above it.
     fn differs(&self, s: &Small, (x, y): (f64, f64), most: f64) -> f64 {
         let (left, top) = ((x - self.wide as f64 / 2.0).round(), (y - self.high as f64 / 2.0).round());
@@ -150,6 +178,38 @@ impl Look {
         f64::from(sum) / n
     }
 }
+
+/// How much one picture differs from what stands in a place (`by`: in the middle of its points and colours, as if all of it were
+/// there), and how much of it is there already: 1 is all of it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Near {
+    pub which: usize,
+    pub by: f64,
+    pub there: f64,
+}
+
+/// A place in small, as it stands out from the page's ground: what lies there, and the ground itself.
+struct Over {
+    wide: usize,
+    high: usize,
+    points: Vec<[f32; 3]>,
+    ground: Vec<[f32; 3]>,
+}
+
+impl Over {
+    /// The ground goes over from its colour at the left end to that at the right one.
+    fn of(s: &Small, [left, right]: [[f64; 3]; 2]) -> Over {
+        let ground: Vec<[f32; 3]> = (0..s.wide).map(|x| { let t = (x as f64 + 0.5) / s.wide as f64; [0, 1, 2].map(|k| (left[k] + (right[k] - left[k]) * t) as f32) }).collect();
+        let points = s.points.iter().enumerate().map(|(i, p)| { let g = ground[i % s.wide]; [0, 1, 2].map(|k| f32::from(p[k]) - g[k]) }).collect();
+        Over { wide: s.wide, high: s.high, points, ground }
+    }
+}
+
+/// At a twelfth of its size a picture may differ by so much from what is there and still be looked at closely.
+const ROUGHLY: f64 = 70.0;
+/// So little of a picture says nothing, and more than all of it can't be there.
+const FAINT: f64 = 0.3;
+const MORE_THAN_ALL: f64 = 1.15;
 
 /// The game's pictures of everything one list can hold. A picture that wasn't found is never told.
 #[derive(Clone, Debug)]
@@ -178,34 +238,26 @@ impl Album {
         self.looks[i] = Some((look, rough));
     }
 
-    /// What stands in one place that is known, in px of a 4K screen, and how much the pictures that come nearest differ from it. `dim`:
-    /// how the game dims what stands there.
-    pub fn tell(&self, im: &Image, s: &Sheet, (x, y): (f64, f64), dim: Option<Dim>) -> (What, Vec<(usize, f64)>) {
+    /// What stands in one place that is known, in px of a 4K screen, also while it is still fading in over the page's ground (its
+    /// colours left and right of the place): the pictures that come nearest, the nearest first. `dim`: how the game dims it.
+    pub fn nearest(&self, im: &Image, s: &Sheet, (x, y): (f64, f64), ground: [[f64; 3]; 2], dim: Option<Dim>) -> Vec<Near> {
         let (w, h) = (self.grid.size.0 / 2.0 + 12.0, self.grid.size.1 / 2.0 + 12.0);
         let part = s.part(im, (self.grid.side, End::Top), (x - w, y - h, x + w, y + h));
-        let mut fine = Small::of(&part.resize((2.0 * w / FINE).round() as usize, (2.0 * h / FINE).round() as usize, Some(Filter::Box)));
-        if let Some((left, grey)) = dim {
-            fine.points.iter_mut().for_each(|p| (0..3).for_each(|k| p[k] = (f64::from(p[k] - grey[k]) / left).clamp(0.0, 255.0) as i16));
-        }
+        let fine = Small::of(&part.resize((2.0 * w / FINE).round() as usize, (2.0 * h / FINE).round() as usize, Some(Filter::Box)));
         let rough = fine.smaller(COARSE);
-        let middle = |s: &Small| (s.wide as f64 / 2.0, s.high as f64 / 2.0);
+        let (fine, rough) = (Over::of(&fine, ground), Over::of(&rough, ground));
+        let middle = |s: &Over| (s.wide as f64 / 2.0, s.high as f64 / 2.0);
         let (at, far) = (middle(&fine), middle(&rough));
-        let mut all: Vec<(f64, usize)> = self.looks.iter().enumerate().filter_map(|(i, l)| Some((l.as_ref()?.1.as_ref().map_or(CAP, |r| r.differs(&rough, far, CAP + 12.0)), i))).filter(|d| d.0 <= CAP + 12.0).collect();
-        all.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut all: Vec<Near> = self.looks.iter().enumerate().filter_map(|(i, l)| {
+            let (by, there) = l.as_ref()?.1.as_ref().map_or((0.0, 1.0), |r| r.over(&rough, far, dim));
+            Some(Near { which: i, by, there })
+        }).filter(|n| n.by <= ROUGHLY).collect();
+        all.sort_by(|a, b| a.by.total_cmp(&b.by));
         all.truncate(CLOSEST);
-        let near = |l: &Look| (-2..=2).flat_map(|u| (-2..=2).map(move |v| (f64::from(u), f64::from(v)))).map(|(u, v)| l.differs(&fine, (at.0 + u, at.1 + v), CAP)).fold(255.0, f64::min);
-        let mut all: Vec<(f64, usize)> = all.into_iter().filter_map(|(_, i)| Some((near(&self.looks[i].as_ref()?.0), i))).collect();
-        all.sort_by(|a, b| a.0.total_cmp(&b.0));
-        let what = match all[..] {
-            [(d, i), ref rest @ ..] if d <= FITS && rest.first().is_none_or(|n| n.0 - d >= AHEAD) => What::Have(i),
-            _ => What::Unknown,
-        };
-        (what, all.into_iter().map(|(d, i)| (i, d)).collect())
-    }
-
-    /// Two pictures that fit about equally well: nobody can say which one it is.
-    pub fn as_good((_, best): (usize, f64), (_, other): (usize, f64)) -> bool {
-        other - best < AHEAD
+        let best = |l: &Look| (-1..=1).flat_map(|u| (-1..=1).map(move |v| (f64::from(u), f64::from(v)))).map(|(u, v)| l.over(&fine, (at.0 + u, at.1 + v), dim)).min_by(|a, b| a.0.total_cmp(&b.0));
+        let mut all: Vec<Near> = all.into_iter().filter_map(|n| { let (by, there) = best(&self.looks[n.which].as_ref()?.0)?; Some(Near { which: n.which, by, there }) }).collect();
+        all.sort_by(|a, b| a.by.total_cmp(&b.by));
+        all
     }
 
     pub fn has(&self, i: usize) -> bool {

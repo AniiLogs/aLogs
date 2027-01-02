@@ -150,12 +150,40 @@ impl View {
     }
 }
 
+fn turned(raw: &[u8], out: &mut [u8]) {
+    for (o, p) in out.chunks_exact_mut(3).zip(raw.chunks_exact(4)) {
+        (o[0], o[1], o[2]) = (p[2], p[1], p[0]);
+    }
+}
+
 /// BGRX pixels, `w` x `h` with w * 4 bytes a row (View::rows), as an RGB image.
 pub fn bgrx_rgb(raw: &[u8], w: usize, h: usize) -> Image {
-    let mut data = Vec::with_capacity(w * h * 3);
-    for p in raw[..w * h * 4].chunks_exact(4) {
-        data.extend_from_slice(&[p[2], p[1], p[0]]);
-    }
+    let mut data = vec![0u8; w * h * 3];
+    turned(&raw[..w * h * 4], &mut data);
+    Image::from_raw(Mode::Rgb, w, h, data)
+}
+
+/// A picture with more points than this is read by several threads, each a band of its rows, and turned row by row as it is read: a
+/// whole 4K window took 29 ms before, more than half of each look of a script that has the screen.
+const MUCH: usize = 1 << 21;
+const AT_ONCE: usize = 4;
+
+/// `View::rows` and `bgrx_rgb` in one for a large picture. (As fast as the copy alone was: the app hardly ever writes meanwhile.)
+fn large(v: &View, at: usize, w: usize, h: usize, stride: usize) -> Image {
+    let mut data = vec![0u8; w * h * 3];
+    let from = v.base as usize; // (the mapping stays as long as `v` is borrowed)
+    let high = h.div_ceil(AT_ONCE);
+    std::thread::scope(|s| {
+        for (i, band) in data.chunks_mut(high * w * 3).enumerate() {
+            s.spawn(move || {
+                let mut row = vec![0u8; w * 4];
+                for (y, out) in band.chunks_exact_mut(w * 3).enumerate() {
+                    row.copy_from_slice(unsafe { std::slice::from_raw_parts((from as *const u8).add(at + (i * high + y) * stride), w * 4) });
+                    turned(&row, out);
+                }
+            });
+        }
+    });
     Image::from_raw(Mode::Rgb, w, h, data)
 }
 
@@ -388,14 +416,16 @@ impl SharedCapture {
                 return self.none("the picture does not fit the window");
             }
             let got = h.min(rows.saturating_sub(y));
-            let raw = (got > 0).then(|| v.rows(HEADER + offset, w, got, stride));
+            let much = w * got > MUCH;
+            let whole = much.then(|| large(v, HEADER + offset, w, got, stride));
+            let raw = (got > 0 && !much).then(|| v.rows(HEADER + offset, w, got, stride));
             if v.u64(at + 16) == seq {
                 self.screen_copy = flags & 2 != 0;
                 self.copy_us = v.u32(at + 52);
                 self.source = source_name(flags).to_string();
                 self.times(at);
                 // turned into an image only now, after the check (View::rows)
-                let mut im = raw.map(|raw| bgrx_rgb(&raw, w, got));
+                let mut im = whole.or_else(|| raw.map(|raw| bgrx_rgb(&raw, w, got)));
                 if (x, y, w, got) != (0, 0, cw, rows) {
                     let mut full = Image::new(Mode::Rgb, cw, rows, &[0, 0, 0]);
                     if let Some(i) = &im {
@@ -775,6 +805,40 @@ mod tests {
         assert_eq!(raw.len(), w * h * 4);
         let want: Vec<u8> = (0..h).flat_map(|y| (0..w).flat_map(move |x| [100 + (x + y) as u8, y as u8, x as u8])).collect();
         assert!(bgrx_rgb(&raw, w, h) == Image::from_raw(Mode::Rgb, w, h, want), "the same pixels");
+    }
+
+    /// A whole window is copied in bands by several threads: the same picture, also where its height can't be divided evenly.
+    #[test]
+    fn a_large_picture_is_the_same_in_bands() {
+        let (w, h, stride) = (2001usize, 1083usize, 2001 * 4 + 12);
+        let mut mapped = vec![0xEEu8; stride * h];
+        for (i, p) in mapped.iter_mut().enumerate() {
+            *p = (i * 31 % 251) as u8;
+        }
+        let view = std::mem::ManuallyDrop::new(View {
+            base: mapped.as_mut_ptr(),
+            #[cfg(windows)]
+            handle: std::ptr::null_mut(),
+        });
+        assert!(w * h > MUCH);
+        assert!(large(&view, 0, w, h, stride) == bgrx_rgb(&view.rows(0, w, h, stride), w, h), "the same pixels");
+    }
+
+    /// How long a whole 4K window takes: `cargo test --release -p alogs-capture whole_4k -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn whole_4k_in_bands_takes() {
+        let (w, h) = (3840usize, 2160usize);
+        let mut mapped = vec![7u8; w * h * 4];
+        let view = std::mem::ManuallyDrop::new(View {
+            base: mapped.as_mut_ptr(),
+            #[cfg(windows)]
+            handle: std::ptr::null_mut(),
+        });
+        let time = |f: &dyn Fn() -> Image| { let t = Instant::now(); (0..30).for_each(|_| drop(std::hint::black_box(f()))); t.elapsed().as_secs_f64() * 1000.0 / 30.0 };
+        let one = time(&|| bgrx_rgb(&view.rows(0, w, h, w * 4), w, h));
+        let more = time(&|| large(&view, 0, w, h, w * 4));
+        println!("one thread {one:.1} ms, {AT_ONCE} threads {more:.1} ms");
     }
 
     /// The window copy also serves the game window alone while the player is in the game, so its name in the logs

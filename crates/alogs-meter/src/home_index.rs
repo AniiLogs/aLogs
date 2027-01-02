@@ -4,13 +4,13 @@ use crate::gallery_walk::in_order;
 use alogs_gamedata::gamewords::{GameText, xdf_of};
 use alogs_gamedata::whole::Whole;
 use alogs_pyval::Value;
-use crate::home_walk::{self as walk, PLATES, Up, View, Walk};
+use crate::home_walk::{self as walk, PLATES, Proof, Up, View, Walk};
 use crate::lists::{Act, Found, Seen, Stop, Way};
 use alogs_capture::win;
 use alogs_pil::Image;
-use alogs_reader::gallery::{Album, What};
+use alogs_reader::gallery::{Album, Near};
 use alogs_reader::game_art;
-use alogs_reader::home_index::{self as pages, Card, Drawn, Group, Index, PARTS, Piece, Tab};
+use alogs_reader::home_index::{self as pages, Card, Drawn, Group, Index, PARTS, Page, Piece, Tab};
 use alogs_reader::journal::{Sheet, plain};
 use alogs_reader::names::NameReader;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -88,8 +88,9 @@ pub struct Pictures {
 
 /// Of each picture's points so many say enough: every third.
 const EVERY: usize = 3;
-/// A picture that differs by more isn't this one.
-const NEARLY: f64 = 32.0;
+/// A picture that differs by more isn't this one, and has to fit so much better than any other.
+const FITS: f64 = 34.0;
+const AHEAD: f64 = 10.0;
 
 impl Pictures {
     /// From the game's own files. (Seconds: on a thread of its own. Nothing is kept but what is compared.)
@@ -128,45 +129,112 @@ impl Pictures {
         self.parts.iter().map(|p| p.album.missing()).sum()
     }
 
-    /// Whose page this is, and which piece each card is that the player has: by its picture, where that isn't enough by its name too, and
-    /// by the order the game puts them in. Where nothing is collected the dim ones say whose page it is.
-    pub fn tell(&self, im: &Image, s: &Sheet, part: usize, tabs: &[Tab], cards: &mut [Card], d: &mut Drawn, r: &NameReader) -> Option<(usize, usize)> {
-        let p = self.parts.get(part)?;
-        let has = cards.iter().any(|c| c.has);
-        let first = cards.iter().find(|c| c.whole).map(|c| c.row);
-        let looked: Vec<usize> = (0..cards.len()).filter(|i| cards[*i].whole && if has { cards[*i].has } else { Some(cards[*i].row) == first }).collect();
-        let seen: Vec<(What, Vec<(usize, f64)>)> = looked.iter().map(|i| {
-            let (what, near) = p.album.tell(im, s, pages::picture_at(&cards[*i]), (!has).then_some(pages::DIM));
-            (what, near.into_iter().filter(|n| n.1 <= NEARLY).collect())
-        }).collect();
-        // whose page: what most of them say
-        let mut votes: BTreeMap<(usize, usize), usize> = BTreeMap::new();
-        for (n, _) in seen.iter().filter_map(|(_, near)| near.first()) {
-            p.whose[*n].iter().map(|w| (w.0, w.1)).collect::<BTreeSet<_>>().into_iter().for_each(|g| *votes.entry(g).or_default() += 1);
+    /// The pictures that fit what stands in a small card's place, those that fit about as well as the best one. None: nothing does.
+    fn near(&self, part: usize, im: &Image, s: &Sheet, c: &Card, ground: [[f64; 3]; 2]) -> Vec<Near> {
+        let Some(p) = self.parts.get(part) else { return vec![] };
+        let all = p.album.nearest(im, s, pages::picture_at(c), ground, (!c.has).then_some(pages::DIM));
+        let best = all.first().map_or(0.0, |n| n.by);
+        all.into_iter().filter(|n| n.by <= FITS && n.by - best < AHEAD).collect()
+    }
+
+    /// The same for some cards at once.
+    fn near_all(&self, part: usize, im: &Image, s: &Sheet, cards: &[Card]) -> Vec<Look> {
+        let one = |c: &Card| { let ground = pages::ground(im, s, c); (self.near(part, im, s, c, ground), ground) };
+        if cards.len() <= 3 {
+            return cards.iter().map(one).collect();
         }
-        let most = votes.values().copied().max()?;
-        let mut said = votes.into_iter().filter(|v| v.1 == most).map(|v| v.0);
-        let (tab, g) = said.next().filter(|_| said.next().is_none())?;
-        if !has {
-            return Some((tab, g));
-        }
-        let group = &tabs[tab].groups[g];
+        std::thread::scope(|t| {
+            let all: Vec<_> = cards.chunks(cards.len().div_ceil(AT_ONCE)).map(|some| t.spawn(move || some.iter().map(one).collect::<Vec<Look>>())).collect();
+            all.into_iter().flat_map(|h| h.join().unwrap_or_default()).collect()
+        })
+    }
+
+    /// Which piece of a group each of some cards is, one after the other in the list: by its picture, where that isn't enough by its
+    /// name too, and by the order the game puts them in.
+    fn pieces(&self, (im, s): (&Image, &Sheet), (part, tab, g): (usize, usize, usize), group: &Group, cards: &[Card], looks: &[Look], d: &mut Drawn, r: &NameReader) -> Vec<Option<usize>> {
+        let Some(p) = self.parts.get(part) else { return vec![None; cards.len()] };
+        let own = |n: &usize| p.whose[*n].iter().filter(|w| (w.0, w.1) == (tab, g)).map(|w| w.2);
         // (with a picture missing, one that is much like it could stand for it)
         let whole = p.whose.iter().enumerate().filter(|(_, w)| w.iter().any(|w| (w.0, w.1) == (tab, g))).all(|(n, _)| p.album.has(n));
-        let places: Vec<(Option<usize>, Vec<(usize, f64)>)> = looked.iter().zip(&seen).map(|(i, (what, near))| {
-            let as_good = near.iter().filter(|n| Album::as_good(near[0], **n)).flat_map(|n| &p.whose[n.0]);
-            let can: Vec<usize> = if whole { as_good.filter(|w| (w.0, w.1) == (tab, g)).map(|w| w.2).collect() } else { (0..group.pieces.len()).collect() };
+        let places: Vec<(Option<usize>, Vec<(usize, f64)>)> = cards.iter().zip(looks).map(|(c, (near, ground))| {
+            let can: Vec<usize> = if whole { near.iter().flat_map(|n| own(&n.which)).collect() } else { (0..group.pieces.len()).collect() };
             let read = match can[..] {
-                [one] if matches!(what, What::Have(_)) => Some(one),
                 [] => None,
-                _ => pages::among(im, s, &cards[*i], (part, tab, g), group, &can, d, r),
+                [one] if near.len() == 1 && whole => Some(one),
+                _ => pages::among(im, s, c, (near.first().map_or(1.0, |n| n.there), *ground), (part, tab, g), group, &can, d, r),
             };
             (read, can.into_iter().map(|piece| (piece, 0.0)).collect())
         }).collect();
-        looked.iter().zip(in_order(&places, group.pieces.len())).for_each(|(i, piece)| cards[*i].piece = piece);
+        in_order(&places, group.pieces.len())
+    }
+
+    /// Whose page this is: the group most of the pictures are of.
+    fn whose(&self, part: usize, looks: &[Look]) -> Option<(usize, usize)> {
+        let p = self.parts.get(part)?;
+        let mut votes: BTreeMap<(usize, usize), usize> = BTreeMap::new();
+        for n in looks.iter().filter_map(|(near, _)| near.first()) {
+            p.whose[n.which].iter().map(|w| (w.0, w.1)).collect::<BTreeSet<_>>().into_iter().for_each(|g| *votes.entry(g).or_default() += 1);
+        }
+        let most = votes.values().copied().max()?;
+        let mut said = votes.into_iter().filter(|v| v.1 == most).map(|v| v.0);
+        said.next().filter(|_| said.next().is_none())
+    }
+
+    /// The cards of a page that stands there whole: whose they are, and which piece each one is that the player has. Where nothing is
+    /// collected the dim ones say whose page it is.
+    pub fn tell(&self, im: &Image, s: &Sheet, part: usize, tabs: &[Tab], cards: &mut [Card], d: &mut Drawn, r: &NameReader) -> Option<(usize, usize)> {
+        let has = cards.iter().any(|c| c.has);
+        let first = cards.iter().find(|c| c.whole).map(|c| c.row);
+        let looked: Vec<usize> = (0..cards.len()).filter(|i| cards[*i].whole && if has { cards[*i].has } else { Some(cards[*i].row) == first }).collect();
+        let some: Vec<Card> = looked.iter().map(|i| cards[*i].clone()).collect();
+        let looks = self.near_all(part, im, s, &some);
+        let (tab, g) = self.whose(part, &looks)?;
+        if has {
+            let told = self.pieces((im, s), (part, tab, g), &tabs[tab].groups[g], &some, &looks, d, r);
+            looked.into_iter().zip(told).for_each(|(i, piece)| cards[i].piece = piece);
+        }
         Some((tab, g))
     }
+
+    /// What one look at a group proves that was just opened, also while its cards are still fading in: all the player has of it is told,
+    /// down to the first thing they haven't got; or all that is in sight is, and it goes on below. Only for these groups of a tab.
+    pub fn proves(&self, im: &Image, s: &Sheet, page: &Page, (part, tab): (usize, usize), t: &Tab, which: &[usize], d: &mut Drawn, r: &NameReader) -> Option<(Vec<Card>, usize, Proof)> {
+        let mut cards = pages::fading(im, s, page);
+        let first = cards.first()?;
+        let look = self.near_all(part, im, s, std::slice::from_ref(first));
+        let (_, g) = self.whose(part, &look).filter(|w| w.0 == tab && which.contains(&w.1))?;
+        // (the first one alone says that there is nothing: that much of it has to be there)
+        if !first.has {
+            cards.truncate(1);
+            return look[0].0.first().is_some_and(|n| n.there >= CLEARLY).then_some((cards, g, Proof::All));
+        }
+        let end = cards.iter().position(|c| !c.has);
+        let n = end.unwrap_or(cards.len());
+        let looks = self.near_all(part, im, s, &cards[..n]);
+        let group = &t.groups[g];
+        // (where a list ends nothing stands in the next place)
+        let there = looks.iter().take_while(|l| !l.0.is_empty()).count();
+        if there < n && there != group.pieces.len() || n > group.pieces.len() && there != group.pieces.len() {
+            return None;
+        }
+        let n = there.min(n);
+        let told = self.pieces((im, s), (part, tab, g), group, &cards[..n], &looks[..n], d, r);
+        if told.iter().any(Option::is_none) {
+            return None;
+        }
+        let proof = if end == Some(n) || n == group.pieces.len() { Proof::All } else { Proof::More };
+        cards.truncate(if end == Some(n) { n + 1 } else { n });
+        cards.iter_mut().zip(told).for_each(|(c, piece)| c.piece = piece);
+        Some((cards, g, proof))
+    }
 }
+
+/// The pictures that fit one card, and the page's ground beside it.
+type Look = (Vec<Near>, [[f64; 3]; 2]);
+/// So many threads look at a page's cards.
+const AT_ONCE: usize = 4;
+/// So much of a card has to be there for it to speak for the whole group.
+const CLEARLY: f64 = 0.4;
 
 /// The Home Index as one of the lists that are gone through (lists.rs).
 pub struct HomeWay {
@@ -194,28 +262,40 @@ impl HomeWay {
     }
 
     fn look(&mut self, im: &Image, s: &Sheet) -> Option<Up> {
-        if let Some(c) = pages::covers(im, s, &self.letters) {
-            return Some(Up::Covers(c));
-        }
         let want = self.walk.want();
-        let mut page = pages::page(im, s, &self.letters)?;
-        let (mut tab, mut up, mut group) = (None, None, None);
+        // (on a category's page the overview needn't be looked for first)
+        let mut page = match want.part.and_then(|_| pages::page(im, s, &self.letters)) {
+            Some(page) => page,
+            None => match pages::covers(im, s, &self.letters) {
+                Some(c) => return Some(Up::Covers(c)),
+                None => pages::page(im, s, &self.letters).filter(|_| want.part.is_none())?,
+            },
+        };
+        let (mut tab, mut up, mut group, mut proof) = (None, None, None, Proof::None);
         if let Some(part) = want.part {
             let tabs = &self.index.parts[part];
             tab = pages::open_tab(im, s, tabs.len());
             if let Some(t) = tab {
-                if want.up {
-                    up = if part == PLATES { Some(0.0) } else { pages::moved_up(im, s, &tabs[t].groups, &self.letters) };
-                }
-                if !page.sets {
+                // a group that was just opened proves itself in one look, or its cards aren't all there yet
+                let fresh = want.fresh.filter(|f| f.0 == t && !tabs[t].groups[f.1].sets).and_then(|(_, at)| {
+                    let which: Vec<usize> = (0..tabs[t].groups.len()).filter(|g| tabs[t].groups[*g].rank == tabs[t].groups[at].rank).collect();
+                    self.pictures.proves(im, s, &page, (part, t), &tabs[t], &which, &mut self.drawn, &self.letters)
+                });
+                if let Some((cards, g, p)) = fresh {
+                    (page.cards, page.sets, page.ends, group, proof) = (cards, false, false, Some((t, g)), p);
+                } else if !page.sets {
                     group = self.pictures.tell(im, s, part, tabs, &mut page.cards, &mut self.drawn, &self.letters);
                 } else if let Some(g) = tabs[t].groups.iter().position(|g| g.sets) {
                     pages::named(im, s, &mut page.cards, (part, t, g), &tabs[t].groups[g], &mut self.drawn, &self.letters);
                     group = Some((t, g));
                 }
+                // (the cards and their group's sign say it as well)
+                if want.up && (proof == Proof::None || page.sign.is_none()) {
+                    up = if part == PLATES { Some(0.0) } else { pages::moved_up(im, s, &tabs[t].groups, &self.letters) };
+                }
             }
         }
-        Some(Up::Page(View { page, tab, up, group, end: pages::sign_end(s) }))
+        Some(Up::Page(View { page, tab, up, group, proof, end: pages::sign_end(s) }))
     }
 }
 
@@ -256,6 +336,11 @@ impl Way for HomeWay {
 
     fn made(&mut self, now: f64) {
         self.walk.made(now);
+    }
+
+    fn rest(&self) -> Option<(f64, f64)> {
+        let s = self.sheet?;
+        self.walk.ahead(&self.index, pages::sign_end(&s)).map(|y| pages::group_at(&s, y))
     }
 
     fn repeats(&self) -> bool {
