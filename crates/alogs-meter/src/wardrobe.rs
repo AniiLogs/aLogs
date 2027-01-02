@@ -79,15 +79,24 @@ fn things(table: &dyn Fn(&str) -> Option<Value>) -> Result<Vec<[Vec<Thing>; 2]>,
     // (shown to everyone who can have it, or only to who has it; 2: to nobody)
     let shown = |v: &Value| number(v, "showStatus").unwrap_or(1) != 2;
     let wear = numbered(&wear);
-    // a piece and the one it becomes for the other body are one on the checklist: the lower number
+    // a piece and the one it becomes for the other body are one on the checklist: the lower number. Where one body has two for the other's
+    // one (a dress for a top and trousers), each of the two stands for itself, the second one by its own number, and the one is both
     let tick = |id: i64| -> Vec<String> {
         let targets = row(&pairs, id);
-        let mut pair: BTreeSet<i64> = BODIES.iter().flat_map(|b| targets.get("targets").as_dict().and_then(|d| d.get(&Value::Int(*b)).or_else(|| d.get(&Value::Str(b.to_string().into())))).map(&values).unwrap_or_default()).collect();
-        pair.insert(id);
-        if pair.iter().any(|i| wear.get(i).and_then(|v| number(v, "initialClaim")) == Some(1)) {
+        let [first, second] = BODIES.map(|b| targets.get("targets").as_dict().and_then(|d| d.get(&Value::Int(b)).or_else(|| d.get(&Value::Str(b.to_string().into())))).map(&values).unwrap_or_default());
+        let (more, fewer) = if second.len() > first.len() { (second, first) } else { (first, second) };
+        let mut all: Vec<Vec<i64>> = more.iter().enumerate().map(|(n, m)| match fewer.get(n) {
+            Some(f) => vec![*m.min(f), *m.max(f)],
+            None => std::iter::once(*m).chain(fewer.last().copied()).collect(),
+        }).filter(|pair| pair.contains(&id)).collect();
+        if all.is_empty() {
+            all.push(vec![id]);
+        }
+        if all.iter().flatten().any(|i| wear.get(i).and_then(|v| number(v, "initialClaim")) == Some(1)) {
             return vec![];
         }
-        pair.into_iter().find(|i| wear.get(i).is_some_and(shown) && row(&items, *i).as_dict().is_some()).map(|i| format!("wear:{i}")).into_iter().collect()
+        let of = |pair: Vec<i64>| pair.into_iter().find(|i| wear.get(i).is_some_and(shown) && row(&items, *i).as_dict().is_some());
+        all.into_iter().filter_map(of).collect::<BTreeSet<i64>>().into_iter().map(|i| format!("wear:{i}")).collect()
     };
     let of = |kind: i64, place: Option<i64>| BODIES.map(|body| {
         let there = |v: &Value| place.is_none_or(|p| number(v, "partId") == Some(p) || kind == EFFECTS && values(v.get("points")).contains(&p));
@@ -311,5 +320,45 @@ impl Way for WardrobeWay {
     fn says(&self) -> String {
         let lists: Vec<String> = self.walk.read.iter().map(|r| format!("{} ({} unclear)", r.has.len(), r.unsure)).collect();
         format!("its eight lists for body {:?}: {}; {} clicks made again", self.body, lists.join(", "), self.walk.repeated)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A table of the game: its keys are numbers.
+    fn table(text: &str) -> Value {
+        fn numbered(v: Value) -> Value {
+            match v {
+                Value::Dict(d) => Value::Dict(d.iter().map(|(k, v)| (k.as_str().and_then(|k| k.parse().ok()).map_or(k.clone(), Value::Int), numbered(v.clone()))).collect()),
+                v => v,
+            }
+        }
+        numbered(Value::json_loads(text).expect("a table"))
+    }
+
+    /// The tick of a pair is the lower number; where a body has two for the other's one, each of the two has its own, and the one is both.
+    #[test]
+    fn what_a_piece_ticks() {
+        let wear = |id: i64, kind: i64, part: i64, body: i64| format!(r#""{id}": {{"type": {kind}, "partId": {part}, "body": {body}, "points": {{"1": 201}}}}"#);
+        // (a dress for a top and trousers; two earrings for one; a hat for a hat; and something in each of the other lists)
+        let pieces = [(711, 2, 11, 11), (721, 2, 11, 21), (722, 2, 12, 21), (815, 1, 1, 11), (816, 1, 1, 11), (826, 1, 1, 21), (817, 1, 1, 11), (827, 1, 1, 21), (712, 2, 12, 11), (713, 2, 13, 11), (723, 2, 13, 21), (714, 2, 14, 11),
+            (724, 2, 14, 21), (715, 2, 15, 11), (725, 2, 15, 21), (911, 5, 0, 11), (921, 5, 0, 21), (1101, 3, 21, 11), (1201, 3, 21, 21)];
+        let pair = |a: &[i64], b: &[i64]| {
+            let side = |s: &[i64]| s.iter().enumerate().map(|(i, id)| format!(r#""{}": {id}"#, i + 1)).collect::<Vec<_>>().join(", ");
+            a.iter().chain(b).map(|id| format!(r#""{id}": {{"targets": {{"11": {{{}}}, "21": {{{}}}}}}}"#, side(a), side(b))).collect::<Vec<_>>().join(", ")
+        };
+        let all = things(&|name| Some(table(&match name {
+            "appearance_data" => format!("{{{}}}", pieces.map(|(id, kind, part, body)| wear(id, kind, part, body).replace(r#""type": 3"#, r#""showStatus": 1, "type": 3"#)).join(", ")),
+            "item_data" => format!("{{{}}}", pieces.map(|p| format!(r#""{}": {{"icon": "x/{}.png", "quality": 3}}"#, p.0, p.0)).join(", ")),
+            "appearance_convert_data" => format!("{{{}, {}, {}}}", pair(&[711], &[721, 722]), pair(&[815, 816], &[826]), pair(&[817], &[827])),
+            "avatar_hair_suit_data" => r#"{"1": {"body": 11, "icon": "x/a.png", "appearanceList": {"1": 1101}}, "2": {"body": 21, "icon": "x/b.png", "appearanceList": {"1": 1201}}}"#.to_string(),
+            name => panic!("{name}"),
+        }))).unwrap();
+        let ticks = |art: &str| all.iter().flatten().flatten().find(|t| t.art.contains(art)).unwrap_or_else(|| panic!("no {art}")).ticks.join(" ");
+        assert_eq!((ticks("711").as_str(), ticks("721").as_str(), ticks("722").as_str()), ("wear:711 wear:722", "wear:711", "wear:722"));
+        assert_eq!((ticks("815").as_str(), ticks("816").as_str(), ticks("826").as_str()), ("wear:815", "wear:816", "wear:815 wear:816"));
+        assert_eq!((ticks("817").as_str(), ticks("827").as_str(), ticks("712").as_str()), ("wear:817", "wear:817", "wear:712"));
     }
 }
