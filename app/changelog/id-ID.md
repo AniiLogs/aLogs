@@ -3,7 +3,8 @@
 ## 0.1.56
 
 ### Baru
-- **Lima daftar lagi mencentang daftar periksamu:** di “Koleksiku”, tab baru “Daftar Periksa” punya satu tombol untuk masing-masing: Indeks Rumah, Lencana, Profil (avatar, bingkai, gelar, dan kartu), Lemari Pajangan Operasi: Curi Telur, dan Penampilan (baju, aksesori, dan gaya rambut). aLogs membuka daftarnya di game, memeriksanya, lalu mencentang yang kamu punya. aLogs hanya melihat: tidak ada yang diklaim, dipakai, atau dipindahkan. Untuk Indeks Rumah kamu harus berada di Rumah-mu.
+- **Lima daftar lagi mencentang daftar periksamu:** di “Koleksiku”, tab baru “Barang Koleksi” punya satu tombol untuk masing-masing: Indeks Rumah, Lencana, Profil (avatar, bingkai, gelar, dan kartu), Lemari Pajangan Operasi: Curi Telur, dan Penampilan (baju, aksesori, dan gaya rambut). aLogs membuka daftarnya di game, memeriksanya, lalu mencentang yang kamu punya. aLogs hanya melihat: tidak ada yang diklaim, dipakai, atau dipindahkan. Untuk Indeks Rumah kamu harus berada di Rumah-mu.
+- **Satu tombol untuk semuanya:** “Periksa semuanya”, di ujung kanan tab “Koleksiku”, memeriksa Roster Tempur, Aniilog, Jurnal Perjalanan, dan kelima daftar satu per satu. aLogs berhenti begitu kamu menggerakkan mouse.
 
 ## 0.1.55
 

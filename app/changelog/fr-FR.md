@@ -3,7 +3,8 @@
 ## 0.1.56
 
 ### Nouveautés
-- **Cinq listes de plus cochent votre liste de contrôle :** dans « Mes collections », le nouvel onglet « Listes » a un bouton pour chacune : Index du logis, Badges, Profil (avatars, cadres, titres et cartes), la Vitrine d’Opération : Chasse aux œufs et Apparence (vêtements, accessoires et coiffures). aLogs ouvre la liste dans le jeu, la parcourt et coche ce que vous avez. aLogs ne fait que regarder : rien n’est récupéré, enfilé ni déplacé. Pour l’Index du logis, vous devez être dans votre Foyer.
+- **Cinq listes de plus cochent votre liste de contrôle :** dans « Mes collections », le nouvel onglet « Objets de collection » a un bouton pour chacune : Index du logis, Badges, Profil (avatars, cadres, titres et cartes), la Vitrine d’Opération : Chasse aux œufs et Apparence (vêtements, accessoires et coiffures). aLogs ouvre la liste dans le jeu, la parcourt et coche ce que vous avez. aLogs ne fait que regarder : rien n’est récupéré, enfilé ni déplacé. Pour l’Index du logis, vous devez être dans votre Foyer.
+- **Un bouton pour tout :** « Tout parcourir », à droite des onglets de « Mes collections », parcourt vos compositions, votre Aniimopédia, votre Journal de voyage et les cinq listes, l’un après l’autre. aLogs s’arrête dès que vous bougez la souris.
 
 ## 0.1.55
 

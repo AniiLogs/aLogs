@@ -3,7 +3,8 @@
 ## 0.1.56
 
 ### Novedades
-- **Cinco listas más marcan tu lista de control:** en «Mis colecciones», la nueva pestaña «Listas» tiene un botón para cada una: Índice del hogar, Medallas, Perfil (avatares, marcos, títulos y tarjetas), la Vitrina de Operación: Robo de huevos y Apariencia (ropa, accesorios y peinados). aLogs abre la lista en el juego, la recorre y marca lo que tienes. Solo mira: no reclama, pone ni mueve nada. Para el Índice del hogar tienes que estar en tu Tierra natal.
+- **Cinco listas más marcan tu lista de control:** en «Mis colecciones», la nueva pestaña «Coleccionables» tiene un botón para cada una: Índice del hogar, Medallas, Perfil (avatares, marcos, títulos y tarjetas), la Vitrina de Operación: Robo de huevos y Apariencia (ropa, accesorios y peinados). aLogs abre la lista en el juego, la recorre y marca lo que tienes. Solo mira: no reclama, pone ni mueve nada. Para el Índice del hogar tienes que estar en tu Tierra natal.
+- **Un botón para todo:** «Recorrer todo», a la derecha de las pestañas de «Mis colecciones», recorre tus alineaciones, tu Aniirregistro, tu Diario de viaje y las cinco listas, una tras otra. Se detiene en cuanto mueves el ratón.
 
 ## 0.1.55
 

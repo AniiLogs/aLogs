@@ -3,7 +3,8 @@
 ## 0.1.56
 
 ### Novidades
-- **Mais cinco listas marcam a sua lista de verificação:** em «As minhas coleções», o novo separador «Listas» tem um botão para cada uma: Índice do Lar, Insígnias, Perfil (avatares, molduras, títulos e cartões), a Vitrine de Operação: Roubo dos Ovos e Aparência (roupas, acessórios e penteados). O aLogs abre a lista no jogo, percorre-a e marca o que tem. Só olha: nada é resgatado, vestido ou movido. Para o Índice do Lar tem de estar na sua Terra Natal.
+- **Mais cinco listas marcam a sua lista de verificação:** em «As minhas coleções», o novo separador «Colecionáveis» tem um botão para cada uma: Índice do Lar, Insígnias, Perfil (avatares, molduras, títulos e cartões), a Vitrine de Operação: Roubo dos Ovos e Aparência (roupas, acessórios e penteados). O aLogs abre a lista no jogo, percorre-a e marca o que tem. Só olha: nada é resgatado, vestido ou movido. Para o Índice do Lar tem de estar na sua Terra Natal.
+- **Um botão para tudo:** «Percorrer tudo», à direita dos separadores de «As minhas coleções», percorre as suas formações, o Registro Anii, o Diário da Jornada e as cinco listas, um após o outro. Para assim que mover o rato.
 
 ## 0.1.55
 

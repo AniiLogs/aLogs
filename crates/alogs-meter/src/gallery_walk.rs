@@ -66,6 +66,8 @@ const AT_ONCE: i32 = 4;
 /// each time something wasn't.
 const GENTLY: i32 = 2;
 const TO_GO: f64 = 0.35;
+/// After the first one, which is slow, the next one follows as soon as the list goes.
+const FIRST_GO: f64 = 0.85;
 /// Something went by too fast: the list is turned back so often. And so often a turn may move nothing where more should follow.
 const BACK: usize = 10;
 const STUCK: usize = 3;
@@ -157,9 +159,9 @@ const FADES_S: f64 = 0.45;
 const AGREE: usize = 2;
 
 impl Slot {
-    /// Looking longer says nothing more. (Two pictures can be alike: the order tells them apart, or nothing does.)
-    fn clear(&self) -> bool {
-        !self.read.is_empty() || self.locked > 0 || self.near.values().any(|d| *d <= WORN_FITS)
+    /// Looking longer says nothing more. (Two pictures can be alike: where the list has an order, that tells them apart.)
+    fn clear(&self, ordered: bool) -> bool {
+        !self.read.is_empty() || self.locked > 0 || ordered && self.near.values().any(|d| *d <= WORN_FITS)
     }
 
     fn says(&mut self, what: What, agree: usize) {
@@ -267,6 +269,8 @@ pub struct Walk {
     mixed: bool,
     /// A click toward a list is made again after so long without an answer.
     pub again: f64,
+    /// The page says by itself that the open list is at its upper end: then it needn't be turned up first.
+    pub at_top: bool,
     /// Some of the open list went by unseen.
     adrift: bool,
     /// So many notches at once the next turn down has.
@@ -292,7 +296,7 @@ impl Walk {
             began: now,
             shelf: 0,
             orders: vec![None; blanks.len()],
-            adrift: false, strong: GENTLY,
+            at_top: false, adrift: false, strong: GENTLY,
             mixed: false,
             again: AGAIN_S,
             escaped: false,
@@ -414,7 +418,8 @@ impl Walk {
             let worth = if sight.iter().any(|w| matches!(w, What::Have(_))) { IDLE_LOCKS } else { IDLE };
             open.idle = if same && (by > 0) == open.up_last { open.idle + worth } else { 0 };
             (open.turned_at, open.up_last) = (sight, by > 0);
-            open.turn = f64::from(by.abs()) * NOTCH;
+            // (the first turn in a list that was just opened counts as one notch, whatever it was)
+            open.turn = f64::from(if open.turns == 1 { 1 } else { by.abs() }) * NOTCH;
             open.to_go = open.turn;
         }
         self.open = Some(open);
@@ -479,7 +484,11 @@ impl Walk {
         if theirs || now - open.since >= LOCKS_S {
             self.doing = None;
         }
-        // it opens where the chosen one is: up first
+        // it opens where the chosen one is: up first, where the page doesn't say that it is there
+        if !open.top && open.turns == 0 && self.at_top && sure.first() == Some(&true) {
+            (open.top, open.base, open.first_row) = (true, Some(0), true);
+            open.slots.clear();
+        }
         if !open.top {
             let base = open.base.filter(|_| stays).or_else(|| open.first(cells, columns)).unwrap_or_else(|| {
                 open.slots.clear();
@@ -517,7 +526,7 @@ impl Walk {
             open.take(cells, &sure, columns, base, now);
         }
         let base = open.base.unwrap_or(0);
-        let springing = (springs || open.first_row) && now - open.moved < RESTS_S && turned < RESTS_LATE_S;
+        let springing = (springs || open.first_row && open.turns > 0) && now - open.moved < RESTS_S && turned < RESTS_LATE_S;
 
         // what the player has stands before the first lock. Of the rest nothing is told: some lists show that in full colour too
         let mixed = self.mixed && self.orders[self.shelf].is_none();
@@ -529,19 +538,22 @@ impl Walk {
         // (also one that was only just seen)
         let last = open.slots.iter().filter(|s| !s.1.read.is_empty() || s.1.some && s.1.locked == 0).map(|s| s.0 + 1).next_back().unwrap_or(0);
         let low = open.way < 0 && ended && (proved && open.back == 0 || open.stuck >= SILENT);
-        let end = lock.or(behind.filter(|_| still >= BEHIND_S)).or(low.then_some(last)).or(open.end);
+        // (who has everything there is needs no end)
+        let whole = self.orders[self.shelf].is_some_and(|o| last >= o.all + self.blanks[self.shelf]);
+        let end = lock.or(behind.filter(|_| still >= BEHIND_S)).or((low || whole).then_some(last)).or(open.end);
         open.end = end;
         self.read[self.shelf].has.extend(open.slots.range(..end.unwrap_or(last)).flat_map(|s| &s.1.read));
         // what isn't clear may be so a moment later
         let to = end.unwrap_or(last);
         let here = base..base + cells.len();
-        let unclear: Vec<usize> = (0..to.min(here.end)).filter(|p| !open.slots.get(p).is_some_and(Slot::clear)).collect();
+        let ordered = self.orders[self.shelf].is_some();
+        let unclear: Vec<usize> = (0..to.min(here.end)).filter(|p| !open.slots.get(p).is_some_and(|s| s.clear(ordered))).collect();
         let many = unclear.len() > self.blanks[self.shelf] || unclear.iter().any(|p| open.slots.get(p).is_none_or(|s| s.seen < LOOKS));
         if many && unclear.iter().any(|p| here.contains(p)) && now - open.moved < UNCLEAR_S {
             return Some(Act::Wait);
         }
         // (below this there can still be something that wasn't in sight yet, when the end was seen on the way up)
-        let more = (here.end..to).any(|p| !open.slots.get(&p).is_some_and(Slot::clear));
+        let more = (here.end..to).any(|p| !open.slots.get(&p).is_some_and(|s| s.clear(ordered)));
         let pitch = cells.iter().find(|c| c.row == 1).map_or(NOTCH, |c| c.y - cells[0].y);
         let up_to = |p: usize| Act::Wheel((((base - p).div_ceil(columns) as f64 * pitch / NOTCH).ceil() as i32).clamp(1, AT_ONCE));
         if let Some(p) = open.again.filter(|p| *p < base && open.back < BACK) {
@@ -554,14 +566,20 @@ impl Walk {
         }
         open.again = None;
         if end.is_some() && !more {
-            // (and what went by before it was clear is looked at again)
-            if many && unclear[0] < base && open.back < BACK {
+            // (and what went by before it was clear is looked at again, unless the list's order has told it meanwhile)
+            let told = self.orders[self.shelf].filter(|_| many).map(|order| settled(&places(&open.slots, to), order));
+            let missed = unclear.iter().copied().find(|p| told.as_ref().is_none_or(|t| t.get(*p).is_none_or(Option::is_none)));
+            if let Some(p) = missed.filter(|p| many && *p < base && open.back < BACK) {
                 if springing {
                     return Some(Act::Wait);
                 }
-                (open.back, open.again) = (open.back + 1, Some(unclear[0]));
+                (open.back, open.again) = (open.back + 1, Some(p));
                 self.strong = (self.strong - 1).max(1);
-                return Some(up_to(unclear[0]));
+                return Some(up_to(p));
+            }
+            // (what was read while its pictures faded in has to be seen again)
+            if now - open.since < FADES_S + FRESH_S {
+                return Some(Act::Wait);
             }
             open.slots.split_off(&to);
             return None;
@@ -581,7 +599,7 @@ impl Walk {
                 self.adrift = true;
                 return None;
             }
-        } else if open.way < 0 && (open.to_go > TO_GO * open.turn || open.by < ENDS) {
+        } else if open.way < 0 && (open.to_go > if open.turns == 1 { FIRST_GO } else { TO_GO } * open.turn || open.by < ENDS) {
             return Some(Act::Wait);
         } else {
             open.stuck = 0;
@@ -594,7 +612,7 @@ impl Walk {
 
     fn next(&mut self, now: f64) -> Act {
         let slots = self.open.take().unwrap_or_default().slots;
-        let places: Vec<Slot> = (0..slots.keys().next_back().map_or(0, |l| l + 1)).map(|i| slots.get(&i).cloned().unwrap_or_default()).collect();
+        let places = places(&slots, slots.keys().next_back().map_or(0, |l| l + 1));
         let order = self.orders[self.shelf];
         let told = order.map_or_else(|| single(&places), |order| settled(&places, order));
         // (where locked ones stand between the others, those are nobody's)
@@ -607,6 +625,11 @@ impl Walk {
         }
         Act::End(Stop::Done)
     }
+}
+
+/// The first places of a list, whether anything was seen there or not.
+fn places(slots: &BTreeMap<usize, Slot>, to: usize) -> Vec<Slot> {
+    (0..to).map(|i| slots.get(&i).cloned().unwrap_or_default()).collect()
 }
 
 /// The pictures that come about as near as the nearest one.
@@ -832,6 +855,8 @@ mod tests {
         /// It has an order; and its first place is for none.
         ordered: bool,
         none: usize,
+        /// The page shows when it is at its upper end.
+        says: bool,
     }
 
     impl List {
@@ -889,7 +914,7 @@ mod tests {
                     all.swap(i, j);
                 }
                 let has: Vec<usize> = all.into_iter().filter(|_| dice.below(100) < share).collect();
-                List { columns: *columns, pitch: *pitch, high: *high, seen: (*edge, high - edge), locked: n - has.len(), has, y: 0.0, goal: 0.0, fast: 1.0, gives: None, waits: 0.0, ordered: false, none: 0 }
+                List { columns: *columns, pitch: *pitch, high: *high, seen: (*edge, high - edge), locked: n - has.len(), has, y: 0.0, goal: 0.0, fast: 1.0, gives: None, waits: 0.0, ordered: false, none: 0, says: dice.one_in(2) }
             }).collect();
             let at = [At::World, At::World, At::OtherPage, At::Menu, At::Shelf(dice.below(7) as usize)][dice.below(5) as usize];
             let (slow, notch) = ((0.05 + dice.below(60) as f64 / 100.0) * if dice.one_in(8) { SLOW_PC } else { 1.0 }, [862.0, 512.0, 300.0, 700.0][dice.below(4) as usize]);
@@ -908,7 +933,7 @@ mod tests {
                     first.extend(has.get(g.dice.below(has.len() as u64) as usize));
                 }
                 let has: Vec<usize> = first.iter().copied().chain(has.iter().copied().filter(|i| !first.contains(i))).collect();
-                List { columns: 3, pitch: 326.3, high: 1406.0, seen: (90.0, 1324.0), locked: n - has.len(), has, y: 0.0, goal: 0.0, fast: 1.0, gives: None, waits: 0.0, ordered: true, none: *none }
+                List { columns: 3, pitch: 326.3, high: 1406.0, seen: (90.0, 1324.0), locked: n - has.len(), has, y: 0.0, goal: 0.0, fast: 1.0, gives: None, waits: 0.0, ordered: true, none: *none, says: g.dice.one_in(2) }
             }).collect();
             g
         }
@@ -980,12 +1005,19 @@ mod tests {
                         Some(n) if (l.has.len()..all).contains(&n) && there >= 0.7 => (What::Locked, 0.0, [None; 4]),
                         Some(n) if n >= all => (nothing, 0.0, [None; 4]),
                         Some(n) if there >= 0.85 && old.is_none() && !self.dice.one_in(self.blind) => { let own = fits(l.has[n]); if l.ordered { told(l.has[n], all, own, &mut self.dice) } else { (What::Have(l.has[n]), own, [None; 4]) } }
+                        Some(n) if n < l.has.len() && !l.ordered && old.is_none() => (What::Unknown, 0.0, [Some((l.has[n], 12.0 + self.dice.below(80) as f64 / 10.0)), None, None, None]),
                         _ => (What::Unknown, 0.0, [None; 4]),
                     };
                     cells.push(Cell { row, column, y, what, by, near });
                 }
             }
             Up::Shelf(cells.iter().any(|c| c.what != nothing).then_some(cells))
+        }
+
+        /// Does the page show that the wanted list is at its upper end?
+        fn at_top(&self, now: f64) -> bool {
+            let l = &self.lists[self.wanted.min(self.lists.len() - 1)];
+            self.at == At::Shelf(self.wanted) && self.old.is_none_or(|o| now >= o.1) && l.says && l.shown(now).abs() < 6.0
         }
 
         fn act(&mut self, act: Act, now: f64) {
@@ -1033,6 +1065,7 @@ mod tests {
             }
             g.wanted = w.shelf;
             let up = g.look(now);
+            w.at_top = g.at_top(now);
             let act = w.step(&up, false, now);
             g.wanted = w.shelf;
             match act {

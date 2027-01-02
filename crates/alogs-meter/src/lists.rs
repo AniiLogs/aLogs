@@ -525,7 +525,7 @@ impl Meter {
         let (rested, list, ready) = (now - run.pointer.1 >= REST_S, run.list, run.way.is_some());
         let t = alogs_i18n::t;
         // never in the middle of a run, nor while something else is gone through
-        let run_on = self.types.walking() || self.tour.walking() || self.journal.walking() || self.place(now).is_some_and(|p| p != "world") || self.auto_active() || self.sim.tour.is_some() || self.sim.ctl.is_some();
+        let run_on = self.types.walking() || self.tour.walking() || self.journal.walking() || self.place(now).is_some_and(|p| p != "world") || self.auto_active() || self.sim.tour.is_some() || self.sim.ctl.is_some() || self.all.closing();
         if !rested || run_on || self.fight.is_some() || self.egg.hold.is_some() {
             return false;
         }

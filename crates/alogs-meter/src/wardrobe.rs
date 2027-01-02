@@ -243,6 +243,15 @@ impl Way for WardrobeWay {
             None if page_of(im).is_some_and(|p| aniilog_pages::kind(im, &p) == Some(Kind::Menu)) => Up::Menu,
             None => Up::Nothing,
         };
+        // What is worn stands first, and of clothes one thing at most is worn in a place: that one in the first place says that the list
+        // is at its upper end. So does the place for none.
+        self.walk.at_top = if let (Up::Shelf(Some(cells)), Some(l)) = (&self.up, self.list())
+            && let [first, second, ..] = &cells[..]
+        {
+            (first.row, first.column) == (0, 0) && if l.none { first.what == What::Empty && matches!(second.what, What::Have(_)) } else { l.tab == CLOTHING && pages::worn(im, &s, first.y) }
+        } else {
+            false
+        };
         (self.page, self.sheet) = (page, Some(s));
         Some(Seen { up: page.is_some(), rest: GRID.beside(&s) })
     }

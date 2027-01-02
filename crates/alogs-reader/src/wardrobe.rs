@@ -46,6 +46,17 @@ pub const GRID: Grid = Grid {
     shows: Shows::Box(108.0, 90.0, 108.0, 82.0), lock: (-82.0, -113.0), ground: Some(115.0), wait: Some(619.0),
 };
 
+/// What is worn has a blue disc with a white tick at its upper right corner.
+const WORN: (f64, f64) = (82.0, -116.0);
+
+/// Is the first piece of a row worn, with the row's middle there?
+pub fn worn(im: &Image, s: &Sheet, y: f64) -> bool {
+    let (x, y) = (GRID.columns[0] + WORN.0, y + WORN.1);
+    let part = s.part(im, (GRID.side, End::Top), (x - 22.0, y - 22.0, x + 22.0, y + 22.0));
+    let share = |is: &dyn Fn(&[u8]) -> bool| part.data.chunks_exact(3).filter(|p| is(p)).count() * 300 / part.data.len().max(1);
+    share(&|p| p[2] > 200 && p[1] > 120 && p[2] > p[0].saturating_add(70)) >= 35 && share(&|p| least(p) > 225) >= 4
+}
+
 /// The darkest of a point's three colours.
 fn least(p: &[u8]) -> u32 {
     u32::from(p[0].min(p[1]).min(p[2]))

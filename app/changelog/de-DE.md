@@ -3,7 +3,8 @@
 ## 0.1.56
 
 ### Neu
-- **Fünf weitere Listen haken deine Checkliste ab:** Unter „Meine Sammlungen“ hat der neue Tab „Checklisten“ je einen Knopf für Heimatindex, Abzeichen, Profil (Avatare, Rahmen, Titel und Karten), die Vitrine von Operation: Eierraub und Erscheinungsbild (Kleidung, Accessoires und Frisuren). aLogs öffnet die Liste im Spiel, geht sie durch und hakt ab, was du hast. aLogs schaut nur: Nichts wird abgeholt, angezogen oder verschoben. Für den Heimatindex musst du in deiner Heimstatt sein.
+- **Fünf weitere Listen haken deine Checkliste ab:** Unter „Meine Sammlungen“ hat der neue Tab „Sammelstücke“ je einen Knopf für Heimatindex, Abzeichen, Profil (Avatare, Rahmen, Titel und Karten), die Vitrine von Operation: Eierraub und Erscheinungsbild (Kleidung, Accessoires und Frisuren). aLogs öffnet die Liste im Spiel, geht sie durch und hakt ab, was du hast. aLogs schaut nur: Nichts wird abgeholt, angezogen oder verschoben. Für den Heimatindex musst du in deiner Heimstatt sein.
+- **Ein Knopf für alles:** „Alles durchgehen“, rechts neben den Tabs unter „Meine Sammlungen“, geht Kampfteams, Aniibuch, Reisetagebuch und alle fünf Listen nacheinander durch. aLogs hört auf, sobald du die Maus bewegst.
 
 ## 0.1.55
 

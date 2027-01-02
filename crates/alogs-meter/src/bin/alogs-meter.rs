@@ -746,6 +746,7 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
         if m.all.due() {
             m.all_tick(&mut console, t);
         }
+        m.all_close(now());
         interval = alogs_meter::pacing::look_interval(interval, &mut look_setting, &m.args.cfg);
         let mut iv = if m.fight.is_some() { m.fight_interval() } else { interval };
         if m.fight.is_some() && now() - m.bar_seen > 1.0 {
@@ -755,7 +756,7 @@ fn run_meter(mut m: Meter, title: String, game_data: std::sync::mpsc::Receiver<a
             && !win::is_foreground(h)
         {
             iv = iv.max(if m.fight.is_some() { 0.5 } else { AWAY_INTERVAL });
-        } else if m.types.walking() || m.tour.walking() || m.journal.walking() || m.lists.walking() {
+        } else if m.types.walking() || m.tour.walking() || m.journal.walking() || m.lists.walking() || m.all.closing() {
             iv = alogs_meter::sparkling_types::EVERY_S;
         } else if m.list_up(t) {
             iv = iv.max(alogs_meter::battle_parties::EVERY_S);

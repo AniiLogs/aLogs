@@ -225,6 +225,8 @@ impl Way for ProfileWay {
         // (one that the pointer is on is drawn larger: it waits beside them, where the wheel still turns the list)
         let rest = self.list().map_or_else(|| pages::edit_at(&s), |l| l.shelf.beside(&s));
         let seen = Seen { up: page.is_some(), rest };
+        // (what everybody has from the start has the lowest number, and stands first: then the list is at its upper end)
+        self.walk.at_top = if let Up::Shelf(Some(cells)) = &up { cells.first().is_some_and(|c| (c.row, c.column, c.what) == (0, 0, What::Have(0))) } else { false };
         (self.up, self.page, self.sheet) = (up, page, Some(s));
         Some(seen)
     }
