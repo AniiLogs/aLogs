@@ -36,11 +36,21 @@ const LOCKS_S: f64 = 0.45;
 const ENDED_S: f64 = 0.2;
 const ENDED: usize = 5;
 const ENDED_LATE_S: f64 = 0.6;
+/// The first turn in a list that was just opened is answered late: once its things have faded in.
+const FIRST_S: f64 = 0.7;
 const ENDS: f64 = 60.0;
+/// A list that goes back again by so much in two looks, against the way it was turned, has come to its end: no other one does.
+const GIVES: f64 = 5.0;
+/// And whatever a list does, after so many turns the same way that brought nothing else into sight it has ended.
+const IDLE: usize = 2;
+const IDLE_LOCKS: usize = 20;
 /// One that was moved and doesn't move any more for so long is where the wheel took it.
 const STOPPED_S: f64 = 0.12;
 /// On the way up the wheel is turned on after so long. Until its upper end is known, a list's rows are counted from this one.
 const UP_S: f64 = 0.2;
+const GOES: f64 = 300.0;
+/// So far at most a list that gives a little goes from one look to the next.
+const FEW: f64 = 60.0;
 const FAR: usize = 1000;
 /// So far one notch of the wheel moves a list, in px of a 4K screen. Several at once take it as many times as far, and as many times as
 /// fast: each row is still there in several looks. A turn begins anew from where the list is, so the next one is made with such a share of
@@ -126,6 +136,8 @@ struct Slot {
     last: Option<What>,
     times: usize,
     seen: usize,
+    /// Something of the player's was seen there, also where that wasn't sure.
+    some: bool,
 }
 
 /// A place that doesn't get clear in so many looks is one of those that can't.
@@ -175,6 +187,17 @@ struct Open {
     way: i32,
     by: f64,
     looks: usize,
+    /// So far it has gone the way it was turned, and so far back again since.
+    went: f64,
+    back_again: f64,
+    /// How often it was turned.
+    turns: usize,
+    /// What was in sight at the last turn, and how often the same was there at one after the other.
+    turned_at: Vec<What>,
+    idle: usize,
+    up_last: bool,
+    /// It was seen to be at its upper end, and wasn't turned since: whatever it gives, its first row is the first one in sight.
+    first_row: bool,
     /// So far the last turn takes it, and so far it still has to go down.
     turn: f64,
     to_go: f64,
@@ -194,6 +217,7 @@ impl Open {
         for (c, sure) in cells.iter().zip(sure) {
             let slot = self.slots.entry(base + c.row * columns + c.column).or_default();
             slot.seen += 1;
+            slot.some |= matches!(c.what, What::Have(_));
             if !sure {
                 continue;
             }
@@ -378,6 +402,13 @@ impl Walk {
         let act = self.read_on(&mut open, cells, now);
         if let Some(Act::Wheel(by)) = act {
             (open.turned, open.way, open.by, open.looks) = (now, by, 0.0, 0);
+            (open.went, open.back_again, open.first_row, open.turns) = (0.0, 0.0, false, open.turns + 1);
+            let sight: Vec<What> = cells.iter().map(|c| c.what).collect();
+            let same = open.turned_at.len() == sight.len() && open.turned_at.iter().zip(&sight).all(|(a, b)| a == b || *a == What::Unknown || *b == What::Unknown);
+            // (locks all look the same: of a long row of them it takes many turns to be sure)
+            let worth = if sight.iter().any(|w| matches!(w, What::Have(_))) { IDLE_LOCKS } else { IDLE };
+            open.idle = if same && (by > 0) == open.up_last { open.idle + worth } else { 0 };
+            (open.turned_at, open.up_last) = (sight, by > 0);
             open.turn = f64::from(by.abs()) * NOTCH;
             open.to_go = open.turn;
         }
@@ -400,12 +431,22 @@ impl Walk {
         // (and while more of it gets clear the rows stand where they stood, as long as one thing does)
         let rows = open.before.len() == cells.len() && open.before.iter().zip(cells).all(|(c, d)| (c.y - d.y).abs() < 7.0);
         let one = rows && by.is_some() && open.before.iter().zip(cells).any(|(c, d)| matches!(c.what, What::Have(_)) && c.what == d.what);
+        // (only what is known for sure by its picture says which way the list goes: locks all look the same, and what fades in can look
+        // like another one)
+        let fades = now - open.since < FADES_S;
+        let sure = steady(&open.before, cells, fades);
+        let goes = moved(&open.before, cells, &sure, if fades { AGREE } else { 1 });
         let (theirs, stays) = (has(cells), one && by.is_some_and(|b| b.abs() < 4.0) || still(&open.before, cells) && (locks || has(cells) == has(&open.before)));
-        let sure = steady(&open.before, cells);
+        // (the rows that have gone by since the look before, where something is known in both)
+        let pitch = [cells, &open.before[..]].iter().find_map(|c| Some(c.iter().find(|d| d.row == 1)?.y - c.first()?.y));
+        let rows_by = goes.zip(pitch).zip(open.before.first().zip(cells.first())).map(|((by, pitch), (c, d))| ((d.y - (c.y - by)) / pitch).round() as i64);
         open.before = cells.to_vec();
         open.looks += 1;
         open.by += by.map_or(f64::INFINITY, f64::abs);
         open.to_go = by.map_or(f64::INFINITY, |b| open.to_go - b);
+        if let Some(b) = goes.map(|b| if open.way > 0 { -b } else { b }).filter(|b| b.abs() >= GIVES) {
+            if b > 0.0 { open.went += b } else if open.went > 0.0 { open.back_again -= b }
+        }
         if by.is_none_or(|b| b.abs() >= 4.0) {
             open.moved = now;
         }
@@ -418,7 +459,11 @@ impl Walk {
             return None;
         }
         let (still, turned) = (now - open.moved.max(open.turned), now - open.turned);
-        let ended = open.by < ENDS && still.min(now - open.moved) >= STOPPED_S && (turned >= ENDED_S && open.looks >= ENDED || turned >= ENDED_LATE_S);
+        // (at its end a list gives a little, and springs back)
+        let springs = open.back_again >= 2.0 * GIVES;
+        // (or it is back where it was before anybody saw it)
+        let same = open.by.is_finite() && (open.went - open.back_again).abs() < ENDS;
+        let ended = springs || open.idle >= IDLE * IDLE_LOCKS && turned >= UP_S || (open.by < ENDS || same) && still.min(now - open.moved) >= STOPPED_S && (turned >= if open.turns > 1 { ENDED_S } else { FIRST_S } && open.looks >= ENDED || turned >= ENDED_LATE_S.max(if open.turns > 1 { 0.0 } else { FIRST_S }));
         let stands = open.by >= ENDS && now - open.moved >= STOPPED_S;
         if stands {
             open.to_go = 0.0;
@@ -438,12 +483,12 @@ impl Walk {
             let up = open.way > 0;
             // (locks alone look the same a few rows further up too: then the wheel is turned once more, by another length)
             if up && ended && (theirs || open.stuck > 0) {
-                (open.top, open.to_go, open.base) = (true, 0.0, Some(0));
+                (open.top, open.to_go, open.base, open.first_row) = (true, 0.0, Some(0), true);
                 open.slots = open.slots.split_off(&base).into_iter().map(|(p, s)| (p - base, s)).collect();
             } else if up && ended {
                 open.stuck += 1;
                 return Some(Act::Wheel(2));
-            } else if !up || open.by >= ENDS && turned >= UP_S {
+            } else if !up || open.went >= GOES && turned >= UP_S || stands {
                 open.stuck = 0;
                 return Some(Act::Wheel(AT_ONCE));
             } else {
@@ -451,7 +496,8 @@ impl Walk {
             }
         } else {
             // (what stands as in the look before begins with the same place)
-            open.base = open.base.filter(|_| stays).or_else(|| open.first(cells, columns));
+            let by_rows = open.base.zip(rows_by).and_then(|(b, rows)| usize::try_from(b as i64 + rows * columns as i64).ok());
+            open.base = open.base.filter(|_| stays || open.first_row).or_else(|| open.first(cells, columns)).or(by_rows);
             let Some(base) = open.base else {
                 // nothing in sight is known from before: some went by. Back at once, as fast as it went, until something known is in sight
                 if open.way > 0 && now - open.moved < STOPPED_S {
@@ -474,7 +520,7 @@ impl Walk {
         }
         let behind = ends(cells).filter(|_| self.mixed).map(|n| base + n);
         // (also one that was only just seen)
-        let last = open.slots.iter().filter(|s| !s.1.read.is_empty() || matches!(s.1.last, Some(What::Have(_)))).map(|s| s.0 + 1).next_back().unwrap_or(0);
+        let last = open.slots.iter().filter(|s| !s.1.read.is_empty() || s.1.some && s.1.locked == 0).map(|s| s.0 + 1).next_back().unwrap_or(0);
         // (after it was turned back one turn that moves nothing is no proof)
         let low = open.way < 0 && ended && (open.back == 0 || open.stuck > 0);
         let end = lock.or(behind.filter(|_| still >= BEHIND_S)).or(low.then_some(last)).or(open.end);
@@ -678,15 +724,24 @@ fn rising(all: &[usize]) -> Vec<bool> {
     keeps
 }
 
-/// Which places of a look say something for certain: those whose picture fits as well as in the look before, and locks.
-fn steady(before: &[Cell], now: &[Cell]) -> Vec<bool> {
+/// Which places of a look say something for certain: those whose picture fits as well as in the look before, and locks. Once nothing fades
+/// in any more it is enough that it was read as the same thing in the look before: while a list moves it fits a little better or worse.
+fn steady(before: &[Cell], now: &[Cell], fades: bool) -> Vec<bool> {
     let fits = |c: &Cell, i: usize| if c.what == What::Have(i) { Some(c.by) } else { c.near.iter().flatten().find(|n| n.0 == i).map(|n| n.1) };
     let as_before = |i: usize, by: f64| before.iter().filter_map(|c| fits(c, i)).min_by(f64::total_cmp).is_some_and(|was| (was - by).abs() <= STEADY);
     now.iter().map(|c| match (c.what, c.near[0]) {
-        (What::Have(i), _) => as_before(i, c.by),
+        (What::Have(i), _) => as_before(i, c.by) || !fades && before.iter().any(|b| b.what == c.what),
         (What::Unknown, Some((i, by))) => as_before(i, by),
         _ => true,
     }).collect()
+}
+
+/// The same by what is there for sure only, where so many things agree.
+fn moved(a: &[Cell], b: &[Cell], sure: &[bool], agree: usize) -> Option<f64> {
+    let mut by: Vec<f64> = b.iter().zip(sure).filter(|(d, sure)| **sure && matches!(d.what, What::Have(_))).filter_map(|(d, _)| Some(a.iter().find(|c| c.what == d.what)?.y - d.y)).collect();
+    by.sort_by(f64::total_cmp);
+    let most = by.get(by.len() / 2).copied()?;
+    (by.iter().filter(|b| (**b - most).abs() < 7.0).count() >= agree).then_some(most)
 }
 
 /// How far a list moved up from one look to the next, in px of a 4K screen: by what was in sight both times. None: that says nothing.
@@ -696,7 +751,12 @@ fn shift(a: &[Cell], b: &[Cell]) -> Option<f64> {
     }
     let mut by: Vec<f64> = a.iter().filter(|c| matches!(c.what, What::Have(_))).filter_map(|c| Some(c.y - b.iter().find(|d| d.what == c.what)?.y)).collect();
     by.sort_by(f64::total_cmp);
-    by.get(by.len() / 2).copied()
+    by.get(by.len() / 2).copied().or_else(|| {
+        // (nothing but locks: their rows say it, as long as it isn't more than a few px)
+        let locks = |cells: &[Cell]| cells.iter().any(|c| c.what == What::Locked) && !cells.iter().any(|c| matches!(c.what, What::Have(_)));
+        let (c, d) = (a.first()?, b.first()?);
+        Some(c.y - d.y).filter(|by| locks(a) && locks(b) && by.abs() < FEW)
+    })
 }
 
 /// The same pictures at the same places. What isn't clear says nothing, as long as something else does.
@@ -752,12 +812,21 @@ mod tests {
         goal: f64,
         /// With how many notches it was turned last.
         fast: f64,
+        /// It was turned beyond its end: since when it gives, and which way and how far.
+        gives: Option<(f64, f64)>,
+        /// It doesn't move before.
+        waits: f64,
         /// It has an order; and its first place is for none.
         ordered: bool,
         none: usize,
     }
 
     impl List {
+        /// Where it is seen to stand: at its end it gives a little, and springs back.
+        fn shown(&self, now: f64) -> f64 {
+            self.y + self.gives.map_or(0.0, |(since, by)| by * ((now - since) / 0.35 * std::f64::consts::PI).clamp(0.0, std::f64::consts::PI).sin())
+        }
+
         fn end(&self) -> f64 {
             ((self.none + self.has.len() + self.locked).div_ceil(self.columns) as f64 * self.pitch - self.high).max(0.0)
         }
@@ -781,6 +850,7 @@ mod tests {
         opens: bool,
         /// A turn of the wheel begins from where the list is. Else it adds to what the last one left.
         anew: bool,
+        springs: bool,
         notch: f64,
         blind: u64,
         wanted: usize,
@@ -806,12 +876,12 @@ mod tests {
                     all.swap(i, j);
                 }
                 let has: Vec<usize> = all.into_iter().filter(|_| dice.below(100) < share).collect();
-                List { columns: *columns, pitch: *pitch, high: *high, seen: (*edge, high - edge), locked: n - has.len(), has, y: 0.0, goal: 0.0, fast: 1.0, ordered: false, none: 0 }
+                List { columns: *columns, pitch: *pitch, high: *high, seen: (*edge, high - edge), locked: n - has.len(), has, y: 0.0, goal: 0.0, fast: 1.0, gives: None, waits: 0.0, ordered: false, none: 0 }
             }).collect();
             let at = [At::World, At::World, At::OtherPage, At::Menu, At::Shelf(dice.below(7) as usize)][dice.below(5) as usize];
             let (slow, notch) = (0.05 + dice.below(60) as f64 / 100.0, [862.0, 512.0, 300.0, 700.0][dice.below(4) as usize]);
             let each = [0.0, 0.15, 0.25][dice.below(3) as usize];
-            Game { lists, at, to: None, slow, old: None, since: 0.0, each, answers: None, opens: false, anew: dice.one_in(2), notch, blind: [0, 60, 20][dice.below(3) as usize], wanted: 0, dice, clicks: 0 }
+            Game { lists, at, to: None, slow, old: None, since: 0.0, each, answers: None, opens: false, anew: dice.one_in(2), springs: dice.one_in(2), notch, blind: [0, 60, 20][dice.below(3) as usize], wanted: 0, dice, clicks: 0 }
         }
 
         /// The wardrobe: lists with an order, in which what is worn stands first.
@@ -825,14 +895,14 @@ mod tests {
                     first.extend(has.get(g.dice.below(has.len() as u64) as usize));
                 }
                 let has: Vec<usize> = first.iter().copied().chain(has.iter().copied().filter(|i| !first.contains(i))).collect();
-                List { columns: 3, pitch: 326.3, high: 1406.0, seen: (90.0, 1324.0), locked: n - has.len(), has, y: 0.0, goal: 0.0, fast: 1.0, ordered: true, none: *none }
+                List { columns: 3, pitch: 326.3, high: 1406.0, seen: (90.0, 1324.0), locked: n - has.len(), has, y: 0.0, goal: 0.0, fast: 1.0, gives: None, waits: 0.0, ordered: true, none: *none }
             }).collect();
             g
         }
 
         /// The pages as slow as they were measured in the game.
         fn measured(mut self) -> Game {
-            (self.at, self.slow, self.each, self.answers, self.opens, self.anew, self.notch, self.blind) = (At::World, 0.4, 0.25, Some(0.05), true, true, 862.0, 0);
+            (self.at, self.slow, self.each, self.answers, self.opens, self.anew, self.springs, self.notch, self.blind) = (At::World, 0.4, 0.25, Some(0.05), true, true, true, 862.0, 0);
             self
         }
 
@@ -855,7 +925,7 @@ mod tests {
                 }
             }
             let notch = self.notch;
-            for l in &mut self.lists {
+            for l in self.lists.iter_mut().filter(|l| now >= l.waits) {
                 let fast = l.fast * notch * 1.7 * dt;
                 l.y += ((l.goal - l.y) * (dt * 14.0).min(1.0)).clamp(-fast, fast);
                 if (l.goal - l.y).abs() < 2.0 {
@@ -880,7 +950,8 @@ mod tests {
             let all = l.has.len() + l.locked;
             let nothing = if l.ordered { What::Empty } else { What::Unknown };
             let mut cells = vec![];
-            let rows = (0usize..).map(|r| (r, l.pitch * (r as f64 + 0.5) - l.y)).skip_while(|r| r.1 < l.seen.0).take_while(|r| r.1 <= l.seen.1);
+            let stands = l.shown(now);
+            let rows = (0usize..).map(|r| (r, l.pitch * (r as f64 + 0.5) - stands)).skip_while(|r| r.1 < l.seen.0).take_while(|r| r.1 <= l.seen.1);
             for (row, (r, y)) in rows.filter(|r| l.columns > 1 || r.0 < all + l.none).enumerate() {
                 // (they fade in, the lower rows a little later)
                 let there = if old.is_some() || self.each == 0.0 { 1.0 } else { ((now - self.since) / self.each - row as f64 * 0.1).min(1.0) };
@@ -918,8 +989,13 @@ mod tests {
                 (Act::Toward, At::Shelf(_)) => self.to = Some((At::Shelf(self.wanted), now + 0.01)),
                 (Act::Wheel(n), At::Shelf(i)) => {
                     let l = &mut self.lists[i];
-                    l.goal = (if self.anew { l.y } else { l.goal } - f64::from(n) * self.notch).clamp(0.0, l.end());
-                    l.fast = f64::from(n.abs());
+                    let late = (self.since + self.each + 0.1 - now).max(0.0);
+                    let n = if late > 0.0 { n.signum() } else { n };
+                    let to = if self.anew { l.y } else { l.goal } - f64::from(n) * self.notch;
+                    (l.goal, l.fast, l.waits) = (to.clamp(0.0, l.end()), f64::from(n.abs()), now + late);
+                    // (it gives when it arrives there)
+                    let way = (l.goal - l.y).abs() / (l.fast * self.notch * 1.7);
+                    l.gives = (self.springs && to != l.goal).then_some((now + late + way, (to - l.goal).signum() * 35.0 * l.fast));
                 }
                 _ => {}
             }
@@ -1060,7 +1136,7 @@ mod tests {
     /// Somebody who has some of everything, with the pages as slow as they were measured in the game.
     #[test]
     fn it_takes_as_long_as_it_must() {
-        for (name, most, game) in [("profile", 12.0, Game::new as fn(u64, &[u64]) -> Game), ("wardrobe", 13.0, Game::wardrobe)] {
+        for (name, most, game) in [("profile", 15.0, Game::new as fn(u64, &[u64]) -> Game), ("wardrobe", 17.0, Game::wardrobe)] {
             let (mut all, mut clicks, games) = (0.0, 0, 40);
             for seed in 0..games {
                 let mut g = game(seed, &[2, 10, 25, 50, 100]).measured();
