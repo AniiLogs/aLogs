@@ -381,6 +381,51 @@ fn before_dots(line: &Image) -> Option<Image> {
     signs[dots..].iter().all(small).then(|| ink_of(&line.crop_i(0, 0, signs[dots - 1].1 as i64, line.height as i64)))?
 }
 
+/// A small card's name: one line or two. Two stand so close that the tail of a "g" reaches down beside the signs of the second one, so
+/// each sign belongs to the line it begins in. Where a tail touches a sign below it, both are parted where they are thinnest.
+fn name_lines(mask: &Image) -> Option<Vec<Image>> {
+    let two = one_or_two(mask, ONE_LINE)?;
+    let (_, top, _, low) = mask.getbbox()?;
+    if two.len() < 2 {
+        return Some(two);
+    }
+    let (w, top, low) = (mask.width, top as usize, low as usize);
+    let count = |y: usize| mask.data[y * w..(y + 1) * w].iter().filter(|v| **v > 127).count() as i64;
+    // the first line ends where its letters have their feet: there the ink is suddenly gone, but for the tails
+    let gap = (top + (low - top) * 7 / 20..top + (low - top) * 13 / 20).max_by_key(|y| count(y - 2) + count(y - 1) - count(*y) - count(y + 1))?;
+    // a tail is never deeper than that
+    let deep = gap + (low - top) / 6;
+    let mut left: Vec<bool> = mask.data.iter().map(|v| *v > 127).collect();
+    let mut lines = [vec![0u8; left.len()], vec![0u8; left.len()]];
+    for from in 0..left.len() {
+        if !std::mem::take(&mut left[from]) {
+            continue;
+        }
+        let (mut sign, mut next) = (vec![from], 0);
+        while let Some(at) = sign.get(next).copied() {
+            let (x, y) = (at % w, at / w);
+            for v in y.saturating_sub(1)..=(y + 1).min(mask.height - 1) {
+                for u in x.saturating_sub(1)..=(x + 1).min(w - 1) {
+                    if std::mem::take(&mut left[v * w + u]) {
+                        sign.push(v * w + u);
+                    }
+                }
+            }
+            next += 1;
+        }
+        // (row by row, so each sign is come upon where it begins)
+        let cut = if from / w >= gap {
+            0
+        } else if sign.iter().all(|at| at / w <= deep) {
+            mask.height
+        } else {
+            (gap..=deep).rev().min_by_key(|y| sign.iter().filter(|at| *at / w == *y).count()).unwrap_or(gap)
+        };
+        sign.into_iter().for_each(|at| lines[usize::from(at / w >= cut)][at] = 255);
+    }
+    lines.into_iter().map(|data| ink_of(&Image::from_raw(Mode::L, w, mask.height, data))).collect()
+}
+
 /// How well a card's lines are this name.
 fn name_fits(shown: &[Image], piece: usize, name: &str, d: &mut Drawn, r: &NameReader) -> f64 {
     const PX: f64 = 48.0;
@@ -427,7 +472,7 @@ pub fn named(im: &Image, s: &Sheet, cards: &mut [Card], which: (usize, usize, us
         let x = g.x + g.step * c.column as f64;
         let b = (x + g.name.0, c.top + g.name.1, x + g.name.2, c.top + g.name.3);
         let part = s.part(im, (Side::Left, End::Top), b);
-        let shown = ink(&part, TEXT).and_then(|m| if group.sets { lines(&m).into_iter().next().map(|l| vec![l]) } else { one_or_two(&m, ONE_LINE) }).unwrap_or_default();
+        let shown = ink(&part, TEXT).and_then(|m| if group.sets { lines(&m).into_iter().next().map(|l| vec![l]) } else { name_lines(&m) }).unwrap_or_default();
         fits.push((i, group.pieces.iter().enumerate().map(|(p, piece)| name_fits(&shown, p, &piece.name, d, r)).collect()));
     }
     let only: Vec<Vec<f64>> = fits.iter().map(|f| f.1.clone()).collect();
@@ -510,10 +555,32 @@ pub fn among(im: &Image, s: &Sheet, c: &Card, (there, ground): (f64, [[f64; 3]; 
     let part = s.part(im, (Side::Left, End::Top), (x + SMALL.name.0, c.top + SMALL.name.1, x + SMALL.name.2, c.top + SMALL.name.3));
     let there = there.clamp(0.0, 1.0);
     let text = [0, 1, 2].map(|k| (f64::from(TEXT[k]) * there + (ground[0][k] + ground[1][k]) / 2.0 * (1.0 - there)).round() as u8);
-    let shown = one_or_two(&ink(&part, text)?, ONE_LINE)?;
+    let shown = name_lines(&ink(&part, text)?)?;
+    if let Some(one) = by_level(shown.last()?, group, pieces, r) {
+        return Some(one);
+    }
     let fits: Vec<(f64, usize)> = pieces.iter().filter_map(|p| Some((name_fits(&shown, *p, &group.pieces.get(*p)?.name, d, r), *p))).collect();
     let (best, one) = fits.iter().copied().filter(|f| f.0 >= FITS).max_by(|a, b| a.0.total_cmp(&b.0))?;
     fits.into_iter().filter(|f| f.1 != one).all(|(f, i)| f <= best - AHEAD || by_signs(&shown, (one, &group.pieces[one].name), (i, &group.pieces[i].name), d, r)).then_some(one)
+}
+
+/// Which of some pieces it is whose names differ in one and the same sign ("Well (Level 3)"): the picture says what it is, and only that
+/// sign has to be read. It is counted from the end of the last line, and the one behind it has to be right too.
+fn by_level(line: &Image, group: &Group, pieces: &[usize], r: &NameReader) -> Option<usize> {
+    let names: Vec<Vec<char>> = pieces.iter().filter_map(|p| Some(group.pieces.get(*p)?.name.chars().filter(|c| !c.is_whitespace()).collect())).collect();
+    let first = names.first().filter(|f| names.len() > 1 && names.iter().all(|n| n.len() == f.len()))?;
+    let differ: Vec<usize> = (0..first.len()).filter(|i| names.iter().any(|n| n[*i] != first[*i])).collect();
+    let [at] = differ[..] else { return None };
+    let signs = characters_at(line);
+    let sign = |i: usize| {
+        let (x0, x1, _) = signs.get(signs.len().checked_sub(first.len() - i)?)?;
+        ink_of(&line.crop_i(*x0 as i64, 0, *x1 as i64, line.height as i64))
+    };
+    let own = sign(at)?;
+    if at + 1 < first.len() && r.shape_fit(&sign(at + 1)?, first[at + 1], 64) < MIN_SCORE {
+        return None;
+    }
+    clear(names.iter().zip(pieces).map(|(n, p)| (r.shape_fit(&own, n[at], 64), *p)), MIN_SCORE, DIGIT_AHEAD)
 }
 
 /// Two texts that differ in one sign, where each sign of the line stands by itself: that sign is the first one's, and clearly not
