@@ -265,6 +265,12 @@ impl Frames for Live {
         self.picture_gap(im.is_none(), now());
         im
     }
+    fn set_quick(&mut self, on: bool) {
+        self.cap.quick = on;
+    }
+    fn wait_for_new(&mut self) {
+        self.cap.wait_for_new(std::time::Duration::from_millis(40));
+    }
     fn set_game_only_until(&mut self, ms: u64) {
         self.cap.set_game_only_until(ms);
     }

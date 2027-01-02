@@ -74,6 +74,10 @@ pub trait Frames {
     fn grab_parts(&mut self, _hwnd: usize, _rects: &[(f64, f64, f64, f64)]) -> Option<Image> {
         None
     }
+    /// A script wants each new picture at once, as long as this is on.
+    fn set_quick(&mut self, _on: bool) {}
+    /// Waits until there is another picture than the one that was read last, for a moment at most.
+    fn wait_for_new(&mut self) {}
     /// Ask the app for pictures of the game window alone until then (unix ms). Windows 10: by the window copy, which
     /// draws no border.
     fn set_game_only_until(&mut self, _ms: u64) {}
@@ -1460,6 +1464,7 @@ impl Meter {
             return;
         }
         if self.lists.asked() && (self.frame_full || !self.lists.walking()) && self.lists_walk(frames, out, &im, now) {
+            self.lists_go_on(frames, out);
             return;
         }
         if self.bar.is_none() && self.holosim_space {

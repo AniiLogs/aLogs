@@ -18,7 +18,7 @@ use alogs_pyval::Value;
 use alogs_reader::bundles;
 use alogs_reader::journal::Sheet;
 use serde_json::{Value as J, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::{Arc, Mutex};
@@ -123,6 +123,8 @@ pub enum Act {
 
 /// How one list is read and gone through. Nothing in it touches the game.
 pub trait Way: Send {
+    /// What was read of its parts before: what hasn't changed since needn't be gone through again.
+    fn knows(&mut self, _parts: &BTreeMap<String, Found>) {}
     fn begin(&mut self, now: f64);
     /// None: it can't be read in a window of this shape.
     fn see(&mut self, im: &Image) -> Option<Seen>;
@@ -130,6 +132,10 @@ pub trait Way: Send {
     fn step(&mut self, now: f64) -> Act;
     /// That was done only now: clicks and the wheel take their time.
     fn made(&mut self, now: f64);
+    /// Which parts of the window the next look needs, in px of it (left, upper, right, lower edge). None: all of it.
+    fn needs(&self) -> Option<Vec<(f64, f64, f64, f64)>> {
+        None
+    }
     /// After a click: where the next one is likely to be, so that the pointer can wait there. None: where the last look said.
     fn rest(&self) -> Option<(f64, f64)> {
         None
@@ -199,6 +205,13 @@ impl Store {
         of["at"] = json!(now);
     }
 
+    /// What is known of a list, part by part.
+    fn parts(&self, list: List) -> BTreeMap<String, Found> {
+        let n = |v: &J| v.as_u64().unwrap_or(0) as usize;
+        let part = |p: &J| Found { have: n(&p["have"]), of: n(&p["of"]), ids: set(&p["ids"]), unsure: n(&p["unsure"]) };
+        self.v["lists"][list.name()]["parts"].as_object().into_iter().flatten().map(|(name, p)| (name.clone(), part(p))).collect()
+    }
+
     fn ids(&self, list: List) -> BTreeSet<String> {
         self.v["lists"][list.name()]["parts"].as_object().into_iter().flatten().flat_map(|(_, p)| set(&p["ids"])).collect()
     }
@@ -257,6 +270,8 @@ const REFUSED_S: f64 = 600.0;
 const STEPS_MAX: usize = 9000;
 /// So long the game's picture may be the same one.
 const SAME_S: f64 = 0.25;
+/// So long a walk's looks follow each other before the rest of the meter gets its turn.
+const GO_ON_S: f64 = 0.4;
 /// How many pieces are found is said so often.
 const SAY_S: f64 = 0.4;
 /// The game turns what its pointer is over, once that has been there for so long.
@@ -530,14 +545,39 @@ impl Meter {
         }
         log::info!(target: "meter", "{}: begins", list.screen());
         out.out("toast", Value::List(vec![Value::Str(t(&format!("mine.list.{}", list.name()))), Value::Str(t("overlay.walk.detail")), Value::Str("#9be27a".into())]));
+        let known = lock(&self.lists.store).parts(list);
         if let Some(r) = &mut self.lists.run {
             r.on = true;
             if let Some(w) = &mut r.way {
+                w.knows(&known);
                 w.begin(now);
             }
         }
         self.lists_say("running", None, now);
         true
+    }
+
+    /// While a list is gone through its looks follow at once, each only of what the walk needs; the rest of the meter gets its turn
+    /// every so often.
+    pub fn lists_go_on(&mut self, frames: &mut dyn Frames, out: &mut dyn Out) {
+        let until = self.env.now() + GO_ON_S;
+        frames.set_quick(true);
+        while self.lists.walking() && self.env.now() < until {
+            frames.wait_for_new();
+            let Some(hwnd) = self.hwnd else { break };
+            let (w, h) = (self.frame_size.0.max(1) as f64, self.frame_size.1.max(1) as f64);
+            let needs = self.lists.run.as_ref().and_then(|r| r.way.as_ref()).and_then(|w| w.needs());
+            let now = self.env.now();
+            let grabbed = match needs {
+                Some(parts) => frames.grab_parts(hwnd, &parts.iter().map(|p| (p.0 / w, p.1 / h, p.2 / w, p.3 / h)).collect::<Vec<_>>()),
+                None => frames.grab(hwnd, None),
+            };
+            // (a copy of the screen can have our own overlays in it, which only the meter's own look covers; and another size is its
+            // matter too)
+            let Some(im) = grabbed.filter(|im| im.size() == self.frame_size && !frames.screen_copy()) else { break };
+            self.lists_walk(frames, out, &im, now);
+        }
+        frames.set_quick(false);
     }
 
     /// On every look while the walk is on. True: the look was its own.

@@ -245,6 +245,10 @@ pub struct HomeWay {
     walk: Walk,
     up: Up,
     sheet: Option<Sheet>,
+    size: (usize, usize),
+    /// The cards of the look before, as far as they stood there whole.
+    before: Vec<Card>,
+    known: [Option<walk::Found>; PARTS],
 }
 
 impl HomeWay {
@@ -258,7 +262,7 @@ impl HomeWay {
     }
 
     pub fn new(index: Index, pictures: Pictures, letters: NameReader) -> HomeWay {
-        HomeWay { index, pictures, drawn: Drawn::default(), letters, walk: Walk::new(0.0), up: Up::Nothing, sheet: None }
+        HomeWay { index, pictures, drawn: Drawn::default(), letters, walk: Walk::new(0.0), up: Up::Nothing, sheet: None, size: (0, 0), before: vec![], known: Default::default() }
     }
 
     fn look(&mut self, im: &Image, s: &Sheet) -> Option<Up> {
@@ -281,11 +285,14 @@ impl HomeWay {
                     let which: Vec<usize> = (0..tabs[t].groups.len()).filter(|g| tabs[t].groups[*g].rank == tabs[t].groups[at].rank).collect();
                     self.pictures.proves(im, s, &page, (part, t), &tabs[t], &which, &mut self.drawn, &self.letters)
                 });
+                // (cards that only just come, go or move say nothing yet, but where the wheel moved them)
+                let stands = self.before.len() == page.cards.len() && self.before.iter().zip(&page.cards).all(|(a, b)| a.has == b.has && (a.top - b.top).abs() < 4.0);
+                self.before = page.cards.clone();
                 if let Some((cards, g, p)) = fresh {
                     (page.cards, page.sets, page.ends, group, proof) = (cards, false, false, Some((t, g)), p);
-                } else if !page.sets {
+                } else if !page.sets && (stands || want.fresh.is_none()) {
                     group = self.pictures.tell(im, s, part, tabs, &mut page.cards, &mut self.drawn, &self.letters);
-                } else if let Some(g) = tabs[t].groups.iter().position(|g| g.sets) {
+                } else if let Some(g) = tabs[t].groups.iter().position(|g| g.sets).filter(|_| page.sets) {
                     pages::named(im, s, &mut page.cards, (part, t, g), &tabs[t].groups[g], &mut self.drawn, &self.letters);
                     group = Some((t, g));
                 }
@@ -300,8 +307,19 @@ impl HomeWay {
 }
 
 impl Way for HomeWay {
+    /// (Only what was all told. The pieces in the whole sets are the game's own matter: they aren't told apart here.)
+    fn knows(&mut self, parts: &BTreeMap<String, Found>) {
+        let ids = |f: &Found| f.ids.iter().filter_map(|id| id.strip_prefix("home:")?.parse().ok()).collect::<BTreeSet<i64>>();
+        let sets = parts.get("sets").map(ids).unwrap_or_default();
+        self.known = NAMES.map(|name| {
+            let f = parts.get(name).filter(|f| f.have > 0 && f.unsure == 0)?;
+            Some(walk::Found { have: f.have, of: f.of, ids: ids(f), sets: if name == NAMES[PARTS - 1] { sets.clone() } else { BTreeSet::new() }, unsure: 0 })
+        });
+    }
+
     fn begin(&mut self, now: f64) {
         self.walk = Walk::new(now);
+        self.walk.known = self.known.clone();
     }
 
     fn see(&mut self, im: &Image) -> Option<Seen> {
@@ -310,7 +328,7 @@ impl Way for HomeWay {
         let (up, s) = found.unwrap_or((Up::Nothing, *sheets.first()?));
         // (over the cards the wheel is at hand)
         let seen = Seen { up: up != Up::Nothing, rest: if self.walk.part.is_some() { pages::cards_at(&s) } else { pages::rest_at(&s) } };
-        (self.up, self.sheet) = (up, Some(s));
+        (self.up, self.sheet, self.size) = (up, Some(s), (im.width, im.height));
         Some(seen)
     }
 
@@ -338,6 +356,12 @@ impl Way for HomeWay {
         self.walk.made(now);
     }
 
+    /// (The page before the categories is read as a whole, and so is what isn't known yet.)
+    fn needs(&self) -> Option<Vec<(f64, f64, f64, f64)>> {
+        let s = self.sheet.filter(|_| matches!(self.up, Up::Page(_)))?;
+        Some(pages::parts(self.size, &s, self.walk.want().up))
+    }
+
     fn rest(&self) -> Option<(f64, f64)> {
         let s = self.sheet?;
         self.walk.ahead(&self.index, pages::sign_end(&s)).map(|y| pages::group_at(&s, y))
@@ -361,7 +385,12 @@ impl Way for HomeWay {
     }
 
     fn says(&self) -> String {
-        let open: Vec<String> = self.walk.left.iter().filter_map(|(part, tab, group, n)| { let t = self.index.parts[*part].get(*tab)?; Some(format!("{} > {} {n}", t.name, t.groups.get(*group)?.name)) }).collect();
-        format!("{} categories gone through again, {} clicks made again; left open: {}", self.walk.again, self.walk.repeated, open.join(", "))
+        let name = |(part, tab, group): (usize, usize, usize)| { let t = self.index.parts[part].get(tab)?; Some(format!("{} > {}", t.name, t.groups.get(group)?.name)) };
+        let open: Vec<String> = self.walk.left.iter().filter_map(|(part, tab, group, n)| Some(format!("{} {n}", name((*part, *tab, *group))?))).collect();
+        let mut took = self.walk.took.clone();
+        took.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let half = took.get(took.len() / 2).map_or(0.0, |t| t.0);
+        let slow: Vec<String> = took.iter().take(6).filter_map(|t| Some(format!("{} {:.1}", name(t.1)?, t.0))).collect();
+        format!("{} categories gone through again, {} clicks made again; a group in {half:.2} s, the longest: {}; left open: {}", self.walk.again, self.walk.repeated, slow.join(", "), open.join(", "))
     }
 }

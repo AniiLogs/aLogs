@@ -241,7 +241,7 @@ pub fn page(im: &Image, s: &Sheet, r: &NameReader) -> Option<Page> {
     let sets = !wide.is_empty();
     let (cards, down) = if sets { (wide, WIDE.down) } else { (small, SMALL.down) };
     let ends = cards.last().is_some_and(|c| c.whole && c.top + down + 30.0 < end);
-    Some(Page { count, counter, sign, sets, cards, ends, columns: columns(im, s, sets) })
+    Some(Page { count, counter, sign, sets, cards, ends, columns: columns(im.width, s, sets) })
 }
 
 fn at(im: &Image, x: usize, y: usize) -> Rgb {
@@ -501,9 +501,9 @@ pub const FIRST: f64 = 303.0;
 const DARKER: f64 = 12.0;
 
 /// How many cards stand side by side, and how far apart their rows are.
-pub fn columns(im: &Image, s: &Sheet, sets: bool) -> usize {
+pub fn columns(wide: usize, s: &Sheet, sets: bool) -> usize {
     let g = if sets { WIDE } else { SMALL };
-    (0..MOST_COLUMNS).take_while(|c| s.at((Side::Left, End::Top), g.x + g.step * *c as f64 + g.wide, 0.0).0 <= im.width as f64).count()
+    (0..MOST_COLUMNS).take_while(|c| s.at((Side::Left, End::Top), g.x + g.step * *c as f64 + g.wide, 0.0).0 <= wide as f64).count()
 }
 
 pub fn row_step(sets: bool) -> f64 {
@@ -528,10 +528,23 @@ pub fn ground(im: &Image, s: &Sheet, c: &Card) -> [[f64; 3]; 2] {
     [x - 28.0, x + SMALL.wide + 28.0].map(|x| mostly(&s.part(im, (Side::Left, End::Top), (x - 8.0, c.top + 60.0, x + 8.0, c.top + 330.0))))
 }
 
+/// What of the window a look at a category's page reads, in px of it: the groups' signs (and names), the tabs, the counter, the cards.
+pub fn parts(im: (usize, usize), s: &Sheet, names: bool) -> Vec<(f64, f64, f64, f64)> {
+    let (tall, small) = (s.high - 2160.0, &SMALL);
+    let right = small.x + small.step * columns(im.0, s, false) as f64 + 40.0;
+    let all = [
+        ((Side::Left, End::Top), (150.0, 240.0, if names { 712.0 } else { 184.0 }, 1910.0 + tall)),
+        ((Side::Right, End::Top), (1880.0, 138.0, 3660.0, 168.0)),
+        ((Side::Left, End::Low), (690.0, 1766.0, 1216.0, 2052.0)),
+        ((Side::Left, End::Top), (650.0, 222.0, right, 1880.0 + tall)),
+    ];
+    all.map(|(hang, b)| { let ((x0, y0), (x1, y1)) = (s.at(hang, b.0, b.1), s.at(hang, b.2, b.3)); (x0.max(0.0), y0.max(0.0), x1.min(im.0 as f64), y1.min(im.1 as f64)) }).to_vec()
+}
+
 /// The places of a list that isn't moved, while its cards are still fading in: whether one is there the pictures say. What the player
 /// hasn't got is told by its side, which is darker than the page. None where cards that are there already say that the list is moved.
 pub fn fading(im: &Image, s: &Sheet, page: &Page) -> Vec<Card> {
-    let (end, columns) = (page.counter - ABOVE, columns(im, s, false));
+    let (end, columns) = (page.counter - ABOVE, columns(im.width, s, false));
     if page.sets || page.cards.first().is_some_and(|c| c.whole && !(-8.0..=12.0).contains(&(c.top - FIRST))) {
         return vec![];
     }

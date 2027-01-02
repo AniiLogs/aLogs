@@ -167,24 +167,32 @@ pub fn bgrx_rgb(raw: &[u8], w: usize, h: usize) -> Image {
 /// whole 4K window took 29 ms before, more than half of each look of a script that has the screen.
 const MUCH: usize = 1 << 21;
 const AT_ONCE: usize = 4;
+/// As often as the app looks for a new picture at most (ms).
+const QUICK_MS: f64 = 16.0;
 
 /// `View::rows` and `bgrx_rgb` in one for a large picture. (As fast as the copy alone was: the app hardly ever writes meanwhile.)
 fn large(v: &View, at: usize, w: usize, h: usize, stride: usize) -> Image {
     let mut data = vec![0u8; w * h * 3];
-    let from = v.base as usize; // (the mapping stays as long as `v` is borrowed)
-    let high = h.div_ceil(AT_ONCE);
-    std::thread::scope(|s| {
-        for (i, band) in data.chunks_mut(high * w * 3).enumerate() {
-            s.spawn(move || {
-                let mut row = vec![0u8; w * 4];
-                for (y, out) in band.chunks_exact_mut(w * 3).enumerate() {
-                    row.copy_from_slice(unsafe { std::slice::from_raw_parts((from as *const u8).add(at + (i * high + y) * stride), w * 4) });
-                    turned(&row, out);
-                }
-            });
-        }
-    });
+    part_into(v, at, stride, (0, 0, w, h), &mut data, w);
     Image::from_raw(Mode::Rgb, w, h, data)
+}
+
+/// The BGRX pixels at `at`, `stride` bytes a row, into their part (x, y, w, h) of an RGB picture that is `wide` points wide.
+fn part_into(v: &View, at: usize, stride: usize, (x, y, w, h): (usize, usize, usize, usize), data: &mut [u8], wide: usize) {
+    let from = v.base as usize; // (the mapping stays as long as `v` is borrowed)
+    let high = if w * h > MUCH / 8 { h.div_ceil(AT_ONCE) } else { h };
+    let band = move |i: usize, rows: &mut [u8]| {
+        let mut row = vec![0u8; w * 4];
+        for (n, out) in rows.chunks_exact_mut(wide * 3).enumerate() {
+            row.copy_from_slice(unsafe { std::slice::from_raw_parts((from as *const u8).add(at + (i * high + n) * stride), w * 4) });
+            turned(&row, &mut out[x * 3..(x + w) * 3]);
+        }
+    };
+    let rows = &mut data[y * wide * 3..(y + h) * wide * 3];
+    if high == h {
+        return band(0, rows);
+    }
+    std::thread::scope(|s| rows.chunks_mut(high * wide * 3).enumerate().for_each(|(i, rows)| { s.spawn(move || band(i, rows)); }));
 }
 
 impl Drop for View {
@@ -208,6 +216,9 @@ pub struct SharedCapture {
     next_open: f64,
     last_call: f64,
     pub interval: f64,
+    /// A script wants each picture as soon as there is one; and which one it read last.
+    pub quick: bool,
+    seen: Option<u64>,
     pub screen_copy: bool,
     pub copy_us: u32,
     /// Why the last read gave no picture.
@@ -237,6 +248,8 @@ impl SharedCapture {
             next_open: 0.0,
             last_call: 0.0,
             interval: 250.0,
+            quick: false,
+            seen: None,
             screen_copy: false,
             copy_us: 0,
             why: String::new(),
@@ -280,8 +293,23 @@ impl SharedCapture {
         None
     }
 
+    /// The number of the picture that lies there for this reader: it changes with every new one.
+    fn written(&self) -> Option<u64> {
+        Some(self.view.as_ref()?.u64(PICTURE_BASE + self.slot? * PICTURE + 16))
+    }
+
+    /// Waits until another picture lies there than the one that was read last, at most so long.
+    pub fn wait_for_new(&self, most: Duration) {
+        let start = Instant::now();
+        while start.elapsed() < most && self.written().is_some_and(|w| w & 1 == 1 || Some(w) == self.seen) {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+
     fn pace(&mut self, now: f64, floor: f64) {
-        if self.last_call != 0.0 {
+        if self.quick {
+            (self.interval, self.last_call) = (QUICK_MS, now);
+        } else if self.last_call != 0.0 {
             self.interval = (0.7 * self.interval + 0.3 * (now - self.last_call) * 1000.0).clamp(floor, 1000.0);
         }
         self.last_call = now;
@@ -354,6 +382,7 @@ impl SharedCapture {
     pub fn read(&mut self, hwnd: usize, top_fraction: Option<f64>) -> Option<Image> {
         let now = now_s();
         self.pace(now, 25.0);
+        self.seen = self.written();
         if !self.open(now) {
             return self.none("the app shares no picture (not running, or its capture is off)");
         }
@@ -467,6 +496,7 @@ impl SharedCapture {
     pub fn read_rects(&mut self, hwnd: usize, rects: &[(f64, f64, f64, f64)]) -> Option<Image> {
         let now = now_s();
         self.pace(now, 25.0);
+        self.seen = self.written();
         if !self.open(now) || !self.request_slot((now * 1000.0) as u64) {
             return self.none("the app shares no picture (not running, or no free reader slot)");
         }
@@ -533,12 +563,11 @@ impl SharedCapture {
             if cw == 0 || ch == 0 {
                 return self.none("the picture does not fit the window");
             }
-            // the parts' pixels copied out as they are (x, y, w, h, BGRX), turned into the image after the check
-            let mut got: Vec<(usize, usize, usize, usize, Vec<u8>)> = Vec::new();
+            let mut data = vec![0u8; cw * ch * 3];
             if stride != 0 {
                 let (x, y, w, h) = (v.u16(at + 40) as usize, v.u16(at + 42) as usize, v.u16(at + 44) as usize, v.u16(at + 46) as usize);
                 if w > 0 && h > 0 && x + w <= cw && y + h <= ch {
-                    got.push((x, y, w, h, v.rows(HEADER + offset, w, h, stride)));
+                    part_into(v, HEADER + offset, stride, (x, y, w, h), &mut data, cw);
                 }
             } else {
                 for k in 0..want.len() {
@@ -550,7 +579,7 @@ impl SharedCapture {
                     if x + w > cw || y + h > ch {
                         return self.none("the picture does not fit the window");
                     }
-                    got.push((x, y, w, h, v.rows(HEADER + offset, w, h, w * 4)));
+                    part_into(v, HEADER + offset, w * 4, (x, y, w, h), &mut data, cw);
                     offset += w * 4 * h;
                 }
             }
@@ -559,11 +588,7 @@ impl SharedCapture {
                 self.copy_us = v.u32(at + 52);
                 self.source = source_name(flags).to_string();
                 self.times(at);
-                let mut full = Image::new(Mode::Rgb, cw, ch, &[0, 0, 0]);
-                for (x, y, w, h, raw) in got {
-                    full.paste(&bgrx_rgb(&raw, w, h), x as i64, y as i64);
-                }
-                return Some(full);
+                return Some(Image::from_raw(Mode::Rgb, cw, ch, data));
             }
             if start.elapsed() >= until {
                 return self.none("the picture was rewritten while it was read");

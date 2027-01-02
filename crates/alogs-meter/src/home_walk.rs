@@ -36,10 +36,11 @@ const TURN_S: f64 = 0.7;
 const ENDED_S: f64 = 0.4;
 /// And one that was moved and doesn't move any more for so long is where the wheel took it.
 const STOPPED_S: f64 = 0.12;
-/// So far one turn moves a list, in px of a 4K screen. The next one is made with no more than so much left to go: together that is two
-/// rows, so that one of three is still there in the next look, however late that comes.
+/// So far one turn moves a list, in px of a 4K screen. The next one is made with no more than so much left to go: looks follow each other
+/// quickly, and some of the cards of one are still there in the next. Where a look came too late, the list is turned back, so often.
 const NOTCH: f64 = 862.0;
-const TO_GO: f64 = 160.0;
+const TO_GO: f64 = 600.0;
+const BACK: usize = 3;
 /// A category that doesn't add up is gone through so often.
 const ROUNDS: usize = 2;
 /// The longest groups' list needs fewer turns.
@@ -164,6 +165,8 @@ struct Open {
     off: f64,
     from: f64,
     moved: f64,
+    /// How often it was turned back.
+    back: usize,
 }
 
 pub struct Walk {
@@ -172,6 +175,8 @@ pub struct Walk {
     counts: [Option<(usize, usize)>; PARTS],
     counted: bool,
     pub found: [Option<Found>; PARTS],
+    /// What was read before, as far as it was all told: a category that still has as many pieces is left out.
+    pub known: [Option<Found>; PARTS],
     tab: usize,
     /// The places in this tab's list of groups that are done in this round, and the one whose cards are looked at.
     done: BTreeSet<usize>,
@@ -199,7 +204,8 @@ pub struct Walk {
     nothing: Option<(f64, usize)>,
     calls: usize,
     escaped: bool,
-    /// For the log.
+    /// For the log. And how long each group took from its click on: category, tab, group.
+    pub took: Vec<(f64, (usize, usize, usize))>,
     pub again: usize,
     pub repeated: usize,
     /// Where something stayed open: category, tab, group, and how many.
@@ -214,6 +220,7 @@ impl Walk {
             counts: [None; PARTS],
             counted: false,
             found: Default::default(),
+            known: Default::default(),
             tab: 0,
             done: BTreeSet::new(),
             open: None,
@@ -232,6 +239,7 @@ impl Walk {
             nothing: None,
             calls: 0,
             escaped: false,
+            took: vec![],
             again: 0,
             repeated: 0,
             left: vec![],
@@ -375,6 +383,10 @@ impl Walk {
                 self.found[part] = Some(Found { of, ..Found::default() });
                 continue;
             }
+            if let Some(known) = self.known[part].take_if(|k| c.counts[part] == Some((k.have, k.of))) {
+                self.found[part] = Some(known);
+                continue;
+            }
             (self.tab, self.round, self.part) = (0, 0, Some(part));
             (self.read, self.shown) = (BTreeMap::new(), BTreeMap::new());
             self.opens(BTreeSet::new());
@@ -471,6 +483,7 @@ impl Walk {
         match act {
             Some(act) => act,
             None => {
+                self.took.extend(self.doing.filter(|d| d.0 == For::Group(tab, at)).map(|d| (now - d.1, (part, tab, at))));
                 self.done.insert(at);
                 self.open = None;
                 let have = self.counts[part].or(v.page.count).map(|c| c.0);
@@ -502,7 +515,7 @@ impl Walk {
         // (what was seen of another one in this place doesn't count)
         let said = v.group.filter(|g| g.0 == tab).map(|g| g.1);
         if said.is_some() && open.group != said {
-            *open = Open { at, group: said, moved: now, goal: open.goal, off: open.off, from: open.from, ..Open::default() };
+            *open = Open { at, group: said, moved: now, goal: open.goal, off: open.off, from: open.from, back: open.back, ..Open::default() };
         }
         let group = open.group.unwrap_or(at);
         let all = ix.parts[part][tab].groups[group].pieces.len();
@@ -523,7 +536,12 @@ impl Walk {
             Some(0)
         };
         let Some(base) = base else {
-            // (none of them was there before: some may have gone by)
+            // (none of them was there before: some have gone by, and are turned back to)
+            let told = v.page.cards.iter().filter(|c| c.piece.is_some()).count();
+            if told >= columns && open.back < BACK && now - self.turned >= STOPPED_S {
+                (open.back, open.goal, open.from, self.turned) = (open.back + 1, (open.goal - NOTCH).max(1.0), f64::NEG_INFINITY, now);
+                return Some(Act::Cards(1));
+            }
             if now - self.turned < TURN_S + UNCLEAR_S {
                 return Some(Act::Wait);
             }
@@ -965,10 +983,15 @@ mod tests {
     }
 
     fn walk(g: &mut Game) -> (Walk, Stop, f64) {
+        walk_from(g, Default::default())
+    }
+
+    fn walk_from(g: &mut Game, known: [Option<Found>; PARTS]) -> (Walk, Stop, f64) {
         let mut w = Walk::new(0.0);
+        w.known = known;
         let mut now = 0.0;
         loop {
-            let wait = if g.dice.one_in(60) { 80 + g.dice.below(300) } else { 25 + g.dice.below(20) };
+            let wait = if g.dice.one_in(60) { 80 + g.dice.below(300) } else { 18 + g.dice.below(16) };
             for _ in 0..wait.div_ceil(5) {
                 now += 0.005;
                 g.tick(now, 0.005);
@@ -979,7 +1002,7 @@ mod tests {
                 Act::Wait => {}
                 a => {
                     // (the pointer has to be there, and the button down for a moment)
-                    for _ in 0..if matches!(a, Act::Groups(_) | Act::Cards(_)) { 1 } else { 13 } {
+                    for _ in 0..if matches!(a, Act::Groups(_) | Act::Cards(_)) { 1 } else if matches!(a, Act::Group(_)) { 5 } else { 13 } {
                         now += 0.005;
                         g.tick(now, 0.005);
                     }
@@ -1033,6 +1056,25 @@ mod tests {
             all += took;
         }
         assert!(all / (games as f64) < 45.0, "{:.0} s on average", all / games as f64);
+    }
+
+    #[test]
+    fn what_has_not_changed_is_left_out() {
+        let mut g = Game::new(5);
+        g.twins.clear();
+        (g.at, g.blind, g.has) = (At::Home, 0, g.ix.parts.iter().flatten().flat_map(|t| &t.groups).flat_map(|x| &x.pieces).map(|p| p.id).filter(|i| i % 3 == 0 && !g.later.contains(i)).collect());
+        let (first, end, _) = walk(&mut g);
+        assert!(end == Stop::Done && first.found.iter().flatten().all(|f| f.unsure == 0));
+        // one more in the last category: only that one is gone through
+        let new = g.ix.parts[3][2].groups[5].pieces.iter().map(|p| p.id).find(|i| !g.has.contains(i) && !g.later.contains(i));
+        g.has.extend(new);
+        (g.at, g.clicks) = (At::Home, 0);
+        let (second, end, took) = walk_from(&mut g, first.found.clone());
+        assert!(end == Stop::Done && (0..3).all(|p| second.found[p] == first.found[p]), "{end:?}");
+        assert!(second.found[3].as_ref().is_some_and(|f| f.unsure == 0 && f.ids.contains(&new.expect("a new piece"))));
+        g.at = At::Home;
+        let (_, end, none) = walk_from(&mut g, second.found.clone());
+        assert!(end == Stop::Done && none < 4.0 && took > 2.0 * none, "{took:.1} s and {none:.1} s");
     }
 
     #[test]
