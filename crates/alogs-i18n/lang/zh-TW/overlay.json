@@ -117,6 +117,7 @@
   "overlay.all.done.detail": "你的收藏已是最新。",
   "overlay.list.done.head": "{name}查看完畢",
   "overlay.list.done.detail": "找到 {n} 個，將勾選到檢查清單。",
+  "overlay.list.new.detail": "已新勾選到檢查清單。",
   "overlay.list.lost.head": "{name}沒有開啟",
   "overlay.list.lost.detail": "已停止。請查看「我的收藏」。",
   "overlay.list.stopped.head": "已停止查看{name}",

@@ -117,6 +117,7 @@
   "overlay.all.done.detail": "컬렉션이 최신 상태입니다.",
   "overlay.list.done.head": "{name} 확인 완료",
   "overlay.list.done.detail": "{n}개 찾음. 체크리스트에 체크합니다.",
+  "overlay.list.new.detail": "체크리스트에 새로 체크합니다.",
   "overlay.list.lost.head": "{name}: 열리지 않음",
   "overlay.list.lost.detail": "중지했습니다. 내 컬렉션을 보세요.",
   "overlay.list.stopped.head": "{name} 확인이 멈춤",

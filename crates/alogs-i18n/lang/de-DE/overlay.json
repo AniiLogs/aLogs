@@ -124,6 +124,7 @@
   "overlay.all.done.detail": "Deine Sammlungen sind auf dem neuesten Stand.",
   "overlay.list.done.head": "{name}: fertig",
   "overlay.list.done.detail": "Gefunden: {n}. Kommt in die Checkliste.",
+  "overlay.list.new.detail": "Neu auf deiner Checkliste.",
   "overlay.list.lost.head": "{name} ging nicht auf",
   "overlay.list.lost.detail": "Gestoppt. Siehe „Meine Sammlungen“.",
   "overlay.list.stopped.head": "{name}: gestoppt",

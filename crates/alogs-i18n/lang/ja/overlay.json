@@ -117,6 +117,7 @@
   "overlay.all.done.detail": "コレクションは最新の状態です。",
   "overlay.list.done.head": "{name}の確認が完了",
   "overlay.list.done.detail": "{n}個発見。リストにチェックします",
+  "overlay.list.new.detail": "リストに新しくチェックします",
   "overlay.list.lost.head": "{name}が開きませんでした",
   "overlay.list.lost.detail": "停止しました。マイコレクションを確認",
   "overlay.list.stopped.head": "{name}の確認を停止",

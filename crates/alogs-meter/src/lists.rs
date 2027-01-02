@@ -229,6 +229,28 @@ impl Store {
         of["at"] = json!(now);
     }
 
+    /// One thing more, as a notice of the game said: it counts in its part where that was read before. False: it was known.
+    pub fn add(&mut self, list: List, part: &str, id: &str) -> bool {
+        if self.ids(list).contains(id) || set(&self.v["notices"]).contains(id) {
+            return false;
+        }
+        if self.v["lists"][list.name()]["parts"][part].is_object() {
+            let p = &mut self.v["lists"][list.name()]["parts"][part];
+            let mut ids = set(&p["ids"]);
+            ids.insert(id.into());
+            let have = (p["have"].as_u64().unwrap_or(0) as usize + 1).max(ids.len());
+            (p["have"], p["ids"]) = (json!(have), json!(ids));
+            if p["of"].as_u64().is_some_and(|of| (of as usize) < have) {
+                p["of"] = json!(have);
+            }
+        } else {
+            let mut notices = set(&self.v["notices"]);
+            notices.insert(id.into());
+            self.v["notices"] = json!(notices);
+        }
+        true
+    }
+
     fn ids(&self, list: List) -> BTreeSet<String> {
         self.v["lists"][list.name()]["parts"].as_object().into_iter().flatten().flat_map(|(_, p)| set(&p["ids"])).collect()
     }
@@ -236,7 +258,7 @@ impl Store {
     /// What the checklist wasn't told yet.
     fn waiting(&self) -> BTreeSet<String> {
         let given = set(&self.v["given"]);
-        List::ALL.into_iter().flat_map(|l| self.ids(l)).filter(|id| !given.contains(id)).collect()
+        List::ALL.into_iter().flat_map(|l| self.ids(l)).chain(set(&self.v["notices"])).filter(|id| !given.contains(id)).collect()
     }
 }
 
@@ -353,8 +375,21 @@ impl State {
 }
 
 impl Meter {
+    /// A notice of the game said that this one is the player's now. False: that was known.
+    pub fn lists_add(&mut self, list: List, part: &str, id: &str, _now: f64) -> bool {
+        if !self.lists_mine() {
+            return false;
+        }
+        let mut s = lock(&self.lists.store);
+        let new = s.add(list, part, id);
+        if new {
+            s.save(&self.env.data);
+        }
+        new
+    }
+
     /// Are the lists read for this character: their switch, and somewhere to send the ticks.
-    fn reads_lists(&self) -> bool {
+    pub fn reads_lists(&self) -> bool {
         let to = |s: &Arc<Submitter>| !s.dev_plugins && !s.silent() && s.account_of(self.uid.as_deref().unwrap_or("")).is_some_and(|a| a.submit && a.link_character);
         !matches!(self.args.cfg.get("list_ticks"), Value::Bool(false)) && self.submitter.as_ref().is_some_and(to)
     }
@@ -813,6 +848,27 @@ mod tests {
         assert_eq!(*site.has.borrow(), ["home:2", "home:3", "home:4"].map(String::from).into());
         let v = Store::load(&dir, UID).v;
         assert_eq!((&v["lists"]["home"]["parts"]["furniture"]["have"], &v["lists"]["home"]["parts"]["furniture"]["unsure"], &v["lists"]["home"]["ticks"]), (&json!(4), &json!(0), &json!(1)));
+    }
+
+    /// What a notice of the game says is new: a tick, and one more in its part where that was read before.
+    #[test]
+    fn a_new_thing_goes_onto_the_checklist_by_itself() {
+        let (dir, site) = (folder("new"), Shelf::default());
+        let store = Mutex::new(Store::load(&dir, UID));
+        // (nothing of that list was read yet: only the tick)
+        assert!(lock(&store).add(List::Home, "furniture", "home:7") && !lock(&store).add(List::Home, "furniture", "home:7"));
+        assert!(lock(&store).v["lists"]["home"]["parts"]["furniture"].is_null());
+        assert_eq!(send(&store, &dir, UID, &site, 11), Ok(Some(1)));
+        lock(&store).take(List::Home, "furniture", &found(3, 9, &[1, 2, 7]), 20);
+        assert!(!lock(&store).add(List::Home, "furniture", "home:2"), "known already");
+        assert!(lock(&store).add(List::Home, "furniture", "home:4"));
+        let part = lock(&store).v["lists"]["home"]["parts"]["furniture"].clone();
+        assert_eq!((&part["have"], &part["of"], &part["unsure"]), (&json!(4), &json!(9), &json!(0)));
+        assert_eq!(send(&store, &dir, UID, &site, 21), Ok(Some(3)));
+        // what the player unticks stays so, also when the notice is seen again
+        site.has.borrow_mut().remove("home:4");
+        assert!(!lock(&store).add(List::Home, "furniture", "home:4"));
+        assert_eq!((send(&store, &dir, UID, &site, 31), site.has.borrow().contains("home:4")), (Ok(None), false));
     }
 
     #[test]

@@ -128,6 +128,7 @@
   "mine.list.data": "Không đọc được tệp của game nên chưa bắt đầu.",
   "mine.list.home": "Danh Mục Gia Viên",
   "mine.list.home.what": "aLogs mở Danh Mục Gia Viên của bạn trong game, xem qua Sản Phẩm Tài Nguyên, Vật Liệu Xây Dựng, Thực Vật Biến Dị và Nội Thất rồi đánh dấu mọi thứ bạn đã thu thập. Bạn phải ở trong RV Gia Viên của mình. Việc này mất khoảng một phút. aLogs dùng chuột và bàn phím của bạn, và dừng ngay khi bạn di chuyển chuột.",
+  "mine.list.home.notice": "Món mới tự được đánh dấu: khi game báo “Đã Mở Khóa Chỉ Mục Gia Viên” trong RV Gia Viên của bạn, aLogs đọc xem đó là gì.",
   "mine.list.home.start": "Xem qua Danh Mục Gia Viên của tôi",
   "mine.list.home.update": "Cập nhật Danh Mục Gia Viên của tôi",
   "mine.list.home.waiting": "Hãy đến RV Gia Viên của bạn trong game ngay và buông chuột ra.",

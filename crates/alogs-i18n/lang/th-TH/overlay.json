@@ -117,6 +117,7 @@
   "overlay.all.done.detail": "คอลเลกชันของคุณเป็นปัจจุบันแล้ว",
   "overlay.list.done.head": "{name}: เสร็จแล้ว",
   "overlay.list.done.detail": "พบ {n} รายการ จะติ๊กในรายการตรวจสอบ",
+  "overlay.list.new.detail": "ติ๊กใหม่ในรายการตรวจสอบ",
   "overlay.list.lost.head": "{name} ไม่เปิด",
   "overlay.list.lost.detail": "หยุดแล้ว ดูที่คอลเลกชันของฉัน",
   "overlay.list.stopped.head": "{name}: หยุดแล้ว",

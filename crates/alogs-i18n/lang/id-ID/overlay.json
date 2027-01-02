@@ -117,6 +117,7 @@
   "overlay.all.done.detail": "Koleksimu sudah yang terbaru.",
   "overlay.list.done.head": "{name}: selesai",
   "overlay.list.done.detail": "{n} ditemukan. Masuk ke daftarmu.",
+  "overlay.list.new.detail": "Baru di daftarmu.",
   "overlay.list.lost.head": "{name} tidak terbuka",
   "overlay.list.lost.detail": "aLogs berhenti. Lihat Koleksiku.",
   "overlay.list.stopped.head": "{name}: berhenti",

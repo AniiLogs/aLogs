@@ -128,6 +128,7 @@
   "mine.list.data": "File game tidak bisa dibaca, jadi tidak dimulai.",
   "mine.list.home": "Indeks Rumah",
   "mine.list.home.what": "aLogs membuka Indeks Rumah-mu di game, memeriksa Produk Sumber Daya, Materi Bangunan, Tanaman Mutan, dan Furnitur, lalu mencentang semua yang sudah kamu kumpulkan. Kamu harus berada di Rumah-mu. Ini butuh sekitar satu menit. aLogs memakai mouse dan keyboard-mu, dan berhenti begitu kamu menggerakkan mouse.",
+  "mine.list.home.notice": "Yang baru tercentang sendiri: saat game menampilkan “Indeks Rumah Terbuka” di Rumah-mu, aLogs membaca apa itu.",
   "mine.list.home.start": "Periksa Indeks Rumah-ku",
   "mine.list.home.update": "Perbarui Indeks Rumah-ku",
   "mine.list.home.waiting": "Pergilah ke Rumah-mu di game sekarang dan lepaskan mouse.",

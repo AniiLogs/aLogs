@@ -333,6 +333,7 @@ window.alogsI18n.ready.then(() => {
     return el("div", { class: "group" }, el("h2", {}, name), toggle("list_ticks", t("mine.lists.switch"), `${t("mine.lists.switch.for", { names: together })} ${t("mine.log.switch.desc")}`),
       view.list_ticks ? null : el("p", { class: "mya-status" }, t("mine.off")),
       el("div", { class: "mya-clear" }, el("p", { class: "hint" }, what), go),
+      id === "home" ? el("p", { class: "hint" }, t("mine.list.home.notice")) : null,
       // (while this list is being tested: what its runs leave for a report)
       id === "case" && view.diagnostic ? el("p", { class: "hint" }, t("mine.list.case.diagnostic")) : null,
       el("p", { class: "mya-status", role: "status" }, [text, ...(on ? [] : readAt(read, l))].filter(Boolean).join(" ")),

@@ -128,6 +128,7 @@
   "mine.list.data": "无法读取游戏文件，因此没有开始。",
   "mine.list.home": "家园图鉴",
   "mine.list.home.what": "aLogs 会在游戏中打开你的家园图鉴，逐一查看资源产物、建造材料、变异植物和家具，并勾选你已收集的一切。你需要在自己的家园中。用时约一分钟。期间会使用你的鼠标和键盘，你一移动鼠标就会停止。",
+  "mine.list.home.notice": "新获得的会自动勾选：当你在家园中看到游戏提示“家园图鉴解锁”时，aLogs 会读取是哪一个。",
   "mine.list.home.start": "逐一查看我的家园图鉴",
   "mine.list.home.update": "更新我的家园图鉴",
   "mine.list.home.waiting": "请立即在游戏中前往自己的家园，并松开鼠标。",

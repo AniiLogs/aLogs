@@ -123,6 +123,7 @@
   "overlay.all.done.detail": "Tus colecciones están al día.",
   "overlay.list.done.head": "{name}: listo",
   "overlay.list.done.detail": "Encontrados: {n}. Van a tu lista de control.",
+  "overlay.list.new.detail": "Nuevo en tu lista de control.",
   "overlay.list.lost.head": "{name} no se abrió",
   "overlay.list.lost.detail": "aLogs paró. Mira Mis colecciones.",
   "overlay.list.stopped.head": "{name}: detenido",

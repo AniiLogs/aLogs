@@ -124,6 +124,7 @@
   "overlay.all.done.detail": "Vos collections sont à jour.",
   "overlay.list.done.head": "{name} : terminé",
   "overlay.list.done.detail": "Trouvés : {n}. Ils vont sur votre liste.",
+  "overlay.list.new.detail": "Nouveau sur votre liste.",
   "overlay.list.lost.head": "{name} : pas ouvert",
   "overlay.list.lost.detail": "aLogs s’est arrêté. Voir Mes collections.",
   "overlay.list.stopped.head": "{name} : arrêté",

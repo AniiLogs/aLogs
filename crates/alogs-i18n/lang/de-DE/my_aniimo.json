@@ -128,6 +128,7 @@
   "mine.list.data": "Die Dateien des Spiels waren nicht lesbar, deshalb ging es nicht los.",
   "mine.list.home": "Heimatindex",
   "mine.list.home.what": "aLogs öffnet deinen Heimatindex im Spiel, geht Ressourcenprodukt, Baumaterialien, Mutantenpflanze und Möbel durch und hakt alles ab, was du gesammelt hast. Dafür musst du in deiner Heimstatt sein. Das dauert etwa eine Minute. Dabei benutzt aLogs deine Maus und Tastatur und hört auf, sobald du die Maus bewegst.",
+  "mine.list.home.notice": "Neues hakt sich selbst ab: Wenn das Spiel in deiner Heimstatt „Heimatindex freigeschaltet“ meldet, liest aLogs, was es ist.",
   "mine.list.home.start": "Meinen Heimatindex durchgehen",
   "mine.list.home.update": "Meinen Heimatindex aktualisieren",
   "mine.list.home.waiting": "Geh jetzt im Spiel in deine Heimstatt und lass die Maus los.",

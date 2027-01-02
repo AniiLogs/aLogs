@@ -128,6 +128,7 @@
   "mine.list.data": "The game's files couldn't be read, so it didn't start.",
   "mine.list.home": "Home Index",
   "mine.list.home.what": "aLogs opens your Home Index in the game, goes through Resource Product, Building Materials, Mutant Plant and Furniture, and ticks everything you have collected. You have to be in your Homeland. This takes about a minute. It uses your mouse and keyboard, and stops as soon as you move the mouse.",
+  "mine.list.home.notice": "New things tick themselves: when the game says “Home Index Unlocked” in your Homeland, aLogs reads which one it is.",
   "mine.list.home.start": "Go through my Home Index",
   "mine.list.home.update": "Update my Home Index",
   "mine.list.home.waiting": "Go to your Homeland in the game now and let go of the mouse.",

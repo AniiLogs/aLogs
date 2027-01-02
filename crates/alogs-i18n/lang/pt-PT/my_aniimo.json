@@ -128,6 +128,7 @@
   "mine.list.data": "Não foi possível ler os ficheiros do jogo, por isso não começou.",
   "mine.list.home": "Índice do Lar",
   "mine.list.home.what": "O aLogs abre o seu Índice do Lar no jogo, percorre Produto de Recurso, Materiais de Construção, Planta Mutante e Móveis e marca tudo o que já obteve. Tem de estar na sua Terra Natal. Demora cerca de um minuto. Usa o seu rato e o seu teclado, e para assim que mover o rato.",
+  "mine.list.home.notice": "O que é novo marca-se sozinho: quando o jogo mostra «Índice do Lar desbloqueado» na sua Terra Natal, o aLogs lê o que é.",
   "mine.list.home.start": "Percorrer o meu Índice do Lar",
   "mine.list.home.update": "Atualizar o meu Índice do Lar",
   "mine.list.home.waiting": "Vá agora para a sua Terra Natal no jogo e largue o rato.",

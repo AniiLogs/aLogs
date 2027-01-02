@@ -117,6 +117,7 @@
   "overlay.all.done.detail": "Bộ sưu tập của bạn đã được cập nhật.",
   "overlay.list.done.head": "{name}: đã xong",
   "overlay.list.done.detail": "Tìm thấy {n}. Sẽ đánh dấu danh sách.",
+  "overlay.list.new.detail": "Mới trong danh sách của bạn.",
   "overlay.list.lost.head": "{name} không mở ra",
   "overlay.list.lost.detail": "Đã dừng. Xem Bộ sưu tập của tôi.",
   "overlay.list.stopped.head": "{name}: đã dừng",

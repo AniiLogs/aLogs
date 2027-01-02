@@ -128,6 +128,7 @@
   "mine.list.data": "No se pudieron leer los archivos del juego, así que no empezó.",
   "mine.list.home": "Índice del hogar",
   "mine.list.home.what": "aLogs abre tu Índice del hogar en el juego, recorre Recurso, Materiales de construcción, Planta mutante y Muebles y marca todo lo que has conseguido. Tienes que estar en tu Tierra natal. Tarda alrededor de un minuto. Usa tu ratón y tu teclado, y se detiene en cuanto mueves el ratón.",
+  "mine.list.home.notice": "Lo nuevo se marca solo: cuando el juego dice «Índice del hogar desbloqueado» en tu Tierra natal, aLogs lee qué es.",
   "mine.list.home.start": "Recorrer mi Índice del hogar",
   "mine.list.home.update": "Actualizar mi Índice del hogar",
   "mine.list.home.waiting": "Ve ahora a tu Tierra natal en el juego y suelta el ratón.",

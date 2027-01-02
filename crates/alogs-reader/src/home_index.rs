@@ -606,7 +606,7 @@ fn around(v: &mut Vec<u8>, step: usize, pick: impl Fn(u8, u8) -> u8 + Copy) {
 
 /// The writing on a card that only begins to fade in, over a page that is light and dark in places itself: what is darker than all
 /// around it, by half as much as the darkest of it.
-fn faint_ink(part: &Image) -> Option<(Image, f64)> {
+pub(crate) fn faint_ink(part: &Image) -> Option<(Image, f64)> {
     let (w, h) = (part.width, part.height);
     let here: Vec<u8> = part.data.chunks_exact(3).map(|p| lum([p[0], p[1], p[2]]) as u8).collect();
     // the page without its strokes: the lightest around each point, and of that the darkest. (Each goes 15 points to the right and
@@ -808,7 +808,7 @@ fn by_level(line: &Image, group: &Group, pieces: &[usize], r: &NameReader) -> Op
 
 /// Two texts that differ in one sign, where each sign of the line stands by itself: that sign is the first one's, and clearly not
 /// the second one's.
-fn one_sign(line: &Image, this: &str, other: &str, r: &NameReader) -> bool {
+pub(crate) fn one_sign(line: &Image, this: &str, other: &str, r: &NameReader) -> bool {
     let signs = |t: &str| t.chars().filter(|c| !c.is_whitespace()).collect::<Vec<char>>();
     let (a, b, spans) = (signs(this), signs(other), characters_at(line));
     let differ: Vec<usize> = a.iter().zip(&b).enumerate().filter(|(_, (x, y))| x != y).map(|(i, _)| i).collect();

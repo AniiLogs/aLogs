@@ -30,7 +30,7 @@ pub fn words(pm: &Path, lang: &str) -> Result<Index, String> {
 
 /// Its tables: category > tab > group > piece. A group's pieces stand as the game puts them: the finer ones first, then by their
 /// own number in the list.
-fn index_of(table: &dyn Fn(&str) -> Option<Value>, word: &dyn Fn(u32) -> Option<String>) -> Result<Index, String> {
+pub(crate) fn index_of(table: &dyn Fn(&str) -> Option<Value>, word: &dyn Fn(u32) -> Option<String>) -> Result<Index, String> {
     let get = |name: &str| table(name).ok_or_else(|| format!("{name} can't be read"));
     let (tabs, groups, items, sets) = (get("home_handbook_category_lv2_data")?, get("home_handbook_category_lv3_data")?, get("item_data")?, get("compose_furniture_data")?);
     let said = |id: &Value| id.as_i64().and_then(|id| word((id & 0xffff_ffff) as u32)).map(|t| plain(&t)).unwrap_or_default();
@@ -72,7 +72,7 @@ fn index_of(table: &dyn Fn(&str) -> Option<Value>, word: &dyn Fn(u32) -> Option<
 }
 
 /// Its parts in the file, as the app's page has them.
-const NAMES: [&str; PARTS] = ["resources", "building", "mutants", "furniture"];
+pub(crate) const NAMES: [&str; PARTS] = ["resources", "building", "mutants", "furniture"];
 /// The game's key for the Home Index, unless the player changed it: 9. It does something only in the Homeland.
 pub(crate) const KEY: u16 = 0x39;
 
