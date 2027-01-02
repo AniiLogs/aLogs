@@ -257,9 +257,9 @@ fn cards(im: &Image, s: &Sheet, g: &Grid, end: f64) -> Vec<Card> {
     // down the first column, beside its pictures
     let strip = s.part(im, hang, (g.x + 3.0, LIST_TOP, g.x + 17.0, end));
     let so = |is: &dyn Fn(Rgb) -> bool, y: usize| (0..strip.width).filter(|x| is(at(&strip, *x, y))).count() * 10 >= strip.width * 6;
-    // (a card has a notch at its side)
-    let mut found: Vec<(usize, usize)> = runs(strip.height, 20, 24, |y| so(&white, y));
-    found.extend(runs(strip.height, 20, 24, |y| so(&grey, y)));
+    // (a card has a notch at its side, and a long name begins that far left. Between two rows there are 54)
+    let mut found: Vec<(usize, usize)> = runs(strip.height, 36, 24, |y| so(&white, y));
+    found.extend(runs(strip.height, 36, 24, |y| so(&grey, y)));
     found.sort_unstable();
     let mut out: Vec<Card> = vec![];
     for (row, (a, b)) in found.into_iter().enumerate() {
@@ -657,10 +657,13 @@ fn sign_from(left: &mut [bool], w: usize, from: usize) -> Vec<usize> {
     sign
 }
 
-/// What a card that is still fading in says: its name, line by line, and whether the player has it. (None: that isn't clear yet.)
+/// What a card that is still fading in says: its name, line by line, as far as it can be read, and whether the player has it. (None: that
+/// isn't clear yet.)
 pub struct Faint {
     pub name: Vec<Image>,
     pub has: Option<bool>,
+    /// It is a good deal darker than the page beside it: nothing the player has ever is.
+    pub dark: bool,
     /// It isn't all there yet.
     pub comes: bool,
 }
@@ -670,6 +673,8 @@ pub struct Faint {
 const PAPER: f64 = 249.0;
 const WRITING: f64 = 190.0;
 const SHEET: (f64, f64) = (65.0, 0.65);
+/// So much darker than the page a card is when half of it is there, with its sheet.
+const DARK_BY: f64 = 30.0;
 /// Both have to be so far apart to be told from each other.
 const APART: f64 = 8.0;
 /// A card that is lighter or darker than that isn't all there yet.
@@ -680,7 +685,8 @@ const WHOLE: (f64, f64) = (136.0, 244.0);
 fn has(written: f64, card: f64, page: f64) -> Option<bool> {
     let there = written / WRITING;
     let white = page + there.min(1.0) * (PAPER - page);
-    // (with the sheet over it the writing stands out most when three quarters are there, so there can be two answers)
+    // (with the sheet over it the writing stands out most when three quarters are there, so there can be two answers. Small writing in a
+    // small window stands out less than it should)
     let (dark, by) = SHEET;
     let root = 1.0 - 4.0 * by * there;
     if root < -0.08 {
@@ -688,9 +694,16 @@ fn has(written: f64, card: f64, page: f64) -> Option<bool> {
     }
     let root = root.max(0.0).sqrt();
     let covered = |a: f64| (1.0 - by * a) * (page + a * (PAPER - page)) + by * a * dark;
-    let grey = [(1.0 - root) / (2.0 * by), (1.0 + root) / (2.0 * by)].into_iter().filter(|a| *a <= 1.08).map(|a| covered(a.min(1.0))).min_by(|a, b| (a - card).abs().total_cmp(&(b - card).abs()))?;
+    let grey = [(1.0 - root) / (2.0 * by), (1.0 + root) / (2.0 * by)].into_iter().filter(|a| *a <= 1.25).map(|a| covered(a.min(1.0))).min_by(|a, b| (a - card).abs().total_cmp(&(b - card).abs()))?;
     let (w, g, apart) = ((card - white).abs(), (card - grey).abs(), (white - grey).abs());
     (apart >= APART && w.min(g) <= 0.35 * apart).then_some(w < g)
+}
+
+/// By how much a card stands out from the page beside it, lighter or darker: more and more while it comes, and next to nothing when other
+/// cards begin to come in its place.
+pub fn stands_out(im: &Image, s: &Sheet, c: &Card) -> f64 {
+    let (card, page) = sides(im, s, c);
+    (card - page).abs()
 }
 
 /// A card that is still fading in. It stands lower at first, and comes up to its place.
@@ -703,22 +716,34 @@ pub fn faint(im: &Image, s: &Sheet, c: &Card) -> Option<Faint> {
     let (w, free) = (mask.width, |y: usize| mask.data[y * mask.width..(y + 1) * mask.width].iter().all(|v| *v == 0));
     let first = (0..mask.height).find(|y| !free(*y))?;
     // the highest place where nothing is cut off. (Below it comes the card's own edge)
-    let by = (0..=BELOW.min(mask.height - high)).step_by(2).find(|by| *by + 2 <= first.max(2) && (0..3).all(|i| free(by + high - 1 - i)))?;
-    let name = name_lines(&mask.crop_i(0, by as i64, w as i64, (by + high) as i64))?;
-    let (card, page) = sides(im, s, c);
-    Some(Faint { name, has: has(written, card, page), comes: (WHOLE.0..WHOLE.1).contains(&card) })
+    let by = (0..=BELOW.min(mask.height - high)).step_by(2).find(|by| *by + 2 <= first.max(2) && (0..3).all(|i| free(by + high - 1 - i)));
+    let name = by.and_then(|by| name_lines(&mask.crop_i(0, by as i64, w as i64, (by + high) as i64))).unwrap_or_default();
+    // (the page is light and dark in places: both sides have to say the same)
+    let both = edges(im, s, c);
+    let [left, right] = both.map(|(card, page)| has(written, card, page));
+    let card = (both[0].0 + both[1].0) / 2.0;
+    Some(Faint { name, has: left.filter(|_| left == right), dark: both.iter().all(|(card, page)| card < &(page - DARK_BY)), comes: (WHOLE.0..WHOLE.1).contains(&card) })
 }
 
-/// How light a card is at both its sides, and the page beside them.
-fn sides(im: &Image, s: &Sheet, c: &Card) -> (f64, f64) {
+/// How light a card is at its left side and the page beside it, and the same at its right side.
+fn edges(im: &Image, s: &Sheet, c: &Card) -> [(f64, f64); 2] {
     let x = SMALL.x + SMALL.step * c.column as f64;
     let side = |a: f64| mostly(&s.part(im, (Side::Left, End::Top), (x + a, c.top + 60.0, x + a + 12.0, c.top + 300.0))).iter().sum::<f64>() / 3.0;
-    ((side(4.0) + side(SMALL.wide - 16.0)) / 2.0, (side(-34.0) + side(SMALL.wide + 22.0)) / 2.0)
+    [(side(4.0), side(-34.0)), (side(SMALL.wide - 16.0), side(SMALL.wide + 22.0))]
+}
+
+/// How light a card is, and the page beside it.
+fn sides(im: &Image, s: &Sheet, c: &Card) -> (f64, f64) {
+    let [left, right] = edges(im, s, c);
+    ((left.0 + right.0) / 2.0, (left.1 + right.1) / 2.0)
 }
 
 /// Which piece of its group a card is, by its name alone: one of pieces `from` to `to`. (The game draws a card's picture later than its
 /// name.)
 pub fn by_name(shown: &[Image], which: (usize, usize, usize), group: &Group, (from, to): (usize, usize), d: &mut Drawn, r: &NameReader) -> Option<usize> {
+    if shown.is_empty() {
+        return None;
+    }
     let names = d.open(which);
     if names.long.is_empty() {
         names.long = group.pieces.iter().map(|p| r.font.width(&p.name, 48.0).max(1.0)).collect();
@@ -761,6 +786,10 @@ pub fn among(im: &Image, s: &Sheet, c: &Card, (there, ground): (f64, [[f64; 3]; 
 /// Which of some pieces it is whose names differ in one and the same sign ("Well (Level 3)"): the picture says what it is, and only that
 /// sign has to be read. It is counted from the end of the last line, and the one behind it has to be right too.
 fn by_level(line: &Image, group: &Group, pieces: &[usize], r: &NameReader) -> Option<usize> {
+    // (of a name that is cut off that sign may not be there at all)
+    if before_dots(line).is_some() {
+        return None;
+    }
     let names: Vec<Vec<char>> = pieces.iter().filter_map(|p| Some(group.pieces.get(*p)?.name.chars().filter(|c| !c.is_whitespace()).collect())).collect();
     let first = names.first().filter(|f| names.len() > 1 && names.iter().all(|n| n.len() == f.len()))?;
     let differ: Vec<usize> = (0..first.len()).filter(|i| names.iter().any(|n| n[*i] != first[*i])).collect();
@@ -869,10 +898,11 @@ mod tests {
             for there in (5..=100).map(|a| f64::from(a) / 100.0) {
                 let (paper, writing) = (page + there * (PAPER - page), there * WRITING);
                 let (covered, under) = ((1.0 - by * there) * paper + by * there * dark, (1.0 - by * there) * writing);
-                for off in [-2.0, 0.0, 2.0] {
-                    let (w, g) = (has(writing, paper + off, page), has(under, covered + off, page));
-                    assert!(w != Some(false) && g != Some(true), "{there} of it over {page}, {off} off: {w:?} {g:?}");
-                    assert!(there < 0.16 || w == Some(true) && g == Some(false), "{there} of it over {page}, {off} off: {w:?} {g:?}");
+                for (off, sharp) in [(-2.0, 1.0), (0.0, 1.0), (2.0, 1.0), (0.0, 0.92), (0.0, 0.85)] {
+                    let (w, g) = (has(writing * sharp, paper + off, page), has(under * sharp, covered + off, page));
+                    assert!(w != Some(false) && g != Some(true), "{there} of it over {page}, {off} off, {sharp} sharp: {w:?} {g:?}");
+                    assert!(there < 0.16 || sharp < 1.0 || w == Some(true) && g == Some(false), "{there} of it over {page}, {off} off: {w:?} {g:?}");
+                    assert!(there < 0.97 || w == Some(true) && g == Some(false), "{there} of it over {page}, {off} off, {sharp} sharp: {w:?} {g:?}");
                 }
             }
         }

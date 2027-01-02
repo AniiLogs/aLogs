@@ -147,8 +147,16 @@ pub struct Found {
 #[derive(Clone, Debug, Default)]
 struct Read {
     pieces: BTreeSet<usize>,
-    /// Cards of pieces the player has that weren't told, or rows that may have gone by.
+    /// So often something went by, or wasn't there to be read.
     unclear: usize,
+    /// Cards that stood there and can't be told: names that are cut off where they begin to differ, over the same picture. Looking once
+    /// more says nothing more.
+    never: usize,
+}
+
+/// What a place was told as in more than half of the looks that told it. None: that isn't clear.
+fn most(votes: &BTreeMap<usize, usize>) -> Option<usize> {
+    votes.iter().max_by_key(|v| v.1).filter(|v| v.1 * 2 > votes.values().sum::<usize>()).map(|v| *v.0)
 }
 
 /// The group whose cards are looked at.
@@ -159,6 +167,10 @@ struct Open {
     group: Option<usize>,
     /// What stands in its places, counted from its first card, as far as they were seen: the piece, where that was told.
     slots: BTreeMap<usize, Option<usize>>,
+    /// In how many looks each place was told as which piece: while the list moves one look can be wrong.
+    votes: BTreeMap<usize, BTreeMap<usize, usize>>,
+    /// What was read of the group in the round before.
+    before: Option<BTreeSet<usize>>,
     /// So many pieces of it the player has: the first place of something else, or behind the last card.
     end: Option<usize>,
     /// How far its list is to be moved up by the wheel, how far it was seen moved, before the last turn of the wheel too, and when it
@@ -271,7 +283,7 @@ impl Walk {
     fn missing(&self, part: usize, ix: &Index, have: usize) -> Option<usize> {
         let (pieces, sets) = (self.ids(part, ix, false).len(), self.ids(part, ix, true).len());
         // (a card that couldn't be told is missing, also where the whole sets make up for it by chance)
-        let blank: usize = self.read.values().map(|r| r.unclear).sum();
+        let blank: usize = self.read.values().map(|r| r.unclear + r.never).sum();
         have.checked_sub(pieces).map(|n| if n >= sets { (n - sets).max(blank.min(n)) } else { n })
     }
 
@@ -524,11 +536,14 @@ impl Walk {
         // (what was seen of another one in this place doesn't count)
         let said = v.group.filter(|g| g.0 == tab).map(|g| g.1);
         if said.is_some() && open.group != said {
-            *open = Open { at, group: said, moved: now, goal: open.goal, turn: open.turn, off: open.off, from: open.from, turns: open.turns, back: open.back, ..Open::default() };
+            *open = Open { at, group: said, before: open.before.take().filter(|_| open.group.is_none() && said == Some(at)), moved: now, goal: open.goal, turn: open.turn, off: open.off, from: open.from, turns: open.turns, back: open.back, ..Open::default() };
         }
         let group = open.group.unwrap_or(at);
         let all = ix.parts[part][tab].groups[group].pieces.len();
-        self.shown.insert((tab, at), group);
+        // (unless its cards say it, nobody knows which one of several it is)
+        if open.group.is_some() || ix.parts[part][tab].groups.iter().filter(|g| g.rank == rank(at)).count() == 1 {
+            self.shown.insert((tab, at), group);
+        }
         let (columns, step) = (v.page.columns.max(1), row_step(v.page.sets));
         // where the first card in sight stands in the whole list: its neighbours that are known say so
         let place = |c: &Card| c.row * columns + c.column;
@@ -563,7 +578,11 @@ impl Walk {
                 open.end = Some(open.end.map_or(n, |e| e.min(n)));
             } else if c.whole {
                 let slot = open.slots.entry(n).or_default();
-                *slot = c.piece.filter(|_| said.is_some()).or(*slot);
+                if let Some(p) = c.piece.filter(|_| said.is_some()) {
+                    let votes = open.votes.entry(n).or_default();
+                    *votes.entry(p).or_default() += 1;
+                    *slot = most(votes);
+                }
             }
         }
         if let Some(c) = v.page.cards.first() {
@@ -585,14 +604,19 @@ impl Walk {
         let told = in_order(&places, all);
         let blank = told.iter().filter(|t| t.is_none()).count();
         let r = self.read.entry((tab, group)).or_default();
-        r.pieces.extend(told.iter().flatten());
+        // (what a look makes of it while there is more to see is only for now)
+        let before = open.before.get_or_insert_with(|| r.pieces.clone());
+        r.pieces = before.iter().copied().chain(told.iter().flatten().copied()).collect();
         let careful = self.round > 0 || v.proof != Proof::More && !moving;
         match open.end.filter(|_| !unseen || stuck) {
-            Some(_) if blank == 0 && (v.proof != Proof::None || moving || last > 0 || v.group.is_some() || stood >= NONE_S) => return None,
+            Some(_) if blank == 0 && (v.proof != Proof::None || moving || last > 0 || v.group.is_some() || stood >= NONE_S) => {
+                r.pieces = told.into_iter().flatten().collect();
+                return None;
+            }
             // what isn't clear may be so a moment later
             Some(_) if (if moving { still } else { stood }) < UNCLEAR_S => return Some(Act::Wait),
             Some(_) => {
-                r.unclear += blank.max(1);
+                if unseen || blank == 0 { r.unclear += blank.max(1) } else { r.never += blank }
                 return None;
             }
             None => {}
@@ -638,6 +662,15 @@ impl Walk {
         self.act(For::Group(tab, next), Act::Group(y(next)), now)
     }
 
+    /// Which groups can stand in a place of a tab's list: where the files leave it open, none that was seen in another place.
+    pub fn can_be(&self, tabs: &[alogs_reader::home_index::Tab], (tab, at): (usize, usize)) -> Vec<usize> {
+        let groups = &tabs[tab].groups;
+        if let Some(g) = self.shown.get(&(tab, at)) {
+            return vec![*g];
+        }
+        (0..groups.len()).filter(|g| groups[*g].rank == groups[at].rank && !self.shown.iter().any(|(p, s)| p.0 == tab && s == g)).collect()
+    }
+
     /// Where the group stands that comes after the one that was clicked last: there the pointer can wait.
     pub fn ahead(&self, ix: &Index, end: f64) -> Option<f64> {
         let (part, up) = (self.part?, self.up?);
@@ -655,7 +688,8 @@ impl Walk {
             } else {
                 let missing = self.counts[part].map(|c| self.missing(part, ix, c.0));
                 let clear = self.read.values().all(|r| r.unclear == 0);
-                if missing == Some(Some(0)) || missing.is_none() && clear || self.round + 1 >= ROUNDS {
+                let never: usize = self.read.values().map(|r| r.never).sum();
+                if missing == Some(Some(0)) || missing.is_none() && clear || clear && missing.flatten().is_some_and(|n| n <= never) || self.round + 1 >= ROUNDS {
                     return self.close(part, ix, now);
                 }
                 // it doesn't add up: once more, what wasn't clear, or, where all was, everything
@@ -668,7 +702,7 @@ impl Walk {
             let clear = |at: &usize| self.shown.get(&(tab, *at)).and_then(|g| self.read.get(&(tab, *g))).is_some_and(|r| r.unclear == 0);
             let done: BTreeSet<usize> = (0..tabs[tab].groups.len()).filter(|at| self.round > 0 && clear(at)).collect();
             if done.len() < tabs[tab].groups.len() {
-                self.read.iter_mut().filter(|(k, _)| k.0 == tab).for_each(|(_, r)| r.unclear = 0);
+                self.read.iter_mut().filter(|(k, r)| k.0 == tab && r.unclear > 0).for_each(|(_, r)| (r.unclear, r.never) = (0, 0));
                 self.opens(done);
                 return if tab == was { Act::Wait } else { self.act(For::Tab(tab), Act::Tab(tab), now) };
             }
@@ -684,7 +718,7 @@ impl Walk {
             // (more than the game says: one of them is wrong, and nobody can say which)
             None => Found { have, of, unsure: have, ..Found::default() },
         });
-        self.left.extend(self.read.iter().filter(|(_, r)| r.unclear > 0).map(|((tab, group), r)| (part, *tab, *group, r.unclear)));
+        self.left.extend(self.read.iter().filter(|(_, r)| r.unclear + r.never > 0).map(|((tab, group), r)| (part, *tab, *group, r.unclear + r.never)));
         self.read.clear();
         self.doing = None;
         self.act(For::Back, Act::Escape, now)

@@ -232,9 +232,18 @@ impl Pictures {
 /// What one look at a group proves by its cards' names, which are there before their pictures: every card the player has is told, one behind the other in the
 /// game's order, down to the first one they haven't got. What one look told stays told for the next.
 pub fn by_names(im: &Image, s: &Sheet, cards: &[Card], (part, tab): (usize, usize), t: &Tab, which: &[usize], known: &mut Known, d: &mut Drawn, r: &NameReader) -> Option<(Vec<Card>, usize, Proof)> {
-    // (the cards of the group before are all there until they go at once: those that only come are the new ones)
+    let first = cards.first()?;
+    // (the next group is clicked while the cards of this one still come: then theirs are seen first. They go at once, and what was read of
+    // them counts no more. Nor does what leads to nothing for a while)
+    let out = pages::stands_out(im, s, first);
+    known.looks += 1;
+    if out < known.out * 0.75 - 2.0 || known.looks.is_multiple_of(STALE) {
+        *known = Known { comes: true, looks: known.looks, ..Known::default() };
+    }
+    known.out = out;
+    // (and where they were all there, those that only come are the new ones)
     if !known.comes {
-        known.comes = pages::faint(im, s, cards.first()?).is_none_or(|f| f.comes);
+        known.comes = pages::faint(im, s, first).is_none_or(|f| f.comes);
     }
     if !known.comes {
         return None;
@@ -250,6 +259,7 @@ pub fn by_names(im: &Image, s: &Sheet, cards: &[Card], (part, tab): (usize, usiz
             let all: Vec<_> = open.chunks(open.len().div_ceil(AT_ONCE)).map(|some| t.spawn(move || some.iter().map(|n| pages::faint(im, s, &cards[*n])).collect::<Vec<_>>())).collect();
             all.into_iter().flat_map(|h| h.join().unwrap_or_default()).collect()
         });
+        let mut missing: Option<(usize, Option<(usize, usize)>, bool)> = None;
         for (n, f) in open.into_iter().zip(seen) {
             let Some((f, has)) = f.and_then(|f| { let has = f.has?; Some((f, has)) }) else { continue };
             // (what stands in the places before and behind it, as far as that is known)
@@ -257,9 +267,24 @@ pub fn by_names(im: &Image, s: &Sheet, cards: &[Card], (part, tab): (usize, usiz
             let to = known.cards.range(n + 1..).find_map(|c| c.1.1).unwrap_or(usize::MAX);
             let of: Vec<(usize, usize)> = which.iter().copied().filter(|g| known.group.is_none_or(|k| k == *g))
                 .filter_map(|g| Some((g, pages::by_name(&f.name, (part, tab, g), &t.groups[g], if has { (from, to) } else { (0, usize::MAX) }, d, r)?))).collect();
-            if let [(g, piece)] = of[..] {
-                known.group = Some(g);
-                known.cards.insert(n, (has, has.then_some(piece)));
+            let one = if let [one] = of[..] { Some(one) } else { None };
+            match one {
+                _ if !has => missing = missing.or(Some((n, one, f.dark))),
+                Some((g, piece)) => {
+                    known.group = Some(g);
+                    known.cards.insert(n, (true, Some(piece)));
+                }
+                None => {}
+            }
+        }
+        // what the player hasn't got stands behind all they have, and the first of it is the first piece that is missing. Where its name
+        // can't be read, a card that stays dark says it
+        if let Some((n, one, dark)) = missing && known.cards.keys().copied().eq(0..n) {
+            let have: BTreeSet<usize> = known.cards.values().filter_map(|c| c.1).collect();
+            known.dark = if dark { known.dark + 1 } else { 0 };
+            if one.is_some_and(|(_, p)| !have.contains(&p) && (0..p).all(|q| have.contains(&q))) || known.group.is_some() && known.dark >= DARK {
+                known.group = known.group.or(one.map(|o| o.0));
+                known.cards.insert(n, (false, None));
             }
         }
         // (nothing further down is of use before this is told)
@@ -269,7 +294,7 @@ pub fn by_names(im: &Image, s: &Sheet, cards: &[Card], (part, tab): (usize, usiz
     }
     let g = known.group?;
     let n = end(known).unwrap_or(cards.len());
-    let out: Vec<Card> = known.cards.iter().take_while(|c| *c.0 <= n).map(|(n, (has, piece))| Card { has: *has, piece: *piece, ..cards[*n].clone() }).collect();
+    let out: Vec<Card> = known.cards.iter().take_while(|c| *c.0 <= n).filter_map(|(n, (has, piece))| Some(Card { has: *has, piece: *piece, ..cards.get(*n)?.clone() })).collect();
     // (in the game's order, each behind the one before)
     let told: Vec<usize> = out.iter().filter_map(|c| c.piece).collect();
     if told.len() != n || told.windows(2).any(|w| w[0] >= w[1]) {
@@ -285,12 +310,21 @@ pub fn by_names(im: &Image, s: &Sheet, cards: &[Card], (part, tab): (usize, usiz
 pub struct Known {
     /// The new cards were seen to come.
     comes: bool,
+    /// By how much the first card stood out in the look before, and how many looks there were.
+    out: f64,
+    looks: usize,
     group: Option<usize>,
     cards: BTreeMap<usize, (bool, Option<usize>)>,
+    /// In so many looks one after the other the card behind them was dark.
+    dark: usize,
 }
+
+const DARK: usize = 2;
 
 /// The pictures that fit one card, and the page's ground beside it.
 type Look = (Vec<Near>, [[f64; 3]; 2]);
+/// What so many looks couldn't make whole begins anew.
+const STALE: usize = 12;
 /// The names of more pieces than this take longer to draw than the game takes to answer: they are drawn as they are needed.
 const MANY: usize = 130;
 /// So many threads look at a page's cards.
@@ -364,8 +398,8 @@ impl HomeWay {
             tab = pages::open_tab(im, s, tabs.len());
             if let Some(t) = tab {
                 // a group that was just opened proves itself in one look, or its cards aren't all there yet
-                let fresh = want.fresh.filter(|f| f.0 == t && !tabs[t].groups[f.1].sets).and_then(|(_, at)| {
-                    let which: Vec<usize> = (0..tabs[t].groups.len()).filter(|g| tabs[t].groups[*g].rank == tabs[t].groups[at].rank).collect();
+                let fresh = want.fresh.filter(|f| f.0 == t && tabs[t].groups.get(f.1).is_some_and(|g| !g.sets)).and_then(|(_, at)| {
+                    let which = self.walk.can_be(tabs, (t, at));
                     by_names(im, s, &pages::fading(im, s, &page), (part, t), &tabs[t], &which, &mut self.since, &mut self.drawn, &self.letters)
                         .or_else(|| self.pictures.as_ref()?.proves(im, s, &page, (part, t), &tabs[t], &which, &mut self.drawn, &self.letters))
                 });
@@ -443,7 +477,8 @@ impl Way for HomeWay {
         let want = self.walk.want();
         if let Some((part, (tab, at))) = want.part.zip(want.fresh) {
             let groups = &self.index.parts[part][tab].groups;
-            for g in (0..groups.len()).filter(|g| groups[*g].rank == groups[at].rank && !groups[*g].sets && groups[*g].pieces.len() <= MANY) {
+            let Some(rank) = groups.get(at).map(|g| g.rank) else { return };
+            for g in (0..groups.len()).filter(|g| groups[*g].rank == rank && !groups[*g].sets && groups[*g].pieces.len() <= MANY) {
                 self.drawn.prepare((part, tab, g), &groups[g], &self.letters);
             }
         }
