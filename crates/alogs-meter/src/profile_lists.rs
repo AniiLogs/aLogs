@@ -13,7 +13,7 @@ use alogs_reader::gallery::{Album, Cell, Grid, What};
 use alogs_reader::game_art;
 use alogs_reader::journal::{End, Sheet, Side, plain};
 use alogs_reader::names::NameReader;
-use alogs_reader::profile_edit::{self as pages, AVATARS, CARDS, Page, Shelf, TITLES};
+use alogs_reader::profile_edit::{self as pages, AVATARS, CARDS, Page, Shelf, TITLES, Words};
 use alogs_reader::profile_marks::{MOVING, at_rest};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
@@ -22,6 +22,10 @@ use std::path::Path;
 const NAMES: [&str; 4] = ["avatars", "frames", "titles", "cards"];
 /// One's own picture in the game's menu: it leads to the profile.
 const MENU_PICTURE: (f64, f64) = (2440.0, 222.0);
+
+/// A click on a sign or a tab does nothing but open it: it can be made again soon. So long its tabs may take to be told.
+const AGAIN_S: f64 = 0.6;
+const TABS_S: f64 = 0.5;
 
 /// Where a list is: its sign at the left, which of the two tabs, and which of the three under them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -74,7 +78,7 @@ pub fn read(pm: &Path, lang: &str, player_log: &Path) -> Result<Profile, String>
         let tick = |t: &Thing| t.tick.then(|| format!("{}:{}", ["avatar", "frame", "title", "card"][part], t.id));
         let shelf = match grid {
             Some(g) => Shelf::Pictures(Album::of(g, all.iter().map(|t| picture(&t.art)))),
-            None => Shelf::Words(all.iter().map(|t| t.name.clone()).collect()),
+            None => Shelf::Words(Words::of(all.iter().map(|t| t.name.clone()).collect())),
         };
         // (the titles that are pictures begin with an empty row too)
         let blanks = if grid.is_some() { all.iter().filter(|t| t.art.is_empty()).count() + usize::from(part == 2) } else { 0 };
@@ -129,7 +133,7 @@ impl Profile {
     pub fn about(&self) -> String {
         self.lists.iter().map(|l| match &l.shelf {
             Shelf::Pictures(a) => format!("{} pictures ({} missing), {} ticks", l.ticks.len(), a.missing(), l.ticks.iter().flatten().count()),
-            Shelf::Words(w) => format!("{} words, {} ticks", w.len(), l.ticks.iter().flatten().count()),
+            Shelf::Words(w) => format!("{} words, {} ticks", w.names.len(), l.ticks.iter().flatten().count()),
         }).collect::<Vec<_>>().join("; ")
     }
 
@@ -137,7 +141,7 @@ impl Profile {
     pub fn say(&self, im: &Image, s: &Sheet, r: &NameReader) -> String {
         let Some(page) = pages::page(im, s, &self.edit, r) else { return "nothing of it".into() };
         let Some(l) = self.lists.iter().find(|l| page == Page::Edit { sign: l.at.sign, second: l.at.second, under: l.at.under }) else { return format!("{page:?}") };
-        let name = |i: usize| if let Shelf::Words(w) = &l.shelf { w[i].clone() } else { l.ticks[i].clone().unwrap_or_else(|| "-".into()) };
+        let name = |i: usize| if let Shelf::Words(w) = &l.shelf { w.names[i].clone() } else { l.ticks[i].clone().unwrap_or_else(|| "-".into()) };
         let cells = l.shelf.look(im, s, r).unwrap_or_default();
         let told: Vec<String> = cells.iter().map(|c| match c.what { What::Have(i) => name(i), What::Locked => "x".into(), What::Unknown => "?".into(), What::Empty => "_".into() }).collect();
         format!("{:?} {}", l.at, told.join(" | "))
@@ -155,19 +159,21 @@ pub struct ProfileWay {
     /// The page the last click toward a list was made on.
     from: Option<Page>,
     sheet: Option<Sheet>,
+    /// The wanted sign is chosen, but which of its tabs isn't clear. Since when.
+    unclear: Option<f64>,
 }
 
 impl ProfileWay {
     pub fn load(pm: &Path, lang: &str, fonts: &Path, player_log: &Path) -> Result<ProfileWay, String> {
         let profile = read(pm, lang, player_log)?;
-        let words = profile.lists.iter().filter_map(|l| if let Shelf::Words(w) = &l.shelf { Some(w) } else { None }).flatten().map(String::as_str);
+        let words = profile.lists.iter().filter_map(|l| if let Shelf::Words(w) = &l.shelf { Some(&w.names) } else { None }).flatten().map(String::as_str);
         let letters = crate::journal::letters(fonts, player_log, words)?;
         Ok(ProfileWay::new(profile, letters))
     }
 
     pub fn new(profile: Profile, letters: NameReader) -> ProfileWay {
         let walk = Walk::new(profile.blanks(), 0.0);
-        ProfileWay { profile, letters, walk, up: Up::Nothing, page: None, from: None, sheet: None }
+        ProfileWay { profile, letters, walk, up: Up::Nothing, page: None, from: None, sheet: None, unclear: None }
     }
 
     fn list(&self) -> Option<&List> {
@@ -179,6 +185,12 @@ impl ProfileWay {
         let page = pages::page(im, s, &self.profile.edit, &self.letters)?;
         let list = self.list().filter(|l| page == Page::Edit { sign: l.at.sign, second: l.at.second, under: l.at.under });
         Some((page, list.and_then(|l| l.shelf.look(im, s, &self.letters))))
+    }
+
+    /// Is the wanted sign chosen, and still unclear which of the tabs is open?
+    fn coming(&self) -> bool {
+        let Some((at, Page::Edit { sign, second, under })) = self.list().map(|l| l.at).zip(self.page) else { return false };
+        sign == at.sign && (at.second.is_some() && second.is_none() || second == at.second && at.under.is_some() && under.is_none())
     }
 
     /// The next click toward the wanted list.
@@ -219,6 +231,16 @@ impl Way for ProfileWay {
 
     fn step(&mut self, now: f64) -> Act {
         let Some(s) = self.sheet else { return Act::Wait };
+        if self.list().is_none() {
+            return Act::End(Stop::Done);
+        }
+        if !self.coming() {
+            self.unclear = None;
+        } else if now - *self.unclear.get_or_insert(now) < TABS_S {
+            return Act::Wait;
+        }
+        // (where "Edit" was, the next page has a button that changes something: that one is never clicked twice in a hurry)
+        self.walk.again = if matches!(self.page, Some(Page::Edit { .. })) { AGAIN_S } else { walk::AGAIN_S };
         let new = self.page.is_some() && self.from.is_some() && self.page != self.from;
         if new {
             self.from = None;

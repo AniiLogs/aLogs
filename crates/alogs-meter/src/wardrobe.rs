@@ -205,15 +205,14 @@ impl WardrobeWay {
     /// What the wanted list shows, once it is clear whose clothes these are.
     fn cells(&mut self, im: &Image, s: &Sheet) -> Option<Vec<Cell>> {
         let list = self.wardrobe.lists.get(self.walk.shelf)?;
-        if let Some(b) = self.body {
-            return look(im, s, &list.bodies[b].0);
+        if self.body.is_none() {
+            let has = |b: usize| look(im, s, &list.bodies[b].0).unwrap_or_default().iter().filter(|c| matches!(c.what, What::Have(_))).count() as i32;
+            self.votes = (self.votes.0 + has(0) - has(1), self.votes.1 + 1);
+            if self.votes.0.abs() >= SURE || self.votes.1 >= LOOKS {
+                self.body = Some(usize::from(self.votes.0 < 0));
+            }
         }
-        let has = |b: usize| look(im, s, &list.bodies[b].0).unwrap_or_default().iter().filter(|c| matches!(c.what, What::Have(_))).count() as i32;
-        self.votes = (self.votes.0 + has(0) - has(1), self.votes.1 + 1);
-        if self.votes.0.abs() >= SURE || self.votes.1 >= LOOKS {
-            self.body = Some(usize::from(self.votes.0 < 0));
-        }
-        None
+        look(im, s, &list.bodies[self.body?].0)
     }
 
     /// The next click toward the wanted list. None: there is none that is safe.

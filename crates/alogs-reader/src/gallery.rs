@@ -327,6 +327,20 @@ impl Grid {
     }
 }
 
+/// So many threads look at a list.
+const AT_ONCE: usize = 4;
+
+/// The same is asked about each of some, on several threads.
+fn at_once<T: Copy + Sync, R: Send>(all: &[T], ask: impl Fn(T) -> R + Sync) -> Vec<R> {
+    let ask = &ask;
+    std::thread::scope(|t| {
+        // (one after the other goes to each thread: some take longer than others)
+        let parts: Vec<_> = (0..AT_ONCE).map(|i| t.spawn(move || all.iter().skip(i).step_by(AT_ONCE).map(|a| ask(*a)).collect::<Vec<R>>())).collect();
+        let mut parts: Vec<_> = parts.into_iter().map(|p| p.join().unwrap_or_default().into_iter()).collect();
+        (0..all.len()).filter_map(|i| parts[i % AT_ONCE].next()).collect()
+    })
+}
+
 /// What the list shows. None: nothing in it is told, neither a picture nor a lock.
 pub fn look(im: &Image, s: &Sheet, album: &Album) -> Option<Vec<Cell>> {
     let g = &album.grid;
@@ -357,34 +371,33 @@ pub fn look(im: &Image, s: &Sheet, album: &Album) -> Option<Vec<Cell>> {
         let first = g.top + FINE * i as f64;
         g.middles(s, first).map(|y| g.columns.iter().filter(|x| locked(**x, y)).count()).sum::<usize>() as f64
     }).collect();
-    let steps = (g.pitch / far).ceil() as usize;
-    let mut best: (f64, f64) = (0.0, 0.0);
-    for i in 0..steps {
-        let first = g.top + far * i as f64;
-        let pictures: f64 = g.middles(s, first).flat_map(|y| g.columns.iter().map(move |x| (*x, y))).map(|(x, y)| closest(x, y).first().map_or(0.0, |c| (CAP - c.0).max(0.0))).sum();
+    // (squared: a few pictures that fit well say more than many that fit a little)
+    let fits = |by: f64| (CAP - by).max(0.0).powi(2) / CAP;
+    let firsts: Vec<(usize, f64)> = (0..(g.pitch / far).ceil() as usize).map(|i| (i, g.top + far * i as f64)).collect();
+    let weights = at_once(&firsts, |(i, first)| {
+        let pictures: f64 = g.middles(s, first).flat_map(|y| g.columns.iter().map(move |x| (*x, y))).map(|(x, y)| closest(x, y).first().map_or(0.0, |c| fits(c.0))).sum();
         let near = (4 * i).saturating_sub(2)..(4 * i + 3).min(locks.len());
-        let weight = pictures + CAP / 2.0 * locks[near].iter().copied().fold(0.0, f64::max);
-        if weight > best.0 {
-            best = (weight, first);
-        }
-    }
+        (pictures + CAP / 2.0 * locks[near].iter().copied().fold(0.0, f64::max), first)
+    });
+    let most = |all: Vec<(f64, f64)>| all.into_iter().fold((0.0, 0.0), |best, w| if w.0 > best.0 { w } else { best });
+    let best = most(weights.clone());
     if best.0 == 0.0 {
         return None;
     }
+    // (so roughly another place can seem as good: both are looked at closely)
+    let other = most(weights.into_iter().filter(|w| (w.1 - best.1).abs() > 2.0 * far && (w.1 - best.1).abs() < g.pitch - 2.0 * far).collect());
     // ... and exactly
-    let mut exact: (f64, f64) = (0.0, 0.0);
-    for first in (-5..=5).map(|i| best.1 + FINE * f64::from(i)) {
+    let firsts: Vec<f64> = [best, other].iter().filter(|w| w.0 > 0.0).flat_map(|w| (-5..=5).map(|i| w.1 + FINE * f64::from(i))).collect();
+    let exact = most(at_once(&firsts, |first| {
         let mut weight = 0.0;
         for y in g.middles(s, first) {
             for x in g.columns {
-                let fits = closest(*x, y).iter().filter_map(|c| Some(album.looks[c.1].as_ref()?.0.differs(&fine, on(*x, y, FINE), CAP))).fold(CAP, f64::min);
-                weight += CAP - fits + if locked(*x, y) { CAP / 2.0 } else { 0.0 };
+                let by = closest(*x, y).iter().filter_map(|c| Some(album.looks[c.1].as_ref()?.0.differs(&fine, on(*x, y, FINE), CAP))).fold(CAP, f64::min);
+                weight += fits(by) + if locked(*x, y) { CAP / 2.0 } else { 0.0 };
             }
         }
-        if weight > exact.0 {
-            exact = (weight, first);
-        }
-    }
+        (weight, first)
+    }));
     if exact.0 < CAP / 3.0 {
         return None;
     }
@@ -400,29 +413,26 @@ pub fn look(im: &Image, s: &Sheet, album: &Album) -> Option<Vec<Cell>> {
         }
         if n == 0 { 0.0 } else { sum as f64 / n as f64 }
     };
-    let mut cells = vec![];
-    for (row, y) in g.middles(s, exact.1).enumerate() {
-        for (column, x) in g.columns.iter().enumerate() {
-            // (a point more or less to each side: the places aren't known any better)
-            let near = |l: &Look| (-1..=1).flat_map(|u| (-1..=1).map(move |v| (u, v))).map(|(u, v)| { let (a, b) = on(*x, y, FINE); l.differs(&fine, (a + f64::from(u), b + f64::from(v)), CAP) }).fold(255.0, f64::min);
-            let mut all: Vec<(f64, usize)> = closest(*x, y).into_iter().filter_map(|c| Some((near(&album.looks[c.1].as_ref()?.0), c.1))).collect();
-            all.sort_by(|a, b| a.0.total_cmp(&b.0));
-            // (some lists show in full colour what is locked too: a lock anywhere near is one)
-            let lock = || (-4..=4).any(|u| (-4..=4).any(|v| locked(*x + FINE * f64::from(u), y + FINE * f64::from(v))));
-            let what = match all[..] {
-                _ if lock() => What::Locked,
-                _ if g.ground.is_some_and(|most| over(*x, y) > most) => What::Empty,
-                [(d, i), ref rest @ ..] if d <= FITS && rest.first().is_none_or(|n| n.0 - d >= AHEAD) && g.ground.is_none_or(|most| album.looks[i].as_ref().is_some_and(|l| l.0.around(&fine, on(*x, y, FINE)) <= most)) => What::Have(i),
-                _ => What::Unknown,
-            };
-            let mut near = [None; 4];
-            if what == What::Unknown {
-                near.iter_mut().zip(&all).for_each(|(n, (d, i))| *n = Some((*i, *d)));
-            }
-            cells.push(Cell { row, column, y, what, near });
+    let places: Vec<(usize, f64, usize, f64)> = g.middles(s, exact.1).enumerate().flat_map(|(row, y)| g.columns.iter().enumerate().map(move |(column, x)| (row, y, column, *x))).collect();
+    Some(at_once(&places, |(row, y, column, x)| {
+        // (a point more or less to each side: the places aren't known any better)
+        let near = |l: &Look| (-1..=1).flat_map(|u| (-1..=1).map(move |v| (u, v))).map(|(u, v)| { let (a, b) = on(x, y, FINE); l.differs(&fine, (a + f64::from(u), b + f64::from(v)), CAP) }).fold(255.0, f64::min);
+        let mut all: Vec<(f64, usize)> = closest(x, y).into_iter().filter_map(|c| Some((near(&album.looks[c.1].as_ref()?.0), c.1))).collect();
+        all.sort_by(|a, b| a.0.total_cmp(&b.0));
+        // (some lists show in full colour what is locked too: a lock anywhere near is one)
+        let lock = || (-4..=4).any(|u| (-4..=4).any(|v| locked(x + FINE * f64::from(u), y + FINE * f64::from(v))));
+        let what = match all[..] {
+            _ if lock() => What::Locked,
+            _ if g.ground.is_some_and(|most| over(x, y) > most) => What::Empty,
+            [(d, i), ref rest @ ..] if d <= FITS && rest.first().is_none_or(|n| n.0 - d >= AHEAD) && g.ground.is_none_or(|most| album.looks[i].as_ref().is_some_and(|l| l.0.around(&fine, on(x, y, FINE)) <= most)) => What::Have(i),
+            _ => What::Unknown,
+        };
+        let mut near = [None; 4];
+        if what == What::Unknown {
+            near.iter_mut().zip(&all).for_each(|(n, (d, i))| *n = Some((*i, *d)));
         }
-    }
-    Some(cells)
+        Cell { row, column, y, what, near }
+    }))
 }
 
 /// One of the game's signs in its one place on a page.

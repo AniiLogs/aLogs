@@ -1,17 +1,18 @@
 //! The walk through lists that stand on several pages of one screen: the profile's avatars, frames, titles and cards, the treasures of
 //! Operation: Egg Heist, the clothes. Here is only what to do next, told by what a picture of the game shows: nothing in here
-//! touches the game. In each list what the player has stands first: it is read from its top down to its first lock.
+//! touches the game. In each list what the player has stands first: it is read from its top down to its first lock, while it is still
+//! moving too: each row is counted from the first one, and where that stands is told by things that were in sight before.
 //! Where the game puts a list's things in an order of its own, that order is the proof: what stands against it isn't counted, and
 //! what the pictures alone leave open is told when only one thing can stand there.
 
 use alogs_reader::gallery::{Cell, What};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// What is seen counts once it stood so long, and in so many pictures.
+/// A page that isn't the wanted one counts once it stood so long, and in so many pictures.
 const STOOD_S: f64 = 0.06;
 const STOOD: usize = 3;
 /// The same thing is done again after so long without an answer, and so often at most.
-const AGAIN_S: f64 = 1.5;
+pub const AGAIN_S: f64 = 1.5;
 const TRIES: usize = 6;
 /// Nothing of it is in sight: so long it may be on its way; so long a screen takes at most to come up after a click; and so long Esc
 /// may take, which closes what is open or brings up the game's menu. So often at most.
@@ -21,15 +22,32 @@ const AWAY_S: f64 = 2.0;
 const COME_S: f64 = 7.0;
 const ESCAPE_S: f64 = 1.5;
 const ESCAPES: usize = 9;
-/// What isn't clear in a list that stands still gets so long, and one without anything in it has to stand so long.
-const UNCLEAR_S: f64 = 1.2;
+/// What isn't clear in a list that stands still gets so long; where nothing seems to follow, more may be on its way for so long; and
+/// so long a list has to stand that has nothing in it.
+const UNCLEAR_S: f64 = 1.0;
 const BEHIND_S: f64 = 0.3;
 const NONE_S: f64 = 1.5;
-/// A list that isn't moved by so many turns of the wheel has ended; each gets so long.
-const STUCK: usize = 2;
-const TURN_S: f64 = 0.55;
-/// While it glides, one row can look like the next one: so long nothing is said about it.
-const GLIDES_S: f64 = 0.3;
+/// After a click the things of the list before can stay in sight for a moment. Where none of the player's is in sight that says it's
+/// this list, it takes longer.
+const FRESH_S: f64 = 0.1;
+const LOCKS_S: f64 = 0.45;
+/// A list that a turn of the wheel doesn't move has ended: that is seen after so long in so many pictures, or after so long in fewer
+/// (the game may stand still for a moment). One that moves less than so many px of a 4K screen was at its end already.
+const ENDED_S: f64 = 0.2;
+const ENDED: usize = 5;
+const ENDED_LATE_S: f64 = 0.6;
+const ENDS: f64 = 60.0;
+/// One that was moved and doesn't move any more for so long is where the wheel took it.
+const STOPPED_S: f64 = 0.12;
+/// On the way up the wheel is turned on after so long. Until its upper end is known, a list's rows are counted from this one.
+const UP_S: f64 = 0.2;
+const FAR: usize = 1000;
+/// So far one turn moves a list, in px of a 4K screen. The next one is made with no more than so much left to go: then something that
+/// was in sight mostly still is in the next look.
+const NOTCH: f64 = 862.0;
+const TO_GO: f64 = 300.0;
+/// Something went by too fast: the list is turned back so often.
+const BACK: usize = 5;
 /// Nobody's lists take so long.
 const LIMIT_S: f64 = 420.0;
 
@@ -91,11 +109,83 @@ pub struct Order {
     pub all: usize,
 }
 
-/// What was seen in one place of such a list: what was read there, and what came nearest where nothing was.
+/// What was seen in one place of a list: what was read there, and what came nearest where nothing was.
 #[derive(Clone, Debug, Default)]
 struct Slot {
     read: BTreeSet<usize>,
     near: BTreeMap<usize, f64>,
+    /// In so many looks it was locked.
+    locked: usize,
+}
+
+impl Slot {
+    /// Looking longer says nothing more. (Two pictures can be alike: the order tells them apart, or nothing does.)
+    fn clear(&self) -> bool {
+        !self.read.is_empty() || self.locked > 0 || self.near.values().any(|d| *d <= WORN_FITS)
+    }
+}
+
+/// The list that is being read.
+#[derive(Clone, Debug, Default)]
+struct Open {
+    /// Since when it is in sight.
+    since: f64,
+    /// Its places, counted from its upper end, as far as they were seen.
+    slots: BTreeMap<usize, Slot>,
+    top: bool,
+    /// What the look before showed, and which place its first row begins with, where that is known.
+    before: Vec<Cell>,
+    base: Option<usize>,
+    /// When it was last seen to move; and when the wheel was turned, which way, how far it has moved since, in how many looks.
+    moved: f64,
+    turned: f64,
+    way: i32,
+    by: f64,
+    looks: usize,
+    /// So far it still has to go down.
+    to_go: f64,
+    /// So many turns didn't move it up, and so often it was turned back.
+    stuck: usize,
+    back: usize,
+}
+
+impl Open {
+    /// What a look says of its places.
+    fn take(&mut self, cells: &[Cell], columns: usize, base: usize) {
+        self.base = Some(base);
+        for c in cells {
+            let slot = self.slots.entry(base + c.row * columns + c.column).or_default();
+            match c.what {
+                What::Have(i) => { slot.read.insert(i); }
+                What::Locked => slot.locked += 1,
+                _ => c.near.iter().flatten().for_each(|(i, d)| { let v = slot.near.entry(*i).or_insert(*d); *v = v.min(*d); }),
+            }
+        }
+    }
+
+    /// Which place a look begins with: what was seen before says so. None: nothing of it was.
+    fn first(&self, cells: &[Cell], columns: usize) -> Option<usize> {
+        let at = |c: &Cell| c.row * columns + c.column;
+        let mut votes: BTreeMap<usize, usize> = BTreeMap::new();
+        for c in cells {
+            let like = match c.what { What::Have(i) => vec![i], _ => alike(c.near.iter().flatten().copied()) };
+            for (p, s) in self.slots.iter().filter(|(p, _)| **p >= at(c) && (**p - at(c)) % columns == 0) {
+                let theirs = if s.read.is_empty() { alike(s.near.iter().map(|(i, d)| (*i, *d))) } else { s.read.iter().copied().collect() };
+                if like.iter().any(|i| theirs.contains(i)) {
+                    // (what is read for certain says more than what only looks alike)
+                    *votes.entry(p - at(c)).or_default() += if matches!(c.what, What::Have(_)) && !s.read.is_empty() { 3 } else { 1 };
+                }
+            }
+        }
+        let best = votes.iter().max_by_key(|v| v.1).map(|(p, n)| (*p, *n)).filter(|b| b.1 >= 2)?;
+        votes.iter().all(|(p, n)| *p == best.0 || *n < best.1).then_some(best.0)
+    }
+
+    /// Where what the player has ends: the first lock. (A thing of theirs further down says that it was none; one look can be wrong.)
+    fn lock(&self) -> Option<usize> {
+        let last = self.slots.iter().filter(|s| !s.1.read.is_empty()).map(|s| *s.0).next_back();
+        self.slots.iter().find(|(p, s)| s.locked > 0 && s.read.is_empty() && last.is_none_or(|l| **p > l)).filter(|s| s.1.locked >= 2).map(|s| *s.0)
+    }
 }
 
 pub struct Walk {
@@ -105,21 +195,14 @@ pub struct Walk {
     /// The order of its things, where the game has one. Mixed: in the other lists locked ones can stand before what the player has.
     orders: Vec<Option<Order>>,
     mixed: bool,
-    /// Its places, counted from its upper end, as far as they were seen; and whether some can't be counted.
-    slots: BTreeMap<usize, Slot>,
-    adrift: bool,
     /// A click toward a list is made again after so long without an answer.
-    again: f64,
+    pub again: f64,
+    /// Some of the open list went by unseen.
+    adrift: bool,
     /// The list that is being read.
     pub shelf: usize,
     pub read: Vec<Read>,
-    /// At the list's upper end, and from there on down.
-    top: bool,
-    before: Option<Vec<Cell>>,
-    stuck: usize,
-    turned: f64,
-    /// Since when what is in sight now is being read.
-    reading: Option<f64>,
+    open: Option<Open>,
     last: Option<(Up, f64, usize)>,
     doing: Option<(For, f64, usize)>,
     nothing: Option<(f64, usize)>,
@@ -137,19 +220,14 @@ impl Walk {
             began: now,
             shelf: 0,
             orders: vec![None; blanks.len()],
-            mixed: false,
-            slots: BTreeMap::new(),
             adrift: false,
+            mixed: false,
             again: AGAIN_S,
             escaped: false,
             was_up: false,
             read: vec![Read::default(); blanks.len()],
             blanks,
-            top: false,
-            before: None,
-            stuck: 0,
-            turned: now,
-            reading: None,
+            open: None,
             last: None,
             doing: None,
             nothing: None,
@@ -184,8 +262,10 @@ impl Walk {
 
     /// Done once, and again only when nothing comes of it.
     fn act(&mut self, what: For, act: Act, now: f64) -> Act {
+        // (the later it gets, the longer it may take)
+        let again = |n: usize| if what == For::Menu { AGAIN_S } else { self.again.max((self.again * n as f64).min(AGAIN_S)) };
         let tries = match self.doing {
-            Some((w, at, _)) if w == what && now - at < if what == For::Menu { AGAIN_S } else { self.again } => return Act::Wait,
+            Some((w, at, n)) if w == what && now - at < again(n) => return Act::Wait,
             Some((w, _, n)) if w == what => n + 1,
             _ => 1,
         };
@@ -193,13 +273,16 @@ impl Walk {
             return Act::End(Stop::Stuck);
         }
         self.repeated += usize::from(tries > 1);
+        self.open = None;
         self.doing = Some((what, now, tries));
         act
     }
 
     /// What was asked for last is done only now: clicks and the wheel take their time.
     pub fn made(&mut self, now: f64) {
-        self.turned = now;
+        if let Some(o) = &mut self.open {
+            o.turned = now;
+        }
         if let Some(d) = &mut self.doing {
             d.1 = now;
         }
@@ -227,7 +310,7 @@ impl Walk {
             Up::Nothing => self.call(now),
             Up::Menu if stood >= STOOD_S => self.act(For::Menu, Act::Menu, now),
             Up::Elsewhere if stood >= STOOD_S => self.act(For::Shelf(self.shelf), Act::Toward, now),
-            Up::Shelf(cells) if stood >= STOOD_S => self.list(cells.as_deref().unwrap_or_default(), stood, now),
+            Up::Shelf(cells) => self.list(cells.as_deref().unwrap_or_default(), now),
             _ => Act::Wait,
         }
     }
@@ -247,107 +330,143 @@ impl Walk {
         Act::Escape
     }
 
-    fn list(&mut self, cells: &[Cell], stood: f64, now: f64) -> Act {
-        self.doing = None;
-        if cells.is_empty() && stood < NONE_S {
-            return Act::Wait;
+    fn list(&mut self, cells: &[Cell], now: f64) -> Act {
+        let mut open = self.open.take().unwrap_or_else(|| Open { since: now, moved: now, ..Open::default() });
+        let act = self.read_on(&mut open, cells, now);
+        if let Some(Act::Wheel(by)) = act {
+            (open.turned, open.way, open.by, open.looks) = (now, by, 0.0, 0);
         }
-        // the wheel was turned: did the list move?
-        if let Some(before) = &self.before {
-            let stands = still(before, cells);
-            if now - self.turned < if stands { TURN_S } else { GLIDES_S } {
-                return Act::Wait;
-            }
-            self.stuck = if stands { self.stuck + 1 } else { 0 };
-            self.before = None;
-        }
-        // (it opens where the chosen one is)
-        // (locks alone look the same a few rows further up too: then the wheel is turned once more, by another length)
-        if !self.top {
-            let theirs = cells.first().is_some_and(|c| matches!(c.what, What::Have(_)));
-            if self.stuck == 0 || self.stuck == 1 && !theirs {
-                return self.turn(cells, if self.stuck == 0 { 3 } else { 2 }, now);
-            }
-            (self.top, self.stuck) = (true, 0);
-        }
-        // (it may have stood there before already, while the list was brought to its top)
-        let stood = stood.min(now - *self.reading.get_or_insert(now));
-        // what the player has stands before the first lock. Of the rest nothing is told: some lists show that in full colour too
-        let order = self.orders.get(self.shelf).copied().flatten();
-        let mixed = self.mixed && order.is_none();
-        let end = cells.iter().position(|c| c.what == What::Locked && !mixed).or_else(|| ends(cells).filter(|_| self.mixed && stood >= BEHIND_S));
-        let theirs = &cells[..end.unwrap_or(cells.len())];
-        let last = theirs.iter().rposition(|c| matches!(c.what, What::Have(_))).map_or(0, |i| i + 1);
-        let unclear = theirs[..if end.is_some() { theirs.len() } else { last }].iter().filter(|c| c.what == What::Unknown).count().saturating_sub(self.blanks[self.shelf]);
-        let r = &mut self.read[self.shelf];
-        r.has.extend(theirs.iter().filter_map(|c| if let What::Have(i) = c.what { Some(i) } else { None }));
-        // (behind the last clear one there may be nothing, or one that isn't clear for a moment)
-        let behind = end.is_none() && last < theirs.len();
-        if unclear > 0 && stood < UNCLEAR_S || behind && stood < BEHIND_S {
-            return Act::Wait;
-        }
-        // (the same unclear one is in sight again and again: the most there were at once)
-        r.unsure = r.unsure.max(unclear);
-        if order.is_some() && !self.place(&cells[..end.unwrap_or(cells.len())], cells.iter().map(|c| c.column).max().unwrap_or(0) + 1) {
-            // (nothing in sight is known from before: another picture may say more)
-            if stood < UNCLEAR_S {
-                return Act::Wait;
-            }
-            self.adrift = true;
-        }
-        if end.is_some() || self.stuck >= STUCK || cells.is_empty() {
-            return self.next(now);
-        }
-        self.turn(cells, -1, now)
+        self.open = Some(open);
+        // (None: this list is done)
+        act.unwrap_or_else(|| self.next(now))
     }
 
-    fn turn(&mut self, cells: &[Cell], by: i32, now: f64) -> Act {
-        (self.before, self.turned, self.reading) = (Some(cells.to_vec()), now, None);
-        Act::Wheel(by)
-    }
-
-    /// Puts what is in sight into the list's places: where it stands is known by what was seen before. False: nothing was.
-    fn place(&mut self, cells: &[Cell], columns: usize) -> bool {
-        let at = |c: &Cell| c.row * columns + c.column;
-        let first = if self.slots.is_empty() { Some(0) } else {
-            let mut votes: BTreeMap<usize, usize> = BTreeMap::new();
-            for c in cells {
-                let like = match c.what { What::Have(i) => vec![i], _ => alike(c.near.iter().flatten().copied()) };
-                for (p, s) in self.slots.iter().filter(|(p, _)| **p >= at(c) && (**p - at(c)) % columns == 0) {
-                    let theirs = if s.read.is_empty() { alike(s.near.iter().map(|(i, d)| (*i, *d))) } else { s.read.iter().copied().collect() };
-                    if like.iter().any(|i| theirs.contains(i)) {
-                        // (what is read for certain says more than what only looks alike)
-                        *votes.entry(p - at(c)).or_default() += if matches!(c.what, What::Have(_)) && !s.read.is_empty() { 3 } else { 1 };
-                    }
+    /// Takes in what this look says of the open list. None: it is done.
+    fn read_on(&mut self, open: &mut Open, cells: &[Cell], now: f64) -> Option<Act> {
+        if now - open.since < FRESH_S {
+            return Some(Act::Wait);
+        }
+        let told = cells.iter().any(|c| matches!(c.what, What::Have(_) | What::Locked));
+        // how far it has moved since the look before
+        let by = shift(&open.before, cells);
+        // (where nothing was clear in one of the two looks, the first lock in the same place says that no row has gone by)
+        let has = |cells: &[Cell]| cells.iter().any(|c| matches!(c.what, What::Have(_)));
+        let locks = cells.iter().position(|c| c.what == What::Locked).is_some_and(|i| i > 0);
+        let (theirs, stays) = (has(cells), still(&open.before, cells) && (locks || has(cells) == has(&open.before)));
+        open.before = cells.to_vec();
+        open.looks += 1;
+        open.by += by.map_or(f64::INFINITY, f64::abs);
+        open.to_go = by.map_or(f64::INFINITY, |b| open.to_go - b);
+        if by.is_none_or(|b| b.abs() >= 4.0) {
+            open.moved = now;
+        }
+        if !told {
+            // (pictures that are still coming, or a list with nothing in it)
+            if now - open.moved < NONE_S {
+                return Some(Act::Wait);
+            }
+            self.adrift = !cells.is_empty();
+            return None;
+        }
+        let (still, turned) = (now - open.moved.max(open.turned), now - open.turned);
+        let ended = open.by < ENDS && still.min(now - open.moved) >= STOPPED_S && (turned >= ENDED_S && open.looks >= ENDED || turned >= ENDED_LATE_S);
+        let stands = open.by >= ENDS && now - open.moved >= STOPPED_S;
+        if stands {
+            open.to_go = 0.0;
+        }
+        let columns = cells.iter().map(|c| c.column).max().unwrap_or(0) + 1;
+        // (the click was answered. Before that the page can look so for a moment, with the pointer on the sign that is clicked)
+        if theirs || now - open.since >= LOCKS_S {
+            self.doing = None;
+        }
+        // it opens where the chosen one is: up first
+        if !open.top {
+            let base = open.base.filter(|_| stays).or_else(|| open.first(cells, columns)).unwrap_or_else(|| {
+                open.slots.clear();
+                FAR * columns
+            });
+            open.take(cells, columns, base);
+            let up = open.way > 0;
+            // (locks alone look the same a few rows further up too: then the wheel is turned once more, by another length)
+            if up && ended && (theirs || open.stuck > 0) {
+                (open.top, open.to_go, open.base) = (true, 0.0, Some(0));
+                open.slots = open.slots.split_off(&base).into_iter().map(|(p, s)| (p - base, s)).collect();
+            } else if up && ended {
+                open.stuck += 1;
+                return Some(Act::Wheel(2));
+            } else if !up || open.by >= ENDS && turned >= UP_S {
+                open.stuck = 0;
+                return Some(Act::Wheel(if theirs { 1 } else { 3 }));
+            } else {
+                return Some(Act::Wait);
+            }
+        } else {
+            // (what stands as in the look before begins with the same place)
+            open.base = open.base.filter(|_| stays).or_else(|| open.first(cells, columns));
+            let Some(base) = open.base else {
+                // nothing in sight is known from before: some may have gone by
+                if now - open.moved < STOPPED_S {
+                    return Some(Act::Wait);
                 }
-            }
-            votes.into_iter().max_by_key(|v| v.1).map(|v| v.0)
-        };
-        let Some(first) = first else { return cells.is_empty() };
-        for c in cells {
-            let slot = self.slots.entry(first + at(c)).or_default();
-            match c.what {
-                What::Have(i) => { slot.read.insert(i); }
-                _ => c.near.iter().flatten().for_each(|(i, d)| { let v = slot.near.entry(*i).or_insert(*d); *v = v.min(*d); }),
-            }
+                open.back += 1;
+                (open.to_go, self.adrift) = (0.0, open.back > BACK);
+                return (!self.adrift).then_some(Act::Wheel(1));
+            };
+            open.take(cells, columns, base);
         }
-        true
+        let base = open.base.unwrap_or(0);
+
+        // what the player has stands before the first lock. Of the rest nothing is told: some lists show that in full colour too
+        let mixed = self.mixed && self.orders[self.shelf].is_none();
+        let lock = open.lock().filter(|_| !mixed);
+        if lock == Some(0) && now - open.since < LOCKS_S {
+            return Some(Act::Wait);
+        }
+        let behind = ends(cells).filter(|_| self.mixed).map(|n| base + n);
+        let last = open.slots.iter().filter(|s| !s.1.read.is_empty()).map(|s| s.0 + 1).next_back().unwrap_or(0);
+        let end = lock.or(behind.filter(|_| still >= BEHIND_S)).or((open.way < 0 && ended).then_some(last));
+        self.read[self.shelf].has.extend(open.slots.range(..end.unwrap_or(last)).flat_map(|s| &s.1.read));
+        // what isn't clear may be so a moment later
+        let to = end.unwrap_or(last);
+        let here = base..base + cells.len();
+        let unclear: Vec<usize> = (0..to.min(here.end)).filter(|p| !open.slots.get(p).is_some_and(Slot::clear)).collect();
+        let many = unclear.len() > self.blanks[self.shelf];
+        if many && unclear.iter().any(|p| here.contains(p)) && now - open.moved < UNCLEAR_S {
+            return Some(Act::Wait);
+        }
+        // (below this there can still be something that wasn't in sight yet, when the end was seen on the way up)
+        let more = (here.end..to).any(|p| !open.slots.contains_key(&p));
+        if end.is_some() && !more {
+            // (and what went by before it was clear is looked at again)
+            if many && unclear[0] < base && open.back < BACK {
+                if open.way > 0 && !stands && !ended {
+                    return Some(Act::Wait);
+                }
+                open.back += 1;
+                return Some(Act::Wheel(1));
+            }
+            open.slots.split_off(&to);
+            return None;
+        }
+        // (a lock that was seen once, or nothing behind the last one)
+        let waits = behind.is_some() || !mixed && cells.iter().any(|c| c.what == What::Locked);
+        if end.is_none() && waits && now - open.moved < UNCLEAR_S || open.to_go > TO_GO || open.way < 0 && open.by < ENDS {
+            return Some(Act::Wait);
+        }
+        open.to_go += NOTCH;
+        Some(Act::Wheel(-1))
     }
 
     fn next(&mut self, now: f64) -> Act {
-        if let Some(order) = self.orders.get(self.shelf).copied().flatten() {
-            let slots = std::mem::take(&mut self.slots);
-            let places: Vec<Slot> = (0..slots.keys().next_back().map_or(0, |l| l + 1)).map(|i| slots.get(&i).cloned().unwrap_or_default()).collect();
-            let told = settled(&places, order);
-            let blank = self.blanks[self.shelf];
-            let r = &mut self.read[self.shelf];
-            let adrift = std::mem::take(&mut self.adrift);
-            if !adrift {
-                r.has = told.iter().flatten().copied().collect();
-                r.unsure = told.iter().filter(|t| t.is_none()).count().saturating_sub(blank);
-            }
-        }
-        (self.shelf, self.top, self.stuck, self.before, self.last, self.reading) = (self.shelf + 1, false, 0, None, None, None);
+        let slots = self.open.take().unwrap_or_default().slots;
+        let places: Vec<Slot> = (0..slots.keys().next_back().map_or(0, |l| l + 1)).map(|i| slots.get(&i).cloned().unwrap_or_default()).collect();
+        let order = self.orders[self.shelf];
+        let told = order.map_or_else(|| single(&places), |order| settled(&places, order));
+        // (where locked ones stand between the others, those are nobody's)
+        let mixed = self.mixed && order.is_none();
+        let open = told.iter().zip(&places).filter(|(t, s)| t.is_none() && !(mixed && s.locked > 0)).count().saturating_sub(self.blanks[self.shelf]);
+        self.read[self.shelf] = Read { has: told.into_iter().flatten().collect(), unsure: open + usize::from(std::mem::take(&mut self.adrift)) };
+        (self.shelf, self.last) = (self.shelf + 1, None);
         if self.shelf < self.blanks.len() {
             return self.act(For::Shelf(self.shelf), Act::Toward, now);
         }
@@ -381,16 +500,20 @@ const WAYS: usize = 4000;
 /// Some places side by side in a list that has an order, and each thing once: what is read in each, and what came nearest where
 /// nothing was. What stands in each of them.
 pub fn in_order(places: &[(Option<usize>, Vec<(usize, f64)>)], all: usize) -> Vec<Option<usize>> {
-    let slots: Vec<Slot> = places.iter().map(|(read, near)| Slot { read: read.iter().copied().collect(), near: near.iter().copied().collect() }).collect();
+    let slots: Vec<Slot> = places.iter().map(|(read, near)| Slot { read: read.iter().copied().collect(), near: near.iter().copied().collect(), locked: 0 }).collect();
     settled(&slots, Order { worn: 0, all })
+}
+
+/// What was read in each place: each thing stands in one place only, and in each place one thing.
+fn single(slots: &[Slot]) -> Vec<Option<usize>> {
+    let mut places: BTreeMap<usize, usize> = BTreeMap::new();
+    slots.iter().flat_map(|s| &s.read).for_each(|i| *places.entry(*i).or_default() += 1);
+    slots.iter().map(|s| match s.read.len() { 1 => s.read.first().copied().filter(|i| places[i] == 1), _ => None }).collect()
 }
 
 /// What stands in each place of a list that has an order.
 fn settled(slots: &[Slot], order: Order) -> Vec<Option<usize>> {
-    let mut places: BTreeMap<usize, usize> = BTreeMap::new();
-    slots.iter().flat_map(|s| &s.read).for_each(|i| *places.entry(*i).or_default() += 1);
-    // (each thing stands in one place only, and in each place one thing)
-    let mut told: Vec<Option<usize>> = slots.iter().map(|s| match s.read.len() { 1 => s.read.first().copied().filter(|i| places[i] == 1), _ => None }).collect();
+    let mut told = single(slots);
     // where the worn ones end: the numbers begin anew there. Without that it is known only how many there can be
     let known: Vec<(usize, usize)> = told.iter().enumerate().filter_map(|(p, t)| Some((p, (*t)?))).collect();
     let turn = known.windows(2).find(|w| w[0].0 < order.worn && w[1].1 < w[0].1).map(|w| (w[0].0, w[1].0));
@@ -478,10 +601,22 @@ fn rising(all: &[usize]) -> Vec<bool> {
     keeps
 }
 
-/// The same pictures at the same places. What isn't clear says nothing.
+/// How far a list moved up from one look to the next, in px of a 4K screen: by what was in sight both times. None: that says nothing.
+fn shift(a: &[Cell], b: &[Cell]) -> Option<f64> {
+    if still(a, b) {
+        return Some(a.iter().zip(b).map(|(c, d)| c.y - d.y).next().unwrap_or(0.0));
+    }
+    let mut by: Vec<f64> = a.iter().filter(|c| matches!(c.what, What::Have(_))).filter_map(|c| Some(c.y - b.iter().find(|d| d.what == c.what)?.y)).collect();
+    by.sort_by(f64::total_cmp);
+    by.get(by.len() / 2).copied()
+}
+
+/// The same pictures at the same places. What isn't clear says nothing, as long as something else does.
 fn still(a: &[Cell], b: &[Cell]) -> bool {
-    let other = |c: &Cell, d: &Cell| matches!((c.what, d.what), (What::Have(i), What::Have(j)) if i != j);
-    a.len() == b.len() && a.iter().zip(b).all(|(c, d)| c.column == d.column && (c.y - d.y).abs() < 7.0 && !other(c, d) && (c.what == What::Locked) == (d.what == What::Locked))
+    let has = |c: &Cell| matches!(c.what, What::Have(_));
+    let other = |c: &Cell, d: &Cell| has(c) && has(d) && c.what != d.what;
+    let known = a.iter().zip(b).any(|(c, d)| has(c) && c.what == d.what) || !a.iter().any(has) || !b.iter().any(has);
+    known && a.len() == b.len() && a.iter().zip(b).all(|(c, d)| c.column == d.column && (c.y - d.y).abs() < 7.0 && !other(c, d) && (c.what == What::Locked) == (d.what == What::Locked))
 }
 
 fn same(a: &Up, b: &Up) -> bool {
@@ -516,12 +651,13 @@ mod tests {
         Shelf(usize),
     }
 
-    /// A list as the game has it: so many columns, its rows so far apart, and what stands in it in which order: what the player
-    /// has first.
+    /// A list as the game has it: so many columns, its rows so far apart, where the middle of its first and last row in sight can be,
+    /// and what stands in it in which order: what the player has first.
     struct List {
         columns: usize,
         pitch: f64,
         high: f64,
+        seen: (f64, f64),
         has: Vec<usize>,
         locked: usize,
         y: f64,
@@ -537,23 +673,40 @@ mod tests {
         }
     }
 
+    /// The game's pages as they behave: each takes its time to come. After a click the page says at once which list it is, but the old
+    /// one's things may stay a moment, and the new ones fade in; the wheel makes a list glide; now and then a picture isn't clear.
     struct Game {
         lists: Vec<List>,
         at: At,
         to: Option<(At, f64)>,
         slow: f64,
+        /// The list that is still in sight, until then; and since when the new one fades in, and for how long.
+        old: Option<(usize, f64)>,
+        since: f64,
+        each: f64,
+        /// So long the old one stays and nothing is there. None: some time.
+        answers: Option<f64>,
+        /// The lists open where the game opens them: avatars and frames where the chosen one stands, the others at their upper end.
+        /// Else anywhere.
+        opens: bool,
         notch: f64,
         blind: u64,
         wanted: usize,
         dice: Dice,
+        clicks: usize,
     }
 
+    /// What one of the seven lists of the profile looks like: its columns, how far apart its rows are, how high it is, how far from
+    /// its ends a row has to be to be seen whole, and how much it can hold.
+    const PROFILE: [(usize, f64, f64, f64, usize); 7] = [(4, 230.4, 1098.0, 88.0, 51), (4, 230.4, 1098.0, 72.0, 42), (1, 141.0, 1275.0, 20.0, 32), (1, 141.0, 1275.0, 20.0, 69), (1, 165.3, 1275.0, 64.0, 20), (1, 165.3, 1416.0, 64.0, 7), (1, 408.6, 1553.0, 178.0, 35)];
+    /// How much the wardrobe's lists can hold, how much of it can be worn, and whether the first place is for none.
+    const WARDROBE: [(usize, u64, usize); 7] = [(34, 1, 0), (13, 1, 0), (24, 1, 0), (13, 1, 0), (34, 1, 0), (207, 10, 0), (35, 1, 1)];
+
     impl Game {
-        fn new(seed: u64) -> Game {
+        fn new(seed: u64, shares: &[u64]) -> Game {
             let mut dice = Dice(seed * 7919 + 13);
-            let share = [0, 5, 40, 90, 100][dice.below(5) as usize];
-            let kinds = [(4, 230.0, 1098.0, 51), (4, 230.0, 1098.0, 41), (1, 408.0, 1553.0, 35), (1, 165.0, 1275.0, 20), (1, 165.0, 1416.0, 7), (1, 141.0, 1275.0, 31), (1, 141.0, 1275.0, 68)];
-            let lists = kinds.iter().map(|(columns, pitch, high, n)| {
+            let lists = PROFILE.iter().map(|(columns, pitch, high, edge, n)| {
+                let share = shares[dice.below(shares.len() as u64) as usize];
                 let mut all: Vec<usize> = (0..*n).collect();
                 // (the game puts them in no order)
                 for i in 0..all.len() {
@@ -561,36 +714,52 @@ mod tests {
                     all.swap(i, j);
                 }
                 let has: Vec<usize> = all.into_iter().filter(|_| dice.below(100) < share).collect();
-                List { columns: *columns, pitch: *pitch, high: *high, locked: n - has.len(), has, y: 0.0, goal: 0.0, ordered: false, none: 0 }
+                List { columns: *columns, pitch: *pitch, high: *high, seen: (*edge, high - edge), locked: n - has.len(), has, y: 0.0, goal: 0.0, ordered: false, none: 0 }
             }).collect();
             let at = [At::World, At::World, At::OtherPage, At::Menu, At::Shelf(dice.below(7) as usize)][dice.below(5) as usize];
             let (slow, notch) = (0.05 + dice.below(60) as f64 / 100.0, [862.0, 512.0, 300.0, 700.0][dice.below(4) as usize]);
-            Game { lists, at, to: None, slow, notch, blind: [0, 60, 20][dice.below(3) as usize], wanted: 0, dice }
+            let each = [0.0, 0.15, 0.25][dice.below(3) as usize];
+            Game { lists, at, to: None, slow, old: None, since: 0.0, each, answers: None, opens: false, notch, blind: [0, 60, 20][dice.below(3) as usize], wanted: 0, dice, clicks: 0 }
         }
 
         /// The wardrobe: lists with an order, in which what is worn stands first.
-        fn wardrobe(seed: u64) -> Game {
-            let mut g = Game::new(seed);
-            let share = [3, 30, 70, 95, 100][g.dice.below(5) as usize];
-            g.lists = [(34, 1, 0), (13, 1, 0), (24, 1, 0), (13, 1, 0), (34, 1, 0), (207, 10, 0), (35, 1, 1)].iter().map(|(n, worn, none)| {
+        fn wardrobe(seed: u64, shares: &[u64]) -> Game {
+            let mut g = Game::new(seed, shares);
+            g.lists = WARDROBE.iter().map(|(n, worn, none)| {
+                let share = shares[g.dice.below(shares.len() as u64) as usize];
                 let has: Vec<usize> = (0..*n).filter(|_| g.dice.below(100) < share).collect();
                 let mut first: BTreeSet<usize> = BTreeSet::new();
                 for _ in 0..g.dice.below(worn + 1) {
                     first.extend(has.get(g.dice.below(has.len() as u64) as usize));
                 }
                 let has: Vec<usize> = first.iter().copied().chain(has.iter().copied().filter(|i| !first.contains(i))).collect();
-                List { columns: 3, pitch: 326.3, high: 1406.0, locked: n - has.len(), has, y: 0.0, goal: 0.0, ordered: true, none: *none }
+                List { columns: 3, pitch: 326.3, high: 1406.0, seen: (90.0, 1324.0), locked: n - has.len(), has, y: 0.0, goal: 0.0, ordered: true, none: *none }
             }).collect();
             g
         }
 
+        /// The pages as slow as they were measured in the game.
+        fn measured(mut self) -> Game {
+            (self.at, self.slow, self.each, self.answers, self.opens, self.notch, self.blind) = (At::World, 0.4, 0.25, Some(0.05), true, 862.0, 0);
+            self
+        }
+
         fn tick(&mut self, now: f64, dt: f64) {
             if let Some((to, when)) = self.to && now >= when {
-                (self.at, self.to) = (to, None);
+                let was = self.at;
+                (self.at, self.to, self.old, self.since) = (to, None, None, now);
                 if let At::Shelf(i) = to {
-                    // (it opens where the chosen one is)
-                    let y = self.dice.below(1000) as f64 / 1000.0 * self.lists[i].end();
-                    (self.lists[i].y, self.lists[i].goal) = (y, y);
+                    let stays = self.answers.unwrap_or_else(|| self.dice.below(8) as f64 / 100.0);
+                    if let At::Shelf(w) = was {
+                        (self.old, self.since) = (Some((w, now + stays)), now + 2.0 * stays);
+                    }
+                    let l = &mut self.lists[i];
+                    let y = match (self.opens, l.columns) {
+                        (false, _) => self.dice.below(1000) as f64 / 1000.0 * l.end(),
+                        (true, 4) => (self.dice.below(l.has.len() as u64) as usize / 4) as f64 * l.pitch,
+                        _ => 0.0,
+                    };
+                    (l.y, l.goal) = (y.min(l.end()), y.min(l.end()));
                 }
             }
             for l in &mut self.lists {
@@ -601,56 +770,52 @@ mod tests {
             }
         }
 
-        fn look(&mut self) -> Up {
-            if self.to.is_some() || self.dice.one_in(self.blind * 3) {
+        fn look(&mut self, now: f64) -> Up {
+            if self.to.is_some_and(|t| !matches!((self.at, t.0), (At::Shelf(_), At::Shelf(_)))) || self.dice.one_in(self.blind * 3) {
                 return Up::Nothing;
             }
-            match self.at {
-                At::World | At::OtherPage => Up::Nothing,
-                At::Menu => Up::Menu,
-                At::Shelf(i) if i != self.wanted => Up::Elsewhere,
-                At::Shelf(i) => {
-                    let l = &self.lists[i];
-                    let mut cells = vec![];
-                    if l.ordered {
-                        let all = l.has.len() + l.locked;
-                        let rows = (0usize..).map(|r| (r, l.pitch * (r as f64 + 0.5) - l.y)).skip_while(|r| r.1 < 108.0).take_while(|r| r.1 < l.high - 82.0);
-                        for (row, (r, y)) in rows.enumerate() {
-                            for column in 0..3 {
-                                let (what, near) = match (r * 3 + column).checked_sub(l.none) {
-                                    None => (What::Unknown, [None; 4]),
-                                    Some(n) if n < l.has.len() && self.dice.one_in(self.blind) => (What::Unknown, [None; 4]),
-                                    Some(n) if n < l.has.len() => super::tests::told(l.has[n], all, &mut self.dice),
-                                    Some(n) if n < all => (What::Locked, [None; 4]),
-                                    _ => (What::Empty, [None; 4]),
-                                };
-                                cells.push(Cell { row, column, y, what, near });
-                            }
-                        }
-                        return Up::Shelf((!cells.is_empty()).then_some(cells));
-                    }
-                    for n in 0..l.has.len() + l.locked {
-                        let y = l.pitch * ((n / l.columns) as f64 + 0.5) - l.y;
-                        if y < l.pitch * 0.4 || y > l.high - l.pitch * 0.4 {
-                            continue;
-                        }
-                        let what = if n >= l.has.len() { What::Locked } else if self.dice.one_in(self.blind) { What::Unknown } else { What::Have(l.has[n]) };
-                        cells.push(Cell { row: 0, column: n % l.columns, y, what, near: [None; 4] });
-                    }
-                    Up::Shelf((!cells.is_empty()).then_some(cells))
+            let i = match self.at {
+                At::World | At::OtherPage => return Up::Nothing,
+                At::Menu => return Up::Menu,
+                At::Shelf(i) if i != self.wanted => return Up::Elsewhere,
+                At::Shelf(i) => i,
+            };
+            // (what is still there of the list before is none of this one's pictures)
+            let old = self.old.filter(|o| now < o.1).map(|o| o.0);
+            let l = &self.lists[old.unwrap_or(i)];
+            let all = l.has.len() + l.locked;
+            let nothing = if l.ordered { What::Empty } else { What::Unknown };
+            let mut cells = vec![];
+            let rows = (0usize..).map(|r| (r, l.pitch * (r as f64 + 0.5) - l.y)).skip_while(|r| r.1 < l.seen.0).take_while(|r| r.1 <= l.seen.1);
+            for (row, (r, y)) in rows.filter(|r| l.columns > 1 || r.0 < all + l.none).enumerate() {
+                // (they fade in, the lower rows a little later)
+                let there = if old.is_some() || self.each == 0.0 { 1.0 } else { (now - self.since) / self.each - row as f64 * 0.1 };
+                for column in 0..l.columns {
+                    let (what, near) = match (r * l.columns + column).checked_sub(l.none) {
+                        _ if there < 0.3 => (nothing, [None; 4]),
+                        Some(n) if (l.has.len()..all).contains(&n) && there >= 0.7 => (What::Locked, [None; 4]),
+                        Some(n) if n >= all => (nothing, [None; 4]),
+                        Some(n) if there >= 0.85 && old.is_none() && !self.dice.one_in(self.blind) => if l.ordered { told(l.has[n], all, &mut self.dice) } else { (What::Have(l.has[n]), [None; 4]) },
+                        _ => (What::Unknown, [None; 4]),
+                    };
+                    cells.push(Cell { row, column, y, what, near });
                 }
             }
+            Up::Shelf(cells.iter().any(|c| c.what != nothing).then_some(cells))
         }
 
         fn act(&mut self, act: Act, now: f64) {
+            self.clicks += usize::from(act != Act::Wait);
+            let there = self.to.map_or(self.at, |t| t.0) == At::Shelf(self.wanted);
+            assert!(act != Act::Toward || !there || !self.lists[0].ordered, "a second click takes off what is worn");
             if self.to.is_some() {
                 return;
             }
             match (act, self.at) {
                 (Act::Escape, At::World) => self.to = Some((At::Menu, now + self.slow)),
                 (Act::Escape, _) => self.to = Some((At::World, now + self.slow)),
-                (Act::Menu, At::Menu) => self.to = Some((At::Shelf(self.dice.below(7) as usize), now + self.slow)),
-                (Act::Toward, At::Shelf(_)) => self.to = Some((At::Shelf(self.wanted), now + self.slow / 2.0)),
+                (Act::Menu, At::Menu) => self.to = Some((At::Shelf(if self.opens { 1 } else { self.dice.below(7) as usize }), now + self.slow)),
+                (Act::Toward, At::Shelf(_)) => self.to = Some((At::Shelf(self.wanted), now + 0.01)),
                 (Act::Wheel(n), At::Shelf(i)) => {
                     let l = &mut self.lists[i];
                     l.goal = (l.goal - f64::from(n) * self.notch).clamp(0.0, l.end());
@@ -667,19 +832,24 @@ mod tests {
         }
         let mut now = 0.0;
         loop {
-            let wait = if g.dice.one_in(40) { 80 + g.dice.below(300) } else { 30 + g.dice.below(40) };
+            let wait = if g.dice.one_in(60) { 80 + g.dice.below(300) } else { 25 + g.dice.below(20) };
             for _ in 0..wait.div_ceil(5) {
                 now += 0.005;
                 g.tick(now, 0.005);
             }
             g.wanted = w.shelf;
-            let up = g.look();
+            let up = g.look(now);
             let act = w.step(&up, false, now);
             g.wanted = w.shelf;
             match act {
                 Act::End(e) => return (w, e, now),
                 Act::Wait => {}
                 a => {
+                    // (the pointer has to be there, and the button down for a moment)
+                    for _ in 0..if matches!(a, Act::Toward | Act::Menu) { 13 } else { 1 } {
+                        now += 0.005;
+                        g.tick(now, 0.005);
+                    }
                     g.act(a, now);
                     w.made(now);
                 }
@@ -692,7 +862,7 @@ mod tests {
         let (mut slowest, mut all, mut things, mut open) = (0.0f64, 0.0, 0, 0);
         let games = if cfg!(debug_assertions) { 40 } else { 300 };
         for seed in 0..games {
-            let mut g = Game::wardrobe(seed);
+            let mut g = Game::wardrobe(seed, &[3, 30, 70, 95, 100]);
             let about = format!("game {seed}: at {:?}, {:.2} s a page, {} px a notch, blind {}", g.at, g.slow, g.notch, g.blind);
             let (w, end, took) = walk(&mut g);
             assert_eq!(end, Stop::Done, "{about} after {took:.0} s");
@@ -771,7 +941,7 @@ mod tests {
         let (mut slowest, mut all) = (0.0f64, 0.0);
         let games = if cfg!(debug_assertions) { 60 } else { 400 };
         for seed in 0..games {
-            let mut g = Game::new(seed);
+            let mut g = Game::new(seed, &[0, 5, 40, 90, 100]);
             let about = format!("game {seed}: at {:?}, {:.2} s a page, {} px a notch, blind {}", g.at, g.slow, g.notch, g.blind);
             let (w, end, took) = walk(&mut g);
             assert_eq!(end, Stop::Done, "{about} after {took:.0} s");
@@ -783,5 +953,25 @@ mod tests {
         }
         println!("the slowest took {slowest:.0} s, in the middle {:.0} s", all / games as f64);
         assert!(slowest < 200.0, "{slowest:.0} s");
+    }
+
+    /// Somebody who has some of everything, with the pages as slow as they were measured in the game.
+    #[test]
+    fn it_takes_as_long_as_it_must() {
+        for (name, most, game) in [("profile", 11.0, Game::new as fn(u64, &[u64]) -> Game), ("wardrobe", 13.0, Game::wardrobe)] {
+            let (mut all, mut clicks, games) = (0.0, 0, 40);
+            for seed in 0..games {
+                let mut g = game(seed, &[2, 10, 25, 50, 100]).measured();
+                let (w, end, took) = walk(&mut g);
+                assert_eq!(end, Stop::Done, "{name} {seed}");
+                for (i, (r, l)) in w.read.iter().zip(&g.lists).enumerate() {
+                    assert!(r.has.len() + r.unsure == l.has.len() && r.has.iter().all(|h| l.has.contains(h)), "{name} {seed}, list {i}: {} and {} unsure of {}", r.has.len(), r.unsure, l.has.len());
+                }
+                (all, clicks) = (all + took, clicks + g.clicks);
+            }
+            let (all, clicks) = (all / games as f64, clicks / games as usize);
+            println!("the {name} takes {all:.1} s on average, with {clicks} clicks and turns");
+            assert!(all < most, "{name}: {all:.1} s");
+        }
     }
 }

@@ -5,6 +5,7 @@ use crate::gallery::{Album, Cell, Grid, Shows, What, lock_at, look};
 use crate::journal::{End, Rgb, Sheet, Side, WHITE, ink, said};
 use crate::names::{NameReader, ink_of};
 use alogs_pil::Image;
+use std::cell::OnceCell;
 
 /// What is open.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -127,14 +128,26 @@ const FRIEND_X: (f64, f64) = (470.0, 545.0);
 /// One of the lists, with what it can hold.
 pub enum Shelf {
     Pictures(Album),
-    Words(Vec<String>),
+    Words(Words),
+}
+
+/// Titles, and each as the game writes it (drawn when they are first looked for).
+pub struct Words {
+    pub names: Vec<String>,
+    drawn: OnceCell<Vec<Option<Image>>>,
+}
+
+impl Words {
+    pub fn of(names: Vec<String>) -> Words {
+        Words { names, drawn: OnceCell::new() }
+    }
 }
 
 impl Shelf {
     pub fn look(&self, im: &Image, s: &Sheet, r: &NameReader) -> Option<Vec<Cell>> {
         match self {
             Shelf::Pictures(album) => look(im, s, album),
-            Shelf::Words(names) => words(im, s, names, r),
+            Shelf::Words(titles) => words(im, s, titles, r),
         }
     }
 
@@ -148,13 +161,13 @@ impl Shelf {
 }
 
 /// The titles that are words: white where the player has them. What is locked is grey, and so is its name.
-fn words(im: &Image, s: &Sheet, names: &[String], r: &NameReader) -> Option<Vec<Cell>> {
+fn words(im: &Image, s: &Sheet, titles: &Words, r: &NameReader) -> Option<Vec<Cell>> {
     let hang = (Side::Left, End::Top);
     let (top, low) = (WORDS.0, WORDS.1 + s.high - 2160.0);
     let part = s.part(im, hang, (WORDS_X.0, top, WORDS_X.1, low));
     let white = |y: usize| part.data[y * part.width * 3..(y + 1) * part.width * 3].chunks_exact(3).filter(|p| p.iter().all(|v| *v >= 200)).count();
-    let drawn: Vec<Option<Image>> = names.iter().map(|n| r.drawn(n)).collect();
-    let texts: Vec<(&str, Option<&Image>)> = names.iter().zip(&drawn).map(|(n, d)| (n.as_str(), d.as_ref())).collect();
+    let drawn = titles.drawn.get_or_init(|| titles.names.iter().map(|n| r.drawn(n)).collect());
+    let texts: Vec<(&str, Option<&Image>)> = titles.names.iter().zip(drawn).map(|(n, d)| (n.as_str(), d.as_ref())).collect();
     let mut cells = vec![];
     let mut from = None;
     for y in 0..=part.height {
