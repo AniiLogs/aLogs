@@ -129,6 +129,7 @@
   "mine.list.home": "家園圖鑑",
   "mine.list.home.what": "aLogs 會在遊戲中開啟你的家園圖鑑，逐一查看資源產物、建造材料、變異植物和傢俱，並勾選你已收集的一切。你需要在自己的家園中。用時約一分鐘。期間會使用你的滑鼠和鍵盤，你一移動滑鼠就會停止。",
   "mine.list.home.notice": "新獲得的會自動勾選：當你在家園中看到遊戲提示「家園圖鑑解鎖」時，aLogs 會讀取是哪一個。",
+  "mine.list.badges.notice": "新徽章會自動勾選：當遊戲提示「獲得徽章」時，aLogs 會根據圖片認出是哪一個。",
   "mine.list.home.start": "逐一查看我的家園圖鑑",
   "mine.list.home.update": "更新我的家園圖鑑",
   "mine.list.home.waiting": "請立即在遊戲中前往自己的家園，並放開滑鼠。",

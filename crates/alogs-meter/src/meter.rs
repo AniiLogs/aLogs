@@ -214,6 +214,7 @@ pub struct Meter {
     pub journal: crate::journal::State,
     pub lists: crate::lists::State,
     pub unlocks: crate::unlocks::State,
+    pub badge_notice: crate::badge_notice::State,
     pub all: crate::all_walks::State,
     /// The walk through the Battle Parties that reads every build (party_tour.rs).
     pub tour: crate::party_tour::State,
@@ -444,6 +445,7 @@ impl Meter {
             journal: Default::default(),
             lists: Default::default(),
             unlocks: Default::default(),
+            badge_notice: Default::default(),
             all: Default::default(),
             tour: Default::default(),
             stages: Default::default(),
@@ -1475,6 +1477,7 @@ impl Meter {
             return;
         }
         self.unlocks_look(frames, out, now);
+        self.badge_look(frames, out, now);
         if self.bar.is_none() && self.holosim_space {
             self.sim_gate(&im, now, fg);
             self.stages_look(&im, now, fg, !self.args.replay && frames.screen_copy()); // the run's level, once a second

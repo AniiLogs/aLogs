@@ -3,6 +3,7 @@
 
 pub mod aniilog_pages;
 pub mod aniimo_page;
+pub mod badge_notice;
 pub mod badges;
 pub mod bar;
 pub mod boss;

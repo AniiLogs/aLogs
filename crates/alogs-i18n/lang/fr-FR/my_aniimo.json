@@ -129,6 +129,7 @@
   "mine.list.home": "Index du logis",
   "mine.list.home.what": "aLogs ouvre votre Index du logis dans le jeu, parcourt Produit de ressources, Matériaux de construction, Plante mutante et Meubles, et coche tout ce que vous avez obtenu. Vous devez être dans votre Foyer. Cela prend environ une minute. aLogs utilise votre souris et votre clavier, et s’arrête dès que vous bougez la souris.",
   "mine.list.home.notice": "Les nouveautés se cochent toutes seules : quand le jeu affiche « Index du logis déverrouillé » dans votre Foyer, aLogs lit de quoi il s’agit.",
+  "mine.list.badges.notice": "Les nouveaux badges se cochent tout seuls : quand le jeu affiche « Badge obtenu », aLogs reconnaît à l’image duquel il s’agit.",
   "mine.list.home.start": "Parcourir mon Index du logis",
   "mine.list.home.update": "Mettre à jour mon Index du logis",
   "mine.list.home.waiting": "Allez maintenant dans votre Foyer en jeu et lâchez la souris.",

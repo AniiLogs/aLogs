@@ -325,6 +325,9 @@ window.alogsI18n.ready.then(() => {
       read ? el("div", { class: "mya-list" }, JOURNAL.map(([id, name]) => part(name, j.parts[id]))) : null);
   }
 
+  // (the two whose news the game announces, and aLogs reads that)
+  const NOTICES = { home: "mine.list.home.notice", badges: "mine.list.badges.notice" };
+
   // one of the game's other lists for the checklist, on a tab of its own. They have one switch for all of them
   const together = intl((l) => new Intl.ListFormat(l, { type: "conjunction" })).format(LISTS.map(({ id }) => TABS[id]));
   function list({ id, name, what, start, update, parts }) {
@@ -333,7 +336,7 @@ window.alogsI18n.ready.then(() => {
     return el("div", { class: "group" }, el("h2", {}, name), toggle("list_ticks", t("mine.lists.switch"), `${t("mine.lists.switch.for", { names: together })} ${t("mine.log.switch.desc")}`),
       view.list_ticks ? null : el("p", { class: "mya-status" }, t("mine.off")),
       el("div", { class: "mya-clear" }, el("p", { class: "hint" }, what), go),
-      id === "home" ? el("p", { class: "hint" }, t("mine.list.home.notice")) : null,
+      NOTICES[id] ? el("p", { class: "hint" }, t(NOTICES[id])) : null,
       // (while this list is being tested: what its runs leave for a report)
       id === "case" && view.diagnostic ? el("p", { class: "hint" }, t("mine.list.case.diagnostic")) : null,
       el("p", { class: "mya-status", role: "status" }, [text, ...(on ? [] : readAt(read, l))].filter(Boolean).join(" ")),

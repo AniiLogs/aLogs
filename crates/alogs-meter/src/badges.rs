@@ -1,6 +1,7 @@
 //! The Badges of the Character screen, for the player's checklist: which badges a character has, and at which level.
 
 use crate::badge_walk::{self as walk, Up, Walk};
+use crate::badge_notice::Noticed;
 use crate::lists::{Act, Found, Seen, Stop, Way};
 use crate::aniimo_page::page_of;
 use alogs_capture::win;
@@ -9,6 +10,7 @@ use alogs_gamedata::whole::Whole;
 use alogs_pil::Image;
 use alogs_pyval::Value;
 use alogs_reader::aniilog_pages::{self, Kind};
+use alogs_reader::badge_notice::{METALS, Pictures};
 use alogs_reader::badges::{self as pages, Badge, Badges, Case, Level, PATHS, Ready};
 use alogs_reader::game_art;
 use alogs_reader::journal::{Sheet, plain};
@@ -77,6 +79,50 @@ fn badges_of(table: &dyn Fn(&str) -> Option<Value>, word: &dyn Fn(u32) -> Option
     Ok((out, names))
 }
 
+/// What the game's notice of a new badge can say, each level with its picture: none may be missing, or its notice could be taken for
+/// one of another that is much like it.
+pub fn noticed(pm: &Path, lang: &str, player_log: &Path) -> Result<(Vec<Noticed>, Pictures), String> {
+    let data = Whole::open(pm).map_err(|e| e.to_string())?;
+    let text = GameText::from_xdf(&xdf_of(pm).ok_or("the game's words aren't there")?, lang)?;
+    let (all, names) = noticed_of(&|name| data.table(name), &|id| text.get(id).map(str::to_string))?;
+    let plate = |metal: &str| format!("ui_icon_badge_hudquality_{metal}");
+    let plates = PLATES.map(plate);
+    let wanted: HashSet<String> = names.values().chain(&plates).cloned().collect();
+    let art = game_art::named(Some(player_log), &wanted)?;
+    let plates = plates.each_ref().map(|p| art.get(p).cloned());
+    let [Some(a), Some(b), Some(c), Some(d)] = plates else { return Err("the notice's plates aren't there".into()) };
+    let pictures = Pictures::of(all.iter().filter_map(|n| Some((n.id, n.metal, art.get(names.get(&n.id)?)?))), &[a, b, c, d]);
+    if pictures.len() != all.len() {
+        return Err(format!("{} of {} pictures", pictures.len(), all.len()));
+    }
+    Ok((all, pictures))
+}
+
+/// The plates of the metals, as their pictures are called.
+const PLATES: [&str; METALS] = ["copper", "silver", "gold", "rainbow"];
+
+/// Each level of each badge, and the names of their pictures.
+fn noticed_of(table: &dyn Fn(&str) -> Option<Value>, word: &dyn Fn(u32) -> Option<String>) -> Result<(Vec<Noticed>, HashMap<i64, String>), String> {
+    let (badges, names) = badges_of(table, word)?;
+    let all = table("player_badge_data").ok_or("player_badge_data can't be read")?;
+    let of = |id: i64| all.as_dict().and_then(|d| d.get(&Value::Int(id)).cloned()).unwrap_or(Value::None);
+    let mut out: Vec<Noticed> = vec![];
+    for (path, badge) in badges.paths.iter().enumerate().flat_map(|(p, boxes)| boxes.iter().flat_map(Case::all).map(move |b| (p, b))) {
+        for (n, level) in badge.levels.iter().enumerate() {
+            let its = of(level.id);
+            let metal = its.get("quality").as_i64().and_then(|q| usize::try_from(q - 1).ok()).filter(|m| *m < METALS).ok_or("a badge of no known metal")?;
+            let name = its.get("name").as_i64().and_then(|id| word((id & 0xffff_ffff) as u32)).map(|t| plain(&t)).unwrap_or_default();
+            out.push(Noticed { id: level.id, metal, name, path, ticks: ticks(&badge.levels[..=n]) });
+        }
+    }
+    Ok((out, names))
+}
+
+/// Every level is a tick of its own: who has a badge in gold had it in bronze and silver before.
+fn ticks(levels: &[Level]) -> Vec<String> {
+    levels.iter().map(|l| format!("badge:{}", l.id)).collect()
+}
+
 /// Can this badge be had at all?
 fn gettable(of: &Value) -> bool {
     let first = of.get("condition").as_dict().and_then(|d| d.values().next().cloned()).unwrap_or(Value::None);
@@ -87,7 +133,7 @@ fn gettable(of: &Value) -> bool {
 // ---- as one of the lists that are gone through (lists.rs)
 
 /// The paths in the file, as the app's page has them.
-const NAMES: [&str; PATHS] = ["twining", "victory", "discovery", "splendor", "keepsakes"];
+pub(crate) const NAMES: [&str; PATHS] = ["twining", "victory", "discovery", "splendor", "keepsakes"];
 /// The game's key for the Character screen, unless the player changed it: I.
 pub(crate) const KEY: u16 = 0x49;
 const TAB: usize = 1;
@@ -173,7 +219,6 @@ impl Way for BadgeWay {
         self.walk.past()
     }
 
-    /// Every level is a tick of its own: who has a badge in gold had it in bronze and silver before.
     fn parts(&self) -> Vec<(&'static str, Found)> {
         (0..PATHS).filter(|p| self.walk.done[*p] || !self.walk.read[*p].is_empty()).map(|path| {
             let boxes = &self.badges.paths[path];
@@ -182,7 +227,7 @@ impl Way for BadgeWay {
             for (i, seen) in &self.walk.read[path] {
                 for (badge, s) in boxes[*i].all().zip(seen) {
                     match s {
-                        pages::Seen::Level(l) => ids.extend(badge.levels[..=*l].iter().map(|l| format!("badge:{}", l.id))),
+                        pages::Seen::Level(l) => ids.extend(ticks(&badge.levels[..=*l])),
                         pages::Seen::Unclear => unsure += 1,
                         pages::Seen::Hole => {}
                     }
@@ -194,5 +239,44 @@ impl Way for BadgeWay {
 
     fn says(&self) -> String {
         format!("{} clicks made again, {} times something over the page closed", self.walk.repeated, self.walk.shows)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn dict(all: Vec<(Value, Value)>) -> Value {
+        Value::Dict(all.into_iter().collect())
+    }
+
+    fn row(all: &[(&str, Value)]) -> Value {
+        dict(all.iter().map(|(k, v)| (Value::Str((*k).into()), v.clone())).collect())
+    }
+
+    fn numbers(all: &[i64]) -> Value {
+        dict(all.iter().enumerate().map(|(i, v)| (Value::Int(i as i64 + 1), Value::Int(*v))).collect())
+    }
+
+    /// Five paths with one box each; the first one has a badge in three metals, the others one in gold.
+    fn table(name: &str) -> Option<Value> {
+        let badge = |id: i64, metal: i64| (Value::Int(id), row(&[("icon", Value::Str(format!("$Badge_{id}.png"))), ("quality", Value::Int(metal)), ("name", Value::Int(id * 10))]));
+        let case = |group: i64| dict(vec![(Value::Int(1), row(&[("resPath", Value::Str("$UI_Node_Personal_Badge_Box1.prefab".into())), ("groupIds", numbers(&[group]))]))]);
+        Some(match name {
+            "player_badge_main_type_map" => dict((1..=5).map(|p| (Value::Int(p), case(p))).collect()),
+            "player_badge_group_map" => dict((1..=5).map(|g| (Value::Int(g), if g == 1 { numbers(&[11, 12, 13]) } else { numbers(&[g * 10 + 1]) })).collect()),
+            "player_badge_data" => dict(vec![badge(11, 1), badge(12, 2), badge(13, 3), badge(21, 3), badge(31, 3), badge(41, 3), badge(51, 3)]),
+            "gamestring_config_data" => dict(TABS.iter().map(|t| (Value::Str((*t).into()), row(&[("desc", Value::Int(1))]))).collect()),
+            _ => return None,
+        })
+    }
+
+    #[test]
+    fn a_new_level_stands_for_those_before_it() {
+        let (all, names) = noticed_of(&table, &|id| Some(format!("name {id}"))).unwrap();
+        assert_eq!(all.iter().map(|n| (n.id, n.metal, n.path)).collect::<Vec<_>>(), [(11, 0, 0), (12, 1, 0), (13, 2, 0), (21, 2, 1), (31, 2, 2), (41, 2, 3), (51, 2, 4)]);
+        assert_eq!(all[1], Noticed { id: 12, metal: 1, name: "name 120".into(), path: 0, ticks: vec!["badge:11".into(), "badge:12".into()] });
+        assert_eq!(all[3].ticks, ["badge:21"]);
+        assert_eq!(names[&13], "badge_13");
     }
 }
