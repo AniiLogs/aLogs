@@ -2,40 +2,59 @@
 //! The case says how many points its treasures make: 0, and nothing is there. Otherwise one of them is opened, and in the list
 //! beside its details every one that is there is chosen once, for its name. The season is whole when they make these points.
 //! Here is only what to do next, told by what a picture of the game shows: nothing in here touches the game.
+//!
+//! The details say by their name whose they are, whatever was clicked: one look is enough there. And the list is turned only where
+//! what is in sight doesn't make the points.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-/// What is seen counts once it stood so long, and in so many pictures.
-const STOOD_S: f64 = 0.06;
-const STOOD: usize = 3;
-/// The points are counted up when the case opens.
-const POINTS_S: f64 = 0.35;
-/// The same thing is done again after so long without an answer, and so often at most.
-const AGAIN_S: f64 = 1.5;
-const TRIES: usize = 6;
+/// Another page counts once so many pictures in a row show the same of it.
+const STOOD: usize = 2;
+/// The same thing is done again after so long without an answer, and so often at most. (A season's sign and a treasure in the list
+/// answer at once, and a second click on them does nothing.)
+const AGAIN_S: f64 = 0.8;
+const SOON_AGAIN_S: f64 = 0.5;
+const TRIES: usize = 10;
 /// Nothing of it is in sight: so long it may be on its way; so long the case takes at most to be built; and so long Esc may take,
 /// which closes what is open or brings up the game's menu. So often at most.
 const START_S: f64 = 0.3;
 /// Once one of its pages was there, what can't be told for a moment is mostly still one of them.
 const AWAY_S: f64 = 2.0;
 const COME_S: f64 = 7.0;
-const ESCAPE_S: f64 = 1.5;
+const ESCAPE_S: f64 = 1.3;
 const ESCAPES: usize = 9;
-/// A click on a treasure brings up its details by then, or nothing was there.
-const OPENS_S: f64 = 1.3;
-/// All the places are tried so often.
+/// The case hears a click on a treasure only so long after it is there, or after a click aside.
+const HEARS_S: f64 = 0.1;
+/// Such a click brings up the details by then, or nothing was there.
+const OPENS_S: f64 = 0.7;
+/// All the places are tried so often, and the list is gone through so often.
 const ROUNDS: usize = 2;
 /// Points that can't be read get so long.
-const UNREAD_S: f64 = 3.0;
-/// A name that can't be told: so often it is chosen.
-const NAMES: usize = 5;
-/// A turn of the wheel takes so long; and the list is brought to its upper end by so many of them.
-const TURN_S: f64 = 0.9;
-const UP: usize = 2;
-/// With each turn down at least so many of the list's treasures go by.
-const PASSED: usize = 2;
+const UNREAD_S: f64 = 1.0;
+/// The details fade in for so long at most; the list is there a moment before the name.
+const FADES_S: f64 = 0.3;
+const NAME_S: f64 = 0.06;
+/// A name that can't be told: so often it is chosen, and more often while another one's stays there.
+const NAMES: usize = 4;
+const UNMOVED: usize = 8;
+/// After a turn of the wheel the list stands again by then. Before that it has to be seen that it moved (by so many px of a 4K
+/// screen), and that it stands.
+const TURN_S: f64 = 0.6;
+const MOVED: f64 = 30.0;
+const STANDS: f64 = 4.0;
 /// Nobody's case takes so long.
 const LIMIT_S: f64 = 240.0;
+
+/// The list, in px of a 4K screen: the middle of its first treasure while it stands at its upper end, how far apart they are, and
+/// between where one of them can be told.
+const FIRST: f64 = 377.0;
+const PITCH: f64 = 298.0;
+const SIGHT: (f64, f64) = (331.0, 1944.0);
+/// With so many at most, each of them is in sight at one end of the list or the other: the wheel goes all the way at once.
+const TWO_ENDS: usize = 12;
+const ALL_THE_WAY: i32 = 6;
+/// One notch of the wheel moves the list by this at least.
+const NOTCH: f64 = 512.0;
 
 /// What a picture shows.
 #[derive(Clone, Debug, PartialEq)]
@@ -89,6 +108,7 @@ enum For {
     Case,
     Season(usize),
     Entry(usize),
+    Turn,
     Back,
 }
 
@@ -105,6 +125,37 @@ pub struct Read {
     done: bool,
 }
 
+/// The list beside the details, since it is open.
+#[derive(Clone, Debug)]
+struct List {
+    /// Since when it is there, or when the wheel was last turned over it.
+    since: f64,
+    /// How far it is moved up: as it was seen last, or as it should stand after a turn of the wheel.
+    off: f64,
+    /// Where it stood before the wheel was turned, and where the look before saw it.
+    from: Option<f64>,
+    before: Option<f64>,
+    /// The wheel was turned; and it still moves too fast for a click.
+    turning: bool,
+    moves: bool,
+    /// The places in sight that are taken, and all that were in sight.
+    there: BTreeSet<usize>,
+    seen: BTreeSet<usize>,
+    /// What the look before said is chosen.
+    chosen: Option<(usize, usize, usize)>,
+}
+
+impl List {
+    fn new(now: f64) -> List {
+        List { since: now, off: 0.0, from: None, before: None, turning: false, moves: false, there: BTreeSet::new(), seen: BTreeSet::new(), chosen: None }
+    }
+
+    /// How far down a place stands.
+    fn y(&self, place: usize) -> f64 {
+        FIRST + PITCH * place as f64 - self.off
+    }
+}
+
 pub struct Walk {
     began: f64,
     /// What each place of each season counts.
@@ -112,12 +163,15 @@ pub struct Walk {
     pub read: Vec<Read>,
     /// The season whose case is open.
     season: Option<usize>,
-    /// So many treasures of it were clicked without an answer; since when the last one is waited for; and one was just clicked aside.
+    /// So many treasures of it were clicked without an answer, and since when the last one is waited for.
     opened: usize,
     opening: Option<f64>,
-    /// So many turns of the wheel were made in the list, and when the last one.
+    list: Option<List>,
+    /// How often this season's list was turned, and gone through.
     turns: usize,
-    turned: f64,
+    rounds: usize,
+    /// When the last thing was done.
+    made: f64,
     last: Option<(Up, f64, usize)>,
     doing: Option<(For, f64, usize)>,
     nothing: Option<(f64, usize)>,
@@ -131,35 +185,60 @@ pub struct Walk {
 
 impl Walk {
     pub fn new(worth: Vec<Vec<i64>>, now: f64) -> Walk {
-        Walk { began: now, read: vec![Read::default(); worth.len()], worth, season: None, opened: 0, opening: None, turns: 0, turned: now, last: None, doing: None, nothing: None, escapes: 0, escaped: false, was_up: false, repeated: 0 }
+        Walk { began: now, read: vec![Read::default(); worth.len()], worth, season: None, opened: 0, opening: None, list: None, turns: 0, rounds: 0, made: now, last: None, doing: None, nothing: None, escapes: 0, escaped: false, was_up: false, repeated: 0 }
     }
 
     pub fn past(&self) -> usize {
         self.read.iter().map(|r| r.has.len()).sum()
     }
 
-    /// The season whose list is in the details.
+    /// The season whose list in the details has to be read. None: nothing more has to be known of it now.
     pub fn season(&self) -> Option<usize> {
-        self.season
+        self.season.filter(|s| self.repeats() || self.list.as_ref().is_some_and(|l| l.moves) || self.next(*s).is_none())
     }
 
-    fn stands(&mut self, up: &Up, now: f64) -> f64 {
+    /// The next treasure in the list whose name isn't known.
+    fn next(&self, season: usize) -> Option<usize> {
+        let r = &self.read[season];
+        self.list.as_ref()?.there.iter().copied().find(|p| !r.has.contains_key(p) && !r.unsure.contains(p))
+    }
+
+    /// What is likely to be clicked after the click that was just made.
+    pub fn ahead(&self) -> Option<Act> {
+        let other = |open: usize| self.read.iter().enumerate().position(|(i, r)| !r.done && i != open).map(Act::Season);
+        match self.doing?.0 {
+            For::Menu => Some(Act::Case),
+            // (the newest one's case is what opens)
+            For::Case => other(self.read.len() - 1),
+            For::Entry(place) => {
+                let (season, list) = (self.season?, self.list.as_ref()?);
+                let r = &self.read[season];
+                let next = list.there.iter().find(|p| **p != place && !r.has.contains_key(p) && !r.unsure.contains(p));
+                next.map(|p| Act::Entry(list.y(*p) as i64)).or_else(|| other(season))
+            }
+            _ => None,
+        }
+    }
+
+    /// Since when it is the same, and in how many looks.
+    fn stands(&mut self, up: &Up, now: f64) -> (f64, usize) {
         match &mut self.last {
             Some((was, since, looks)) if was == up => {
                 *looks += 1;
-                if *looks >= STOOD { now - *since } else { 0.0 }
+                (now - *since, *looks)
             }
             _ => {
                 self.last = Some((up.clone(), now, 1));
-                0.0
+                (0.0, 1)
             }
         }
     }
 
     /// Done once, and again only when nothing comes of it.
     fn act(&mut self, what: For, act: Act, now: f64) -> Act {
+        let again = if matches!(what, For::Season(_) | For::Entry(_)) { SOON_AGAIN_S } else { AGAIN_S };
         let tries = match self.doing {
-            Some((w, at, _)) if w == what && now - at < AGAIN_S => return Act::Wait,
+            Some((w, at, _)) if w == what && now - at < again => return Act::Wait,
             Some((w, _, n)) if w == what => n + 1,
             _ => 1,
         };
@@ -173,9 +252,12 @@ impl Walk {
 
     /// What was asked for last is done only now: clicks and the wheel take their time.
     pub fn made(&mut self, now: f64) {
-        self.turned = now;
+        self.made = now;
         if let Some(d) = &mut self.doing {
             d.1 = now;
+            if let (For::Turn, Some(l)) = (d.0, &mut self.list) {
+                l.since = now;
+            }
         }
         if let Some(o) = &mut self.opening {
             *o = now;
@@ -191,7 +273,7 @@ impl Walk {
         if now - self.began > LIMIT_S {
             return Act::End(Stop::TimeUp);
         }
-        let stood = self.stands(up, now);
+        let (stood, looks) = self.stands(up, now);
         if *up != Up::Nothing {
             (self.nothing, self.escaped, self.was_up) = (None, false, *up != Up::Menu);
             if *up != Up::Menu {
@@ -200,11 +282,13 @@ impl Walk {
         }
         match up {
             Up::Nothing => self.call(now),
-            _ if stood < STOOD_S => Act::Wait,
+            Up::Details { here, chosen } => self.details(here, *chosen, now),
+            // (this season is read: its sign is all that has to be seen)
+            Up::Case { season, .. } if self.read[*season].done => self.case(*season, None, stood, now),
+            _ if looks < STOOD => Act::Wait,
             Up::Menu => self.act(For::Menu, Act::Menu, now),
             Up::Heist => self.act(For::Case, Act::Case, now),
             Up::Case { season, points } => self.case(*season, *points, stood, now),
-            Up::Details { here, chosen } => self.details(here, *chosen, now),
         }
     }
 
@@ -224,11 +308,9 @@ impl Walk {
     }
 
     fn case(&mut self, season: usize, points: Option<i64>, stood: f64, now: f64) -> Act {
+        self.list = None;
         if self.season != Some(season) {
-            (self.season, self.opened, self.opening, self.turns) = (Some(season), 0, None, 0);
-        }
-        if stood < if points.is_some() { POINTS_S } else { UNREAD_S } {
-            return Act::Wait;
+            (self.season, self.opened, self.opening, self.turns, self.rounds) = (Some(season), 0, None, 0, 0);
         }
         let r = &mut self.read[season];
         r.points = points.or(r.points);
@@ -239,7 +321,13 @@ impl Walk {
                 None => Act::End(Stop::Done),
             };
         }
-        self.doing = None;
+        // a click in the list hit what isn't there: the game asks what to put there
+        if matches!(self.doing.take(), Some((For::Entry(_), ..))) {
+            return Act::Aside;
+        }
+        if stood < if points.is_some() { HEARS_S } else { UNREAD_S } || now - self.made < HEARS_S {
+            return Act::Wait;
+        }
         match self.opening {
             Some(since) if now - since < OPENS_S => Act::Wait,
             // nothing was there, or the game asks what to put there: aside, and the next one
@@ -251,7 +339,6 @@ impl Walk {
                 }
                 Act::Aside
             }
-            None if now - self.turned < 0.4 => Act::Wait,
             None => {
                 self.opening = Some(now);
                 Act::Open(self.opened)
@@ -261,17 +348,24 @@ impl Walk {
 
     /// Is a season whole by its points?
     fn settle(&mut self, season: usize) {
-        let worth: i64 = self.read[season].has.keys().filter_map(|p| self.worth[season].get(*p)).sum();
         let r = &mut self.read[season];
+        let worth: i64 = r.has.keys().chain(&r.unsure).filter_map(|p| self.worth[season].get(*p)).sum();
         r.done |= r.points == Some(worth);
     }
 
     fn details(&mut self, here: &[(usize, i64)], chosen: Option<(usize, usize, usize)>, now: f64) -> Act {
         self.opening = None;
+        let list = self.list.get_or_insert_with(|| List::new(now));
+        // (while it fades in, a name has to be told twice)
+        let sure = now - list.since >= FADES_S || list.turning || list.chosen == chosen;
+        list.chosen = chosen;
         if let Some((s, place, which)) = chosen
             && self.season.is_none_or(|open| open == s)
             && let Some(r) = self.read.get_mut(s)
         {
+            if !sure {
+                return Act::Wait;
+            }
             self.season = Some(s);
             r.has.insert(place, which);
             r.unsure.remove(&place);
@@ -282,24 +376,56 @@ impl Walk {
             // (the page with the other season is behind this one)
             return if self.read.iter().all(|r| r.done) { Act::End(Stop::Done) } else { self.act(For::Back, Act::Escape, now) };
         }
-        let r = &mut self.read[season];
-        if let Some((place, y)) = here.iter().find(|(p, _)| !r.has.contains_key(p) && !r.unsure.contains(p)) {
-            if matches!(self.doing, Some((For::Entry(p), at, n)) if p == *place && n >= NAMES && now - at >= AGAIN_S) {
-                r.unsure.insert(*place);
+        let stands = self.list(here);
+        if let Some(place) = self.next(season) {
+            let Some(list) = &self.list else { return Act::Wait };
+            if list.moves || chosen.is_none() && !list.turning && now - list.since < NAME_S {
                 return Act::Wait;
             }
-            return self.act(For::Entry(*place), Act::Entry(*y), now);
+            if matches!(self.doing, Some((For::Entry(p), at, n)) if p == place && n >= if chosen.is_none() { NAMES } else { UNMOVED } && now - at >= SOON_AGAIN_S) {
+                self.read[season].unsure.insert(place);
+                self.settle(season);
+                return Act::Wait;
+            }
+            return self.act(For::Entry(place), Act::Entry(list.y(place) as i64), now);
         }
-        // nothing new in sight: to the list's upper end, and down from there
-        if now - self.turned < TURN_S {
+        self.turn(season, stands, now)
+    }
+
+    /// Where the list stands, and what of it is there. Was it seen to have moved, and to stand again?
+    fn list(&mut self, here: &[(usize, i64)]) -> bool {
+        let (Some(list), Some((place, y))) = (&mut self.list, here.first()) else { return false };
+        list.off = FIRST + PITCH * *place as f64 - *y as f64;
+        let by = list.before.replace(list.off).map(|b| (list.off - b).abs());
+        list.moves = list.turning && by.is_none_or(|by| by >= 2.0 * STANDS);
+        list.there.extend(here.iter().map(|h| h.0));
+        by.is_some_and(|by| by < STANDS) && list.from.is_some_and(|f| (list.off - f).abs() >= MOVED)
+    }
+
+    /// Nothing new is in sight, and the points say there is more: to where the list wasn't seen yet.
+    fn turn(&mut self, season: usize, stands: bool, now: f64) -> Act {
+        let rows = self.worth[season].len();
+        let Some(list) = &mut self.list else { return Act::Wait };
+        if !(stands || now - list.since >= if list.turning { TURN_S } else { FADES_S }) {
             return Act::Wait;
         }
-        if self.turns >= UP + self.worth[season].len().div_ceil(PASSED) {
+        let sight: Vec<usize> = (0..rows).filter(|p| (SIGHT.0..=SIGHT.1).contains(&list.y(*p))).collect();
+        list.seen.extend(sight);
+        if list.seen.len() == rows {
+            (self.rounds, list.seen) = (self.rounds + 1, BTreeSet::new());
+        }
+        let r = &mut self.read[season];
+        if self.rounds >= if r.points.is_some() { ROUNDS } else { 1 } || self.turns >= ROUNDS * rows.div_ceil(2) {
             (r.done, r.more) = (true, r.points.is_some() && r.unsure.is_empty());
             return Act::Wait;
         }
-        (self.turns, self.turned, self.doing) = (self.turns + 1, now, None);
-        Act::Wheel(if self.turns <= UP { 6 } else { -1 })
+        let end = (PITCH * rows as f64 - 1789.0).max(0.0);
+        let unseen = (0..rows).find(|p| !list.seen.contains(p)).unwrap_or(0);
+        let (by, off) = if list.y(unseen) < SIGHT.0 { (ALL_THE_WAY, 0.0) } else if rows <= TWO_ENDS { (-ALL_THE_WAY, end) } else { (-1, (list.off + NOTCH).min(end)) };
+        (list.from, list.off, list.before, list.turning, list.since) = (list.before, off, None, true, now);
+        list.there.clear();
+        (self.turns, self.doing) = (self.turns + 1, Some((For::Turn, now, 1)));
+        Act::Wheel(by)
     }
 }
 
@@ -345,6 +471,11 @@ mod tests {
         slow: f64,
         notch: f64,
         blind: u64,
+        /// So long the details fade in, and since when what is open is there.
+        each: f64,
+        since: f64,
+        /// The place the pointer was sent to after the last click.
+        waits: Option<Act>,
         /// The places as they seem to be taken, in this order.
         order: Vec<usize>,
         /// Something was put into the case, or taken out of it.
@@ -370,7 +501,8 @@ mod tests {
             let blurred = if seed % 5 == 4 { has.iter().enumerate().flat_map(|(s, h)| h.keys().map(move |p| (s, *p))).filter(|_| dice.one_in(4)).collect() } else { BTreeSet::new() };
             let at = [At::World, At::World, At::OtherPage, At::Menu, At::Heist, At::Case(dice.below(2) as usize, false)][dice.below(6) as usize];
             let (slow, notch) = (0.05 + dice.below(60) as f64 / 100.0, [862.0, 512.0, 640.0][dice.below(3) as usize]);
-            Game { has, holds, blurred, at, to: None, y: 0.0, goal: 0.0, slow, notch, blind: [0, 60, 20][dice.below(3) as usize], order: vec![], touched: false, dice }
+            let each = [0.0, 0.15, 0.25][dice.below(3) as usize];
+            Game { has, holds, blurred, at, to: None, y: 0.0, goal: 0.0, slow, notch, each, since: 0.0, waits: None, blind: [0, 60, 20][dice.below(3) as usize], order: vec![], touched: false, dice }
         }
 
         /// The ones in full colour first, but for a blue one now and then.
@@ -387,7 +519,7 @@ mod tests {
 
         fn tick(&mut self, now: f64, dt: f64) {
             if let Some((to, when)) = self.to && now >= when {
-                (self.at, self.to) = (to, None);
+                (self.at, self.to, self.since) = (to, None, now);
                 if let At::Case(s, _) = to {
                     self.stand(s);
                 }
@@ -395,7 +527,7 @@ mod tests {
             self.y += (self.goal - self.y) * (dt * 9.0).min(1.0);
         }
 
-        fn look(&mut self) -> Up {
+        fn look(&mut self, list: bool, now: f64) -> Up {
             if self.to.is_some() || self.dice.one_in(self.blind * 3) {
                 return Up::Nothing;
             }
@@ -405,10 +537,22 @@ mod tests {
                 At::Heist => Up::Heist,
                 At::Case(s, _) => Up::Case { season: s, points: if self.dice.one_in(self.blind) { None } else { Some(self.has[s].keys().map(|p| WORTH[s][*p]).sum()) } },
                 At::Details(s, p) => {
-                    let here = self.has[s].keys().map(|p| (*p, (377.0 + 298.0 * *p as f64 - self.y) as i64)).filter(|(_, y)| (330..1940).contains(y)).collect();
-                    let chosen = self.has[s].get(&p).filter(|_| !self.blurred.contains(&(s, p))).map(|w| (s, p, *w));
+                    // (the list is told a moment before the name)
+                    let there = if self.each == 0.0 { 1.0 } else { (now - self.since) / self.each };
+                    if there < 0.6 {
+                        return Up::Nothing;
+                    }
+                    let here = self.has[s].keys().map(|p| (*p, (377.0 + 298.0 * *p as f64 - self.y) as i64)).filter(|(_, y)| list && (331..1944).contains(y)).collect();
+                    let chosen = self.has[s].get(&p).filter(|_| there >= 0.8 && !self.blurred.contains(&(s, p))).map(|w| (s, p, *w));
                     Up::Details { here, chosen: if self.dice.one_in(self.blind) { None } else { chosen } }
                 }
+            }
+        }
+
+        fn goes(&mut self, now: &mut f64, ms: u64) {
+            for _ in 0..ms.div_ceil(5) {
+                *now += 0.005;
+                self.tick(*now, 0.005);
             }
         }
 
@@ -416,11 +560,14 @@ mod tests {
             if self.to.is_some() {
                 return;
             }
-            let (soon, build) = (now + self.slow, now + 1.0 + 5.0 * self.slow);
+            // (another season's case stays covered for a second at least; the details are only another view of the case)
+            let (soon, view, build) = (now + self.slow, now + 0.03 + self.slow / 4.0, now + 1.3 + 2.0 * self.slow);
             match (act, self.at) {
+                // (the game asks what to put there: nothing else may be clicked than where nothing is)
+                (Act::Open(_) | Act::Season(_), At::Case(_, true)) => self.touched = true,
                 (Act::Escape, At::World) => self.to = Some((At::Menu, soon)),
-                (Act::Escape, At::Details(s, _)) => self.to = Some((At::Case(s, false), soon)),
-                (Act::Escape, At::Case(s, true)) | (Act::Aside | Act::Open(_) | Act::Season(_), At::Case(s, true)) => self.to = Some((At::Case(s, false), soon)),
+                (Act::Escape, At::Details(s, _)) => self.to = Some((At::Case(s, false), view)),
+                (Act::Escape | Act::Aside, At::Case(s, true)) => self.at = At::Case(s, false),
                 (Act::Escape, At::Case(..)) => self.to = Some((At::Heist, soon)),
                 (Act::Escape, _) => self.to = Some((At::World, soon)),
                 (Act::Menu, At::Menu) => self.to = Some((At::Heist, soon)),
@@ -431,14 +578,14 @@ mod tests {
                         self.stand(s);
                     }
                     let p = self.order[n % self.order.len()];
-                    if self.dice.one_in(5) {
-                        // (the click went beside it)
+                    if self.dice.one_in(5) || now - self.since < 0.06 {
+                        // (the click went beside it, or the case didn't hear it yet)
                     } else if self.holds[s].contains(&p) {
                         self.at = At::Case(s, true);
                     } else {
                         let y = (298.0 * p as f64 - 700.0).clamp(0.0, self.end(s));
                         (self.y, self.goal) = (y, y);
-                        self.to = Some((At::Details(s, p), soon));
+                        self.to = Some((At::Details(s, p), view));
                     }
                 }
                 (Act::Entry(y), At::Details(s, _)) => {
@@ -462,12 +609,9 @@ mod tests {
         let mut w = Walk::new(WORTH.iter().map(|s| s.to_vec()).collect(), 0.0);
         let mut now = 0.0;
         loop {
-            let wait = if g.dice.one_in(40) { 80 + g.dice.below(300) } else { 30 + g.dice.below(40) };
-            for _ in 0..wait.div_ceil(5) {
-                now += 0.005;
-                g.tick(now, 0.005);
-            }
-            let up = g.look();
+            let wait = if g.dice.one_in(60) { 80 + g.dice.below(300) } else { 25 + g.dice.below(20) };
+            g.goes(&mut now, wait);
+            let up = g.look(w.season().is_some(), now);
             let act = w.step(&up, now);
             if std::env::var("TRACE").is_ok() && act != Act::Wait {
                 println!("{now:.2} {up:?} -> {act:?}");
@@ -476,8 +620,13 @@ mod tests {
                 Act::End(e) => return (w, e, now),
                 Act::Wait => {}
                 a => {
+                    // (the pointer has to be there for a moment, and the button down)
+                    let click = !matches!(a, Act::Escape | Act::Wheel(_));
+                    let there = std::mem::take(&mut g.waits) == Some(a) && !w.repeats();
+                    g.goes(&mut now, if !click { 5 } else if there { 25 } else { 65 });
                     g.act(a, now);
                     w.made(now);
+                    g.waits = w.ahead();
                 }
             }
         }
@@ -503,7 +652,8 @@ mod tests {
             slowest = slowest.max(took);
             all += took;
         }
-        println!("the slowest took {slowest:.0} s, in the middle {:.0} s", all / games as f64);
-        assert!(slowest < 120.0, "{slowest:.0} s");
+        let middle = all / games as f64;
+        println!("the slowest took {slowest:.1} s, on average {middle:.1} s");
+        assert!(only.is_some() || slowest < 60.0 && middle < 9.5, "{slowest:.1} s, {middle:.1} s on average");
     }
 }

@@ -112,6 +112,21 @@ impl CaseWay {
         let walk = Walk::new(worth(&treasures), 0.0);
         CaseWay { treasures, letters, walk, up: Up::Nothing, places: vec![], sheet: None }
     }
+
+    /// Where in the window that is clicked.
+    fn place(&self, act: walk::Act) -> Option<(f64, f64)> {
+        let s = self.sheet.as_ref()?;
+        match act {
+            walk::Act::Menu => Some(s.at((Side::Right, End::Top), MENU_HEIST.0, MENU_HEIST.1)),
+            walk::Act::Case => Some(pages::button_at(s)),
+            walk::Act::Season(i) => Some(self.treasures.case.season_at(s, i)),
+            walk::Act::Open(n) if self.places.is_empty() => (n == 0).then(|| pages::rest_at(s)),
+            walk::Act::Open(n) => Some(self.places[n % self.places.len()]),
+            walk::Act::Aside => Some(pages::rest_at(s)),
+            walk::Act::Entry(y) => Some(pages::entry_at(s, y as f64)),
+            walk::Act::Wait | walk::Act::Wheel(_) | walk::Act::Escape | walk::Act::End(_) => None,
+        }
+    }
 }
 
 /// What each place of each season counts.
@@ -140,8 +155,7 @@ impl Way for CaseWay {
                 self.places = self.treasures.case.places(im, &s, season);
                 Up::Case { season, points }
             }
-            // (a list that glides by a point or two stands)
-            Some(Page::Details { here, chosen }) => Up::Details { here: here.into_iter().map(|(p, y)| (p, (y / 8.0).round() as i64 * 8)).collect(), chosen },
+            Some(Page::Details { here, chosen }) => Up::Details { here: here.into_iter().map(|(p, y)| (p, y.round() as i64)).collect(), chosen },
             None if menu() => Up::Menu,
             None => Up::Nothing,
         };
@@ -150,17 +164,8 @@ impl Way for CaseWay {
     }
 
     fn step(&mut self, now: f64) -> Act {
-        let Some(s) = self.sheet else { return Act::Wait };
         match self.walk.step(&self.up, now) {
-            walk::Act::Wait => Act::Wait,
-            walk::Act::Menu => Act::Click(s.at((Side::Right, End::Top), MENU_HEIST.0, MENU_HEIST.1)),
-            walk::Act::Case => Act::Click(pages::button_at(&s)),
-            walk::Act::Season(i) => Act::Click(self.treasures.case.season_at(&s, i)),
-            walk::Act::Open(n) if self.places.is_empty() => if n == 0 { Act::Click(pages::rest_at(&s)) } else { Act::Wait },
-            walk::Act::Open(n) => Act::Click(self.places[n % self.places.len()]),
-            walk::Act::Aside => Act::Click(pages::rest_at(&s)),
-            walk::Act::Entry(y) => Act::Click(pages::entry_at(&s, y as f64)),
-            walk::Act::Wheel(by) => Act::Wheel(pages::list_at(&s), by),
+            walk::Act::Wheel(by) => self.sheet.map_or(Act::Wait, |s| Act::Wheel(pages::list_at(&s), by)),
             walk::Act::Escape => Act::Key(win::VK_ESCAPE),
             walk::Act::End(e) => Act::End(match e {
                 walk::Stop::Done => Stop::Done,
@@ -168,7 +173,12 @@ impl Way for CaseWay {
                 walk::Stop::Stuck => Stop::Stuck,
                 walk::Stop::TimeUp => Stop::TimeUp,
             }),
+            act => self.place(act).map_or(Act::Wait, Act::Click),
         }
+    }
+
+    fn rest(&self) -> Option<(f64, f64)> {
+        self.place(self.walk.ahead()?)
     }
 
     fn made(&mut self, now: f64) {
