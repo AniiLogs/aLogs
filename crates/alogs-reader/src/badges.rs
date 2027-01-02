@@ -88,6 +88,7 @@ const FITS_PRISMATIC: f64 = 27.0;
 const FITS_LOOSE: f64 = 45.0;
 const AHEAD: f64 = 2.2;
 const HOLE: f64 = 75.0;
+const THREADS: usize = 4;
 
 /// A level's picture at its place's size: the points that are all its own, and their colours.
 #[derive(Clone, Debug)]
@@ -149,8 +150,10 @@ fn seen(im: &Image, s: &Sheet, p: &Place) -> Seen {
         return Seen::Unclear;
     }
     let larger = x1 - x0 < p.side as f64;
-    let Ok(here) = im.try_resize_full(p.side, p.side, Some(if larger { Filter::Bilinear } else { Filter::Box }), Some([x0, y0, x1, y1]), None) else { return Seen::Unclear };
-    let here = here.convert(Mode::Rgb);
+    // (only its own part of the picture is resized: a whole one is copied for that first)
+    let (left, top) = (x0.floor(), y0.floor());
+    let part = im.crop_i(left as i64, top as i64, x1.ceil() as i64, y1.ceil() as i64).convert(Mode::Rgb);
+    let Ok(here) = part.try_resize_full(p.side, p.side, Some(if larger { Filter::Bilinear } else { Filter::Box }), Some([x0 - left, y0 - top, x1 - left, y1 - top]), None) else { return Seen::Unclear };
     let differs = |l: &Look| {
         let sum: u64 = l.points.iter().map(|(i, c)| { let q = &here.data[*i as usize * 3..][..3]; (0..3).map(|k| u64::from(q[k].abs_diff(c[k]))).sum::<u64>() }).sum();
         sum as f64 / (3 * l.points.len()) as f64
@@ -158,22 +161,31 @@ fn seen(im: &Image, s: &Sheet, p: &Place) -> Seen {
     let all: Vec<Option<f64>> = p.levels.iter().map(|l| l.as_ref().map(differs)).collect();
     if all.iter().any(Option::is_none) {
         // (a level whose picture isn't known: nothing is said but that none is there)
-        return if !all.is_empty() && all.iter().flatten().all(|d| *d >= HOLE) && dark(&here) { Seen::Hole } else { Seen::Unclear };
+        return if !all.is_empty() && all.iter().flatten().all(|d| *d >= HOLE) && dark(&here, 50) { Seen::Hole } else { Seen::Unclear };
     }
     let mut order: Vec<(f64, usize)> = all.into_iter().flatten().enumerate().map(|(i, d)| (d, i)).collect();
     order.sort_by(|a, b| a.0.total_cmp(&b.0));
     match order[..] {
         [] => Seen::Unclear,
-        [(d, _), ..] if d >= HOLE => if dark(&here) { Seen::Hole } else { Seen::Unclear },
+        [(d, _), ..] if d >= HOLE => if dark(&here, 50) { Seen::Hole } else { Seen::Unclear },
         [(d, i), ref rest @ ..] if d <= p.levels[i].as_ref().map_or(0.0, |l| l.fits) && rest.first().is_none_or(|n| n.0 - d >= AHEAD) => Seen::Level(i),
         _ => Seen::Unclear,
     }
 }
 
-/// Only the cloth of the box and the dark hole in it.
-fn dark(here: &Image) -> bool {
+/// A box's places, read by several threads: on a 4K screen they are 2 million points.
+fn all_seen(im: &Image, s: &Sheet, places: &[Place]) -> Vec<Seen> {
+    std::thread::scope(|t| {
+        let some = |p| t.spawn(move || <[Place]>::iter(p).map(|p| seen(im, s, p)).collect::<Vec<Seen>>());
+        let all: Vec<_> = places.chunks(places.len().div_ceil(THREADS).max(1)).map(some).collect();
+        all.into_iter().flat_map(|j| j.join().expect("a badge's place is read")).collect()
+    })
+}
+
+/// Only the cloth of the box and the dark holes in it: less than one point in so many is light.
+fn dark(here: &Image, one_in: usize) -> bool {
     let n = here.width * here.height;
-    here.data.chunks_exact(3).filter(|p| p.iter().max().is_some_and(|v| *v > 100)).count() * 50 < n
+    here.data.chunks_exact(3).filter(|p| p.iter().max().is_some_and(|v| *v > 100)).count() * one_in < n
 }
 
 // ---- the page
@@ -190,6 +202,9 @@ const ARROWS: [(f64, f64); 2] = [(716.0, 1168.5), (3423.0, 1168.5)];
 const TABS: [f64; 3] = [2519.0, 2990.0, 3464.0];
 const TAB_Y: f64 = 121.0;
 const TAB_HANG: (Side, End) = (Side::Right, End::Top);
+/// Where the badges of all boxes lie, and one light point in so many is less than a single badge has: a box's title has half of that.
+const INSIDE: BoxF = (830.0, 480.0, 3270.0, 1880.0);
+const LIGHT: usize = 90;
 
 /// The page as it stands there.
 #[derive(Clone, Debug, PartialEq)]
@@ -201,6 +216,8 @@ pub struct Page {
     /// Which of the path's boxes it is, and what stands in each of its places, the big one first. None: nothing in it is one of
     /// their badges.
     pub case: Option<(usize, Vec<Seen>)>,
+    /// And nothing else lies there either: no other path's box, and none that is still moving.
+    pub bare: bool,
 }
 
 fn mean(im: &Image) -> Rgb {
@@ -223,7 +240,7 @@ pub fn page(im: &Image, s: &Sheet, ready: &Ready) -> Option<Page> {
     let here = |v: &Vec<Seen>| v.iter().filter(|s| matches!(s, Seen::Level(_))).count();
     let mut case: Option<(usize, Vec<Seen>)> = None;
     for (i, places) in ready.paths[path].iter().enumerate() {
-        let v: Vec<Seen> = places.iter().map(|p| seen(im, s, p)).collect();
+        let v = all_seen(im, s, places);
         let n = here(&v);
         if n > case.as_ref().map_or(0, |c| here(&c.1)) {
             case = Some((i, v));
@@ -233,7 +250,8 @@ pub fn page(im: &Image, s: &Sheet, ready: &Ready) -> Option<Page> {
             break;
         }
     }
-    Some(Page { path, before: arrow(ARROWS[0]), behind: arrow(ARROWS[1]), case })
+    let bare = case.is_none() && dark(&s.part(im, HANG, INSIDE), LIGHT);
+    Some(Page { path, before: arrow(ARROWS[0]), behind: arrow(ARROWS[1]), case, bare })
 }
 
 /// Which tab of the Character screen is open, told by the words on all three.

@@ -110,7 +110,7 @@ impl BadgeWay {
     }
 
     pub fn new(badges: Badges, letters: NameReader) -> BadgeWay {
-        BadgeWay { ready: Ready::of(&badges), badges, letters, walk: Walk::new(0.0), up: Up::Nothing, sheet: None }
+        BadgeWay { ready: Ready::of(&badges), badges, letters, walk: Walk::new(0.0, [0; PATHS]), up: Up::Nothing, sheet: None }
     }
 
     fn look(&self, im: &Image, s: &Sheet) -> Option<Up> {
@@ -123,7 +123,7 @@ impl BadgeWay {
 
 impl Way for BadgeWay {
     fn begin(&mut self, now: f64) {
-        self.walk = Walk::new(now);
+        self.walk = Walk::new(now, std::array::from_fn(|p| self.badges.paths[p].len()));
     }
 
     fn see(&mut self, im: &Image) -> Option<Seen> {
@@ -159,6 +159,10 @@ impl Way for BadgeWay {
 
     fn made(&mut self, now: f64) {
         self.walk.made(now);
+    }
+
+    fn rest(&self) -> Option<(f64, f64)> {
+        Some(pages::arrow_at(self.sheet.as_ref()?, self.walk.rest()?))
     }
 
     fn repeats(&self) -> bool {
