@@ -378,6 +378,13 @@ const WORN_RATHER: f64 = 6.0;
 /// So many ways at most are looked through.
 const WAYS: usize = 4000;
 
+/// Some places side by side in a list that has an order, and each thing once: what is read in each, and what came nearest where
+/// nothing was. What stands in each of them.
+pub fn in_order(places: &[(Option<usize>, Vec<(usize, f64)>)], all: usize) -> Vec<Option<usize>> {
+    let slots: Vec<Slot> = places.iter().map(|(read, near)| Slot { read: read.iter().copied().collect(), near: near.iter().copied().collect() }).collect();
+    settled(&slots, Order { worn: 0, all })
+}
+
 /// What stands in each place of a list that has an order.
 fn settled(slots: &[Slot], order: Order) -> Vec<Option<usize>> {
     let mut places: BTreeMap<usize, usize> = BTreeMap::new();
@@ -405,10 +412,11 @@ fn settled(slots: &[Slot], order: Order) -> Vec<Option<usize>> {
             }
             let taken: BTreeSet<usize> = told.iter().flatten().copied().collect();
             // on both sides of it the order holds: among the worn ones, or among the others
-            let among = p > 0 && (turn.is_some() && end <= worn || p > rest && (turn.is_some() || p > order.worn));
+            let among = order.worn == 0 || p > 0 && (turn.is_some() && end <= worn || p > rest && (turn.is_some() || p > order.worn));
             if among {
-                let (low, high) = (told[p - 1].unwrap_or(0), told.get(end).copied().flatten().unwrap_or(order.all));
-                let free: Vec<usize> = (low + 1..high).filter(|i| !taken.contains(i)).collect();
+                let low = p.checked_sub(1).and_then(|q| told[q]).map_or(0, |l| l + 1);
+                let high = told.get(end).copied().flatten().unwrap_or(order.all);
+                let free: Vec<usize> = (low..high).filter(|i| !taken.contains(i)).collect();
                 if free.len() == end - p && end < told.len() {
                     (p..end).zip(free).for_each(|(q, i)| told[q] = Some(i));
                 } else {

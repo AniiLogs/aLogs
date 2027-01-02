@@ -7,26 +7,45 @@ use alogs_pil::Image;
 use alogs_unity::{CLASS_SPRITE, Env};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// The pictures with these names (in small letters, without ".png"). One that isn't there is left out.
 pub fn named(player_log: Option<&Path>, names: &HashSet<String>) -> Result<HashMap<String, Image>, String> {
+    let out = Mutex::new(HashMap::new());
+    each(player_log, names, |name, image| { lock(&out).insert(name.to_string(), image); })?;
+    Ok(out.into_inner().unwrap_or_default())
+}
+
+fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// So many are taken out at the same time.
+const AT_ONCE: usize = 4;
+
+/// The same for very many of them: each is handed over once and not kept. (On several threads, in no order.)
+pub fn each(player_log: Option<&Path>, names: &HashSet<String>, take: impl Fn(&str, Image) + Sync) -> Result<(), String> {
     let (_, game) = bundles::game(player_log).ok_or("the game wasn't found")?;
     let files = holding(&game, names).ok_or("the game's list of its files can't be read")?;
-    let mut out = HashMap::new();
-    for file in &files {
+    let (next, had) = (AtomicUsize::new(0), Mutex::new(HashSet::new()));
+    let work = || while let Some(file) = files.get(next.fetch_add(1, Ordering::Relaxed)) {
         let Ok(env) = Env::load(&[file]) else { continue };
         for o in env.objects().filter(|o| env.class_id(*o) == CLASS_SPRITE) {
             let name = env.peek_name(o).unwrap_or_default().to_lowercase();
-            if !names.contains(&name) || out.contains_key(&name) {
+            if !names.contains(&name) || lock(&had).contains(&name) {
                 continue;
             }
             let Ok(sprite) = env.read(o) else { continue };
-            if let Ok(image) = env.sprite_from(o, &sprite) {
-                out.insert(name, whole(&sprite, image));
+            if let Ok(image) = env.sprite_from(o, &sprite)
+                && lock(&had).insert(name.clone())
+            {
+                take(&name, whole(&sprite, image));
             }
         }
-    }
-    Ok(out)
+    };
+    std::thread::scope(|s| (0..AT_ONCE.min(files.len())).for_each(|_| { s.spawn(work); }));
+    Ok(())
 }
 
 /// A picture's name out of the game's tables: "$UI_Icon_Personal_Badge_101003.png".

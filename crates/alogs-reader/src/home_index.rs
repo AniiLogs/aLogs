@@ -5,6 +5,7 @@
 //!
 //! All places are px of a 4K screen, from the edge of the window the game hangs each part at (journal.rs, `Sheet`).
 
+use crate::gallery;
 use crate::journal::{AHEAD, BoxF, DIGIT_AHEAD, End, FITS, Rgb, Sheet, Side, WHITE, breaks, clear, far, ink, like, lines, lum, one_or_two, said};
 use crate::names::{NameReader, characters_at, ink_of};
 use alogs_pil::{Image, Mode};
@@ -20,6 +21,8 @@ pub struct Piece {
     /// The game's number of it.
     pub id: i64,
     pub name: String,
+    /// The name of its picture. Several can share one: the levels of one thing.
+    pub picture: String,
 }
 
 /// A group of a tab: its pieces in the order the game puts them.
@@ -29,8 +32,8 @@ pub struct Group {
     pub pieces: Vec<Piece>,
     /// Whole sets, on wider cards.
     pub sets: bool,
-    /// A piece's own page has its name at the upper right: furniture and parts of buildings. (Crops and goods have another page.)
-    pub own_page: bool,
+    /// The number the game puts the groups of a tab in order by. Those with the same one can stand in any order.
+    pub rank: i64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -194,6 +197,8 @@ pub struct Page {
     pub cards: Vec<Card>,
     /// Its cards are whole sets.
     pub sets: bool,
+    /// Nothing stands below its last row: there is room for more.
+    pub ends: bool,
 }
 
 /// Runs of lines that are so, a few lines between them don't matter: the first and last line of each.
@@ -231,7 +236,10 @@ pub fn page(im: &Image, s: &Sheet, r: &NameReader) -> Option<Page> {
     let small = cards(im, s, &SMALL, end);
     // (where the cards are wide the first ones begin further right)
     let wide = if small.is_empty() { cards(im, s, &WIDE, end) } else { vec![] };
-    Some(Page { count, counter, sign, sets: !wide.is_empty(), cards: if small.is_empty() { wide } else { small } })
+    let sets = !wide.is_empty();
+    let (cards, down) = if sets { (wide, WIDE.down) } else { (small, SMALL.down) };
+    let ends = cards.last().is_some_and(|c| c.whole && c.top + down + 30.0 < end);
+    Some(Page { count, counter, sign, sets, cards, ends })
 }
 
 fn at(im: &Image, x: usize, y: usize) -> Rgb {
@@ -313,12 +321,6 @@ pub fn rest_at(s: &Sheet) -> (f64, f64) {
     s.at((Side::Left, End::Top), 1500.0, 120.0)
 }
 
-/// Where a card is clicked.
-pub fn card_at(s: &Sheet, sets: bool, column: usize, top: f64) -> (f64, f64) {
-    let g = if sets { WIDE } else { SMALL };
-    s.at((Side::Left, End::Top), g.x + g.step * column as f64 + g.wide / 2.0, top + g.high * 0.4)
-}
-
 /// Where a group's sign stands while the list isn't moved, and how far apart they are. `plates`: groups without a round sign.
 pub fn sign_at(group: usize, plates: bool) -> f64 {
     if plates { PLATE.1 + PLATE_STEP * group as f64 } else { SIGN.1 + SIGN_STEP * group as f64 }
@@ -352,51 +354,6 @@ pub fn moved_up(im: &Image, s: &Sheet, groups: &[Group], r: &NameReader) -> Opti
     let half = by.get(by.len() / 2).copied()?;
     let near = by.iter().filter(|b| (*b - half).abs() <= 16.0).count();
     (near * 2 > by.len()).then(|| if half.abs() <= 16.0 { 0.0 } else { half })
-}
-
-// ---- a piece's own page
-
-/// The arrows to the piece before and the one behind, by their ink's left and right ends; both go from 1024 to 1088.
-const ARROWS: [(f64, f64); 2] = [(149.0, 187.0), (3642.0, 3681.0)];
-/// A piece's name there, and the line a long one goes on in: no other writing stands there.
-const WHOLE_NAME: BoxF = (2440.0, 262.0, 3640.0, 440.0);
-const SECOND: (usize, usize) = (80, 142);
-
-/// A click on a card opens it: the whole name stands there, which the card may have cut short. None: this isn't such a page;
-/// Some(None): its name isn't clear. `asked`: a card was just clicked. Then a name of the group in the right place says enough, also
-/// where the page has no arrows (nothing stands beside the piece).
-pub fn own_page(im: &Image, s: &Sheet, group: &Group, asked: bool, d: &mut Drawn, r: &NameReader) -> Option<Option<usize>> {
-    let dark = |p: Rgb| far(p, TEXT) <= 44;
-    let arrow = |i: usize| {
-        let (side, (from, to)) = (if i == 0 { Side::Left } else { Side::Right }, ARROWS[i]);
-        let inked = |x: f64, y: f64| share(&s.part(im, (side, End::Half), (x - 5.0, y - 5.0, x + 5.0, y + 5.0)), dark);
-        // (its point is at the outer side, its ends at the inner one)
-        let (tip, ends, beside) = if i == 0 { (from + 9.0, to - 7.0, to + 14.0) } else { (to - 9.0, from + 7.0, from - 14.0) };
-        inked(tip, 1056.0) >= 0.5 && inked(ends, 1031.0) >= 0.5 && inked(ends, 1081.0) >= 0.5 && inked(ends, 1056.0) <= 0.1 && inked(beside, 1031.0) <= 0.1
-    };
-    match (0..2).all(arrow) {
-        true => Some(whole_name(im, s, group, d, r)),
-        false if asked => whole_name(im, s, group, d, r).map(Some),
-        false => None,
-    }
-}
-
-/// Which piece of the group a piece's own page is about, by the name that stands there.
-fn whole_name(im: &Image, s: &Sheet, group: &Group, d: &mut Drawn, r: &NameReader) -> Option<usize> {
-    let part = s.part(im, (Side::Right, End::Top), WHOLE_NAME);
-    let mask = ink(&part, TEXT)?;
-    let lit = |y: usize| mask.data[y * mask.width..(y + 1) * mask.width].iter().any(|v| *v > 127);
-    let rows: Vec<(usize, usize)> = runs(mask.height, 2, 18, lit).into_iter().filter(|(a, b)| b - a <= 90 && *a > 0).collect();
-    let line = |(a, b): (usize, usize)| ink_of(&mask.crop_i(0, a as i64, mask.width as i64, b as i64 + 1));
-    let first = rows.first().copied().filter(|f| f.0 < SECOND.0).and_then(line)?;
-    let second = rows.get(1).copied().filter(|f| (SECOND.0..SECOND.1).contains(&f.0) && f.1 + 1 < mask.height).and_then(line);
-    let Some(second) = second else {
-        let drawn: Vec<Option<Image>> = group.pieces.iter().map(|p| r.drawn(&p.name)).collect();
-        let texts: Vec<(&str, Option<&Image>)> = group.pieces.iter().zip(&drawn).map(|(p, d)| (p.name.as_str(), d.as_ref())).collect();
-        return said(&first, &texts, r);
-    };
-    let shown = [first, second];
-    clear(group.pieces.iter().enumerate().map(|(i, p)| (name_fits(&shown, i, &p.name, d, r), i)), FITS, AHEAD)
 }
 
 // ---- which piece a card is
@@ -475,6 +432,34 @@ pub fn named(im: &Image, s: &Sheet, cards: &mut [Card], which: (usize, usize, us
     for ((i, _), piece) in fits.iter().zip(told(&only)) {
         cards[*i].piece = piece;
     }
+}
+
+/// Where the picture of a small card stands (its middle), and how large it is drawn.
+pub const PICTURES: gallery::Grid = gallery::Grid {
+    side: Side::Left, columns: &[878.0], pitch: 512.0, top: 0.0, low: 0.0, size: (288.0, 288.0),
+    // (over its upper corners lie signs)
+    shows: gallery::Shows::Box(140.0, 126.0, 140.0, 140.0), lock: (0.0, 0.0), ground: None, wait: None,
+};
+
+/// What the player hasn't got is as good as covered by grey: so much of its own colours is left, and so much grey lies over them.
+pub const DIM: gallery::Dim = (0.3, [48, 47, 58]);
+
+pub fn picture_at(c: &Card) -> (f64, f64) {
+    (PICTURES.columns[0] + SMALL.step * c.column as f64, c.top + 185.0)
+}
+
+/// Which of a few pieces a small card is, by its name: for those whose pictures are the same, or nearly so. No other name of the
+/// group may fit better.
+pub fn among(im: &Image, s: &Sheet, c: &Card, which: (usize, usize, usize), group: &Group, pieces: &[usize], d: &mut Drawn, r: &NameReader) -> Option<usize> {
+    if d.of != which {
+        *d = Drawn { of: which, lines: HashMap::new() };
+    }
+    let x = SMALL.x + SMALL.step * c.column as f64;
+    let part = s.part(im, (Side::Left, End::Top), (x + SMALL.name.0, c.top + SMALL.name.1, x + SMALL.name.2, c.top + SMALL.name.3));
+    let shown = one_or_two(&ink(&part, TEXT)?, ONE_LINE)?;
+    let fits: Vec<f64> = group.pieces.iter().enumerate().map(|(i, p)| name_fits(&shown, i, &p.name, d, r)).collect();
+    let one = clear(pieces.iter().filter_map(|p| Some((*fits.get(*p)?, *p))), FITS, AHEAD)?;
+    fits.iter().enumerate().all(|(i, f)| pieces.contains(&i) || *f <= fits[one]).then_some(one)
 }
 
 /// Which piece each of some cards is, by how well their names fit each piece, in the game's order.

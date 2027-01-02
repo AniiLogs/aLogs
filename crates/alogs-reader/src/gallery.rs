@@ -57,6 +57,8 @@ const SOLID: f64 = 540.0;
 const CLOSEST: usize = 8;
 
 type Colour = [i16; 3];
+/// How the game dims a picture: how much of its colours is left, and what is added to them.
+pub type Dim = (f64, Colour);
 
 /// A picture in small: all its points.
 struct Small {
@@ -161,6 +163,53 @@ impl Album {
     pub fn of<'a>(grid: Grid, art: impl Iterator<Item = Option<&'a Image>>) -> Album {
         let both = |a: &Image| Look::of(a, &grid, FINE).map(|l| (l, Look::of(a, &grid, FINE * COARSE as f64)));
         Album { grid, looks: art.map(|a| a.and_then(both)).collect() }
+    }
+
+    /// For very many pictures: they come one by one, and of each only so many of its points are kept (`set`).
+    pub fn empty(grid: Grid, n: usize) -> Album {
+        Album { grid, looks: vec![None; n] }
+    }
+
+    pub fn set(&mut self, i: usize, art: &Image, every: usize) {
+        let Some(mut look) = Look::of(art, &self.grid, FINE) else { return };
+        let rough = Look::of(art, &self.grid, FINE * COARSE as f64);
+        look.points = look.points.into_iter().step_by(every).collect();
+        look.points.shrink_to_fit();
+        self.looks[i] = Some((look, rough));
+    }
+
+    /// What stands in one place that is known, in px of a 4K screen, and how much the pictures that come nearest differ from it. `dim`:
+    /// how the game dims what stands there.
+    pub fn tell(&self, im: &Image, s: &Sheet, (x, y): (f64, f64), dim: Option<Dim>) -> (What, Vec<(usize, f64)>) {
+        let (w, h) = (self.grid.size.0 / 2.0 + 12.0, self.grid.size.1 / 2.0 + 12.0);
+        let part = s.part(im, (self.grid.side, End::Top), (x - w, y - h, x + w, y + h));
+        let mut fine = Small::of(&part.resize((2.0 * w / FINE).round() as usize, (2.0 * h / FINE).round() as usize, Some(Filter::Box)));
+        if let Some((left, grey)) = dim {
+            fine.points.iter_mut().for_each(|p| (0..3).for_each(|k| p[k] = (f64::from(p[k] - grey[k]) / left).clamp(0.0, 255.0) as i16));
+        }
+        let rough = fine.smaller(COARSE);
+        let middle = |s: &Small| (s.wide as f64 / 2.0, s.high as f64 / 2.0);
+        let (at, far) = (middle(&fine), middle(&rough));
+        let mut all: Vec<(f64, usize)> = self.looks.iter().enumerate().filter_map(|(i, l)| Some((l.as_ref()?.1.as_ref().map_or(CAP, |r| r.differs(&rough, far, CAP + 12.0)), i))).filter(|d| d.0 <= CAP + 12.0).collect();
+        all.sort_by(|a, b| a.0.total_cmp(&b.0));
+        all.truncate(CLOSEST);
+        let near = |l: &Look| (-2..=2).flat_map(|u| (-2..=2).map(move |v| (f64::from(u), f64::from(v)))).map(|(u, v)| l.differs(&fine, (at.0 + u, at.1 + v), CAP)).fold(255.0, f64::min);
+        let mut all: Vec<(f64, usize)> = all.into_iter().filter_map(|(_, i)| Some((near(&self.looks[i].as_ref()?.0), i))).collect();
+        all.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let what = match all[..] {
+            [(d, i), ref rest @ ..] if d <= FITS && rest.first().is_none_or(|n| n.0 - d >= AHEAD) => What::Have(i),
+            _ => What::Unknown,
+        };
+        (what, all.into_iter().map(|(d, i)| (i, d)).collect())
+    }
+
+    /// Two pictures that fit about equally well: nobody can say which one it is.
+    pub fn as_good((_, best): (usize, f64), (_, other): (usize, f64)) -> bool {
+        other - best < AHEAD
+    }
+
+    pub fn has(&self, i: usize) -> bool {
+        self.looks[i].is_some()
     }
 
     /// How many of its pictures weren't found.
