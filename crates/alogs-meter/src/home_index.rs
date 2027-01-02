@@ -16,6 +16,7 @@ use alogs_reader::names::NameReader;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
 use std::sync::Mutex;
+use std::sync::mpsc::Receiver;
 
 /// The game's numbers of the categories that are gone through. (The season's own page, 3, shows pieces of the others again.)
 const CATEGORIES: [i64; PARTS] = [1, 2, 4, 5];
@@ -134,7 +135,7 @@ impl Pictures {
         let Some(p) = self.parts.get(part) else { return vec![] };
         let all = p.album.nearest(im, s, pages::picture_at(c), ground, (!c.has).then_some(pages::DIM));
         let best = all.first().map_or(0.0, |n| n.by);
-        all.into_iter().filter(|n| n.by <= FITS && n.by - best < AHEAD).collect()
+        all.into_iter().filter(|n| n.by <= FITS && n.by - best < AHEAD && n.there >= CLEARLY).collect()
     }
 
     /// The same for some cards at once.
@@ -196,17 +197,16 @@ impl Pictures {
         Some((tab, g))
     }
 
-    /// What one look at a group proves that was just opened, also while its cards are still fading in: all the player has of it is told,
-    /// down to the first thing they haven't got; or all that is in sight is, and it goes on below. Only for these groups of a tab.
+    /// What one look at a group proves that was just opened, by its cards' pictures: all the player has of it is told, down to the first
+    /// thing they haven't got; or all that is in sight is, and it goes on below. Only for these groups of a tab.
     pub fn proves(&self, im: &Image, s: &Sheet, page: &Page, (part, tab): (usize, usize), t: &Tab, which: &[usize], d: &mut Drawn, r: &NameReader) -> Option<(Vec<Card>, usize, Proof)> {
         let mut cards = pages::fading(im, s, page);
         let first = cards.first()?;
         let look = self.near_all(part, im, s, std::slice::from_ref(first));
         let (_, g) = self.whose(part, &look).filter(|w| w.0 == tab && which.contains(&w.1))?;
-        // (the first one alone says that there is nothing: that much of it has to be there)
         if !first.has {
             cards.truncate(1);
-            return look[0].0.first().is_some_and(|n| n.there >= CLEARLY).then_some((cards, g, Proof::All));
+            return Some((cards, g, Proof::All));
         }
         let end = cards.iter().position(|c| !c.has);
         let n = end.unwrap_or(cards.len());
@@ -229,17 +229,82 @@ impl Pictures {
     }
 }
 
+/// What one look at a group proves by its cards' names, which are there before their pictures: every card the player has is told, one behind the other in the
+/// game's order, down to the first one they haven't got. What one look told stays told for the next.
+pub fn by_names(im: &Image, s: &Sheet, cards: &[Card], (part, tab): (usize, usize), t: &Tab, which: &[usize], known: &mut Known, d: &mut Drawn, r: &NameReader) -> Option<(Vec<Card>, usize, Proof)> {
+    // (the cards of the group before are all there until they go at once: those that only come are the new ones)
+    if !known.comes {
+        known.comes = pages::faint(im, s, cards.first()?).is_none_or(|f| f.comes);
+    }
+    if !known.comes {
+        return None;
+    }
+    // (behind the first thing the player hasn't got, or the group's last piece, nothing more is of use)
+    let end = |k: &Known| k.cards.iter().find(|c| !c.1.0).map(|c| *c.0).or(k.group.map(|g| t.groups[g].pieces.len()).filter(|n| *n < cards.len()));
+    for some in (0..cards.len()).collect::<Vec<usize>>().chunks(AT_ONCE * 2) {
+        let open: Vec<usize> = some.iter().copied().filter(|n| !known.cards.contains_key(n) && end(known).is_none_or(|e| *n < e)).collect();
+        if open.is_empty() {
+            continue;
+        }
+        let seen: Vec<Option<pages::Faint>> = std::thread::scope(|t| {
+            let all: Vec<_> = open.chunks(open.len().div_ceil(AT_ONCE)).map(|some| t.spawn(move || some.iter().map(|n| pages::faint(im, s, &cards[*n])).collect::<Vec<_>>())).collect();
+            all.into_iter().flat_map(|h| h.join().unwrap_or_default()).collect()
+        });
+        for (n, f) in open.into_iter().zip(seen) {
+            let Some((f, has)) = f.and_then(|f| { let has = f.has?; Some((f, has)) }) else { continue };
+            // (what stands in the places before and behind it, as far as that is known)
+            let from = known.cards.range(..n).next_back().and_then(|c| c.1.1).map_or(0, |p| p + 1);
+            let to = known.cards.range(n + 1..).find_map(|c| c.1.1).unwrap_or(usize::MAX);
+            let of: Vec<(usize, usize)> = which.iter().copied().filter(|g| known.group.is_none_or(|k| k == *g))
+                .filter_map(|g| Some((g, pages::by_name(&f.name, (part, tab, g), &t.groups[g], if has { (from, to) } else { (0, usize::MAX) }, d, r)?))).collect();
+            if let [(g, piece)] = of[..] {
+                known.group = Some(g);
+                known.cards.insert(n, (has, has.then_some(piece)));
+            }
+        }
+        // (nothing further down is of use before this is told)
+        if some.iter().any(|n| !known.cards.contains_key(n) && end(known).is_none_or(|e| *n < e)) {
+            return None;
+        }
+    }
+    let g = known.group?;
+    let n = end(known).unwrap_or(cards.len());
+    let out: Vec<Card> = known.cards.iter().take_while(|c| *c.0 <= n).map(|(n, (has, piece))| Card { has: *has, piece: *piece, ..cards[*n].clone() }).collect();
+    // (in the game's order, each behind the one before)
+    let told: Vec<usize> = out.iter().filter_map(|c| c.piece).collect();
+    if told.len() != n || told.windows(2).any(|w| w[0] >= w[1]) {
+        known.cards.clear();
+        return None;
+    }
+    Some((out, g, if n < cards.len() || n == t.groups[g].pieces.len() { Proof::All } else { Proof::More }))
+}
+
+/// What the looks since the last click told of the group that it opened: for each place from the first on whether the player has what
+/// stands there, and which piece it is.
+#[derive(Default)]
+pub struct Known {
+    /// The new cards were seen to come.
+    comes: bool,
+    group: Option<usize>,
+    cards: BTreeMap<usize, (bool, Option<usize>)>,
+}
+
 /// The pictures that fit one card, and the page's ground beside it.
 type Look = (Vec<Near>, [[f64; 3]; 2]);
+/// The names of more pieces than this take longer to draw than the game takes to answer: they are drawn as they are needed.
+const MANY: usize = 130;
 /// So many threads look at a page's cards.
 const AT_ONCE: usize = 4;
-/// So much of a card has to be there for it to speak for the whole group.
-const CLEARLY: f64 = 0.4;
+/// By its picture a card is told only once so much of it is there: before that it stands lower, and what the player hasn't got looks as
+/// if they had it.
+const CLEARLY: f64 = 0.85;
 
 /// The Home Index as one of the lists that are gone through (lists.rs).
 pub struct HomeWay {
     index: Index,
-    pictures: Pictures,
+    /// They take a few seconds to read, and the first pages can do without.
+    pictures: Option<Pictures>,
+    loading: Option<Receiver<Result<Pictures, String>>>,
     drawn: Drawn,
     letters: NameReader,
     walk: Walk,
@@ -249,6 +314,7 @@ pub struct HomeWay {
     /// The cards of the look before, as far as they stood there whole.
     before: Vec<Card>,
     known: [Option<walk::Found>; PARTS],
+    since: Known,
 }
 
 impl HomeWay {
@@ -256,16 +322,33 @@ impl HomeWay {
         let index = words(pm, lang)?;
         let names = index.parts.iter().flatten().flat_map(|t| &t.groups).flat_map(|g| &g.pieces).map(|p| p.name.as_str());
         let letters = crate::journal::letters(fonts, player_log, names)?;
-        let pictures = Pictures::load(&index, player_log)?;
-        log::info!(target: "meter", "Home Index: {} pieces, {} pictures missing", index.parts.iter().flatten().flat_map(|t| &t.groups).map(|g| g.pieces.len()).sum::<usize>(), pictures.missing());
-        Ok(HomeWay::new(index, pictures, letters))
+        let (send, loading) = std::sync::mpsc::channel();
+        let (of, log) = (index.clone(), player_log.to_path_buf());
+        std::thread::spawn(move || send.send(Pictures::load(&of, &log)));
+        Ok(HomeWay { loading: Some(loading), ..HomeWay::new(index, None, letters) })
     }
 
-    pub fn new(index: Index, pictures: Pictures, letters: NameReader) -> HomeWay {
-        HomeWay { index, pictures, drawn: Drawn::default(), letters, walk: Walk::new(0.0), up: Up::Nothing, sheet: None, size: (0, 0), before: vec![], known: Default::default() }
+    /// The pictures as soon as they are there.
+    fn load_pictures(&mut self) {
+        match self.loading.as_ref().map(|l| l.try_recv()) {
+            Some(Ok(Ok(p))) => {
+                log::info!(target: "meter", "Home Index: {} pictures missing", p.missing());
+                (self.pictures, self.loading) = (Some(p), None);
+            }
+            Some(Ok(Err(e))) => {
+                log::info!(target: "meter", "Home Index: no pictures ({e})");
+                self.loading = None;
+            }
+            _ => {}
+        }
+    }
+
+    pub fn new(index: Index, pictures: Option<Pictures>, letters: NameReader) -> HomeWay {
+        HomeWay { index, pictures, loading: None, drawn: Drawn::default(), letters, walk: Walk::new(0.0), up: Up::Nothing, sheet: None, size: (0, 0), before: vec![], known: Default::default(), since: Known::default() }
     }
 
     fn look(&mut self, im: &Image, s: &Sheet) -> Option<Up> {
+        self.load_pictures();
         let want = self.walk.want();
         // (on a category's page the overview needn't be looked for first)
         let mut page = match want.part.and_then(|_| pages::page(im, s, &self.letters)) {
@@ -283,7 +366,8 @@ impl HomeWay {
                 // a group that was just opened proves itself in one look, or its cards aren't all there yet
                 let fresh = want.fresh.filter(|f| f.0 == t && !tabs[t].groups[f.1].sets).and_then(|(_, at)| {
                     let which: Vec<usize> = (0..tabs[t].groups.len()).filter(|g| tabs[t].groups[*g].rank == tabs[t].groups[at].rank).collect();
-                    self.pictures.proves(im, s, &page, (part, t), &tabs[t], &which, &mut self.drawn, &self.letters)
+                    by_names(im, s, &pages::fading(im, s, &page), (part, t), &tabs[t], &which, &mut self.since, &mut self.drawn, &self.letters)
+                        .or_else(|| self.pictures.as_ref()?.proves(im, s, &page, (part, t), &tabs[t], &which, &mut self.drawn, &self.letters))
                 });
                 // (cards that only just come, go or move say nothing yet, but where the wheel moved them)
                 let stands = self.before.len() == page.cards.len() && self.before.iter().zip(&page.cards).all(|(a, b)| a.has == b.has && (a.top - b.top).abs() < 4.0);
@@ -291,7 +375,7 @@ impl HomeWay {
                 if let Some((cards, g, p)) = fresh {
                     (page.cards, page.sets, page.ends, group, proof) = (cards, false, false, Some((t, g)), p);
                 } else if !page.sets && (stands || want.fresh.is_none()) {
-                    group = self.pictures.tell(im, s, part, tabs, &mut page.cards, &mut self.drawn, &self.letters);
+                    group = self.pictures.as_ref().and_then(|p| p.tell(im, s, part, tabs, &mut page.cards, &mut self.drawn, &self.letters));
                 } else if let Some(g) = tabs[t].groups.iter().position(|g| g.sets).filter(|_| page.sets) {
                     pages::named(im, s, &mut page.cards, (part, t, g), &tabs[t].groups[g], &mut self.drawn, &self.letters);
                     group = Some((t, g));
@@ -352,8 +436,17 @@ impl Way for HomeWay {
         }
     }
 
+    /// (The game needs a moment to answer: time enough to draw the names that come next.)
     fn made(&mut self, now: f64) {
         self.walk.made(now);
+        self.since = Known::default();
+        let want = self.walk.want();
+        if let Some((part, (tab, at))) = want.part.zip(want.fresh) {
+            let groups = &self.index.parts[part][tab].groups;
+            for g in (0..groups.len()).filter(|g| groups[*g].rank == groups[at].rank && !groups[*g].sets && groups[*g].pieces.len() <= MANY) {
+                self.drawn.prepare((part, tab, g), &groups[g], &self.letters);
+            }
+        }
     }
 
     /// (The page before the categories is read as a whole, and so is what isn't known yet.)

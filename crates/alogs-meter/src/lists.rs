@@ -205,13 +205,6 @@ impl Store {
         of["at"] = json!(now);
     }
 
-    /// What is known of a list, part by part.
-    fn parts(&self, list: List) -> BTreeMap<String, Found> {
-        let n = |v: &J| v.as_u64().unwrap_or(0) as usize;
-        let part = |p: &J| Found { have: n(&p["have"]), of: n(&p["of"]), ids: set(&p["ids"]), unsure: n(&p["unsure"]) };
-        self.v["lists"][list.name()]["parts"].as_object().into_iter().flatten().map(|(name, p)| (name.clone(), part(p))).collect()
-    }
-
     fn ids(&self, list: List) -> BTreeSet<String> {
         self.v["lists"][list.name()]["parts"].as_object().into_iter().flatten().flat_map(|(_, p)| set(&p["ids"])).collect()
     }
@@ -546,11 +539,9 @@ impl Meter {
         }
         log::info!(target: "meter", "{}: begins", list.screen());
         out.out("toast", Value::List(vec![Value::Str(t(&format!("mine.list.{}", list.name()))), Value::Str(t("overlay.walk.detail")), Value::Str("#9be27a".into())]));
-        let known = lock(&self.lists.store).parts(list);
         if let Some(r) = &mut self.lists.run {
             r.on = true;
             if let Some(w) = &mut r.way {
-                w.knows(&known);
                 w.begin(now);
             }
         }

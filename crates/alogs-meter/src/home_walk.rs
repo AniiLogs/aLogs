@@ -36,11 +36,13 @@ const TURN_S: f64 = 0.7;
 const ENDED_S: f64 = 0.4;
 /// And one that was moved and doesn't move any more for so long is where the wheel took it.
 const STOPPED_S: f64 = 0.12;
-/// So far one turn moves a list, in px of a 4K screen. The next one is made with no more than so much left to go: looks follow each other
-/// quickly, and some of the cards of one are still there in the next. Where a look came too late, the list is turned back, so often.
+/// So far one notch of the wheel moves a list, in px of a 4K screen. Several at once take it as many times as far, and as many times as
+/// fast: each row is still there in many looks. A turn begins anew from where the list is, so the next one is made with such a share of the
+/// last one left to go. Where a look came too late, the list is turned back, so often.
 const NOTCH: f64 = 862.0;
-const TO_GO: f64 = 600.0;
-const BACK: usize = 3;
+const AT_ONCE: f64 = 4.0;
+const TO_GO: f64 = 0.4;
+const BACK: usize = 5;
 /// A category that doesn't add up is gone through so often.
 const ROUNDS: usize = 2;
 /// The longest groups' list needs fewer turns.
@@ -162,10 +164,12 @@ struct Open {
     /// How far its list is to be moved up by the wheel, how far it was seen moved, before the last turn of the wheel too, and when it
     /// was last seen to move.
     goal: f64,
+    turn: f64,
     off: f64,
     from: f64,
     moved: f64,
-    /// How often it was turned back.
+    /// How often the wheel was turned over it, and how often of them back.
+    turns: usize,
     back: usize,
 }
 
@@ -248,7 +252,7 @@ impl Walk {
 
     /// What the next picture is to be read for.
     pub fn want(&self) -> Want {
-        let fresh = self.part.is_some() && self.open.as_ref().is_none_or(|o| o.goal == 0.0);
+        let fresh = self.part.is_some() && self.open.as_ref().is_none_or(|o| o.turns == 0);
         Want { part: self.part, up: self.up.is_none(), fresh: fresh.then_some((self.tab, self.open.as_ref().map_or(self.clicked, |o| o.at))) }
     }
 
@@ -332,8 +336,10 @@ impl Walk {
         }
         match up {
             Up::Nothing => self.call(now),
+            // (how many there are of each was read before)
+            Up::Covers(c) if self.counted => self.covers(c, stood, now),
             // (a page that proves itself is read at once, and so is a list that is moving)
-            Up::Page(v) if v.proof != Proof::None || self.open.as_ref().is_some_and(|o| o.goal > 0.0) => self.page(v, ix, stood, now),
+            Up::Page(v) if v.proof != Proof::None || self.open.as_ref().is_some_and(|o| o.turns > 0) => self.page(v, ix, stood, now),
             _ if stood < STOOD_S => Act::Wait,
             Up::Covers(c) => self.covers(c, stood, now),
             // (with what the looks before said of the same page)
@@ -371,19 +377,22 @@ impl Walk {
     }
 
     fn covers(&mut self, c: &Covers, stood: f64, now: f64) -> Act {
-        if c.counts.iter().any(Option::is_none) && stood < UNCLEAR_S {
-            return Act::Wait;
+        if !self.counted {
+            if c.counts.iter().any(Option::is_none) && stood < UNCLEAR_S {
+                return Act::Wait;
+            }
+            (self.counts, self.counted) = (c.counts, true);
         }
-        (self.counts, self.counted, self.part) = (c.counts, true, None);
+        self.part = None;
         for part in 0..PARTS {
             if self.found[part].is_some() {
                 continue;
             }
-            if let Some((0, of)) = c.counts[part] {
+            if let Some((0, of)) = self.counts[part] {
                 self.found[part] = Some(Found { of, ..Found::default() });
                 continue;
             }
-            if let Some(known) = self.known[part].take_if(|k| c.counts[part] == Some((k.have, k.of))) {
+            if let Some(known) = self.known[part].take_if(|k| self.counts[part] == Some((k.have, k.of))) {
                 self.found[part] = Some(known);
                 continue;
             }
@@ -499,7 +508,7 @@ impl Walk {
 
     /// Takes in what this look says of the open group. None: it is done.
     fn read_on(&mut self, open: &mut Open, v: &View, ix: &Index, part: usize, stood: f64, now: f64) -> Option<Act> {
-        let (tab, at, moving) = (self.tab, open.at, open.goal > 0.0);
+        let (tab, at, moving) = (self.tab, open.at, open.turns > 0);
         // whose cards these are: for a moment they can still be those of the group before. Where the files leave it open which group
         // stands where, it is one that wasn't seen in another place
         let rank = |g: usize| ix.parts[part][tab].groups[g].rank;
@@ -515,7 +524,7 @@ impl Walk {
         // (what was seen of another one in this place doesn't count)
         let said = v.group.filter(|g| g.0 == tab).map(|g| g.1);
         if said.is_some() && open.group != said {
-            *open = Open { at, group: said, moved: now, goal: open.goal, off: open.off, from: open.from, back: open.back, ..Open::default() };
+            *open = Open { at, group: said, moved: now, goal: open.goal, turn: open.turn, off: open.off, from: open.from, turns: open.turns, back: open.back, ..Open::default() };
         }
         let group = open.group.unwrap_or(at);
         let all = ix.parts[part][tab].groups[group].pieces.len();
@@ -537,9 +546,9 @@ impl Walk {
         };
         let Some(base) = base else {
             // (none of them was there before: some have gone by, and are turned back to)
-            let told = v.page.cards.iter().filter(|c| c.piece.is_some()).count();
-            if told >= columns && open.back < BACK && now - self.turned >= STOPPED_S {
-                (open.back, open.goal, open.from, self.turned) = (open.back + 1, (open.goal - NOTCH).max(1.0), f64::NEG_INFINITY, now);
+            let other = v.page.cards.iter().filter(|c| c.piece.is_some() || c.whole && !c.has).count();
+            if other >= columns && open.back < BACK && now - self.turned >= STOPPED_S {
+                (open.back, open.goal, open.from, self.turned) = (open.back + 1, f64::NEG_INFINITY, f64::NEG_INFINITY, now);
                 return Some(Act::Cards(1));
             }
             if now - self.turned < TURN_S + UNCLEAR_S {
@@ -592,12 +601,17 @@ impl Walk {
         let whole = v.page.cards.iter().any(|c| c.whole);
         let ready = if careful { if blank > 0 || !whole { UNCLEAR_S } else { STOOD_S } } else { 0.0 };
         let stands = still >= STOPPED_S && open.off - open.from >= NEAR;
-        if v.page.ends && !moving || (if moving { still } else { stood }) < ready || moving && open.goal - open.off > TO_GO && !stands {
+        if v.page.ends && !moving || (if moving { still } else { stood }) < ready || moving && open.goal - open.off > TO_GO * open.turn && !stands {
             return Some(Act::Wait);
         }
-        (open.goal, open.from) = (if stands { open.off } else { open.goal.max(open.off) } + NOTCH, open.off);
+        // as far as more of its pieces can stand
+        let rows = all.saturating_sub(last).div_ceil(columns) as f64;
+        // (the first time the cards are only just coming in, and can be counted again once they are all there)
+        let most = if careful { 1.0 } else if open.turns == 0 || open.back > 0 { 2.0 } else { AT_ONCE };
+        let notches = (rows * step / NOTCH).ceil().clamp(1.0, most);
+        (open.turns, open.turn, open.goal, open.from) = (open.turns + 1, notches * NOTCH, open.off + notches * NOTCH, open.off);
         self.turned = now;
-        Some(Act::Cards(-1))
+        Some(Act::Cards(-notches as i32))
     }
 
     /// On to a group that isn't done yet: one in sight first. Without one, to the next tab.
@@ -612,10 +626,12 @@ impl Walk {
             if self.lists > LISTS_MAX {
                 return Act::End(Stop::Stuck);
             }
-            let by = if y(first) > v.end { -1 } else { 1 };
-            // (at its end the last group stands as low as one can be clicked)
+            // as far as that one stays in sight. (At its end the last group stands as low as one can be clicked)
             let low = (sign_at(ix.parts[part][tab].groups.len() - 1, plates) - v.end).max(0.0);
-            (self.up, self.from, self.turned) = (None, Some((up, (up - f64::from(by) * NOTCH).clamp(0.0, low))), now);
+            let to = if y(first) > v.end { (sign_at(first, plates) - sign_at(0, plates)).min(low) } else { 0.0 };
+            let by = ((up - to) / NOTCH).abs().ceil().clamp(1.0, AT_ONCE) * (up - to).signum();
+            (self.up, self.from, self.turned) = (None, Some((up, (up - by * NOTCH).clamp(0.0, low))), now);
+            let by = by as i32;
             return Act::Groups(by);
         };
         (self.lists, self.clicked) = (0, next);
@@ -790,11 +806,20 @@ mod tests {
         goal: f64,
         list: f64,
         list_to: f64,
+        /// With how many notches both lists were turned last.
+        by: f64,
+        list_by: f64,
         notch: f64,
         blind: u64,
         key: bool,
         dice: Dice,
         clicks: usize,
+    }
+
+    /// So far a list goes in this time, with so much left.
+    fn glide(left: f64, notches: f64, notch: f64, dt: f64) -> f64 {
+        let fast = notches * notch * 1.7 * dt;
+        (left * (dt * 14.0).min(1.0)).clamp(-fast, fast)
     }
 
     const LOW: f64 = 1846.0;
@@ -820,7 +845,7 @@ mod tests {
             // (without the names a turn of the wheel has to go as far as it does in the game)
             let mute = notch == NOTCH && dice.one_in(2);
             let at = [At::Home, At::Home, At::Menu, At::Covers, At::Part(dice.below(4) as usize)][dice.below(5) as usize];
-            Game { ix, has, later, twins, order, keeps, mute, with_sets: dice.one_in(2), at, to: None, slow, tab: 0, group: 0, old: None, since: 0.0, each, answers: None, y: 0.0, goal: 0.0, list: 0.0, list_to: 0.0, notch, blind: [0, 60, 15][dice.below(3) as usize], key: true, dice, clicks: 0 }
+            Game { ix, has, later, twins, order, keeps, mute, with_sets: dice.one_in(2), at, to: None, slow, tab: 0, group: 0, old: None, since: 0.0, each, answers: None, y: 0.0, goal: 0.0, list: 0.0, list_to: 0.0, by: 1.0, list_by: 1.0, notch, blind: [0, 60, 15][dice.below(3) as usize], key: true, dice, clicks: 0 }
         }
 
         fn shown(&self, p: usize, (t, g): (usize, usize)) -> Vec<(usize, bool)> {
@@ -845,11 +870,11 @@ mod tests {
                 (self.at, self.to) = (to, None);
                 self.fits();
             }
-            self.list += (self.list_to - self.list) * (dt * 9.0).min(1.0);
+            self.list += glide(self.list_to - self.list, self.list_by, self.notch, dt);
             if (self.list_to - self.list).abs() < 2.0 {
                 self.list = self.list_to;
             }
-            self.y += (self.goal - self.y) * (dt * 9.0).min(1.0);
+            self.y += glide(self.goal - self.y, self.by, self.notch, dt);
             if (self.goal - self.y).abs() < 2.0 {
                 self.y = self.goal;
             }
@@ -901,8 +926,8 @@ mod tests {
                     if asked.is_some() && !sets && self.y == 0.0 && !shown.is_empty() {
                         let seen: Vec<(usize, (usize, bool))> = shown.iter().copied().enumerate().take(3 * columns).collect();
                         let white = seen.iter().take_while(|s| s.1.1).count();
-                        let clear = seen[..white].iter().all(|(n, (piece, _))| there(*n) >= 0.4 && !twin(*piece)) && !(0..white).any(|_| self.dice.one_in(self.blind * 4));
-                        let proof = if white < seen.len() && there(white) >= 0.4 || white == pieces.len() { Proof::All } else if white == 3 * columns { Proof::More } else { Proof::None };
+                        let clear = seen[..white].iter().all(|(n, (piece, _))| there(*n) >= 0.25 && !twin(*piece)) && !(0..white).any(|_| self.dice.one_in(self.blind * 4));
+                        let proof = if white < seen.len() && there(white) >= 0.25 || white == pieces.len() { Proof::All } else if white == 3 * columns { Proof::More } else { Proof::None };
                         if clear && proof != Proof::None {
                             let card = |(n, (piece, has)): &(usize, (usize, bool))| Card { row: n / columns, column: n % columns, top: TOP + down * (n / columns) as f64, whole: true, has: *has, piece: has.then_some(*piece) };
                             let cards = seen[..(white + 1).min(seen.len())].iter().map(card).collect();
@@ -968,13 +993,14 @@ mod tests {
                 }
                 (Act::Groups(n), At::Part(p)) => {
                     assert!(p != PLATES, "{n} turns over a list that is never moved");
-                    self.list_to -= f64::from(n) * self.notch;
+                    (self.list_to, self.list_by) = (self.list - f64::from(n) * self.notch, f64::from(n.abs()));
                     self.fits();
                 }
                 (Act::Cards(n), At::Part(p)) => {
                     let (columns, down) = if self.ix.parts[p][self.tab].groups[self.group].sets { (3, 539.0) } else { (7, 512.0) };
                     let rows = self.shown(p, self.in_place(p, (self.tab, self.group))).len().div_ceil(columns);
-                    self.goal = (self.goal - f64::from(n) * self.notch).clamp(0.0, (TOP + down * rows as f64 - 1800.0).max(0.0));
+                    self.by = f64::from(n.abs());
+                    self.goal = (self.y - f64::from(n) * self.notch).clamp(0.0, (TOP + down * rows as f64 - 1800.0).max(0.0));
                 }
                 (Act::Wait, _) | (Act::Shortcut, _) => {}
                 (a, at) => panic!("{a:?} on {at:?}"),
@@ -1051,6 +1077,7 @@ mod tests {
             g.answers = Some((0.03, 0.02));
             g.twins.clear();
             let (w, end, took) = walk(&mut g);
+            if w.again > 0 { println!("again in game {seed}: {:?}", w.left); }
             assert!(end == Stop::Done && w.again == 0 && w.found.iter().flatten().all(|f| f.unsure == 0), "{end:?}, {} again", w.again);
             println!("{} pieces in {took:.1} s with {} clicks and turns", g.has.len(), g.clicks);
             all += took;

@@ -363,14 +363,61 @@ pub fn moved_up(im: &Image, s: &Sheet, groups: &[Group], r: &NameReader) -> Opti
 /// The pieces' names of the group that is looked at, drawn as far as they were needed.
 #[derive(Default)]
 pub struct Drawn {
-    of: (usize, usize, usize),
-    lines: HashMap<(usize, usize, usize), Option<Image>>,
+    /// The one that is looked at last.
+    groups: Vec<Names>,
 }
 
+/// Those of one group, by piece and by which part of its name; and how long each name is.
+#[derive(Default)]
+struct Names {
+    of: (usize, usize, usize),
+    lines: HashMap<(usize, usize, usize), Option<Image>>,
+    long: Vec<f64>,
+}
+
+/// So many groups' names are kept: as many as can stand in one place of a tab's list, and the one before.
+const KEPT: usize = 5;
+
 impl Drawn {
-    fn part(&mut self, piece: usize, (from, to): (usize, usize), name: &str, r: &NameReader) -> Option<&Image> {
-        self.lines.entry((piece, from, to)).or_insert_with(|| r.drawn(name[from..to].trim())).as_ref()
+    fn open(&mut self, which: (usize, usize, usize)) -> &mut Names {
+        let at = self.groups.iter().position(|g| g.of == which);
+        let group = at.map_or_else(|| Names { of: which, ..Names::default() }, |i| self.groups.remove(i));
+        if self.groups.len() >= KEPT {
+            self.groups.remove(0);
+        }
+        self.groups.push(group);
+        let last = self.groups.len() - 1;
+        &mut self.groups[last]
     }
+
+    fn part(&mut self, piece: usize, (from, to): (usize, usize), name: &str, r: &NameReader) -> Option<&Image> {
+        self.groups.last_mut()?.lines.entry((piece, from, to)).or_insert_with(|| r.drawn(name[from..to].trim())).as_ref()
+    }
+
+    /// Draws a group's names as the game will set them, before its cards are there.
+    pub fn prepare(&mut self, which: (usize, usize, usize), group: &Group, r: &NameReader) {
+        let names = self.open(which);
+        if !names.long.is_empty() {
+            return;
+        }
+        names.long = group.pieces.iter().map(|p| r.font.width(&p.name, 48.0).max(1.0)).collect();
+        for (i, p) in group.pieces.iter().enumerate() {
+            for (from, to) in set(&p.name, r) {
+                self.part(i, (from, to), &p.name, r);
+            }
+        }
+    }
+}
+
+/// How the game sets a name on a small card: in one line, or in two smaller ones with as much as there is room for in the first.
+fn set(name: &str, r: &NameReader) -> Vec<(usize, usize)> {
+    let wide = SMALL.name.2 - SMALL.name.0 - 8.0;
+    let long = |t: &str, px: f64| r.font.width(t.trim(), px);
+    if long(name, 40.0) <= wide {
+        return vec![(0, name.len())];
+    }
+    let two = [36.0, 33.0, 30.0].into_iter().find_map(|px| breaks(name).into_iter().filter(|i| long(&name[..*i], px) <= wide).last().filter(|i| long(&name[*i..], px) <= wide));
+    two.map_or(vec![], |i| vec![(0, i), (i, name.len())])
 }
 
 /// A line that was too long for its card ends in three dots at half its height: what stands before them.
@@ -398,20 +445,9 @@ fn name_lines(mask: &Image) -> Option<Vec<Image>> {
     let mut left: Vec<bool> = mask.data.iter().map(|v| *v > 127).collect();
     let mut lines = [vec![0u8; left.len()], vec![0u8; left.len()]];
     for from in 0..left.len() {
-        if !std::mem::take(&mut left[from]) {
+        let sign = sign_from(&mut left, w, from);
+        if sign.is_empty() {
             continue;
-        }
-        let (mut sign, mut next) = (vec![from], 0);
-        while let Some(at) = sign.get(next).copied() {
-            let (x, y) = (at % w, at / w);
-            for v in y.saturating_sub(1)..=(y + 1).min(mask.height - 1) {
-                for u in x.saturating_sub(1)..=(x + 1).min(w - 1) {
-                    if std::mem::take(&mut left[v * w + u]) {
-                        sign.push(v * w + u);
-                    }
-                }
-            }
-            next += 1;
         }
         // (row by row, so each sign is come upon where it begins)
         let cut = if from / w >= gap {
@@ -463,9 +499,7 @@ fn name_fits(shown: &[Image], piece: usize, name: &str, d: &mut Drawn, r: &NameR
 /// Names the white cards that are whole. Each by its name alone where that is clear; the others by what can stand between their
 /// neighbours.
 pub fn named(im: &Image, s: &Sheet, cards: &mut [Card], which: (usize, usize, usize), group: &Group, d: &mut Drawn, r: &NameReader) {
-    if d.of != which {
-        *d = Drawn { of: which, lines: HashMap::new() };
-    }
+    d.open(which);
     let g = if group.sets { WIDE } else { SMALL };
     let mut fits: Vec<(usize, Vec<f64>)> = vec![];
     for (i, c) in cards.iter().enumerate().filter(|(_, c)| c.has && c.whole) {
@@ -549,21 +583,165 @@ pub fn fading(im: &Image, s: &Sheet, page: &Page) -> Vec<Card> {
         return vec![];
     }
     let rows = (0..).map(|r| FIRST + SMALL.down * f64::from(r)).take_while(|top| top + SMALL.high <= end + 4.0);
-    rows.enumerate().flat_map(|(row, top)| (0..columns).map(move |column| (row, column, top))).map(|(row, column, top)| {
-        let x = SMALL.x + SMALL.step * column as f64;
-        let side = |a: f64, b: f64| mostly(&s.part(im, (Side::Left, End::Top), (x + a, top + 60.0, x + b, top + 300.0)));
-        let (card, page) = (side(4.0, 16.0), side(-36.0, -20.0));
-        let lighter = (0..3).map(|k| card[k] - page[k]).sum::<f64>() / 3.0;
-        Card { row, column, top, whole: true, has: lighter > -DARKER, piece: None }
-    }).collect()
+    rows.enumerate().flat_map(|(row, top)| (0..columns).map(move |column| Card { row, column, top, whole: true, has: true, piece: None }))
+        .map(|c| { let (card, page) = sides(im, s, &c); Card { has: card > page - DARKER, ..c } }).collect()
+}
+
+/// Writing has to be so much darker than what is around it. (Its strokes are narrower than 16 px.)
+const WRITTEN: u8 = 9;
+/// A card comes in from so far below its place at most, and a sign has more points than this.
+const BELOW: usize = 46;
+const SPECK: usize = 14;
+
+/// The greatest (or the least) of 16 points in a row or a column: of two, then of two such pairs, and so on.
+fn around(v: &mut Vec<u8>, step: usize, pick: impl Fn(u8, u8) -> u8 + Copy) {
+    for by in [1, 2, 4, 8].map(|n| n * step) {
+        let n = v.len().saturating_sub(by);
+        let (to, from) = (&v[..n], &v[by.min(v.len())..]);
+        let mut next: Vec<u8> = to.iter().zip(from).map(|(a, b)| pick(*a, *b)).collect();
+        next.extend_from_slice(&v[n..]);
+        *v = next;
+    }
+}
+
+/// The writing on a card that only begins to fade in, over a page that is light and dark in places itself: what is darker than all
+/// around it, by half as much as the darkest of it.
+fn faint_ink(part: &Image) -> Option<(Image, f64)> {
+    let (w, h) = (part.width, part.height);
+    let here: Vec<u8> = part.data.chunks_exact(3).map(|p| lum([p[0], p[1], p[2]]) as u8).collect();
+    // the page without its strokes: the lightest around each point, and of that the darkest. (Each goes 15 points to the right and
+    // down, so the second one is laid over the point 15 before.)
+    let mut paper = here.clone();
+    around(&mut paper, 1, u8::max);
+    around(&mut paper, w, u8::max);
+    around(&mut paper, 1, u8::min);
+    around(&mut paper, w, u8::min);
+    let back = 15 * (w + 1);
+    let darker: Vec<u8> = (0..w * h).map(|i| if i % w < 15 || i < back { 0 } else { paper[i - back].saturating_sub(here[i]) }).collect();
+    let mut some = darker.clone();
+    let n = some.len();
+    let most = *some.select_nth_unstable(n - 1 - n / 60).1;
+    if most < WRITTEN {
+        return None;
+    }
+    let mut left: Vec<bool> = darker.iter().map(|d| *d > most / 2).collect();
+    let mut out = vec![0u8; n];
+    for from in 0..n {
+        if left[from] {
+            let sign = sign_from(&mut left, w, from);
+            if sign.len() >= SPECK {
+                sign.into_iter().for_each(|at| out[at] = 255);
+            }
+        }
+    }
+    Some((Image::from_raw(Mode::L, w, h, out), f64::from(most)))
+}
+
+/// The points that hang together with this one, taken out of what is left.
+fn sign_from(left: &mut [bool], w: usize, from: usize) -> Vec<usize> {
+    if !std::mem::take(&mut left[from]) {
+        return vec![];
+    }
+    let (high, mut sign, mut next) = (left.len() / w, vec![from], 0);
+    while let Some(at) = sign.get(next).copied() {
+        let (x, y) = (at % w, at / w);
+        for v in y.saturating_sub(1)..=(y + 1).min(high - 1) {
+            for u in x.saturating_sub(1)..=(x + 1).min(w - 1) {
+                if std::mem::take(&mut left[v * w + u]) {
+                    sign.push(v * w + u);
+                }
+            }
+        }
+        next += 1;
+    }
+    sign
+}
+
+/// What a card that is still fading in says: its name, line by line, and whether the player has it. (None: that isn't clear yet.)
+pub struct Faint {
+    pub name: Vec<Image>,
+    pub has: Option<bool>,
+    /// It isn't all there yet.
+    pub comes: bool,
+}
+
+/// So light is a card's paper, and so much darker its writing, once it is all there. Over what the player hasn't got lies a dark sheet,
+/// which covers so much of it; both come in at the same time.
+const PAPER: f64 = 249.0;
+const WRITING: f64 = 190.0;
+const SHEET: (f64, f64) = (65.0, 0.65);
+/// Both have to be so far apart to be told from each other.
+const APART: f64 = 8.0;
+/// A card that is lighter or darker than that isn't all there yet.
+const WHOLE: (f64, f64) = (136.0, 244.0);
+
+/// Has the player what stands on a card, of which only some may be there? By how much its writing stands out, and how light the card
+/// (`card`) is where the page beside it is so light (`page`). None: both could be.
+fn has(written: f64, card: f64, page: f64) -> Option<bool> {
+    let there = written / WRITING;
+    let white = page + there.min(1.0) * (PAPER - page);
+    // (with the sheet over it the writing stands out most when three quarters are there, so there can be two answers)
+    let (dark, by) = SHEET;
+    let root = 1.0 - 4.0 * by * there;
+    if root < -0.08 {
+        return Some(true);
+    }
+    let root = root.max(0.0).sqrt();
+    let covered = |a: f64| (1.0 - by * a) * (page + a * (PAPER - page)) + by * a * dark;
+    let grey = [(1.0 - root) / (2.0 * by), (1.0 + root) / (2.0 * by)].into_iter().filter(|a| *a <= 1.08).map(|a| covered(a.min(1.0))).min_by(|a, b| (a - card).abs().total_cmp(&(b - card).abs()))?;
+    let (w, g, apart) = ((card - white).abs(), (card - grey).abs(), (white - grey).abs());
+    (apart >= APART && w.min(g) <= 0.35 * apart).then_some(w < g)
+}
+
+/// A card that is still fading in. It stands lower at first, and comes up to its place.
+pub fn faint(im: &Image, s: &Sheet, c: &Card) -> Option<Faint> {
+    let (x, high) = (SMALL.x + SMALL.step * c.column as f64, (SMALL.name.3 - SMALL.name.1) as usize);
+    let room = 16.0;
+    let part = s.part(im, (Side::Left, End::Top), (x + SMALL.name.0 - room, c.top + SMALL.name.1 - room, x + SMALL.name.2 + room, c.top + SMALL.name.3 + BELOW as f64));
+    let (mask, written) = faint_ink(&part)?;
+    let mask = mask.crop_i(room as i64, room as i64, mask.width as i64 - room as i64, mask.height as i64);
+    let (w, free) = (mask.width, |y: usize| mask.data[y * mask.width..(y + 1) * mask.width].iter().all(|v| *v == 0));
+    let first = (0..mask.height).find(|y| !free(*y))?;
+    // the highest place where nothing is cut off. (Below it comes the card's own edge)
+    let by = (0..=BELOW.min(mask.height - high)).step_by(2).find(|by| *by + 2 <= first.max(2) && (0..3).all(|i| free(by + high - 1 - i)))?;
+    let name = name_lines(&mask.crop_i(0, by as i64, w as i64, (by + high) as i64))?;
+    let (card, page) = sides(im, s, c);
+    Some(Faint { name, has: has(written, card, page), comes: (WHOLE.0..WHOLE.1).contains(&card) })
+}
+
+/// How light a card is at both its sides, and the page beside them.
+fn sides(im: &Image, s: &Sheet, c: &Card) -> (f64, f64) {
+    let x = SMALL.x + SMALL.step * c.column as f64;
+    let side = |a: f64| mostly(&s.part(im, (Side::Left, End::Top), (x + a, c.top + 60.0, x + a + 12.0, c.top + 300.0))).iter().sum::<f64>() / 3.0;
+    ((side(4.0) + side(SMALL.wide - 16.0)) / 2.0, (side(-34.0) + side(SMALL.wide + 22.0)) / 2.0)
+}
+
+/// Which piece of its group a card is, by its name alone: one of pieces `from` to `to`. (The game draws a card's picture later than its
+/// name.)
+pub fn by_name(shown: &[Image], which: (usize, usize, usize), group: &Group, (from, to): (usize, usize), d: &mut Drawn, r: &NameReader) -> Option<usize> {
+    let names = d.open(which);
+    if names.long.is_empty() {
+        names.long = group.pieces.iter().map(|p| r.font.width(&p.name, 48.0).max(1.0)).collect();
+    }
+    // (only names that are about as long are worth a look: the game writes them between 28 and 41 px high, and cuts off what is longer
+    // than two lines)
+    let long: f64 = shown.iter().map(|l| l.width as f64).sum();
+    let about = |p: &usize| long / names.long[*p] <= 0.96 && (long / names.long[*p] >= 0.55 || long > 560.0);
+    let near: Vec<usize> = (from..to.min(group.pieces.len())).filter(about).collect();
+    let fits: Vec<(f64, usize)> = near.into_iter().map(|p| (name_fits(shown, p, &group.pieces[p].name, d, r), p)).collect();
+    surest(shown, fits, group, d, r)
+}
+
+/// The piece whose name fits best, where each other one fits clearly less well or is told apart by its own signs.
+fn surest(shown: &[Image], fits: Vec<(f64, usize)>, group: &Group, d: &mut Drawn, r: &NameReader) -> Option<usize> {
+    let (best, one) = fits.iter().copied().filter(|f| f.0 >= FITS).max_by(|a, b| a.0.total_cmp(&b.0))?;
+    fits.into_iter().filter(|f| f.1 != one).all(|(f, i)| f <= best - AHEAD || by_signs(shown, (one, &group.pieces[one].name), (i, &group.pieces[i].name), d, r)).then_some(one)
 }
 
 /// Which of a few pieces a small card is, by its name: for those whose pictures are the same, or nearly so. Names that differ by a
 /// sign or two ("Well (Level 3)") are told by those signs. `there`: how much of the card is there already, over this ground.
 pub fn among(im: &Image, s: &Sheet, c: &Card, (there, ground): (f64, [[f64; 3]; 2]), which: (usize, usize, usize), group: &Group, pieces: &[usize], d: &mut Drawn, r: &NameReader) -> Option<usize> {
-    if d.of != which {
-        *d = Drawn { of: which, lines: HashMap::new() };
-    }
+    d.open(which);
     let x = SMALL.x + SMALL.step * c.column as f64;
     let part = s.part(im, (Side::Left, End::Top), (x + SMALL.name.0, c.top + SMALL.name.1, x + SMALL.name.2, c.top + SMALL.name.3));
     let there = there.clamp(0.0, 1.0);
@@ -573,8 +751,7 @@ pub fn among(im: &Image, s: &Sheet, c: &Card, (there, ground): (f64, [[f64; 3]; 
         return Some(one);
     }
     let fits: Vec<(f64, usize)> = pieces.iter().filter_map(|p| Some((name_fits(&shown, *p, &group.pieces.get(*p)?.name, d, r), *p))).collect();
-    let (best, one) = fits.iter().copied().filter(|f| f.0 >= FITS).max_by(|a, b| a.0.total_cmp(&b.0))?;
-    fits.into_iter().filter(|f| f.1 != one).all(|(f, i)| f <= best - AHEAD || by_signs(&shown, (one, &group.pieces[one].name), (i, &group.pieces[i].name), d, r)).then_some(one)
+    surest(&shown, fits, group, d, r)
 }
 
 /// Which of some pieces it is whose names differ in one and the same sign ("Well (Level 3)"): the picture says what it is, and only that
@@ -679,6 +856,23 @@ pub fn told(fits: &[Vec<f64>]) -> Vec<Option<usize>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every card at every stage, over dark and light places of the page: never the wrong one, and clear once a sixth of it is there.
+    #[test]
+    fn what_the_player_has_is_told_while_it_comes() {
+        let (dark, by) = SHEET;
+        for page in (150..=240).step_by(5).map(f64::from) {
+            for there in (5..=100).map(|a| f64::from(a) / 100.0) {
+                let (paper, writing) = (page + there * (PAPER - page), there * WRITING);
+                let (covered, under) = ((1.0 - by * there) * paper + by * there * dark, (1.0 - by * there) * writing);
+                for off in [-2.0, 0.0, 2.0] {
+                    let (w, g) = (has(writing, paper + off, page), has(under, covered + off, page));
+                    assert!(w != Some(false) && g != Some(true), "{there} of it over {page}, {off} off: {w:?} {g:?}");
+                    assert!(there < 0.16 || w == Some(true) && g == Some(false), "{there} of it over {page}, {off} off: {w:?} {g:?}");
+                }
+            }
+        }
+    }
 
     fn fit(n: usize, good: &[usize]) -> Vec<f64> {
         (0..n).map(|p| if good.contains(&p) { 0.9 } else { 0.2 }).collect()
