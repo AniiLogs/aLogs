@@ -470,6 +470,8 @@ mod tests {
         goal: f64,
         slow: f64,
         notch: f64,
+        /// With how many notches the list was turned last.
+        fast: f64,
         blind: u64,
         /// So long the details fade in, and since when what is open is there.
         each: f64,
@@ -502,7 +504,7 @@ mod tests {
             let at = [At::World, At::World, At::OtherPage, At::Menu, At::Heist, At::Case(dice.below(2) as usize, false)][dice.below(6) as usize];
             let (slow, notch) = (0.05 + dice.below(60) as f64 / 100.0, [862.0, 512.0, 640.0][dice.below(3) as usize]);
             let each = [0.0, 0.15, 0.25][dice.below(3) as usize];
-            Game { has, holds, blurred, at, to: None, y: 0.0, goal: 0.0, slow, notch, each, since: 0.0, waits: None, blind: [0, 60, 20][dice.below(3) as usize], order: vec![], touched: false, dice }
+            Game { has, holds, blurred, at, to: None, y: 0.0, goal: 0.0, slow, notch, fast: 1.0, each, since: 0.0, waits: None, blind: [0, 60, 20][dice.below(3) as usize], order: vec![], touched: false, dice }
         }
 
         /// The ones in full colour first, but for a blue one now and then.
@@ -524,7 +526,9 @@ mod tests {
                     self.stand(s);
                 }
             }
-            self.y += (self.goal - self.y) * (dt * 9.0).min(1.0);
+            // (at one speed for each notch, and slower at the end)
+            let fast = self.fast * self.notch * 1.7 * dt;
+            self.y += ((self.goal - self.y) * (dt * 14.0).min(1.0)).clamp(-fast, fast);
         }
 
         fn look(&mut self, list: bool, now: f64) -> Up {
@@ -599,7 +603,7 @@ mod tests {
                         }
                     }
                 }
-                (Act::Wheel(n), At::Details(s, _)) => self.goal = (self.goal - f64::from(n) * self.notch).clamp(0.0, self.end(s)),
+                (Act::Wheel(n), At::Details(s, _)) => (self.goal, self.fast) = ((self.y - f64::from(n) * self.notch).clamp(0.0, self.end(s)), f64::from(n.abs())),
                 _ => {}
             }
         }
