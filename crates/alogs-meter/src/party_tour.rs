@@ -11,6 +11,7 @@
 use crate::aniimo_page::{Build, page_of};
 use crate::battle_parties::{self as bp, Party, Place, SLOTS};
 use crate::edges::Edge::Left;
+use crate::lists::GO_ON_S;
 use crate::meter::{Frames, Meter, Out};
 use crate::party_walk::{Act, Card, End, Kind, LIST, Read, Row, Stand, Up, View, Walk};
 use crate::way_in::{self, Do, To, Veil, WayIn};
@@ -580,6 +581,14 @@ impl Meter {
         read
     }
 
+    /// While the parties are gone through its looks follow at once; the rest of the meter gets its turn every so often.
+    pub fn tour_go_on(&mut self, frames: &mut dyn Frames, out: &mut dyn Out) {
+        let until = self.env.now() + GO_ON_S;
+        frames.set_quick(true);
+        while self.tour.walking() && self.env.now() < until && self.walk_look(frames, out, Meter::tour_walk) {}
+        frames.set_quick(false);
+    }
+
     /// On every look while the walk is on. True: the look was its own.
     pub fn tour_walk(&mut self, frames: &mut dyn Frames, out: &mut dyn Out, im: &Image, now: f64) -> bool {
         let Some(run) = &mut self.tour.run else { return false };
@@ -619,6 +628,7 @@ impl Meter {
                 }
                 return true;
             }
+            run.steps += &format!(" (on the way:{})", way_in.told);
             run.way_in = None;
         }
         if run.veil.lies(way_in::light(im), now) {

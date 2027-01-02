@@ -24,6 +24,17 @@ const LAST_S: f64 = 0.3;
 const AGAIN_S: f64 = 1.5;
 const PAGE_AGAIN_S: f64 = 3.5;
 const TRIES: usize = 5;
+/// The game stands still while it loads an Aniimo, and a press of the arrow key that comes meanwhile is taken right after it. So two
+/// presses are under way at a time: the second one this much of a whole step after the first, when that one is taken surely (two that
+/// are taken together skip an Aniimo, and it is gone back for), and never closer together than so many pictures, so that each Aniimo is
+/// seen. How long a step takes is measured on so many; after so many skipped ones it goes one by one.
+const SECOND: f64 = 0.5;
+const PICTURES: f64 = 2.2;
+const CLOSEST_S: f64 = 0.04;
+const PACES: usize = 3;
+const SKIPPED: usize = 3;
+/// What is under way has come after so many steps.
+const SETTLES: f64 = 3.0;
 /// Something that isn't known, the world or another page: the Aniilog's own key, and where that does nothing, Esc, which
 /// closes what is open or brings up the game's menu. So often at most; then it stops and says so.
 const LOST_MAX: usize = 3;
@@ -103,7 +114,8 @@ pub struct Step {
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum For {
     Next(i64),
-    Before(i64),
+    /// Back to the first one, from the second one.
+    Before(i64, i64),
     First(i64),
     List(i64),
     Menu,
@@ -119,7 +131,7 @@ enum For {
 
 impl For {
     fn again_s(self) -> f64 {
-        if matches!(self, For::Next(_) | For::Before(_) | For::First(_)) { AGAIN_S } else { PAGE_AGAIN_S }
+        if matches!(self, For::Next(_) | For::Before(..) | For::First(_)) { AGAIN_S } else { PAGE_AGAIN_S }
     }
     /// (an Aniilog that isn't open for this player yet only says so)
     fn tries(self) -> usize {
@@ -180,6 +192,19 @@ pub struct Walk {
     pressed: Option<Act>,
     /// How often the right arrow key did nothing where a click on the next portrait then did.
     deaf: usize,
+    /// So many presses of it are under way, when the last one was made, how long a step took with one alone, and how many forms were
+    /// skipped with two. Nothing is pressed before what is under way has come.
+    flying: usize,
+    flew: f64,
+    paces: Vec<f64>,
+    pub skipped: usize,
+    settles: f64,
+    went_by: Option<i64>,
+    /// When the last picture was looked at, and how far apart they are.
+    looked: Option<f64>,
+    every: f64,
+    /// So many steps were made with two under way.
+    pub pairs: usize,
     /// How many of the Overview's circles, and of the places for a card, were tried on this Aniilog.
     circles: usize,
     cards: usize,
@@ -192,7 +217,7 @@ fn portrait(x: f64) -> Spot {
 impl Walk {
     pub fn new(now: f64) -> Walk {
         Walk { started: now, logs: [Log::default(); LOGS], here: None, past: BTreeSet::new(), last: None, unread: BTreeSet::new(), given_up: BTreeSet::new(), on: None, changed: 0, list: None, pictures: 0, before: None, once: 0, ahead: None, behind: None, missed: BTreeSet::new(), again: 0, here_again: false, on_page: false, opened: false, late: 0, openings: 0, seen: None, did: None,
-            acted: now, lost: 0, pressed: None, deaf: 0, circles: 0, cards: 0 }
+            acted: now, lost: 0, pressed: None, deaf: 0, flying: 0, flew: f64::MIN, paces: vec![], skipped: 0, settles: f64::MIN, went_by: None, looked: None, every: 0.0, pairs: 0, circles: 0, cards: 0 }
     }
 
     /// How many forms it has gone past, read or not.
@@ -238,9 +263,19 @@ impl Walk {
         if now - self.started > LIMIT_S {
             return act(Act::End(End::TimeUp));
         }
+        // (a picture that took long says nothing of how far apart they are)
+        if let Some(by) = self.looked.replace(now).map(|l| now - l).filter(|by| *by < 0.5) {
+            self.every = if self.every == 0.0 { by } else { self.every + 0.1 * (by - self.every) };
+        }
         if let Some((f, _)) = v.who
             && self.on.is_none_or(|o| o.0 != f)
         {
+            if self.flying == 1 && self.paces.len() < PACES && matches!(self.did, Some((For::Next(from), _, 1)) if self.on.is_some_and(|o| o.0 == from)) {
+                self.paces.push(now - self.flew);
+            }
+            // (with two presses under way the next one comes by itself, also where this one's list wasn't clear yet)
+            self.went_by = self.on.map(|o| o.0).filter(|o| self.flying > 0 && self.on_page && self.opened && !self.past.contains(o));
+            self.flying = self.flying.saturating_sub(1);
             self.on = Some((f, now));
             self.once += usize::from(self.pictures == 1 && self.list.is_some() && self.list == self.before);
             (self.before, self.pictures) = (self.list.take(), 0);
@@ -262,7 +297,7 @@ impl Walk {
             }
         };
         let (still, after) = (now - since, now - self.acted);
-        let arrow = matches!(self.did, Some((For::Next(_), _, n)) if n % 3 == 1) && self.deaf < 3;
+        let arrow = matches!(self.did, Some((For::Next(_), _, n)) if n % 3 == 1) && self.deaf < 3 || matches!(self.did, Some((For::Before(..), _, 1)));
         if after < AFTER_S && !arrow {
             return act(Act::Wait);
         }
@@ -296,7 +331,7 @@ impl Walk {
             // (from here an Aniilog is opened anywhere in it: to its first one again)
             self.logs.iter_mut().for_each(|l| l.begun = false);
             (self.here_again, self.ahead) = (false, None);
-            self.on_page = false;
+            (self.on_page, self.flying) = (false, 0);
             self.missed.extend(self.behind.take());
         }
         let stuck = Act::End(End::Stuck);
@@ -403,7 +438,7 @@ impl Walk {
         if self.last.as_ref().is_some_and(|l| l.0 == form && v.owned.as_ref().is_some_and(|o| *o != l.1)) {
             return self.opened && !self.here_again;
         }
-        matches!(self.did, Some((For::Next(f) | For::Before(f), ..)) if f != form || matches!(self.did, Some((For::Before(_), ..))))
+        (matches!(self.did, Some((For::Next(f), ..)) if f != form) || matches!(self.did, Some((For::Before(..), ..))))
             && self.logs[log].begun && !self.logs[log].done && (self.past.contains(&form) || v.owned.is_some())
     }
 
@@ -440,20 +475,29 @@ impl Walk {
             }
             self.logs[log].begun = true;
         }
-        // somebody else than the one that stood there: the game took two steps in one
-        if let Some((from, to)) = self.ahead.filter(|a| form >= 0 && a.0 != form) {
-            if to != form && !self.past.contains(&to) && from != to {
-                self.behind = Some(to);
-                self.again += 1;
-            }
+        // somebody else than the one that stood there: the game took two steps in one. Or the one before went by unread. (Back to the
+        // first of them; the others come again on the way from there)
+        let skipped = self.ahead.filter(|a| form >= 0 && a.0 != form).map(|(from, to)| {
             self.ahead = None;
+            Some(to).filter(|to| from != *to)
+        });
+        let unread = [skipped.flatten(), self.went_by.take()].into_iter().flatten().find(|f| *f != form && !self.past.contains(f));
+        if let Some(to) = unread.filter(|_| self.behind.is_none()) {
+            self.behind = Some(to);
+            self.again += 1;
+            if self.flying > 0 {
+                (self.skipped, self.settles) = (self.skipped + 1, now + SETTLES * self.pace().unwrap_or(0.1));
+                self.paces.clear();
+            }
         }
         match self.behind {
             Some(b) if b == form => self.behind = None,
             // (one before it: the way there is the usual one)
+            Some(_) if now < self.settles => return act(Act::Wait),
             Some(b) if v.ahead == Some(b) && self.past.contains(&form) => {}
             Some(b) => {
-                match self.click(For::Before(b), pages::REST, now) {
+                self.flying = 0;
+                match self.click(For::Before(b, form), pages::REST, now) {
                     Some(Act::Click(_)) => return act(Act::Left),
                     Some(a) => return act(a),
                     None => {
@@ -493,6 +537,13 @@ impl Walk {
         Step { read, act: self.onward(form, v, Some(log), still, now) }
     }
 
+    /// How long a step takes with one press alone, once that was measured: the one in the middle.
+    fn pace(&self) -> Option<f64> {
+        let mut p = self.paces.clone();
+        p.sort_by(f64::total_cmp);
+        (p.len() >= PACES).then(|| p[p.len() / 2])
+    }
+
     /// To the next Aniimo of the row; after the last one this Aniilog is done.
     fn onward(&mut self, form: i64, v: &View, log: Option<usize>, still: f64, now: f64) -> Act {
         if let Some(x) = v.next {
@@ -504,10 +555,25 @@ impl Walk {
             }
             // the right arrow key; where it does nothing, a click on the next portrait
             let key = self.deaf < 3;
+            let fresh = !matches!(self.did, Some((For::Next(f), ..)) if f == form);
+            if fresh && self.flying > 0 && now - self.flew < (PICTURES * self.every).max(CLOSEST_S) {
+                return Act::Wait;
+            }
             let a = self.click(For::Next(form), portrait(x), now);
-            let tries = self.did.map_or(1, |d| d.2);
+            let (pressed, tries) = self.did.map_or((now, 1), |d| (d.1, d.2));
             return match a {
-                Some(Act::Click(_)) if key && tries % 3 == 1 => Act::Right,
+                Some(Act::Click(_)) if key && tries % 3 == 1 => {
+                    self.pairs += usize::from(self.flying == 1 && tries == 1);
+                    (self.flying, self.flew) = (if tries == 1 { self.flying + 1 } else { 1 }, now);
+                    Act::Right
+                }
+                // (one more while the game is at this one. Not where it goes past known ones to one that was missed: of two that are gone
+                // by between two pictures only the first is known)
+                Some(Act::Wait) if log.is_some_and(|l| self.logs[l].rounds == 0) && key && tries == 1 && self.flying == 1 && self.skipped < SKIPPED && v.ahead.is_some()
+                    && self.pace().is_some_and(|p| now - pressed >= SECOND * p && now - pressed < p) => {
+                    (self.flying, self.flew) = (2, now);
+                    Act::Right
+                }
                 Some(Act::Click(s)) => {
                     self.deaf += usize::from(key && tries == 2);
                     Act::Click(s)
@@ -604,9 +670,43 @@ mod tests {
         unknown: Option<i64>,
         unreadable: Option<i64>,
         opens_at: f64,
+        /// So long the game stands still while it loads an Aniimo (0: it isn't played that closely). Presses that come meanwhile are
+        /// taken right after that, all at once, or, where it is `dull`, not at all.
+        stall: f64,
+        dull: bool,
+        queue: Vec<f64>,
+        busy: f64,
     }
 
+    /// The game looks for presses in every one of its pictures, and its picture is seen so long after it was made.
+    const FRAME: f64 = 1.0 / 60.0;
+    const LATE: f64 = 0.025;
+
     impl Game {
+        /// The presses whose Aniimo are in sight by now.
+        fn catch_up(&mut self, now: f64) {
+            while let Some(&first) = self.queue.first() {
+                let start = ((first / FRAME).ceil() * FRAME).max(self.busy);
+                let there = start + self.stall + LATE;
+                if there > now {
+                    break;
+                }
+                let n = self.queue.iter().take_while(|p| **p <= start).count();
+                self.queue.drain(..n);
+                self.busy = start + self.stall;
+                for _ in 0..n {
+                    self.one_on(there);
+                }
+            }
+        }
+
+        fn one_on(&mut self, now: f64) {
+            let At::Aniimo { log, i, tab, list, .. } = self.at else { return };
+            if i + 1 < self.caught[log].len() {
+                self.on(At::Aniimo { log, i: i + 1, top: self.top(log, i + 1), tab, list }, now - 0.03);
+            }
+        }
+
         fn new(seed: u64) -> Game {
             let mut n = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
             let mut dice = |max: u64| {
@@ -626,7 +726,7 @@ mod tests {
             });
             let mut g = Game { caught, open: [true, true, dice(4) != 0, dice(3) != 0], looks, cards: std::array::from_fn(|_| dice(3) == 0), family: dice(2) == 0,
                 button: dice(4) != 0, arrow: dice(3) != 0, gap: dice(12) as usize, from_overview: false, leaves: 0.05 + dice(80) as f64 / 100.0, comes: dice(230) as f64 / 100.0, opens: 0, blank: dice(30) as f64 / 100.0, stale: dice(3) as f64 / 100.0, jumps: if dice(3) == 0 { 7 + dice(30) as usize } else { 0 }, presses: 0, shy: None, shy_seen: 0, escapes: 0, usual_key: dice(4) != 0, shortcuts: 0, at: At::World, old: (At::World, false, 0.0, 0.0), closes: dice(3) == 0, drops: if dice(2) == 0 { 0 } else { 5 + dice(9) as usize }, clicks: 0,
-                unknown: None, unreadable: None, opens_at: 0.0 };
+                unknown: None, unreadable: None, opens_at: 0.0, stall: 0.0, dull: false, queue: vec![], busy: 0.0 };
             for _ in 0..3 {
                 g.cards[dice(pages::CARD_TRIES as u64) as usize] = true;
             }
@@ -784,6 +884,13 @@ mod tests {
             self.clicks += 1;
             self.presses += 1;
             let At::Aniimo { log, i, tab, list, .. } = self.at else { panic!("the arrow key on {:?}", self.at) };
+            if self.stall > 0.0 {
+                let busy = self.queue.iter().any(|p| *p < now) || now < self.busy;
+                if !(self.dull && busy) {
+                    self.queue.push(now);
+                }
+                return;
+            }
             if self.arrow && i + 1 < self.caught[log].len() && (self.drops == 0 || self.clicks % self.drops != 0) {
                 let two = self.jumps > 0 && self.presses % self.jumps == 0 && i + 2 < self.caught[log].len();
                 let i = i + 1 + usize::from(two);
@@ -794,6 +901,7 @@ mod tests {
 
         fn left(&mut self, now: f64) {
             self.clicks += 1;
+            self.land(now);
             let At::Aniimo { log, i, tab, list, .. } = self.at else { panic!("the arrow key on {:?}", self.at) };
             if self.arrow && i > 0 && (self.drops == 0 || self.clicks % self.drops != 0) {
                 self.on(At::Aniimo { log, i: i - 1, top: self.top(log, i - 1), tab, list }, now);
@@ -810,8 +918,16 @@ mod tests {
             }
         }
 
+        /// What was pressed before comes first.
+        fn land(&mut self, now: f64) {
+            for _ in 0..std::mem::take(&mut self.queue).len() {
+                self.one_on(now);
+            }
+        }
+
         fn escape(&mut self, now: f64) {
             self.escapes += 1;
+            self.land(now);
             let to = match self.at {
                 At::Aniimo { log, .. } if self.from_overview => At::Overview(log),
                 At::Aniimo { log, .. } => At::Cards(log),
@@ -830,6 +946,7 @@ mod tests {
     fn walk(g: &mut Game) -> (BTreeMap<i64, Vec<i64>>, End, f64, Walk) {
         let (mut w, mut read, mut now) = (Walk::new(0.0), BTreeMap::new(), 0.0);
         loop {
+            g.catch_up(now);
             let step = w.step(&g.view(now), now);
             if let Some((form, looks)) = step.read {
                 assert_ne!(read.insert(form, looks.clone()), Some(looks), "{form} was read twice");
@@ -846,13 +963,70 @@ mod tests {
                 Act::Escape => g.escape(now),
                 Act::End(e) => return (read, e, now, w),
             }
-            now += 0.025;
+            now += if g.stall > 0.0 { 0.012 + 0.011 * ((now * 7919.0) % 2.0) } else { 0.025 };
+        }
+    }
+
+    /// A game that stands still while it loads: quicker with two presses under way, and every list is read all the same.
+    #[test]
+    fn two_presses_under_way_lose_nothing() {
+        let played = |seed: u64, stall: f64, dull: bool, two: bool| {
+            let mut g = Game::new(seed);
+            (g.open, g.drops, g.closes, g.family, g.arrow) = ([true; LOGS], 0, false, false, true);
+            (g.blank, g.stale, g.jumps, g.shy, g.leaves, g.comes, g.button, g.gap) = (0.0, 0.0, 0, None, 0.3, 0.6, true, 0);
+            (g.stall, g.dull) = (stall, dull);
+            for (l, n) in [195i64, 102, 20, 9].into_iter().enumerate() {
+                g.caught[l] = (0..n).map(|i| 1000 * (l as i64 + 1) + i).collect();
+            }
+            g.looks = g.caught.iter().flatten().map(|f| (*f, if (f * seed as i64) % 3 == 0 { vec![f % 12 + 1] } else { vec![] })).collect();
+            g.at = At::Cards(0);
+            g.old = (g.at, false, 0.0, 0.0);
+            let all = g.looks.clone();
+            let (mut w, mut read, mut now) = (Walk::new(0.0), BTreeMap::new(), 0.0);
+            if !two {
+                w.skipped = SKIPPED;
+            }
+            loop {
+                g.catch_up(now);
+                let step = w.step(&g.view(now), now);
+                if let Some((form, looks)) = step.read {
+                    read.insert(form, looks);
+                }
+                match step.act {
+                    Act::Wait => {}
+                    Act::Click(s) => {
+                        g.click(s, now);
+                        now += 0.1;
+                    }
+                    Act::Right => g.right(now),
+                    Act::Left => g.left(now),
+                    Act::Shortcut => g.shortcut(now),
+                    Act::Escape => g.escape(now),
+                    Act::End(e) => {
+                        assert_eq!(e, End::Done, "{seed}");
+                        break;
+                    }
+                }
+                now += 0.014 + 0.016 * ((now * 7919.0 + seed as f64 * 0.37) % 1.0);
+            }
+            assert!(read == all && w.unread.is_empty(), "{seed}, {stall}, {dull}: {} of {} read", read.iter().filter(|r| all.get(r.0) == Some(r.1)).count(), all.len());
+            (now, w.skipped, w.pairs)
+        };
+        for (stall, dull) in [(0.06, false), (0.08, false), (0.15, false), (0.3, false), (0.02, false), (0.07, true)] {
+            let (mut one, mut two, mut skipped, mut pairs) = (0.0, 0.0, 0, 0);
+            for seed in 1..=20 {
+                one += played(seed, stall, dull, false).0 / 20.0;
+                let (took, s, p) = played(seed, stall, dull, true);
+                (two, skipped, pairs) = (two + took / 20.0, skipped + s, pairs + p);
+            }
+            println!("the game stands still for {stall}{}: {one:.1} s one by one, {two:.1} s with two ({} of 326 steps), {:.2} skipped", if dull { ", hearing nothing" } else { "" }, pairs / 20, skipped as f64 / 20.0);
+            assert!(two < one + 1.0, "{stall}: {two} instead of {one}");
         }
     }
 
     #[test]
     fn every_caught_form_is_read_from_wherever_it_starts() {
-        for seed in 1..=2000 {
+        for seed in 1..=if cfg!(debug_assertions) { 2000 } else { 12000 } {
             let mut g = Game::new(seed);
             let (read, end, took, w) = walk(&mut g);
             assert_eq!(end, End::Done, "game {seed}");

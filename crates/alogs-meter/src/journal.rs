@@ -3,6 +3,7 @@
 use crate::aniilog_export::{Checklist, Site};
 use crate::journal_walk::{Act, Found, Stop, Up, Walk};
 use crate::meter::{Frames, Meter, Out};
+use crate::lists::GO_ON_S;
 use crate::party_tour::{Hand, Stands, time};
 use crate::submit::Submitter;
 use crate::way_in::{self, Do, To, Veil, WayIn};
@@ -578,6 +579,14 @@ impl Meter {
         true
     }
 
+    /// While the Journal is gone through its looks follow at once; the rest of the meter gets its turn every so often.
+    pub fn journal_go_on(&mut self, frames: &mut dyn Frames, out: &mut dyn Out) {
+        let until = self.env.now() + GO_ON_S;
+        frames.set_quick(true);
+        while self.journal.walking() && self.env.now() < until && self.walk_look(frames, out, Meter::journal_walk) {}
+        frames.set_quick(false);
+    }
+
     /// On every look while the walk is on. True: the look was its own.
     pub fn journal_walk(&mut self, frames: &mut dyn Frames, out: &mut dyn Out, im: &Image, now: f64) -> bool {
         let Some(run) = &mut self.journal.run else { return false };
@@ -621,6 +630,7 @@ impl Meter {
                 }
                 return true;
             }
+            run.steps += &format!(" (on the way:{})", way_in.told);
             run.way_in = None;
         }
         if run.veil.lies(way_in::light(im), now) {

@@ -70,8 +70,13 @@ const LOOKS: usize = 2;
 /// The pages that are still open are closed one after the other, so long apart. What comes after the last one is waited for this long.
 const CLOSES_S: f64 = 0.45;
 const SHOWS_S: f64 = 1.3;
-/// Where still nothing is known then, a page didn't hear the one before: so many more.
+/// Where still nothing is known then, a page didn't hear the one before: so many more. But once it went black the page is gone, and what
+/// is under it only takes longer to come up (the menu's buttons come about a second after that): another Esc would close just that. The
+/// same after one in the world, once that is out of sight.
 const MORE: usize = 2;
+const HEARD_S: f64 = 4.0;
+/// So soon after an Esc the menu in sight can be the one that Esc is just closing. (From the world it takes longer to come up.)
+const LEAVES_S: f64 = 0.5;
 /// A key is pressed again when nothing came of it for so long and in so many pictures: a game that stands still shows none. Each time
 /// it gets longer.
 const AGAIN_S: f64 = 0.8;
@@ -84,6 +89,8 @@ const FADES_S: f64 = 1.0;
 /// Then the walk has to find its way alone. (Longer for a page that loads.)
 const LIMIT_S: f64 = 12.0;
 const LOADS_S: f64 = 30.0;
+/// The log gets this much of it.
+const TOLD_MAX: usize = 400;
 
 pub struct WayIn {
     to: To,
@@ -97,13 +104,17 @@ pub struct WayIn {
     keys: usize,
     escapes: usize,
     more: usize,
+    /// The last Esc was heard, as what came then says: when that was seen last.
+    heard: Option<f64>,
     /// The menu was closed: what comes then is the world, also where its sign can't be made out.
     under_menu: bool,
+    /// What came into sight and when, for the log.
+    pub told: String,
 }
 
 impl WayIn {
     pub fn new(to: To, pages: Option<usize>, now: f64) -> WayIn {
-        WayIn { to, pages, began: now, sight: None, pressed: None, keys: 0, escapes: 0, more: 0, under_menu: false }
+        WayIn { to, pages, began: now, sight: None, pressed: None, keys: 0, escapes: 0, more: 0, heard: None, under_menu: false, told: String::new() }
     }
 
     pub fn look(&mut self, sight: Sight, now: f64) -> Do {
@@ -115,6 +126,12 @@ impl WayIn {
             _ => (now, 1),
         };
         self.sight = Some((sight, since, looks));
+        if looks == 1 && self.told.len() < TOLD_MAX {
+            self.told += &format!(" {:.2} {sight:?}", now - self.began);
+        }
+        if sight == Sight::Dark {
+            self.heard = Some(now);
+        }
         let after = self.pressed.map_or(f64::INFINITY, |p| now - p.0);
         if now - self.began > if sight == Sight::Dark { LOADS_S } else { LIMIT_S } {
             return Do::Begin;
@@ -126,6 +143,7 @@ impl WayIn {
         // (the world and the menu say by themselves that the pages over them are closed)
         let again = |n: usize| n == 0 || looks >= AGAIN_LOOKS && after >= AGAIN_S * n as f64;
         match (sight, self.to) {
+            (Sight::Menu, _) if after < LEAVES_S => Do::Wait,
             (Sight::Menu, To::Menu | To::Key(_, true)) => Do::Begin,
             (Sight::World, To::Key(key, _)) => {
                 self.pages = self.pages.map(|_| 0);
@@ -134,7 +152,16 @@ impl WayIn {
             (Sight::World, To::Menu) | (Sight::Menu, To::Key(..)) => {
                 self.pages = self.pages.map(|_| 0);
                 self.under_menu = sight == Sight::Menu;
-                if self.escapes >= TRIES { Do::Begin } else if again(self.escapes) { self.escapes += 1; self.escape(now) } else { Do::Wait }
+                if self.escapes >= TRIES {
+                    Do::Begin
+                } else if again(self.escapes) {
+                    self.escapes += 1;
+                    let act = self.escape(now);
+                    self.heard = (sight == Sight::World).then_some(now);
+                    act
+                } else {
+                    Do::Wait
+                }
             }
             (Sight::Dark, _) => Do::Wait,
             (Sight::Other, _) if open > 0 => {
@@ -148,7 +175,7 @@ impl WayIn {
             (Sight::Other, _) => {
                 let waits = match self.pressed {
                     Some((_, true)) => after < COMES_S || now - since < FADES_S,
-                    Some(_) => after < SHOWS_S,
+                    Some(_) => after < SHOWS_S || self.heard.is_some_and(|h| now - h < HEARD_S),
                     None => now - since < UNKNOWN_S,
                 };
                 if waits {
@@ -172,13 +199,13 @@ impl WayIn {
 
     fn key(&mut self, key: u16, now: f64) -> Do {
         (self.keys, self.pressed) = (self.keys + 1, Some((now, true)));
-        self.sight = None;
+        (self.sight, self.heard) = (None, None);
         Do::Key(key)
     }
 
     fn escape(&mut self, now: f64) -> Do {
         self.pressed = Some((now, false));
-        self.sight = None;
+        (self.sight, self.heard) = (None, None);
         Do::Escape
     }
 }
@@ -261,10 +288,12 @@ mod tests {
     }
 
     /// A game that hears no key while something is on its way. Its world may have no sign that can be made out, and a page of the walk
-    /// before may look like one of this one's.
+    /// before may look like one of this one's. After a whole page comes black, and then what is under it: the menu hears a key already
+    /// while it comes up, and is in sight for a moment still after the one that closes it.
     struct Game {
         at: At,
         to: Option<(At, f64)>,
+        up: f64,
         slow: f64,
         deaf: u64,
         sign: bool,
@@ -280,7 +309,10 @@ mod tests {
             }
             match (self.to, self.at) {
                 (Some((At::Page, when)), _) if when - now > 0.3 * self.slow => Sight::Dark,
+                (Some((At::World | At::Menu, when)), At::Before(..)) if when - now < 0.25 * self.slow => Sight::Dark,
+                (Some((_, when)), At::Menu) if when - now > 0.15 * self.slow => Sight::Menu,
                 (Some(_), _) => Sight::Other,
+                (_, At::Menu) if now < self.up => Sight::Other,
                 (_, At::World) => if self.sign { Sight::World } else { Sight::Other },
                 (_, At::Menu) => Sight::Menu,
                 (_, At::Before(..)) => if self.alike { Sight::Page } else { Sight::Other },
@@ -307,12 +339,21 @@ mod tests {
                 (Do::Key(_), At::World) => At::Page,
                 _ => return,
             };
-            let takes = if to == At::Page { dice.between(0.9, 2.2) } else { dice.between(0.15, 0.4) };
+            let takes = match (self.at, to) {
+                (_, At::Page) => dice.between(0.9, 2.2),
+                (At::Before(0, _), _) => dice.between(0.3, 0.6),
+                _ => dice.between(0.15, 0.4),
+            };
             self.to = Some((to, now + takes * self.slow));
+            self.up = now + (takes + dice.between(0.3, 1.1)) * self.slow;
         }
     }
 
     fn goes(seed: u64, to: To, game: &mut Game, pages: Option<usize>) -> f64 {
+        goes_by(seed, to, game, pages).0
+    }
+
+    fn goes_by(seed: u64, to: To, game: &mut Game, pages: Option<usize>) -> (f64, WayIn) {
         let mut dice = Dice(seed + 77);
         let (mut way, mut now) = (WayIn::new(to, pages, 0.0), 0.0);
         loop {
@@ -320,14 +361,14 @@ mod tests {
             assert!(now < 60.0, "it never begins: {:?}", game.at);
             match way.look(game.sight(now), now) {
                 Do::Wait => {}
-                Do::Begin => return now,
+                Do::Begin => return (now, way),
                 d => game.press(d, now, &mut dice),
             }
         }
     }
 
     fn game(at: At, slow: f64) -> Game {
-        Game { at, to: None, slow, deaf: 0, sign: true, alike: false, keys: 0, opened_menu: 0 }
+        Game { at, to: None, up: 0.0, slow, deaf: 0, sign: true, alike: false, keys: 0, opened_menu: 0 }
     }
 
     /// From one walk to the next: what is open is closed, and the next page opens with the first key; the menu only where it's wanted.
@@ -340,12 +381,44 @@ mod tests {
             let to = if menu { To::Menu } else { To::Key(KEY, dice.below(2) == 0) };
             let mut g = game(At::Before(n, over), 1.0);
             g.alike = dice.below(4) == 0;
-            let took = goes(seed, to, &mut g, Some(n + 1));
+            let (took, way) = goes_by(seed, to, &mut g, Some(n + 1));
             assert!(g.at == if menu { At::Menu } else { At::Page } || over && to == To::Key(KEY, true) && g.at == At::Menu, "{seed}: {:?}", g.at);
-            assert!(g.keys <= 1 && g.opened_menu <= usize::from(menu && !over), "{seed}: {} keys", g.keys);
+            assert!(g.keys <= 1 && g.opened_menu <= usize::from(menu && !over), "{seed}: {} keys, the menu opened {} times;{}", g.keys, g.opened_menu, way.told);
             longest = longest.max(took - 0.45 * n as f64);
         }
-        assert!(longest < 3.5, "{longest}");
+        assert!(longest < 4.5, "{longest}");
+    }
+
+    /// As it was in a real run: the menu came up a good while after the page over it went black, and an Esc more, just before its buttons
+    /// were there, closed it again under the first click.
+    #[test]
+    fn the_menu_under_a_page_is_waited_for() {
+        let mut way = WayIn::new(To::Menu, Some(2), 0.0);
+        let (mut keys, mut began) = (vec![], None);
+        for i in 0..250 {
+            let now = f64::from(i) * 0.02;
+            let sight = match now {
+                t if t < 0.6 => Sight::Other,
+                t if t < 1.0 => Sight::Dark,
+                t if t < 1.9 => Sight::Other,
+                _ => Sight::Menu,
+            };
+            match way.look(sight, now) {
+                Do::Begin => {
+                    began = Some(now);
+                    break;
+                }
+                d => keys.extend(d.key().map(|_| now)),
+            }
+        }
+        assert!(keys.len() == 2 && keys[1] < 0.6, "{keys:?}");
+        assert!(began.is_some_and(|b| (1.9..2.0).contains(&b)), "{began:?}; {}", way.told);
+        // (and the one that is closing isn't taken for one that came)
+        let mut way = WayIn::new(To::Menu, Some(0), 0.0);
+        let press = (0..200).map(|i| f64::from(i) * 0.02).find(|t| way.look(Sight::Other, *t) == Do::Escape).unwrap();
+        assert!((1..15).all(|i| way.look(Sight::Menu, press + 0.02 * f64::from(i)) == Do::Wait));
+        assert!((15..20).all(|i| way.look(Sight::Other, press + 0.02 * f64::from(i)) == Do::Wait));
+        assert!(way.look(Sight::World, press + 0.5) == Do::Wait && way.look(Sight::World, press + 0.52) == Do::Escape);
     }
 
     /// Slow PCs, keys that aren't heard, and a wrong number of open pages: no harm is done, and unless the PC is very slow it gets there all
@@ -377,7 +450,7 @@ mod tests {
             let took = goes(seed, To::Key(KEY, false), &mut g, None);
             assert!(g.at == At::Page && g.keys == 1 && took < 4.0, "{seed}: {took}");
             let mut g = game(At::World, 1.0);
-            assert!(goes(seed, To::Menu, &mut g, None) < 1.0 && g.at == At::Menu);
+            assert!(goes(seed, To::Menu, &mut g, None) < 1.8 && g.at == At::Menu && g.opened_menu == 1);
             let mut g = game(At::Page, 1.0);
             assert!(goes(seed, To::Key(KEY, true), &mut g, None) < 0.2 && g.keys == 0);
             let mut g = game(At::Before(1, false), 1.0);

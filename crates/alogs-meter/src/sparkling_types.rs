@@ -318,6 +318,8 @@ const STOOD_S: f64 = 0.25;
 const SAME_S: f64 = 0.6;
 /// What the lists are compared with is let go of so long after the last one.
 const KEPT_S: f64 = 60.0;
+/// Taken before it is needed (once a second), it stays so long more: until the walk that needs it is on.
+const AHEAD_S: f64 = 6.0;
 
 #[derive(Default)]
 pub struct State {
@@ -415,7 +417,7 @@ impl Meter {
     pub fn types_ahead(&mut self, now: f64) {
         if self.reads_types() {
             self.types_table(now);
-            self.types.up_until = self.types.up_until.max(now - KEPT_S);
+            self.types.up_until = self.types.up_until.max(now - KEPT_S + AHEAD_S);
         }
     }
 
@@ -612,6 +614,7 @@ impl Meter {
         let run = self.types.walk.as_ref().and_then(|r| r.walk.as_ref());
         let (past, unread, again) = run.map_or((0, 0, 0), |w| (w.past(), w.unread.len(), w.again));
         let (late, changed, once, openings) = run.map_or((0, 0, 0, 0), |w| (w.late, w.changed, w.once, w.openings));
+        let (pairs, skipped) = run.map_or((0, 0), |w| (w.pairs, w.skipped));
         let took = self.types.walk.as_ref().map_or(0.0, |r| now - r.since);
         self.types_say(if done { "done" } else { "stopped" }, (!done).then_some(why), now);
         let run = self.types.walk.take();
@@ -626,7 +629,7 @@ impl Meter {
             log::info!(target: "meter", "Aniilog walk: {why}, {past} forms gone through in {took:.0} s, {unread} not read, {late} lists changed before and {changed} after they were read, {once} seen only once, \
                 {again} gone back for, an Aniimo's page opened {openings} times");
             log::info!(target: "meter", "Aniilog walk, its steps (s):{steps}");
-            log::info!(target: "meter", "Aniilog walk: {looks} pictures looked at between two Aniimo, {:.0} ms from the arrow key to the next one", 1000.0 * answers / n.max(1) as f64);
+            log::info!(target: "meter", "Aniilog walk: {looks} pictures looked at between two Aniimo, {:.0} ms from the arrow key to the next one; {pairs} steps with two presses under way, {skipped} forms skipped by that", 1000.0 * answers / n.max(1) as f64);
             let t = alogs_i18n::t;
             let n = past.to_string();
             let (head, detail) = match why {
@@ -734,6 +737,7 @@ impl Meter {
                     }
                     return true;
                 }
+                run.steps += &format!(" (on the way:{})", way_in.told);
                 run.way_in = None;
             }
             if !parts && run.veil.lies(way_in::light(im), now) {

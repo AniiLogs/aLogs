@@ -311,7 +311,7 @@ const STEPS_MAX: usize = 9000;
 const SAME_S: f64 = 0.25;
 /// So long a walk's looks follow each other before the rest of the meter gets its turn. (That one looks at the whole window, and the app
 /// needs a moment to change what it copies.)
-const GO_ON_S: f64 = 2.0;
+pub const GO_ON_S: f64 = 2.0;
 /// How many pieces are found is said so often.
 const SAY_S: f64 = 0.4;
 /// The game turns what its pointer is over, once that has been there for so long.
@@ -671,6 +671,25 @@ impl Meter {
         frames.set_quick(false);
     }
 
+    /// One more look for a walk that has the screen, at once after the one before. False: now it's the turn of the meter's own.
+    pub fn walk_look(&mut self, frames: &mut dyn Frames, out: &mut dyn Out, walk: fn(&mut Meter, &mut dyn Frames, &mut dyn Out, &Image, f64) -> bool) -> bool {
+        frames.wait_for_new();
+        let (Some(hwnd), now) = (self.hwnd, self.env.now()) else { return false };
+        let grabbed = frames.grab(hwnd, None);
+        self.game_only_keep(frames, now);
+        let Some(im) = grabbed else {
+            std::thread::sleep(std::time::Duration::from_millis(2));
+            return true; // (not there yet)
+        };
+        // (a copy of the screen can have our own overlays in it, which only the meter's own look covers; and another size is its
+        // matter too)
+        if im.size() != self.frame_size || frames.screen_copy() {
+            return false;
+        }
+        walk(self, frames, out, &im, now);
+        true
+    }
+
     /// On every look while the walk is on. True: the look was its own.
     pub fn lists_walk(&mut self, frames: &mut dyn Frames, out: &mut dyn Out, im: &Image, now: f64) -> bool {
         let Some(run) = &mut self.lists.run else { return false };
@@ -713,6 +732,7 @@ impl Meter {
                 }
                 return true;
             }
+            run.steps += &format!(" (on the way:{})", way_in.told);
             run.way_in = None;
         }
         // (it is seen already, but hears no click yet)

@@ -793,12 +793,14 @@ fn rising(all: &[usize]) -> Vec<bool> {
 
 /// Which places of a look say something for certain: those whose picture fits as well as in the look before, and locks. Once nothing fades
 /// in any more it is enough that it was read as the same thing in the look before: while a list moves it fits a little better or worse.
+/// (A thing stays in its column. Two that look alike stand side by side, and each fits its picture a little better or worse: one says
+/// nothing of the other.)
 fn steady(before: &[Cell], now: &[Cell], fades: bool) -> Vec<bool> {
     let fits = |c: &Cell, i: usize| if c.what == What::Have(i) { Some(c.by) } else { c.near.iter().flatten().find(|n| n.0 == i).map(|n| n.1) };
-    let as_before = |i: usize, by: f64| before.iter().filter_map(|c| fits(c, i)).min_by(f64::total_cmp).is_some_and(|was| (was - by).abs() <= STEADY);
+    let as_before = |c: &Cell, i: usize, by: f64| before.iter().filter(|b| b.column == c.column).filter_map(|b| fits(b, i)).any(|was| (was - by).abs() <= STEADY);
     now.iter().map(|c| match (c.what, c.near[0]) {
-        (What::Have(i), _) => as_before(i, c.by) || !fades && before.iter().any(|b| b.what == c.what),
-        (What::Unknown, Some((i, by))) => as_before(i, by),
+        (What::Have(i), _) => as_before(c, i, c.by) || !fades && before.iter().any(|b| b.what == c.what),
+        (What::Unknown, Some((i, by))) => as_before(c, i, by),
         _ => true,
     }).collect()
 }
@@ -1194,6 +1196,17 @@ mod tests {
         }
         println!("of {all_there} things {open} stay open, and {single} that have a twin the player doesn't have");
         assert!(open * 100 < all_there, "{open} of {all_there}");
+    }
+
+    /// Two that look alike side by side (37 and 38), as they stood in a real list: each fits its picture as in the look before, the second
+    /// one less well than the first. Both of them count.
+    #[test]
+    fn one_of_two_alike_says_nothing_of_the_other() {
+        let cell = |column: usize, by: f64| Cell { row: 0, column, y: 500.0, what: What::Unknown, by, near: [Some((37, by)), Some((38, by)), Some((46, 32.0)), None] };
+        let look = [cell(1, 20.9), cell(2, 25.6)];
+        assert_eq!(steady(&look, &look, true), [true, true]);
+        // (still fading in: the second one fits better than it did, and just as well as the first one before)
+        assert_eq!(steady(&[cell(1, 20.9), cell(2, 31.0)], &[cell(1, 20.9), cell(2, 21.5)], true), [true, false]);
     }
 
     #[test]

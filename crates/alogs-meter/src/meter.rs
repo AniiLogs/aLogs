@@ -1463,9 +1463,11 @@ impl Meter {
             return;
         }
         if self.tour.asked() && (self.frame_full || !self.tour.walking()) && self.tour_walk(frames, out, &im, now) {
+            self.tour_go_on(frames, out);
             return;
         }
         if self.journal.asked() && (self.frame_full || !self.journal.walking()) && self.journal_walk(frames, out, &im, now) {
+            self.journal_go_on(frames, out);
             return;
         }
         if self.lists.asked() && (self.frame_full || !self.lists.walking()) && self.lists_walk(frames, out, &im, now) {
