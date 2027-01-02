@@ -86,6 +86,10 @@ struct Running {
 }
 
 impl State {
+    pub fn asked(&self) -> bool {
+        self.run.is_some()
+    }
+
     /// The next one can begin.
     pub fn due(&self) -> bool {
         self.run.as_ref().is_some_and(|r| r.ended.is_some())
@@ -181,7 +185,7 @@ impl Meter {
         }
     }
 
-    fn all_end(&mut self, out: &mut dyn Out, why: &'static str, now: f64) {
+    pub fn all_end(&mut self, out: &mut dyn Out, why: &'static str, now: f64) {
         let done = why == "done";
         self.all_say(if done { "done" } else { "stopped" }, (!done).then_some(why), now);
         let _ = std::fs::remove_file(self.env.data.join(REQUEST_FILE));
