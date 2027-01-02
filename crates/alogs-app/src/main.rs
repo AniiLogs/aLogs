@@ -963,6 +963,19 @@ impl Scrubber {
 #[tauri::command(async)]
 fn report_sent() {
     diagnostics::report_sent(&data_dir(), diagnostics::keep_days(&read_settings()), now_secs());
+    let _ = fs::remove_dir_all(data_dir().join("logs").join("egg_case"));
+}
+
+/// While the list of Egg Heist's Display Case is being tested (to be taken out again): what its last run saw, with Diagnostic mode
+/// on. The meter keeps it (case_proof.rs); the player's name and UID aren't on it.
+fn egg_case_files(logs: &Path, settings: &Value) -> Vec<(String, PathBuf)> {
+    if !plugin_host::diagnostic_mode(settings) {
+        return vec![];
+    }
+    let mut files: Vec<PathBuf> = fs::read_dir(logs.join("egg_case")).map(|dir| dir.flatten().map(|e| e.path()).collect()).unwrap_or_default();
+    // (what was done first: it is small)
+    files.sort_by_key(|p| (p.extension().is_none_or(|x| x != "txt"), p.clone()));
+    files.into_iter().filter_map(|p| Some((format!("egg_case/{}", p.file_name()?.to_str()?), p.clone()))).collect()
 }
 
 fn now_secs() -> u64 {
@@ -1075,6 +1088,9 @@ fn collect_logs_inner(version: &str, meter_on: bool, dev_feedback: bool) -> Resu
         files.push(("game/settings.txt".into(), text.into_bytes()));
     }
     add(&mut files, "meter.log.1", logs.join("meter.log.1"));
+    for (name, path) in egg_case_files(&logs, &settings) {
+        add(&mut files, &name, path);
+    }
     // Sanctum Helper's diagnostic pictures, with its switch on (diagnostics.rs): last, so the logs come first
     if let Some(zip) = diagnostics::for_report(&sanctum::sh_dir(), plugin_host::diagnostic_mode(&settings)) {
         files.push(("sanctum/debug.zip".into(), zip));
@@ -1527,6 +1543,28 @@ mod new_install_tests {
         assert!(settings::automation(&read(r#"{"leaderboard": {"automation": true, "submit": true}}"#), Some("egg_auto_next")));
         // an install from before without the key: off, as it was
         assert!(!settings::automation(&read(r#"{"leaderboard": {"submit": true}}"#), None));
+    }
+}
+
+#[cfg(test)]
+mod egg_case_tests {
+    use super::{egg_case_files, fs};
+    use serde_json::json;
+
+    #[test]
+    fn the_display_case_goes_with_a_report_only_with_diagnostic_mode_on() {
+        let logs = std::env::temp_dir().join(format!("alogs-app-egg-case-{}", std::process::id()));
+        let on = json!({ "app": { "diagnostic_mode": true } });
+        assert!(egg_case_files(&logs, &on).is_empty(), "there may be none");
+        fs::create_dir_all(logs.join("egg_case")).unwrap();
+        for name in ["02.jpg", "steps.txt", "01.jpg"] {
+            fs::write(logs.join("egg_case").join(name), name).unwrap();
+        }
+        assert!(egg_case_files(&logs, &json!({})).is_empty());
+        assert!(egg_case_files(&logs, &json!({ "app": { "diagnostic_mode": false } })).is_empty());
+        let names: Vec<String> = egg_case_files(&logs, &on).into_iter().map(|f| f.0).collect();
+        assert_eq!(names, ["egg_case/steps.txt", "egg_case/01.jpg", "egg_case/02.jpg"]);
+        let _ = fs::remove_dir_all(&logs);
     }
 }
 

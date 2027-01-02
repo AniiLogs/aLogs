@@ -151,6 +151,7 @@
   "mine.list.case.start": "Recorrer mi vitrina",
   "mine.list.case.update": "Actualizar mi vitrina",
   "mine.list.case.lost": "La Vitrina no se abrió y aLogs paró. Ábrela tú en el juego (Esc > Operación: Robo de huevos > Vitrina) e inténtalo de nuevo.",
+  "mine.list.case.diagnostic": "El modo de diagnóstico está activado, así que aLogs guarda en este PC imágenes de tu vitrina de la última pasada. Se envían con tus registros cuando pulsas Enviar registros. Ni tu nombre ni tu UID aparecen en ellas.",
   "mine.list.case.season": "Temporada {n}",
   "mine.list.wardrobe": "Apariencia",
   "mine.list.wardrobe.what": "aLogs abre Apariencia en el juego y marca la ropa, los accesorios y los peinados que tienes. Solo mira: lo que llevas puesto se queda puesto. El juego solo muestra lo que le vale al cuerpo de tu personaje, y el maquillaje no está incluido. Tarda uno o dos minutos. Usa tu ratón y tu teclado, y se detiene en cuanto mueves el ratón.",

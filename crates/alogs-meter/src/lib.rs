@@ -8,6 +8,7 @@ pub mod aniimo_ids;
 pub mod aniimo_page;
 pub mod badge_walk;
 pub mod badges;
+pub mod case_proof;
 pub mod case_walk;
 pub mod display_case;
 pub mod battle_parties;

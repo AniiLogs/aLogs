@@ -4,6 +4,7 @@
 
 use crate::aniilog_export::{Checklist, Site};
 use crate::badges::BadgeWay;
+use crate::case_proof::{Kept, Told};
 use crate::display_case::CaseWay;
 use crate::home_index::HomeWay;
 use crate::profile_lists::ProfileWay;
@@ -148,6 +149,10 @@ pub trait Way: Send {
     fn parts(&self) -> Vec<(&'static str, Found)>;
     /// For the log.
     fn says(&self) -> String;
+    /// What the last look told, for a report (case_proof.rs).
+    fn told(&self) -> Option<Told> {
+        None
+    }
 }
 
 // ---- what is known of a character
@@ -307,6 +312,8 @@ struct Running {
     steps: String,
     /// How many pictures were read, and how long that took.
     read: (usize, f64),
+    /// What is kept for a report.
+    kept: Option<Kept>,
 }
 
 impl State {
@@ -393,6 +400,7 @@ impl Meter {
             between: true,
             steps: String::new(),
             read: (0, 0.0),
+            kept: None,
         });
         match why {
             Some(why) => self.lists_end(out, why, now),
@@ -539,8 +547,12 @@ impl Meter {
         }
         log::info!(target: "meter", "{}: begins", list.screen());
         out.out("toast", Value::List(vec![Value::Str(t(&format!("mine.list.{}", list.name()))), Value::Str(t("overlay.walk.detail")), Value::Str("#9be27a".into())]));
+        let diagnostic = matches!(self.args.cfg.get("app").get("diagnostic_mode"), Value::Bool(true));
         if let Some(r) = &mut self.lists.run {
             r.on = true;
+            if list == List::Case {
+                r.kept = Kept::of(&self.env.data.join("logs"), diagnostic, im.size(), now);
+            }
             if let Some(w) = &mut r.way {
                 w.begin(now);
             }
@@ -627,6 +639,9 @@ impl Meter {
             return true;
         }
         let act = way.step(now);
+        if let (Some(kept), Some(told)) = (&mut run.kept, way.told()) {
+            kept.look(im, told, &act, now);
+        }
         if act != Act::Wait && run.steps.len() < STEPS_MAX {
             run.steps += &format!(" {:.1} {act:.0?},", now - run.since);
         }

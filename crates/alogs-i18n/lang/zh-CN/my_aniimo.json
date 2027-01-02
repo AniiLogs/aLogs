@@ -151,6 +151,7 @@
   "mine.list.case.start": "逐一查看我的展柜",
   "mine.list.case.update": "更新我的展柜",
   "mine.list.case.lost": "展柜没有打开，aLogs 已停止。请在游戏中自行打开（Esc > 抢蛋大作战 > 展柜）后重试。",
+  "mine.list.case.diagnostic": "诊断模式已开启，因此 aLogs 会把上次查看展柜时的图片保存在这台电脑上。按下“发送日志”时，它们会随日志一并发送。图片中没有你的名字和 UID。",
   "mine.list.case.season": "第{n}赛季",
   "mine.list.wardrobe": "外观",
   "mine.list.wardrobe.what": "aLogs 会在游戏中打开外观，并勾选你拥有的服装、配饰和发型。aLogs 只是查看：你身上穿的不会改变。游戏只显示适合你角色体型的物品，妆容不包括在内。用时一到两分钟。期间会使用你的鼠标和键盘，你一移动鼠标就会停止。",

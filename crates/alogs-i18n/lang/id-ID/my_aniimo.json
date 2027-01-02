@@ -151,6 +151,7 @@
   "mine.list.case.start": "Periksa Lemari Pajanganku",
   "mine.list.case.update": "Perbarui Lemari Pajanganku",
   "mine.list.case.lost": "Lemari Pajangan tidak terbuka, jadi aLogs berhenti. Buka sendiri di game (Esc > Operasi: Curi Telur > Lemari Pajangan) dan coba lagi.",
+  "mine.list.case.diagnostic": "Mode diagnostik menyala, jadi aLogs menyimpan gambar lemari pajanganmu dari proses terakhir di PC ini. Gambar itu ikut dikirim bersama log-mu saat kamu menekan Kirim log. Nama dan UID-mu tidak ada di dalamnya.",
   "mine.list.case.season": "Musim {n}",
   "mine.list.wardrobe": "Penampilan",
   "mine.list.wardrobe.what": "aLogs membuka Penampilan di game, lalu mencentang baju, aksesori, dan gaya rambut yang kamu punya. aLogs hanya melihat: yang sedang kamu pakai tidak berubah. Game hanya menampilkan yang cocok untuk tubuh karaktermu, dan riasan tidak termasuk. Ini butuh satu sampai dua menit. aLogs memakai mouse dan keyboard-mu, dan berhenti begitu kamu menggerakkan mouse.",

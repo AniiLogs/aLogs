@@ -151,6 +151,7 @@
   "mine.list.case.start": "Percorrer a minha vitrine",
   "mine.list.case.update": "Atualizar a minha vitrine",
   "mine.list.case.lost": "A Vitrine não abriu e o aLogs parou. Abra-a no jogo (Esc > Operação: Roubo dos Ovos > Vitrine) e tente de novo.",
+  "mine.list.case.diagnostic": "O modo de diagnóstico está ligado, por isso o aLogs guarda neste PC imagens da sua vitrine da última vez. Vão com os seus registos quando premir Enviar registos. O seu nome e o seu UID não aparecem nelas.",
   "mine.list.case.season": "Temporada {n}",
   "mine.list.wardrobe": "Aparência",
   "mine.list.wardrobe.what": "O aLogs abre Aparência no jogo e marca as roupas, os acessórios e os penteados que tem. Só olha: o que está a usar fica vestido. O jogo só mostra o que serve ao corpo da sua personagem, e a maquilhagem não está incluída. Demora um a dois minutos. Usa o seu rato e o seu teclado, e para assim que mover o rato.",

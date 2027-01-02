@@ -151,6 +151,7 @@
   "mine.list.case.start": "逐一查看我的展櫃",
   "mine.list.case.update": "更新我的展櫃",
   "mine.list.case.lost": "展櫃沒有開啟，aLogs 已停止。請在遊戲中自行開啟（Esc > 搶蛋大作戰 > 展櫃）後重試。",
+  "mine.list.case.diagnostic": "診斷模式已開啟，因此 aLogs 會把上次查看展櫃時的圖片保存在這台電腦上。按下「傳送記錄檔」時，它們會隨記錄檔一併送出。圖片中沒有你的名字和 UID。",
   "mine.list.case.season": "第{n}賽季",
   "mine.list.wardrobe": "造型",
   "mine.list.wardrobe.what": "aLogs 會在遊戲中開啟造型，並勾選你擁有的服裝、配飾和髮型。aLogs 只是查看：你身上穿的不會改變。遊戲只顯示適合你角色體型的物品，妝容不包括在內。用時一到兩分鐘。期間會使用你的滑鼠和鍵盤，你一移動滑鼠就會停止。",

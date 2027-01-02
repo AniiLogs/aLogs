@@ -1,6 +1,7 @@
 //! Operation: Egg Heist's Display Case, for the checklist: which treasures a player has put into it. Nothing is taken out or put in.
 
 use crate::aniimo_page::page_of;
+use crate::case_proof::Told;
 use crate::case_walk::{self as walk, Up, Walk};
 use crate::lists::{Act, Found, Seen, Stop, Way};
 use alogs_capture::win;
@@ -96,6 +97,9 @@ pub struct CaseWay {
     /// Where treasures seem to stand in the open case.
     places: Vec<(f64, f64)>,
     sheet: Option<Sheet>,
+    /// How large the window is; and was the last thing done a click, not Esc? (For a report.)
+    size: (f64, f64),
+    clicked: bool,
 }
 
 impl CaseWay {
@@ -110,7 +114,7 @@ impl CaseWay {
 
     pub fn new(treasures: Treasures, letters: NameReader) -> CaseWay {
         let walk = Walk::new(worth(&treasures), 0.0);
-        CaseWay { treasures, letters, walk, up: Up::Nothing, places: vec![], sheet: None }
+        CaseWay { treasures, letters, walk, up: Up::Nothing, places: vec![], sheet: None, size: (0.0, 0.0), clicked: false }
     }
 
     /// Where in the window that is clicked.
@@ -159,12 +163,12 @@ impl Way for CaseWay {
             None if menu() => Up::Menu,
             None => Up::Nothing,
         };
-        self.sheet = Some(s);
+        (self.sheet, self.size) = (Some(s), (im.width as f64, im.height as f64));
         Some(Seen { up: matches!(self.up, Up::Heist | Up::Case { .. } | Up::Details { .. }), rest: pages::rest_at(&s) })
     }
 
     fn step(&mut self, now: f64) -> Act {
-        match self.walk.step(&self.up, now) {
+        let act = match self.walk.step(&self.up, now) {
             walk::Act::Wheel(by) => self.sheet.map_or(Act::Wait, |s| Act::Wheel(pages::list_at(&s), by)),
             walk::Act::Escape => Act::Key(win::VK_ESCAPE),
             walk::Act::End(e) => Act::End(match e {
@@ -174,7 +178,9 @@ impl Way for CaseWay {
                 walk::Stop::TimeUp => Stop::TimeUp,
             }),
             act => self.place(act).map_or(Act::Wait, Act::Click),
-        }
+        };
+        self.clicked = matches!(act, Act::Click(_)) || self.clicked && !matches!(act, Act::Key(_));
+        act
     }
 
     fn rest(&self) -> Option<(f64, f64)> {
@@ -205,5 +211,24 @@ impl Way for CaseWay {
     fn says(&self) -> String {
         let seasons: Vec<String> = self.treasures.case.seasons.iter().zip(&self.walk.read).map(|(s, r)| format!("S{}: {} of {} ({} unclear), points {:?}", s.number, r.has.len(), s.places.len(), r.unsure.len().max(usize::from(r.more)), r.points)).collect();
         format!("{}; {} clicks made again", seasons.join("; "), self.walk.repeated)
+    }
+
+    fn told(&self) -> Option<Told> {
+        let (s, (w, h)) = (self.sheet.as_ref()?, self.size);
+        let number = |season: usize| self.treasures.case.seasons[season].number;
+        let (said, unclear, parts) = match &self.up {
+            Up::Menu => ("the game's menu".into(), false, vec![]),
+            Up::Heist => ("the first page".into(), false, vec![]),
+            // (after a click of its own this is a page of the case that isn't told. Should it be the game's menu: the corner with the
+            // player's name isn't kept)
+            Up::Nothing => ("nothing of it".into(), true, if self.clicked { vec![(0.0, 0.0, w - 0.8 * h, h), (w - 0.8 * h, 0.25 * h, w, h)] } else { vec![] }),
+            Up::Case { season, points } => (format!("case of S{}, points {points:?}", number(*season)), points.is_none(), vec![(0.0, 0.0, w, h)]),
+            Up::Details { here, chosen } => {
+                let chosen = chosen.map_or("name not told".into(), |(a, b, c)| format!("S{} place {b}, name {c} (egg:{})", number(a), self.treasures.items[a][b][c]));
+                let left = s.at((Side::Left, End::Top), 2500.0, 0.0).0;
+                (format!("details, in the list {:?}, {chosen}", here.iter().map(|p| p.0).collect::<Vec<_>>()), chosen.starts_with("name"), vec![(0.0, 0.0, left, h)])
+            }
+        };
+        Some(Told { said, unclear, parts })
     }
 }

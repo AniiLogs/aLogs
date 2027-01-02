@@ -278,7 +278,7 @@ fn view_of(data: &Path, settings: &Value, playing: Option<String>, dev_mode: boo
     let icons = crate::read_json(&data.join("icons").join("icons.json"));
     let mut v = json!({
         "uid": uid, "block": block(settings, &accounts, uid.as_deref(), dev_mode),
-        "team_import": on(settings, SWITCHES[0]), "aniilog_ticks": on(settings, SWITCHES[1]), "journal_ticks": on(settings, SWITCHES[2]), "list_ticks": on(settings, SWITCHES[3]),
+        "team_import": on(settings, SWITCHES[0]), "aniilog_ticks": on(settings, SWITCHES[1]), "journal_ticks": on(settings, SWITCHES[2]), "list_ticks": on(settings, SWITCHES[3]), "diagnostic": crate::plugin_host::diagnostic_mode(settings),
         "game": crate::accounts::game_runs(data),
         "parties": [], "builds": [], "aniilogs": {}, "types": {}, "journal": { "parts": {} }, "lists": {}, "tour": null, "heads": {}, "pictures": {}, "stored": false,
     });

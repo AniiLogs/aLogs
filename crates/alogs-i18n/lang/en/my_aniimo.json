@@ -151,6 +151,7 @@
   "mine.list.case.start": "Go through my Display Case",
   "mine.list.case.update": "Update my Display Case",
   "mine.list.case.lost": "The Display Case didn't open, so aLogs stopped. Open it yourself in the game (Esc > Operation: Egg Heist > Display Case) and try again.",
+  "mine.list.case.diagnostic": "Diagnostic mode is on, so aLogs keeps pictures of your Display Case from the last run on this PC. They go with your logs when you press Send logs. Your name and UID aren't in them.",
   "mine.list.case.season": "Season {n}",
   "mine.list.wardrobe": "Appearance",
   "mine.list.wardrobe.what": "aLogs opens Appearance in the game and ticks the clothes, accessories and hairstyles you have. It only looks: what you wear stays on. The game only shows what fits your character's body, and makeup isn't part of it. This takes one to two minutes. It uses your mouse and keyboard, and stops as soon as you move the mouse.",

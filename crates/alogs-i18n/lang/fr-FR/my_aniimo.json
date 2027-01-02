@@ -151,6 +151,7 @@
   "mine.list.case.start": "Parcourir ma vitrine",
   "mine.list.case.update": "Mettre à jour ma vitrine",
   "mine.list.case.lost": "La Vitrine ne s’est pas ouverte et aLogs s’est arrêté. Ouvrez-la vous-même en jeu (Échap > Opération : Chasse aux œufs > Vitrine) et réessayez.",
+  "mine.list.case.diagnostic": "Le mode diagnostic est activé : aLogs garde donc sur ce PC des images de votre vitrine, prises lors du dernier passage. Elles partent avec vos journaux quand vous appuyez sur Envoyer les journaux. Ni votre nom ni votre UID n’y figurent.",
   "mine.list.case.season": "Saison {n}",
   "mine.list.wardrobe": "Apparence",
   "mine.list.wardrobe.what": "aLogs ouvre Apparence dans le jeu et coche les vêtements, accessoires et coiffures que vous avez. aLogs ne fait que regarder : vous gardez votre tenue. Le jeu ne montre que ce qui convient au corps de votre personnage, et le maquillage n’en fait pas partie. Cela prend une à deux minutes. aLogs utilise votre souris et votre clavier, et s’arrête dès que vous bougez la souris.",

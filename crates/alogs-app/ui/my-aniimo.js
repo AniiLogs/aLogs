@@ -306,6 +306,8 @@ window.alogsI18n.ready.then(() => {
       const { on, text, button: go } = walk(id, l.walk, view.list_ticks, read ? update : start, "mine.list.running");
       return el("section", { class: "mya-part" }, el("h3", {}, name),
         el("div", { class: "mya-clear" }, el("p", { class: "hint" }, what), go),
+        // (while this list is being tested: what its runs leave for a report)
+        id === "case" && view.diagnostic ? el("p", { class: "hint" }, t("mine.list.case.diagnostic")) : null,
         el("p", { class: "mya-status", role: "status" }, [text, ...(on ? [] : readAt(read, l))].filter(Boolean).join(" ")),
         read ? el("div", { class: "mya-list" }, parts.map(([p, called]) => part(called, l.parts[p]))) : null);
     };
