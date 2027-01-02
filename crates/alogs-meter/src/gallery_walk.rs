@@ -42,12 +42,18 @@ const STOPPED_S: f64 = 0.12;
 /// On the way up the wheel is turned on after so long. Until its upper end is known, a list's rows are counted from this one.
 const UP_S: f64 = 0.2;
 const FAR: usize = 1000;
-/// So far one turn moves a list, in px of a 4K screen. The next one is made with no more than so much left to go: then something that
-/// was in sight mostly still is in the next look.
+/// So far one notch of the wheel moves a list, in px of a 4K screen. Several at once take it as many times as far, and as many times as
+/// fast: each row is still there in several looks. A turn begins anew from where the list is, so the next one is made with such a share of
+/// the last one left to go.
 const NOTCH: f64 = 862.0;
-const TO_GO: f64 = 300.0;
-/// Something went by too fast: the list is turned back so often.
-const BACK: usize = 5;
+const AT_ONCE: i32 = 4;
+/// On the way down it begins with so many: the game may bring its pictures late. One more each time all that went by was read, one less
+/// each time something wasn't.
+const GENTLY: i32 = 2;
+const TO_GO: f64 = 0.35;
+/// Something went by too fast: the list is turned back so often. And so often a turn may move nothing where more should follow.
+const BACK: usize = 10;
+const STUCK: usize = 3;
 /// Nobody's lists take so long.
 const LIMIT_S: f64 = 420.0;
 
@@ -116,10 +122,14 @@ struct Slot {
     near: BTreeMap<usize, f64>,
     /// In so many looks it was locked.
     locked: usize,
-    /// What was told of it last, and in how many looks one after the other.
+    /// What was told of it last, and in how many looks one after the other. And how many looks there were.
     last: Option<What>,
     times: usize,
+    seen: usize,
 }
+
+/// A place that doesn't get clear in so many looks is one of those that can't.
+const LOOKS: usize = 4;
 
 /// A look says something of a place only where the picture fits as well as in the look before, give or take so much: while it fades in it
 /// fits better each time, or looks like another one, or is there before its lock is. (On pages that stood at another height each time
@@ -165,11 +175,15 @@ struct Open {
     way: i32,
     by: f64,
     looks: usize,
-    /// So far it still has to go down.
+    /// So far the last turn takes it, and so far it still has to go down.
+    turn: f64,
     to_go: f64,
-    /// So many turns didn't move it up, and so often it was turned back.
+    /// So many turns didn't move it, and so often it was turned back; for which place, where that is known.
     stuck: usize,
     back: usize,
+    again: Option<usize>,
+    /// Where it ends, once its end was seen.
+    end: Option<usize>,
 }
 
 impl Open {
@@ -179,6 +193,7 @@ impl Open {
         let agree = if now - self.since < FADES_S { AGREE } else { 1 };
         for (c, sure) in cells.iter().zip(sure) {
             let slot = self.slots.entry(base + c.row * columns + c.column).or_default();
+            slot.seen += 1;
             if !sure {
                 continue;
             }
@@ -225,6 +240,8 @@ pub struct Walk {
     pub again: f64,
     /// Some of the open list went by unseen.
     adrift: bool,
+    /// So many notches at once the next turn down has.
+    strong: i32,
     /// The list that is being read.
     pub shelf: usize,
     pub read: Vec<Read>,
@@ -246,7 +263,7 @@ impl Walk {
             began: now,
             shelf: 0,
             orders: vec![None; blanks.len()],
-            adrift: false,
+            adrift: false, strong: GENTLY,
             mixed: false,
             again: AGAIN_S,
             escaped: false,
@@ -361,6 +378,8 @@ impl Walk {
         let act = self.read_on(&mut open, cells, now);
         if let Some(Act::Wheel(by)) = act {
             (open.turned, open.way, open.by, open.looks) = (now, by, 0.0, 0);
+            open.turn = f64::from(by.abs()) * NOTCH;
+            open.to_go = open.turn;
         }
         self.open = Some(open);
         // (None: this list is done)
@@ -426,7 +445,7 @@ impl Walk {
                 return Some(Act::Wheel(2));
             } else if !up || open.by >= ENDS && turned >= UP_S {
                 open.stuck = 0;
-                return Some(Act::Wheel(if theirs { 1 } else { 3 }));
+                return Some(Act::Wheel(AT_ONCE));
             } else {
                 return Some(Act::Wait);
             }
@@ -434,13 +453,14 @@ impl Walk {
             // (what stands as in the look before begins with the same place)
             open.base = open.base.filter(|_| stays).or_else(|| open.first(cells, columns));
             let Some(base) = open.base else {
-                // nothing in sight is known from before: some may have gone by
-                if now - open.moved < STOPPED_S {
+                // nothing in sight is known from before: some went by. Back at once, as fast as it went, until something known is in sight
+                if open.way > 0 && now - open.moved < STOPPED_S {
                     return Some(Act::Wait);
                 }
                 open.back += 1;
-                (open.to_go, self.adrift) = (0.0, open.back > BACK);
-                return (!self.adrift).then_some(Act::Wheel(1));
+                self.strong = (self.strong - 1).max(1);
+                self.adrift = open.back > BACK;
+                return (!self.adrift).then_some(Act::Wheel(open.way.abs().max(1)));
             };
             open.take(cells, &sure, columns, base, now);
         }
@@ -455,37 +475,63 @@ impl Walk {
         let behind = ends(cells).filter(|_| self.mixed).map(|n| base + n);
         // (also one that was only just seen)
         let last = open.slots.iter().filter(|s| !s.1.read.is_empty() || matches!(s.1.last, Some(What::Have(_)))).map(|s| s.0 + 1).next_back().unwrap_or(0);
-        let end = lock.or(behind.filter(|_| still >= BEHIND_S)).or((open.way < 0 && ended).then_some(last));
+        // (after it was turned back one turn that moves nothing is no proof)
+        let low = open.way < 0 && ended && (open.back == 0 || open.stuck > 0);
+        let end = lock.or(behind.filter(|_| still >= BEHIND_S)).or(low.then_some(last)).or(open.end);
+        open.end = end;
         self.read[self.shelf].has.extend(open.slots.range(..end.unwrap_or(last)).flat_map(|s| &s.1.read));
         // what isn't clear may be so a moment later
         let to = end.unwrap_or(last);
         let here = base..base + cells.len();
         let unclear: Vec<usize> = (0..to.min(here.end)).filter(|p| !open.slots.get(p).is_some_and(Slot::clear)).collect();
-        let many = unclear.len() > self.blanks[self.shelf];
+        let many = unclear.len() > self.blanks[self.shelf] || unclear.iter().any(|p| open.slots.get(p).is_none_or(|s| s.seen < LOOKS));
         if many && unclear.iter().any(|p| here.contains(p)) && now - open.moved < UNCLEAR_S {
             return Some(Act::Wait);
         }
         // (below this there can still be something that wasn't in sight yet, when the end was seen on the way up)
         let more = (here.end..to).any(|p| !open.slots.get(&p).is_some_and(Slot::clear));
+        let pitch = cells.iter().find(|c| c.row == 1).map_or(NOTCH, |c| c.y - cells[0].y);
+        let up_to = |p: usize| Act::Wheel((((base - p).div_ceil(columns) as f64 * pitch / NOTCH).ceil() as i32).clamp(1, AT_ONCE));
+        if let Some(p) = open.again.filter(|p| *p < base && open.back < BACK) {
+            // (on the way back to it)
+            if !stands && !ended {
+                return Some(Act::Wait);
+            }
+            open.back += 1;
+            return Some(up_to(p));
+        }
+        open.again = None;
         if end.is_some() && !more {
             // (and what went by before it was clear is looked at again)
             if many && unclear[0] < base && open.back < BACK {
-                if open.way > 0 && !stands && !ended {
-                    return Some(Act::Wait);
-                }
-                open.back += 1;
-                return Some(Act::Wheel(1));
+                (open.back, open.again) = (open.back + 1, Some(unclear[0]));
+                self.strong = (self.strong - 1).max(1);
+                return Some(up_to(unclear[0]));
             }
             open.slots.split_off(&to);
             return None;
         }
         // (a lock that was seen once, or nothing behind the last one)
         let waits = behind.is_some() || !mixed && cells.iter().any(|c| c.what == What::Locked);
-        if end.is_none() && waits && now - open.moved < UNCLEAR_S || open.to_go > TO_GO || open.way < 0 && open.by < ENDS {
+        if end.is_none() && waits && now - open.moved < UNCLEAR_S {
             return Some(Act::Wait);
         }
-        open.to_go += NOTCH;
-        Some(Act::Wheel(-1))
+        if open.way < 0 && ended {
+            // (the wheel moved nothing, and there is more: once more, then that was all)
+            open.stuck += 1;
+            if open.stuck > STUCK {
+                self.adrift = true;
+                return None;
+            }
+        } else if open.way < 0 && (open.to_go > TO_GO * open.turn || open.by < ENDS) {
+            return Some(Act::Wait);
+        } else {
+            open.stuck = 0;
+            if open.way < 0 && !many {
+                self.strong = (self.strong + 1).min(AT_ONCE);
+            }
+        }
+        Some(Act::Wheel(-self.strong))
     }
 
     fn next(&mut self, now: f64) -> Act {
@@ -704,6 +750,8 @@ mod tests {
         locked: usize,
         y: f64,
         goal: f64,
+        /// With how many notches it was turned last.
+        fast: f64,
         /// It has an order; and its first place is for none.
         ordered: bool,
         none: usize,
@@ -731,6 +779,8 @@ mod tests {
         /// The lists open where the game opens them: avatars and frames where the chosen one stands, the others at their upper end.
         /// Else anywhere.
         opens: bool,
+        /// A turn of the wheel begins from where the list is. Else it adds to what the last one left.
+        anew: bool,
         notch: f64,
         blind: u64,
         wanted: usize,
@@ -756,12 +806,12 @@ mod tests {
                     all.swap(i, j);
                 }
                 let has: Vec<usize> = all.into_iter().filter(|_| dice.below(100) < share).collect();
-                List { columns: *columns, pitch: *pitch, high: *high, seen: (*edge, high - edge), locked: n - has.len(), has, y: 0.0, goal: 0.0, ordered: false, none: 0 }
+                List { columns: *columns, pitch: *pitch, high: *high, seen: (*edge, high - edge), locked: n - has.len(), has, y: 0.0, goal: 0.0, fast: 1.0, ordered: false, none: 0 }
             }).collect();
             let at = [At::World, At::World, At::OtherPage, At::Menu, At::Shelf(dice.below(7) as usize)][dice.below(5) as usize];
             let (slow, notch) = (0.05 + dice.below(60) as f64 / 100.0, [862.0, 512.0, 300.0, 700.0][dice.below(4) as usize]);
             let each = [0.0, 0.15, 0.25][dice.below(3) as usize];
-            Game { lists, at, to: None, slow, old: None, since: 0.0, each, answers: None, opens: false, notch, blind: [0, 60, 20][dice.below(3) as usize], wanted: 0, dice, clicks: 0 }
+            Game { lists, at, to: None, slow, old: None, since: 0.0, each, answers: None, opens: false, anew: dice.one_in(2), notch, blind: [0, 60, 20][dice.below(3) as usize], wanted: 0, dice, clicks: 0 }
         }
 
         /// The wardrobe: lists with an order, in which what is worn stands first.
@@ -775,14 +825,14 @@ mod tests {
                     first.extend(has.get(g.dice.below(has.len() as u64) as usize));
                 }
                 let has: Vec<usize> = first.iter().copied().chain(has.iter().copied().filter(|i| !first.contains(i))).collect();
-                List { columns: 3, pitch: 326.3, high: 1406.0, seen: (90.0, 1324.0), locked: n - has.len(), has, y: 0.0, goal: 0.0, ordered: true, none: *none }
+                List { columns: 3, pitch: 326.3, high: 1406.0, seen: (90.0, 1324.0), locked: n - has.len(), has, y: 0.0, goal: 0.0, fast: 1.0, ordered: true, none: *none }
             }).collect();
             g
         }
 
         /// The pages as slow as they were measured in the game.
         fn measured(mut self) -> Game {
-            (self.at, self.slow, self.each, self.answers, self.opens, self.notch, self.blind) = (At::World, 0.4, 0.25, Some(0.05), true, 862.0, 0);
+            (self.at, self.slow, self.each, self.answers, self.opens, self.anew, self.notch, self.blind) = (At::World, 0.4, 0.25, Some(0.05), true, true, 862.0, 0);
             self
         }
 
@@ -804,8 +854,10 @@ mod tests {
                     (l.y, l.goal) = (y.min(l.end()), y.min(l.end()));
                 }
             }
+            let notch = self.notch;
             for l in &mut self.lists {
-                l.y += (l.goal - l.y) * (dt * 9.0).min(1.0);
+                let fast = l.fast * notch * 1.7 * dt;
+                l.y += ((l.goal - l.y) * (dt * 14.0).min(1.0)).clamp(-fast, fast);
                 if (l.goal - l.y).abs() < 2.0 {
                     l.y = l.goal;
                 }
@@ -866,7 +918,8 @@ mod tests {
                 (Act::Toward, At::Shelf(_)) => self.to = Some((At::Shelf(self.wanted), now + 0.01)),
                 (Act::Wheel(n), At::Shelf(i)) => {
                     let l = &mut self.lists[i];
-                    l.goal = (l.goal - f64::from(n) * self.notch).clamp(0.0, l.end());
+                    l.goal = (if self.anew { l.y } else { l.goal } - f64::from(n) * self.notch).clamp(0.0, l.end());
+                    l.fast = f64::from(n.abs());
                 }
                 _ => {}
             }
