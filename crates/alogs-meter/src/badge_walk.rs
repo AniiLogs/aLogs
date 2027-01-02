@@ -2,7 +2,7 @@
 //! here touches the game. Each of the five paths is opened, and its boxes are turned to, from the one that is open to the one end and
 //! from there to the other. Which box lies there its own badges say, and so one look is enough where each of its places has one.
 
-use alogs_reader::badges::{PATHS, Page, Seen};
+use alogs_reader::badges::{Light, PATHS, Page, Seen};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// What doesn't prove itself counts once it stood so long, and in so many pictures.
@@ -32,6 +32,11 @@ const NONE_S: f64 = 0.7;
 /// Nobody's badges take so long.
 const LIMIT_S: f64 = 150.0;
 
+/// A badge glows as it comes in, and can look like a higher one of its levels then: it counts once it is as light as in the look before.
+/// One that shimmers by itself counts after so long, and sooner if it changes by no more than so much.
+const STILL: f64 = 1.0;
+const SHIMMERS: [(f64, f64); 2] = [(4.0, 0.1), (f64::INFINITY, 0.25)];
+
 /// The box that lies there, as far as it was read.
 #[derive(Clone, Debug)]
 struct Here {
@@ -39,6 +44,17 @@ struct Here {
     since: f64,
     looks: usize,
     places: Vec<Seen>,
+    stays: Vec<Option<Stays>>,
+}
+
+/// What looks the same in one place, look after look: since when, how light it was in the last look, and between what.
+#[derive(Clone, Copy, Debug)]
+struct Stays {
+    seen: Seen,
+    since: f64,
+    light: f64,
+    from: f64,
+    to: f64,
 }
 
 /// What a picture shows.
@@ -281,7 +297,7 @@ impl Walk {
         self.bare = which.is_none();
         match &p.case {
             Some((i, places)) => {
-                if !self.reads(path, *i, places, (p.before, p.behind), now) {
+                if !self.reads(path, *i, (places, &p.light), (p.before, p.behind), now) {
                     return Act::Wait;
                 }
             }
@@ -309,17 +325,21 @@ impl Walk {
     }
 
     /// One more look at a box that lies in its place: is it read?
-    fn reads(&mut self, path: usize, i: usize, places: &[Seen], arrows: (bool, bool), now: f64) -> bool {
+    fn reads(&mut self, path: usize, i: usize, (places, light): (&[Seen], &[Light]), arrows: (bool, bool), now: f64) -> bool {
+        // (a badge where there was a hole before came late)
+        let late = |v: &[Seen]| v.iter().zip(places).any(|(was, is)| *was == Seen::Hole && matches!(is, Seen::Level(_)));
+        if self.read[path].get(&i).is_some_and(|v| !v.contains(&Seen::Unclear) && !late(v)) {
+            return true;
+        }
         if self.here.as_ref().is_none_or(|h| h.which != i) {
-            self.here = Some(Here { which: i, since: now, looks: 0, places: places.to_vec() });
+            self.here = Some(Here { which: i, since: now, looks: 0, places: vec![Seen::Unclear; places.len()], stays: vec![None; places.len()] });
         }
         let Some(here) = &mut self.here else { return false };
         here.looks += 1;
-        join(&mut here.places, places);
+        let now_there: Vec<Seen> = here.stays.iter_mut().zip(places.iter().zip(light)).map(|(was, (is, light))| counts(was, *is, *light, now)).collect();
+        join(&mut here.places, &now_there);
         let agrees = arrows == (i > 0, i + 1 < self.boxes[path]);
-        let known = self.read[path].get(&i).is_some_and(|v| !v.contains(&Seen::Unclear));
         let wait = match &here.places {
-            _ if known => 0.0,
             v if v.contains(&Seen::Unclear) => UNCLEAR_S,
             v if v.contains(&Seen::Hole) => HOLES_S,
             _ => 0.0,
@@ -338,6 +358,22 @@ impl Walk {
         self.next = (self.boxes[next] > 1).then_some(true);
         self.act(For::Path(next), Act::Path(next), now)
     }
+}
+
+/// What one more look at a place says: a badge only once it doesn't change any more.
+fn counts(was: &mut Option<Stays>, is: Seen, (light, shimmers): Light, now: f64) -> Seen {
+    if !matches!(is, Seen::Level(_)) {
+        *was = None;
+        return is;
+    }
+    let Some(w) = was.as_mut().filter(|w| w.seen == is) else {
+        *was = Some(Stays { seen: is, since: now, light, from: light, to: light });
+        return Seen::Unclear;
+    };
+    let still = (light - w.light).abs() <= STILL;
+    (w.light, w.from, w.to) = (light, w.from.min(light), w.to.max(light));
+    let counts = if shimmers { SHIMMERS.iter().any(|(by, long)| w.to - w.from <= *by && now - w.since >= *long) } else { still };
+    if counts { is } else { Seen::Unclear }
 }
 
 /// A badge that was told once stays; of anything else what was seen last counts.
@@ -415,8 +451,8 @@ mod tests {
             Game { has, sees, comes: HashMap::new(), at, to: None, path, index, stale: None, slide: None, slow, shows, between: 0.0, blind, key: true, dice }
         }
 
-        /// What stands in a box's places now.
-        fn places(&mut self, path: usize, which: usize, now: f64) -> Vec<Seen> {
+        /// What stands in a box's places now, and how light it is. The highest level shimmers.
+        fn places(&mut self, path: usize, which: usize, now: f64) -> (Vec<Seen>, Vec<Light>) {
             let has = &self.has[path][which];
             let dice = &mut self.dice;
             let comes = self.comes.entry((path, which)).or_insert_with(|| has.iter().map(|_| {
@@ -425,11 +461,16 @@ mod tests {
             }).collect());
             let news = self.shows;
             has.iter().zip(comes).enumerate().map(|(i, (s, (from, whole)))| match s {
-                Seen::Level(_) if i < news => Seen::Hole,
-                Seen::Level(_) if now < *from => Seen::Hole,
-                Seen::Level(_) if now < *whole => Seen::Unclear,
-                s => *s,
-            }).collect()
+                Seen::Level(_) if i < news || now < *from => (Seen::Hole, (0.0, false)),
+                Seen::Level(l) => {
+                    let glows = ((*whole - now) / (*whole - *from)).max(0.0);
+                    // (while it glows it looks like the highest one for a while, or like none)
+                    let looks = if glows == 0.0 { *l } else if dice.one_in(2) { 3 } else { return (Seen::Unclear, (0.0, false)) };
+                    let shimmers = if looks == 3 { dice.below(8) as f64 } else { 0.0 };
+                    (Seen::Level(looks), (100.0 + 10.0 * *l as f64 + 80.0 * glows + shimmers, looks == 3))
+                }
+                s => (*s, (0.0, false)),
+            }).unzip()
         }
 
         fn look(&mut self, now: f64) -> Up {
@@ -453,7 +494,7 @@ mod tests {
                     if let Some(((p, w), _)) = self.stale {
                         let bare = self.has[p][w].iter().all(|s| *s == Seen::Hole);
                         let (before, behind) = (self.dice.one_in(2), self.dice.one_in(2));
-                        return Up::Page(Page { path, before, behind, case: None, bare });
+                        return Up::Page(Page { path, before, behind, case: None, light: vec![], bare });
                     }
                     let mut shown = arrows(self, i);
                     if let Some((from, since, until)) = self.slide {
@@ -463,7 +504,7 @@ mod tests {
                         (i, lies) = (from, now < since + 0.016);
                     }
                     let which = self.sees[path][i];
-                    let mut places = self.places(path, which, now);
+                    let (mut places, light) = self.places(path, which, now);
                     if self.dice.one_in(self.blind) {
                         let n = self.dice.below(places.len() as u64) as usize;
                         places[n] = Seen::Unclear;
@@ -471,7 +512,7 @@ mod tests {
                     let told = lies && places.iter().any(|s| matches!(s, Seen::Level(_)));
                     let holes = |w: usize| self.has[path][w].iter().all(|s| *s == Seen::Hole);
                     let bare = if lies { places.iter().all(|s| *s == Seen::Hole) } else { holes(which) && holes(self.sees[path][self.index[path]]) };
-                    Up::Page(Page { path, before: shown.0, behind: shown.1, case: told.then_some((which, places)), bare })
+                    Up::Page(Page { path, before: shown.0, behind: shown.1, case: told.then_some((which, places)), light, bare })
                 }
             }
         }

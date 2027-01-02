@@ -182,7 +182,7 @@ fn words(im: &Image, s: &Sheet, titles: &Words, r: &NameReader) -> Option<Vec<Ce
                     let line = ink(&s.part(im, hang, (WORDS_X.0 - 60.0, a - 10.0, WORDS_X.1, b + 10.0)), WHITE).and_then(|m| ink_of(&m));
                     if !friend {
                         let what = line.and_then(|l| said(&l, &texts, r)).map_or(What::Unknown, What::Have);
-                        cells.push(Cell { row: 0, column: 0, y: (a + b) / 2.0, what, near: [None; 4] });
+                        cells.push(Cell { row: 0, column: 0, y: (a + b) / 2.0, what, by: 0.0, near: [None; 4] });
                     }
                 }
                 from = None;
@@ -193,7 +193,7 @@ fn words(im: &Image, s: &Sheet, titles: &Words, r: &NameReader) -> Option<Vec<Ce
     let mut y = top;
     while y < low {
         if lock_at(im, s, Side::Left, (WORDS_LOCK, y)) {
-            cells.push(Cell { row: 0, column: 0, y: y + 56.0, what: What::Locked, near: [None; 4] });
+            cells.push(Cell { row: 0, column: 0, y: y + 56.0, what: What::Locked, by: 0.0, near: [None; 4] });
             y += 60.0;
         }
         y += 3.0;

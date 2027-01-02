@@ -723,13 +723,17 @@ pub fn by_name(shown: &[Image], which: (usize, usize, usize), group: &Group, (fr
     if names.long.is_empty() {
         names.long = group.pieces.iter().map(|p| r.font.width(&p.name, 48.0).max(1.0)).collect();
     }
-    // (only names that are about as long are worth a look: the game writes them between 28 and 41 px high, and cuts off what is longer
-    // than two lines)
     let long: f64 = shown.iter().map(|l| l.width as f64).sum();
-    let about = |p: &usize| long / names.long[*p] <= 0.96 && (long / names.long[*p] >= 0.55 || long > 560.0);
-    let near: Vec<usize> = (from..to.min(group.pieces.len())).filter(about).collect();
+    let cut = shown.last().and_then(before_dots).is_some();
+    let near: Vec<usize> = (from..to.min(group.pieces.len())).filter(|p| about(long, cut, names.long[*p])).collect();
     let fits: Vec<(f64, usize)> = near.into_iter().map(|p| (name_fits(shown, p, &group.pieces[p].name, d, r), p)).collect();
     surest(shown, fits, group, d, r)
+}
+
+/// Can what is shown so long be a name that is so long at 48 px? (The game writes them between 28 and 41 px high.) Of one that it cut off
+/// nobody can see how long it is: each longer one that begins like it can be the one.
+fn about(shown: f64, cut: bool, name: f64) -> bool {
+    shown / name <= 0.96 && (cut || shown / name >= 0.55)
 }
 
 /// The piece whose name fits best, where each other one fits clearly less well or is told apart by its own signs.
@@ -872,6 +876,15 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// "Huge Multicolored···" can be each of the cottons that begin like that, not only the one that is about as long.
+    #[test]
+    fn a_name_that_is_cut_off_can_be_each_longer_one() {
+        let names = [420.0, 760.0, 1010.0, 1320.0];
+        let can = |cut: bool| names.map(|n| about(450.0, cut, n));
+        assert_eq!(can(false), [false, true, false, false]);
+        assert_eq!(can(true), [false, true, true, true]);
     }
 
     fn fit(n: usize, good: &[usize]) -> Vec<f64> {

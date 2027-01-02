@@ -289,6 +289,8 @@ pub struct Cell {
     /// Its middle, in px of a 4K screen from the window's upper end.
     pub y: f64,
     pub what: What,
+    /// By how much the picture differs from the one it was read as. While it fades in, that changes from look to look.
+    pub by: f64,
     /// The pictures that come nearest to what isn't clear, and by how much they differ: the best one first.
     pub near: [Option<(usize, f64)>; 4],
 }
@@ -424,6 +426,8 @@ pub fn look(im: &Image, s: &Sheet, album: &Album) -> Option<Vec<Cell>> {
         let what = match all[..] {
             _ if lock() => What::Locked,
             _ if g.ground.is_some_and(|most| over(x, y) > most) => What::Empty,
+            // (while it fades in a lock can be there and not be white yet)
+            [(_, i), ..] if album.looks[i].as_ref().is_some_and(|l| half_a_lock(&fine, on(x + g.lock.0, y + g.lock.1, FINE), &l.0, on(x, y, FINE))) => What::Unknown,
             [(d, i), ref rest @ ..] if d <= FITS && rest.first().is_none_or(|n| n.0 - d >= AHEAD) && g.ground.is_none_or(|most| album.looks[i].as_ref().is_some_and(|l| l.0.around(&fine, on(x, y, FINE)) <= most)) => What::Have(i),
             _ => What::Unknown,
         };
@@ -431,7 +435,7 @@ pub fn look(im: &Image, s: &Sheet, album: &Album) -> Option<Vec<Cell>> {
         if what == What::Unknown {
             near.iter_mut().zip(&all).for_each(|(n, (d, i))| *n = Some((*i, *d)));
         }
-        Cell { row, column, y, what, near }
+        Cell { row, column, y, what, by: if let What::Have(_) = what { all[0].0 } else { 0.0 }, near }
     }))
 }
 
@@ -494,14 +498,40 @@ pub(crate) fn lock_at(im: &Image, s: &Sheet, side: Side, (x, y): (f64, f64)) -> 
     lock(&Small::of(&part.resize(n, n, Some(Filter::Box))), (b / FINE, b / FINE))
 }
 
-/// The lock: white, on a dark round ground.
-fn lock(fine: &Small, (x, y): (f64, f64)) -> bool {
-    let at = |u: f64, v: f64| {
-        let (a, b) = ((x + u).round(), (y + v).round());
-        (a >= 0.0 && b >= 0.0 && (a as usize) < fine.wide && (b as usize) < fine.high).then(|| fine.points[b as usize * fine.wide + a as usize])
+/// The lock: white, on a dark round ground. Its lower part is solid, and there is ground all around it.
+fn lock(fine: &Small, at: (f64, f64)) -> bool {
+    let (white, dark) = lock_points(at);
+    let point = |(a, b): (f64, f64)| (a >= 0.0 && b >= 0.0 && (a as usize) < fine.wide && (b as usize) < fine.high).then(|| fine.points[b as usize * fine.wide + a as usize]);
+    white.into_iter().filter(|p| point(*p).is_some_and(|p| p.iter().all(|c| *c >= 185))).count() >= 4
+        && dark.into_iter().filter(|p| point(*p).is_some_and(|p| p.iter().all(|c| *c <= 125))).count() >= 11
+}
+
+/// Where a lock is white, and where its ground is, with its middle here.
+fn lock_points((x, y): (f64, f64)) -> ([(f64, f64); 5], [(f64, f64); 12]) {
+    let at = |u: f64, v: f64| ((x + u).round(), (y + v).round());
+    let around = |i: usize| { let a = i as f64 * std::f64::consts::TAU / 12.0; at(6.8 * a.cos(), 6.8 * a.sin()) };
+    ([at(-2.0, 1.0), at(2.0, 1.0), at(-2.0, 3.0), at(2.0, 3.0), at(0.0, 4.0)], std::array::from_fn(around))
+}
+
+/// So much lighter than all around it a lock is when a quarter of it is there. (All of it: 130 and more.)
+const STANDS_OUT: i16 = 32;
+
+/// Is a lock still coming in near this point? What is white of it stands out from its ground then, and not in the picture itself
+/// (whose middle is at `middle`).
+fn half_a_lock(fine: &Small, (x, y): (f64, f64), own: &Look, middle: (f64, f64)) -> bool {
+    let out = |white: [Option<Colour>; 5], dark: [Option<Colour>; 12]| -> Option<i16> {
+        let least = white.into_iter().map(|p| Some(*p?.iter().min()?)).min()??;
+        let mut most: Vec<i16> = dark.into_iter().map(|p| Some(*p?.iter().max()?)).collect::<Option<_>>()?;
+        // (one point of the ground can be lighter: something lies beside it)
+        most.sort_unstable();
+        Some(least - most[10])
     };
-    // (its lower part is solid, and there is ground all around it)
-    let white = [(-2.0, 1.0), (2.0, 1.0), (-2.0, 3.0), (2.0, 3.0), (0.0, 4.0)].iter().filter(|(u, v)| at(*u, *v).is_some_and(|p| p.iter().all(|c| *c >= 185))).count();
-    let dark = (0..12).filter(|i| { let a = f64::from(*i) * std::f64::consts::TAU / 12.0; at(6.8 * a.cos(), 6.8 * a.sin()).is_some_and(|p| p.iter().all(|c| *c <= 125)) }).count();
-    white >= 4 && dark >= 11
+    let here = |(a, b): (f64, f64)| (a >= 0.0 && b >= 0.0 && (a as usize) < fine.wide && (b as usize) < fine.high).then(|| fine.points[b as usize * fine.wide + a as usize]);
+    let (left, top) = ((middle.0 - own.wide as f64 / 2.0).round(), (middle.1 - own.high as f64 / 2.0).round());
+    let theirs = |(a, b): (f64, f64)| own.points.iter().find(|p| (f64::from(p.0) + left, f64::from(p.1) + top) == (a, b)).map(|p| p.2);
+    (-4..=4).flat_map(|u| (-4..=4).map(move |v| (x + f64::from(u), y + f64::from(v)))).any(|at| {
+        let (white, dark) = lock_points(at);
+        let Some(seen) = out(white.map(here), dark.map(here)).filter(|o| *o >= STANDS_OUT) else { return false };
+        out(white.map(theirs), dark.map(theirs)).is_none_or(|o| seen - o >= STANDS_OUT)
+    })
 }

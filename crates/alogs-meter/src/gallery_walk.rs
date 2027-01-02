@@ -116,12 +116,35 @@ struct Slot {
     near: BTreeMap<usize, f64>,
     /// In so many looks it was locked.
     locked: usize,
+    /// What was told of it last, and in how many looks one after the other.
+    last: Option<What>,
+    times: usize,
 }
+
+/// A look says something of a place only where the picture fits as well as in the look before, give or take so much: while it fades in it
+/// fits better each time, or looks like another one, or is there before its lock is. (On pages that stood at another height each time
+/// three of four fitted as well, by 2.4 at most.)
+const STEADY: f64 = 2.0;
+/// So many such looks in a row have to say the same as long as a list may still fade in. Later one is enough; the last one counts.
+const FADES_S: f64 = 0.45;
+const AGREE: usize = 2;
 
 impl Slot {
     /// Looking longer says nothing more. (Two pictures can be alike: the order tells them apart, or nothing does.)
     fn clear(&self) -> bool {
         !self.read.is_empty() || self.locked > 0 || self.near.values().any(|d| *d <= WORN_FITS)
+    }
+
+    fn says(&mut self, what: What, agree: usize) {
+        (self.last, self.times) = (Some(what), if self.last == Some(what) { self.times + 1 } else { 1 });
+        match what {
+            What::Have(i) if self.times >= agree => (self.read, self.locked) = (BTreeSet::from([i]), 0),
+            What::Have(_) => {}
+            _ => self.locked += 1,
+        }
+        if what == What::Locked && self.times >= agree {
+            self.read.clear();
+        }
     }
 }
 
@@ -150,14 +173,17 @@ struct Open {
 }
 
 impl Open {
-    /// What a look says of its places.
-    fn take(&mut self, cells: &[Cell], columns: usize, base: usize) {
+    /// What a look says of its places, where it is `sure`.
+    fn take(&mut self, cells: &[Cell], sure: &[bool], columns: usize, base: usize, now: f64) {
         self.base = Some(base);
-        for c in cells {
+        let agree = if now - self.since < FADES_S { AGREE } else { 1 };
+        for (c, sure) in cells.iter().zip(sure) {
             let slot = self.slots.entry(base + c.row * columns + c.column).or_default();
+            if !sure {
+                continue;
+            }
             match c.what {
-                What::Have(i) => { slot.read.insert(i); }
-                What::Locked => slot.locked += 1,
+                What::Have(_) | What::Locked => slot.says(c.what, agree),
                 _ => c.near.iter().flatten().for_each(|(i, d)| { let v = slot.near.entry(*i).or_insert(*d); *v = v.min(*d); }),
             }
         }
@@ -352,7 +378,11 @@ impl Walk {
         // (where nothing was clear in one of the two looks, the first lock in the same place says that no row has gone by)
         let has = |cells: &[Cell]| cells.iter().any(|c| matches!(c.what, What::Have(_)));
         let locks = cells.iter().position(|c| c.what == What::Locked).is_some_and(|i| i > 0);
-        let (theirs, stays) = (has(cells), still(&open.before, cells) && (locks || has(cells) == has(&open.before)));
+        // (and while more of it gets clear the rows stand where they stood, as long as one thing does)
+        let rows = open.before.len() == cells.len() && open.before.iter().zip(cells).all(|(c, d)| (c.y - d.y).abs() < 7.0);
+        let one = rows && by.is_some() && open.before.iter().zip(cells).any(|(c, d)| matches!(c.what, What::Have(_)) && c.what == d.what);
+        let (theirs, stays) = (has(cells), one && by.is_some_and(|b| b.abs() < 4.0) || still(&open.before, cells) && (locks || has(cells) == has(&open.before)));
+        let sure = steady(&open.before, cells);
         open.before = cells.to_vec();
         open.looks += 1;
         open.by += by.map_or(f64::INFINITY, f64::abs);
@@ -385,7 +415,7 @@ impl Walk {
                 open.slots.clear();
                 FAR * columns
             });
-            open.take(cells, columns, base);
+            open.take(cells, &sure, columns, base, now);
             let up = open.way > 0;
             // (locks alone look the same a few rows further up too: then the wheel is turned once more, by another length)
             if up && ended && (theirs || open.stuck > 0) {
@@ -412,7 +442,7 @@ impl Walk {
                 (open.to_go, self.adrift) = (0.0, open.back > BACK);
                 return (!self.adrift).then_some(Act::Wheel(1));
             };
-            open.take(cells, columns, base);
+            open.take(cells, &sure, columns, base, now);
         }
         let base = open.base.unwrap_or(0);
 
@@ -423,7 +453,8 @@ impl Walk {
             return Some(Act::Wait);
         }
         let behind = ends(cells).filter(|_| self.mixed).map(|n| base + n);
-        let last = open.slots.iter().filter(|s| !s.1.read.is_empty()).map(|s| s.0 + 1).next_back().unwrap_or(0);
+        // (also one that was only just seen)
+        let last = open.slots.iter().filter(|s| !s.1.read.is_empty() || matches!(s.1.last, Some(What::Have(_)))).map(|s| s.0 + 1).next_back().unwrap_or(0);
         let end = lock.or(behind.filter(|_| still >= BEHIND_S)).or((open.way < 0 && ended).then_some(last));
         self.read[self.shelf].has.extend(open.slots.range(..end.unwrap_or(last)).flat_map(|s| &s.1.read));
         // what isn't clear may be so a moment later
@@ -435,7 +466,7 @@ impl Walk {
             return Some(Act::Wait);
         }
         // (below this there can still be something that wasn't in sight yet, when the end was seen on the way up)
-        let more = (here.end..to).any(|p| !open.slots.contains_key(&p));
+        let more = (here.end..to).any(|p| !open.slots.get(&p).is_some_and(Slot::clear));
         if end.is_some() && !more {
             // (and what went by before it was clear is looked at again)
             if many && unclear[0] < base && open.back < BACK {
@@ -500,7 +531,7 @@ const WAYS: usize = 4000;
 /// Some places side by side in a list that has an order, and each thing once: what is read in each, and what came nearest where
 /// nothing was. What stands in each of them.
 pub fn in_order(places: &[(Option<usize>, Vec<(usize, f64)>)], all: usize) -> Vec<Option<usize>> {
-    let slots: Vec<Slot> = places.iter().map(|(read, near)| Slot { read: read.iter().copied().collect(), near: near.iter().copied().collect(), locked: 0 }).collect();
+    let slots: Vec<Slot> = places.iter().map(|(read, near)| Slot { read: read.iter().copied().collect(), near: near.iter().copied().collect(), ..Slot::default() }).collect();
     settled(&slots, Order { worn: 0, all })
 }
 
@@ -599,6 +630,17 @@ fn rising(all: &[usize]) -> Vec<bool> {
         at = best[i].1;
     }
     keeps
+}
+
+/// Which places of a look say something for certain: those whose picture fits as well as in the look before, and locks.
+fn steady(before: &[Cell], now: &[Cell]) -> Vec<bool> {
+    let fits = |c: &Cell, i: usize| if c.what == What::Have(i) { Some(c.by) } else { c.near.iter().flatten().find(|n| n.0 == i).map(|n| n.1) };
+    let as_before = |i: usize, by: f64| before.iter().filter_map(|c| fits(c, i)).min_by(f64::total_cmp).is_some_and(|was| (was - by).abs() <= STEADY);
+    now.iter().map(|c| match (c.what, c.near[0]) {
+        (What::Have(i), _) => as_before(i, c.by),
+        (What::Unknown, Some((i, by))) => as_before(i, by),
+        _ => true,
+    }).collect()
 }
 
 /// How far a list moved up from one look to the next, in px of a 4K screen: by what was in sight both times. None: that says nothing.
@@ -789,16 +831,22 @@ mod tests {
             let rows = (0usize..).map(|r| (r, l.pitch * (r as f64 + 0.5) - l.y)).skip_while(|r| r.1 < l.seen.0).take_while(|r| r.1 <= l.seen.1);
             for (row, (r, y)) in rows.filter(|r| l.columns > 1 || r.0 < all + l.none).enumerate() {
                 // (they fade in, the lower rows a little later)
-                let there = if old.is_some() || self.each == 0.0 { 1.0 } else { (now - self.since) / self.each - row as f64 * 0.1 };
+                let there = if old.is_some() || self.each == 0.0 { 1.0 } else { ((now - self.since) / self.each - row as f64 * 0.1).min(1.0) };
+                let glides = (l.goal - l.y).abs() >= 2.0;
                 for column in 0..l.columns {
-                    let (what, near) = match (r * l.columns + column).checked_sub(l.none) {
-                        _ if there < 0.3 => (nothing, [None; 4]),
-                        Some(n) if (l.has.len()..all).contains(&n) && there >= 0.7 => (What::Locked, [None; 4]),
-                        Some(n) if n >= all => (nothing, [None; 4]),
-                        Some(n) if there >= 0.85 && old.is_none() && !self.dice.one_in(self.blind) => if l.ordered { told(l.has[n], all, &mut self.dice) } else { (What::Have(l.has[n]), [None; 4]) },
-                        _ => (What::Unknown, [None; 4]),
+                    let off = (1.0 - there) * 60.0 + if glides { self.dice.below(40) as f64 / 10.0 } else { 0.0 };
+                    let fits = |n: usize| 5.0 + ((n * 37 + 11) % 150) as f64 / 10.0 + off;
+                    let (what, by, near) = match (r * l.columns + column).checked_sub(l.none) {
+                        _ if there < 0.3 => (nothing, 0.0, [None; 4]),
+                        // (one the player hasn't got shows before its lock, or looks like another one)
+                        Some(n) if (l.has.len()..all).contains(&n) && n % 3 == 0 && (0.4..0.63).contains(&there) => (What::Have((0..all).filter(|i| !l.has.contains(i)).nth(n - l.has.len()).unwrap_or(0)), fits(n), [None; 4]),
+                        Some(n) if n < l.has.len() && n % 7 == 0 && (0.5..0.8).contains(&there) => (What::Have((l.has[n] + 1) % all), 8.0 + (there - 0.65f64).abs() * 60.0, [None; 4]),
+                        Some(n) if (l.has.len()..all).contains(&n) && there >= 0.7 => (What::Locked, 0.0, [None; 4]),
+                        Some(n) if n >= all => (nothing, 0.0, [None; 4]),
+                        Some(n) if there >= 0.85 && old.is_none() && !self.dice.one_in(self.blind) => { let own = fits(l.has[n]); if l.ordered { told(l.has[n], all, own, &mut self.dice) } else { (What::Have(l.has[n]), own, [None; 4]) } }
+                        _ => (What::Unknown, 0.0, [None; 4]),
                     };
-                    cells.push(Cell { row, column, y, what, near });
+                    cells.push(Cell { row, column, y, what, by, near });
                 }
             }
             Up::Shelf(cells.iter().any(|c| c.what != nothing).then_some(cells))
@@ -892,15 +940,15 @@ mod tests {
     }
 
     /// What the reader says of a place where this stands.
-    fn told(has: usize, all: usize, dice: &mut Dice) -> (What, [Option<(usize, f64)>; 4]) {
+    fn told(has: usize, all: usize, own: f64, dice: &mut Dice) -> (What, f64, [Option<(usize, f64)>; 4]) {
         // (one that the pointer was on, or that is see-through, fits less well)
-        let own = if dice.one_in(25) { 24.5 + dice.below(60) as f64 / 10.0 } else { 5.0 + dice.below(150) as f64 / 10.0 };
+        let own = if dice.one_in(25) { 24.5 + dice.below(60) as f64 / 10.0 } else { own };
         let mut near: Vec<(f64, usize)> = (0..all).map(|i| (own + differs(has, i), i)).collect();
         near.sort_by(|a, b| a.0.total_cmp(&b.0));
         let what = if near[0].0 <= 24.0 && near[1].0 - near[0].0 >= 8.0 { What::Have(near[0].1) } else { What::Unknown };
         let mut best = [None; 4];
         best.iter_mut().zip(&near).for_each(|(b, (d, i))| *b = Some((*i, *d)));
-        (what, if what == What::Unknown { best } else { [None; 4] })
+        (what, if what == What::Unknown { 0.0 } else { own }, if what == What::Unknown { best } else { [None; 4] })
     }
 
     #[test]
@@ -918,7 +966,8 @@ mod tests {
             let slots: Vec<Slot> = list.iter().map(|i| {
                 let mut s = Slot::default();
                 if !dice.one_in(400) {
-                    let (what, near) = told(*i, all, &mut dice);
+                    let own = 5.0 + dice.below(150) as f64 / 10.0;
+                    let (what, _, near) = told(*i, all, own, &mut dice);
                     if let What::Have(i) = what { s.read.insert(i); }
                     s.near = near.into_iter().flatten().collect();
                 }
@@ -958,7 +1007,7 @@ mod tests {
     /// Somebody who has some of everything, with the pages as slow as they were measured in the game.
     #[test]
     fn it_takes_as_long_as_it_must() {
-        for (name, most, game) in [("profile", 11.0, Game::new as fn(u64, &[u64]) -> Game), ("wardrobe", 13.0, Game::wardrobe)] {
+        for (name, most, game) in [("profile", 12.0, Game::new as fn(u64, &[u64]) -> Game), ("wardrobe", 13.0, Game::wardrobe)] {
             let (mut all, mut clicks, games) = (0.0, 0, 40);
             for seed in 0..games {
                 let mut g = game(seed, &[2, 10, 25, 50, 100]).measured();
