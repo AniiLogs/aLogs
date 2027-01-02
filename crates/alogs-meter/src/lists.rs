@@ -270,8 +270,9 @@ const REFUSED_S: f64 = 600.0;
 const STEPS_MAX: usize = 9000;
 /// So long the game's picture may be the same one.
 const SAME_S: f64 = 0.25;
-/// So long a walk's looks follow each other before the rest of the meter gets its turn.
-const GO_ON_S: f64 = 0.4;
+/// So long a walk's looks follow each other before the rest of the meter gets its turn. (That one looks at the whole window, and the app
+/// needs a moment to change what it copies.)
+const GO_ON_S: f64 = 2.0;
 /// How many pieces are found is said so often.
 const SAY_S: f64 = 0.4;
 /// The game turns what its pointer is over, once that has been there for so long.
@@ -572,9 +573,16 @@ impl Meter {
                 Some(parts) => frames.grab_parts(hwnd, &parts.iter().map(|p| (p.0 / w, p.1 / h, p.2 / w, p.3 / h)).collect::<Vec<_>>()),
                 None => frames.grab(hwnd, None),
             };
+            self.game_only_keep(frames, now);
+            let Some(im) = grabbed else {
+                std::thread::sleep(std::time::Duration::from_millis(2));
+                continue; // (not there yet)
+            };
             // (a copy of the screen can have our own overlays in it, which only the meter's own look covers; and another size is its
             // matter too)
-            let Some(im) = grabbed.filter(|im| im.size() == self.frame_size && !frames.screen_copy()) else { break };
+            if im.size() != self.frame_size || frames.screen_copy() {
+                break;
+            }
             self.lists_walk(frames, out, &im, now);
         }
         frames.set_quick(false);

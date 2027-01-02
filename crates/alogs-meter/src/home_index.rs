@@ -359,7 +359,7 @@ impl Way for HomeWay {
     /// (The page before the categories is read as a whole, and so is what isn't known yet.)
     fn needs(&self) -> Option<Vec<(f64, f64, f64, f64)>> {
         let s = self.sheet.filter(|_| matches!(self.up, Up::Page(_)))?;
-        Some(pages::parts(self.size, &s, self.walk.want().up))
+        Some(pages::parts(self.size, &s))
     }
 
     fn rest(&self) -> Option<(f64, f64)> {

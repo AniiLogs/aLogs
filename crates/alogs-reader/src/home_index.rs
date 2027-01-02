@@ -528,12 +528,12 @@ pub fn ground(im: &Image, s: &Sheet, c: &Card) -> [[f64; 3]; 2] {
     [x - 28.0, x + SMALL.wide + 28.0].map(|x| mostly(&s.part(im, (Side::Left, End::Top), (x - 8.0, c.top + 60.0, x + 8.0, c.top + 330.0))))
 }
 
-/// What of the window a look at a category's page reads, in px of it: the groups' signs (and names), the tabs, the counter, the cards.
-pub fn parts(im: (usize, usize), s: &Sheet, names: bool) -> Vec<(f64, f64, f64, f64)> {
+/// What of the window a look at a category's page reads, in px of it: the groups' signs and names, the tabs, the counter, the cards.
+pub fn parts(im: (usize, usize), s: &Sheet) -> Vec<(f64, f64, f64, f64)> {
     let (tall, small) = (s.high - 2160.0, &SMALL);
     let right = small.x + small.step * columns(im.0, s, false) as f64 + 40.0;
     let all = [
-        ((Side::Left, End::Top), (150.0, 240.0, if names { 712.0 } else { 184.0 }, 1910.0 + tall)),
+        ((Side::Left, End::Top), (150.0, 240.0, 712.0, 1910.0 + tall)),
         ((Side::Right, End::Top), (1880.0, 138.0, 3660.0, 168.0)),
         ((Side::Left, End::Low), (690.0, 1766.0, 1216.0, 2052.0)),
         ((Side::Left, End::Top), (650.0, 222.0, right, 1880.0 + tall)),
